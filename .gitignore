@@ -8,7 +8,7 @@
 .LSOverride
 .vite
 dist
-
+work
 apps-api.err
 apps-api.log
 

@@ -1,0 +1,468 @@
+# 01 — API server core (`apps/api` + `packages/api`)
+
+Scope: process entry, config/env, Express + Apollo wiring, auth, REST routes, cron jobs/workers, Prisma client and schema, seeds, build/runtime specifics, testability.
+Out of scope (covered by sibling docs): GraphQL type/resolver modules (`packages/api/src/nexus-graphql/types/*`), DAOs (`src/dao`), services (`src/services`) and the scripts in `src/scripts`. They show up here only where the core calls them.
+
+All paths are relative to the repo root. "Verified" means read in code. Anything not confirmed in code is marked **(unverified)**.
+
+---
+
+## 1. Package layout and how the two packages relate
+
+| Path | Role |
+|---|---|
+| `apps/api/src/index.ts` | The process entry point (the "app"). It imports from `@culturemap/api`, applies local settings and starts the server. |
+| `apps/api/culturemap.js` | Site-specific config overrides (plain JS, `export default settings`). It is merged into the API config. `culturemap.example.js` is the template. |
+| `apps/api/package.json` | `"type": "module"`. Depends on `@culturemap/api` and `@culturemap/core` via `file:` links. |
+| `packages/api` (`@culturemap/api`) | The actual server library. `"type": "module"`, `"main": "dist/index.js"`, `"source": "src/index.ts"`. |
+| `packages/core` (`@culturemap/core`) | Shared code: roles/permissions, `createAuthenticatedApiUser`, status enums, `safeGuardVariable`, the plugin registry, GraphQL documents. `main: dist/index.js`. |
+
+`packages/api/src/index.ts` is the public surface:
+
+```ts
+export * as nexusGraphql from "./nexus-graphql";
+export * from "./app";        // app, initializeExpressApp, addTerminatingErrorHandlingToApp
+export * from "./server";     // server (let), initializeApolloServer
+export * from "./startApi";   // startApi
+export * as config from "./config"; // updateApiConfig, getApiConfig, updateCors
+export * as db from "./db";   // createPrismaClient, setPrismaClient, getPrismaClient, prismaDisconnect
+```
+
+Because `main` points at `dist/`, **`apps/api` always runs the babel-built `packages/api/dist`, never the TS source**. Anything that imports `@culturemap/api` needs `npm run package:api:build` (or the dev watcher) to have run first.
+
+---
+
+## 2. Boot sequence
+
+### 2.1 How the process is started
+
+| Script (root `package.json`) | What it does |
+|---|---|
+| `start:api` | `NODE_ENV=production node ./apps/api/build/index.js` (no env file loading in the script; env comes from the shell, plus `dotenv.config()` inside the config module, see 2.2). |
+| `build:api` | builds core → `package:api:build` (`rimraf dist`, `prisma generate`, babel `src`→`dist`, `tsc` declarations for `src/*.ts` only) → `app:api:build` (babel `apps/api/src` → `apps/api/build`). |
+| `dev` / `dev:api` | `concurrently`: babel watchers for core and api, plus `app:api:dev` = babel watch on `apps/api/src` and `env-cmd -f ./.env nodemon … ./apps/api/build/index.js` (watches `apps/api/build`, `packages/api/dist`, `packages/core/dist`). |
+| Platform.sh (`.platform.app.yaml`) | build hook: `npx prisma generate && npm run build:api`; deploy hook: `npx prisma migrate deploy`; start: `node apps/api/build/index.js`. `.environment` derives `DATABASE_URL`, `BASE_URL_API` from `PLATFORM_RELATIONSHIPS`/`PLATFORM_ROUTES` and sets `NODE_ENV=production` only on branch `master`, else `development`. Note: `.platform.app.yaml` declares `type: 'nodejs:16'` while root `package.json` `engines.node` says `>=24.0.0`. |
+| `docker-compose.yml` | Local Postgres `postgres:13.13-alpine` (port `${DB_PORT:-5432}`) and Mailpit (`axllent/mailpit`, SMTP 1025, UI 8025). No API container. |
+
+**The working directory must be the repo root.** Many paths are computed from `process.cwd()` (see 2.2 `baseDir`, `packageBaseDir`; `express.static("public")`; winston `./logs/*.log`).
+
+### 2.2 Module-load-time side effects (import order matters)
+
+Importing `@culturemap/api` (i.e. `packages/api/dist/index.js`) evaluates, in effect:
+
+1. **`config/index.ts`**: `dotenv.config()` runs at import. It loads `./.env` from the **cwd** into `process.env` and does not override vars that are already set. Then the default `apiConfig` object is built **once, at import**, from `process.env` through `safeGuardVariable(logger, type, value, fallback, msg)` (`packages/api/src/utils/asserts.ts` / core). If a var is missing or invalid it logs an error and uses the fallback. It never throws.
+2. **`services/serviceLogging.ts`**: creates the winston logger. Transports: Console, File `./logs/error.log` (error, `handleExceptions: true`), File `./logs/info.log` (info, `handleExceptions: true`), and when `NODE_ENV` is set and not `production`, File `./logs/debug.log`. All paths are relative to the cwd. Level is `debug` in development, else `info`. `exitOnError: false`.
+3. **`nexus-graphql/schema.ts`**: `makeSchema()` runs at import. When `NODE_ENV !== "production"` it sets `outputs.typegen = <packageBaseDir>/src/types/nexus-typegen.ts` and `outputs.schema = <packageBaseDir>/graphql/schema.graphql`. Nexus 1.1.0's default is `shouldGenerateArtifacts = NODE_ENV !== 'production'` (verified in `node_modules/nexus/dist/typegenUtils.js`), so **under `NODE_ENV=test` or `development`, importing the package writes those two files.** `packageBaseDir` is `join(cwd, "packages/api")`.
+4. **`db/client.ts`** captures `const apiConfig = getApiConfig()` at import. `createPrismaClient()` later uses `apiConfig.db.url`.
+5. **All DAOs (`src/dao/*.ts`, 15 files) and `cron-jobs/cronDbClearItems.ts`, `cron-jobs/cronDbHouseKeeping.ts`** run `const prisma = getPrismaClient()` at module top level. **So the PrismaClient singleton is created during import**, with whatever `DATABASE_URL` was in `process.env` (or `.env`) at that moment. Prisma connects lazily on the first query.
+6. **`services/serviceEmail.ts`**: the nodemailer transport is created at import from `apiConfigOnBoot.smtp`. If `NODE_ENV !== "test"` it calls `transport.verify()` (an SMTP connection attempt that logs a warning on failure).
+7. **`utils/geocoding/{here,komoot,nominatim}.ts`**: `axiosRetry(axios, …)` patches the **global** axios default instance at import.
+8. **`routes/geojson.ts`**: a module-level `NodeCache` (TTL 600 s) stays alive for the life of the process.
+9. **`startApi.ts`**: `import "sharp"` (comment: the main thread must load sharp's native libs for worker threads).
+10. `@culturemap/core` `roles/index.ts`: builds the role/permission registry at import (a mutable singleton).
+
+Consequence: **`process.env.DATABASE_URL`, `JWT_SECRET`, `BASE_URL_*`, `MAIL_*` and `NODE_ENV` must be final before the first import of anything under `packages/api/src`.** Calling `config.updateApiConfig()` later does **not** change the DB URL used by `db/client.ts` or the SMTP transport. `updateApiConfig` replaces the module-level `apiConfig` binding with a new merged object, and those modules hold the old object reference.
+
+### 2.3 `apps/api/src/index.ts` (entry) step by step
+
+1. Registers process handlers at module level:
+   - `uncaughtException`: writes `exception.message` to stderr and **swallows it** (the process keeps running).
+   - `unhandledRejection`: writes a message to stderr.
+   - `exit`: logs the exit code.
+   - `SIGTERM`, `SIGINT`: log and `process.exit(0)` **immediately**. This races with the `@ladjs/graceful` handlers registered later in `startApi`, so graceful shutdown probably never completes **(unverified at runtime)**.
+2. `start()`:
+   1. `config.updateApiConfig(CMSettings)`: deep-merges `apps/api/culturemap.js` into the config using `deepmerge` with `isMergeableObject: isPlainObject`, so **arrays are concatenated, not replaced**. Example: `privateJSONDataKeys.all` becomes `["password", "password", "test1"]` and `geoCodingRegions` becomes `["DEU", "DEU", "GBR"]` with the current `culturemap.js`. Current overrides: `enablePublicRegistration: true`, `defaultPageSize: 50` (a top-level key, not `db.defaultPageSize`, so it has no effect on `db`), `privateJSONDataKeys`, `geoCodingProvider: {autocomplete: "here", import: "here"}`, `geoCodingRegions: ["DEU","GBR"]`.
+   2. `initializeExpressApp()` (section 3.1).
+   3. `app.get("/", …)` returns the text `ok`. This is the health route.
+   4. `initializeApolloServer()` with the default Nexus schema. A custom `GraphQLSchema` can be passed.
+   5. `await startApi()` (section 3.3).
+3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors`, adding Express routes between `initializeExpressApp()` and `startApi()`, and passing a custom schema to `initializeApolloServer`. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, does not redirect the DAOs; see 7.1.)
+
+### 2.4 Environment variables
+
+Never copy values from `.env`. `.env.example` lists the names. Variables read by API code:
+
+| Variable | Read in | Use / fallback when missing |
+|---|---|---|
+| `DATABASE_URL` | `config/index.ts` (`db.url`); `schema.prisma` `env("DATABASE_URL")` | Prisma datasource. Fallback `""` with an error log. Spawned scripts and workers build their own client from `apiConfig.db.url` + `connection_limit=1`. |
+| `APP_NAME` | `config/index.ts` | `appName` (emails). |
+| `BASE_URL_FRONTEND`, `BASE_URL_BACKEND`, `BASE_URL_API` | `config/index.ts` (trailing slash trimmed) | Links in emails, file/image URLs (`originalFileUrl`). **`BASE_URL_API` containing `localhost` switches the refresh cookie to non-secure + `SameSite=Lax`** (section 4.3). |
+| `MAIL_HOST`, `MAIL_PORT` (int), `MAIL_SECURE` (`"true"` → true), `MAIL_USERNAME`, `MAIL_PASSWORD` | `config/index.ts` → `serviceEmail.ts` transport | SMTP. |
+| `MAIL_EMAIL_SUBJECT_PREFIX`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `config/index.ts` | Email metadata. |
+| `JWT_SECRET` | `config/index.ts` | HS256 signing secret. If empty, `tokenVerify` throws "(VT 1)", so every token is invalid. |
+| `JWT_ACCESS_EXPIRATION_MINUTES` | `config/index.ts` | access TTL (default 10). **The preview TTL is the same value × 4**. |
+| `JWT_REFRESH_EXPIRATION_DAYS` | `config/index.ts` | default 30. |
+| `JWT_RESET_PASSWORD_EXPIRATION_MINUTES` | `config/index.ts` | default 240. |
+| `JWT_VERIFY_EMAIL_EXPIRATION_DAYS` | `config/index.ts` | default 480 (used as days in `tokenGenerateVerifyEmailToken`). |
+| `API_PORT` → `DEV_API_PORT` → `PORT` | `startApi.ts` | listen port, first one set wins. **If none is set, `port` is `undefined` and Node picks a random free port** (`app.listen({port: undefined, host})`). |
+| `DEV_HOST` → `DEV_DEV_HOST` → `"127.0.0.1"` | `startApi.ts` | listen host. |
+| `NODE_ENV` | `server.ts`, `startApi.ts`, `schema.ts`, `db/client.ts` (via `apiConfig.env`), `middlewares/error.ts`, `middlewares/morgan.ts`, `serviceLogging.ts`, `serviceEmail.ts`, `ApolloLogPlugin.ts`, `cronDbHouseKeeping.ts` | `production`: Apollo production landing page, no Nexus artifacts, cron intervals of 1 min, prod error masking. `development`: Playground, Prisma query logging, stack traces in responses, debug log level. `test`: only `serviceEmail` treats it specially (skips `verify()`). |
+| `HERE_API_KEY` | `utils/geocoding/here.ts` (read per query) | HERE geocoder. |
+| `CALENDAR_UPDATE_ALL` | `scripts/import.berlin.de.calendar.ts` (other doc) | |
+| `TEST_DATABASE_URL` | only in `.env.example`; **not read by any code** | |
+| `DEV_BACKEND_PORT`, `DEV_FRONTEND_PORT`, `REACT_APP_API_URL`, `MAIL_MAILER`, `APP_PREVIEW_SECRET`, `APP_MAP_JSON` | not read by API code. Root scripts grep some of them from `.env` to build `VITE_*` vars for `apps/backend`. | |
+| `DB_PORT`, `POSTGRES_USER/PASSWORD/DB` | `docker-compose.yml` only | |
+| `PLATFORM_RELATIONSHIPS`, `PLATFORM_ROUTES`, `PLATFORM_BRANCH` | `.environment` (shell, Platform.sh) | |
+
+### 2.5 Non-env configuration (`packages/api/src/config/index.ts`, `getApiConfig()`)
+
+- `baseDir = resolve(dirname(""))` → **cwd**. `publicDir = "public"`, `importDir = "csv"`, `uploadDir = "img"`, `packageBaseDir = <cwd>/packages/api`.
+- `db.defaultPageSize = 50`, `db.maxPageSize = 500`, `db.privateJSONDataKeys` (keys stripped from DAO output: `all: [password]`, `user: [password, fullText]`, `fullText` for location/event/tour/taxonomy/term/page).
+- `corsOptions = { origin: true, credentials: true, methods: "GET,PUT,POST,OPTIONS", allowedHeaders: "Content-Type,Authorization" }`. `origin: true` reflects **any** origin with credentials.
+- `imageFormats.normal` (480/720/1080/1700/2048/3000, `crop: false`) and `imageFormats.square` (480/720/1080/1700, `crop: true`), each with `asWebP`/`asJpg` flags.
+- `mapOuterBounds` (Berlin bounding box), `geoCodingProvider` (default `nominatim`/`nominatim`, overridden to `here` by `culturemap.js`), `geoCodingThrottle: 500`, `geoCodingRegions: ["DEU"]`.
+- `eventDataImportUrl = "https://www.berlin.de/land/kalender/json.php?c=5"`, `eventDataImportScriptName`.
+- `activeLanguages: ["de","en"]`, `defaultLanguage: "de"`, `defaultPinColor: "#660D36"`.
+- `security.saltRounds = 10`, `enablePublicRegistration: true`, `env: process.env` (a live reference).
+
+---
+
+## 3. Express + Apollo wiring
+
+### 3.1 `initializeExpressApp()` (`packages/api/src/app.ts`)
+
+`app` is a **module-level singleton** (`export const app = express()`). `initializeExpressApp` mutates it. Calling it twice registers everything twice. Middleware order:
+
+1. `cookieParser()`
+2. `urlencoded({ extended: false })`. There is **no `express.json()`**: JSON bodies are parsed only by Apollo on `/graphql`. Multipart is parsed by multer per route.
+3. `cors(apiConfig.corsOptions)`
+4. `express.static("public")`, relative to the cwd. It serves uploaded images and files (`/img/...`), export files (`/exports/...`) and sitemaps (`/sitemap/...`) **without auth**.
+5. `morganSuccessHandler` (logs requests with status < 400, skips the GraphQL path) and `morganErrorHandler` (status ≥ 400, adds `res.locals.lastErr` message and the stack in development) → winston.
+6. Routes: `GET /geojson`, `POST /profileImage`, `POST /image`, `POST /suggestionImage`, `POST /file`, `POST /import` (section 5).
+7. An inline error handler. For `ApiError` it responds `res.status(err.statusCode ?? 500).json({ error: { name, message, statusCode, isOperational } })`. Otherwise it sends 500 `{ error: { name, message } }`.
+
+`addTerminatingErrorHandlingToApp()` (called from `startApi` **after** Apollo's middleware) adds:
+- `app.get("*", errorConvert404ToApiError)`. **GET only**: unknown non-GET routes fall through to Express's default HTML 404.
+- `errorProcessErrors` (wraps non-ApiErrors into `ApiError(statusCode||500, message, isOperational=false, stack)`).
+- `errorDisplayInResponse`. It sends `{ code, message, stack? }`. In production, non-operational errors are masked to 500 "Internal Server Error". The stack is included when `NODE_ENV === "development"`.
+
+The two error shapes differ: route errors give `{error:{…}}`, unmatched GETs give `{code, message}`.
+
+### 3.2 `initializeApolloServer(customSchema?)` (`packages/api/src/server.ts`)
+
+- `server` is an exported **mutable `let`** (`ApolloServer | null`), re-created on each call.
+- `apollo-server-express@3.4.1` with `apollo-server-core@3.12.1` (mismatched minor versions), `graphql@15.7.2`, `nexus@1.1.0`.
+- Options: `cache: "bounded"`, `schema`, `context` (section 4.2), `debug: NODE_ENV === "development"`. Plugins: `ApolloServerPluginLandingPageProductionDefault({footer:false})` in production, else `ApolloServerPluginLandingPageGraphQLPlayground()`, plus `ApolloLogPlugin({ logger })` (`utils/ApolloLogPlugin.ts`, which logs requestDidStart/executionDidStart/willSendResponse/didEncounterErrors at info/warn and skips `IntrospectionQuery`).
+- `formatError` mapping (order matters):
+  1. message contains `"prisma"` → `ApiError(400, "Bad request")` (hides Prisma errors).
+  2. `GraphQLError` "Not authorized" (from Nexus `fieldAuthorizePlugin`): if the original message is `"GQL authorization rejected"` → `ForbiddenError("Access Denied")` (code `FORBIDDEN`), else `AuthenticationError(originalMsg)` (code `UNAUTHENTICATED`). **The backend relies on `"Authentication failed (maybe refresh)"` → UNAUTHENTICATED to trigger a token refresh (unverified on the client side).**
+  3. `ForbiddenError` / `AuthenticationError` → passed through.
+  4. `ValidationError` / `UserInputError` → passed through.
+  5. `GRAPHQL_VALIDATION_FAILED` → `ValidationError`. `UNAUTHENTICATED` → `AuthenticationError`.
+  6. A wrapped `ApiError` → keeps its message and sets `extensions.code` to `BAD_REQUEST` / `FORBIDDEN` / `UNAUTHORIZED` / `INTERNAL_SERVER_ERROR` from `statusCode`. The stack is kept only in development.
+  7. Anything else → `console.error("ERROR ERROR ERROR !!!! …")` and converted to `ApiError(500 or 401, "<name> <message>")`.
+- The GraphQL path is the Apollo default, **`/graphql`** (`apps/backend/src/config/config.ts` uses `${VITE_API_URL}/graphql`).
+
+### 3.3 `startApi()` (`packages/api/src/startApi.ts`)
+
+It does work only if `server && app`. All errors are caught and **only logged** (it never rejects). The function returns `undefined`, so **the `http.Server` is not exposed**.
+
+1. `getPrismaClient()`
+2. `await server.start()`
+3. `server.applyMiddleware({ app, cors: apiConfig.corsOptions })` mounts `/graphql`.
+4. `addTerminatingErrorHandlingToApp()`
+5. `app.listen({ port, host })` (section 2.4).
+6. Creates and **immediately starts** 5 `cron` (`cron@3.2.1`) `CronJob`s (section 6).
+7. `new Graceful({ logger, customHandlers: [stop crons, expressServer.close(), server.stop(), prisma.$disconnect()] }).listen()` registers its own signal handlers.
+
+There is **no flag to disable cron jobs**. Calling `startApi()` in a test starts all cron jobs, including ones that spawn `node` processes against `dist/` scripts.
+
+---
+
+## 4. Authentication and authorization
+
+### 4.1 Building blocks
+
+- **Roles and permissions** (`packages/core/src/roles/index.ts`): a mutable singleton `roles` registry.
+  - Own permissions:
+    - `administrator`: userCreate/Read/Update/Delete, settingRead/Update.
+    - `editor`: location/event/tour/page Read/Update/Delete, tax Read/Create/Update/Delete, imageDelete.
+    - `contributor`: canAccessTrash, locationCreate/ReadOwn/UpdateOwn/DeleteOwn, the same for event, tour and page, imageRead/UpdateOwn/CreateOwn/DeleteOwn.
+    - `user`: accessAsAuthenticatedUser, profileRead, profileUpdate.
+    - `preview`: canPreview.
+    - `refresh`: canRefreshAccessToken.
+    - `api`: canConfirmToken.
+  - Inheritance: administrator ⊃ editor ⊃ contributor ⊃ user ⊃ {preview, refresh, api}. `preview` and `refresh` both extend `api`.
+  - `RoleNames` also lists `"test"`, but it is never registered.
+  - `getExtendedPermissions(role)` = union of own + extended roles' own permissions. Note that `extend` is not transitive (it uses only the listed `extends`). The explicit lists make it effectively transitive.
+- **`createAuthenticatedApiUser(id, role, roles, permissions, scope)`** (`packages/core/src/apiuser/index.ts`) returns a plain object with `is(role)`, `has(roles)` and `can(perms)`. **`can` is any-of (OR)** over the array passed.
+- **The User row** stores one `role` string (`"administrator" | "editor" | "contributor" | "user"`, default `"user"`), plus the flags `userBanned`, `emailVerified`, `acceptedTerms`, `ownsEventImports`, `ownsContentOnDelete`, `ownsSubmittedSuggestions`. Passwords are bcrypt with 10 rounds (seeds; the DAO is covered elsewhere).
+
+### 4.2 Token types (`services/serviceToken.ts`, `utils/enums.ts` `TokenTypes`)
+
+`generateToken(scope, payloadUser, role, expires, type)` signs `{ user, iat, exp, type }` with `JWT_SECRET` (`jsonwebtoken` default HS256). The `user` payload is `{ id, scope, firstName?, lastName? }` plus:
+
+| type | extra payload | TTL | stored in `Token` table? |
+|---|---|---|---|
+| `access` | `role`, `roles` (extended), `permissions` (extended) | `JWT_ACCESS_EXPIRATION_MINUTES` (10) | no |
+| `refresh` | `roles: ["refresh"]`, `permissions: [canRefreshAccessToken, canConfirmToken]` | `JWT_REFRESH_EXPIRATION_DAYS` (30) | **yes** (`daoTokenCreate`) |
+| `preview` | `roles: ["preview"]`, `permissions` = role's extended permissions **whose name contains `"Read"`** (for an admin this includes `userRead`, `settingRead`, `imageRead`, `locationReadOwn`, …). No `role` key. | access × 4 (40 min) | no |
+| `resetPassword` | none (role `"api"` passed, but no branch for this type) | 240 min | yes |
+| `verifyEmail` | none | 480 days | yes |
+
+`tokenVerify(token)` checks **only the signature and `exp`**. It does **not check `type`**. `authAuthenticateUserByToken` (`services/serviceAuth.ts`) accepts any verified token whose `user` has `id`, `roles`, `permissions` and `scope`, which means access, refresh and preview tokens. **A preview token sent as `Authorization: Bearer` therefore authenticates as a user with the read-type permissions listed above.** Reset and verify-email tokens are rejected (no roles).
+
+### 4.3 Request flow
+
+- **Context** (`nexus-graphql/context.ts`, runs per GraphQL request):
+  - `Authorization` header: `Bearer ` (or `Bearer: `) is stripped, then `authAuthenticateUserByToken` runs. Success → `apiUser`, `validAccessTokenProvided = true`.
+  - Cookie `refreshToken`: verified **by signature only (no DB lookup)**. If valid and there is no valid access token, `apiUser` becomes the refresh user (permissions `canRefreshAccessToken`, `canConfirmToken`).
+  - Returns `{ req, res, apiUser, queryStartsWith, tokenInfo: { accessTokenProvided, refreshTokenProvided, validAccessTokenProvided, validRefreshTokenProvided } }`.
+- **`authorizeApiUser(ctx, permissions, allowPassThrough = false, doingRefresh?)`** (`nexus-graphql/helpers/authorizeApiUser.ts`), used in Nexus `authorize:` (Nexus `fieldAuthorizePlugin`):
+  1. Not refreshing, `allowPassThrough`, and neither token valid → `true` (anonymous public read; the resolver then restricts the data).
+  2. `doingRefresh` without a valid refresh token → throws `"GQL authorization rejected"` (→ FORBIDDEN).
+  3. Not refreshing, no valid access token but a valid refresh token → throws `"Authentication failed (maybe refresh)"` (→ UNAUTHENTICATED, which tells the client to refresh).
+  4. No `apiUser`, or `!apiUser.can(permissions)` → `"GQL authorization rejected"`.
+  - Note: an **expired or invalid access token with no refresh cookie is treated as anonymous** when `allowPassThrough` is true.
+- **`apiUserCan(ctx, perms)`**: boolean. Requires a valid **access** token. Used inside resolvers to widen or narrow queries (e.g. `eventReadOwn` vs `eventRead`, `canAccessTrash`).
+- **`isCurrentApiUser(ctx, userId)` / `isNotCurrentApiUser`**: in the refresh-only case they **return** (not throw) an `Error`. Nexus treats a returned Error as a failure. Otherwise they throw `"GQL authorization rejected"` when the id does not match (or does match, for `isNot…`).
+- Usage overview (counts from `nexus-graphql/types`): most mutations use `authorizeApiUser("<x>Create" | "<x>UpdateOwn" | "<x>DeleteOwn")`. Public list and read queries use `authorizeApiUser("<x>ReadOwn", true)` (pass-through). User admin uses `userRead/Create/Update/Delete`. Settings use `settingRead/Update`. Profile uses `profileRead/Update` + `isCurrentApiUser`. Ownership enforcement for `*Own` permissions happens inside resolvers and DAOs (other docs).
+
+### 4.4 Auth mutations (`nexus-graphql/types/nexusTypesAuth.ts` → `services/serviceAuth.ts`)
+
+| Mutation | Auth | Behaviour |
+|---|---|---|
+| `authLogin(scope, email, password)` | none | `daoUserGetByLogin` → banned → 401. **Deletes the user's existing refresh/access Token rows without awaiting**, so there is one active refresh session per user. Generates access + preview + refresh, inserts the refresh Token row, sets the cookie and returns the payload with `tokens.refresh.token` replaced by `"content is hidden ;-P"`. Any error → `AuthenticationError("Login Failed")`. |
+| `authRefresh(scope)` | `authorizeApiUser(ctx, "canRefreshAccessToken", false, true)` | Reads the `refreshToken` cookie → `tokenVerifyInDB(token, "refresh")` (signature + a row in `Token` with the same token/type/userId) → user is not banned → **deletes all refresh rows of the user (rotation)** → issues new tokens + cookie. |
+| `authLogout(userId)` | none (checks `apiUser.id === userId` in the resolver) | Always clears the cookie. Then deletes refresh/access rows, not awaited. **Access JWTs stay valid until they expire** (they are stateless). |
+| `authPasswordRequest(scope, email)` | none | Creates a resetPassword token (DB) and sends an email (not awaited). An unknown email → 400 `ApiError`. |
+| `authPasswordReset(password, token)` | none | `tokenVerifyInDB(token, "resetPassword")` → `daoUserUpdate(id, {password})` → deletes reset/access/refresh rows (not awaited) → clears the cookie. |
+| `authRequestEmailVerificationEmail(scope, userId)` | `profileUpdate` + `isCurrentApiUser` | Creates a verifyEmail token and sends an email. |
+| `authVerifyEmail(token)` | none | `tokenVerifyInDB(token, "verifyEmail")` → `emailVerified = true`. **Bug:** the delete uses `userId: tokenPayload.id` (undefined, the id is under `.user.id`). With Prisma, `undefined` drops the filter, so this **deletes every `verifyEmail` token of all users**. |
+
+**Refresh cookie** (`tokenProcessRefreshToken` / `tokenClearRefreshToken`): name `refreshToken`, `httpOnly`, `maxAge` = refresh expiry − now, path default `/`. `secure: true` + `SameSite=None` **unless `BASE_URL_API` contains `"localhost"`**, in which case `secure: false` + `SameSite=Lax`.
+
+**Rate limiting**: `middlewares/rateLimiter.js` defines `authLimiter` (express-rate-limit, 20 failed requests / 15 min), but **it is not mounted anywhere**.
+
+### 4.5 REST route auth
+
+**None of the REST routes authenticate.** The token checks in `routes/image.ts`, `routes/file.ts` and `routes/import.ts` are commented out with `// TODO: enable access restrictions`. The `ownerId` comes from the multipart body and is trusted. See section 5.
+
+---
+
+## 5. REST routes (`packages/api/src/routes`, mounted in `app.ts`)
+
+Common details for the upload routes:
+- multer `diskStorage`, **no `limits`, no `fileFilter`**: any size or type is accepted. Filename = `nanoid() + extname(originalname)`.
+- The `destination` callback is an `async` function that **throws `ApiError` instead of calling `cb(err)`** when `fileGetUploadInfo` or `imageGetUploadInfo` fails. multer does not await it, so a failure there probably produces an unhandled rejection (swallowed by the entry handler) and a hanging request **(unverified at runtime)**.
+- `ownerId` check: `req.body.ownerId && !Number.isNaN(req.body.ownerId)`. Since `ownerId` is a string, `Number.isNaN` is always false. A non-numeric ownerId reaches `parseInt` → `NaN` → Prisma error → 500.
+- `connectWith` is a JSON string from the body that is **spread directly into the Prisma `create` data** (`fileCreate` / `imageCreate`: `{ owner: {connect:{id}}, nanoid, meta, status, ...connectWith }`). An unauthenticated client controls relation-connect data, e.g. `{"events":{"connect":{"id":1}}}`.
+- Any inner error is re-thrown as `ApiError(500, "<X> upload failed #3")`. So the 400 errors "#1/#2" are **masked as 500** by the inner catch.
+
+| Method & path | Middleware | Handler | Effect |
+|---|---|---|---|
+| `GET /geojson` | — | `getGeoJson` (`routes/geojson.ts`) | Query params: `s` (full-text `contains`, case-insensitive on `Location.fullText`), `terms` (comma-separated term ids), `and=1` (AND instead of OR across terms). Base filter: `status = PublishStatus.PUBLISHED (4)`. Selects id, lat, lng, translated title/slug, the first term and first primary term (color). Returns a GeoJSON `FeatureCollection`. Each feature has `properties: { id: "loc-<id>", color (primaryTerm.color ‖ term.color ‖ defaultPinColor), primaryTermId, slug:{de,en}, title:{de,en} }` and `coordinates [lng ?? 0, lat ?? 0]`, sorted by id asc. Without filters the result is cached in the process for 600 s (`NodeCache`). It always sets `Cache-control: public, max-age=600`. Quirks: in AND mode `subWhere` is rebuilt as `[...where, ...termConditions]` and the `s` condition is **dropped**. `parseInt` of a non-numeric term gives `NaN` (Prisma error → 500). |
+| `POST /image` | `postImageUpload.single("image")` | `postImage` | Writes the file to `<cwd>/public/img/<UTC year>/<UTC month>/<nanoid>.<ext>` (`imageGetUploadInfo` → `mkdir -p`). Creates an `Image` row: `type "image"`, `status ImageStatus.UPLOADED (0)`, `meta = { uploadFolder: "/img/Y/M", originalFileName, originalFileUrl: BASE_URL_API + folder + name, originalFilePath (absolute), mimeType, imageType: "normal", size }`, owner = `ownerId`, `...connectWith`. Responds with the Image JSON. The resize cron later produces the derivatives. |
+| `POST /profileImage` | same | `postProfileImage` | Same, but `imageType: "square"` and `type "profile"`, and connects `profileImageUsers: {connect:{id: ownerId}}` (sets `User.profileImageId`). `connectWith` is ignored. |
+| `POST /suggestionImage` | same | `postSuggestionImage` | No `ownerId`. The owner is the first user with `ownsSubmittedSuggestions = true` (`daoUserQueryFirst`). If none exists → 500. `type "suggestion"`, `imageType "normal"`. Public: meant for the frontend's event-suggestion form. |
+| `POST /file` | `postFileUpload.single("file")` | `postFile` (`routes/file.ts`) | Writes to `<cwd>/public/img/<Y>/<M>/` (**public dir**, `fileGetUploadInfo(false)`). Creates a `File` row: `status FileStatus.UPLOADED (0)`, `meta` (`ApiFileMetaInformation`, no `imageType`), `...connectWith`. |
+| `POST /import` | `postDataImportFileUpload.single("file")` | `postDataImportFile` (`routes/import.ts`) | Writes to `<cwd>/csv/<Y>/<M>/` (private, not served). Requires `connectWith.dataImports.connect.id` to point at an existing `DataImport` (else 400 → masked to 500). Calls `dataImportParseInitialCsv(import.type, path, 5, import.lang)` (services doc). If there are **no errors**: creates a `File` row connected to the import and updates the DataImport with `{log, errors, warnings, mapping, status: DataImportStatus.ASSIGN (1)}`. Responds `{ file, initialParseResult }`. If there are errors: `unlink`s the uploaded file and responds `{ file: null, initialParseResult }` (HTTP 200). |
+| `GET /` | — | defined in `apps/api/src/index.ts` | `ok` |
+| `POST /graphql` (and GET) | Apollo | — | GraphQL. |
+| `GET /*` (static) | `express.static("public")` | — | `public/img/**` (uploads and derivatives), `public/exports/*` (export files written by the export scripts; public, the filename is the only protection), `public/sitemap/*.xml` (sitemaps). |
+
+Export file creation has no REST route. A DataExport row is created via GraphQL with `status PROCESS`, the housekeeping cron spawns the export script, the script writes to `public/exports` and creates a File row, and the client downloads via the static URL.
+
+---
+
+## 6. Cron jobs and workers
+
+All cron jobs are created in `startApi.ts` with the `cron` package (`new CronJob(time, onTick, null, true)`). They use the **server's local timezone** (no `timeZone` argument). There is no overlap protection: a long tick can overlap with the next.
+
+| Job (file) | Schedule | What it does |
+|---|---|---|
+| `cronGenerateSitemaps` (`cron-jobs/cronGenerateSitemaps.ts`) | `15 6,10,14,18,22 * * *` | `spawn("node", ["<packageBaseDir>/dist/scripts/generateSitemaps.js"], {detached: true})` → writes `public/sitemap/*.xml`. |
+| `cronDbImageResize` (`cron-jobs/cronDbImageResize.ts`) | prod `*/1 * * * *`, else `*/2 * * * *` | spawns `dist/scripts/dbConvertImages.js`. |
+| `cronDbHouseKeeping` (`cron-jobs/cronDbHouseKeeping.ts`) | prod every 1 min, else every 2 min | Starts with `await sleep(30000)`. Then, in order: (1) `token.deleteMany({expires < now})`. (2) Up to 10 images with `status DELETED (6)`: `unlinkSync` every `meta.availableSizes[*]` file (or `originalFilePath`), then `image.delete`. (3) Up to 10 images with `type "suggestion"` and `updatedAt < now − 24 h`: the same deletion (log message reuses `images.length`). (4) Up to 10 files with `FileStatus.DELETED (4)`: unlink `meta.originalFilePath`, `file.delete`. (5) DataImports with `updatedAt < now − 60 d`: set their files to DELETED, `dataImport.deleteMany`. (6) The **oldest DataImport with `status PROCESS (2)`** → `spawn node <packageBaseDir>/dist/scripts/process{Location,Event}DataImportFile.js --importId=<id>` by `type`. (7) DataExports with `updatedAt < now − 24 h`: set their files to DELETED, delete the exports. (8) The **oldest DataExport with `status PROCESS (1)`** → spawn `process{Location,Event}DataExportFile.js --exportId=<id>`. The status is not changed before spawning, so the scripts must move it out of PROCESS themselves; otherwise every tick spawns again **(script behaviour: see scripts doc)**. `spawn` failures are asynchronous (`'error'` event), so the `catch` that sets status ERROR practically never fires. |
+| `cronImportCalendar` (`cron-jobs/cronImportCalendar.ts`) | `0 6 * * *` | spawns `dist/scripts/import.berlin.de.calendar.js` (fetches the berlin.de calendar). |
+| `cronDbClearItems` (`cron-jobs/cronDbClearItems.ts`) | `0 4 * * *` | In-process Prisma. (1) Events with `isImported = false`, status ≠ TRASHED and `lastEventDate < now − 24 h` → `status TRASHED (5)`. (2) `event.deleteMany` where TRASHED and (`updatedAt` or `lastEventDate` < now − 7 d). The log says "90 days", the code uses **7 days**. (3) Pages, Locations and Tours that are TRASHED with `updatedAt < now − 7 d` → hard-deleted. (4) Setting `key "highlights"` (scope `homepage`): removes `value.json[]` entries with `type === "event"` whose event has `lastEventDate <= now`. Imported events (`isImported = true`) are never auto-trashed here. |
+
+**Spawning model**: these are **child processes** (`child_process.spawn("node", …, {detached: true})`), not worker threads. Details:
+- They inherit `process.env`, and they re-run `dotenv.config()` through their own config import.
+- stdio is the default `pipe` and is never read. `unref()` is never called.
+- The script paths are hard-coded to `<cwd>/packages/api/dist/scripts/*.js` (`buildFolder` is `"dist"` in both branches), so **`dist` must be built for the crons to work, even in development**.
+
+**`packages/api/src/workers/dbConvertImages.ts`** is the old Bree worker-thread version (uses `parentPort`). Bree is commented out in `startApi.ts`, so **this file is dead code**. The live copy is `src/scripts/dbConvertImages.ts`, which is nearly identical but uses `logger` instead of `parentPort`. Its logic:
+- Takes up to 10 `Image` rows with status `UPLOADED` and sets them to `PROCESSING`.
+- For each, reads metadata with `sharp`. For each size in `imageFormats[meta.imageType]` that is **not larger than the original in both dimensions**, writes `<nanoid>-<w>-<h>.jpg` (mozjpeg) and/or `.webp` into `public/<uploadFolder>/`.
+- Sets `meta.availableSizes = { original: {...}, "<w>-<h>-<webp|jpg>": {width,height,url,isJpg,isWebP} }` and `status READY (4)`.
+- Uses its own `PrismaClient` with `connection_limit=1`.
+- A thrown error inside `Promise.all` leaves the remaining images in `PROCESSING` forever. There is no retry, although `Image.retryCount` exists.
+
+---
+
+## 7. Database layer
+
+### 7.1 Prisma client (`packages/api/src/db/client.ts`)
+
+- `@prisma/client` / `prisma` **3.15.2** (root deps). Generator `prisma-client-js` with `previewFeatures = ["filterJson"]`. The client is generated into root `node_modules/.prisma/client`. The schema location is set in root `package.json` `"prisma": {"schema": "./packages/api/prisma/schema.prisma"}`.
+- Import style: `import Prisma from "@prisma/client"; const { PrismaClient } = Prisma;` (CJS default-import interop).
+- `createPrismaClient()` uses `apiConfig.db.url`, captured from the config object **at module import**. In development it logs `query/error/info/warn`.
+- `getPrismaClient()`: `instance = instance || global.prisma || createPrismaClient()`. In development it also stores the client on `global.prisma`.
+- `setPrismaClient(c)`: in production it sets `instance`; **otherwise it sets only `global.prisma`, which is ignored once `instance` exists**. And since every DAO calls `getPrismaClient()` at import, `setPrismaClient` after import has **no effect on DAOs** in any environment.
+- `prismaDisconnect()` disconnects and clears `instance` and `global.prisma`. The DAOs keep their captured reference, which can reconnect lazily.
+
+### 7.2 Migrations
+
+`packages/api/prisma/migrations/` has 18 migrations, from `20211018082608_initial_db_setup` to `20251108152232_add_ticket_fee_to_event`. `migration_lock.toml` provider = postgresql. Applied in production with `prisma migrate deploy`. Whether the schema and migrations are in sync was **not verified** (that needs `prisma migrate diff` with a shadow DB, which was not run).
+
+### 7.3 Data model (`packages/api/prisma/schema.prisma`)
+
+**Conventions**
+- **Multilanguage = suffixed columns, not JSON.** Translatable fields exist as `<field>_de` / `<field>_en` columns (`title_de`, `slug_en`, …), all `String @default("")`. DAO helpers (`daoSharedGetTranslatedSelectColumns`, `daoSharedMapTranslatedColumnsInRowToJson`; DAO doc) map them to `{de, en}` objects for GraphQL. `config.activeLanguages = ["de","en"]` must match the columns.
+- **`status Int`** on Location, Event, Tour, Page uses `PublishStatus` from `@culturemap/core` (`packages/core/src/utils/enums.ts`): AUTODRAFT 0, DRAFT 1, FORREVIEW 2, REJECTED 3, **PUBLISHED 4**, **TRASHED 5**, DELETED 6, IMPORTED 7, IMPORTEDWARNINGS 8, SUGGESTION 9.
+- The other numeric enums (also in core):
+  - `ImageStatus`: UPLOADED 0, PROCESSING 1, FAILEDRETRY 2, ERROR 3, READY 4, TRASHED 5, DELETED 6.
+  - `FileStatus`: UPLOADED 0, PROCESSING 1, OK 2, ERROR 3, DELETED 4.
+  - `DataImportStatus`: CREATED 0, ASSIGN 1, PROCESS 2, PROCESSING 3, PROCESSED 4, ERROR 5, DELETED 6.
+  - `DataExportStatus`: CREATED 0, PROCESS 1, PROCESSING 2, PROCESSED 3, ERROR 4, DELETED 5. **Note: PROCESS is 2 for imports but 1 for exports.**
+  - `ImageCropPosition`: CENTER 0, TOP 1, RIGHT 2, BOTTOM 3, LEFT 4.
+  - There are no Prisma enums.
+- **`fullText String`**: a denormalized search blob on User, Location, Event, Taxonomy, Term, Tour, TourStop and Page. It is maintained by the DAOs and searched with `contains` + `mode: insensitive` (e.g. `/geojson`). It is stripped from output via `privateJSONDataKeys`.
+- `createdAt @default(now())` and `updatedAt @default(now()) @updatedAt` on almost every model. Several cron rules key off `updatedAt`.
+- **Hero and profile images cascade the wrong way.** In the migration SQL, `Location/Event/Page/Tour/TourStop.heroImageId` and `User.profileImageId` are FKs to `Image` with `ON DELETE CASCADE`. **Deleting an Image row deletes the Location/Event/Page/Tour/TourStop that uses it as hero image, and the User whose profile image it is.** `daoImageSetToDelete` (`src/dao/image.ts`) disconnects all of these relations before setting status DELETED, and the housekeeping cron then hard-deletes the row. Any code path that deletes an Image without disconnecting first loses content. The housekeeping "stale suggestion image" branch deletes `type "suggestion"` images older than 24 h. This is safe only because `eventSuggestionCreate` (`services/serviceEvent.ts`) changes the hero image `type` to `"image"`.
+
+**Models** (relations without an explicit name are Prisma implicit many-to-many join tables `_XToY`):
+
+| Model | Key fields | Relations |
+|---|---|---|
+| **User** | `email @unique`, firstName, lastName, `role String @default("user")`, `emailVerified`, `acceptedTerms`, `userBanned`, `ownsEventImports` (owner of imported events), `ownsContentOnDelete` (receives content of deleted users), `ownsSubmittedSuggestions` (owner of suggestions and suggestion images), `password` (bcrypt), fullText | 1-n: locations, tokens, pages, events, images (`"images"`), tours, files, tourStops, dataImports, dataExports. `profileImageId → Image` (`"profileImage"`, onDelete Cascade, see above). |
+| **Location** | `title/slug/description/offers/accessibilityInformation/metaDesc _de/_en`. JSON: `address` (`{co, street1, street2, houseNumber, postCode, city, state, country}` as in `types/index.ts` `Address`), `contactInfo`, `geoCodingInfo` (raw geocoder candidates), `socialMedia`, `meta`, all `@default("{}")`. `visibleFrom/visibleFromTime/visibleUntil/visibleUntilTime DateTime?`, `status Int`, `lat/lng Float?`, `agency String?`, `eventLocationId Int?` (berlin.de location id, no relation), `importedLocationHash String?` | `owner` (User, Cascade), m-n `events`, m-n `images`, m-n `terms` (`"locationTerms"`), m-n `primaryTerms` (`"locationPrimaryTerms"`), 1-n `tourStops`, `heroImage` (`"locationHeroImage"`). Index on ownerId. |
+| **Event** | `title/slug/description/metaDesc _de/_en`. `address String`, `organiser String` (free text). JSON `meta` (import payload; e.g. `meta.event.event_homepage`, see `seed/event-websites.ts`) and `socialMedia` (`{website, …}`). `isFree Boolean`, `ticketFee String @default("")`, `isImported Boolean`, `status Int`, **`firstEventDate`/`lastEventDate DateTime?`** (denormalized from dates and used by the cron and listings), `importedEventHash String?` (change detection for the berlin.de import) | `owner` (Cascade), m-n `locations`, m-n `images`, 1-n **`dates EventDate[]`**, m-n `terms` (implicit `_EventToTerm`), m-n `primaryTerms` (`"eventPrimaryTerms"`), `heroImage` (`"eventHeroImage"`). |
+| **EventDate** | `date DateTime`, `begin DateTime`, `end DateTime` (all required, all full timestamps; `date` is the day and `begin`/`end` carry the times; timezone handling: see the DAO/services doc) | `eventId Int?` → Event (onDelete Cascade). |
+| **Token** | `token String` (full JWT), `type VarChar(16)` (`access/refresh/resetPassword/verifyEmail/preview`; only refresh/resetPassword/verifyEmail are stored), `expires`, `userId` | User (Cascade). Index on userId. No unique index on the token. |
+| **Setting** | `scope String @default("settings")`, **`key VarChar(128) @unique`** (globally unique, not per scope), `value Json`. By convention `value = { json: <payload> }` (`utils/settings.ts` `parseSettings` → `{[key]: value.json}`). Known keys: `taxMapping` (scope settings), `highlights` (scope homepage; array of `{type:"event"|…, id, …}`), `centerOfGravity` (`{lat,lng}`, used by geocoding). | — |
+| **Module** | `key VarChar(12) @unique` (`location`, `event`, `tour`, `page`, `users`, `settings`), `name Json` (`{de,en}`; **JSON multilang here, unlike the other models**), `withTaxonomies` | m-n `taxonomies`. |
+| **Taxonomy** | `name/slug _de/_en`, flags `hasIcons`, `hasReducedVisibility`, `multiTerm`, `hasColor`, `collectPrimaryTerm`, `isRequired` | 1-n `terms`, m-n `modules` (which content types use it). |
+| **Term** | `name/slug _de/_en`, `hasReducedVisibility` (map pins with reduced visibility, e.g. Stolpersteine), `iconKey`, **`berlinDeKey`** (maps berlin.de calendar categories to terms during import), `color`, `colorDark` | `taxonomyId` → Taxonomy (Cascade). m-n `locations` (`locationTerms`), `primaryTermsLocations`, `primaryTermsEvents`, `events`. Index on taxonomyId. |
+| **Tour** | `orderNumber`, `title/slug/duration/distance/teaser/description/metaDesc _de/_en`, **`path Json` (required, no default)**, `status Int` | owner (Cascade), `heroImage`, 1-n `tourStops`. |
+| **TourStop** | `title/teaser/description/metaDesc _de/_en`, `number Int?` | **`loactionId Int` (sic, typo) → Location (Cascade)**, `tourId Int?` → Tour (SET NULL), m-n `images`, `heroImage`, owner. |
+| **Page** | `title/slug/intro/content/metaDesc _de/_en`, `status` | owner, `heroImage`. |
+| **Image** | `nanoid VarChar(48) @unique`, **`meta Json`** (`ApiImageMetaInformation`: `uploadFolder, originalFileName, originalFileUrl, originalFilePath (absolute server path), mimeType, imageType ("normal"|"square"), size, availableSizes?`), `alt/credits _de/_en`, `cropPosition Int` (ImageCropPosition), `status Int` (ImageStatus), `orderNumber`, `retryCount` (unused), `type VarChar(16)` (`image`/`profile`/`suggestion`) | owner (`"images"`, Cascade). m-n events, locations, tourStops. Back-relations for hero and profile images. Indexes: ownerId, (ownerId, type), status. |
+| **File** | `nanoid @unique`, `status Int` (FileStatus), `meta Json` (`ApiFileMetaInformation`), `title/credits _de/_en` | owner (Cascade). 1-n `dataImports` (`"dataImportFiles"`), `dataExports` (`"dataExportFiles"`). |
+| **DataImport** | `title`, `lang @default("en")`, **`type String @default("location")`** (`location`/`event`), JSON `log`, `errors`, `mapping`, `warnings` (default `[]`), `status Int` (DataImportStatus) | `fileId Int?` → File (SET NULL), owner (required, Cascade). |
+| **DataExport** | `title`, `lang`, `type`, JSON `log`, `errors` (`[]`), `meta` (`{}`), `status` (DataExportStatus) | `fileId?` → File (SET NULL), `ownerId Int?` (optional) → User (Cascade). |
+
+What **events depend on**: User (owner; `ownsEventImports` / `ownsSubmittedSuggestions` users must exist for imports and suggestions), Location (m-n), Term and Taxonomy (terms and primaryTerms; Term.`berlinDeKey` for imports), Image (images, heroImage), EventDate (dates, cascade), Setting `highlights` (homepage), Module `event` (for taxonomy assignment).
+
+---
+
+## 8. Seeds
+
+Root scripts run the **built** files: `package:api:db:seed:init` → `node packages/api/dist/db/seed/init.js`, `…seed:accessibility` → `dist/db/seed/accessibility.js`, `…seed:dev:init` → `dist/db/seed/init.dev.js`. They load env with `dotenv -e .env`. Every seed creates its own `new PrismaClient()` (it reads `DATABASE_URL` directly), runs `main()` and **calls `process.exit(0|1)`**. None of them can be imported as a library.
+
+| File | Creates / does |
+|---|---|
+| `src/db/seed/init.ts` | **Destructive.** `clearDb = true` is hard-coded and runs `deleteMany` on module, token, term, tour, tourStop, taxonomy, image, event, setting, eventDate, file, dataImport, dataExport, location, page and user. Then upserts 6 Modules (`location`, `event` with `withTaxonomies: true`; `tour`, `page`, `users`, `settings`) and the user `administrator@user.com` (role administrator, password = role name, bcrypt). |
+| `src/db/seed/init.dev.ts` | Non-destructive. Upserts the same modules and the users `administrator@`, `editor@`, `contributor@`, `user@user.com` (password = role name, `emailVerified: false`). Creates the taxonomies (if missing by `slug_de`) with terms: `einrichtungsart` (location, hasColor, collectPrimaryTerm, 11 terms), `angebote-fuer` (location, 5), `traegerart` (location, 3), `veranstaltungsart` (event, 2). Then `setting.create({scope:"settings", key:"taxMapping", value:{json:{typeOfInstitution, typeOfOrganisation, eventType, targetAudience}}})`. **This is not idempotent: `Setting.key` is unique, so a second run fails.** It also creates 5 Pages with lorem text and random status. **It imports `slugify` from the bare specifier `"utils"`, which is not an installed package** (also in `dist/db/seed/init.dev.js`), so it fails with ERR_MODULE_NOT_FOUND at runtime **(not run; inferred from `node_modules`)**. |
+| `src/db/seed/accessibility.ts` | Creates taxonomy `barrierefreiheit` (modules event + location) with 9 terms if missing. **Has the same broken `import { slugify } from "utils"`.** |
+| `src/db/seed/event-websites.ts` | Data migration (no npm script): copies `meta.event.event_homepage` into `socialMedia.website` for events with status not in [5,6]. |
+| `src/db/seed/locations.ts` | No npm script. **Destructive** (`location.deleteMany()`). Creates demo Locations from a hard-coded Berlin address list. **Calls the live geocoding providers over the network** (`geocodingGetAddressCandidates`). |
+| `src/db/seed/manually.full.ts` | Fully commented out. |
+| `packages/api/prisma/manually.seed.ts`, `manually.seed.pages.ts`, `manually.seed.taxonomies.ts` | Legacy and manual scripts (ts-node). Users, pages, taxonomies. They import `../src/utils` and `../src/config`. Not wired to npm scripts, and there is no `prisma.seed` entry. |
+
+For tests: none of these is a usable fixture loader. Write a dedicated idempotent fixture module instead (section 10).
+
+---
+
+## 9. Build and runtime specifics that matter for tests
+
+- **ESM everywhere**: root, `apps/api`, `packages/api` and `packages/core` all have `"type": "module"`. TS sources use **extensionless relative imports and directory imports** (`"./nexus-graphql"`, `"../config"`). `babel-plugin-add-import-extension` (root `babel.config.json`, `replace: true`) rewrites them to `.js` / `/index.js` in `dist`. Vitest/Vite resolves extensionless TS imports natively. Plain Node ESM on `src` does not (ts-node is only used with `--experimental-specifier-resolution=node`, which Node ≥ 19 has removed).
+- Babel: `@babel/preset-typescript` + `@babel/preset-env` (`modules: false`, `useBuiltIns: "usage"`, core-js 3, target current node). The output injects `import "core-js/modules/…"` lines. **Types are not checked at build time.** `tsc` emits declarations only, for `src/*.ts`.
+- tsconfig (`tsconfig.eslint.json`): `module esnext`, `moduleResolution node`, `strict`, `noEmit`, `paths: {"*": ["dist/*"]}` with `baseUrl "./"`. That `paths` mapping is why `import … from "utils"` type-checks but fails at runtime.
+- CJS interop patterns that need to keep working: `import Prisma from "@prisma/client"`, `import pkg from "lodash"`, `import Graceful from "@ladjs/graceful"`, `import multer from "multer"`. `nanoid@5` is ESM-only.
+- `/// <reference path="../types/nexus-typegen.ts" />` in schema and type files: the generated typegen file is committed under `src/types/nexus-typegen.ts` and regenerated on import outside production (section 2.2).
+- **Singletons and global state**:
+  - `app` (Express)
+  - `server` (Apollo, `let`)
+  - `apiConfig` (module `let`, replaced by `updateApiConfig`, with stale copies held in `db/client.ts`, `serviceEmail.ts` and `schema.ts`)
+  - the Prisma `instance` / `global.prisma`, and the per-DAO captured `prisma`
+  - the `roles` and `plugins` registries in core
+  - the geojson `NodeCache`
+  - the global axios retry interceptors
+  - the winston logger with file transports and `handleExceptions`
+  - process-level handlers in `apps/api/src/index.ts` and in `Graceful`
+- **Logging**: winston to the console plus `./logs/{error,info,debug}.log` (relative to the cwd, 1 MB rotation). `console.log` and `console.error` are also used directly (`startApi`, `server.ts` formatError, seeds). dotenv 17 prints an injection notice on `config()` by default.
+- **Timezones and locale**:
+  - Cron schedules use the host's local TZ.
+  - Upload folders use **UTC** year/month (`getUTCFullYear/getUTCMonth`).
+  - Cron cut-offs use `Date.now() − N·24h` arithmetic.
+  - The logger timestamp uses local time.
+  - Nothing sets `TZ` (Platform.sh TZ **unverified**).
+  - Nominatim autocomplete hard-codes `"<street> berlin germany"`. The map bounds and default geocoding region are Berlin/DEU.
+  - `slugify` (`utils/tools.ts`) handles German umlauts and ß.
+- **Network calls**: geocoding (`photon.komoot.io`, `nominatim.openstreetmap.org`, `geocode.search.hereapi.com`), SMTP (`serviceEmail` transport and `verify()` at import), the berlin.de calendar (script).
+- **File system**: writes under `<cwd>/public/img`, `<cwd>/public/exports`, `<cwd>/public/sitemap`, `<cwd>/csv`, `<cwd>/logs`, and `<cwd>/packages/api/{src/types/nexus-typegen.ts, graphql/schema.graphql}`.
+- **Known code bugs worth pinning with tests before the upgrade** (all verified by reading the code):
+  - `geocodingGetAddressCandidates` (`utils/geocoding/import.ts`) chooses the provider from `geoCodingProvider.autocomplete`, not `.import`. Its sort comparator never returns `1` (the second condition repeats the first), so the distance ordering is unreliable.
+  - `GeoCoderHere.query` returns `{geojson, count}` on error but a FeatureCollection on success. komoot/here read `err.response.stauts` (typo).
+  - `htmlToText` (`utils/htmlHelpers.ts`) replaces only the **first** `<br>` and `</p>` marker (the regex has no `g` flag).
+  - `isParsableNumeric` (`utils/typeguards.ts`) has odd precedence: `Number.isNaN(parseInt(v) || Number.isNaN(parseFloat(v)))`.
+  - `Asserts.createException` throws instead of returning (harmless).
+  - `updateApiConfig` concatenates arrays (section 2.3).
+  - `authVerifyEmail` deletes all verifyEmail tokens (section 4.4).
+  - `/geojson` AND mode drops `s` (section 5).
+  - Upload 400s are masked as 500 (section 5).
+  - The cron log says "90 days" while the code purges after 7 days.
+
+---
+
+## 10. Testability notes
+
+### 10.1 Obstacles
+
+1. **Import-time env capture.** `DATABASE_URL`, `JWT_SECRET`, `BASE_URL_*`, `MAIL_*` and `NODE_ENV` are read when `config/index.ts` is first imported. The Prisma client, captured by every DAO, is created during import. **Set `process.env` before the first import** of any `packages/api/src` module: in a Vitest `globalSetup` that starts the Testcontainers Postgres and writes `process.env.DATABASE_URL`, or in `setupFiles` that run before test-file imports. `db.setPrismaClient()` does **not** work as a seam (section 7.1).
+2. **`dotenv.config()` silently fills gaps from the developer's real `./.env`** (cwd). If a test forgets a var, it gets the dev value, including the dev `DATABASE_URL`. Mitigation: run tests with a cwd that has no `.env`, or set **every** var explicitly, or set `DOTENV_CONFIG_PATH` to a test env file (dotenv honours it **(unverified for dotenv 17's `config()` without options)**). Safest is to set every var listed in 2.4 explicitly.
+3. **cwd-relative paths**: `public/`, `csv/`, `logs/`, `packages/api/...` all derive from `process.cwd()`. Tests must run with cwd = repo root, or override `baseDir`/`packageBaseDir`/`publicDir`/`importDir` through `config.updateApiConfig({...})` to a tmp dir **before** the routes run (those values are read per request through `getApiConfig()`, so overriding them works). Winston's `./logs` path and `express.static("public")` are fixed at import and app-init time and cannot be configured.
+4. **Nexus writes artifacts on import** unless `NODE_ENV === "production"`. Under `NODE_ENV=test` it rewrites `packages/api/src/types/nexus-typegen.ts` and `packages/api/graphql/schema.graphql`. Options: accept it (deterministic, but it touches the git tree during the upgrade), run integration tests with `NODE_ENV=production` (which also changes error masking and the landing page), or patch `schema.ts` to honour `shouldGenerateArtifacts: process.env.NODE_ENV === "development"`. The last option is the cleanest small seam.
+5. **`startApi()` is not test-friendly.** It always starts 5 cron jobs (housekeeping spawns `node dist/scripts/*.js` against the same DB and deletes rows; image-resize spawns sharp jobs), registers Graceful signal handlers, does not return the `http.Server`, and swallows errors. **Do not call `startApi()` in integration tests.** Assemble the app manually instead:
+   ```ts
+   initializeExpressApp(); initializeApolloServer();
+   await server!.start();
+   server!.applyMiddleware({ app, cors: getApiConfig().corsOptions as any });
+   addTerminatingErrorHandlingToApp();
+   // supertest(app)  or  const http = app.listen(0)
+   ```
+   `app` and `server` are module singletons, so do this once per Vitest worker/file (Vitest isolates modules per test file by default). Teardown: `server.stop()`, `http.close()`, `prismaDisconnect()`, plus `$disconnect` for the DAO-captured client (the same object unless `instance` was reset). A small refactor to `startApi({ cron: false, port: 0 })` that returns the `http.Server` would be the clean seam.
+6. **The CLI entry has side effects.** `apps/api/src/index.ts` calls `start()` at import and installs process handlers that swallow `uncaughtException` and `exit(0)` on SIGTERM/SIGINT. Do not import it in tests. For e2e (Playwright), run the built app as a child process: `node apps/api/build/index.js` with cwd = repo root and env from the test container, `API_PORT` set (or unset for a random port, which then has to be parsed from the "Attempting to run app.listen" log line; better to set it explicitly).
+7. **Cookie `secure` flag**: unless `BASE_URL_API` contains `localhost`, the refresh cookie is `Secure; SameSite=None`, and supertest agents and Playwright on plain `http://127.0.0.1` will not send it back. **Use `BASE_URL_API=http://localhost:<port>` in tests.**
+8. **Mail**: the transport is created at import from `MAIL_*`. `NODE_ENV=test` skips `verify()`, other values attempt an SMTP connection. Options: point `MAIL_HOST`/`MAIL_PORT` at a Mailpit container (docker-compose already uses `axllent/mailpit`, SMTP 1025, HTTP API 8025, so the content of reset/verify emails can be asserted), or `vi.mock("nodemailer")` (createTransport → `{ sendMail: vi.fn().mockResolvedValue({}), verify: vi.fn().mockResolvedValue(true) }`). `sendEmail` errors are caught and logged. Several callers do not await the send.
+9. **Geocoding**: real HTTP to komoot/nominatim/here, through the **global** axios patched with axios-retry (3 retries, exponential delay, so a failing call takes seconds). Mock at the module level (`vi.mock("…/utils/geocoding")`) or intercept HTTP (msw/nock). Set `geoCodingProvider` explicitly through `updateApiConfig` (note the import path uses the `.autocomplete` key, see section 9).
+10. **File system and sharp**: the upload routes write real files under `public/img/<UTC Y>/<M>` and `csv/<Y>/<M>`. Redirect `baseDir` to a tmp dir (obstacle 3) and create `public` and `csv` inside it. `routes/image.ts` derives `uploadFolder` by string-replacing `${baseDir}/${publicDir}` in `file.destination`, so `baseDir` must not end with a slash. `sharp@0.33.5` is a native dependency. It is needed only when the resize script/worker runs, but `startApi.ts` imports it eagerly.
+11. **Spawned child processes** (housekeeping, resize, sitemap, calendar): hard-coded to `<cwd>/packages/api/dist/scripts/*.js`, detached, output ignored. For integration tests, call the cron functions directly (`cronDbClearItems`, `cronDbHouseKeeping`) with `vi.mock("child_process")` to assert the spawn arguments. Use fake timers or mock `sleep`, because `cronDbHouseKeeping` starts with a **30 s `setTimeout`**. Test the scripts themselves as separate processes (scripts doc).
+12. **Time-dependent logic**: cron cut-offs (24 h, 7 d, 60 d), JWT `iat/exp`, cookie `maxAge` and upload folder names all use `new Date()`. Use `vi.useFakeTimers({ toFake: ["Date"] })` or `vi.setSystemTime`. Faking `setTimeout` interferes with Prisma and pg, so fake only `Date`.
+13. **REST routes are unauthenticated** and trust `ownerId`/`connectWith`. Tests should pin the current behaviour (characterization), and the security gap should be logged separately rather than "fixed" during the upgrade.
+14. **Seeds call `process.exit`, are partly broken (`"utils"` import) and are destructive.** Do not reuse them. Write a test fixture module that, through Prisma, creates the 6 Modules, the 4 role users (plus users with `ownsSubmittedSuggestions` / `ownsEventImports` / `ownsContentOnDelete`), the taxonomies and terms, and the `taxMapping`/`highlights`/`centerOfGravity` settings. Truncate between tests with `TRUNCATE … RESTART IDENTITY CASCADE`.
+15. **Schema setup in Testcontainers**: `npx prisma migrate deploy` (root `package.json` points Prisma at `packages/api/prisma/schema.prisma`) with `DATABASE_URL` set to the container URL. Use `postgres:13` to match docker-compose. The Prisma client must be generated (`npx prisma generate`) for the same schema. Prisma 3.15 engines on the target Node version are part of the upgrade risk.
+16. **`@culturemap/api` resolves to `dist`**: tests that import the package name get the built code. Import from `packages/api/src/...` paths (Vitest compiles TS), or alias `@culturemap/api` → `packages/api/src/index.ts` and `@culturemap/core` → `packages/core/src/index.ts` in `vitest.config`. That avoids depending on a prior build, though the cron spawns still need `dist`.
+17. **Logging noise and files**: winston writes `./logs/*.log` during tests and registers `handleExceptions` handlers. Consider `vi.mock("…/services/serviceLogging")` for unit tests, or set the cwd to a tmp dir.
+
+### 10.2 Seams and good first targets
+
+- **Pure unit tests (no DB)**:
+  - `utils/tools.ts` `slugify`
+  - `utils/htmlHelpers.ts` (`htmlToString`, `htmlToText`, `convertToHtml`, `htmlToTrimmedString`)
+  - `utils/typeguards.ts`, `utils/string-convert.ts`, `utils/asserts.ts` (`safeGuardVariable`)
+  - `utils/settings.ts` `parseSettings`
+  - `utils/filteredOutput.ts`
+  - `utils/apiUser.ts` `createApiUserFromUser`
+  - `utils/geocoding/shared.ts` `geocodingGetBestMatchingLocation` (pure) and `geocodingGetCenterOfGravity` (stub `prisma.setting.findFirst`)
+  - `config/index.ts` `updateApiConfig` merge semantics
+  - core `roles.getExtendedPermissions` for each role, `createAuthenticatedApiUser().can/has/is`
+  - `nexus-graphql/helpers/*` with hand-built `ctx.tokenInfo` (the full truth table of `authorizeApiUser`)
+  - `serviceToken.generateToken` / `tokenVerify` (needs only `JWT_SECRET`): payload shape per type, preview permission filter, expiry, and that the type is not checked
+  - `serviceAuth.authAuthenticateUserByToken`
+  - `middlewares/error.ts` handlers with mock req/res
+  - `server.ts` `formatError` (the cleanest route is to refactor it into an exported function; reaching it through Apollo internals such as `server.requestOptions` is **unverified**), or test it through `server.executeOperation`
+  - `routes/shared.ts` `createFileMetaInfo`
+- **Integration (Testcontainers Postgres + supertest on the in-process app from 10.1 #5)**:
+  - Login → cookie → access-token query → refresh rotation (the old refresh token is rejected after a refresh) → logout.
+  - A Bearer preview or refresh token used as an access token.
+  - Expired access with a valid refresh → `UNAUTHENTICATED`. Anonymous pass-through reads.
+  - Permission matrix per role on representative mutations.
+  - `GET /geojson` (status filter, terms OR/AND, `s`, cache: the second unfiltered call does not hit the DB, and the cache must be reset between tests, e.g. by `vi.resetModules()`).
+  - `POST /image|/profileImage|/suggestionImage|/file|/import`: rows created, files on disk, statuses, the error masking. `/import` needs a DataImport row and a CSV.
+  - `cronDbClearItems` and `cronDbHouseKeeping` against seeded rows (with `child_process` mocked and fake Date).
+  - The hero-image cascade (deleting an Image row deletes the Event) and the `daoImageSetToDelete` disconnect protection.
+  - `GET /` → `ok`. Unknown GET → 404 `{code:404,message:"Not found"}`.
+- **E2E (Playwright)**: the built API (`node apps/api/build/index.js`) plus the backend against a Testcontainers DB. Set `NODE_ENV=production` to avoid Nexus writes, and accept that the crons then run every minute: point `packageBaseDir` at a real build, or expect background spawns. `BASE_URL_API` must contain `localhost` for the refresh cookie to work over http.
