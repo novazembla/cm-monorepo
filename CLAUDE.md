@@ -1,0 +1,28 @@
+# CultureMap monorepo – instructions for every session
+
+## Bug policy (binding)
+
+`docs/testing/bug-policy.md` is binding for every session and agent. In short: any bug you find gets, in the same working step,
+- a failing test titled `[BUG] <ID> <intended behaviour>` that fails by assertion,
+- an entry in `docs/known-bugs.md` (existing format; **Proven by** names the test as `<file> › <full test title>`),
+- and, if it is a security issue, a `**Security:** SEC-n – <rating> – <what an attacker can do>` bullet in that entry. `docs/known-security-issues.md` is generated from these bullets (`node scripts/test/security-view.mjs`); never edit it by hand (policy §3.1, §3.7).
+
+Maintenance rules (§3.7): the list holds open bugs only; no stored counts or line numbers in the lists (`check-bugs --summary` counts on demand; **Where** is `file › function`); no bug, seam, WP or decision IDs in production code; a fixed bug's entry is deleted.
+
+`bug-policy.md` also lists the exceptions (pending entries, owner exemptions, the cross-cutting sweep's `pending – round three`, read-only review agents that report instead of writing tests). New IDs and the shared-list editing rules are in its §3.3. Cross-cutting classes and the register: §3.5 and `docs/testing/cross-cutting-register.md`.
+
+## Tests
+
+- `npm run test:all` runs everything (incl. `[BUG]` tests, except visual) and must end with `RESULT: OK`.
+- `node scripts/test/check-bugs.mjs` cross-checks `[BUG]` tests with the lists: default (used by `test:all`), `--strict` (every entry proven or exempt), `--final` (plus Class and Module bullets and an up-to-date generated security list); `pending – round three` entries count as deferred, not as errors, `--summary` (counts). Filters combine: `--scope <name>` (sets in `scripts/test/bug-scopes.mjs`), `--wp WPn` (= current round's WP), `--module <name>`, `--only <IDs>`.
+- Helpers, layout, commands and what must not run concurrently: `packages/api/test/support/README.md`.
+- Hand-run commands that load API code go through `node scripts/test/with-test-env.mjs -- <cmd>`.
+
+## Standing rules
+
+- Never read, print or copy `.env` or `.environment`.
+- Tests use only the Testcontainers database, never a developer database.
+- Tests never import `apps/api/src/index.ts` and never call `startApi()`.
+- No network in tests except loopback (pulling the pinned Docker images is infrastructure).
+- Agents do not commit, stage, stash, reset or switch branches unless the owner asks.
+- Production code changes in test work only through seams agreed with the owner.

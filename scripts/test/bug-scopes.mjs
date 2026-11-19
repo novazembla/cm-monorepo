@@ -1,0 +1,110 @@
+/**
+ * bug-scopes – named sets of bug entries for `check-bugs --scope <name>` and
+ * `run-suite --bugs --scope <name>` (one data module; the scripts need no change
+ * when a round, WP or module is added – add an entry here).
+ *
+ * A scope is any combination of (an entry is in scope if it matches ANY of them):
+ *   ids:      explicit heading IDs, e.g. ["S4", "KB-1", "SEC-9"]
+ *   ranges:   "<PREFIX>-<from>..<to>" strings, e.g. "KB-301..319", "SEC-301..319"
+ *             (numeric, inclusive; matches only IDs with that prefix and number range)
+ *   patterns: RegExp objects tested against the ID, e.g. /^BD-\d+$/
+ *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
+ *   exclude:  IDs removed from the scope after matching
+ *
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now r2-wpN).
+ * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
+ * or if a bug entry in the scope references them ("see SEC-n").
+ */
+
+/** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
+export const CURRENT_ROUND = "r2";
+
+/** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
+export const MODULES = [
+  "events",
+  "locations",
+  "tours",
+  "pages",
+  "users",
+  "taxonomies",
+  "settings",
+  "homepage",
+  "import-export",
+  "images-files",
+  "suggestions",
+  "search-geojson",
+  "scripts-jobs",
+  "admin-app",
+];
+
+/** New-bug ID block of a round-two WP (plan §3.3): KB-n01…n19 and SEC-n01…n19. */
+const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
+
+export const SCOPES = {
+  /* ---- round one (test plan §7, WP split by ID family; UI-1 was tested by WP6 and WP7) ---- */
+  "r1-wp1": { patterns: [/^EV-\d+$/] },
+  "r1-wp2": { patterns: [/^IO-\d+$/] },
+  "r1-wp3": { patterns: [/^BD-\d+$/] },
+  "r1-wp4": { patterns: [/^CSV-\d+$/] },
+  "r1-wp5": { patterns: [/^XLS-\d+$/] },
+  "r1-wp6": { ids: ["UI-1", "UI-2", "UI-3", "UI-4", "UI-5", "UI-7", "UI-9", "UI-10", "UI-11", "UI-12", "UI-13"] },
+  "r1-wp7": { ids: ["UI-1", "UI-6", "UI-8", "UI-20", "UI-21", "UI-22"] },
+
+  /* ---- round two (docs/testing/test-plan-round-two.md Appendix A, §3.3 ID blocks, Appendix C) ---- */
+  "r2-wp1": { ids: ["S4", "S5", "S6", "S9", "S13", "S16", "S17", "S18", "F34", "F39", "KB-1"], ranges: block(1) },
+  "r2-wp2": { ids: ["S1", "S2", "S3", "S7", "S11", "D2", "F37", "F4", "F26"], ranges: block(2) },
+  "r2-wp3": {
+    ids: ["D5", "D7", "F28", "S10", "D11", "D13", "F8", "F29", "F30", "F31", "F33", "F35", "F38", "F41", "F42", "KB-2", "F36"],
+    ranges: block(3),
+  },
+  // CSV-6 (Q9) and XLS-1 (Q15) are round-one entries that WP4 extends (Appendix C); F19 is decided as intended (§4.2)
+  "r2-wp4": { ids: ["S15", "D4", "D12", "D14", "F18", "KB-4", "F23", "F24", "CSV-6", "XLS-1"], ranges: block(4), exclude: ["F19"] },
+  "r2-wp5": { ids: ["D3", "F5", "F6", "F7", "F10", "F20", "F21", "F22", "F25", "F27", "F40"], ranges: block(5) },
+  "r2-wp6": { ids: ["A5", "A8", "A9", "A10", "A11", "KB-3", "KB-5"], ranges: block(6) },
+  "r2-wp7": { ids: ["F43", "F44", "KB-6", "F9"], ranges: block(7) },
+};
+
+/** Resolve `--wp WPn` to a scope name. */
+export const wpScope = (wp) => `${CURRENT_ROUND}-${String(wp).toLowerCase()}`;
+
+const parseRange = (r) => {
+  const m = /^([A-Z]+)-(\d+)\.\.(\d+)$/.exec(r);
+  if (!m) throw new Error(`bug-scopes: bad range "${r}" (expected e.g. KB-301..319)`);
+  return { prefix: m[1], from: Number(m[2]), to: Number(m[3]) };
+};
+
+/** Build a predicate (id, modules[]) => boolean for one scope definition. */
+export function scopeMatcher(def) {
+  const ids = new Set(def.ids ?? []);
+  const ranges = (def.ranges ?? []).map(parseRange);
+  const patterns = def.patterns ?? [];
+  const modules = new Set(def.modules ?? []);
+  const exclude = new Set(def.exclude ?? []);
+  return (id, entryModules = []) => {
+    if (exclude.has(id)) return false;
+    if (ids.has(id)) return true;
+    const m = /^([A-Z]+)-(\d+)$/.exec(id);
+    if (m && ranges.some((r) => r.prefix === m[1] && Number(m[2]) >= r.from && Number(m[2]) <= r.to)) return true;
+    if (patterns.some((re) => re.test(id))) return true;
+    return entryModules.some((x) => modules.has(x));
+  };
+}
+
+/**
+ * A Vitest `-t` / Playwright `--grep` pattern selecting the `[BUG]` tests of the given
+ * scopes, or null when a scope cannot be expressed by IDs alone (module-based scopes).
+ */
+export function scopeTestPattern(names) {
+  const alts = [];
+  for (const name of names) {
+    const def = SCOPES[name];
+    if (!def) throw new Error(`unknown scope ${name}`);
+    if (def.modules?.length) return null;
+    for (const id of def.ids ?? []) alts.push(id.replace(/[-]/g, "\\-"));
+    for (const r of (def.ranges ?? []).map(parseRange)) {
+      for (let n = r.from; n <= r.to; n += 1) alts.push(`${r.prefix}\\-${n}`);
+    }
+    for (const re of def.patterns ?? []) alts.push(re.source.replace(/^\^/, "").replace(/\$$/, ""));
+  }
+  return alts.length ? `\\[BUG\\] (?:${alts.join("|")})(?![\\w-])` : null;
+}

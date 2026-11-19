@@ -1,0 +1,57 @@
+/**
+ * List pagination above the maximum page size (500): `skip` and `take` must use the
+ * same clamped page size, so page 1 of `pageSize: 501` starts right after the first 500 rows.
+ */
+import { describe, expect, it } from "vitest";
+import { startTestApi } from "../../support/api";
+import { getBaseline, testDb } from "../../support/db";
+import { PublishStatus } from "../../support/factories";
+
+const ROWS = 501;
+
+const rowsFor = (ownerId: number) =>
+  Array.from({ length: ROWS }, (_, i) => ({ ownerId, status: PublishStatus.PUBLISHED, title_de: `Row ${i + 1}`, title_en: `Row ${i + 1}` }));
+
+const ids = (items: { id: number }[] | null | undefined) => (items ?? []).map((x) => x.id);
+
+describe("list pagination above the maximum page size", () => {
+  it("page 0 of pageSize 501 returns the first 500 events", async () => {
+    const api = await startTestApi();
+    await testDb().event.createMany({ data: rowsFor(getBaseline().users.editor.id) });
+    const all = (await testDb().event.findMany({ orderBy: { id: "asc" }, select: { id: true } })).map((r) => r.id);
+
+    const res = await api.gql('query { events(pageIndex: 0, pageSize: 501, orderBy: { id: "asc" }) { events { id } } }');
+    expect(res.errors).toBeUndefined();
+    expect(ids(res.data?.events?.events)).toEqual(all.slice(0, 500));
+  });
+
+  it("[BUG] F33 page 1 of pageSize 501 returns the events after the first 500 (events)", async () => {
+    const api = await startTestApi();
+    await testDb().event.createMany({ data: rowsFor(getBaseline().users.editor.id) });
+    const all = (await testDb().event.findMany({ orderBy: { id: "asc" }, select: { id: true } })).map((r) => r.id);
+
+    const res = await api.gql('query { events(pageIndex: 1, pageSize: 501, orderBy: { id: "asc" }) { events { id } } }');
+    expect(res.errors).toBeUndefined();
+    expect(ids(res.data?.events?.events)).toEqual(all.slice(500));
+  });
+
+  it("[BUG] F33 page 1 of pageSize 501 returns the locations after the first 500 (locations)", async () => {
+    const api = await startTestApi();
+    await testDb().location.createMany({ data: rowsFor(getBaseline().users.editor.id) });
+    const all = (await testDb().location.findMany({ orderBy: { id: "asc" }, select: { id: true } })).map((r) => r.id);
+
+    const res = await api.gql('query { locations(pageIndex: 1, pageSize: 501, orderBy: { id: "asc" }) { locations { id } } }');
+    expect(res.errors).toBeUndefined();
+    expect(ids(res.data?.locations?.locations)).toEqual(all.slice(500));
+  });
+
+  it("[BUG] F33 page 1 of pageSize 501 returns the pages after the first 500 (pages)", async () => {
+    const api = await startTestApi();
+    await testDb().page.createMany({ data: rowsFor(getBaseline().users.editor.id) });
+    const all = (await testDb().page.findMany({ orderBy: { id: "asc" }, select: { id: true } })).map((r) => r.id);
+
+    const res = await api.gql('query { pages(pageIndex: 1, pageSize: 501, orderBy: { id: "asc" }) { pages { id } } }');
+    expect(res.errors).toBeUndefined();
+    expect(ids(res.data?.pages?.pages)).toEqual(all.slice(500));
+  });
+});

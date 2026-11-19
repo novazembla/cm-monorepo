@@ -1,0 +1,8 @@
+﻿ veranstaltungs id ;VERANSTALTUNGSTITEL (DE); Veranstaltungstitel (en) ;kurzbeschreibung (de);Kurzbeschreibung (EN);  veranstaltungsort;Veranstalter ;FREIER EINTRITT (JA/NEIN);veranstaltungsart (1);Veranstaltungsart (2) ; termine (iso)
+csv-e1;Jazzabend;Jazz Night;"Ein Abend mit Jazz.
+Zweite Zeile";An evening of jazz.;"Teststraße 1
+10115 Berlin";Kulturverein Test;ja;Konzert;;2030-06-01T16:00:00.000Z - 2030-06-01T19:00:00.000Z
+csv-e2;Theaterprobe;Theatre Rehearsal;"Absatz eins
+
+Absatz zwei";A rehearsal.;Probebühne 2;Theater Test e.V.;nein;Theater;Ausstellung;2030-06-02T15:00:00.000Z - 2030-06-02T17:00:00.000Z
+csv-e3;Lichtausstellung;;Licht und Schatten.;;Galerie 3;Galerie Test;;Ausstellung;;2030-06-03T08:00:00.000Z - 2030-06-03T14:00:00.000Z

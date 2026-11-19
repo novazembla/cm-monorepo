@@ -1,0 +1,3 @@
+Veranstaltungs ID;Veranstaltungstitel (DE);Veranstaltungstitel (EN);Kurzbeschreibung (DE);Veranstaltungsort ID;Veranstaltungsart (1);Termine (ISO)
+csv-de1;Deutsch eins;German one;Text.;9999;Konzert;2030-07-01T08:00:00.000Z - 2030-07-01T10:00:00.000Z
+csv-de2;Deutsch zwei;German two;Text.;;Konzert;2030-07-02T08:00:00.000Z - 2030-07-02T10:00:00.000Z

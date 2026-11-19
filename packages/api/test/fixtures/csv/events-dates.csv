@@ -1,0 +1,5 @@
+Event ID;Title (DE);Title (EN);Description (DE);Event type (1);Dates (ISO)
+csv-d1;Ein Termin;One Range;Text.;Konzert;2030-07-01T08:00:00.000Z - 2030-07-01T10:00:00.000Z
+csv-d2;Drei Termine;Three Ranges;Text.;Konzert;2030-07-05T08:00:00.000Z - 2030-07-05T10:00:00.000Z,2030-07-03T08:00:00.000Z - 2030-07-03T10:00:00.000Z,2030-07-04T18:00:00.000Z - 2030-07-04T20:00:00.000Z
+csv-d3;Exportformat;Export Format;Text.;Konzert;"2030-07-10T08:00:00.000Z - 2030-07-10T10:00:00.000Z,
+2030-07-11T08:00:00.000Z - 2030-07-11T10:00:00.000Z"

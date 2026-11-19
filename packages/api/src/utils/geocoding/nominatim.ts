@@ -3,6 +3,7 @@ import axiosRetry from "axios-retry";
 
 import { Address } from "../../types";
 import logger from "../../services/serviceLogging";
+import { getApiConfig } from "../../config";
 
 axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
 
@@ -11,7 +12,7 @@ axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
 export class GeoCoderNominatim {
   async query(address: Address, type: string = "autocomplete") {
     const client = axios.create({
-      baseURL: "https://nominatim.openstreetmap.org/",
+      baseURL: getApiConfig().geoCodingBaseUrls.nominatim,
     });
     axiosRetry(client, { retries: 3 });
 

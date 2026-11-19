@@ -1,0 +1,139 @@
+/**
+ * Root Vitest config: projects `unit` | `integration` | `browser`
+ * (docs/testing/test-plan.md §2.3). See packages/api/test/support/README.md.
+ *
+ * - Every project runs with TEST_ENV (no developer `.env` is ever read):
+ *   `envDir: "test-env"` (empty) and `test.env`. TEST_ENV is also written into
+ *   this (main) process before any worker is forked, so the network-guard
+ *   variables (NODE_USE_ENV_PROXY, HTTP(S)_PROXY) are active from worker start.
+ * - unit / integration run in `forks` (sandbox cwd needs process.chdir).
+ * - Parallel runs in one working tree: each run has its own container
+ *   (globalSetup), its own sandbox dirs and ephemeral ports. Set
+ *   CM_TEST_RUN_ID to give a run its own Vite cache dir and report dir.
+ */
+import { defineConfig } from "vitest/config";
+import { playwright } from "@vitest/browser-playwright";
+import react from "@vitejs/plugin-react-swc";
+import { resolve } from "node:path";
+import { TEST_ENV, TEST_VITE_ENV } from "./packages/api/test/support/env";
+
+const r = (p: string) => resolve(import.meta.dirname, p);
+
+Object.assign(process.env, TEST_ENV, TEST_VITE_ENV);
+
+const runId = (process.env.CM_TEST_RUN_ID ?? "").replace(/[^\w.-]/g, "_");
+const cacheDir = runId ? r(`node_modules/.vite/vitest-${runId}`) : r("node_modules/.vite/vitest");
+
+const coreAndApiAliases = [
+  { find: /^@culturemap\/core$/, replacement: r("packages/core/src/index.ts") },
+  { find: /^@culturemap\/api$/, replacement: r("packages/api/src/index.ts") },
+];
+const backendAlias = { find: /^~\//, replacement: `${r("apps/backend/src")}/` };
+
+const envDir = r("test-env");
+// failure screenshots / annotations: never into the repo (default would be .vitest/attachments)
+const attachmentsDir = r(`test-results/${runId || "local"}/vitest-attachments`);
+
+export default defineConfig({
+  envDir,
+  cacheDir,
+  test: {
+    attachmentsDir,
+    projects: [
+      {
+        envDir,
+        cacheDir,
+        resolve: { alias: [...coreAndApiAliases, backendAlias] },
+        test: {
+          name: "unit",
+          attachmentsDir,
+          environment: "node",
+          pool: "forks",
+          env: TEST_ENV,
+          include: [
+            "packages/*/test/unit/**/*.test.ts",
+            "packages/*/test/contract/**/*.test.ts",
+            "apps/backend/test/unit/**/*.test.ts",
+            // read-only repo / tooling checks (round two WP0; WP7's KB-6, F43, F44, F9)
+            "scripts/test/repo-checks/**/*.test.ts",
+          ],
+          setupFiles: ["packages/api/test/setup/sandbox.ts", "packages/api/test/setup/nexus.ts"],
+        },
+      },
+      {
+        envDir,
+        cacheDir,
+        resolve: { alias: coreAndApiAliases },
+        test: {
+          name: "integration",
+          attachmentsDir,
+          environment: "node",
+          pool: "forks",
+          env: TEST_ENV,
+          include: ["packages/api/test/integration/**/*.test.ts"],
+          globalSetup: ["packages/api/test/global/db.global-setup.ts"],
+          setupFiles: [
+            "packages/api/test/setup/sandbox.ts",
+            "packages/api/test/setup/nexus.ts",
+            "packages/api/test/setup/db.worker.ts",
+          ],
+          testTimeout: 20_000,
+          hookTimeout: 120_000,
+        },
+      },
+      {
+        envDir,
+        cacheDir,
+        plugins: [react()],
+        resolve: { alias: [...coreAndApiAliases, backendAlias] },
+        optimizeDeps: {
+          include: [
+            "react",
+            "react-dom",
+            "react-dom/test-utils",
+            "react/jsx-dev-runtime",
+            "react/jsx-runtime",
+            "@chakra-ui/react",
+            "@chakra-ui/icons",
+            "react-i18next",
+            "i18next",
+            "@apollo/client",
+            "@apollo/client/testing",
+            "@testing-library/react",
+            "@datepicker-react/styled",
+            "styled-components",
+            "react-select",
+            "downshift",
+            "@tiptap/react",
+            "react-redux",
+            "@reduxjs/toolkit",
+            "react-router-dom",
+            "react-icons/ai",
+            "graphql-tag",
+            "graphql",
+          ],
+        },
+        test: {
+          name: "browser",
+          attachmentsDir,
+          include: ["apps/backend/test/browser/**/*.browser.test.tsx"],
+          setupFiles: ["apps/backend/test/setup/i18n.ts", "apps/backend/test/setup/browser.ts"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({
+              contextOptions: { timezoneId: "Europe/Berlin", locale: "en-GB" },
+            }),
+            instances: [{ browser: "chromium" }],
+            viewport: { width: 1280, height: 900 },
+          },
+        },
+      },
+    ],
+    coverage: {
+      provider: "v8",
+      include: ["packages/api/src/**/*.ts", "packages/core/src/**/*.ts", "apps/backend/src/**/*.{ts,tsx}"],
+      exclude: ["**/nexus-typegen.ts"],
+    },
+  },
+});

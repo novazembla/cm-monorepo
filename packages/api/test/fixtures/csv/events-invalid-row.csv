@@ -1,0 +1,9 @@
+Event ID;Title (DE);Title (EN);Description (DE);Event type (1);Dates (ISO)
+csv-i1;Zeile 1;Row 1;Text.;Konzert;2030-06-01T16:00:00.000Z - 2030-06-01T19:00:00.000Z
+csv-i2;Zeile 2;Row 2;Text.;Konzert;2030-06-02T16:00:00.000Z - 2030-06-02T19:00:00.000Z
+csv-i3;Zeile 3;Row 3;Text.;Konzert;2030-06-03T16:00:00.000Z - 2030-06-03T19:00:00.000Z
+csv-i4;Zeile 4;Row 4;Text.;Konzert;2030-06-04T16:00:00.000Z - 2030-06-04T19:00:00.000Z
+csv-i5;Zeile 5;Row 5;Text.;Konzert;2030-06-05T16:00:00.000Z - 2030-06-05T19:00:00.000Z
+csv-i6;Zeile 6;Row 6;Text.;Konzert;2030-06-06T16:00:00.000Z - 2030-06-06T19:00:00.000Z
+csv-i7;Zeile 7 kaputt;Row 7 broken;Text.;Konzert;EXTRA-COLUMN;2030-06-07T16:00:00.000Z - 2030-06-07T19:00:00.000Z
+csv-i8;Zeile 8;Row 8;Text.;Konzert;2030-06-08T16:00:00.000Z - 2030-06-08T19:00:00.000Z

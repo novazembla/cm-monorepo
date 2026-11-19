@@ -7,6 +7,7 @@ import pkg from "lodash";
 import { GeoLocation, Address } from "../../types";
 import { geocodingGetCenterOfGravity } from ".";
 import logger from "../../services/serviceLogging";
+import { getApiConfig } from "../../config";
 const { pick } = pkg;
 
 axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
@@ -18,7 +19,9 @@ export class GeoCoderKomoot {
     const centerOfGravity =
       point ?? (await geocodingGetCenterOfGravity(prisma));
 
-    const client = axios.create({ baseURL: "https://photon.komoot.io/api/" });
+    const client = axios.create({
+      baseURL: getApiConfig().geoCodingBaseUrls.komoot,
+    });
     axiosRetry(client, { retries: 3 });
 
     let result = { features: [], type: "FeatureCollection" } as any;

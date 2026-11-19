@@ -1,0 +1,103 @@
+/**
+ * WP0 unit smoke: env isolation, sandbox cwd, typegen guard, module imports,
+ * seams A1–A4 import without exiting, network guard, time helpers.
+ */
+import { describe, expect, it } from "vitest";
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { REPO_ROOT } from "../../support/paths";
+import { DUMMY_DATABASE_URL, TEST_ENV } from "../../support/env";
+import { sandboxDir } from "../../support/sandbox";
+import { berlin, toBerlinDay, useTimeZone } from "../../support/time";
+
+const typegen = resolve(REPO_ROOT, "packages/api/src/types/nexus-typegen.ts");
+const schemaFile = resolve(REPO_ROOT, "packages/api/graphql/schema.graphql");
+const mtimes = () => [statSync(typegen).mtimeMs, statSync(schemaFile).mtimeMs];
+
+describe("WP0 smoke: environment", () => {
+  it("runs with TEST_ENV and the dummy DATABASE_URL", () => {
+    expect(process.env.DATABASE_URL).toBe(DUMMY_DATABASE_URL);
+    expect(process.env.NODE_ENV).toBe("test");
+    expect(process.env.JWT_SECRET).toBe(TEST_ENV.JWT_SECRET);
+    expect(process.env.TZ).toBe("Europe/Berlin");
+  });
+
+  it("runs in a sandbox cwd outside the repo without a .env", () => {
+    expect(process.cwd()).toBe(sandboxDir());
+    expect(process.cwd().startsWith(REPO_ROOT)).toBe(false);
+    expect(existsSync(resolve(process.cwd(), ".env"))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), "public"))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), "csv"))).toBe(true);
+  });
+});
+
+describe("WP0 smoke: imports", () => {
+  it("imports core, the nexus schema and the whole API barrel without writing into the repo", async () => {
+    const before = mtimes();
+    const core = await import("@culturemap/core");
+    expect(core.roles.getExtendedPermissions("editor")).toContain("eventUpdate");
+
+    const { schema } = await import("../../../src/nexus-graphql/schema");
+    expect(schema.getQueryType()?.getFields().events).toBeDefined();
+
+    const api = await import("@culturemap/api");
+    expect(typeof api.initializeExpressApp).toBe("function");
+    expect(typeof api.initializeApolloServer).toBe("function");
+    const config = api.config.getApiConfig();
+    expect(config.baseDir).toBe(sandboxDir());
+    expect(config.db.url).toBe(DUMMY_DATABASE_URL);
+
+    expect(mtimes()).toEqual(before);
+    expect(existsSync(resolve(sandboxDir(), "packages/api/src/types/nexus-typegen.ts"))).toBe(false);
+  });
+
+  it.each([
+    "import.berlin.de.calendar",
+    "processEventDataImportFile",
+    "processEventDataExportFile",
+  ])("script %s can be imported without running (seams A1–A4)", async (name) => {
+    const mod = await import(`../../../src/scripts/${name}.ts`);
+    expect(typeof mod.run).toBe("function");
+  });
+
+  it("isMainModule is false for an imported module (A1)", async () => {
+    const { isMainModule } = await import("../../../src/utils/isMainModule");
+    expect(isMainModule(import.meta.url)).toBe(false);
+    expect(isMainModule("file:///does/not/exist.js")).toBe(false);
+  });
+});
+
+describe("WP0 smoke: network guard", () => {
+  it("axios GET https://www.berlin.de fails fast", async () => {
+    const axios = (await import("axios")).default;
+    const t0 = Date.now();
+    await expect(axios.get("https://www.berlin.de/", { timeout: 5000 })).rejects.toThrow();
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+
+  it("fetch https://www.berlin.de fails fast", async () => {
+    const t0 = Date.now();
+    await expect(fetch("https://www.berlin.de/", { signal: AbortSignal.timeout(5000) })).rejects.toThrow();
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+});
+
+describe("WP0 smoke: time helpers", () => {
+  it("berlin() converts wall time independent of TZ", () => {
+    expect(berlin("2030-05-01 10:00").toISOString()).toBe("2030-05-01T08:00:00.000Z");
+    expect(berlin("2030-01-15 10:00").toISOString()).toBe("2030-01-15T09:00:00.000Z");
+    expect(toBerlinDay(new Date("2030-04-30T23:30:00Z"))).toBe("2030-05-01");
+  });
+
+  describe("under UTC", () => {
+    useTimeZone("UTC");
+    it("switches process TZ and berlin() still gives Berlin time", () => {
+      expect(new Date("2030-07-01T12:00:00Z").getHours()).toBe(12);
+      expect(berlin("2030-07-01 11:00").toISOString()).toBe("2030-07-01T09:00:00.000Z");
+    });
+  });
+
+  it("restores Europe/Berlin after the UTC suite", () => {
+    expect(new Date("2030-07-01T12:00:00Z").getHours()).toBe(14);
+  });
+});

@@ -134,6 +134,9 @@ You can also run api and backend dev at the same time
 foo@bar:~$ npm run dev 
 ```
 
+# Running the tests
+The tests need Docker (Testcontainers starts a throwaway Postgres; your development database is never used, and every variable the code reads is set explicitly, so no value from `.env` takes effect) and, once, a Chromium for Playwright: `npx playwright install chromium`. `npm run test:unit`, `npm run test:int`, `npm run test:browser` and `npm run test:e2e` run one layer each. `npm run test:all` runs everything, including the known-defect `[BUG]` tests, and ends with a summary of expected `[BUG]` failures and real regressions. The open bugs and their `[BUG]` tests are listed in `docs/known-bugs.md` (rules: `docs/testing/bug-policy.md`); `node scripts/test/check-bugs.mjs` checks the tests against that list (`--summary` prints the counts). `npm run verify` is the upgrade gate (types, all non-`[BUG]` tests, typegen check). The plan is in `docs/testing/test-plan.md`, the helper inventory in `packages/api/test/support/README.md`.
+
 # The following packages are currently locked to a certain version as compile errors make an update impossible
 
 - @chakra-ui/react                    1.6.9 cm-monorepo

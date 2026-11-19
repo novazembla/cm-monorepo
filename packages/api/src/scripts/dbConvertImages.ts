@@ -12,6 +12,7 @@ import { ImageStatus } from "@culturemap/core";
 
 import logger from "../services/serviceLogging";
 import { getApiConfig } from "../config";
+import { isMainModule } from "../utils/isMainModule";
 
 const createImageSizeWebP = async (
   size: ApiImageFormatInfo,
@@ -222,13 +223,17 @@ const doChores = async () => {
   }
 };
 
-doChores()
-  .then(async () => {
-    logger.info("DbConvertImages: done");
-    process.exit(0);
-  })
-  .catch((err: any) => {
-    logger.error(`DbConvertImages: ${err.name} ${err.message}`);
-    logger.debug(JSON.stringify(err));
-    process.exit(1);
-  });
+export { doChores as convertImages, doChores as run };
+
+if (isMainModule(import.meta.url)) {
+  doChores()
+    .then(async () => {
+      logger.info("DbConvertImages: done");
+      process.exit(0);
+    })
+    .catch((err: any) => {
+      logger.error(`DbConvertImages: ${err.name} ${err.message}`);
+      logger.debug(JSON.stringify(err));
+      process.exit(1);
+    });
+}

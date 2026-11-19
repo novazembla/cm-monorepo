@@ -1,0 +1,6 @@
+Event ID;Title (DE);Title (EN);Description (DE);Free Event (yes/no);Event type (1);Dates (ISO)
+csv-free-ja;Frei ja;Free ja;Text.;ja;Konzert;2030-07-01T08:00:00.000Z - 2030-07-01T10:00:00.000Z
+csv-free-yes;Frei yes;Free yes;Text.;yes;Konzert;2030-07-02T08:00:00.000Z - 2030-07-02T10:00:00.000Z
+csv-free-Yes;Frei Yes;Free Yes;Text.;Yes;Konzert;2030-07-03T08:00:00.000Z - 2030-07-03T10:00:00.000Z
+csv-free-nein;Frei nein;Free nein;Text.;nein;Konzert;2030-07-04T08:00:00.000Z - 2030-07-04T10:00:00.000Z
+csv-free-empty;Frei leer;Free empty;Text.;;Konzert;2030-07-05T08:00:00.000Z - 2030-07-05T10:00:00.000Z

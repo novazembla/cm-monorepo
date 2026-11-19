@@ -1,0 +1,174 @@
+/**
+ * WP1 – what a non-editor may write (test plan Appendix A: E20, E31, E41–E48; §10 Q18, Q21, Q22).
+ *
+ * Q18: a non-editor may set only DRAFT, FORREVIEW or TRASHED and cannot change the owner;
+ *      on create the owner is the caller.
+ * Q21: a contributor may not set `isImported`.
+ * Q22: re-sending an unchanged status the contributor could not set is allowed.
+ * `[BUG]` tests assert the end state only ("rejected, or stored safely" are both fine after a fix).
+ */
+import { describe, expect, it } from "vitest";
+import { startTestApi } from "../../support/api";
+import { getBaseline, getFactories, testDb } from "../../support/db";
+import { PublishStatus } from "../../support/factories";
+import { berlin } from "../../support/time";
+import { createPayload, dateRow, eventCreateMutationGQL, eventUpdateMutationGQL, updatePayload } from "./documents";
+import { formStateOf } from "./helpers";
+
+describe("contributor: owner (Q18)", () => {
+  it("[BUG] EV-5 a contributor cannot create an event owned by another user (owner.connect)", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const contributor = await api.loginAs("contributor");
+    const data = createPayload({ ownerId: base.users.editor.id, slugDe: "fremd-besessen", dates: [dateRow(berlin, "2030-06-01")] });
+
+    await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    expect(await testDb().event.count({ where: { ownerId: base.users.editor.id } })).toBe(0);
+  });
+
+  it("[BUG] EV-5 a contributor cannot change the owner of an own event (owner.connect)", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const ev = await getFactories().event({ ownerId: base.users.contributor.id, status: PublishStatus.DRAFT });
+    const contributor = await api.loginAs("contributor");
+
+    await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), ownerId: base.users.editor.id }) }, { as: contributor });
+    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.ownerId).toBe(base.users.contributor.id);
+  });
+
+  it("[BUG] EV-7 a contributor cannot make themselves administrator via eventUpdate owner.update (rejected, role unchanged)", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const ev = await getFactories().event({ ownerId: base.users.contributor.id, status: PublishStatus.DRAFT, title: "Eigen" });
+    const contributor = await api.loginAs("contributor");
+
+    const data = { ...updatePayload({ ...(await formStateOf(ev.id)), title: { de: "Eigen geändert", en: "Own changed" } }), owner: { update: { role: "administrator" } } };
+    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: contributor });
+    expect((await testDb().user.findUnique({ where: { id: base.users.contributor.id } }))?.role).toBe("contributor");
+    expect(res.errors?.length ?? 0).toBeGreaterThan(0);
+    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.title_de).toBe("Eigen");
+  });
+
+  it("[BUG] EV-7 a contributor cannot create an administrator via eventCreate owner.create (rejected, no new user)", async () => {
+    const api = await startTestApi();
+    const contributor = await api.loginAs("contributor");
+    const usersBefore = await testDb().user.count();
+
+    const data = {
+      ...createPayload({ ownerId: getBaseline().users.contributor.id, slugDe: "neuer-admin" }),
+      // complete, valid nested create (all required User columns), so only a real guard can stop it
+      owner: {
+        create: {
+          email: "evil-admin@test.local",
+          firstName: "Evil",
+          lastName: "Admin",
+          password: "not-a-hash",
+          role: "administrator",
+          emailVerified: true,
+          acceptedTerms: true,
+        },
+      },
+    };
+    const res = await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    expect(await testDb().user.count()).toBe(usersBefore);
+    expect(await testDb().user.count({ where: { role: "administrator" } })).toBe(1);
+    expect(res.errors?.length ?? 0).toBeGreaterThan(0);
+    expect(await testDb().event.count()).toBe(0);
+  });
+});
+
+describe("contributor: status (Q18, Q22)", () => {
+  it("[BUG] EV-6 a contributor cannot create a PUBLISHED event", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const contributor = await api.loginAs("contributor");
+    const data = createPayload({ ownerId: base.users.contributor.id, slugDe: "selbst-publiziert", status: PublishStatus.PUBLISHED });
+
+    await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    expect(await testDb().event.count({ where: { status: PublishStatus.PUBLISHED } })).toBe(0);
+  });
+
+  it("[BUG] EV-6 a contributor cannot publish an own DRAFT event (status stays DRAFT)", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const ev = await getFactories().event({ ownerId: base.users.contributor.id, status: PublishStatus.DRAFT });
+    const contributor = await api.loginAs("contributor");
+
+    await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), status: PublishStatus.PUBLISHED }) }, { as: contributor });
+    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.status).toBe(PublishStatus.DRAFT);
+  });
+
+  it.each([
+    ["DRAFT", PublishStatus.DRAFT, PublishStatus.FORREVIEW],
+    ["FORREVIEW", PublishStatus.FORREVIEW, PublishStatus.DRAFT],
+    ["TRASHED", PublishStatus.TRASHED, PublishStatus.DRAFT],
+  ] as const)("E43 a contributor sets %s on an own event", async (_name, target, start) => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const ev = await getFactories().event({ ownerId: base.users.contributor.id, status: start });
+    const contributor = await api.loginAs("contributor");
+
+    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), status: target }) }, { as: contributor });
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.eventUpdate?.status).toBe(target);
+    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.status).toBe(target);
+  });
+
+  it("E48 a contributor saves an own event an editor PUBLISHED, re-sending status PUBLISHED unchanged (Q22)", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const ev = await getFactories().event({ ownerId: base.users.contributor.id, status: PublishStatus.DRAFT, title: "Vorher" });
+
+    const editor = await api.loginAs("editor");
+    const published = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), status: PublishStatus.PUBLISHED }) }, { as: editor });
+    expect(published.errors).toBeUndefined();
+
+    const contributor = await api.loginAs("contributor");
+    const form = await formStateOf(ev.id);
+    expect(form.status).toBe(PublishStatus.PUBLISHED);
+    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...form, title: { de: "Nachher", en: "After" } }) }, { as: contributor });
+    expect(res.errors).toBeUndefined();
+    const row = await testDb().event.findUnique({ where: { id: ev.id } });
+    expect(row?.title_de).toBe("Nachher");
+    expect(row?.status).toBe(PublishStatus.PUBLISHED);
+  });
+});
+
+describe("editor path (guards the EV-5/EV-6 fixes)", () => {
+  it("E46 an editor sets PUBLISHED and changes the owner", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const ev = await getFactories().event({ ownerId: base.users.contributor.id, status: PublishStatus.FORREVIEW });
+    const editor = await api.loginAs("editor");
+
+    const data = updatePayload({ ...(await formStateOf(ev.id)), status: PublishStatus.PUBLISHED, ownerId: base.users.administrator.id });
+    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.eventUpdate).toMatchObject({ status: PublishStatus.PUBLISHED, ownerId: base.users.administrator.id });
+    const row = await testDb().event.findUnique({ where: { id: ev.id } });
+    expect(row?.status).toBe(PublishStatus.PUBLISHED);
+    expect(row?.ownerId).toBe(base.users.administrator.id);
+  });
+});
+
+describe("contributor: isImported (Q21)", () => {
+  it("[BUG] EV-8 a contributor cannot set isImported: true via eventCreate", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const contributor = await api.loginAs("contributor");
+    const data = createPayload({ ownerId: base.users.contributor.id, slugDe: "importiert", isImported: true });
+
+    await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    expect(await testDb().event.count({ where: { isImported: true } })).toBe(0);
+  });
+
+  it("[BUG] EV-8 a contributor cannot set isImported: true via eventUpdate of an own event with isImported: false", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const ev = await getFactories().event({ ownerId: base.users.contributor.id, status: PublishStatus.DRAFT, isImported: false });
+    const contributor = await api.loginAs("contributor");
+
+    await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), isImported: true }) }, { as: contributor });
+    expect(await testDb().event.count({ where: { isImported: true } })).toBe(0);
+  });
+});

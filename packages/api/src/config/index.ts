@@ -27,6 +27,8 @@ const corsOptions: CorsOptions = {
 
 export type CulturemapGeoCodingScopes = "autocomplete" | "import";
 
+export type CulturemapGeoCodingProviders = "here" | "nominatim" | "komoot";
+
 export type CulturemapScopes =
   | "all"
   | "location"
@@ -101,6 +103,7 @@ export interface ApiConfig {
   imageFormats: Record<ApiImageSizeInfoType, ApiImageSizeInfo[]>;
   mapOuterBounds: [GeoLocation, GeoLocation];
   geoCodingProvider: Record<CulturemapGeoCodingScopes, string>;
+  geoCodingBaseUrls: Record<CulturemapGeoCodingProviders, string>;
   geoCodingRegions: string[];
   geoCodingThrottle: number;
   eventDataImportUrl: string;
@@ -128,6 +131,7 @@ export interface ApiConfigOverwrite {
   jwt: Partial<ApiConfigJwt>;
   mapOuterBounds?: [GeoLocation, GeoLocation];
   geoCodingProvider?: Record<CulturemapGeoCodingScopes, string>;
+  geoCodingBaseUrls?: Partial<Record<CulturemapGeoCodingProviders, string>>;
   // https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3 country codes
   geoCodingRegions?: string[];
   geoCodingThrottle?: number;
@@ -408,6 +412,11 @@ let apiConfig = {
   geoCodingProvider: {
     autocomplete: "nominatim",
     import: "nominatim",
+  },
+  geoCodingBaseUrls: {
+    here: "https://geocode.search.hereapi.com/v1/",
+    nominatim: "https://nominatim.openstreetmap.org/",
+    komoot: "https://photon.komoot.io/api/",
   },
   geoCodingThrottle: 500,
   geoCodingRegions: ["DEU"],

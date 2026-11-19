@@ -22,6 +22,7 @@ export const FieldTextEditor = ({
   isRequired,
   isDisabled,
   size = "small",
+  ariaLabel,
 }: {
   settings?: FieldTextEditorSettings;
   id: string;
@@ -31,6 +32,7 @@ export const FieldTextEditor = ({
   label: string | React.ReactNode;
   name: string;
   type: TextEditorTypes;
+  ariaLabel?: string;
 }) => {
   const {
     formState: { errors },
@@ -71,6 +73,7 @@ export const FieldTextEditor = ({
           }}
           isInvalid={flattenedErrors[name]?.message}
           maxLength={settings?.maxLength}
+          ariaLabel={ariaLabel ?? (typeof label === "string" ? label : undefined)}
         />}
         <input
           {...{ valid: !flattenedErrors[name]?.message ? "valid" : undefined }}

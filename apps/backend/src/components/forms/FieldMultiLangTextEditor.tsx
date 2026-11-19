@@ -75,6 +75,7 @@ export const FieldMultiLangTextEditor = ({
                   </chakra.span>
                 }
                 isRequired={field_required}
+                ariaLabel={`${label} (${`${lang}`.toUpperCase()})`}
                 settings={{
                   className: settings?.className,
                   maxLength: settings?.maxLength,

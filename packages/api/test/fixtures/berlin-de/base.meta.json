@@ -1,0 +1,40 @@
+{
+  "recordedAt": "2026-11-18T21:16:00.000Z",
+  "url": "https://www.berlin.de/land/kalender/json.php?c=5",
+  "userAgent": "Mozilla/5.0 (compatible; fixture-recorder)",
+  "rawSha256": "97f4970c71c3235231555e70d4893903b1d8e80a0c1cd89a9ff6e1a9659c45dd",
+  "rawCounts": {
+    "events": 125,
+    "termine": 793
+  },
+  "counts": {
+    "events": 14,
+    "termine": 93,
+    "veranstaltungsorte": 6,
+    "veranstalter": 7,
+    "kategorien": 12,
+    "barrierefreiheit": 2,
+    "bezirke": 1
+  },
+  "roles": [
+    "free",
+    "paid",
+    "multiDate",
+    "endMidnight",
+    "withImage",
+    "venueWithAccessibility",
+    "noEnglishTitle",
+    "multiCategory",
+    "umlautTitle",
+    "paragraphDescription"
+  ],
+  "missingRoles": [],
+  "anonymisedKeys": [
+    "event_datei_copyright",
+    "event_email",
+    "event_veranstalter_ansprechpartner",
+    "event_veranstalter_telefon",
+    "event_veranstaltungsort_telefon",
+    "telefon"
+  ]
+}

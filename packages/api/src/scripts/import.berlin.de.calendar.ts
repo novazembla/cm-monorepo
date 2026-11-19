@@ -13,6 +13,7 @@ import Prisma, { DataImport } from "@prisma/client";
 import { getApiConfig } from "../config";
 
 import { slugify, convertToHtml, isObject, parseSettings } from "../utils";
+import { isMainModule } from "../utils/isMainModule";
 
 const getTodayInCurrentTZ = () => {
   let today = new Date();
@@ -744,16 +745,20 @@ const doChores = async () => {
   }
 };
 
-doChores()
-  .then(async () => {
-    logger.info(
-      `import.berlin.de: errors: ${errors.length}, warnings: ${warnings.length}, log: ${log.length}`
-    );
-    logger.info("import.berlin.de: done");
-    process.exit(0);
-  })
-  .catch((err: any) => {
-    logger.error(`import.berlin.de: ${err.name} ${err.message}`);
-    logger.debug(JSON.stringify(err));
-    process.exit(1);
-  });
+export { doChores as run };
+
+if (isMainModule(import.meta.url)) {
+  doChores()
+    .then(async () => {
+      logger.info(
+        `import.berlin.de: errors: ${errors.length}, warnings: ${warnings.length}, log: ${log.length}`
+      );
+      logger.info("import.berlin.de: done");
+      process.exit(0);
+    })
+    .catch((err: any) => {
+      logger.error(`import.berlin.de: ${err.name} ${err.message}`);
+      logger.debug(JSON.stringify(err));
+      process.exit(1);
+    });
+}

@@ -3,5 +3,11 @@
   
   "compilerOptions": {
     "baseUrl": "./"
-  }
+  },
+  "exclude": [
+    "../../node_modules",
+    "../../apps/*/.next",
+    "../../packages/*/node_modules",
+    "../../apps/backend"
+  ]
 }

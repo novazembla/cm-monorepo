@@ -1,0 +1,133 @@
+# Bug policy (binding for every agent and session)
+
+Copied word for word from `docs/testing/test-plan-round-two.md` §3 (3.1–3.7), approved by the owner on 2026-11-19. Change it only by changing the plan section with the owner.
+
+### 3.1 A finding is recorded only with its test
+
+When an agent finds a bug (while writing tests, reading code or fixing something else), it does the following in the same working step:
+
+1. **Adds a failing `[BUG]` test.**
+   - The title is `[BUG] <ID> <intended behaviour>`.
+   - The test asserts the intended behaviour and fails by assertion today.
+2. **Adds an entry to `docs/known-bugs.md`.**
+   - It goes in the right area section and uses the entry format: Severity, Class (§3.5), Module (§3.5), What the code does, What it should do, Where, Proven by, and Security if it applies.
+   - **Where** names the file and the function or component, for example `packages/api/src/dao/event.ts › daoEventUpdateBeginAndEnd`. **No line numbers**: they go stale with every nearby edit.
+   - **Proven by** names the test as `<file> › <full test title>`.
+3. **Adds the security details to the same entry if it is a security issue.**
+   - A security issue is one entry, not two. The entry gets a `**Security:**` bullet: `SEC-n – <rating> – <what an attacker can do>`, plus the **Fix** idea if one is known.
+   - `docs/known-security-issues.md` is a view of these entries; nobody edits it by hand (§3.7).
+   - *(Transition ended on 2026-11-19 with the round-two bug-list step: the separate SEC entries are folded into the bug entries. Record verification and tests in the `**Security:**` bullet and regenerate the list with `node scripts/test/security-view.mjs`.)*
+4. **Reports the finding** to the orchestrator, or in the final message of a normal session.
+
+When an agent proves an existing entry, it changes that entry's **Proven by** from "no test yet" to the test.
+
+### 3.2 When a test is not possible right away
+
+Sometimes the test needs a missing seam, an owner decision or test infrastructure that does not exist yet. In that case:
+- The entry still gets written, with `**Proven by:** pending – <reason>`, for example `pending – needs seam N3` or `pending – owner decision Q7`.
+- The agent reports the pending item.
+- `check-bugs` warns about pending entries. **When the round ends, no entry may be pending** unless it has an exemption (§3.4).
+
+### 3.3 IDs and editing the shared lists
+
+**One ID per bug.** The test title uses exactly the ID in the entry heading:
+- `EV-`, `IO-`, `BD-`, `CSV-`, `XLS-` and `UI-` IDs from round one;
+- README IDs `S…`, `D…`, `F…` and `A…`;
+- `KB-` IDs.
+
+For example, the test for entry `### S1 …` is titled `[BUG] S1 anonymous uploads …`.
+
+In `[BUG]` titles and in `known-bugs.md`, an ID like `D4` always means the README bug ID. The round-two decisions log uses `R2-D1, R2-D2, …`, so its IDs cannot be confused with bug IDs.
+
+**New bugs** get the next free ID from the agent's own block, so two agents running in parallel never pick the same number:
+
+- WP1: KB-101…119 and SEC-101…119
+- WP2: KB-201…219 and SEC-201…219
+- WP3: KB-301…319 and SEC-301…319
+- WP4: KB-401…419 and SEC-401…419
+- WP5: KB-501…519 and SEC-501…519
+- WP6: KB-601…619 and SEC-601…619
+- WP7: KB-701…719 and SEC-701…719
+
+Outside a round, a session takes the next free number above the highest one in use.
+
+**Editing the shared lists while agents run in parallel:**
+- Use only the Edit tool, with targeted replacements or inserts.
+- Re-read the relevant part of the file just before each edit.
+- Never rewrite the whole file, and never edit from a stale copy.
+- Edit only your own entries: those of your WP (Appendix A) plus the new ones in your ID block.
+- Never write or change counts. From the bug-list step on, the lists contain no stored counts at all; `check-bugs --summary` calculates them on demand (§3.7).
+
+### 3.4 Exemptions
+
+A bug may stay without a test only with an exemption. Its entry then reads `**Proven by:** exempt – <reason> (owner decision <ref>)`.
+- An agent may propose an exemption.
+- The orchestrator and the advisor review it, and the owner decides at the end of the round.
+- The target is zero exemptions.
+
+### 3.5 Cross-cutting bug classes: the same bug in other modules
+
+Most bugs are not specific to one module. A missing ownership check on events probably also exists on locations, tours and pages. The same goes for a time-zone mistake in one import and the same date code elsewhere. Each bug therefore belongs to one or more **classes**, and every class is checked across **all modules**, not only where it was first found.
+
+**Classes** (WP0 seeds them; an agent may propose a new one to the orchestrator):
+- **ACCESS** – role checks, owner taken from the request, writes to foreign records, nested writes through JSON inputs, owner and status fields in forms. Examples: EV-5…8, IO-1, IO-4…8, S1, S2, S7, S10, S11, S15, UI-1, UI-9, UI-10, UI-12, KB-3.
+- **RAW-INPUT** – raw Prisma `where` or `data` input from the client, and missing input validation. Examples: EV-7, S6, F37.
+- **DATETIME** – time zones, DST, date ranges, begin/end order, derived first/last dates. Examples: EV-1, BD-2, BD-3, BD-13, UI-5, D5, D3.
+- **I18N** – missing translations, wrong-language fallbacks, hard-coded labels. Examples: EV-2, BD-9, XLS-3, UI-21, A9.
+- **ASYNC** – un-awaited promises, races, missing locks or transactions. Examples: KB-1, D4, D11, D12, D14, F30, UI-22.
+- **JOB-STATUS** – status and exit codes of imports, exports and jobs. Examples: CSV-4, XLS-1, BD-11, BD-12, KB-4, F4.
+- **FILES** – public storage, cleanup order, paths, downloads without login. Examples: S1, S3, XLS-2, XLS-6, F25, SEC-13.
+- **DERIVED-DATA** – derived fields rebuilt wrongly (`fullText`, slugs, counts). Examples: EV-4, D13, CSV-6, IO-2.
+- **QUERY** – arguments, pagination, filters and not-found handling. Examples: EV-3, F29, F31, F33, F38.
+- **OUTPUT** – internal data in API output. Examples: S13, S18, KB-2.
+- **FORM-UI** – dirty state, validation and accessible names in the admin app. Examples: UI-4, UI-5, KB-5, A5.
+- **CONFIG** – site config and environment read wrongly or not at all. Examples: BD-6, S5, F6, F7, F36, KB-2.
+- **TOOLING** – repo scripts, lint, formatting, hooks, seed imports, stale exported documents. Examples: IO-9, F9, F43, F44, KB-6.
+
+**Modules** that every class is checked against. Use exactly these names in `**Module:**` bullets and in the register: `events`, `locations`, `tours` (incl. tour stops), `pages`, `users` (incl. profile), `taxonomies` (incl. terms), `settings`, `homepage` (incl. highlights), `import-export`, `images-files`, `suggestions`, `search-geojson`, `scripts-jobs`, `admin-app` (admin app screens).
+
+**The register is temporary.** `docs/testing/cross-cutting-register.md` is a work list for rounds two and three, not a permanent document. Once round three has worked through it, it is deleted. From then on the `**Class:**` and `**Module:**` bullets on each entry are the record, and `check-bugs --module <name>` lists a module's bugs.
+
+**Rule for agents:**
+1. Every bug entry you add or prove gets a `**Class:**` bullet (one or more classes) and a `**Module:**` bullet (one or more modules from the list above).
+2. For each class, check the same pattern in the other modules that **your WP covers**.
+   - Where it is present, it is a new bug: new entry plus `[BUG]` test (§3.1).
+   - Where it is absent, write a normal test that pins the correct behaviour, if it is cheap.
+3. For modules **outside your WP**, do not write tests. Add a line to the register `docs/testing/cross-cutting-register.md` under the class:
+   - `<module> – suspected (<file:line if seen>) | not checked – from <bug ID>`.
+   - Editing rules as in §3.3: targeted edits, only your own lines.
+4. A pattern you only suspect is not a bug yet. It becomes one only when you have checked it, and then it needs its test right away.
+
+The register has one section per class. Each section lists every module as **checked: bug (IDs)**, **checked: correct (test)**, **suspected** or **not checked**.
+
+### 3.6 When a bug is fixed
+
+The `[BUG]` test starts passing, and `check-bugs` reports it as an error ("bug fixed or test wrong").
+
+The person fixing the bug then, in the same change:
+- removes `[BUG] <ID>` from the test title, so it becomes a normal test;
+- **deletes** the entry from `known-bugs.md`. There is no "Fixed" section: git history and the commit message (which names the ID) are the record, so the list only ever holds open bugs and shrinks as bugs are fixed.
+
+### 3.7 Keeping maintenance cheap
+
+The list should cost almost nothing to keep. These rules keep it that way:
+- **Open bugs only.** The list covers known open bugs, not the project. Its target size is zero.
+- **No stored numbers.** No counts, summary tables or line numbers in the lists. `check-bugs --summary` prints counts by severity, area, class, module, security and proof on demand.
+- **One entry per bug.** Security details live in the bug entry (`**Security:**`). `docs/known-security-issues.md` is generated from the entries by a script and is never edited by hand; `check-bugs --final` reports it as an error when it is out of date.
+- **No planning IDs in code.** Production code never mentions bug, seam, work-package or decision IDs; comments explain the reason in plain words. Tests carry a bug ID only in a `[BUG] <ID>` title.
+- **Temporary documents end.** Plans, briefs, the cross-cutting register and decisions logs belong to their round. They are not kept up to date afterwards.
+- **Later option, not decided:** move the list to an issue tracker, with `[BUG] #<issue>` titles. Decided by the owner once the number of open bugs is falling.
+
+---
+
+## Listed exceptions to "test right away" (not part of the plan copy above)
+
+- **Pending entries** (§3.2): `**Proven by:** pending – <reason>` when a seam, an owner decision or infrastructure is missing. `check-bugs` warns; `check-bugs --strict` fails until they are proven or exempt.
+- **Exemptions** (§3.4): `**Proven by:** exempt – <reason> (owner decision <ref>)`, decided by the owner only.
+- **Cross-cutting sweep** (plan round two §5): confirmed patterns found by the read-only sweep agent become entries with `**Proven by:** pending – round three`; their tests are written in round three.
+- **Read-only agents** (reviewers, advisors, the sweep agent, any session told not to change code): they do not write tests or list entries; they report each finding (with `file:line`) to the orchestrator or in their final message, and the agent or session that acts on it applies §3.1.
+
+## Tooling
+
+- `node scripts/test/check-bugs.mjs` checks `[BUG]` tests against `docs/known-bugs.md` and `docs/known-security-issues.md`: default (errors only for broken links between tests and entries), `--strict` (every entry proven or exempt, every SEC issue tested), `--final` (also Class and Module bullets, generated security list up to date), `--summary` (counts on demand). Filters: `--scope`, `--wp`, `--module`, `--only`. Details: `packages/api/test/support/README.md` › "Bug policy".
+- Cross-cutting register: `docs/testing/cross-cutting-register.md`.

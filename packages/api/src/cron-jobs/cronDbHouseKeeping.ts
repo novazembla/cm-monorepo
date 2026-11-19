@@ -18,9 +18,8 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function cronDbHouseKeeping() {
-  await sleep(30000);
-
+/** Exported so one run can be called directly; the cron calls it after 30 s. */
+export async function cronDbHouseKeepingRun() {
   logger.info("[CRON:cronDbHouseKeeping]: starting cron job");
 
   try {
@@ -405,4 +404,10 @@ export async function cronDbHouseKeeping() {
       `[CRON:dbHousekeeping]: Failed to run cron job. ${Err.name} ${Err.message}`
     );
   }
+}
+
+export async function cronDbHouseKeeping() {
+  await sleep(30000);
+
+  await cronDbHouseKeepingRun();
 }

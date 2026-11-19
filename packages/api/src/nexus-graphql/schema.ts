@@ -9,8 +9,6 @@ import { getApiConfig } from "../config";
 
 import * as types from "./types";
 
-import { logger } from "../services/serviceLogging";
-
 const apiConfigOnBoot = getApiConfig();
 
 // TODO: interesting plugins:

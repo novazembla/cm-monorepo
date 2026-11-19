@@ -112,7 +112,6 @@ const rndBetween = (min: number, max: number) =>
 //       ) / 1000000
 //   );
 
-
 const categories = [
   ["Begegnungsstätten", "Community Places"],
   [

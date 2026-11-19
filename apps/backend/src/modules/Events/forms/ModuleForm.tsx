@@ -733,7 +733,7 @@ export const ModuleForm = ({
                                   );
                                 }
                               }}
-                              input={<Input id={`dates${index}end`} />}
+                              input={<Input id={`dates${index}begin`} />}
                               value={time}
                             />
                           );

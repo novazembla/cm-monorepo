@@ -17,6 +17,7 @@ import Excel from "exceljs";
 import { customAlphabet } from "nanoid";
 
 import logger from "../services/serviceLogging";
+import { isMainModule } from "../utils/isMainModule";
 import { createApiUserFromUser, htmlToString, parseSettings } from "../utils";
 
 const customNanoId = customAlphabet(
@@ -205,8 +206,8 @@ const getTranslatedHeader = (key: string, lang: string) => {
     : key;
 };
 
-const doChores = async () => {
-  const args = minimist(process.argv.slice(2), {
+const doChores = async (argv: string[] = process.argv.slice(2)) => {
+  const args = minimist(argv, {
     //string: ['tokenURI', 'metadataURI', 'contentHash', 'metadataHash'],
   });
 
@@ -647,11 +648,15 @@ process.on("unhandledRejection", (reason: any /* promise */) => {
   logger.error(`Unhandled Rejection at: ${reason.stack || reason}`);
 });
 
-doChores()
-  .then(async () => {
-    process.exit(0);
-  })
-  .catch(async (Err) => {
-    logger.error(Err);
-    process.exit(1);
-  });
+export { doChores as run };
+
+if (isMainModule(import.meta.url)) {
+  doChores()
+    .then(async () => {
+      process.exit(0);
+    })
+    .catch(async (Err) => {
+      logger.error(Err);
+      process.exit(1);
+    });
+}

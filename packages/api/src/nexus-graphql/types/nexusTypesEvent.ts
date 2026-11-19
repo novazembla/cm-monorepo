@@ -508,6 +508,7 @@ export const EventMutations = extendType({
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "eventCreate"),
 
       async resolve(...[, args]) {
+        // @ts-expect-error isImported is boolean|null in the nexus input, Prisma expects boolean; typing only, no runtime change
         const event = await daoEventCreate(args.data);
 
         if (!event)

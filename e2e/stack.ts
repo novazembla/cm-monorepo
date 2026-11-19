@@ -1,0 +1,43 @@
+/**
+ * e2e API stack (Playwright webServer[0], run with tsx, cwd = e2e/.cwd; test plan §3, 06 §6).
+ *
+ * 1. Starts its own Postgres container, `prisma migrate deploy` into cm_e2e.
+ * 2. URL guard, then writes { databaseUrl, adminUrl, containerId } to e2e/.state.json.
+ * 3. Sets TEST_ENV + DATABASE_URL + API_PORT=4499 BEFORE importing the API source.
+ * 4. Imports packages/api/src/index.ts (never apps/api/src/index.ts), applies
+ *    apps/api/culturemap.js, adds GET /health, calls startApi() – the only place
+ *    startApi() runs in the test setup. Crons start, but their spawn targets
+ *    (.cwd/packages/api/dist/scripts/*.js) do not exist.
+ * The container is stopped by global-teardown.ts (Graceful exits before our handlers).
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { TEST_ENV, assertTestDatabaseUrl } from "../packages/api/test/support/env";
+import { migrateDeploy, startTestPostgres } from "../packages/api/test/support/container";
+import { API_ENV, API_PORT, CWD_DIR, REPO_ROOT, STATE_FILE } from "./paths";
+
+if (process.cwd() !== CWD_DIR) throw new Error(`[stack] must run with cwd ${CWD_DIR}`);
+for (const d of ["public", "csv", "logs", "packages/api/src/types", "packages/api/graphql"]) {
+  mkdirSync(resolve(CWD_DIR, d), { recursive: true });
+}
+
+const pg = await startTestPostgres("cm_e2e");
+const databaseUrl = pg.url("cm_e2e");
+const adminUrl = pg.url("postgres");
+assertTestDatabaseUrl(databaseUrl, adminUrl);
+migrateDeploy(databaseUrl);
+const state = { databaseUrl, adminUrl, containerId: pg.container.getId(), startedAt: new Date().toISOString() };
+writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+
+Object.assign(process.env, TEST_ENV, API_ENV, { DATABASE_URL: databaseUrl });
+assertTestDatabaseUrl(process.env.DATABASE_URL, adminUrl);
+
+const api: any = await import("../packages/api/src/index.ts");
+const cm: any = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
+api.config.updateApiConfig(cm.default);
+api.initializeExpressApp();
+api.app.get("/health", (_req: any, res: any) => res.send("ok"));
+api.app.get("/", (_req: any, res: any) => res.send("ok"));
+api.initializeApolloServer();
+await api.startApi();
+console.log(`[stack] API on :${API_PORT}, db ${state.containerId.slice(0, 12)}`);

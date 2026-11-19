@@ -1,0 +1,64 @@
+/**
+ * Server file paths in an image's `meta` and the housekeeping run that deletes image files.
+ *
+ * Intended behaviour: the file paths in `meta` (`originalFilePath`, `uploadFolder`) are set by the
+ * server when the file is uploaded. A client cannot change them, so the housekeeping run only
+ * ever deletes the image's own uploaded files.
+ *
+ * One housekeeping run is called directly; `child_process` is mocked for the whole file because
+ * that run would otherwise spawn the import/export scripts detached.
+ */
+import { describe, expect, it, vi } from "vitest";
+import { EventEmitter } from "node:events";
+import { existsSync, writeFileSync } from "node:fs";
+import { startTestApi } from "../../support/api";
+import { getFactories, testDb } from "../../support/db";
+import { ImageStatus } from "../../support/factories";
+import { apiModule } from "../../support/interleave";
+import { sandboxPath } from "../../support/sandbox";
+import { IMAGE_DELETE, IMAGE_UPDATE } from "./documents";
+
+const fakeSpawn = () => {
+  const child: any = new EventEmitter();
+  child.unref = () => undefined;
+  child.pid = 0;
+  return child;
+};
+vi.mock("child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
+vi.mock("node:child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
+
+describe("image meta file paths", () => {
+  it("[BUG] KB-202 a contributor who rewrites originalFilePath of an own image and deletes it cannot make housekeeping delete another file", async () => {
+    const api = await startTestApi();
+    const contributor = await api.loginAs("contributor");
+    const victim = sandboxPath("not-an-upload.txt");
+    writeFileSync(victim, "a file the API process can write, but no upload");
+    const { id } = await getFactories().image({ ownerId: contributor.user.id });
+    const before = await testDb().image.findUnique({ where: { id } });
+
+    await api.gql(
+      IMAGE_UPDATE,
+      { id, data: { ownerId: contributor.user.id, meta: { ...(before!.meta as object), originalFilePath: victim } } },
+      { as: contributor }
+    );
+    await api.gql(IMAGE_DELETE, { id }, { as: contributor });
+    const cron = await apiModule<typeof import("../../../src/cron-jobs/cronDbHouseKeeping")>("cron-jobs/cronDbHouseKeeping");
+    await cron.cronDbHouseKeepingRun();
+
+    expect(existsSync(victim)).toBe(true);
+  });
+
+  it("deleting an own image that keeps its server-set path removes the row in the next housekeeping run", async () => {
+    const api = await startTestApi();
+    const contributor = await api.loginAs("contributor");
+    const { id } = await getFactories().image({ ownerId: contributor.user.id });
+
+    const del = await api.gql(IMAGE_DELETE, { id }, { as: contributor });
+    expect(del.errors).toBeUndefined();
+    expect((await testDb().image.findUnique({ where: { id } }))?.status).toBe(ImageStatus.DELETED);
+    const cron = await apiModule<typeof import("../../../src/cron-jobs/cronDbHouseKeeping")>("cron-jobs/cronDbHouseKeeping");
+    await cron.cronDbHouseKeepingRun();
+
+    expect(await testDb().image.findUnique({ where: { id } })).toBeNull();
+  });
+});

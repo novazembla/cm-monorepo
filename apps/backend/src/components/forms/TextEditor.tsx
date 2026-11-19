@@ -344,6 +344,7 @@ export const TextEditor = ({
   maxLength,
   isInvalid,
   size = "small",
+  ariaLabel,
 }: {
   name: string;
   size?: string;
@@ -354,6 +355,7 @@ export const TextEditor = ({
   placeholder?: string;
   maxLength?: number;
   isInvalid?: boolean;
+  ariaLabel?: string;
 }) => {
   const { t } = useTranslation();
   const [isFocussed, setIsFocussed] = useState(false);
@@ -381,6 +383,13 @@ export const TextEditor = ({
     editable: true,
     extensions,
     content,
+    editorProps: {
+      attributes: {
+        role: "textbox",
+        "aria-multiline": "true",
+        ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
+      },
+    },
     // triggered on every change
     onUpdate({ editor }) {
       if (contentType === "html") onChange.call(null, editor.getHTML());

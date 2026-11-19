@@ -89,6 +89,7 @@ export const FieldSelect = ({
         control={control}
         render={({ field }) => (
           <Select
+            inputId={id}
             styles={{
               control: (styles: any /*, state: any */) => ({
                 ...styles,

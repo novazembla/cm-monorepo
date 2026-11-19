@@ -1,0 +1,58 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`contract: numeric enums (C4) > C4 enum values match the snapshot 1`] = `
+{
+  "DataExportStatus": {
+    "CREATED": 0,
+    "DELETED": 5,
+    "ERROR": 4,
+    "PROCESS": 1,
+    "PROCESSED": 3,
+    "PROCESSING": 2,
+  },
+  "DataImportStatus": {
+    "ASSIGN": 1,
+    "CREATED": 0,
+    "DELETED": 6,
+    "ERROR": 5,
+    "PROCESS": 2,
+    "PROCESSED": 4,
+    "PROCESSING": 3,
+  },
+  "FileStatus": {
+    "DELETED": 4,
+    "ERROR": 3,
+    "OK": 2,
+    "PROCESSING": 1,
+    "UPLOADED": 0,
+  },
+  "ImageCropPosition": {
+    "BOTTOM": 3,
+    "CENTER": 0,
+    "LEFT": 4,
+    "RIGHT": 2,
+    "TOP": 1,
+  },
+  "ImageStatus": {
+    "DELETED": 6,
+    "ERROR": 3,
+    "FAILEDRETRY": 2,
+    "PROCESSING": 1,
+    "READY": 4,
+    "TRASHED": 5,
+    "UPLOADED": 0,
+  },
+  "PublishStatus": {
+    "AUTODRAFT": 0,
+    "DELETED": 6,
+    "DRAFT": 1,
+    "FORREVIEW": 2,
+    "IMPORTED": 7,
+    "IMPORTEDWARNINGS": 8,
+    "PUBLISHED": 4,
+    "REJECTED": 3,
+    "SUGGESTION": 9,
+    "TRASHED": 5,
+  },
+}
+`;

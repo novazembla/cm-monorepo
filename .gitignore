@@ -152,3 +152,10 @@ public/**/*
 !public/sitemap/index.html
 csv/*
 
+
+# test tooling (docs/testing/test-plan.md §2.2)
+test-results/
+playwright-report/
+e2e/.cwd/
+e2e/.state.json
+packages/api/test/fixtures/berlin-de/.raw/

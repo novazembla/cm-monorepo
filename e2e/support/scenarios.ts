@@ -1,0 +1,215 @@
+/**
+ * Named e2e scenarios (test plan §4, WP7): compositions of the WP0 factories.
+ * Call them after `resetAndSeed()`; they write through Prisma only.
+ *
+ *   const { base, f } = await resetAndSeed();
+ *   const list = await eventsList35(f, base);          // 35 events, fixed updatedAt, mixed status/terms
+ *   list.newestFirst[0]                                  // "Listevent 35"
+ *   list.titles((e) => e.status === PublishStatus.DRAFT)
+ *   const owners = await eventsMixedOwners(f, base);    // editor + contributor + administrator events
+ *   const csv = eventCsv();                              // CSV text for the import wizard (P12)
+ *   const imp = await csvImportReady(f, base, { status: DataImportStatus.ASSIGN });
+ *   const exp = await exportReady(f, base, prisma, { fileName: "export-v.xlsx" });
+ *
+ * Determinism: all updatedAt values lie in June 2025 (before any test run), so
+ * events created or saved through the UI during a test sort above them.
+ */
+import type { PrismaClient } from "@prisma/client";
+import type { Baseline } from "../../packages/api/test/support/baseline";
+import {
+  DataExportStatus,
+  DataImportStatus,
+  FileStatus,
+  PublishStatus,
+  type Factories,
+} from "../../packages/api/test/support/factories";
+import { berlin } from "../../packages/api/test/support/berlin-time";
+
+/** Fixed browser clock for the visual specs (plan §8): a day after all seeded updatedAt values. */
+export const VISUAL_NOW = berlin("2025-06-03 12:00");
+
+const HOUR = 3_600_000;
+const SEED_UPDATED_AT = berlin("2025-06-01 08:00").getTime();
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export interface ListEvent {
+  id: number;
+  n: number;
+  title: string;
+  status: number;
+  termName: string;
+  updatedAt: Date;
+}
+
+/**
+ * 35 events owned by the editor. Event n (1..35):
+ * - title "Jazzabend nn" for n <= 3, otherwise "Listevent nn";
+ * - status DRAFT if n % 5 === 0 (7 events), FORREVIEW if n % 7 === 0 and not DRAFT (4), else PUBLISHED (24);
+ * - one "Veranstaltungsart" term: Konzert if n % 3 === 0, Theater if n % 3 === 1, Ausstellung if n % 3 === 2;
+ * - updatedAt = 2025-06-01 08:00 Berlin + n hours, so the newest is n = 35.
+ */
+export async function eventsList35(f: Factories, base: Baseline, o: { ownerId?: number } = {}) {
+  const [konzert, theater, ausstellung] = base.eventType.terms;
+  const events: ListEvent[] = [];
+  for (let n = 1; n <= 35; n++) {
+    const title = n <= 3 ? `Jazzabend ${pad(n)}` : `Listevent ${pad(n)}`;
+    const status = n % 5 === 0 ? PublishStatus.DRAFT : n % 7 === 0 ? PublishStatus.FORREVIEW : PublishStatus.PUBLISHED;
+    const term = n % 3 === 0 ? konzert : n % 3 === 1 ? theater : ausstellung;
+    const updatedAt = new Date(SEED_UPDATED_AT + n * HOUR);
+    const { id } = await f.event({
+      title,
+      slug: { de: `listevent-${pad(n)}`, en: `listevent-${pad(n)}-en` },
+      status,
+      ownerId: o.ownerId ?? base.users.editor.id,
+      termIds: [term.id],
+      dates: [{ day: `2030-05-${pad(1 + (n % 28))}`, begin: "10:00", end: "18:00" }],
+      updatedAt,
+    });
+    events.push({ id, n, title, status, termName: term.name_de, updatedAt });
+  }
+  const newestFirst = [...events].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((e) => e.title);
+  return {
+    events,
+    newestFirst,
+    titles: (pred: (e: ListEvent) => boolean) => events.filter(pred).map((e) => e.title),
+    byTitle: (title: string) => {
+      const e = events.find((x) => x.title === title);
+      if (!e) throw new Error(`eventsList35: no event "${title}"`);
+      return e;
+    },
+  };
+}
+
+/**
+ * Events of three owners (P7, P15):
+ * - editor: "Editor Konzert" (PUBLISHED, Konzert), "Editor Entwurf" (DRAFT)
+ * - contributor: "Beitrag Eins" (DRAFT, Konzert), "Beitrag Zwei" (FORREVIEW, Theater)
+ * - administrator: "Admin Ausstellung" (PUBLISHED, Ausstellung)
+ */
+export async function eventsMixedOwners(f: Factories, base: Baseline) {
+  const [konzert, theater, ausstellung] = base.eventType.terms;
+  const { editor, contributor, administrator } = base.users;
+  const at = (h: number) => new Date(SEED_UPDATED_AT + h * HOUR);
+  const editorEvents = [
+    await f.event({ title: "Editor Konzert", ownerId: editor.id, status: PublishStatus.PUBLISHED, termIds: [konzert.id], updatedAt: at(1) }),
+    await f.event({ title: "Editor Entwurf", ownerId: editor.id, status: PublishStatus.DRAFT, updatedAt: at(2) }),
+  ];
+  const contributorEvents = [
+    await f.event({ title: "Beitrag Eins", ownerId: contributor.id, status: PublishStatus.DRAFT, termIds: [konzert.id], updatedAt: at(3) }),
+    await f.event({ title: "Beitrag Zwei", ownerId: contributor.id, status: PublishStatus.FORREVIEW, termIds: [theater.id], updatedAt: at(4) }),
+  ];
+  const adminEvents = [
+    await f.event({ title: "Admin Ausstellung", ownerId: administrator.id, status: PublishStatus.PUBLISHED, termIds: [ausstellung.id], updatedAt: at(5) }),
+  ];
+  return {
+    editor: { ids: editorEvents.map((e) => e.id), titles: ["Editor Konzert", "Editor Entwurf"] },
+    contributor: { ids: contributorEvents.map((e) => e.id), titles: ["Beitrag Eins", "Beitrag Zwei"] },
+    administrator: { ids: adminEvents.map((e) => e.id), titles: ["Admin Ausstellung"] },
+  };
+}
+
+export interface CsvEventRow {
+  eventId: string;
+  titleDe: string;
+  titleEn?: string;
+  description: string;
+  eventType: string;
+  /** "YYYY-MM-DD HH:MM-HH:MM" Berlin wall time; several rows of the same event are joined with "," */
+  dates: string[];
+}
+
+export const DEFAULT_CSV_ROWS: CsvEventRow[] = [
+  { eventId: "csv-e2e-1", titleDe: "CSV Konzert Eins", titleEn: "CSV Concert One", description: "Ein Konzert aus der CSV-Datei", eventType: "Konzert", dates: ["2030-06-01 19:00-22:00"] },
+  { eventId: "csv-e2e-2", titleDe: "CSV Theater Zwei", titleEn: "CSV Theatre Two", description: "Ein Theaterstück aus der CSV-Datei", eventType: "Theater", dates: ["2030-06-02 20:00-22:30", "2030-06-03 20:00-22:30"] },
+];
+
+/**
+ * Semicolon-separated event CSV as the import wizard expects it (serviceDataImport.ts).
+ * Header "Beschreibung" is deliberately unknown, so the user has to map it to
+ * "Description (DE)" in the mapping step; all other headers are recognised.
+ */
+export function eventCsv(rows: CsvEventRow[] = DEFAULT_CSV_ROWS): string {
+  const iso = (day: string, hm: string) => berlin(`${day} ${hm}`).toISOString();
+  const dateCell = (spec: string) => {
+    const [day, range] = spec.split(" ");
+    const [b, e] = range.split("-");
+    return `${iso(day, b)} - ${iso(day, e)}`;
+  };
+  const header = ["Event ID", "Title (DE)", "Title (EN)", "Beschreibung", "Event type (1)", "Dates (ISO)"];
+  const lines = rows.map((r) =>
+    [r.eventId, r.titleDe, r.titleEn ?? r.titleDe, r.description, r.eventType, r.dates.map(dateCell).join(",")].join(";")
+  );
+  return [header.join(";"), ...lines].join("\n") + "\n";
+}
+
+/** The mapping the server derives from eventCsv() headers (the unknown column comes back as "unkown-1"). */
+export function eventCsvMapping(o: { describe: "assigned" | "unassigned" } = { describe: "unassigned" }) {
+  const rows = DEFAULT_CSV_ROWS[0];
+  return [
+    { header: "Event ID", headerKey: "eventId", row: rows.eventId, match: "eventId" },
+    { header: "Title (DE)", headerKey: "title-de", row: rows.titleDe, match: "title-de" },
+    { header: "Title (EN)", headerKey: "title-en", row: rows.titleEn, match: "title-en" },
+    {
+      header: "Beschreibung",
+      headerKey: "unkown-1",
+      row: rows.description,
+      match: o.describe === "assigned" ? "description-de" : "unkown-1",
+    },
+    { header: "Event type (1)", headerKey: "tax-event-type-1", row: rows.eventType, match: "tax-event-type-1" },
+    { header: "Dates (ISO)", headerKey: "dates", row: "2030-06-01T17:00:00.000Z - 2030-06-01T20:00:00.000Z", match: "dates" },
+  ];
+}
+
+/**
+ * A CSV import owned by the editor in the given state, with an uploaded file row and
+ * the mapping of eventCsv() (P13, V5). The file row points at a path that is never
+ * read (these imports are not processed).
+ */
+export async function csvImportReady(
+  f: Factories,
+  base: Baseline,
+  o: { status?: number; title?: string; describe?: "assigned" | "unassigned" } = {}
+) {
+  const status = o.status ?? DataImportStatus.ASSIGN;
+  const file = await f.file({ path: "/tmp/cm-e2e-not-read/events.csv", ownerId: base.users.editor.id, status: FileStatus.UPLOADED });
+  const { id } = await f.dataImport({
+    type: "event",
+    status,
+    title: o.title ?? "CSV Import Mai",
+    fileId: file.id,
+    ownerId: base.users.editor.id,
+    mapping: eventCsvMapping({ describe: o.describe ?? (status === DataImportStatus.ASSIGN ? "unassigned" : "assigned") }),
+  });
+  return { id, fileId: file.id };
+}
+
+/**
+ * A PROCESSED export with a file row and a log line (visual "export detail"). The file
+ * is not on disk; the screen only shows its name and link.
+ */
+export async function exportReady(
+  f: Factories,
+  base: Baseline,
+  prisma: PrismaClient,
+  o: { title?: string; fileName?: string } = {}
+) {
+  const fileName = o.fileName ?? "export-mai.xlsx";
+  const file = await f.file({
+    path: `/tmp/cm-e2e-not-read/${fileName}`,
+    ownerId: base.users.editor.id,
+    status: FileStatus.UPLOADED,
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const { id } = await f.dataExport({
+    type: "event",
+    status: DataExportStatus.PROCESSED,
+    title: o.title ?? "Export Mai",
+    ownerId: base.users.editor.id,
+    meta: {},
+  });
+  await prisma.dataExport.update({
+    where: { id },
+    data: { file: { connect: { id: file.id } }, log: ["Exported 35 events"], updatedAt: VISUAL_NOW },
+  });
+  return { id, fileName };
+}

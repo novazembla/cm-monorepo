@@ -1,0 +1,176 @@
+# Test support – helper inventory (WP0)
+
+Read this file instead of the helper code. The contract is `docs/testing/test-plan.md`. Each helper module has a header comment with the same examples.
+
+## Layout and where your files go
+
+| Project / runner | Your files | Setup applied automatically |
+|---|---|---|
+| Vitest `unit` (node) | `packages/*/test/unit/**/*.test.ts`, `packages/*/test/contract/**/*.test.ts`, `apps/backend/test/unit/**/*.test.ts` | sandbox cwd, nexus typegen guard, `TEST_ENV` (dummy `DATABASE_URL`) |
+| Vitest `integration` (node + Testcontainers) | `packages/api/test/integration/<area>/**/*.test.ts` | the above, plus a per-worker DB cloned from the migrated template, URL guard, and before each test `TRUNCATE` + baseline + fresh factories |
+| Vitest `browser` (Chromium) | `apps/backend/test/browser/**/*.browser.test.tsx` | i18n `en`, cleanup and `localStorage` reset after each test, `Europe/Berlin` / `en-GB`, viewport 1280×900 |
+| Playwright `e2e` | `e2e/tests/**/*.spec.ts` | container + API from source (`:4499`) + Vite SPA (`:4498`), `workers: 1` |
+| Playwright `visual` | `e2e/tests/visual/*.visual.spec.ts` | as e2e; baselines in `e2e/tests/__screenshots__/<platform>/visual/<spec file>/…` (`snapshotPathTemplate` `{testDir}/__screenshots__/{platform}/{testFilePath}/{arg}{ext}`, testDir = `e2e/tests`; WP7-owned, generated on the owner's machine), never in the gate |
+
+Aliases (Vitest): `@culturemap/core` and `@culturemap/api` resolve to `src`, and `~/…` resolves to `apps/backend/src/…`. In e2e, the SPA uses `packages/core/dist`, which `test:e2e` builds first.
+
+## API / integration helpers (`packages/api/test/support/`)
+
+| Helper | One-line usage |
+|---|---|
+| `env.ts` – `TEST_ENV`, `assertTestDatabaseUrl` | `assertTestDatabaseUrl(url, inject("dbAdminUrl"))` throws unless the URL is this run's container and the DB name is `cm_test_<n>`/`cm_e2e` |
+| `db.ts` – `getBaseline()`, `getFactories()`, `testDb()`, `sql()` | `const f = getFactories(); const { id } = await f.event({ title: "Jazz" }); await testDb().event.findUnique({ where: { id } })` |
+| `baseline.ts` – `seedBaseline(prisma)` | runs automatically; `getBaseline().users.editor` → `{ id: 2, email: "editor@test.local", password: "pw-editor" }`, `.eventType.terms[0].id` (Konzert) |
+| `factories.ts` – `createFactories()`, status enums | `f.user({ role: "editor", ownsEventImports: true })`, `f.taxonomy({ name, modules: ["event"], terms: [{ name, berlinDeKey }] })`, `f.location({ eventLocationId })`, `f.event({ dates: 3, termIds, locationIds, status: PublishStatus.DRAFT, ownerId, isImported, importedEventHash, meta, updatedAt })`, `f.image()`, `f.file({ path })`, `f.dataImport({ status: DataImportStatus.PROCESS, fileId, mapping })`, `f.dataExport({ status: DataExportStatus.PROCESS, meta, ownerId })` |
+| `api.ts` – `startTestApi()` | `const api = await startTestApi(); const s = await api.loginAs("editor"); await api.gql(doc, vars, { as: s })` → `{ status, data, errors, headers, setCookie }` |
+| `api.rest` | `api.rest.importCsv({ importId, csvPath, as: s })` (multipart `POST /import` like the SPA), `api.rest.upload(path, { file, fields })`, `api.rest.get("/exports/x.xlsx")`, `api.rest.post(path, { json })` |
+| `scripts.ts` – `runScript()` | `await runScript("processEventDataImportFile", ["--importId=7"])`; `await runScript("import.berlin.de.calendar", [], { config: { eventDataImportUrl: feed.url }, env: { CALENDAR_UPDATE_ALL: "1" } })` – rejects when the CLI would exit 1 |
+| `fixture-server.ts` | `const feed = await startFixtureServer({ body: loadBerlinBase() }); feed.respondSequence([{ status: 500 }, …]); feed.requests; await refusedUrl()`; `loadBerlinMeta().recordedAt`, `loadBerlinIndex().free` |
+| `time.ts` | `berlin("2030-05-01 10:00")` (any process TZ), `useTimeZone("UTC")` inside a `describe`, `freezeDate(at)` (fakes only `Date`, restored after each test), `FIXED_NOW` |
+| `xlsx.ts` – `readXlsx()` | `const book = await readXlsx(sandboxPath("public/exports", file)); book.sheet("Export").header / .data` |
+| `sandbox.ts` | `sandboxDir()`, `sandboxPath("public/exports")`, `listSandboxFiles("csv")` – the per-worker tmp cwd (logs/, public/, csv/ land there) |
+| `container.ts` – `prismaCli()` | `prismaCli(["migrate", "diff", …, "--exit-code"], { databaseUrl: scratchUrl, schema: false })` – Prisma CLI with explicit env and cwd = tmp (for M1); also `PRISMA_SCHEMA`, `PRISMA_MIGRATIONS_DIR`, `startTestPostgres()`, `migrateDeploy()` |
+| `paths.ts`, `passwords.ts` | internal (repo paths, bcrypt cost 4) |
+
+Rules:
+- One `startTestApi()` per file is enough (cached). The DB worker closes it after the file.
+- Factories write through Prisma, not the API. They set `fullText` like the DAO does. Default event: PUBLISHED, owner = baseline editor, one date 2030-05-01 10:00–18:00 Berlin, title `Event <n>`, slugs `event-<n>` / `event-<n>-en`.
+- Only `Date` may be faked: faking timers stalls Prisma and pg.
+- Never import `apps/api/src/index.ts` and never call `startApi()`.
+- The berlin.de fixture (`fixtures/berlin-de/base.json`, `index.json`, `base.meta.json`) is recorded and anonymised. Re-record with `npm run fixtures:berlin:record`; this is the only command that contacts berlin.de. Freeze `Date` at the `recordedAt` day 08:00 Berlin so recorded dates stay in the future.
+
+## Round-two helpers (WP0, 2026-11-19)
+
+Each module has a header comment with examples; smoke tests in `packages/api/test/integration/smoke/{seams-r2,interleave,interleave-housekeeping,mail,helpers-r2}.test.ts`, `packages/api/test/unit/smoke/seams-r2.test.ts` and `scripts/test/repo-checks/check-bugs.test.ts` show each one in use.
+
+**Seams N1–N6 (plan round two §6)**
+- `runScript("generateSitemaps")` (N1) – writes `<sandbox>/public/sitemap/`. The steps are exported too: `removeOldSitemaps(folder)`, `buildSitemaps(folder, prisma)`, `generateSitemaps()` from `src/scripts/generateSitemaps`. Failure injection for F25 without another seam: `runScript("generateSitemaps", [], { config: { db: { url: <refused> } } })` – the build fails after the delete step (the script logs and resolves). A spy on `buildSitemaps` does NOT catch the call from `generateSitemaps` (same module).
+- `cronDbHouseKeepingRun()` (N2) from `cron-jobs/cronDbHouseKeeping` – one run without the 30 s delay. It spawns `node packages/api/dist/scripts/*.js` detached: **always `vi.mock("child_process")` (and `"node:child_process"`)** in such a file (see `interleave-housekeeping.test.ts`). `cronDbClearItems()` (incl. the trash purge) was already callable for one run; no change.
+- `runScript("dbConvertImages")` (N3) – converts up to 10 UPLOADED images with real `sharp`; `convertImages` is the exported batch function.
+- `apiConfig.geoCodingBaseUrls` (N4) – `{ here, nominatim, komoot }`, defaults = the former hard-coded production URLs. Point them at stubs with `startGeocoderStub` + `geocoderConfig()`.
+- `runScript("processLocationDataImportFile", ["--importId=7"])` (N5).
+- `installProcessHandlers(proc)` (N6) from `apps/api/src/processHandlers.ts` – install on a fake `EventEmitter` process (`pid`, `stderr.write`, `exit` as `vi.fn()`); `apps/api/src/index.ts` calls it with the real `process`.
+- `runScript` now resets the module registry before **and after** each run, so a run's `config` (e.g. a dead `db.url`) never leaks into later imports.
+
+**Helpers**
+- `mail.ts` – `startMailCapture()`: Mailpit (`axllent/mailpit:v1.34.0`, pinned) via Testcontainers; `mail.apiConfig` for `startTestApi({ config })`, `mail.waitFor(to, { count })`, `mail.messages(to?)`, `mail.clear()`. The API's mail transport is built at import time, so `startTestApi({ config: mail.apiConfig })` must be the file's FIRST `startTestApi` call. One container per file that uses it (~1–2 s).
+- `uploads.ts` – `upload(api, "/image" | "/profileImage" | "/suggestionImage" | "/file" | "/import", { file, fields, as? })` (field name per route; no `as` = anonymous), `storedUploads()` → `{ files, images, fileRows }`, `listStoredFiles()`, `bigFile(bytes)`. Uploads land in the sandbox cwd: `/image`, `/profileImage`, `/suggestionImage` and `/file` in `public/img/<yyyy>/<m>/`, `/import` in `csv/<yyyy>/<m>/`.
+- `images.ts` – `fixtureImages()` → real files made with `sharp` in the sandbox: `jpeg` 800×600, `png` 300×200 alpha, `corrupt`, `large` 4000×3000, `wide` 3000×200, `html` (HTML named .jpg); `uploadedImageRow(path, { imageType })` → an UPLOADED Image row for `dbConvertImages`.
+- `geocoder.ts` – `startGeocoderStub("nominatim" | "here" | "komoot", initial?)`: loopback stub with request log (`requests[].path/query/headers`), `respondWith` / `respondSequence`, error status, `{ destroy: true }` (socket reset) and `{ delayMs }` ("timeout" mode; never an endless hang, the clients set no timeout). `geocoderConfig(...stubs)` merges their base URLs. axios-retry makes a 5xx or reset show up as 4 requests. `featureCollection()`, `hereItems()` build bodies.
+- `time.ts` – `useClock(start)` → `{ now, set, advance }`, `days(n)`, `minutes(n)`, `ago(ms)`; still fakes only `Date`. **Clock** (measured): follows the fake – every `new Date()`/`Date.now()` in the test process (API, crons, scripts), JWT `iat`/`exp` of new tokens (measured), token `expires` rows. Does not follow – `@updatedAt` and `@default(now())` (set by the Prisma engine / Postgres on the real clock): set ages explicitly (`f.event({ updatedAt })` or `testDb().x.update`). Timers are never faked, so timer-based windows (express-rate-limit's store reset) do not move with `advance()`; send rate-test requests inside one real window.
+- `interleave.ts` – `holdCall(target, method, { call })` → `{ reached, release, settled, calls }`; `failCall(target, method, { call, error })`; `apiModule("dao/token")` (the module instance the in-process API uses; `"config"` → `config/index.ts`); `apiPrisma()` (the API/cron Prisma singleton). Measured on the real call sites:
+  - KB-1: `holdCall(await apiModule("dao/token"), "daoTokenDeleteMany")` holds the delete inside login (login itself does not wait for it); `holdCall(prisma.token, "deleteMany")` works too.
+  - D11: `failCall(await apiModule("dao/page"), "daoPageChangeOwner")` rejects the 5th owner change of `userDelete` (the service calls it through the `../dao` barrel; a spy on the defining module catches barrel calls).
+  - D12: `holdCall(await apiModule("dao/file"), "daoFileSetToDelete")` holds the file delete inside `dataImportDelete` (`dataExportDelete` uses the same call through the barrel; not measured).
+  - D4: `holdCall(prisma.dataImport, "findFirst")` holds one `cronDbHouseKeepingRun()` before it spawns (spawn mocked).
+  - Limits: calls inside the same module are not caught; scripts run by `runScript` create their own PrismaClient and fresh modules (spy after loading is impossible – hold their DB effects from the test side instead); after `runScript`, `apiModule` returns fresh instances, so set spies first. Holds are released and spies restored after every test.
+- `child-api.ts` – `startChildApi({ config?, culturemapConfig?, processHandlers?, env? })` → `{ url, pid, cwd, stdout(), stderr(), waitForOutput(re, ms), alive(), stop() }`; `fetchWithDeadline(url, init, ms)` → `{ timedOut, response?, body?, error? }`; `withDeadline(promise, ms)` → `{ timedOut } | { timedOut: false, value }`. **When to use:** only for hang or event-loop-blocking tests (a request that never ends, a huge upload blocking the server, unhandled rejections in the server process) – with `startTestApi()` such a test would hang the test runner. Deadlines here detect hangs; they are not for orderings (use `interleave.ts`). The child runs `packages/api/src` with node + the tsx loader in its own process and sandbox subdir, on an ephemeral loopback port, against the worker's test DB (URL guard in the child too), with the production process handlers (unhandled rejections go to stderr, see `waitForOutput`). No `startApi()`, no crons, no fixed ports, no `e2e/.state.json`: safe in parallel runs. Startup takes a few seconds (test timeout ≥ 30 s). Killed in the file's afterAll (also after a failing test) and on worker exit.
+- `runScript("processLocationDataExportFile", ["--exportId=7"])` – location CSV export (seam added in the round-two follow-up, same pattern as the location import).
+- `startTestApi().url` – real `http://127.0.0.1:<port>`: use `fetch` for CORS (`Origin`), many-request login tests, `/geojson`.
+- `scripts/test/repo-checks/` (unit project, read-only): `support.ts` – `repoPath`, `readRepoJson`, `gitConfigGet(key)`, `lintFiles(paths)` (ESLint API, no fix/cache), `prettierConfigFor(file)`, `resolvesFrom(spec, file)`. The test cwd is the sandbox: always use repo paths. Never write to git or the tree.
+
+## SPA browser helpers (`apps/backend/test/support/`)
+
+| Helper | One-line usage |
+|---|---|
+| `render.tsx` – `renderWithProviders()` | `const r = renderWithProviders(<Update />, { route: "/events/update/12", path: "/events/update/:id", user: "contributor", handlers: { event: { data } } }); r.apollo.lastCall("eventUpdate")?.variables; r.history.location.pathname; r.store` |
+| `render.tsx` – `mockWindowFetch()` | `const spy = mockWindowFetch();` – counts the cache-warming `fetch`es to `VITE_FRONTEND_URL`; restored after each test |
+| `apollo.ts` – `createTestApollo()` | handlers keyed by operation name: a static `{ data }` / `{ errors }` or `(variables) => result`; same `defaultOptions` as the app (errors do not throw) |
+| `data.ts` | `appUser("editor")` (the Redux user with the real role permissions), `BASELINE_USERS`, `defaultModules`, `EVENT_TYPE`, `settingsState({ taxMapping: { eventType: "1" } })` |
+
+Rules: test files never import `@testing-library/react`; they render only through `renderWithProviders`. Use `page`, `userEvent` and `expect.element` from `"vitest/browser"`. In Vitest 5 browser mode, `toHaveTextContent` is an exact match; use `toMatchTextContent` for partial text. Selectors, in this order: role + accessible name → label → visible text → existing stable id/name. `data-testid` only with a justifying comment.
+
+## e2e helpers (`e2e/support/`)
+
+| Helper | One-line usage |
+|---|---|
+| `network.ts` – `test`, `expect` | `import { test, expect } from "../../support/network"`; fixture `network.frontendRequests` (aborted requests to `VITE_FRONTEND_URL`), `network.blocked` (aborted non-loopback requests) |
+| `db.ts` | `const { base, f, prisma } = await resetAndSeed()` in `beforeEach`; `e2eDb()` = Prisma on `cm_e2e` |
+| `auth.ts` | `await loginAs(page, "editor")` through the `/login` form (English UI) |
+| `jobs.ts` | `await runImportJob(id)`, `await runExportJob(id)`; `runJob(script, args)` → `{ code, stdout, stderr }` (tsx, cwd `e2e/.cwd`, `TEST_ENV` + the API's `API_PORT`/`BASE_URL_API=http://localhost:4499`/`BASE_URL_FRONTEND` + container URL; export file URLs therefore point at the e2e API) |
+| `scenarios.ts` | WP7 creates it (named compositions of factories) |
+
+## Commands
+
+- `npm run test:unit`, `npm run test:int` (filter: `npm run test:int -- berlin-de`), `npm run test:browser`, `npm run test:e2e` (filter: `-- --grep @events`), `npm run test:e2e:visual`
+- `npm run test:all` runs everything incl. `[BUG]` tests, except visual. Its summary separates passed tests, expected `[BUG]` failures and **other failures**. It exits 0 only when there are no other failures and `check-bugs` passes.
+- `npm run test:bugs` (all entries), `npm run test:bugs -- --wp WP3` (round-two WP3 = scope `r2-wp3`; run id defaults to `bugs-r2-wp3`), `node scripts/test/check-bugs.mjs --wp WP3 --report <vitest-or-playwright.json>` (check only). Also `--scope`, `--module`, `--only EV-1,EV-2`, `--strict`, `--final` (see "check-bugs" above). Reports and `bug-report*.md` go to `test-results/<run id>/`.
+- `npm run test:gate` = the upgrade gate (everything except `[BUG]`). `npm run verify` = types + gate + typegen check.
+- Hand-run commands that load API code (`tsx` on a script, `node packages/api/dist/…`, the Prisma CLI, builds) go through `node scripts/test/with-test-env.mjs [--db <url>] [--cwd <dir>] -- <cmd>`. It sets every `TEST_ENV` variable, so dotenv and the Prisma CLI never fill gaps from `.env`.
+
+## Bug policy
+
+Binding for every session: `docs/testing/bug-policy.md` (plan round two §3, word for word, plus the listed exceptions). Any finding gets, in the same step, a failing `[BUG] <ID> <intended behaviour>` test and a `docs/known-bugs.md` entry (plus a `**Security:** SEC-n – <rating> – <what an attacker can do>` bullet in that entry if it is a security issue). Repo-root `CLAUDE.md` points every session there.
+
+**Generated files:** `docs/known-security-issues.md` is generated from the `**Security:**` bullets in `docs/known-bugs.md` by `node scripts/test/security-view.mjs` (`--check` only compares); never edit it by hand. `check-bugs --final` regenerates it in memory and reports it when it is out of date.
+
+## Findings: `docs/known-bugs.md` is the single source of truth
+
+- An entry is a `### <ID> <title>` heading in its area section. ID forms: `EV|IO|BD|CSV|XLS|UI-n`, `KB-n`, README `S|D|F|A<n>`. An entry titled "… (rest)" keeps the plain ID in its heading. `[BUG]` titles use exactly that ID.
+- **Proven by** (one rule, decided by the leading text):
+  - tests: `` `<file> › <full test title>` `` inline, or several as backticked sub-bullets under an empty `- **Proven by:**`. The title is the test's own title (`it(...)`), without describe names; a test that runs in several describes (BD-13, two time zones) matches all of them;
+  - `no test yet` (any text starting with "no …"; backticks inside such prose are not read as tests, e.g. F18 and KB-4 name characterisation tests and count as **not proven**);
+  - `pending – <reason>`;
+  - `exempt – <reason> (owner decision <ref>)`.
+- Other bullets read: `**Also:**` (README IDs merged into the entry; used to resolve `README S12` etc. in SEC entries), `**Security:**` (the first `SEC-n` is the issue the entry proves; "(and SEC-m)" mentions do not count; the new form `SEC-n – <rating> – <text>` defines the issue), `**Severity:**`, `**Class:**`, `**Module:**`, `**Where:**` (`file › function or component`, no line numbers, policy §3.1/§3.7).
+- No stored numbers (§3.7): counts come from `check-bugs --summary`; a fixed bug's entry is deleted (no "Fixed" section).
+- New bugs take the next ID of your WP block (KB-n01…n19, SEC-n01…n19, policy §3.3). Edit the lists only with targeted edits of your own entries; never write or change counts.
+- History: round one wrote `docs/testing/findings/WPn.md` fragments, assembled into `work/findings.md` by `scripts/test/assemble-findings.mjs`. Both stay as history; nothing reads them any more and `test:all` no longer runs the assembler (it still works by hand).
+
+## check-bugs: levels and filters
+
+- `node scripts/test/check-bugs.mjs [--report <json>]… [--run-id <id>]` – without `--report` it reads every JSON in `test-results/<run id>/`. Writes `bug-report[-<scope>].md` next to them.
+- **Default** (used by `test:all` and `test:bugs`): errors only for broken links – a `[BUG]` test whose ID has no entry; a Proven-by test missing from the run, passing ("bug fixed or test wrong"), skipped, timed out or failing by crash instead of assertion (`expect.poll`/`expect.element` timeouts count as assertions); a Proven-by test without `[BUG] <same ID>`; duplicate heading IDs; unparseable Proven by; an exemption without owner decision; a SEC entry referencing a bug ID that has no entry (heading or `**Also:**` alias); an entry referencing an SEC id that is neither in `known-security-issues.md` nor defined by a `**Security:** SEC-n – …` bullet. Unproven and pending entries are warnings, summarised as one line with the count and IDs.
+- **`--strict`** (Verification): also errors for `no test yet`, `pending` and a missing Proven by (unless exempt), and for every SEC issue (from `known-security-issues.md` or a `**Security:**` bullet) that has no entry with that SEC as its first reference proven by failing `[BUG]` tests.
+- **`--final`** (after the bug-list step): `--strict` plus every entry has `**Class:**` and `**Module:**`, plus "generated `known-security-issues.md` is up to date" (`checkGeneratedSecurityList` regenerates it in memory with `scripts/test/security-view.mjs`). No count checks: the lists store no counts.
+- **`--summary`**: prints counts by severity, proof state (proven / no test yet / pending / exempt), security (entries with an SEC reference), area, class and module; also in every `bug-report.md`.
+- **Filters** (intersection; repeated `--scope`/`--module` are a union):
+  - `--scope <name>` – named sets in `scripts/test/bug-scopes.mjs` (IDs, ranges like `KB-301..319`, regex patterns, module names, excludes). Defined: `r1-wp1`…`r1-wp7` (round one), `r2-wp1`…`r2-wp7` (round two: Appendix A entries, the WP's KB/SEC block, CSV-6 and XLS-1 for r2-wp4, F19 excluded). Future rounds or modules: add an entry there; the scripts need no change.
+  - `--wp WPn` – alias for `<CURRENT_ROUND>-wpN` (`CURRENT_ROUND` is one constant in `bug-scopes.mjs`, now `r2`).
+  - `--module <name>` – entries whose `**Module:**` bullet names it (plan §3.5 names: events, locations, tours, pages, users, taxonomies, settings, homepage, import-export, images-files, suggestions, search-geojson, scripts-jobs, admin-app). Until the bug-list step adds Module bullets it warns "no entries carry Module bullets".
+  - `--only EV-1,S4`.
+  - SEC entries are in scope when their own ID matches or an entry in scope references them; `[BUG]` tests are in scope by their ID (not by directory: WPs add tests to each other's files).
+- `npm run test:bugs -- --wp WP3` (or `--scope r2-wp3`) runs only the `[BUG]` tests of the scope's IDs (all directories, Vitest `-t` / Playwright `--grep`) and checks only the scope. Module-only scopes run all `[BUG]` tests.
+- Today (2026-11-19, round-one reports): 79 `[BUG]` tests, 60 proven IDs, 0 errors; warning: 67 entries not proven. `--strict` reports 67 entries + 15 SEC issues; `--final` additionally 127 entries without Class and 127 without Module.
+
+## Selector names (Events form)
+
+Measured in Chromium by `apps/backend/test/browser/smoke/events-form-selectors.browser.test.tsx` (Update screen, editor) and confirmed in the real app by the e2e smoke `e2e/tests/smoke/login.spec.ts` (administrator, seeded event). English UI. Appendix F gives no exact names; these are the real ones:
+
+| Control (seam) | Locator |
+|---|---|
+| Status select (U2) | `getByRole("combobox", { name: "Publish status" })` |
+| Owner select (U1) | `getByRole("combobox", { name: "Tour author" })`: the English translation of `module.forms.field.label.author` really says "Tour author". Update form only. |
+| Description editor (U4) | `getByRole("textbox", { name: "Description (DE)", exact: true })`. `exact` is needed because "Meta Description (de)" matches otherwise. The Events form renders only the DE description editor (no EN), confirmed in the real app. |
+| Address / Organiser editors (U4) | `getByRole("textbox", { name: "Address" })`, `getByRole("textbox", { name: "Organiser" })` (use `exact: true`) |
+| Dates row (U5) | `getByRole("textbox", { name: "Date" })`, `…{ name: "Begin" }`, `…{ name: "End" }` (`exact: true`; one per row, scope to the row with `.nth(i)`) |
+| Location autocomplete (U3) | `getByRole("textbox", { name: "Location", exact: true })` (downshift `inputId` + `labelId` → Chakra `FormLabel`) |
+| Navigation tip (e2e) | After login, navigate inside the SPA (sidebar "Events" → row → link "Edit event"); a full `page.goto` right after login sometimes bounces to `/login` (see `docs/testing/findings/notes.md`). |
+| Other fields | labels with lower-case language: `"Title (de)"`, `"Slug (de)"`, `"Meta Description (de)"`, `"Admission Fee"`, `"Website"`; switches `"This event is free"`, `"This event is automatically imported and updated"` |
+
+## Conventions WP agents must know
+
+- **No IDs in production code** (owner rule, 2026-11-19): `packages/*/src` and `apps/*/src` never mention bug IDs or plan/seam/WP/decision IDs (N1…, A1…, T1, U1…, R2-D…, WPn). Comments there explain the why in plain words ("Exported so one run can be called directly; the cron calls it after 30 s."). In test code, bug IDs appear only in `[BUG] <ID>` titles and in smoke describe/test names that name a call site; prose comments describe the behaviour instead. (Two round-one comments still carry `T1`: `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts` `@ts-expect-error` and `packages/api/src/types/missing/minimist.ts`.)
+- **Factory defaults:** `f.event()` creates a PUBLISHED event owned by the baseline **editor** (id 2), title `Event <n>`, slugs `event-<n>`/`event-<n>-en`, one date 2030-05-01 10:00–18:00 Berlin. Pass `status`/`ownerId` explicitly whenever a test depends on them.
+- **`startTestApi()` applies `apps/api/culturemap.js`** (as production and the e2e stack do). Measured: its `privateJSONDataKeys` sits at the top level of the config, not under `db`, so it has **no effect**. Event `createdAt`/`updatedAt` are **not** stripped; GraphQL returns them (checked over HTTP on 2026-11-18). It does change `geoCodingProvider` to `here`, `geoCodingRegions` and other top-level keys. `startTestApi({ culturemapConfig: false })` skips it.
+- **`taxMapping.eventType` is a string id** (`{ json: { eventType: "1" } }`), as the admin settings form stores it; the scripts `parseInt` it.
+- **Browser tests use the app's real English translations** (`src/locales/en`), so text is what the e2e SPA shows. `await i18n.changeLanguage("de")` switches; setup resets to `en` after each test.
+- **Redux:** each `renderWithProviders` builds a **fresh store** (no localStorage persistence) preloaded with user/modules/settings (`r.store`). `services/user.ts` (login/logout/refresh) still dispatches to the app's **singleton** store, so assert auth side effects through the UI or Apollo calls, not through `r.store`. `localStorage` is cleared before every test.
+- **`CM_TEST_RUN_ID=<wp>`**: set it for every run when other agents run tests at the same time. It keys the Vite cache (`node_modules/.vite/vitest-<id>`), the report dir and attachments (`test-results/<id>/`). `test:bugs -- --wp WPn` defaults to `bugs-WPn`.
+- **Hand-run commands** that load API code or the Prisma CLI (`tsx` on a script, `node packages/api/dist/…`, `prisma …`, builds) always go through `node scripts/test/with-test-env.mjs [--db <container-url>] [--cwd <tmp>] -- <cmd>`. Never run them bare from the repo root (dotenv/Prisma would fill gaps from `.env`).
+- **Must not run concurrently** with anything else: `test:e2e`, `test:e2e:visual`, `test:gate`, `test:all`, `test:bugs` (with e2e), `verify` (ports 4498/4499, `e2e/.state.json`); `package:core:build`, `package:api:build`, `build:*`, `verify:build` (they `rimraf` the `dist`/`build` dirs); `npm install`, `npx playwright install`. Safe in parallel: `vitest run …` for unit/integration/browser (own container, sandbox, ports per run).
+
+## Running in parallel (several agents, one working tree)
+
+Safe to run concurrently:
+- `test:unit`, `test:int`, `test:browser` and `vitest run <dir>`. Each Vitest run starts its own container, uses its own sandbox dirs and ephemeral ports (API, fixture server).
+- Set `CM_TEST_RUN_ID=<wp>` for each concurrent run. It keys the Vite cache dir and the report dir `test-results/<id>/`.
+
+Must NOT run concurrently with anything else:
+- `test:e2e`, `test:e2e:visual`, `test:gate`, `test:all`, `test:bugs` with e2e, `verify`. They use the fixed ports 4498/4499 and `e2e/.state.json`.
+- Anything that runs `package:core:build` / `package:api:build` / `build:*` / `verify:build`. These `rimraf` `packages/*/dist`, which the e2e stack and SPA use.
+- `npm install` and `npx playwright install`.
+
+Caveat: the generated Prisma client (`node_modules/.prisma/client`, `relativeEnvPaths`) loads the repo-root `.env` into `process.env` whenever a `PrismaClient` is constructed, whatever the cwd. It never overrides variables that are already set, and `TEST_ENV` sets every variable the code reads, so the DB URL and secrets stay the test values. Never print `process.env` in a test.
+
+Known noise: the Vite warning about `??` in `processEventDataExportFile.ts:193` is a real operator-precedence quirk (06 §7.5 #17), not a harness problem. In e2e the nexus typegen error ("Root typing path … does not exist") at stack start is harmless: the schema still builds.

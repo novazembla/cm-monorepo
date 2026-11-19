@@ -26,7 +26,8 @@ export const slugify = (text: string) => {
       .replace(/ø/g, "o")
       .replace(/å/g, "a")
       // Remove accents from any remaining letters (é, á, ñ, etc.)
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
       // Replace spaces and underscores with hyphens
       .replace(/[\s_]+/g, "-")
       // Remove all non-word chars (keep letters, numbers, and -)

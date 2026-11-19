@@ -1,0 +1,5 @@
+Event ID;Title (DE);Title (EN);Description (DE);Event type (1);Dates (ISO)
+csv-x1;Gültig A;Valid A;Text.;Konzert;2030-07-01T08:00:00.000Z - 2030-07-01T10:00:00.000Z
+;Ohne ID B;Without ID B;Text.;Konzert;2030-07-02T08:00:00.000Z - 2030-07-02T10:00:00.000Z
+csv-x3;Gültig C;Valid C;Text.;Konzert;2030-07-03T08:00:00.000Z - 2030-07-03T10:00:00.000Z
+;Ohne ID D;Without ID D;Text.;Konzert;2030-07-04T08:00:00.000Z - 2030-07-04T10:00:00.000Z

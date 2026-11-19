@@ -1,0 +1,46 @@
+/**
+ * Entry of the child-process API (support/child-api.ts). Run with tsx by startChildApi(),
+ * never by hand. Assembles Express + Apollo exactly like startTestApi() (never imports
+ * apps/api/src/index.ts, never calls startApi(): no crons), listens on 127.0.0.1:0 and
+ * prints "CM_CHILD_API_READY <url>" on stdout.
+ *
+ * Input (env, set by the parent): TEST_ENV + DATABASE_URL (the worker's test DB),
+ * CM_CHILD_ADMIN_URL (container admin URL for the URL guard), CM_CHILD_CONFIG (JSON
+ * ApiConfigOverwrite, optional), CM_CHILD_CULTUREMAP ("0" skips apps/api/culturemap.js),
+ * CM_CHILD_PROCESS_HANDLERS ("0" keeps Node's defaults instead of the production handlers
+ * from apps/api/src/processHandlers.ts).
+ */
+import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
+import { assertTestDatabaseUrl } from "./env";
+import { REPO_ROOT } from "./paths";
+
+assertTestDatabaseUrl(process.env.DATABASE_URL, process.env.CM_CHILD_ADMIN_URL);
+
+if (process.env.CM_CHILD_PROCESS_HANDLERS !== "0") {
+  // the production process handlers (uncaught errors are written to stderr, the process keeps running)
+  const { installProcessHandlers } = await import("../../../../apps/api/src/processHandlers");
+  installProcessHandlers(process);
+}
+
+const config: any = await import("../../src/config");
+if (process.env.CM_CHILD_CULTUREMAP !== "0") {
+  const cm: any = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
+  config.updateApiConfig(cm.default);
+}
+if (process.env.CM_CHILD_CONFIG) config.updateApiConfig(JSON.parse(process.env.CM_CHILD_CONFIG));
+
+const appMod: any = await import("../../src/app");
+const serverMod: any = await import("../../src/server");
+
+appMod.initializeExpressApp();
+appMod.app.get("/", (_req: any, res: any) => res.send("ok"));
+serverMod.initializeApolloServer();
+await serverMod.server.start();
+serverMod.server.applyMiddleware({ app: appMod.app, cors: config.getApiConfig().corsOptions });
+appMod.addTerminatingErrorHandlingToApp();
+
+const http = appMod.app.listen(0, "127.0.0.1", () => {
+  const { port } = http.address() as AddressInfo;
+  process.stdout.write(`CM_CHILD_API_READY http://127.0.0.1:${port}\n`);
+});

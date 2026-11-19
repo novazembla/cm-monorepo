@@ -28,7 +28,6 @@ export const MapQueries = extendType({
       },
 
       async resolve(...[, args]) {
-        
         // const apiConfig = getApiConfig();
         // console.error(apiConfig.geoCodingProvider);
 

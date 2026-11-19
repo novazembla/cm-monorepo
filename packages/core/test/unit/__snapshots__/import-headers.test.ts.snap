@@ -1,0 +1,108 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`contract: event import headers (C6) > C6 dataImportHeadersEvent matches the snapshot 1`] = `
+{
+  "address": {
+    "de": "Veranstaltungsort",
+    "en": "Address",
+  },
+  "dates": {
+    "de": "Termine (ISO)",
+    "en": "Dates (ISO)",
+  },
+  "description-de": {
+    "de": "Kurzbeschreibung (DE)",
+    "en": "Description (DE)",
+  },
+  "description-en": {
+    "de": "Kurzbeschreibung (EN)",
+    "en": "Description (EN)",
+  },
+  "eventId": {
+    "de": "Veranstaltungs ID",
+    "en": "Event ID",
+  },
+  "eventLocationId": {
+    "de": "Veranstaltungsort ID",
+    "en": "Event Location ID",
+  },
+  "isFree": {
+    "de": "Freier Eintritt (ja/nein)",
+    "en": "Free Event (yes/no)",
+  },
+  "organiser": {
+    "de": "Veranstalter",
+    "en": "Organiser",
+  },
+  "tax-event-type-1": {
+    "de": "Veranstaltungsart (1)",
+    "en": "Event type (1)",
+  },
+  "tax-event-type-10": {
+    "de": "Veranstaltungsart (10)",
+    "en": "Event type (10)",
+  },
+  "tax-event-type-2": {
+    "de": "Veranstaltungsart (2)",
+    "en": "Event type (2)",
+  },
+  "tax-event-type-3": {
+    "de": "Veranstaltungsart (3)",
+    "en": "Event type (3)",
+  },
+  "tax-event-type-4": {
+    "de": "Veranstaltungsart (4)",
+    "en": "Event type (4)",
+  },
+  "tax-event-type-5": {
+    "de": "Veranstaltungsart (5)",
+    "en": "Event type (5)",
+  },
+  "tax-event-type-6": {
+    "de": "Veranstaltungsart (6)",
+    "en": "Event type (6)",
+  },
+  "tax-event-type-7": {
+    "de": "Veranstaltungsart (7)",
+    "en": "Event type (7)",
+  },
+  "tax-event-type-8": {
+    "de": "Veranstaltungsart (8)",
+    "en": "Event type (8)",
+  },
+  "tax-event-type-9": {
+    "de": "Veranstaltungsart (9)",
+    "en": "Event type (9)",
+  },
+  "title-de": {
+    "de": "Veranstaltungstitel (DE)",
+    "en": "Title (DE)",
+  },
+  "title-en": {
+    "de": "Veranstaltungstitel (EN)",
+    "en": "Title (EN)",
+  },
+}
+`;
+
+exports[`contract: event import headers (C6) > C6 dataImportRequiredHeadersEvent matches the snapshot 1`] = `
+{
+  "dates": [
+    "dates",
+  ],
+  "description": [
+    "description-de",
+    "description-en",
+  ],
+  "eventId": [
+    "eventId",
+  ],
+  "tax-event-type-1": [
+    "tax-event-type-1",
+  ],
+  "title": [
+    "title-de",
+    "title-en",
+  ],
+}
+`;

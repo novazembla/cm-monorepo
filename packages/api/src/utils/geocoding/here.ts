@@ -23,7 +23,7 @@ export class GeoCoderHere {
     );
 
     const client = axios.create({
-      baseURL: "https://geocode.search.hereapi.com/v1/",
+      baseURL: getApiConfig().geoCodingBaseUrls.here,
     });
     axiosRetry(client, { retries: 3 });
 

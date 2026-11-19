@@ -1,0 +1,196 @@
+/**
+ * WP6 browser: Events list (modules/Events/Index.tsx + components/ui/AdminTable.tsx, docs 04 §4.9–4.10).
+ * Test plan Appendix F: UI-c21 … UI-c26, UI-c32.
+ *
+ * Index keeps module-level refetch caches between mounts, and table changes can fire the
+ * `events` query twice, so tests never count `events` calls; they poll the last variables.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { PublishStatus } from "@culturemap/core";
+import Index from "~/modules/Events/Index";
+import { renderWithProviders } from "../../support/render";
+import { eventTypeTaxonomy } from "./fixtures";
+
+const row = (id: number, title: string, status: PublishStatus, ownerId = 2) => ({
+  id,
+  ownerId,
+  title: { de: `${title} (de)`, en: title },
+  slug: { de: `slug-${id}`, en: `slug-${id}-en` },
+  status,
+  description: { de: "", en: "" },
+  isFree: false,
+  isImported: false,
+  meta: {},
+  updatedAt: "2030-01-0" + (id % 9) + "T10:00:00.000Z",
+  dates: [],
+});
+
+const ROWS = [
+  row(1, "Jazz night", PublishStatus.PUBLISHED),
+  row(2, "Theatre evening", PublishStatus.DRAFT),
+  row(3, "Open studio", PublishStatus.FORREVIEW, 3),
+];
+
+const eventsResult = (events = ROWS, totalCount = events.length) => ({
+  data: { events: { events, totalCount }, moduleTaxonomies: [eventTypeTaxonomy()] },
+});
+
+const renderIndex = (opts: { user?: "editor" | "contributor"; events?: any[]; totalCount?: number; extra?: Record<string, any> } = {}) =>
+  renderWithProviders(<Index />, {
+    route: "/events",
+    path: "/events",
+    user: opts.user ?? "editor",
+    handlers: { events: () => eventsResult(opts.events ?? ROWS, opts.totalCount), ...(opts.extra ?? {}) },
+  });
+
+const lastEventsVars = (r: ReturnType<typeof renderIndex>) => r.apollo.lastCall("events")?.variables;
+
+describe("Events list", () => {
+  // The sticky ModuleSubNav (top: 70px) expects the app header above it; without that header it
+  // is pushed down over the filter bar (Filter button, keyword search). Reserve the header's space.
+  beforeEach(() => {
+    window.scrollTo(0, 0);
+    document.body.style.paddingTop = "80px";
+    return () => {
+      document.body.style.paddingTop = "";
+    };
+  });
+
+  it("UI-c21 shows one row per event with its status badge, and the total count", async () => {
+    const r = renderIndex({ totalCount: 41 });
+
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+    await expect.element(page.getByRole("row", { name: /Jazz night/ }).getByText("Published", { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("row", { name: /Theatre evening/ }).getByText("Draft", { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("row", { name: /Open studio/ }).getByText("For review", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Total count: 41")).toBeVisible();
+    expect(lastEventsVars(r)).toEqual({ pageIndex: 0, pageSize: 30, orderBy: { updatedAt: "desc" } });
+  });
+
+  it("UI-c22 the status filter is applied with the Filter button as where.status.in", async () => {
+    const r = renderIndex({ totalCount: 42 });
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+
+    await page.getByRole("button", { name: "Filter", exact: true }).click();
+    const statusGroup = page.getByRole("group", { name: "Pulication status" });
+    await statusGroup.getByText("Draft", { exact: true }).click();
+    await statusGroup.getByText("For review", { exact: true }).click();
+    // the apply button's English label is "Filtern" (see WP6 non-bug notes)
+    await page.getByRole("button", { name: "Filtern", exact: true }).click();
+
+    await expect.poll(() => lastEventsVars(r)?.where).toEqual({ status: { in: [PublishStatus.DRAFT, PublishStatus.FORREVIEW] } });
+  });
+
+  it("UI-c23 a keyword of 3+ characters is sent as where.fullText.contains", async () => {
+    const r = renderIndex({ totalCount: 43 });
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+
+    // Pin the element: once text is entered, the "Clear selected element" button appears inside
+    // the input's <label> and the textbox loses its accessible name "Keyword search" (WP6 notes).
+    const search = page.elementLocator(page.getByRole("textbox", { name: "Keyword search" }).element());
+    await userEvent.type(search, "ja");
+    await new Promise((ok) => setTimeout(ok, 600)); // keyword debounce 300 ms + table debounce 100 ms
+    expect(lastEventsVars(r)?.where).toBeUndefined();
+
+    await userEvent.type(search, "z");
+    await expect.element(search).toHaveValue("jaz");
+    await expect.poll(() => lastEventsVars(r)?.where).toEqual({ fullText: { contains: "jaz", mode: "insensitive" } });
+  });
+
+  it("UI-c24 clicking a column header sorts (orderBy) and the page-size select sets pageSize", async () => {
+    const r = renderIndex({ totalCount: 44 });
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+
+    await page.getByRole("columnheader", { name: "Title" }).click();
+    await expect.poll(() => lastEventsVars(r)?.orderBy).toEqual({ title_en: "asc" });
+
+    // the page-size <select> has no label; it is scoped by the existing stable id #pagination
+    const pagination = page.elementLocator(document.getElementById("pagination") ?? null);
+    await userEvent.selectOptions(pagination.getByRole("combobox"), "10 per page");
+    await expect.poll(() => lastEventsVars(r)?.pageSize).toBe(10);
+    expect(lastEventsVars(r)?.pageIndex).toBe(0);
+  });
+
+  it("UI-c26 the export form is disabled with 0 items", async () => {
+    renderIndex({ events: [], totalCount: 0 });
+    await expect.element(page.getByText("No items found")).toBeVisible();
+
+    await expect.element(page.getByText("Export all 0 items as .xlsx file")).toBeVisible();
+    await expect.element(page.getByRole("textbox", { name: "Export Name" })).toBeDisabled();
+    await expect.element(page.getByRole("button", { name: "Schedule export" })).toBeDisabled();
+  });
+
+  it("UI-c26 scheduling an export sends dataExportCreate with the current filter as meta", async () => {
+    const r = renderIndex({ totalCount: 46, extra: { dataExportCreate: { data: { dataExportCreate: { id: 9 } } } } });
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+
+    await userEvent.type(page.getByRole("textbox", { name: "Keyword search" }), "jazz");
+    await expect.poll(() => lastEventsVars(r)?.where).toEqual({ fullText: { contains: "jazz", mode: "insensitive" } });
+
+    await userEvent.fill(page.getByRole("textbox", { name: "Export Name" }), "Jazz export");
+    await page.getByRole("button", { name: "Schedule export" }).click();
+
+    await expect.poll(() => r.apollo.lastCall("dataExportCreate")?.variables).toMatchObject({
+      data: {
+        title: "Jazz export",
+        lang: "en",
+        type: "event",
+        meta: {
+          orderBy: { updatedAt: "desc" },
+          where: { fullText: { contains: "jazz", mode: "insensitive" } },
+        },
+      },
+    });
+  });
+
+  it("[BUG] KB-816 a scheduled export's meta carries no paging (pageIndex, pageSize)", async () => {
+    const r = renderIndex({ totalCount: 46, extra: { dataExportCreate: { data: { dataExportCreate: { id: 9 } } } } });
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+
+    // submitted with Enter: the previous test's "saved" toast covers the Schedule export button
+    await userEvent.fill(page.getByRole("textbox", { name: "Export Name" }), "All events");
+    await userEvent.type(page.getByRole("textbox", { name: "Export Name" }), "{Enter}");
+
+    await expect.poll(() => r.apollo.lastCall("dataExportCreate")).toBeDefined();
+    // owner: an export contains every match, so the list's paging is not stored
+    const meta = r.apollo.lastCall("dataExportCreate")?.variables?.data?.meta ?? {};
+    expect(Object.keys(meta), "export meta keys").not.toContain("pageIndex");
+    expect(Object.keys(meta), "export meta keys").not.toContain("pageSize");
+  });
+
+  // after the export tests: the "deleted" toast (6 s) would cover the Schedule export button
+  it("UI-c25 delete asks for a typed confirmation, then sends eventDelete with the row id", async () => {
+    const r = renderIndex({ totalCount: 45, extra: { eventDelete: { data: { eventDelete: { result: true } } } } });
+    await expect.element(page.getByRole("row", { name: /Theatre evening/ })).toBeVisible();
+
+    await page.getByRole("row", { name: /Theatre evening/ }).getByRole("button", { name: "Delete event" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect.element(dialog).toBeVisible();
+    const del = dialog.getByRole("button", { name: "Delete" });
+    await expect.element(del).toBeDisabled();
+
+    await userEvent.type(dialog.getByRole("textbox", { name: "Written delete confirmation." }), "DELETE");
+    await expect.element(del).toBeEnabled();
+    await del.click();
+
+    await expect.poll(() => r.apollo.lastCall("eventDelete")?.variables).toEqual({ id: 2, scope: "backend" });
+    await expect.element(dialog).not.toBeInTheDocument();
+  });
+
+  it("UI-c32 an editor sees the Imports and Exports buttons", async () => {
+    renderIndex({ user: "editor", totalCount: 47 });
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+
+    await expect.element(page.getByRole("link", { name: "Imports", exact: true })).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "Exports", exact: true })).toBeVisible();
+  });
+
+  it("UI-c32 a contributor sees Exports but not Imports", async () => {
+    renderIndex({ user: "contributor", totalCount: 48 });
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+
+    await expect.element(page.getByRole("link", { name: "Exports", exact: true })).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "Imports", exact: true })).not.toBeInTheDocument();
+  });
+});
