@@ -8,7 +8,7 @@ import { PublishStatus } from "@culturemap/core";
 import Create from "~/modules/Events/Create";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
-import { eventTypeTaxonomy, savedToastCount } from "./fixtures";
+import { eventTypeTaxonomy, savedToasts, savedToastsAddedSince } from "./fixtures";
 
 const renderCreate = (eventCreate: GqlHandler = { data: { eventCreate: { id: 77 } } }) =>
   renderWithProviders(<Create />, {
@@ -111,9 +111,9 @@ describe("Events Create", () => {
     const r = renderCreate({ data: { eventCreate: { id: 77 } } });
     await fillRequired();
 
-    const toastsBefore = savedToastCount();
+    const toastsBefore = savedToasts();
     await saveDraft().click();
     await expect.poll(() => r.history.location.pathname).toBe("/events/update/77");
-    await expect.poll(savedToastCount).toBe(toastsBefore + 1);
+    await expect.poll(savedToastsAddedSince(toastsBefore)).toBe(1);
   });
 });

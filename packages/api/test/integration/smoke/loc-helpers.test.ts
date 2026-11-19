@@ -16,6 +16,7 @@ import { featureCollection, geocoderConfig, startGeocoderStub } from "../../supp
 import { apiModule } from "../../support/interleave";
 import { runScript } from "../../support/scripts";
 import { sandboxDir } from "../../support/sandbox";
+import { seedLocationTaxonomies } from "../location-import/helpers";
 
 const fakeSpawn = () => {
   const child: any = new EventEmitter();
@@ -160,6 +161,7 @@ describe("Locations helpers smoke: geocoder stub hold()", () => {
       fileId: file.id,
       mapping: keys.map((k) => ({ header: dataImportHeadersLocation[k].en, headerKey: k, row: "", match: k })),
     });
+    await seedLocationTaxonomies(); // a configured install maps the location taxonomies
     const nominatim = await startGeocoderStub("nominatim");
     const config = { ...geocoderConfig(nominatim), geoCodingProvider: { autocomplete: "nominatim", import: "nominatim" }, geoCodingThrottle: 0 };
 

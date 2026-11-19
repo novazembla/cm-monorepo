@@ -31,10 +31,12 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** locations
 - **Pattern:** `content-upsert-role-fields`
 - **Security:** SEC-302 – high – a contributor hands an own location to any other user with `owner: { connect: { id } }` (as EV-5 for events).
-- **What the code does:** `locationUpdate` takes the owner from the client's `owner` JSON for every caller.
+- **What the code does:** `locationCreate` and `locationUpdate` take the owner from the client's `owner` JSON for every caller.
 - **What it should do:** for a non-editor the owner stays the caller; `owner.connect` to another user is ignored or rejected.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationUpdate`)
-- **Proven by:** `packages/api/test/integration/content/content-permissions.test.ts › [BUG] KB-307 a contributor cannot hand an own location to another user via owner.connect`
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationCreate`, `locationUpdate`)
+- **Proven by:**
+  - `packages/api/test/integration/content/content-permissions.test.ts › [BUG] KB-307 a contributor cannot hand an own location to another user via owner.connect`
+  - `packages/api/test/integration/locations/location-create.test.ts › [BUG] KB-307 a contributor's locationCreate with owner.connect of another user creates no location owned by that user (L-A31)`
 
 ### KB-308 Contributor can publish an own location
 - **Severity:** high
@@ -42,10 +44,12 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** locations
 - **Pattern:** `content-upsert-role-fields`
 - **Security:** SEC-303 – high – a contributor publishes an own DRAFT location, skipping editorial review (as EV-6 for events).
-- **What the code does:** `locationUpdate` stores the client's `status` for every caller.
+- **What the code does:** `locationCreate` and `locationUpdate` store the client's `status` for every caller.
 - **What it should do:** a non-editor cannot set PUBLISHED; the status stays DRAFT.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationUpdate`)
-- **Proven by:** `packages/api/test/integration/content/content-permissions.test.ts › [BUG] KB-308 a contributor cannot publish an own DRAFT location (status stays DRAFT)`
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationCreate`, `locationUpdate`)
+- **Proven by:**
+  - `packages/api/test/integration/content/content-permissions.test.ts › [BUG] KB-308 a contributor cannot publish an own DRAFT location (status stays DRAFT)`
+  - `packages/api/test/integration/locations/location-create.test.ts › [BUG] KB-308 a contributor's locationCreate with status PUBLISHED creates no PUBLISHED location (L-A32)`
 
 ### KB-315 Partial location update rebuilds `fullText` from partial data
 - **Severity:** low
@@ -56,6 +60,15 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** `fullText` always reflects the stored searchable columns.
 - **Where:** `packages/api/src/dao/location.ts › daoLocationUpdate`; `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
 - **Proven by:** `packages/api/test/integration/content/full-text.test.ts › [BUG] KB-315 a location update without metaDesc keeps the stored metaDesc words in fullText`
+
+### KB-9103 `Location.events` returns TRASHED and DELETED events to logged-in readers
+- **Severity:** low
+- **Class:** QUERY
+- **Module:** locations
+- **What the code does:** for callers with `locationReadOwn` the `events` include of the `location` query filters only on `lastEventDate`, not on status, so the admin "associated events" table (and any logged-in reader) gets TRASHED and DELETED events of the location. Anonymous callers get only PUBLISHED events.
+- **What it should do:** `Location.events` never returns TRASHED or DELETED events, for any caller (owner answer QL-6; marking drafts in the admin table is a wish, not part of this bug).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationQueries` (`location` resolver, `events` include)
+- **Proven by:** `packages/api/test/integration/locations/location-read.test.ts › [BUG] KB-9103 Location.events never returns TRASHED or DELETED events, also not to an editor (L-A17b)`
 
 ## Scripts and jobs
 

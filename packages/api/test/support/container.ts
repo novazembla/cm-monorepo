@@ -2,7 +2,7 @@
  * Test Postgres container + schema (no vitest imports; used by the Vitest
  * globalSetup and by e2e/stack.ts).
  *
- *   const pg = await startTestPostgres();        // postgres:13.13-alpine, tmpfs, fsync off
+ *   const pg = await startTestPostgres();        // postgres:13.13-alpine, tmpfs, fsync off; one logged retry of the start
  *   migrateDeploy(pg.url("cm_template"));        // prisma migrate deploy, explicit env, cwd = os.tmpdir()
  *   await pg.stop();
  *
@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { TEST_ENV } from "./env";
 import { REPO_ROOT } from "./paths";
+import { STARTUP_LABEL, attemptId, removeContainersByLabel, startWithRetry } from "./startup";
 
 export { REPO_ROOT };
 export const PRISMA_SCHEMA = resolve(REPO_ROOT, "packages/api/prisma/schema.prisma");
@@ -31,20 +32,36 @@ export interface TestPostgres {
   stop(): Promise<void>;
 }
 
+/** Explicit wait-strategy timeout of the Postgres start (health check + listening port). */
+export const POSTGRES_STARTUP_TIMEOUT_MS = 120_000;
+
 export async function startTestPostgres(initialDb = "cm_template"): Promise<TestPostgres> {
-  const container = await new PostgreSqlContainer(POSTGRES_IMAGE)
-    .withDatabase(initialDb)
-    .withUsername("cm")
-    .withPassword("cm")
-    .withTmpFs({ "/var/lib/postgresql/data": "rw" })
-    .withCommand([
-      "postgres",
-      "-c", "fsync=off",
-      "-c", "synchronous_commit=off",
-      "-c", "full_page_writes=off",
-      "-c", "max_connections=200",
-    ])
-    .start();
+  // Guarded start: one logged retry of the container start (support/startup.ts). Testcontainers
+  // waits a fixed 30 s for Docker to bind the ports (not configurable); after that the wait
+  // strategy has POSTGRES_STARTUP_TIMEOUT_MS. A half-started container is removed before the retry.
+  let attempt = "";
+  const container = await startWithRetry(
+    `postgres container (${initialDb})`,
+    (n) => {
+      attempt = attemptId("postgres", n);
+      return new PostgreSqlContainer(POSTGRES_IMAGE)
+        .withDatabase(initialDb)
+        .withUsername("cm")
+        .withPassword("cm")
+        .withTmpFs({ "/var/lib/postgresql/data": "rw" })
+        .withCommand([
+          "postgres",
+          "-c", "fsync=off",
+          "-c", "synchronous_commit=off",
+          "-c", "full_page_writes=off",
+          "-c", "max_connections=200",
+        ])
+        .withLabels({ [STARTUP_LABEL]: attempt })
+        .withStartupTimeout(POSTGRES_STARTUP_TIMEOUT_MS)
+        .start();
+    },
+    { cleanup: () => removeContainersByLabel(attempt) }
+  );
   const host = container.getHost() === "localhost" ? "127.0.0.1" : container.getHost();
   const port = container.getPort();
   return {

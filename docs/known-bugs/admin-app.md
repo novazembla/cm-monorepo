@@ -49,6 +49,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/events/update-save.browser.test.tsx › [BUG] UI-4 changing only the description arms the leave-page confirmation`
   - `apps/backend/test/browser/events/update-save.browser.test.tsx › [BUG] UI-4 changing only the owner select arms the leave-page confirmation`
+  - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-4 changing only the description arms the leave-page confirmation (L-UI16)`
 
 ### UI-5 No validation that the end time is after the begin time
 - **Also:** README A5 (validation part; rest see A5 below)
@@ -69,7 +70,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What the code does:** the "Your import is being processed on the server." alert renders only while the form value `file` is set. `reset()` fills `file` from `dataImportRead.fileId`, which the query does not select, so after a reload or a fresh visit the alert never shows for a PROCESS/PROCESSING import. The Locations import screen has the same code.
 - **What it should do:** opening an import in PROCESS or PROCESSING shows the "being processed" message.
 - **Where:** `apps/backend/src/modules/Events/ImportUpdate.tsx › Update` (`reset` with `fileId`; `currentFileId`; the "being processed" alert); `packages/core/src/graphql/queries/dataImportQueriesGQL.ts › dataImportReadQueryGQL`; same pattern `apps/backend/src/modules/Locations/ImportUpdate.tsx › Update`
-- **Proven by:** `e2e/tests/events/import-export.spec.ts › [BUG] UI-6 opening a scheduled import again shows the 'being processed' message`
+- **Proven by:**
+  - `e2e/tests/events/import-export.spec.ts › [BUG] UI-6 opening a scheduled import again shows the 'being processed' message`
+  - `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] UI-6 opening a scheduled location import again shows the 'being processed' message (L-UI29)`
 
 ### UI-7 Zero-result export shows only a success message
 - **Also:** README A12
@@ -103,7 +106,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Security:** see SEC-5 (main entry EV-5); the API side is EV-6.
 - **What it should do:** a non-editor may choose only Draft, For review and (own event) Trashed (Q18).
 - **Where:** `apps/backend/src/components/forms/FieldPublishStatusSelect.tsx › FieldPublishStatusSelect` (`options`)
-- **Proven by:** `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-9 a contributor on their own event can choose only Draft, For review and Trashed`
+- **Proven by:**
+  - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-9 a contributor on their own event can choose only Draft, For review and Trashed`
+  - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-9 a contributor on an own location cannot choose Suggestion, Imported or Imported with warning(s) (L-UI10)`
 
 ### UI-10 Contributor sees and can change the `isImported` switch
 - **Also:** README A14
@@ -124,17 +129,21 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Security:** see SEC-5 (main entry EV-5); the API side is EV-6.
 - **What it should do:** for a contributor, Published and Rejected are disabled (plan UI-c9, Q18).
 - **Where:** `apps/backend/src/components/forms/FieldPublishStatusSelect.tsx › FieldPublishStatusSelect` (`disabled` on the Rejected, Published and Trashed options)
-- **Proven by:** `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected`
+- **Proven by:**
+  - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected`
+  - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected on an own location (L-UI9)`
 
-### UI-12 Owner select is not disabled for a contributor on another user's event
+### UI-12 Owner select is not disabled for a contributor on another user's event or location
 - **Severity:** medium
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
 - **What the code does:** `ModuleForm` passes `isDisabled` to `FieldSelect`, which forwards it only to the Chakra `FormControl`. The react-select `<Select>` does not get it, so the combobox stays usable. `FieldSelect` is shared, so other forms are affected too.
-- **Security:** judged not a security issue on its own: the API rejects `eventUpdate` of a foreign event for contributors (owner count in `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventMutations`, `authorize` of `eventUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (API side EV-5).
-- **What it should do:** the owner select is disabled for a contributor on another user's event (plan UI-c10).
-- **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`isDisabled` reaches only the `FormControl`); `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
-- **Proven by:** `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-12 the owner select is disabled for a contributor on another user's event`
+- **Security:** judged not a security issue on its own: the API rejects `eventUpdate` of a foreign event for contributors (owner count in `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventMutations`, `authorize` of `eventUpdate`), and `locationUpdate` of a foreign location the same way (owner count in `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations`, `authorize` of `locationUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (API side EV-5).
+- **What it should do:** the owner select is disabled for a contributor on another user's event or location (plan UI-c10, locations plan L-UI12).
+- **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`isDisabled` reaches only the `FormControl`); `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` and `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
+- **Proven by:**
+  - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-12 the owner select is disabled for a contributor on another user's event`
+  - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-12 the owner select is disabled for a contributor on another user's location (L-UI12)`
 
 ### UI-13 Saved import does not list unassigned required columns after loading
 - **Also:** README A3 (same root cause as UI-6)
@@ -198,6 +207,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/admin/lists.browser.test.tsx › [BUG] A8 after a delete the events list is refetched with the list query's variables only`
   - `apps/backend/test/browser/admin/lists.browser.test.tsx › [BUG] A8 a contributor can delete their own export on the events exports list`
   - `apps/backend/test/browser/admin/lists.browser.test.tsx › [BUG] A8 "View import" on a contributor's own export is disabled and is not a link`
+  - `apps/backend/test/browser/locations/index.browser.test.tsx › [BUG] A8 after a delete the locations list is refetched with the list query's variables only (L-UI24)`
+  - `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] A8 a contributor can delete their own export on the locations exports list (L-UI32)`
+  - `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] A8 "View import" on a contributor's own location export is disabled and is not a link (L-UI32)`
 - **Note:** e2e P15 used to click the "disabled" View link; it now opens the export by URL. `AdminTableActionButtonEdit` renders a disabled Edit action the same way (a router link with `disabled`); the owner's answer covers only View, so the Edit case is not listed as a bug. The same missing `ownerId` on the tours list is KB-605.
 
 ### A9 Toast status ignored, dialog buttons hard-coded in English
@@ -322,3 +334,77 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/admin/event-dates.browser.test.tsx › [BUG] KB-606 cloning a row across the spring clock change keeps the begin and end times`
   - `apps/backend/test/browser/admin/event-dates.browser.test.tsx › [BUG] KB-606 cloning a row across the autumn clock change keeps the begin and end times`
+
+### KB-9501 Contributors reach the Locations import button and routes
+- **Severity:** medium (same as UI-8)
+- **Class:** ACCESS
+- **Module:** admin-app
+- **Pattern:** `admin-import-route-permission`
+- **What the code does:** the "Imports" button on the Locations list requires `locationCreate`, which contributors have, so a contributor sees it (the Events list hides it behind `eventRead`). The routes `/locations/import`, `/locations/import/create` and `/locations/import/:id` require `locationCreate` too, so a contributor gets the import list, the upload form and the mapping screen.
+- **Security:** see SEC-4 (main entry IO-4); the API side (IO-4) is the real boundary.
+- **What it should do:** imports are for editors and above: a contributor gets no "Imports" button and no Locations import screen (same rule as UI-8, owner answer Q14, QL-A6).
+- **Where:** `apps/backend/src/modules/Locations/Index.tsx › Index` (`buttonList`, "Imports" with `userCan: "locationCreate"`); `apps/backend/src/modules/Locations/moduleRoutes.ts › moduleRoutes` (the three import routes, `userCan: "locationCreate"`)
+- **Proven by:**
+  - `apps/backend/test/browser/locations/index.browser.test.tsx › [BUG] KB-9501 a contributor sees Exports but not Imports (L-UI26)`
+  - `e2e/tests/locations/contributor.spec.ts › [BUG] KB-9501 a contributor opening the Locations import routes by URL gets no import screen (L-P13)`
+
+### KB-9502 Choosing an address search result or a geocoding alternative does not mark the location form dirty
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `LocationPicker` writes lat/lng into the form with `shouldDirty: shouldSetIsDirty`. Only a map click, a pin drag and the number inputs set `shouldSetIsDirty`; choosing an address search result (`onItemSelect`) and "Use address" on a geocoding alternative call `setNewPoint` without it. The new coordinates are in the form, but `isDirty` stays false, so leaving the page loses them without a warning.
+- **What it should do:** choosing a search result or an alternative marks the form dirty, so leaving asks for confirmation (same rule as UI-4: any field change marks the form dirty).
+- **Where:** `apps/backend/src/components/forms/LocationPicker.tsx › LocationPicker` (`onItemSelect` of the address search, `onClick` of "Use address", the effect's `setValue(fieldNameLat/Lng, …, { shouldDirty: shouldSetIsDirty })`)
+- **Proven by:**
+  - `apps/backend/test/browser/locations/address-search.browser.test.tsx › [BUG] KB-9502 choosing an address search result marks the form dirty, so leaving asks for confirmation (L-UI15)`
+  - `apps/backend/test/browser/locations/address-search.browser.test.tsx › [BUG] KB-9502 choosing another geocoding alternative with 'Use address' marks the form dirty (L-UI15)`
+
+### KB-9503 Locations cache warming reads `data.status` (unpublishing does not refresh the site)
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `admin-update-pull-after-update`
+- **What the code does:** `pullAfterUpdate` checks `data.status === PUBLISHED || newData.status === PUBLISHED`. `data` is the query result, so `data.status` is always `undefined` (the location's status is `data.location.status`). Changing a published location to Draft or Trashed does not request the 8 frontend URLs, and the public site keeps serving the cached page.
+- **What it should do:** when the location was published before the save or is published after it, the frontend URLs are requested after a successful save (same rule as UI-2).
+- **Where:** `apps/backend/src/modules/Locations/Update.tsx › Update` (`onSubmit`, `pullAfterUpdate`)
+- **Proven by:** `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] KB-9503 changing a published location to Draft and saving also requests the frontend URLs (L-UI19b)`
+
+### KB-9504 Zero-result location export shows only a success message
+- **Severity:** low
+- **Class:** FORM-UI, JOB-STATUS
+- **Module:** admin-app
+- **Pattern:** `admin-export-processed-alert`
+- **What the code does:** a location export that ends PROCESSED without a file (no location matched the filter) shows the same green "Your export has been processed." alert as a normal export, and no download.
+- **What it should do:** say that no locations matched and no file was created (same rule as UI-7, owner answer Q11; wording not fixed).
+- **Where:** `apps/backend/src/modules/Locations/Export.tsx › Export` (PROCESSED alert)
+- **Proven by:** `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] KB-9504 PROCESSED without a file says that no locations matched and no file was created (L-UI31)`
+
+### KB-9505 Address search sends one `geocode` query per keystroke
+- **Severity:** low
+- **Class:** ASYNC, FORM-UI
+- **Module:** admin-app
+- **Pattern:** `autocomplete-debounce-per-render`
+- **What the code does:** `FieldAutocomplete` creates its debounced search (`findItemsButChill = debounce(…)`) in the render body. Every keystroke renders the component again, so each keystroke gets its own debounce timer and no earlier timer is cancelled; the `lastSearch` guard reads the state of the render that created the timer. Once 5 characters are typed, every further keystroke sends its own `geocode` query 1 s later: typing "Pariser Pl" sends 6 queries ("Paris", "Parise", …, "Pariser Pl"). Each one is a Nominatim request through the API.
+- **What it should do:** one `geocode` query, for the text in the box, once typing stops (a debounce that survives renders).
+- **Where:** `apps/backend/src/components/forms/FieldAutocomplete.tsx › FieldAutocomplete` (`findItemsButChill`); its only user is `apps/backend/src/components/forms/LocationPicker.tsx › LocationPicker`
+- **Proven by:** `apps/backend/test/browser/locations/address-search.browser.test.tsx › [BUG] KB-9505 the address search sends one geocode query, for the full text, once typing stops`
+- **Note:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` builds its debounce the same way (350 ms); it is used by the event form's location field, the tour stop form and the dashboard. Not checked by test here.
+
+### KB-9506 Saved location import does not list unassigned required columns after loading
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `import-read-file-id`
+- **What the code does:** the Locations `ImportUpdate` resets `file` from `dataImportRead.fileId`, which the query does not select. After loading a saved import, the alerts guarded by `currentFileId` never render: the list of unassigned required columns and the hint to assign all columns. "Schedule import" is correctly disabled, but the user is not told why.
+- **What it should do:** a location import in ASSIGN with a file lists the unassigned required column groups whenever the screen is opened (same rule as UI-13).
+- **Where:** `apps/backend/src/modules/Locations/ImportUpdate.tsx › Update` (`reset` with `fileId`; alerts guarded by `currentFileId`); `packages/core/src/graphql/queries/dataImportQueriesGQL.ts › dataImportReadQueryGQL`
+- **Proven by:** `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] KB-9506 a saved location import lists the unassigned required columns after loading (L-UI27)`
+
+### KB-9601 A location stored without agency (every public suggestion) cannot be saved in the update form
+- **Severity:** medium
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the Locations Update screen resets the form with `agency: data.location?.agency`. A location whose `agency` column is NULL gets `null` in the form, and the validation schema's `agency: string()` rejects `null` ("This field must be of the type: string" at the optional Agency field), so "Update" saves nothing. `locationSuggestionCreate` never sets `agency`, so every location suggested on the public site is NULL there: an editor cannot publish a suggestion until they type into the empty Agency field and clear it again. Locations created in the admin app or by the CSV import store `""` and are not affected.
+- **What it should do:** an empty optional Agency field (NULL or `""`) never blocks the save; an editor opens a suggestion, sets Published, saves, and the list shows it as Published.
+- **Where:** `apps/backend/src/modules/Locations/Update.tsx › Update` (`reset`, `agency: data.location?.agency`); `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`agency: string()`, not nullable)
+- **Proven by:** `e2e/tests/locations/edit.spec.ts › [BUG] KB-9601 a suggested location (stored without agency) can be published from the update form and is listed as Published (L-P15)`

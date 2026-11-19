@@ -28,31 +28,31 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## ACCESS
 
 - events – checked: bug (EV-5, EV-6, EV-7, EV-8, S6, F34, KB-802)
-- locations – checked: bug (KB-306, KB-307, KB-308, S6, F34, KB-802)
-- tours – checked: bug (S10, S6, F34, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803)
-- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802)
+- locations – checked: bug (KB-306, KB-307, KB-308, S6, F34, KB-802, KB-9102, KB-9301, KB-9302, XLS-6)
+- tours – checked: bug (S10, S6, F34, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102) | suspected (packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations, tourCreate) | not checked – from KB-307/KB-308
+- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802) | suspected (packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageMutations, pageCreate) | not checked – from KB-307/KB-308
 - users – checked: bug (F42, S4, S5, S9, S17) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
 - homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
-- import-export – checked: bug (IO-1, IO-4, IO-5, IO-6, IO-7, IO-8, S15, CSV-1, CSV-6, CSV-7, XLS-6, KB-401) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import)
+- import-export – checked: bug (IO-1, IO-4, IO-5, IO-6, IO-7, IO-8, S15, CSV-1, CSV-6, CSV-7, XLS-6, KB-401, KB-9301, KB-9302) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import)
 - images-files – checked: bug (S1, S2, S7, S11, KB-202)
 - suggestions – checked: bug (S11, KB-801)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson: published content only › an unpublished location matching the search word appears in neither quickSearch nor /geojson?s=)
-- scripts-jobs – checked: bug (KB-202)
-- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605)
+- scripts-jobs – checked: bug (KB-202, KB-9102)
+- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605, KB-9501)
 
 ## RAW-INPUT
 
 - events – checked: bug (EV-7, D5, D7, S6, KB-802)
-- locations – checked: bug (F20, F22, S6, KB-802)
+- locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401)
 - tours – checked: bug (S6, KB-802)
 - pages – checked: bug (S6, KB-802)
 - users – checked: correct (packages/api/test/integration/auth/public-filters.test.ts › anonymous users list is refused whatever the filter)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: bug (S13)
 - homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlight whose id no longer exists is skipped and the other highlights are returned in order)
-- import-export – checked: bug (IO-3, IO-8, S3, F37, CSV-1, CSV-5, F18, F20, KB-401)
+- import-export – checked: bug (IO-3, IO-8, S3, F37, CSV-1, CSV-5, F18, F20, KB-401, KB-9306, KB-9401)
 - images-files – checked: bug (S2, S3, F37, S11, S13, S6)
 - suggestions – checked: bug (KB-819, S3, S11, KB-801)
 - search-geojson – checked: bug (F41, F35, F38)
@@ -73,7 +73,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - images-files – not applicable (only timestamps; housekeeping ages are scripts-jobs)
 - suggestions – checked: bug (KB-819)
 - search-geojson – checked: bug (KB-817)
-- scripts-jobs – checked: bug (BD-2, BD-3, BD-13, D3) | checked: correct (packages/api/test/integration/import-export-r2/berlin-dst.test.ts › autumn DST day: a termin 02:30–02:45 keeps the Berlin wall time 02:30–02:45; spring DST day: … stored as 03:30–03:45 Berlin; both process TZs)
+- scripts-jobs – checked: bug (BD-2, BD-3, BD-13, D3, KB-9701) | checked: correct (packages/api/test/integration/import-export-r2/berlin-dst.test.ts › autumn DST day: a termin 02:30–02:45 keeps the Berlin wall time 02:30–02:45; spring DST day: … stored as 03:30–03:45 Berlin; both process TZs)
 - admin-app – checked: bug (UI-5, A5, KB-606)
 
 ## I18N
@@ -91,7 +91,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (D7)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch languages › quickSearch(lang: "en") returns title.de and title.en for each item)
 - scripts-jobs – checked: bug (BD-9)
-- admin-app – checked: bug (UI-21, A9, A10, KB-601, KB-602)
+- admin-app – checked: bug (UI-21, A9, A10, KB-601, KB-602) | suspected (apps/backend/src/utils/formDataHelper.ts › multiLangRHFormDataToJson drops "") | not checked – from EV-2
 
 ## ASYNC
 
@@ -108,29 +108,29 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
 - scripts-jobs – checked: bug (F10, D4, F4, F25, F27, KB-504)
-- admin-app – checked: bug (UI-22)
+- admin-app – checked: bug (UI-22, KB-9505) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505
 
 ## JOB-STATUS
 
 - events – not applicable (event jobs are import-export and scripts-jobs)
-- locations – checked: bug (KB-501, KB-502, KB-505, KB-806, KB-807)
+- locations – checked: bug (KB-501, KB-502, KB-505, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
 - tours – not applicable (no job)
 - pages – not applicable (no job)
 - users – not applicable (no job)
 - taxonomies – not applicable (no job)
 - settings – not applicable (no job)
 - homepage – checked: bug (KB-814)
-- import-export – checked: bug (D14, CSV-2, CSV-4, F18, KB-4, XLS-1, XLS-2, F23, D4, KB-405, KB-806, KB-807)
-- images-files – checked: bug (F4)
+- import-export – checked: bug (D14, CSV-2, CSV-4, F18, KB-4, XLS-1, XLS-2, F23, D4, KB-405, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
+- images-files – checked: bug (F4, KB-9705)
 - suggestions – not applicable (no job)
 - search-geojson – not applicable (no job)
-- scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10, D3, D4, F4, F27, KB-504, KB-814)
-- admin-app – checked: bug (UI-6, UI-7)
+- scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10, D3, D4, F4, F27, KB-504, KB-814, KB-9704, KB-9705)
+- admin-app – checked: bug (UI-6, UI-7, KB-9504)
 
 ## FILES
 
 - events – checked: bug (KB-818)
-- locations – checked: bug (KB-506)
+- locations – checked: bug (KB-506, XLS-6, KB-9101)
 - tours – checked: bug (KB-818)
 - pages – checked: bug (KB-818)
 - users – checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › after a user deletes their own profile image, the image is DELETED and the user's profileImageId is null)
@@ -141,66 +141,66 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - images-files – checked: bug (S1, S3, F37, D2, F26, KB-201, KB-202, KB-203)
 - suggestions – checked: bug (S3)
 - search-geojson – not applicable (GeoJSON built in memory)
-- scripts-jobs – checked: bug (F25, F26, KB-503)
+- scripts-jobs – checked: bug (F25, F26, KB-503, KB-9101)
 - admin-app – not applicable (uploads and downloads go through the API routes)
 
 ## DERIVED-DATA
 
 - events – checked: bug (EV-1, EV-4, KB-305, KB-841)
-- locations – checked: bug (KB-315, KB-305)
+- locations – checked: bug (KB-315, KB-305, KB-9301, KB-9304, KB-9305, KB-9306)
 - tours – checked: bug (KB-316, KB-305, KB-812)
 - pages – checked: bug (KB-317, KB-305)
 - users – checked: bug (D13)
 - taxonomies – checked: bug (KB-305)
 - settings – not applicable (no derived fields)
-- homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title)
-- import-export – checked: bug (CSV-6, CSV-8)
+- homepage – checked: bug (KB-9702, KB-9703) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title) | checked: correct (packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery filters PUBLISHED; no test) – from KB-9702
+- import-export – checked: bug (CSV-6, CSV-8, KB-9301, KB-9304, KB-9305, KB-9306)
 - images-files – checked: bug (D2)
 - suggestions – checked: bug (KB-305)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/geojson-cache.test.ts › GET /geojson cache › a request with s= reflects a location published after the cache was filled)
-- scripts-jobs – checked: bug (BD-1, BD-5, BD-8)
+- scripts-jobs – checked: bug (BD-1, BD-5, BD-8, KB-9702, KB-9703)
 - admin-app – not applicable (derived fields are computed by the API)
 
 ## QUERY
 
-- events – checked: bug (EV-3, F28, S6, F33, F34, KB-305)
-- locations – checked: bug (F21, S6, F34, F33, KB-302)
+- events – checked: bug (EV-3, F28, S6, F33, F34, KB-305) | not checked – from KB-9103
+- locations – checked: bug (F21, S6, F34, F33, KB-302, KB-9103)
 - tours – checked: bug (IO-9, F29, S6, F34, F33, KB-813)
 - pages – checked: bug (S6, F34, F33, KB-303)
 - users – checked: bug (IO-9, F39, F33)
 - taxonomies – checked: bug (BD-4, F31, S6, KB-304, F33)
 - settings – checked: bug (F30, KB-815)
-- homepage – checked: bug (F8, KB-813)
+- homepage – checked: bug (F8, KB-813) | not checked – from KB-9103
 - import-export – checked: bug (KB-816, IO-2, F24, IO-9, F33)
 - images-files – checked: bug (IO-9, S6, F33)
 - suggestions – checked: bug (F28)
 - search-geojson – checked: bug (F35, F38)
-- scripts-jobs – checked: bug (BD-4)
+- scripts-jobs – checked: bug (BD-4, KB-9701)
 - admin-app – checked: bug (KB-816, UI-20, UI-22, A8, KB-605)
 
 ## OUTPUT
 
 - events – checked: bug (F28, KB-2, KB-101)
-- locations – checked: bug (F22, KB-2, KB-406, KB-808, KB-809, KB-810) | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
+- locations – checked: bug (F22, KB-2, KB-406, KB-808, KB-809, KB-810, KB-9306) | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
 - tours – checked: bug (KB-2)
 - pages – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous pages returns fullText: null)
 - users – checked: bug (S18, S16, KB-102)
 - taxonomies – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous terms return none of the stored fullText)
 - settings – checked: bug (S13, KB-102, KB-815)
 - homepage – checked: bug (KB-805)
-- import-export – checked: bug (XLS-3, XLS-4, XLS-5, F24, KB-403, KB-404, KB-808, KB-809, KB-810)
+- import-export – checked: bug (XLS-3, XLS-4, XLS-5, F24, KB-403, KB-404, KB-808, KB-809, KB-810, KB-9306)
 - images-files – checked: bug (S13) | checked: correct (packages/api/test/integration/auth/public-output.test.ts › an anonymous event's hero image returns only the safe image meta keys)
 - suggestions – checked: bug (KB-101)
-- search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson output › anonymous quickSearch items contain no meta (no location meta, no image meta))
+- search-geojson – checked: bug (KB-9104, KB-9105) | checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson output › anonymous quickSearch items contain no meta (no location meta, no image meta))
 - scripts-jobs – checked: bug (F40, F5)
 - admin-app – not applicable (consumer of API output; checked per API module)
 
 ## FORM-UI
 
-- events – not applicable (admin screens are module admin-app)
+- events – checked: correct (string columns NOT NULL with "" defaults; no test) – from KB-9601
 - locations – not applicable (admin screens are module admin-app)
-- tours – not applicable (admin screens are module admin-app)
-- pages – not applicable (admin screens are module admin-app)
+- tours – suspected (apps/backend/src/modules/Tours/Update.tsx › Update, pullAfterUpdate) | not checked – from KB-9503 | not checked – from KB-9601
+- pages – suspected (apps/backend/src/modules/Pages/Update.tsx › Update, pullAfterUpdate) | not checked – from KB-9503 | not checked – from KB-9601
 - users – not applicable (admin screens are module admin-app)
 - taxonomies – not applicable (admin screens are module admin-app)
 - settings – not applicable (admin screens are module admin-app)
@@ -210,7 +210,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – not applicable (submitted by the public frontend, not in this repository; reviewed in admin-app)
 - search-geojson – not applicable (no form)
 - scripts-jobs – not applicable (no form)
-- admin-app – checked: bug (UI-1, UI-2, UI-3, UI-4, UI-5, UI-6, UI-7, UI-9, UI-10, UI-11, UI-12, UI-13, UI-20, A5, A8, A9, A11, KB-3, KB-5, KB-601, KB-603, KB-604, KB-605, KB-606)
+- admin-app – checked: bug (UI-1, UI-2, UI-3, UI-4, UI-5, UI-6, UI-7, UI-9, UI-10, UI-11, UI-12, UI-13, UI-20, A5, A8, A9, A11, KB-3, KB-5, KB-601, KB-603, KB-604, KB-605, KB-606, KB-9502, KB-9503, KB-9504, KB-9505, KB-9506, KB-9601)
 
 ## Classes added in round two (accepted by the orchestrator, R2-D11)
 
@@ -310,7 +310,7 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - XLS-3 – I18N, OUTPUT – module: import-export
 - XLS-4 – I18N, OUTPUT – module: import-export
 - XLS-5 – OUTPUT – module: import-export
-- XLS-6 – FILES, ACCESS – module: import-export
+- XLS-6 – FILES, ACCESS – module: import-export, locations
 - F23 – JOB-STATUS – module: import-export
 - F24 – QUERY, OUTPUT, FILES – module: import-export
 - KB-401 – ACCESS, RAW-INPUT – module: import-export
@@ -432,3 +432,27 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-819 – DATETIME, RAW-INPUT – module: suggestions
 - KB-841 – ASYNC, DERIVED-DATA – module: events
 - KB-842 – ASYNC – module: events
+- KB-9101 – FILES – module: locations, scripts-jobs
+- KB-9102 – ACCESS – module: locations, tours, scripts-jobs
+- KB-9103 – QUERY – module: locations
+- KB-9104 – OUTPUT – module: search-geojson
+- KB-9105 – OUTPUT – module: search-geojson
+- KB-9301 – DERIVED-DATA, ACCESS – module: locations, import-export
+- KB-9302 – ACCESS – module: locations, import-export
+- KB-9303 – JOB-STATUS – module: locations, import-export
+- KB-9304 – DERIVED-DATA – module: locations, import-export
+- KB-9305 – DERIVED-DATA – module: locations, import-export
+- KB-9306 – JOB-STATUS, RAW-INPUT, DERIVED-DATA, OUTPUT – module: locations, import-export
+- KB-9401 – JOB-STATUS, RAW-INPUT – module: locations, import-export
+- KB-9501 – ACCESS – module: admin-app
+- KB-9502 – FORM-UI – module: admin-app
+- KB-9503 – FORM-UI – module: admin-app
+- KB-9504 – FORM-UI, JOB-STATUS – module: admin-app
+- KB-9505 – ASYNC, FORM-UI – module: admin-app
+- KB-9506 – FORM-UI – module: admin-app
+- KB-9601 – FORM-UI – module: admin-app
+- KB-9701 – DATETIME, QUERY – module: scripts-jobs
+- KB-9702 – DERIVED-DATA – module: homepage, scripts-jobs
+- KB-9703 – DERIVED-DATA – module: homepage, scripts-jobs
+- KB-9704 – JOB-STATUS – module: scripts-jobs
+- KB-9705 – JOB-STATUS – module: images-files, scripts-jobs

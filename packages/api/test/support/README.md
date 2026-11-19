@@ -41,7 +41,7 @@ Rules:
 
 ## Round-two helpers (WP0, 2026-11-19)
 
-Each module has a header comment with examples; smoke tests in `packages/api/test/integration/smoke/{seams-r2,interleave,interleave-housekeeping,mail,helpers-r2}.test.ts`, `packages/api/test/unit/smoke/seams-r2.test.ts` and `scripts/test/repo-checks/check-bugs.test.ts` show each one in use.
+Each module has a header comment with examples; smoke tests in `packages/api/test/integration/smoke/{seams-r2,interleave,interleave-housekeeping,mail,mail-isolation,helpers-r2}.test.ts`, `packages/api/test/unit/smoke/seams-r2.test.ts` and `scripts/test/repo-checks/check-bugs.test.ts` show each one in use.
 
 **Seams N1–N6 (plan round two §6)**
 - `runScript("generateSitemaps")` (N1) – writes `<sandbox>/public/sitemap/`. The steps are exported too: `removeOldSitemaps(folder)`, `buildSitemaps(folder, prisma)`, `generateSitemaps()` from `src/scripts/generateSitemaps`. Failure injection for F25 without another seam: `runScript("generateSitemaps", [], { config: { db: { url: <refused> } } })` – the build fails after the delete step (the script logs and resolves). A spy on `buildSitemaps` does NOT catch the call from `generateSitemaps` (same module).
@@ -53,7 +53,7 @@ Each module has a header comment with examples; smoke tests in `packages/api/tes
 - `runScript` now resets the module registry before **and after** each run, so a run's `config` (e.g. a dead `db.url`) never leaks into later imports.
 
 **Helpers**
-- `mail.ts` – `startMailCapture()`: Mailpit (`axllent/mailpit:v1.34.0`, pinned) via Testcontainers; `mail.apiConfig` for `startTestApi({ config })`, `mail.waitFor(to, { count })`, `mail.messages(to?)`, `mail.clear()`. The API's mail transport is built at import time, so `startTestApi({ config: mail.apiConfig })` must be the file's FIRST `startTestApi` call. One container per file that uses it (~1–2 s).
+- `mail.ts` – `startMailCapture()`: Mailpit (`axllent/mailpit:v1.34.0`, pinned) via Testcontainers; `mail.apiConfig` for `startTestApi({ config })`, `mail.waitFor(to, { count })`, `mail.messages(to?)`, `mail.clear()`. The API's mail transport is built at import time, so `startTestApi({ config: mail.apiConfig })` must be the file's FIRST `startTestApi` call. **One container per integration run** (global setup `global/mail.global-setup.ts`, stability step of the locations round); each `startMailCapture()` call gets its own SMTP username (`apiConfig.smtp.user`), Mailpit tags every message with it, and `messages`/`waitFor`/`clear` see only this file's tag – files sending to the same address at the same time stay separated as before. A message sent without SMTP auth has no tag and is invisible to every file (proven by `integration/smoke/mail-isolation.test.ts`). If Mailpit did not start, `startMailCapture()` throws `Mailpit failed to start in global setup: …` (only mail files fail). Container start and the tag client: `mailpit.ts`.
 - `uploads.ts` – `upload(api, "/image" | "/profileImage" | "/suggestionImage" | "/file" | "/import", { file, fields, as? })` (field name per route; no `as` = anonymous), `storedUploads()` → `{ files, images, fileRows }`, `listStoredFiles()`, `bigFile(bytes)`. Uploads land in the sandbox cwd: `/image`, `/profileImage`, `/suggestionImage` and `/file` in `public/img/<yyyy>/<m>/`, `/import` in `csv/<yyyy>/<m>/`.
 - `images.ts` – `fixtureImages()` → real files made with `sharp` in the sandbox: `jpeg` 800×600, `png` 300×200 alpha, `corrupt`, `large` 4000×3000, `wide` 3000×200, `html` (HTML named .jpg); `uploadedImageRow(path, { imageType })` → an UPLOADED Image row for `dbConvertImages`.
 - `geocoder.ts` – `startGeocoderStub("nominatim" | "here" | "komoot", initial?)`: loopback stub with request log (`requests[].path/query/headers`), `respondWith` / `respondSequence`, error status, `{ destroy: true }` (socket reset) and `{ delayMs }` ("timeout" mode; never an endless hang, the clients set no timeout); `hold()` (locations round) keeps the next request open until released. `geocoderConfig(...stubs)` merges their base URLs. axios-retry makes a 5xx or reset show up as 4 requests. `featureCollection()`, `hereItems()` build bodies.
@@ -105,7 +105,7 @@ Smoke tests show each one in use: `packages/api/test/integration/smoke/loc-helpe
 - The stack starts a Nominatim and a HERE stub on loopback before the API and points `geoCodingBaseUrls` (komoot at the refused black-hole URL) and **both** `geoCodingProvider` keys (`here`) at them; `HERE_API_KEY` is a dummy. URLs are in `.state.json` (`geocoder`).
 - `geocoder.ts`: `await resetGeocoderStubs()` (default answers – one Berlin point – and empty logs; call it in `beforeEach`), `e2eGeocoder("nominatim" | "here").respondWith(r) / .respondSequence(rs) / .requests()` (→ `[{ method, path, query }]`), `featureCollection`, `hereItems`. The admin address search uses Nominatim (`query.q` = "<text> berlin germany"); location suggestions and the location import use HERE. No `hold()` in e2e.
 - `jobs.ts`: `JobScript` knows `processLocationDataImportFile` and `processLocationDataExportFile`; `runLocationImportJob(id)`, `runLocationExportJob(id)`, or `runJob(script, args)`. They run through `job-entry.ts`, which applies the stub config (and `geoCodingThrottle: 0`) before the script loads and calls its exported `run(argv)`; exit code 0/1 as the script's CLI.
-- `db.ts`: factories write image files into `e2e/.cwd/public/img/factory/` (served by the e2e API).
+- `db.ts`: factories write image files into `e2e/.cwd/public/img/factory/` (served by the e2e API). `stack.ts` deletes that folder at stack start (nothing else under `e2e/.cwd/`), so images do not pile up across runs.
 
 ## SPA browser helpers (`apps/backend/test/support/`)
 
@@ -136,6 +136,27 @@ Rules: test files never import `@testing-library/react`; they render only throug
 - `npm run test:bugs` (all entries), `npm run test:bugs -- --wp WP3` (locations-round WP3 = scope `loc-wp3`; run id defaults to `bugs-loc-wp3`), `node scripts/test/check-bugs.mjs --wp WP3 --report <vitest-or-playwright.json>` (check only). Also `--scope`, `--module`, `--pattern`, `--only EV-1,EV-2`, `--strict`, `--final` (see "check-bugs" above). Reports and `bug-report*.md` go to `test-results/<run id>/`.
 - `npm run test:gate` = the upgrade gate (everything except `[BUG]`). `npm run verify` = types + gate + typegen check.
 - Hand-run commands that load API code (`tsx` on a script, `node packages/api/dist/…`, the Prisma CLI, builds) go through `node scripts/test/with-test-env.mjs [--db <url>] [--cwd <dir>] -- <cmd>`. It sets every `TEST_ENV` variable, so dotenv and the Prisma CLI never fill gaps from `.env`.
+
+## Flake monitoring and start-up guards (locations round, stability step)
+
+- **History:** every `npm run test:all` appends one record to `test-results/flake-history.jsonl` (append-only; `test-results/` is not committed): date, run id, git HEAD (+ dirty flag), result, runtime and steps, counts per project (`unit`, `integration`, `browser`, `e2e`: passed / `[BUG]` failed / other / skipped), every **unexpected** result as `{ kind, project, file, title, error }` – `failed` (normal test), `bug-crash` / `bug-unknown` (a `[BUG]` test failing other than by assertion, check-bugs' classification), `bug-passed`, `timeout`, `file-failed`, `runner-error`, `crash` (runner exit without a failed test, missing report) – and `startupRetries`.
+- **Reader:** `node scripts/test/flake-report.mjs [--file <jsonl>] [--json]` → runs total / clean / with start-up retries; per unexpected `file › title`: count, runs (date, run id, HEAD), kinds, last error; per retry label: count and runs. Repo check: `scripts/test/repo-checks/flake-report.test.ts`.
+- **Human list:** `docs/testing/flaky-tests.md` (known flakes, cause, guard, status; kept by the orchestrator). Rule: a flake is never retried into green; retries exist only for infrastructure start-up, at most one per start, always logged.
+- **Start-up guard helper** `startup.ts`: `startWithRetry(label, (attempt) => start(), { cleanup })` – one retry of a start, logged as `[startup-retry] <label>: …` on stderr and as a JSON line in `$CM_STARTUP_LOG` (run-suite sets it to `test-results/<run id>/startup-retries.jsonl`; otherwise `test-results/<CM_TEST_RUN_ID|local>/startup-retries.jsonl`). `STARTUP_LABEL` + `removeContainersByLabel()` remove a half-started container before the retry. Never wrap a test in it.
+- **Start-ups and their timeouts:**
+
+| Start | Where | Timeout | Guard | Failure shows as |
+|---|---|---|---|---|
+| Postgres container (integration, e2e) | `container.ts › startTestPostgres` | port binding 30 s (testcontainers, fixed); health + port wait 120 s (explicit) | one logged retry, half-started container removed | integration: globalSetup error (whole project); e2e: stack exits → Playwright "webServer exited early". In e2e the stack's webServer timeout is 240 s, so the retry and `migrate deploy` fit even after a first attempt that ran into the 120 s wait |
+| Mailpit container | `global/mail.global-setup.ts`, `mailpit.ts` | port binding 30 s (fixed); `/livez` wait 90 s (explicit) | one logged retry; error provided, not thrown | the mail files fail with "Mailpit failed to start in global setup: …" |
+| e2e API stack / Vite SPA | `e2e/playwright.config.ts` webServer | stack 240 s (`/health`), SPA 120 s (SPA URL) | none (Postgres inside is guarded) | Playwright webServer timeout / exit message |
+| Ryuk (Testcontainers reaper) | started by the first container start of a process | port binding 30 s (fixed) | none | the container start's error |
+| `migrateDeploy` (Prisma CLI) | `container.ts`, integration global setup and e2e stack | none (`execFileSync`) | none | globalSetup / stack error with the CLI output |
+| Geocoder and fixture stubs, `startTestApi` | `geocoder.ts`, `fixture-server.ts`, `api.ts` | `listen(0, 127.0.0.1)`, no wait | none needed (no external start) | the test's own error |
+| `startChildApi` | `child-api.ts` | `readyTimeoutMs` 60 s | none (a test helper, not infrastructure of the run) | error with the child's stderr |
+| Browser test iframe | `apps/backend/test/setup/browser.ts` | Vitest defaults: browser connect 60 s (`browser.connectTimeout`), iframe ready / message ack 60 s | one logged retry of a harmless first keyboard command on "Frame was detached" (stale iframe lookup in the Playwright provider, `docs/testing/flaky-tests.md`) | the file's `beforeAll` error |
+
+- Browser test failures also store their first error line in `task.meta.firstError` (the JSON report's text of a command error can be just `STACK_TRACE_ERROR`); run-suite uses it for the history.
 
 ## Bug policy
 

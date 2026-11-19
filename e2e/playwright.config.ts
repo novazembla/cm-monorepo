@@ -2,8 +2,10 @@
  * Playwright config (test plan §3, §8). Projects:
  *   e2e    – tests/**\/*.spec.ts (not *.visual.spec.ts); the gate
  *   visual – tests/visual/*.visual.spec.ts; screenshot baselines per platform, never in the gate
- * webServer[0] = stack.ts (container + API from source on :4499, cwd e2e/.cwd),
- * webServer[1] = Vite dev server for apps/backend on :4498.
+ * webServer[0] = stack.ts (container + API from source on :4499, cwd e2e/.cwd; timeout 240 s: a
+ *   first Postgres attempt that fails late – up to 30 s port wait + 120 s wait strategy – still
+ *   leaves room for the one retry and migrate deploy),
+ * webServer[1] = Vite dev server for apps/backend on :4498 (timeout 120 s).
  * Fixed ports: only one e2e run at a time per machine (reuseExistingServer: false
  * makes a second run fail fast instead of sharing the stack).
  * Artefacts: test-results/<CM_TEST_RUN_ID|e2e>/playwright-artifacts.
@@ -70,7 +72,7 @@ export default defineConfig({
       command: `"${process.execPath}" "${tsxCli}" ../stack.ts`,
       cwd: CWD_DIR,
       url: `${API_URL}/health`,
-      timeout: 120_000,
+      timeout: 240_000, // room for one retry of the guarded Postgres start plus migrate deploy
       reuseExistingServer: false,
       env: apiEnv,
       stdout: process.env.CM_TEST_VERBOSE ? "pipe" : "ignore",

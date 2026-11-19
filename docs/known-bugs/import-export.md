@@ -41,14 +41,17 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** import-export
-- **Security:** SEC-4 – high – with a contributor account, create, list and read imports and run a CSV import over other users' events: the import operations check event permissions that contributors hold (the permission is built from the client's `type`, SEC-19); the import script checks neither the import owner's permissions nor event ownership, finds events by the hash of the Event ID only, then regenerates slugs and sets status IMPORTED (CSV-7, CSV-6). The import screens are reachable by URL (UI-8).
+- **Security:** SEC-4 – high – with a contributor account, create, list and read event and location imports and run a CSV import over other users' events or locations: the import operations check event or location permissions that contributors hold (the permission is built from the client's `type`, SEC-19); the import script checks neither the import owner's permissions nor event ownership, finds events by the hash of the Event ID only, then regenerates slugs and sets status IMPORTED (CSV-7, CSV-6); the location import script does the same with locations, found by German and English title (KB-9302, KB-9301). The import screens are reachable by URL (UI-8, KB-9501).
   - **Verified:** tested (2026-11-19): a contributor's import overwrote another owner's PUBLISHED event with the same Event ID (title, slugs, dates replaced, status → IMPORTED), and the import ended PROCESSED (CSV-7). Tests: this entry (API), CSV-7 and CSV-6 (script), UI-8 (admin routes); README S20, A4, D9.
 - **What it should do:** imports are for editors and above (owner, Q14): a contributor can neither create, list nor read imports. Exports stay open to contributors, limited to their own events (correct today). A re-import keeps slugs and status (Q8, CSV-6).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataImport.ts › DataImportQueries` (`authorize` of `dataImports`, `dataImportRead`), `› DataImportMutations` (`authorize` of `dataImportCreate`; permission names built from the client's `type`); `packages/core/src/roles/index.ts` (contributor role: `eventCreate`, `eventReadOwn`, `eventUpdateOwn`)
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataImport.ts › DataImportQueries` (`authorize` of `dataImports`, `dataImportRead`), `› DataImportMutations` (`authorize` of `dataImportCreate`; permission names built from the client's `type`); `packages/core/src/roles/index.ts` (contributor role: `eventCreate`, `eventReadOwn`, `eventUpdateOwn`, `locationCreate`, `locationReadOwn`, `locationUpdateOwn`)
 - **Proven by:**
   - `packages/api/test/integration/data-import-export/data-import-api.test.ts › [BUG] IO-4 a contributor cannot create an import: FORBIDDEN, nothing written (D2b)`
   - `packages/api/test/integration/data-import-export/data-import-api.test.ts › [BUG] IO-4 a contributor cannot list imports: FORBIDDEN (D3b)`
   - `packages/api/test/integration/data-import-export/data-import-api.test.ts › [BUG] IO-4 a contributor can read neither an own nor a foreign import (D5b)`
+  - `packages/api/test/integration/location-import-export-api/import-api.test.ts › [BUG] IO-4 a contributor cannot create a location import: FORBIDDEN, nothing written (L-IO3)`
+  - `packages/api/test/integration/location-import-export-api/import-api.test.ts › [BUG] IO-4 a contributor cannot list location imports: FORBIDDEN (L-IO3)`
+  - `packages/api/test/integration/location-import-export-api/import-api.test.ts › [BUG] IO-4 a contributor can read neither an own nor a foreign location import (L-IO3)`
 
 ### IO-5 `POST /import` works without login, including attaching to a foreign import
 - **Also:** README S1 (`/import` part; the other upload routes see S1 below)
@@ -233,6 +236,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** JOB-STATUS, RAW-INPUT
 - **Module:** import-export
+- **Pattern:** `import-taxmapping-unchecked`
 - **What the code does:** without the eventType taxonomy mapping in the settings, `eventTypeTax.id` throws a TypeError for every row that has an event-type value ("TypeError Cannot read properties of null (reading 'id')", one per row). Those rows create no event; rows without an event-type value are imported; the import ends ERROR.
 - **What it should do:** fail the import once, up front, with one clear message naming the missing event-type mapping, before any row runs (plan round two §4.2, default for Q11).
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › getTermsOfRow` (crash), `› doChores` (taxonomy lookup without a check)
@@ -326,18 +330,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** fill "Event Location ID" from `meta.eventLocationId` when it is set (Q10); leave it empty when unset.
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › eventToArray` (column 6); `packages/api/src/scripts/processEventDataImportFile.ts › processDataImportedRow` (`sharedData.meta`)
 - **Proven by:** `packages/api/test/integration/xlsx-export/export-columns.test.ts › [BUG] XLS-5 CSV-imported event: Event Location ID = meta.eventLocationId ("123"), empty when unset`
-
-### XLS-6 Export files are downloadable without login
-- **Also:** README S8
-- **Severity:** low (Q23: low priority, file names are not guessable)
-- **Class:** FILES, ACCESS
-- **Module:** import-export
-- **Security:** SEC-13 – low – without logging in, download an XLSX export (it may contain unpublished events) if its URL is known or guessed. The name is a 24-character nanoid, so it is not guessable in practice; files are kept 24 h.
-  - **Verified:** tested (2026-11-19) for event exports: an anonymous `GET /exports/<file>` (no token, no cookie) answers 200 with the xlsx. Location exports are not tested (round-one backlog §9 item 3). Rated low (moved from medium on 2026-11-18, owner Q23) because the file names are not guessable. README S8.
-- **What the code does:** `public/exports` is served by `express.static` without authentication.
-- **What it should do:** export downloads require login (owner, Q23).
-- **Where:** `packages/api/src/app.ts › initializeExpressApp` (`express.static("public")`); `packages/api/src/scripts/processEventDataExportFile.ts › doChores` (file written to `public/exports`; `originalFileUrl`)
-- **Proven by:** `packages/api/test/integration/xlsx-export/export-download.test.ts › [BUG] XLS-6 anonymous GET /exports/<file> (no token, no cookie) is refused with 401/403 and no xlsx body`
 
 ### F23 Operator precedence in the export status check
 - **Severity:** low

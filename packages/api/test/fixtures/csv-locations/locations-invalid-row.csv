@@ -1,0 +1,9 @@
+###;Title (DE);Title (EN);Type (primary);Street (1);House number;Post code;City;Description (DE)
+1;Zeile 1;Row 1;Museum;Torstraße;1;10119;Berlin;Text 1.
+2;Zeile 2;Row 2;Museum;Torstraße;2;10119;Berlin;Text 2.
+3;Zeile 3;Row 3;Museum;Torstraße;3;10119;Berlin;Text 3.
+4;Zeile 4;Row 4;Museum;Torstraße;4;10119;Berlin;Text 4.
+5;Zeile 5;Row 5;Museum;Torstraße;5;10119;Berlin;Text 5.
+6;Zeile 6;Row 6;Museum;Torstraße;6;10119;Berlin;Text 6.
+7;Zeile 7 kaputt;Row 7 broken;Museum;Torstraße;7;EXTRA-COLUMN;10119;Berlin;Text 7.
+8;Zeile 8;Row 8;Museum;Torstraße;8;10119;Berlin;Text 8.

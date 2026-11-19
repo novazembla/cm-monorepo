@@ -22,11 +22,19 @@
  * Reports go to test-results/<run-id>/ (run id: --run-id, else $CM_TEST_RUN_ID, else
  * "all" / "bugs" / "bugs-<scope>"). Give concurrent runs different run ids. Never run two e2e runs at
  * the same time (fixed ports 4498/4499); e2e also rebuilds packages/core/dist.
+ *
+ * Flake monitoring (--all only): every run appends ONE record to test-results/flake-history.jsonl
+ * (append-only, never rewritten): date, run id, git HEAD, runtime, counts per project, every
+ * UNEXPECTED result (a normal test that failed, a [BUG] test that failed other than by assertion
+ * or passed, a timeout, a file or runner that crashed, a project without results) with file › title
+ * and the first error line,
+ * and the infrastructure start-up retries of the run (CM_STARTUP_LOG, set here for both runners;
+ * browser retries from the report's task meta). Read it with `node scripts/test/flake-report.mjs`.
  */
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { REPO_ROOT, readReport } from "./check-bugs.mjs";
+import { BUG_IN_TITLE, REPO_ROOT, classifyFailure, readReport } from "./check-bugs.mjs";
 import { SCOPES, scopeTestPattern, wpScope } from "./bug-scopes.mjs";
 
 const argv = process.argv.slice(2);
@@ -55,7 +63,9 @@ rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
 const bin = (name) => resolve(REPO_ROOT, "node_modules/.bin", name);
-const env = { ...process.env, TZ: "Europe/Berlin" };
+const startupLog = resolve(outDir, "startup-retries.jsonl");
+const env = { ...process.env, TZ: "Europe/Berlin", CM_STARTUP_LOG: startupLog };
+const runStarted = Date.now();
 const run = (label, cmd, args, extraEnv = {}) => {
   console.log(`\n=== ${label}: ${[cmd, ...args].join(" ")}`);
   const t0 = Date.now();
@@ -104,8 +114,16 @@ if (runVitest && !existsSync(vitestJson)) missing.push("vitest JSON report missi
 if (runE2e && steps.find((s) => s.name === "playwright") && !existsSync(pwJson)) missing.push("Playwright JSON report missing");
 if (runE2e && steps.find((s) => s.name === "core build")?.status) missing.push("package:core:build failed – e2e not run");
 
-const tests = reports.flatMap((f) => readReport(f));
-const isBug = (t) => /\[BUG\]/.test(t.title);
+const tests = reports.flatMap((f) => {
+  try {
+    return readReport(f);
+  } catch (err) {
+    missing.push(`${f.replace(`${REPO_ROOT}/`, "")} unreadable: ${err?.message ?? err}`);
+    return [];
+  }
+});
+// Same rule as check-bugs: a [BUG] test carries "[BUG] <ID>" in its title.
+const isBug = (t) => BUG_IN_TITLE.test(t.title);
 const passed = tests.filter((t) => t.status === "passed");
 const skipped = tests.filter((t) => t.status === "skipped");
 const failedBug = tests.filter((t) => t.status === "failed" && isBug(t));
@@ -113,8 +131,15 @@ const other = tests.filter((t) => t.status === "failed" && !isBug(t));
 const passingBug = passed.filter(isBug);
 
 // files that failed to load (Vitest: a test file with an import error has no assertions)
+const readJson = (f) => {
+  try {
+    return JSON.parse(readFileSync(f, "utf8"));
+  } catch {
+    return {};
+  }
+};
 for (const f of reports) {
-  const json = JSON.parse(readFileSync(f, "utf8"));
+  const json = readJson(f);
   for (const tr of json.testResults ?? []) {
     if (tr.status === "failed" && !(tr.assertionResults ?? []).some((a) => a.status === "failed")) {
       other.push({ file: tr.name.replace(`${REPO_ROOT}/`, ""), title: "(file failed to run)", message: tr.message ?? "" });
@@ -151,5 +176,97 @@ console.log(`  check-bugs:                      ${check.status === 0 ? "ok" : "F
 console.log(`  reports:                         ${reports.map((f) => f.replace(`${REPO_ROOT}/`, "")).join(", ") || "none"}`);
 
 const ok = other.length === 0 && check.status === 0 && missing.length === 0;
+if (mode === "all") {
+  try {
+    const record = flakeRecord(ok);
+    appendFileSync(resolve(REPO_ROOT, "test-results", "flake-history.jsonl"), `${JSON.stringify(record)}\n`);
+    console.log(`  flake history:                   ${record.unexpected.length} unexpected, ${record.startupRetries.length} start-up retries (test-results/flake-history.jsonl)`);
+  } catch (err) {
+    console.log(`  ! flake history not written: ${err?.message ?? err}`);
+  }
+}
 console.log(ok ? "  RESULT: OK" : "  RESULT: FAILED");
 process.exit(ok ? 0 : 1);
+
+// ---------- flake history (one record per full run) ----------
+function flakeRecord(ok) {
+  // eslint-disable-next-line no-control-regex
+  const firstLine = (m) => (`${m ?? ""}`.replace(/\u001b\[[0-9;]*m/g, "").split("\n").find((l) => l.trim()) ?? "").trim().slice(0, 300);
+  const project = (t) =>
+    t.runner === "playwright" ? "e2e" : /\.browser\.test\.tsx$/.test(t.file) ? "browser" : /^packages\/api\/test\/integration\//.test(t.file) ? "integration" : "unit";
+  // browser tests: the JSON failure text of a command error can be just "STACK_TRACE_ERROR";
+  // the browser setup stores the real first line in task meta (firstError, startupRetry)
+  const meta = new Map();
+  for (const file of existsSync(vitestJson) ? readJson(vitestJson).testResults ?? [] : []) {
+    for (const a of file.assertionResults ?? []) {
+      if (a.meta && Object.keys(a.meta).length) meta.set(`${file.name.replace(`${REPO_ROOT}/`, "")}|${a.fullName}`, a.meta);
+    }
+  }
+  const counts = {};
+  const unexpected = [];
+  for (const t of tests) {
+    const pr = project(t);
+    const c = (counts[pr] ??= { passed: 0, bug: 0, other: 0, skipped: 0 });
+    const m = meta.get(`${t.file}|${t.title}`) ?? {};
+    const error = firstLine(m.firstError ?? t.message);
+    if (t.status === "skipped") c.skipped++;
+    else if (t.status === "passed") {
+      c.passed++;
+      if (isBug(t)) unexpected.push({ kind: "bug-passed", project: pr, file: t.file, title: t.title, error: "" });
+    } else if (isBug(t)) {
+      c.bug++;
+      const how = t.timedOut ? "timeout" : classifyFailure(t.message); // exactly check-bugs' classification
+      if (how !== "assertion") unexpected.push({ kind: t.timedOut ? "timeout" : `bug-${how}`, project: pr, file: t.file, title: t.title, error });
+    } else {
+      c.other++;
+      unexpected.push({ kind: t.timedOut ? "timeout" : "failed", project: pr, file: t.file, title: t.title, error });
+    }
+  }
+  for (const o of other.filter((x) => !tests.includes(x))) {
+    unexpected.push({ kind: o.file === "(playwright)" ? "runner-error" : "file-failed", project: o.file === "(playwright)" ? "e2e" : project({ file: o.file }), file: o.file, title: o.title, error: firstLine(o.message) });
+  }
+  for (const msg of missing) unexpected.push({ kind: "crash", project: "", file: "", title: "", error: firstLine(msg) });
+  // a project that crashed or never ran leaves no results at all (the [BUG] failures of the
+  // other projects would hide its non-zero exit)
+  for (const pr of ["unit", "integration", "browser", ...(runE2e ? ["e2e"] : [])]) {
+    if (!counts[pr]) unexpected.push({ kind: "project-missing", project: pr, file: "", title: "", error: `no ${pr} results in the reports (project crashed or did not run)` });
+  }
+
+  const startupRetries = [];
+  if (existsSync(startupLog)) {
+    for (const line of readFileSync(startupLog, "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        startupRetries.push(JSON.parse(line));
+      } catch {
+        startupRetries.push({ label: "(unreadable line)", error: line.slice(0, 200) });
+      }
+    }
+  }
+  for (const [key, m] of meta) {
+    if (m.startupRetry) startupRetries.push({ label: m.startupRetry.label, error: m.startupRetry.error, file: key.split("|")[0] });
+  }
+
+  let head = "";
+  let dirty = null;
+  try {
+    head = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: REPO_ROOT, stdio: "pipe" }).toString().trim();
+    dirty = execFileSync("git", ["status", "--porcelain"], { cwd: REPO_ROOT, stdio: "pipe" }).toString().trim().length > 0;
+  } catch {
+    // no git
+  }
+  return {
+    date: new Date(runStarted).toISOString(),
+    runId,
+    e2e: runE2e,
+    head,
+    dirty,
+    result: ok ? "OK" : "FAILED",
+    checkBugs: check.status === 0 ? "ok" : "failed",
+    runtimeSecs: Math.round((Date.now() - runStarted) / 100) / 10,
+    steps: steps.map((st) => ({ name: st.name, exit: st.status, secs: Number(st.secs) })),
+    counts,
+    unexpected,
+    startupRetries,
+  };
+}

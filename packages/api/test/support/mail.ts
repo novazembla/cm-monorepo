@@ -1,14 +1,22 @@
 /**
- * Mail capture with Mailpit (Testcontainers GenericContainer), for tests of password-reset and verification mails.
+ * Mail capture with Mailpit, for tests of password-reset and verification mails.
  *
  *   const mail = await startMailCapture();                       // once per file, BEFORE startTestApi
  *   const api = await startTestApi({ config: mail.apiConfig });  // the API's SMTP transport points at Mailpit
  *   await api.gql(passwordRequestMutation, { scope: "backend", email: "editor@test.local" });
  *   const [msg] = await mail.waitFor("editor@test.local");       // polls until 1 message arrived (default 5 s)
  *   msg.subject; msg.text; msg.to                                 // ["editor@test.local"]
- *   await mail.messages("nobody@test.local")                      // [] – everything sent to that address so far
- *   await mail.messages()                                        // all messages
- *   await mail.clear();                                          // delete all (e.g. in beforeEach)
+ *   await mail.messages("nobody@test.local")                      // [] – everything this file sent to that address
+ *   await mail.messages()                                        // all messages of this file
+ *   await mail.clear();                                          // delete this file's messages (e.g. in beforeEach)
+ *
+ * One Mailpit container per integration run (globalSetup `global/mail.global-setup.ts`, pinned
+ * image, explicit start-up timeout, one logged retry of the start – see support/mailpit.ts).
+ * Every startMailCapture() call gets its own SMTP username (`apiConfig.smtp.user`); Mailpit
+ * tags each message with it, and `messages`/`waitFor`/`clear` only see this file's tag. So
+ * files that run at the same time and send to the same address stay separated, exactly as
+ * with one container per file. If the container could not be started, startMailCapture()
+ * throws "Mailpit failed to start in global setup: …" (only the mail files fail).
  *
  * Opting in: `services/serviceEmail.ts` creates its nodemailer transport at IMPORT time
  * from `getApiConfig().smtp`. startTestApi applies `config` before it imports the app,
@@ -17,29 +25,21 @@
  * keep TEST_ENV's unreachable SMTP (127.0.0.1:1); sendEmail() swallows the error.
  * Sending is not awaited by every caller, so always poll with waitFor(), never sleep.
  *
- * Image: MAILPIT_IMAGE (pinned tag, see the decisions log). Pulling it is the only network
- * access besides loopback; the container accepts any SMTP credentials (TEST_ENV sends
- * MAIL_USERNAME/MAIL_PASSWORD) and has the version check disabled. The container is
- * stopped in the file's afterAll (db.worker teardown); Ryuk reaps it after a crash.
+ * The container accepts any SMTP credentials and has the version check disabled; pulling the
+ * image is the only network access besides loopback. This file's messages are deleted in its
+ * afterAll (db.worker teardown); the container is stopped by the global teardown (Ryuk reaps
+ * it after a crash).
  */
-import { GenericContainer, Wait, type StartedTestContainer } from "testcontainers";
+import { inject } from "vitest";
 import { onFileTeardown } from "./db";
+import { mailClient, type CapturedMail } from "./mailpit";
 
-export const MAILPIT_IMAGE = "axllent/mailpit:v1.34.0";
-
-export interface CapturedMail {
-  id: string;
-  from: string;
-  to: string[];
-  subject: string;
-  /** Plain-text body (fetched per message). */
-  text: string;
-}
+export { MAILPIT_IMAGE, type CapturedMail } from "./mailpit";
 
 export interface MailCapture {
   smtp: { host: string; port: number };
-  /** Pass to startTestApi({ config }) – sets smtp.host/port/secure. */
-  apiConfig: { smtp: { host: string; port: number; secure: boolean } };
+  /** Pass to startTestApi({ config }) – sets smtp.host/port/secure and this file's SMTP user (the tag). */
+  apiConfig: { smtp: { host: string; port: number; secure: boolean; user: string } };
   /** Mailpit's HTTP API base, e.g. http://127.0.0.1:55001 */
   httpUrl: string;
   messages(to?: string): Promise<CapturedMail[]>;
@@ -48,73 +48,33 @@ export interface MailCapture {
   stop(): Promise<void>;
 }
 
-const host = (c: StartedTestContainer) => (c.getHost() === "localhost" ? "127.0.0.1" : c.getHost());
+let captures = 0;
 
 export async function startMailCapture(): Promise<MailCapture> {
-  const container = await new GenericContainer(MAILPIT_IMAGE)
-    .withExposedPorts(1025, 8025)
-    .withEnvironment({
-      MP_SMTP_AUTH_ACCEPT_ANY: "true",
-      MP_SMTP_AUTH_ALLOW_INSECURE: "true",
-      MP_DISABLE_VERSION_CHECK: "true",
-    })
-    .withWaitStrategy(Wait.forHttp("/livez", 8025))
-    .start();
-  const h = host(container);
-  const smtp = { host: h, port: container.getMappedPort(1025) };
-  const httpUrl = `http://${h}:${container.getMappedPort(8025)}`;
+  const mp = inject("mailpit");
+  if (!mp) throw new Error("[mail] no Mailpit provided – is globalSetup global/mail.global-setup.ts configured for this project?");
+  if ("error" in mp) throw new Error(`[mail] Mailpit failed to start in global setup: ${mp.error}`);
 
-  const api = async (path: string, init?: RequestInit) => {
-    const res = await fetch(`${httpUrl}${path}`, init);
-    if (!res.ok) throw new Error(`mailpit ${init?.method ?? "GET"} ${path}: HTTP ${res.status}`);
-    return res;
-  };
-
-  const messages = async (to?: string): Promise<CapturedMail[]> => {
-    const list: any = await (await api("/api/v1/messages?limit=500")).json();
-    const rows = (list.messages ?? []).filter(
-      (m: any) => !to || (m.To ?? []).some((r: any) => String(r.Address).toLowerCase() === to.toLowerCase())
-    );
-    const out: CapturedMail[] = [];
-    for (const m of rows.reverse()) {
-      const full: any = await (await api(`/api/v1/message/${m.ID}`)).json();
-      out.push({
-        id: m.ID,
-        from: m.From?.Address ?? "",
-        to: (m.To ?? []).map((r: any) => r.Address),
-        subject: m.Subject ?? "",
-        text: full.Text ?? "",
-      });
-    }
-    return out; // oldest first
-  };
+  captures += 1;
+  const tag = `cmmail-${process.env.VITEST_POOL_ID ?? "0"}-${process.pid}-${captures}-${Math.random().toString(36).slice(2, 8)}`;
+  const client = mailClient(mp.httpUrl, tag);
+  const smtp = { host: mp.host, port: mp.smtpPort };
 
   let stopped = false;
   const stop = async () => {
     if (stopped) return;
     stopped = true;
-    await container.stop();
+    await client.clear();
   };
   onFileTeardown(stop);
 
   return {
     smtp,
-    apiConfig: { smtp: { ...smtp, secure: false } },
-    httpUrl,
-    messages,
-    waitFor: async (to, opts = {}) => {
-      const count = opts.count ?? 1;
-      const deadline = performance.now() + (opts.timeoutMs ?? 5_000); // performance.now: unaffected by freezeDate()
-      for (;;) {
-        const got = await messages(to);
-        if (got.length >= count) return got;
-        if (performance.now() > deadline) throw new Error(`mail: expected ${count} message(s) to ${to}, got ${got.length}`);
-        await new Promise((ok) => setTimeout(ok, 100));
-      }
-    },
-    clear: async () => {
-      await api("/api/v1/messages", { method: "DELETE" });
-    },
+    apiConfig: { smtp: { ...smtp, secure: false, user: tag } },
+    httpUrl: mp.httpUrl,
+    messages: client.messages,
+    waitFor: client.waitFor,
+    clear: client.clear,
     stop,
   };
 }

@@ -1,0 +1,4 @@
+###;Title (DE);Title (EN);Type (primary);Street (1);House number;Post code;City;Description (DE);E-Mail (1);Website
+1;Falsche Email;Wrong Email;Museum;Torstraße;21;10119;Berlin;Text.;keine-email;https://richtig.test
+2;Falscher Link;Wrong Link;Museum;Torstraße;22;10119;Berlin;Text.;post@richtig.test;kein-link
+3;Alles Richtig;All Valid;Museum;Torstraße;23;10119;Berlin;Text.;post@richtig.test;https://richtig.test

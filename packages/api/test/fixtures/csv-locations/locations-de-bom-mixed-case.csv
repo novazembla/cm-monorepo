@@ -1,0 +1,6 @@
+﻿### ; name der einrichtung (de) ;NAME DER EINRICHTUNG (EN);Name des Trägers;trägerart (1);EINRICHTUNGSART (PRIMÄR);Einrichtungsart (2);angebote für (1);Angebote Für (2);straße (1);Straße (2);HAUSNUMMER;plz;ort;Telefonnummer (1);e-mailadresse (1);Kurzbeschreibung (DE);kurzbeschreibung (en);webseite;Berlin.de Veranstaltungsort Nummer
+1;Kunsthaus Nord;Art House North;Kulturverein Nord;Öffentlich;Museum;Galerie;Kinder;Familien;Chausseestraße;;12;10115;Berlin;030 1111111;info@kunsthaus.test;"Ein Haus.
+
+Zweiter Absatz.";An art house.;https://kunsthaus.test;4711
+2;Galerie Süd;Gallery South;;Privat;Galerie;;Familien;;Oranienstraße;Hinterhof;25;10999;Berlin;;;Eine Galerie.;A gallery.;;
+3;Bühne West;Stage West;;;Bühne;;;;Kantstraße;;8;10623;Berlin;;;Eine Bühne.;A stage.;;

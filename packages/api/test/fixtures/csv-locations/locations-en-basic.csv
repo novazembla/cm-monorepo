@@ -1,0 +1,6 @@
+###;Title (DE);Title (EN);Name of Agency;Type of Agency (1);Type (primary);Type (2);Audience (1);Audience (2);Street (1);Street (2);House number;Post code;City;Telefone number (1);E-Mail (1);Description (DE);Description (EN);Website;Berlin.de Event Location Nummer
+1;Kunsthaus Nord;Art House North;Kulturverein Nord;Öffentlich;Museum;Galerie;Kinder;Familien;Chausseestraße;;12;10115;Berlin;030 1111111;info@kunsthaus.test;"Ein Haus.
+
+Zweiter Absatz.";An art house.;https://kunsthaus.test;4711
+2;Galerie Süd;Gallery South;;Privat;Galerie;;Familien;;Oranienstraße;Hinterhof;25;10999;Berlin;;;Eine Galerie.;A gallery.;;
+3;Bühne West;Stage West;;;Bühne;;;;Kantstraße;;8;10623;Berlin;;;Eine Bühne.;A stage.;;

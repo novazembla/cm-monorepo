@@ -39,3 +39,23 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `packages/api/test/integration/content/geojson.test.ts › [BUG] F38 AND mode keeps the s filter (term and search text both apply)`
   - `packages/api/test/integration/content/geojson.test.ts › [BUG] F38 a non-numeric term id is answered with 400`
+
+### KB-9104 `/geojson` pins published locations without coordinates at 0,0
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** search-geojson
+- **Pattern:** `missing-coords-zero-point`
+- **What the code does:** the route selects every PUBLISHED location and writes `[lng ?? 0, lat ?? 0]` as the point, so a location without coordinates (e.g. a suggestion the geocoder could not place, then published) appears as a map pin at 0,0 in the Gulf of Guinea.
+- **What it should do:** a location without coordinates is left out of `/geojson`; locations with coordinates are listed as before (owner answer QL-8).
+- **Where:** `packages/api/src/routes/geojson.ts › getGeoJson`
+- **Proven by:** `packages/api/test/integration/locations/location-read.test.ts › [BUG] KB-9104 /geojson leaves out a published location without coordinates and lists one with coordinates (L-A48)`
+
+### KB-9105 quickSearch returns published locations without coordinates with the point 0,0
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** search-geojson
+- **Pattern:** `missing-coords-zero-point`
+- **What the code does:** the location part of `quickSearch` maps every PUBLISHED hit to `geopoint: { lng: loc.lng ?? 0, lat: loc.lat ?? 0 }`, so a location without coordinates comes back with a point at 0,0 in the Gulf of Guinea (measured: both locations returned, the one without coordinates at 0,0).
+- **What it should do:** same rule as KB-9104 (owner answer L-D11): a location without coordinates is left out of the quickSearch results; a location with coordinates keeps its point.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesSearch.ts › SearchQueries` (`quickSearch`, location items)
+- **Proven by:** `packages/api/test/integration/locations/location-quicksearch.test.ts › [BUG] KB-9105 quickSearch leaves out a published location without coordinates and lists one with coordinates (L-A49)`

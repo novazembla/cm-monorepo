@@ -22,11 +22,13 @@ describe("location export: target-audience columns", () => {
     const f = getFactories();
     const names = ["Kinder", "Jugendliche", "Familien", "Senioren", "Studierende", "Schulklassen"];
     const audience = await f.taxonomy({ name: "Angebote für", nameEn: "Audience", modules: ["location"], terms: names });
+    const type = await f.taxonomy({ name: "Einrichtungsart", nameEn: "Type of institution", modules: ["location"], terms: ["Museum"] });
+    const agency = await f.taxonomy({ name: "Trägerschaft", nameEn: "Type of agency", modules: ["location"], terms: ["Öffentlich"] });
     const mapping = await testDb().setting.findFirst({ where: { key: "taxMapping" } });
     if (!mapping) throw new Error("setup: baseline has no taxMapping setting");
     await testDb().setting.update({
       where: { id: mapping.id },
-      data: { value: { json: { ...(mapping.value as any).json, targetAudience: String(audience.id) } } },
+      data: { value: { json: { ...(mapping.value as any).json, targetAudience: String(audience.id), typeOfInstitution: String(type.id), typeOfOrganisation: String(agency.id) } } },
     });
     const loc = await f.location({ title: "Kulturhaus" });
     await testDb().location.update({ where: { id: loc.id }, data: { terms: { connect: audience.terms.map((t) => ({ id: t.id })) } } });

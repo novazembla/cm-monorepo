@@ -4,7 +4,7 @@
  * into the sandbox; the DataImport and File rows come from the factories (as after the
  * upload and the column assignment). Geocoding always goes to loopback stubs.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { dataImportHeadersLocation } from "@culturemap/core";
@@ -13,6 +13,7 @@ import { DataImportStatus } from "../../support/factories";
 import { runScript } from "../../support/scripts";
 import { sandboxPath } from "../../support/sandbox";
 import { geocoderConfig, startGeocoderStub, type GeocoderStub } from "../../support/geocoder";
+import { seedLocationTaxonomies } from "../location-import/helpers";
 
 const KEYS = ["title-de", "title-en", "description-de", "description-en", "tax-type-1", "street1", "houseNumber", "postCode", "city"];
 
@@ -24,6 +25,11 @@ beforeAll(async () => {
   nominatim = await startGeocoderStub("nominatim");
   here = await startGeocoderStub("here");
   komoot = await startGeocoderStub("komoot");
+});
+
+// a configured install: `taxMapping` names the location taxonomies the import reads
+beforeEach(async () => {
+  await seedLocationTaxonomies();
 });
 
 const scriptConfig = () => ({ ...geocoderConfig(nominatim, here, komoot), geoCodingThrottle: 0 });

@@ -56,7 +56,7 @@ These facts come from the code inventories. They overrule the handover where the
 
 ## 3. Work packages
 
-Order: WP0 alone → advisor review → WP1–WP7 in parallel (same working tree, strict file ownership) → verification → bug list and register → handover. Every WP after WP0 depends only on WP0.
+Order: WP0 alone → advisor review → rig stability step alone (L-D8) → WP1–WP7, at most three agents at the same time (same working tree, strict file ownership; L-D8) → verification → bug list and register → handover. Every WP after WP0 depends only on WP0.
 
 Run IDs: each agent sets `CM_TEST_RUN_ID=loc-wpN`. Only WP6 runs e2e; only WP6 (for its own specs, after WP0) and the verification agent run `test:e2e*`; `test:all`, `verify`, `test:gate`, `test:bugs` and builds run only in WP0 (baseline check) and in the verification agent.
 
@@ -168,7 +168,7 @@ Recorded as register lines and in the handover, no tests this round: DELETED ima
 ## 6. Orchestration
 
 - Working agents use Opus. The advisor is consulted before and after WP0, on every seam, on test-vs-code doubts and before the final report.
-- Briefs: `work/briefs/loc/` (`_common.md` adapted from the round-two and round-three common briefs, plus one brief per WP and one for verification). Scratchpad: `work/_orchestrator-scratchpad-loc.md`. Decisions: `docs/testing/decisions-log.md`, `L-D1, L-D2, …`.
+- Briefs: `work/briefs/loc/` (`_common.md` adapted from the round-two and round-three common briefs, plus one brief per WP and one for verification). Scratchpad: `work/_orchestrator-scratchpad-loc.md`. Decisions: `docs/testing/decisions/locations.md` (index: `docs/testing/decisions-log.md`), `L-D1, L-D2, …`.
 - Shared list editing: policy §3.3 per file of `docs/known-bugs/`; a WP edits only the entries Appendix H gives it plus new ones from its block.
 - Flakiness: each agent runs its own new files 3 times; the verification agent runs `test:all` twice from a clean state plus `verify`.
 
@@ -242,6 +242,7 @@ Documents: core `locationCreateMutationGQL`, `locationUpdateMutationGQL`, `locat
 **Tour stops and `/geojson`**
 - L-A47 `[BUG] KB-9102` `locationDelete` of a location used by a tour stop (editor) → refused; location and tour stop unchanged (QL-4). A location without tour stops is deleted (L-A37).
 - L-A48 `[BUG] KB-9104` `/geojson` leaves out a published location without coordinates; one with coordinates is listed (QL-8).
+- L-A49 `[BUG] KB-9105` quickSearch leaves out a published location without coordinates; one with coordinates keeps its point (owner answer L-D11; follow-up step).
 
 ## Appendix B – WP2 Location import/export API
 
@@ -428,5 +429,6 @@ A WP edits only these entries plus new ones from its own block. "Sub-bullet" = a
 - KB-9501 (WP5) – contributors reach the Locations import button and routes (UI-8 sibling, Q14). KB-9502 – choosing an address search result does not mark the form dirty (UI-4 sibling). KB-9503 – Locations cache warming reads `data.status` (UI-2 sibling). KB-9504 – zero-result location export shows only a success message (UI-7 sibling). KB-9505 – the address search sends one `geocode` query per keystroke once 5 characters are typed (`FieldAutocomplete` creates a new debounce on every render; found by WP0, L-D7); WP5 also checks whether other autocomplete fields copy it.
 - KB-9701 (WP7) – sitemap lists events whose last day is over (QL-2). KB-9702 – `cronDbClearItems` keeps highlights of missing or unpublished items (QL-5). KB-9703 – the highlights script does the same (separate copy).
 - Further bugs take the next free number of the WP's block above these.
+- **Follow-up step (L-D11, after WP1–WP7):** KB-9105 (quickSearch, WP1 block), KB-9306 (location import without valid `taxMapping`, WP3 block), KB-9401 (location export without `taxMapping`, WP4 block); brief `work/briefs/loc/FOLLOWUP.md`.
 
 - **Orchestrator:** the cross-WP sub-bullets (L-XLS16 → KB-807, L-P13 → KB-9501, L-H8 → KB-9101, L-H9 → KB-9102), the register's `locations` cells, the security view.

@@ -20,6 +20,7 @@ import { runScript, type ScriptName } from "../../support/scripts";
 import { geocoderConfig, startGeocoderStub } from "../../support/geocoder";
 import { sandboxPath } from "../../support/sandbox";
 import { ago, days } from "../../support/time";
+import { seedLocationTaxonomies } from "../location-import/helpers";
 
 const spawned = vi.hoisted(() => [] as { cmd: string; args: string[]; child: any }[]);
 
@@ -112,6 +113,7 @@ describe("scripts started by housekeeping use the site config", () => {
   /** Runs the location import the way housekeeping starts it: the spawned script with its argv. */
   async function runSpawnedLocationImport(extraConfig: Record<string, unknown> = {}) {
     const f = getFactories();
+    await seedLocationTaxonomies(); // a configured install maps the location taxonomies
     const keys = ["title-de", "title-en", "description-de", "description-en", "tax-type-1", "street1", "houseNumber", "postCode", "city"];
     const values = ["Neuer Ort", "New place", "Beschreibung", "Description", "", "Unter den Linden", "1", "10117", "Berlin"];
     const dir = sandboxPath("csv", "site-config");

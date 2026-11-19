@@ -4,13 +4,14 @@
  * from the factories (owner = baseline editor, `meta: {}` = all locations). The script writes
  * `<baseDir>/public/exports/export-<nanoid>.xlsx` (baseDir = the sandbox cwd unless overridden).
  */
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { getFactories, testDb } from "../../support/db";
 import { DataExportStatus } from "../../support/factories";
 import { runScript } from "../../support/scripts";
 import { sandboxDir } from "../../support/sandbox";
+import { locationTaxonomies } from "../location-export/helpers";
 
 /** Runs the export; returns null when the CLI would exit 0, the error when it would exit 1. */
 const runExport = async (exportId: number, config?: Record<string, unknown>) => {
@@ -21,6 +22,11 @@ const runExport = async (exportId: number, config?: Record<string, unknown>) => 
     return err;
   }
 };
+
+// a configured install: `taxMapping` names the location taxonomies the export reads
+beforeEach(async () => {
+  await locationTaxonomies();
+});
 
 const exportRow = (id: number) => testDb().dataExport.findUnique({ where: { id }, include: { file: true } });
 

@@ -15,11 +15,14 @@ import { runJob, runLocationExportJob, runLocationImportJob } from "../../suppor
 import { e2eGeocoder, featureCollection, readGeocoderState, resetGeocoderStubs } from "../../support/geocoder";
 import { CWD_DIR } from "../../paths";
 import { DataExportStatus, DataImportStatus, type Factories } from "../../../packages/api/test/support/factories";
+import type { Baseline } from "../../../packages/api/test/support/baseline";
+import { mapLocationTaxonomies } from "../locations/helpers";
 
 test.describe("Locations WP0 smoke", () => {
   let f: Factories;
+  let base: Baseline;
   test.beforeEach(async () => {
-    ({ f } = await resetAndSeed());
+    ({ f, base } = await resetAndSeed());
     await resetGeocoderStubs();
   });
 
@@ -45,6 +48,9 @@ test.describe("Locations WP0 smoke", () => {
   });
 
   test("the location jobs run against the e2e DB and the import geocodes through the HERE stub", async () => {
+    // a configured install maps the location taxonomies the export and the import read
+    await mapLocationTaxonomies(f, base);
+
     // export
     await f.location({ title: "Export Location" });
     const exp = await f.dataExport({ type: "location", status: DataExportStatus.PROCESS, meta: {} });

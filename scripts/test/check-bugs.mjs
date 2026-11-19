@@ -156,6 +156,10 @@ const CRASH_FIRST_LINE = [
   /failed to (?:load|import|fetch dynamically imported module)/i,
 ];
 
+// Vitest's `.rejects` on a resolved promise: "Error: promise resolved "<value>" instead of rejecting".
+// Matched at the start of the message, before the crash patterns: the inspected value may contain any word.
+const ASSERTION_AT_START = [/^\s*(?:\w*Error:\s*)?promise resolved [\s\S]*? instead of rejecting/];
+
 const ASSERTION = [
   /AssertionError/,
   /\bexpect\(/, // expect(x).toBe…, expect(element).toBeDisabled(), Playwright expect(locator)…
@@ -172,6 +176,7 @@ const ASSERTION = [
 export function classifyFailure(message) {
   const text = stripAnsi(message);
   const first = text.split("\n").find((l) => l.trim()) ?? "";
+  if (ASSERTION_AT_START.some((re) => re.test(text))) return "assertion";
   if (CRASH_FIRST_LINE.some((re) => re.test(first))) return "crash";
   if (ASSERTION.some((re) => re.test(text))) return "assertion";
   return "unknown";

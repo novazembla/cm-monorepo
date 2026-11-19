@@ -71,7 +71,7 @@ export default defineConfig({
           pool: "forks",
           env: TEST_ENV,
           include: ["packages/api/test/integration/**/*.test.ts"],
-          globalSetup: ["packages/api/test/global/db.global-setup.ts"],
+          globalSetup: ["packages/api/test/global/db.global-setup.ts", "packages/api/test/global/mail.global-setup.ts"],
           setupFiles: [
             "packages/api/test/setup/sandbox.ts",
             "packages/api/test/setup/nexus.ts",

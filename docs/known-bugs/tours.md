@@ -30,7 +30,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `packages/api/test/integration/content/single-queries.test.ts › [BUG] F29 tour without id or slug (anonymous) answers Not found, not the first published tour`
   - `packages/api/test/integration/content/single-queries.test.ts › [BUG] F29 tour without id or slug (editor) answers Not found, not the first tour`
-- **Note:** the README part "`tourDelete` error message says terms" was not found in the current source (the `tourDelete` resolver in `nexusTypesTour.ts › TourMutations` says "Delete failed").
+- **Note:** the README part "`tourDelete` error message says terms" is in `packages/api/src/dao/tour.ts › daoTourDelete` ("You cannot delete the tour as it still has … terms", thrown when the tour still has stops); the resolver in `nexusTypesTour.ts › TourMutations` only adds "Delete failed". The message is not part of this entry.
 
 ### KB-301 Contributors can create, update or delete stops of their own tour only when they have exactly one stop
 - **Severity:** medium

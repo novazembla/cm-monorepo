@@ -8,7 +8,7 @@ import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Update from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { BUG_ASSERT, eventFixture, getSwitch, savedToastCount, toggleSwitch, updateQueryResult, updateRoute } from "./fixtures";
+import { BUG_ASSERT, eventFixture, getSwitch, savedToasts, savedToastsAddedSince, toggleSwitch, updateQueryResult, updateRoute } from "./fixtures";
 
 const okUpdate = (vars: Record<string, any>) => ({ data: { eventUpdate: { id: vars.id } } });
 
@@ -55,7 +55,7 @@ describe("Events Update: load and submit", () => {
     const r = renderUpdate();
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
-    const toastsBefore = savedToastCount();
+    const toastsBefore = savedToasts();
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
 
@@ -81,7 +81,7 @@ describe("Events Update: load and submit", () => {
         metaDesc: { de: "Meta" },
       },
     });
-    await expect.poll(savedToastCount).toBe(toastsBefore + 1);
+    await expect.poll(savedToastsAddedSince(toastsBefore)).toBe(1);
   });
 });
 

@@ -105,6 +105,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium (findings: medium; README F12: Low; higher taken)
 - **Class:** JOB-STATUS
 - **Module:** scripts-jobs
+- **Pattern:** `script-catch-all-exit`
 - **What the code does:** `doChores` catches every error (HTTP failure after retries, 4xx, connection refused, no import owner) and resolves, so the CLI exits 0. Without an import owner the error is only logged.
 - **What it should do:** reject, so the CLI exits non-zero (Q6, Q20). The ERROR DataImport row (where an import owner exists) and "nothing written" already match the intent.
 - **Where:** `packages/api/src/scripts/import.berlin.de.calendar.ts › doChores` (missing event owner; inner and outer `catch`), CLI block at the end of the file (`isMainModule` guard)
@@ -177,6 +178,8 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `packages/api/test/integration/jobs/trash-purge.test.ts › [BUG] D3 content trashed 8 days ago still exists after a purge run (purge after 90 days)`
   - `packages/api/test/integration/jobs/trash-purge.test.ts › [BUG] D3 an expired event trashed today is kept although its last date was 8 days ago`
+  - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] D3 a page trashed 8 days ago still exists after a purge run (L-H6)`
+  - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] D3 a tour trashed 8 days ago still exists after a purge run (L-H6)`
 
 ### F5 Sitemap index entries are joined with commas
 - **Severity:** medium
@@ -268,6 +271,25 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] KB-504 the image conversion cron handles a script that cannot be started (error logged, not uncaught)`
   - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] KB-504 the sitemap generation cron handles a script that cannot be started (error logged, not uncaught)`
   - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] KB-504 the berlin.de calendar import cron handles a script that cannot be started (error logged, not uncaught)`
+
+### KB-9701 The sitemap lists published events whose last day is over
+- **Severity:** low
+- **Class:** DATETIME, QUERY
+- **Module:** scripts-jobs
+- **What the code does:** the event sitemaps list every PUBLISHED event, whatever its dates. An event whose last day is over stays in the sitemap until the daily clean-up trashes it (more than 24 h after its last date); an imported event (`isImported`, never trashed by the clean-up) stays until the import removes it.
+- **What it should do:** the sitemap follows the app's visibility rules: an event leaves the sitemap once its last day is over in Berlin (owner answer QL-2; same rule as KB-817).
+- **Where:** `packages/api/src/scripts/generateSitemaps.ts › buildSitemaps` (event count and event query)
+- **Proven by:** `packages/api/test/integration/housekeeping/sitemap-dates.test.ts › [BUG] KB-9701 a published event whose last day is over is not in the sitemap; one ending in 5 days is listed (L-H18)`
+
+### KB-9704 A failed sitemap run exits 0
+- **Severity:** low
+- **Class:** JOB-STATUS
+- **Module:** scripts-jobs
+- **Pattern:** `script-catch-all-exit`
+- **What the code does:** `doChores` catches every error of the delete and build steps and only logs it with `console.error`; `run()` resolves and the CLI exits 0, also when the database cannot be read and no sitemap is written.
+- **What it should do:** a failed run exits non-zero (owner decision Q8 for failed jobs; same rule as KB-814 and BD-11).
+- **Where:** `packages/api/src/scripts/generateSitemaps.ts › generateSitemaps` (`catch`) and CLI block
+- **Proven by:** `packages/api/test/integration/housekeeping/script-exit.test.ts › [BUG] KB-9704 a sitemap run that cannot read the database rejects, so the CLI exits non-zero`
 
 ## Tooling and config
 

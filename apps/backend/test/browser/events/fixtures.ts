@@ -85,8 +85,13 @@ export const toggleSwitch = (name: string) => page.getByText(name, { exact: true
 export const BUG_ASSERT = { timeout: 2000 };
 
 /**
- * Number of "saved" toasts on the page. Chakra renders toasts outside the tree that cleanup()
- * unmounts and keeps each for 6 s, so toasts of earlier tests can still be visible: assert that
- * the count grows instead of asserting that one is visible.
+ * "Saved" toasts in Chakra's toast portal. The portal is a singleton outside the rendered tree, so
+ * toasts of earlier tests stay for their 6 s, and each toast's text is also copied into a visually
+ * hidden live region after a 500 ms debounce: a page-wide text count jumps by several at once.
+ * A test takes the toasts present before its save and counts only toast elements added after it.
  */
-export const savedToastCount = () => page.getByText("The data has been saved").all().length;
+export const savedToasts = (): Element[] =>
+  [...document.querySelectorAll("#chakra-toast-portal [data-reach-alert]")].filter((el) =>
+    el.textContent?.includes("The data has been saved")
+  );
+export const savedToastsAddedSince = (before: Element[]) => () => savedToasts().filter((el) => !before.includes(el)).length;

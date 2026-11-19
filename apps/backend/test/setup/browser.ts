@@ -3,16 +3,78 @@
  * - clears localStorage/sessionStorage/cookies before every test (the app's Redux
  *   store singleton loads from localStorage at import time; tables persist state there),
  * - unmounts everything rendered by renderWithProviders after every test,
- * - restores window.fetch if a test replaced it via mockWindowFetch().
+ * - restores window.fetch if a test replaced it via mockWindowFetch(),
+ * - start-up guard: before the file's first test, one harmless keyboard command makes sure the
+ *   Playwright provider talks to this file's iframe (see below),
+ * - monitoring: a failing test's first error line goes into `task.meta.firstError` (the JSON
+ *   report's failure text of a browser command error can be just "STACK_TRACE_ERROR"); a
+ *   start-up retry goes into `task.meta.startupRetry` of the file's first test. run-suite
+ *   copies both into test-results/flake-history.jsonl.
  */
-import { afterEach, beforeEach } from "vitest";
+import { afterEach, beforeAll, beforeEach } from "vitest";
+import { userEvent } from "vitest/browser";
 import { cleanup } from "@testing-library/react";
 import { i18nReset, restoreWindowFetch } from "../support/render";
+
+declare module "vitest" {
+  interface TaskMeta {
+    firstError?: string;
+    startupRetry?: { label: string; error: string };
+  }
+}
+
+const firstLine = (err: unknown) =>
+  (err instanceof Error ? err.message : String(err)).split("\n")[0].slice(0, 300);
+
+let startupRetry: { label: string; error: string } | undefined;
+
+// WORKAROUND for an issue in @vitest/browser-playwright (seen with 5.1.1, vitest 5.1.1,
+// playwright 1.65.1; documented in docs/testing/flaky-tests.md, "Browser test: first
+// click/keyboard command of a file fails with 'Frame was detached'").
+//
+// The provider's `getCommandsContext().frame()` finds the test iframe by its name
+// (`page.frame("vitest-iframe")`); `focusIframe` – the first step of click, dblClick,
+// tripleClick and keyboard – calls `frame.evaluate` on it. When a browser session moves on to
+// the next test file, the orchestrator removes the old iframe and creates a new one with the
+// same name. If Playwright has not yet processed that swap (its CDP event stream lags behind
+// Vitest's WebSocket under load, e.g. on a cold Vite cache or in a full run), the name lookup
+// returns the removed iframe and the file's first click/keyboard command fails with
+// "frame.evaluate: Frame was detached".
+//
+// This command (Shift pressed and released on the still empty page) takes that hit at file
+// start-up instead of in a test: on exactly that error it is retried once (by then the old
+// frame is gone) and the retry is logged. Test failures are never retried.
+//
+// Reassess after upgrading vitest / @vitest/browser-playwright: if `frame()` no longer looks
+// the iframe up by name (e.g. it uses the current `[data-vitest="true"]` element), remove this
+// beforeAll. To check whether it is still needed, comment it out and run the browser project
+// several times with a cold cache: `rm -rf node_modules/.vite/vitest-<id>` then
+// `CM_TEST_RUN_ID=<id> DEBUG=pw:protocol npx vitest run --project browser` (before the
+// workaround this failed 8 of 8 times; the protocol logging slows the event stream enough to
+// show the race). `node scripts/test/flake-report.mjs` lists how often the retry fired.
+beforeAll(async () => {
+  try {
+    await userEvent.keyboard("{Shift}");
+  } catch (err) {
+    if (!/Frame was detached/.test(firstLine(err))) throw err;
+    startupRetry = { label: "browser test iframe (first command of the file)", error: firstLine(err) };
+    console.warn(`[startup-retry] ${startupRetry.label}: attempt 1 failed (${startupRetry.error}); retrying once`);
+    await userEvent.keyboard("{Shift}");
+  }
+});
 
 localStorage.clear();
 sessionStorage.clear();
 
-beforeEach(() => {
+beforeEach(({ task, onTestFailed }) => {
+  if (startupRetry) {
+    task.meta.startupRetry = startupRetry;
+    startupRetry = undefined;
+  }
+  onTestFailed(({ task: failed }) => {
+    const error = failed.result?.errors?.[0];
+    if (error) failed.meta.firstError = firstLine(error.message ?? error);
+  });
   localStorage.clear();
   sessionStorage.clear();
   document.cookie.split(";").forEach((c) => {
