@@ -17,6 +17,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** OUTPUT
 - **Module:** users
+- **Pattern:** `filtered-output-array-recursion`
 - **Security:** SEC-22 – low – nothing today (latent): a future `include` that puts users in an array inside an object would leak `password`.
   - **Verified:** tested (2026-11-19, unit): `{ users: [{ password }] }` and `{ event: { owners: [{ password }] } }` keep `password` after the blacklist. The whitelist has the same gap (KB-102). README S18.
 - **What the code does:** an array that sits inside an object is not a plain object, so it is copied unchanged; blacklisted keys of the objects in it stay. Top-level arrays and nested objects are filtered.
@@ -38,6 +39,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Security:** judged not a security issue: the lost refresh token logs the user out (availability), but grants no access.
 - **Class:** ASYNC
 - **Module:** users
+- **Pattern:** `auth-token-delete-await`
 - **Where:** `packages/api/src/services/serviceAuth.ts › authLoginUserWithEmailAndPassword`, `packages/api/src/services/serviceAuth.ts › authLogout`
 - **Note:** the tests are deterministic: the interleaving helper holds `daoTokenDeleteMany`. The e2e journeys still avoid full reloads after login because of this bug.
 - **Proven by:**
@@ -49,6 +51,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** ASYNC
 - **Module:** users
+- **Pattern:** `auth-token-delete-await`
 - **Security:** SEC-103 – low – for a short window after a password reset answers, a refresh token stolen before the reset still issues new access tokens (and the reset token itself still verifies), because the delete of the user's tokens runs after the answer.
 - **What the code does:** `authResetPassword` updates the password, then calls `daoTokenDeleteMany` for the user's reset, access and refresh tokens without `await` and answers `true`. Same pattern as KB-1 (login, logout) and F39 (verify).
 - **What it should do:** await the delete, so that when the reset answers, the old refresh tokens and the reset token no longer work.
@@ -115,6 +118,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** ASYNC, QUERY
 - **Module:** users
+- **Pattern:** `auth-token-delete-await`
 - **What the code does:** the delete uses `userId: tokenPayload.id`, but the payload carries the id in `tokenPayload.user.id`. `userId` is `undefined`, so Prisma drops the condition and every user's `verifyEmail` tokens are deleted. Other pending verifications become invalid. The call is also not awaited, so the used token still verifies until the delete has run.
 - **What it should do:** delete only the verifying user's tokens, and await the delete.
 - **Where:** `packages/api/src/services/serviceAuth.ts › authVerifyEmail`
@@ -137,6 +141,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** rebuild `fullText` from the stored record.
 - **Class:** DERIVED-DATA
 - **Module:** users
+- **Pattern:** `fulltext-partial-update`
 - **Where:** `packages/api/src/dao/user.ts › daoUserUpdate`; `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
 - **Proven by:** `packages/api/test/integration/content/users.test.ts › [BUG] D13 a user who changes their password is still found in the admin search by email and name`
 - **Note:** the event part is EV-4; the same pattern in locations, tours and pages is KB-315, KB-316 and KB-317.

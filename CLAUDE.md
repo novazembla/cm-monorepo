@@ -5,6 +5,7 @@
 `docs/testing/bug-policy.md` is binding for every session and agent. In short: any bug you find gets, in the same working step,
 - a failing test titled `[BUG] <ID> <intended behaviour>` that fails by assertion,
 - an entry in the bug list `docs/known-bugs/` (existing format; **Proven by** names the test as `<file> › <full test title>`): an entry whose **Module** bullet names one module goes in `docs/known-bugs/<module>.md`, one that names two or more goes in `docs/known-bugs/cross-cutting.md` (rules: `docs/known-bugs/README.md`),
+- a `**Pattern:**` bullet when the bug's cause is shared code or copied code (one generic change would fix several bugs): slugs from the `## Patterns` table in `docs/known-bugs/README.md`; add a row there for a new shared cause,
 - and, if it is a security issue, a `**Security:** SEC-n – <rating> – <what an attacker can do>` bullet in that entry. `docs/known-security-issues.md` is generated from these bullets (`node scripts/test/security-view.mjs`); never edit it by hand (policy §3.1, §3.7).
 
 Maintenance rules (§3.7): the list holds open bugs only; when an entry's **Module** bullet changes, move the entry to the matching file (`check-bugs` reports misplaced entries); no stored counts or line numbers in the lists (`check-bugs --summary` counts on demand; **Where** is `file › function`); no bug, seam, WP or decision IDs in production code; a fixed bug's entry is deleted.

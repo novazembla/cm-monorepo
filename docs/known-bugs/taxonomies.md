@@ -27,6 +27,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** ACCESS, RAW-INPUT
 - **Module:** taxonomies
+- **Pattern:** `relation-json-passthrough`
 - **Security:** SEC-804 – low – with an editor account, send nested operations in `modules`, e.g. `modules: { connect: [{ id: 1 }], update: [{ where: { id: 1 }, data: { key: "x", withTaxonomies: false } }] }` or `modules: { deleteMany: {} }`: this renames modules, switches their taxonomies off or deletes modules, which the admin app reads to build its menus and forms; no other API lets editors change modules. No path to a user record: a nested `Module` input has no relation except back to taxonomies, which Prisma's nested input omits.
   - **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19), not measured.
 - **What the code does:** `TaxonomyUpsertInput.modules` is untyped JSON; the resolvers pass `args.data` to `daoTaxonomyCreate`/`daoTaxonomyUpdate`, which spread it into `prisma.taxonomy.create`/`update`.

@@ -8,6 +8,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** QUERY
 - **Module:** pages
+- **Pattern:** `single-record-criteria-guard`
 - **What the code does:** the same guard as in EV-3 and KB-302: for anonymous callers `query { page { id } }` returns the first published page.
 - **What it should do:** without `id` and without a non-blank `slug`, the query answers 404 for every caller.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageQueries` (`page` resolver)
@@ -17,6 +18,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** critical
 - **Class:** ACCESS
 - **Module:** pages
+- **Pattern:** `relation-json-passthrough`, `content-upsert-role-fields`
 - **Security:** SEC-307 – critical – a contributor makes themselves administrator with `pageUpdate` on an own page and `owner: { update: { role: "administrator" } }` (measured 2026-11-19).
 - **What the code does:** `pageUpdate` passes the client's `owner` JSON unchanged to Prisma.
 - **What it should do:** a non-editor's `owner` input cannot write to any user record; the role stays unchanged.
@@ -27,6 +29,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** pages
+- **Pattern:** `content-upsert-role-fields`
 - **Security:** SEC-308 – high – a contributor hands an own page to any other user with `owner: { connect: { id } }`.
 - **What the code does:** `pageUpdate` takes the owner from the client's `owner` JSON for every caller.
 - **What it should do:** for a non-editor the owner stays the caller.
@@ -37,6 +40,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** pages
+- **Pattern:** `content-upsert-role-fields`
 - **Security:** SEC-309 – high – a contributor publishes an own DRAFT page, skipping editorial review.
 - **What the code does:** `pageUpdate` stores the client's `status` for every caller.
 - **What it should do:** a non-editor cannot set PUBLISHED; the status stays DRAFT.
@@ -47,6 +51,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** DERIVED-DATA
 - **Module:** pages
+- **Pattern:** `fulltext-partial-update`
 - **What the code does:** `daoPageUpdate` rebuilds `fullText` only from the keys in the update (as EV-4).
 - **What it should do:** `fullText` always reflects the stored searchable columns.
 - **Where:** `packages/api/src/dao/page.ts › daoPageUpdate`; `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`

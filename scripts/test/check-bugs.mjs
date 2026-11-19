@@ -6,7 +6,8 @@
  *
  * Usage:
  *   node scripts/test/check-bugs.mjs [--strict | --final] [--summary] [--report <json>]... [--run-id <id>]
- *        [--scope <name>]... [--wp WPn] [--module <name>]... [--only EV-1,S4] [--out <bug-report.md>]
+ *        [--scope <name>]... [--wp WPn] [--module <name>]... [--pattern <slug>]... [--only EV-1,S4]
+ *        [--out <bug-report.md>]
  *        [--bugs <known-bugs folder or one .md file>] [--sec <known-security-issues.md>]
  *
  * Reports: Vitest JSON and Playwright JSON. Without --report, every *.json in
@@ -16,7 +17,13 @@
  * and README S|D|F|A<n> (an entry titled "… (rest)" still has the plain ID in its heading).
  * Bullets read: **Proven by:**, **Also:** (README aliases), **Security:** (SEC refs; the
  * new form "SEC-n – rating – text" defines SEC-n), **Severity:**, **Class:**, **Module:**,
- * **Where:** ("file:line" or "file › function").
+ * **Where:** ("file:line" or "file › function"), **Pattern:** (optional, directly after **Module:**:
+ * backticked kebab-case slugs, comma-separated – "`slug-a`, `slug-b`").
+ * Patterns: a pattern is a shared cause in code (one location, or copies of the same logic, that
+ * one generic change fixes for every member). The catalogue is the one table in the
+ * "## Patterns" section of docs/known-bugs/README.md (read from the joined text, so a single-file
+ * fixture can carry its own): | Pattern | What goes wrong | Code (every copy) | Generic fix |,
+ * first cell the slug in backticks. The section ends at the next "## " heading.
  * Placement (folder only): an entry naming one module lives in <module>.md, one naming several
  * in cross-cutting.md, none in README.md (scripts/test/known-bugs-files.mjs › placementProblems).
  * **Proven by** states (decided by the leading text of the value):
@@ -33,21 +40,24 @@
  *            without "[BUG] <same ID>" in its title; duplicate heading IDs; unparseable
  *            Proven by / exempt without owner decision; SEC entry referencing a bug ID that
  *            has no entry; an entry referencing a SEC id that exists neither in
- *            known-security-issues.md nor as a **Security:** bullet.
- *            warnings: unproven entries (one summary line), pending entries, [BUG] tests not
+ *            known-security-issues.md nor as a **Security:** bullet; a **Pattern:** bullet that is
+ *            empty, holds a malformed slug or names a slug missing from the catalogue; a
+ *            duplicate slug or a malformed row in the catalogue.
+ *            warnings: catalogue slugs no open entry uses, unproven entries (one summary line), pending entries, [BUG] tests not
  *            named in their entry's Proven by, tests that could not be verified (runner or file not run).
  *   --strict also errors for "no test yet"/pending/missing Proven by (unless exempt), and for
  *            SEC issues without an entry (first SEC reference) proven by failing [BUG] tests.
  *   --final  --strict plus every entry has **Class:** and **Module:** bullets, plus
  *            "generated known-security-issues.md is up to date" (checkGeneratedSecurityList
  *            regenerates it in memory with scripts/test/security-view.mjs and compares).
- *   --summary prints counts by severity, proof state, security, area, class and module
+ *   --summary prints counts by severity, proof state, security, area, class, module and pattern
  *            (plan §3.7: the lists store no counts).
  *
- * Filters (combine as an intersection; --scope and --module are each a union):
+ * Filters (combine as an intersection; --scope, --module and --pattern are each a union):
  *   --scope <name>   scopes from scripts/test/bug-scopes.mjs (r1-wp1…7, r2-wp1…7, …)
  *   --wp WPn         alias for --scope <CURRENT_ROUND>-wpN (bug-scopes.mjs, now r2)
  *   --module <name>  entries whose **Module:** bullet names <name> (plan §3.5 module names)
+ *   --pattern <slug> entries whose **Pattern:** bullet names <slug> (warns if not in the catalogue)
  *   --only <IDs>     comma-separated IDs
  * Filters restrict entries, SEC entries (own ID or referenced by an entry in scope) and
  * [BUG] tests (by their ID).
@@ -204,7 +214,7 @@ export function parseProvenBy(value, subLines = []) {
 /**
  * Parse one file of docs/known-bugs/ (or any text in that format).
  * Returns { entries, summary } – entries: { id, heading, area, fixed, severity, also[], secRefs[],
- * hasClass, classes[], modules[], hasModule, proven, line }.
+ * hasClass, classes[], modules[], hasModule, patterns[], hasPattern, patternProblems[], proven, line }.
  */
 export function parseKnownBugs(text) {
   const entries = [];
@@ -252,6 +262,9 @@ export function parseKnownBugs(text) {
         where: [],
         securityDefines: null,
         modules: [],
+        hasPattern: false,
+        patterns: [],
+        patternProblems: [],
         proven: null,
         line: i + 1,
       };
@@ -291,6 +304,11 @@ export function parseKnownBugs(text) {
       } else if (lastBullet === "module") {
         current.hasModule = true;
         current.modules = value.split(/[,;]/).map((s) => s.replace(/[`*]/g, "").trim()).filter(Boolean);
+      } else if (lastBullet === "pattern") {
+        current.hasPattern = true;
+        const { slugs, problems } = parsePatternBullet(value);
+        for (const slug of slugs) if (!current.patterns.includes(slug)) current.patterns.push(slug);
+        current.patternProblems.push(...problems);
       }
       return;
     }
@@ -303,6 +321,85 @@ export function parseKnownBugs(text) {
     delete e._provenSub;
   }
   return { entries, summaryLines };
+}
+
+/* ---------------- patterns (**Pattern:** bullets and the README catalogue) ---------------- */
+
+const SLUG_SRC = "[a-z0-9]+(?:-[a-z0-9]+)*";
+export const PATTERN_SLUG_RE = new RegExp(`^${SLUG_SRC}$`);
+const BACKTICKED_SLUG = new RegExp(`^\`(${SLUG_SRC})\`$`);
+
+/** Parse a "**Pattern:**" value ("`slug-a`, `slug-b`") into { slugs[], problems[] }. */
+export function parsePatternBullet(value) {
+  const v = value.trim();
+  if (!v) return { slugs: [], problems: ["empty **Pattern:** bullet"] };
+  const slugs = [];
+  const problems = [];
+  for (const part of v.split(",").map((s) => s.trim())) {
+    const m = BACKTICKED_SLUG.exec(part);
+    if (m) slugs.push(m[1]);
+    else problems.push(`malformed **Pattern:** slug "${part}" (expected backticked kebab-case slugs, comma-separated)`);
+  }
+  return { slugs, problems };
+}
+
+// split a markdown table row on unescaped "|" (GFM escapes a literal pipe as "\|")
+const tableCells = (row) =>
+  row
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.trim());
+
+function scanPatternCatalogue(text) {
+  const rows = [];
+  const problems = [];
+  let inSection = false;
+  let fenced = false;
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trimEnd();
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    if (fenced) return;
+    if (/^##\s+(?!#)/.test(line)) {
+      inSection = /^##\s+Patterns\s*$/.test(line);
+      return;
+    }
+    if (!inSection || !line.trim().startsWith("|")) return;
+    const cells = tableCells(line);
+    if (cells.every((c) => /^:?-+:?$/.test(c))) return; // separator row
+    if (cells[0] === "Pattern") return; // header row
+    if (cells.length !== 4) {
+      problems.push(`pattern catalogue: malformed row (expected 4 cells, got ${cells.length}): ${line.trim().slice(0, 100)}`);
+      return;
+    }
+    const m = BACKTICKED_SLUG.exec(cells[0]);
+    if (!m) {
+      problems.push(`pattern catalogue: malformed slug "${cells[0]}" (expected a backticked kebab-case slug): ${line.trim().slice(0, 100)}`);
+      return;
+    }
+    rows.push({ slug: m[1], what: cells[1], code: cells[2], fix: cells[3], line: i + 1 });
+  });
+  const seen = new Set();
+  for (const r of rows) {
+    if (seen.has(r.slug)) problems.push(`pattern catalogue: duplicate slug \`${r.slug}\``);
+    seen.add(r.slug);
+  }
+  return { rows, problems };
+}
+
+/**
+ * The pattern catalogue: the table in the "## Patterns" section of the joined bug-list text
+ * (loadKnownBugs().text). Returns [{ slug, what, code, fix, line }] (line in the given text);
+ * malformed rows are left out (see patternCatalogueProblems).
+ */
+export function parsePatternCatalogue(text) {
+  return scanPatternCatalogue(text).rows;
+}
+
+/** Malformed rows and duplicate slugs in the pattern catalogue (error messages). */
+export function patternCatalogueProblems(text) {
+  return scanPatternCatalogue(text).problems;
 }
 
 /* ---------------- docs/known-security-issues.md ---------------- */
@@ -345,7 +442,7 @@ export function parseSecurity(text) {
 
 const PROOF_STATES = { proven: "proven", none: "no test yet", missing: "no test yet", pending: "pending", deferred: "deferred to round three", exempt: "exempt", invalid: "unparseable" };
 
-/** Counts by severity, area, class, module, security and proof state for the given entries. */
+/** Counts by severity, area, class, module, pattern, security and proof state for the given entries. */
 export function summarize(entries) {
   const count = (keyFn) => {
     const m = new Map();
@@ -358,6 +455,7 @@ export function summarize(entries) {
     area: count((e) => e.area ?? "(none)"),
     class: count((e) => (e.classes.length ? e.classes : ["(no Class bullet)"])),
     module: count((e) => (e.modules.length ? e.modules : ["(no Module bullet)"])),
+    pattern: count((e) => (e.patterns?.length ? e.patterns : ["(no pattern)"])),
     security: count((e) => (e.secRefs.length ? "security" : "not security")),
     proof: count((e) => PROOF_STATES[e.proven.state] ?? e.proven.state),
   };
@@ -365,7 +463,7 @@ export function summarize(entries) {
 
 export function renderSummary(sum) {
   const lines = [`Open bug entries: ${sum.total}`];
-  for (const k of ["severity", "proof", "security", "area", "class", "module"]) {
+  for (const k of ["severity", "proof", "security", "area", "class", "module", "pattern"]) {
     lines.push(`- By ${k}: ${sum[k].map(([n, c]) => `${n} ${c}`).join(", ")}`);
   }
   return lines.join("\n");
@@ -387,7 +485,7 @@ function checkGeneratedSecurityList(bugsText, secPath) {
 /* ---------------- main check ---------------- */
 
 export function parseArgs(argv) {
-  const o = { reports: [], scopes: [], modules: [], only: null, out: null, runId: null, level: "default", bugs: null, sec: null };
+  const o = { reports: [], scopes: [], modules: [], patterns: [], only: null, out: null, runId: null, level: "default", bugs: null, sec: null };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     const v = () => {
@@ -399,6 +497,7 @@ export function parseArgs(argv) {
     else if (a === "--scope") o.scopes.push(v());
     else if (a === "--wp") o.scopes.push(wpScope(v()));
     else if (a === "--module") o.modules.push(v());
+    else if (a === "--pattern") o.patterns.push(v());
     else if (a === "--only") o.only = v().split(",").map((s) => s.trim()).filter(Boolean);
     else if (a === "--out") o.out = v();
     else if (a === "--run-id") o.runId = v();
@@ -463,16 +562,32 @@ export function checkBugs(opts) {
   // "**Security:** SEC-n – rating – text" bullet (format from the bug-list step on)
   const secIds = new Set([...secEntries.map((s) => s.id), ...entries.map((e) => e.securityDefines?.id).filter(Boolean)]);
 
+  /* patterns: every slug an entry names is in the catalogue (README "## Patterns" table) */
+  const catalogue = parsePatternCatalogue(bugsText);
+  const catalogueSlugs = new Set(catalogue.map((p) => p.slug));
+  errors.push(...patternCatalogueProblems(bugsText));
+  for (const e of entries) {
+    for (const p of e.patternProblems ?? []) errors.push(`${e.id}: ${p}`);
+    for (const slug of e.patterns ?? []) {
+      if (!catalogueSlugs.has(slug)) errors.push(`${e.id}: **Pattern:** \`${slug}\` is not in the pattern catalogue (## Patterns in docs/known-bugs/README.md)`);
+    }
+  }
+  const usedSlugs = new Set(entries.filter((e) => !e.fixed).flatMap((e) => e.patterns ?? []));
+  for (const p of catalogue) if (!usedSlugs.has(p.slug)) warnings.push(`pattern catalogue: \`${p.slug}\` is used by no entry`);
+
   /* filters */
   const matchers = (opts.scopes ?? []).map((s) => scopeMatcher(SCOPES[s]));
   const anyModules = entries.some((e) => e.hasModule);
   if (opts.modules?.length && !anyModules) warnings.push("--module: no entries carry **Module:** bullets yet (added by the bug-list step) – nothing is in scope");
-  const filtered = Boolean(matchers.length || opts.modules?.length || opts.only);
-  const inScope = (id, mods = []) =>
+  const patternFilter = opts.patterns ?? [];
+  for (const slug of patternFilter) if (!catalogueSlugs.has(slug)) warnings.push(`--pattern: \`${slug}\` is not in the pattern catalogue – no entry can match it`);
+  const filtered = Boolean(matchers.length || opts.modules?.length || patternFilter.length || opts.only);
+  const inScope = (id, mods = [], pats = []) =>
     (!matchers.length || matchers.some((m) => m(id, mods))) &&
     (!opts.modules?.length || mods.some((m) => opts.modules.includes(m))) &&
+    (!patternFilter.length || pats.some((p) => patternFilter.includes(p))) &&
     (!opts.only || opts.only.includes(id));
-  const scoped = entries.filter((e) => inScope(e.id, e.modules));
+  const scoped = entries.filter((e) => inScope(e.id, e.modules, e.patterns));
   const scopedIds = new Set(scoped.map((e) => e.id));
   const testInScope = (id) => {
     const e = byId.get(id);
@@ -617,7 +732,7 @@ export function checkBugs(opts) {
 }
 
 function renderReport(r, opts) {
-  const scope = [...(opts.scopes ?? []).map((s) => `scope ${s}`), ...(opts.modules ?? []).map((m) => `module ${m}`), ...(opts.only ? [`IDs ${opts.only.join(", ")}`] : [])];
+  const scope = [...(opts.scopes ?? []).map((s) => `scope ${s}`), ...(opts.modules ?? []).map((m) => `module ${m}`), ...(opts.patterns ?? []).map((p) => `pattern ${p}`), ...(opts.only ? [`IDs ${opts.only.join(", ")}`] : [])];
   const lines = [
     `# [BUG] report`,
     ``,
@@ -650,7 +765,7 @@ if (isMain) {
   }
   const r = checkBugs(opts);
   if (opts.summary) console.log(renderSummary(r.summary));
-  const suffix = [...opts.scopes, ...opts.modules.map((m) => `module-${m}`)].join("+");
+  const suffix = [...opts.scopes, ...opts.modules.map((m) => `module-${m}`), ...opts.patterns.map((p) => `pattern-${p}`)].join("+");
   const out = opts.out ? resolve(opts.out) : resolve(r.resultsDir, suffix ? `bug-report-${suffix}.md` : "bug-report.md");
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, renderReport(r, opts));

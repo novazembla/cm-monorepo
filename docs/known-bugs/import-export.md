@@ -30,6 +30,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** RAW-INPUT
 - **Module:** import-export
+- **Pattern:** `upload-error-to-500`
 - **What the code does:** the route throws `ApiError(400, "DataImport file upload failed #1")` when no import is referenced. The surrounding `catch` replaces every error with `ApiError(500, "… #3")`. The uploaded file also stays in `csv/`.
 - **What it should do:** answer HTTP 400 for a request without a valid `connectWith.dataImports.connect.id`.
 - **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (the 400 for a missing import id; the outer `catch` re-throws it as 500)
@@ -54,6 +55,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** critical
 - **Class:** ACCESS, FILES
 - **Module:** import-export
+- **Pattern:** `upload-route-auth`
 - **Security:** SEC-3 – critical – without logging in, upload a CSV with any `ownerId` to `POST /import`: the API creates a File row and stores the CSV. With `connectWith.dataImports.connect.id` set to any import id (ids are sequential) the route links the file to that import, overwrites its mapping, log and warnings, and sets it to ASSIGN. Nothing runs until a logged-in user schedules the import, but that user then processes the attacker's CSV (what a CSV can do: SEC-4, SEC-18). Logged-in callers can do the same to imports they do not own: a contributor session (no role check, IO-6) and a second editor (`connectWith` not limited to own records, IO-8); an editor can also set another user, e.g. the administrator, as File owner via `ownerId` (IO-7).
   - **Verified:** tested (2026-11-19): the anonymous upload and the anonymous attach to an editor's import both answer HTTP 200. Rated critical (was high): anonymous, and the test confirmed the overwrite of a foreign import. Tests: this entry, IO-6, IO-7, IO-8; README S1, S2.
 - **What it should do:** login required; imports only for editors and above; the File owner comes from the session, not from the form `ownerId`; `connectWith` may only reference the caller's own imports (owner, Q12, Q14, Q24).
@@ -66,6 +68,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** import-export
+- **Pattern:** `upload-route-auth`
 - **Security:** see SEC-3 (main entry IO-5) and SEC-4 (main entry IO-4): a contributor session uploads into an editor's import (HTTP 200; the import is overwritten and set to ASSIGN).
 - **What it should do:** imports are for editors and above (owner, Q14): a contributor session cannot upload into an editor's import, and the import stays unchanged.
 - **Where:** `packages/api/src/routes/import.ts › postDataImportFile`
@@ -76,6 +79,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium (findings: medium. README S2 is High for the whole row, mainly because of the anonymous `/profileImage` case. This part keeps the findings rating.)
 - **Class:** ACCESS
 - **Module:** import-export
+- **Pattern:** `upload-owner-from-form`
 - **Security:** see SEC-3 (main entry IO-5) and SEC-2 (main entry S2): an editor uploading with `ownerId` set to the administrator's id creates a File owned by the administrator (Q24).
 - **What it should do:** the File owner comes from the session, not from the form `ownerId` (owner, Q24).
 - **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (`ownerId` from the form, passed to `fileCreate`); `packages/api/src/services/serviceFile.ts › fileCreate`
@@ -86,6 +90,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS, RAW-INPUT
 - **Module:** import-export
+- **Pattern:** `upload-connect-with`
 - **Security:** see SEC-3 (main entry IO-5): a second editor attaches a CSV to the first editor's import in ASSIGN; mapping, log and file are replaced (Q24).
 - **What it should do:** `connectWith` may only reference the caller's own imports (owner, Q24); another editor's import stays unchanged.
 - **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (`connectWith` parsing; attach and overwrite); `packages/api/src/services/serviceFile.ts › fileCreate`
@@ -128,6 +133,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** ASYNC, JOB-STATUS
 - **Module:** import-export
+- **Pattern:** `import-row-status-write`
 - **What the code does:** delete is refused only while the status is PROCESSING. The import script writes PROCESSED after each row (`processEventDataImportFile.ts › doChores`, `processPMappedRow`), so a delete can slip in mid-run. Measured: with row 2 of a two-row CSV held on a locked event, the import reads PROCESSED and `dataImportDelete` succeeds; the run then fails with "Record to update not found".
 - **What it should do:** refuse deletion for the whole run (for example, write PROCESSED only once at the end).
 - **Where:** `packages/api/src/services/serviceDataImport.ts › dataImportDelete`; `packages/api/src/scripts/processEventDataImportFile.ts › doChores (processPMappedRow)`
@@ -173,6 +179,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** JOB-STATUS
 - **Module:** import-export
+- **Pattern:** `job-run-refusal`
 - **What the code does:** a run on an import whose status is not PROCESS throws "Status of import excludes it from processing". The outer catch then sets the import to ERROR. With the housekeeping race (a second spawn while the first run is PROCESSING) this marks a running import as failed (measured: PROCESSING → ERROR).
 - **What it should do:** refuse the run and leave the import's status unchanged.
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › doChores` (status check; outer `catch`)
@@ -194,6 +201,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Security:** see SEC-4 (main entry IO-4): a contributor's import can do this to other users' events.
 - **Class:** DERIVED-DATA, ACCESS
 - **Module:** import-export
+- **Pattern:** `import-reimport-update-branch`
 - **What it should do:** keep slugs and status of existing events; only new events start as IMPORTED/IMPORTEDWARNINGS (Q8). Title and other content are updated. Terms an editor added by hand are kept (owner default Q9, plan round two §4.3); today `terms: { set: … }` replaces them with the row's event types.
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › processDataImportedRow` (slugs in `sharedData`; update branch including status and `terms.set`)
 - **Proven by:**
@@ -205,6 +213,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** import-export
+- **Pattern:** `import-row-owner-unchecked`
 - **Security:** see SEC-4 (main entry IO-4): a contributor's import overwrote another owner's PUBLISHED event with the same Event ID (title, slugs, dates replaced, status → IMPORTED), and the import ended PROCESSED (Q14).
 - **What it should do:** imports are for editors and above (owner, Q14); a contributor's import does not change another owner's events.
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › processDataImportedRow` (hash lookup by Event ID only; update branch), `› doChores` (import loaded without a role or owner check)
@@ -235,6 +244,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** JOB-STATUS
 - **Module:** import-export
+- **Pattern:** `import-run-inner-catch`
 - **What the code does:** the exit code of a failed import depends on where it fails. A file missing on disk and an empty mapping are caught inside the run: the import ends ERROR but `run()` resolves, so the CLI exits 0. "No file uploaded" (and "no owner", "status not PROCESS") is thrown from the outer block: the import ends ERROR and the CLI exits 1.
 - **What it should do:** every failed import exits non-zero (`run()` rejects), as for berlin.de (owner decision Q8, plan round two §4.2).
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › doChores` (inner `catch` swallows mapping and file errors; outer `catch` rethrows), CLI block at the end of the file
@@ -256,6 +266,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** JOB-STATUS
 - **Module:** import-export
+- **Pattern:** `job-run-refusal`
 - **What the code does:** a run on an import that is not in PROCESS throws "Status of import excludes it from processing"; the outer `catch` writes the script's (empty) `log` and `warnings` and an `errors` list with only that message over the import's stored ones (besides setting ERROR, which is CSV-4). Measured: an earlier PROCESSED import loses its log and warnings.
 - **What it should do:** a refused run leaves `log`, `warnings` and `errors` untouched, as decided for exports (owner default Q15, plan round two §4.3; XLS-1).
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › doChores` (status check and outer `catch`)
@@ -269,6 +280,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What the code does:** when the DataExport is not in PROCESS, the script throws "Status of import excludes it from processing", and the outer catch sets the status to ERROR. A second run started by the housekeeping cron while the first is still PROCESSING marks the running export as ERROR. An already PROCESSED export also becomes ERROR.
 - **Class:** JOB-STATUS
 - **Module:** import-export
+- **Pattern:** `job-run-refusal`
 - **What it should do:** refuse the run (non-zero exit) and leave the export's status unchanged (plan XLS-c18), and also leave its `log` and `errors` untouched (owner default Q15, plan round two §4.3). Today the refused run replaces `log` with `[]` and `errors` with the refusal message.
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › doChores` (status check and outer `catch`)
 - **Proven by:**
@@ -280,6 +292,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FILES, JOB-STATUS
 - **Module:** import-export
+- **Pattern:** `output-dir-mkdir`
 - **What the code does:** creates `<baseDir>/public/exports` with `fs.mkdirSync(filePath)` without `recursive`. Without `public/` the run fails with `ENOENT`, the export ends ERROR and the CLI exits 1.
 - **What it should do:** create the directory recursively and finish the export (PROCESSED, file written).
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › doChores` (export folder creation)
@@ -289,6 +302,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** I18N, OUTPUT
 - **Module:** import-export
+- **Pattern:** `export-publish-state-label`
 - **What the code does:** writes "DataImported" / "DataImported with warnings" (DE "DataImportiert" / "DataImportiert mit Warnung(en)") into "Publish state" for IMPORTED / IMPORTEDWARNINGS events.
 - **What it should do:** "Imported" / "Imported with warnings" (plan XLS-c9); in German "Importiert" / "Importiert mit Warnung(en)" (owner default Q12, plan round two §4.3).
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › eventToArray` ("Publish state" column)
@@ -329,6 +343,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** JOB-STATUS
 - **Module:** import-export
+- **Pattern:** `job-run-refusal`
 - **What the code does:** `DataExportStatus.PROCESS !== exportInDb.status ?? -1` is parsed as `(PROCESS !== status) ?? -1`, so the fallback is dead code (esbuild warns). Behaviour is correct today by accident: the `status` column is non-null, so no run can show the difference.
 - **What it should do:** `DataExportStatus.PROCESS !== (exportInDb.status ?? -1)`.
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › doChores`; `packages/api/src/scripts/processLocationDataExportFile.ts › doChores`
@@ -349,6 +364,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** I18N, OUTPUT
 - **Module:** import-export
+- **Pattern:** `export-publish-state-label`
 - **What the code does:** the "Publish state" column has no branch for DELETED and SUGGESTION, so both fall through to "Unknown" / "Unbekannt".
 - **What it should do:** own labels for both statuses, in English and German (owner default Q13, plan round two §4.3).
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › eventToArray`
@@ -359,6 +375,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** OUTPUT
 - **Module:** import-export
+- **Pattern:** `export-html-to-text`
 - **What the code does:** `htmlToText` turns every `</p>` into "\n\n", so a cell whose HTML ends with a paragraph ends with two newlines (measured: "Only paragraph\n\n").
 - **What it should do:** no trailing newlines in these cells (owner default Q14, plan round two §4.3).
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › htmlToText`

@@ -12,6 +12,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** without editor rights a tour stop cannot be created in, connected to or retargeted to another user's tour, and another user's stop cannot be updated or deleted (plan §4.1). The update ignores `tourId` today, so a retarget is not possible (pinned by a normal test).
 - **Class:** ACCESS
 - **Module:** tours
+- **Pattern:** `tour-stop-authorize`
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopMutations` (`authorize` of `tourStopCreate`, `tourStopUpdate`, `tourStopDelete`)
 - **Proven by:**
   - `packages/api/test/integration/content/tour-stops.test.ts › [BUG] S10 a contributor cannot create a stop in another user's tour (rejected, nothing created)`
@@ -24,6 +25,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** return 404 without id or slug, as `event` should (EV-3).
 - **Class:** QUERY
 - **Module:** tours
+- **Pattern:** `single-record-criteria-guard`
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourQueries` (`tour` resolver)
 - **Proven by:**
   - `packages/api/test/integration/content/single-queries.test.ts › [BUG] F29 tour without id or slug (anonymous) answers Not found, not the first published tour`
@@ -34,6 +36,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** ACCESS
 - **Module:** tours
+- **Pattern:** `tour-stop-authorize`
 - **What the code does:** the `authorize` of the tour stop mutations lets a contributor through only when the stops in their own tours number exactly one (`count === 1`). A contributor whose tour has no stop cannot create the first one; with two or more stops they can no longer update or delete any of them (measured 2026-11-19).
 - **What it should do:** a contributor may create stops in an own tour and update or delete the stops of an own tour, whatever their number (the target check of S10 still applies).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopMutations` (`authorize` of `tourStopCreate`, `tourStopUpdate`, `tourStopDelete`)
@@ -46,6 +49,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** critical
 - **Class:** ACCESS
 - **Module:** tours
+- **Pattern:** `relation-json-passthrough`, `content-upsert-role-fields`
 - **Security:** SEC-304 – critical – a contributor makes themselves administrator with `tourUpdate` on an own tour and `owner: { update: { role: "administrator" } }` (measured 2026-11-19).
 - **What the code does:** `tourUpdate` passes the client's `owner` JSON unchanged to Prisma.
 - **What it should do:** a non-editor's `owner` input cannot write to any user record; the role stays unchanged.
@@ -56,6 +60,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** tours
+- **Pattern:** `content-upsert-role-fields`
 - **Security:** SEC-305 – high – a contributor hands an own tour to any other user with `owner: { connect: { id } }`.
 - **What the code does:** `tourUpdate` takes the owner from the client's `owner` JSON for every caller.
 - **What it should do:** for a non-editor the owner stays the caller.
@@ -66,6 +71,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** tours
+- **Pattern:** `content-upsert-role-fields`
 - **Security:** SEC-306 – high – a contributor publishes an own DRAFT tour, skipping editorial review.
 - **What the code does:** `tourUpdate` stores the client's `status` for every caller.
 - **What it should do:** a non-editor cannot set PUBLISHED; the status stays DRAFT.
@@ -76,6 +82,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** DERIVED-DATA
 - **Module:** tours
+- **Pattern:** `fulltext-partial-update`
 - **What the code does:** `daoTourUpdate` rebuilds `fullText` only from the keys in the update (as EV-4).
 - **What it should do:** `fullText` always reflects the stored searchable columns.
 - **Where:** `packages/api/src/dao/tour.ts › daoTourUpdate`; `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`

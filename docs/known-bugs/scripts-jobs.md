@@ -31,6 +31,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low (README F3: Medium, written while the production TZ was unverified. Owner Q1 then confirmed that production runs with `TZ=Europe/Berlin` and set this bug to low. The owner decision is followed here, as an exception to "take the higher".)
 - **Class:** DATETIME
 - **Module:** scripts-jobs
+- **Pattern:** `berlin-wall-time-offset`
 - **What the code does:** `isDSTApplied` compares offsets of the process TZ. Under UTC it is always false, so `+01:00` is used all year. Summer 11:00 is stored as 10:00Z, and summer `date` as 23:00Z of the previous day. `begin` on the spring DST day is affected the same way.
 - **What it should do:** convert Berlin wall time regardless of the process TZ (11:00 CEST → 09:00Z; `date` = Berlin midnight).
 - **Where:** `packages/api/src/scripts/import.berlin.de.calendar.ts › isDSTApplied`, `› prepareDatesForDb`
@@ -93,6 +94,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** RAW-INPUT, JOB-STATUS
 - **Module:** scripts-jobs
+- **Pattern:** `berlin-feed-guard`
 - **What the code does:** the guard `isObject(response.data.events)` requires a plain object, so `[]` skips the whole import including the sweep. Imported events that left the feed stay, and the run ends PROCESSED.
 - **What it should do:** treat `[]` like `{}` (Q2): delete every event still flagged `isImported`, keep taken-over and manual events, end PROCESSED.
 - **Where:** `packages/api/src/scripts/import.berlin.de.calendar.ts › doChores` (`isObject` guard on `events`); `packages/api/src/utils/tools.ts › isObject`
@@ -117,6 +119,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium (findings: medium; README F48: Low; higher taken)
 - **Class:** JOB-STATUS, RAW-INPUT
 - **Module:** scripts-jobs
+- **Pattern:** `berlin-feed-guard`
 - **What the code does:** for an HTML error page, `null` or JSON without `events`, the `isObject` guard skips everything. Nothing is written, which is correct. But the run is then logged "Importierung beendet" and saved as PROCESSED with no error, and `run()` resolves.
 - **What it should do:** record the DataImport as ERROR with an `import.berlin.de:` error, and reject so the CLI exits non-zero (Q2, Q6).
 - **Where:** `packages/api/src/scripts/import.berlin.de.calendar.ts › doChores` (`isObject` guard on `events`; "Importierung beendet" and PROCESSED)
@@ -129,6 +132,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low (decisions-log D10)
 - **Class:** DATETIME
 - **Module:** scripts-jobs
+- **Pattern:** `berlin-wall-time-offset`
 - **What the code does:** the offset for a whole day is taken at 12:00 local time. On the fall-back day (last Sunday of October) noon is already CET, so `date = tag_von + "T00:00:00+01:00"` → 23:00Z. Berlin midnight that day is still CEST (22:00Z). This also happens under Europe/Berlin. `begin` at 11:00 is correct, and the Berlin calendar day of `date` is still right. Termine before 03:00 on that day would also be off by one hour (not tested).
 - **What it should do:** `date` = Berlin local midnight of the termin day, in UTC (Appendix C BD-c32). Fix the code (local midnight); the rule stays (owner default Q5, plan round two §4.3; decisions-log D10).
 - **Where:** `packages/api/src/scripts/import.berlin.de.calendar.ts › prepareDatesForDb` (offset taken at 12:00)
@@ -153,6 +157,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What the code does:** the placeholder replacements have no `g` flag, so only the first line break and paragraph end become newlines.
 - **Class:** OUTPUT
 - **Module:** scripts-jobs
+- **Pattern:** `export-html-to-text`
 - **What it should do:** replace all of them.
 - **Where:** `packages/api/src/utils/htmlHelpers.ts › htmlToText`
 - **Proven by:**
@@ -232,6 +237,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What the code does:** the stale-suggestion log reports `images.length` instead of `staleImages.length`. `spawn` errors are asynchronous, so the ERROR `catch` practically never fires.
 - **Class:** JOB-STATUS, ASYNC
 - **Module:** scripts-jobs
+- **Pattern:** `cron-spawn-error`
 - **What it should do:** log the right count; listen to the child's `error` event and set the import or export to ERROR.
 - **Where:** `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun` (stale-suggestion log; import and export `spawn`)
 - **Proven by:**
@@ -244,6 +250,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FILES
 - **Module:** scripts-jobs
+- **Pattern:** `output-dir-mkdir`
 - **What the code does:** creates `<baseDir>/public/sitemap` with `fs.mkdirSync(folder)` without `recursive`. Without `public/` the run fails with `ENOENT`; the script logs it and exits 0, and no sitemaps are written. Same pattern as XLS-2 (export).
 - **What it should do:** create the directory recursively and write the sitemaps.
 - **Where:** `packages/api/src/scripts/generateSitemaps.ts › generateSitemaps` (folder creation)
@@ -253,6 +260,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** ASYNC, JOB-STATUS
 - **Module:** scripts-jobs
+- **Pattern:** `cron-spawn-error`
 - **What the code does:** the image conversion, sitemap and berlin.de calendar crons call `spawn` inside `try/catch` but add no listener for the child's `error` event. Node reports a failed start asynchronously through that event, so the `catch` never fires; with no listener the error becomes an uncaught exception of the API process (today swallowed by the process handlers, F10; once F10 is fixed it ends the API). Same pattern as F27 (housekeeping).
 - **What it should do:** listen to the child's `error` event and log the failure.
 - **Where:** `packages/api/src/cron-jobs/cronDbImageResize.ts › cronDbImageResize`; `packages/api/src/cron-jobs/cronGenerateSitemaps.ts › cronGenerateSitemaps`; `packages/api/src/cron-jobs/cronImportCalendar.ts › cronImportCalendar`

@@ -8,6 +8,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** QUERY
 - **Module:** locations
+- **Pattern:** `single-record-criteria-guard`
 - **What the code does:** as in EV-3, the visibility filter is pushed into `where` for anonymous callers, so the "no criteria → 404" guard (`Object.keys(where).length > 0` on an array) never fires and `query { location { id } }` returns the first published location.
 - **What it should do:** without `id` and without a non-blank `slug`, the query answers 404 for every caller, as it already does for editors.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationQueries` (`location` resolver)
@@ -17,6 +18,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** critical
 - **Class:** ACCESS
 - **Module:** locations
+- **Pattern:** `relation-json-passthrough`, `content-upsert-role-fields`
 - **Security:** SEC-301 – critical – a contributor makes themselves administrator with `locationUpdate` on an own location and `owner: { update: { role: "administrator" } }` (measured 2026-11-19; same pass-through as EV-7).
 - **What the code does:** `locationUpdate` passes the client's `owner` JSON unchanged to Prisma, so nested writes to the owner's user record run.
 - **What it should do:** a non-editor's `owner` input cannot write to any user record; the role stays unchanged.
@@ -27,6 +29,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** locations
+- **Pattern:** `content-upsert-role-fields`
 - **Security:** SEC-302 – high – a contributor hands an own location to any other user with `owner: { connect: { id } }` (as EV-5 for events).
 - **What the code does:** `locationUpdate` takes the owner from the client's `owner` JSON for every caller.
 - **What it should do:** for a non-editor the owner stays the caller; `owner.connect` to another user is ignored or rejected.
@@ -37,6 +40,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS
 - **Module:** locations
+- **Pattern:** `content-upsert-role-fields`
 - **Security:** SEC-303 – high – a contributor publishes an own DRAFT location, skipping editorial review (as EV-6 for events).
 - **What the code does:** `locationUpdate` stores the client's `status` for every caller.
 - **What it should do:** a non-editor cannot set PUBLISHED; the status stays DRAFT.
@@ -47,6 +51,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** DERIVED-DATA
 - **Module:** locations
+- **Pattern:** `fulltext-partial-update`
 - **What the code does:** as EV-4 for events: `daoLocationUpdate` rebuilds `fullText` only from the keys in the update, so an update without `metaDesc` drops the stored metaDesc words from the search text.
 - **What it should do:** `fullText` always reflects the stored searchable columns.
 - **Where:** `packages/api/src/dao/location.ts › daoLocationUpdate`; `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`

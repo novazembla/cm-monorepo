@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error – plain .mjs module without types
-import { parseKnownBugs, parseProvenBy, parseSecurity, checkBugs, summarize } from "../check-bugs.mjs";
+import { parseKnownBugs, parseProvenBy, parseSecurity, checkBugs, summarize, renderSummary, parsePatternCatalogue, patternCatalogueProblems, parseArgs } from "../check-bugs.mjs";
 // @ts-expect-error – plain .mjs module without types
 import { SCOPES, scopeMatcher, scopeTestPattern, wpScope } from "../bug-scopes.mjs";
 // @ts-expect-error – plain .mjs module without types
@@ -145,6 +145,131 @@ describe("check-bugs with a report", () => {
     ]));
     expect(r.errors.some((e: string) => e.startsWith("[BUG] test passes"))).toBe(true);
     expect(r.errors.some((e: string) => e.includes("must fail by assertion"))).toBe(true);
+  });
+});
+
+const PATTERN_FIXTURE = `
+## Area one
+
+### KB-901 Two patterns
+- **Severity:** low
+- **Module:** events
+- **Pattern:** \`raw-date-parse\`, \`missing-owner-check\`
+- **Where:** \`packages/api/src/dao/event.ts\` › \`daoEventUpdate\`
+- **Proven by:** no test yet
+
+### KB-902 One pattern
+- **Severity:** low
+- **Module:** tours
+- **Pattern:** \`missing-owner-check\`
+- **Proven by:** pending – needs a seam
+
+### KB-903 No pattern
+- **Severity:** medium
+- **Module:** tours
+- **Proven by:** no test yet
+
+## Patterns
+
+| Pattern | What goes wrong | Code (every copy) | Generic fix |
+| --- | --- | --- | --- |
+| \`raw-date-parse\` | dates parsed without a zone | \`a.ts\` › \`f\` \\| \`b.ts\` › \`g\` | one shared parser |
+| \`missing-owner-check\` | no ownership check | \`dao/*.ts\` › update | a shared guard |
+| \`never-used\` | nobody names it | \`c.ts\` | n/a |
+
+## Owner questions
+
+| Q | Answer |
+| --- | --- |
+| a | b |
+`;
+
+describe("check-bugs patterns", () => {
+  const writeFixture = (text: string) => {
+    const path = join(process.cwd(), `bugs-${Math.random().toString(36).slice(2)}.md`); // sandbox cwd
+    writeFileSync(path, text);
+    return path;
+  };
+  const check = (text: string, extra: Record<string, unknown> = {}) =>
+    checkBugs({ reports: [], noReports: true, scopes: [], modules: [], only: null, level: "default", bugs: writeFixture(text), sec: "/nonexistent", ...extra });
+  // matches pattern messages only (not a run id or path that happens to contain "pattern")
+  const isPatternMsg = (m: string) => /\*\*Pattern:\*\*|pattern catalogue|--pattern/.test(m);
+  const patternErrors = (r: any) => r.errors.filter(isPatternMsg);
+
+  it("parses the **Pattern:** bullet without disturbing the other bullets", () => {
+    const byId = Object.fromEntries(parseKnownBugs(PATTERN_FIXTURE).entries.map((e: any) => [e.id, e]));
+    expect(byId["KB-901"]).toMatchObject({ hasPattern: true, patterns: ["raw-date-parse", "missing-owner-check"], patternProblems: [], modules: ["events"], severity: "low" });
+    expect(byId["KB-901"].where).toMatchObject([{ file: "packages/api/src/dao/event.ts", symbol: "daoEventUpdate" }]);
+    expect(byId["KB-901"].proven.state).toBe("none");
+    expect(byId["KB-902"]).toMatchObject({ hasPattern: true, patterns: ["missing-owner-check"] });
+    expect(byId["KB-902"].proven).toMatchObject({ state: "pending", reason: "needs a seam" });
+    expect(byId["KB-903"]).toMatchObject({ hasPattern: false, patterns: [] });
+  });
+
+  it("parses the ## Patterns catalogue (escaped pipes, section ends at the next ## heading)", () => {
+    const cat = parsePatternCatalogue(PATTERN_FIXTURE);
+    expect(cat.map((p: any) => p.slug)).toEqual(["raw-date-parse", "missing-owner-check", "never-used"]);
+    expect(cat[0]).toMatchObject({ what: "dates parsed without a zone", code: "`a.ts` › `f` \\| `b.ts` › `g`", fix: "one shared parser" });
+    expect(typeof cat[0].line).toBe("number");
+    expect(patternCatalogueProblems(PATTERN_FIXTURE)).toEqual([]);
+    expect(parsePatternCatalogue("## Area\n\n### KB-1 x\n- **Severity:** low\n")).toEqual([]);
+  });
+
+  it("a valid list has no pattern errors and warns once for a catalogue slug no entry uses", () => {
+    const r = check(PATTERN_FIXTURE);
+    expect(patternErrors(r)).toEqual([]);
+    expect(r.warnings.filter((w: string) => w.includes("used by no entry"))).toEqual(["pattern catalogue: `never-used` is used by no entry"]);
+    // single-member patterns are fine
+    expect(r.warnings.some((w: string) => w.includes("raw-date-parse"))).toBe(false);
+  });
+
+  it("no catalogue and no Pattern bullets: no pattern errors or warnings", () => {
+    const text = PATTERN_FIXTURE.replace(/^- \*\*Pattern:\*\*.*\n/gm, "").replace(/## Patterns[\s\S]*?(?=## Owner questions)/, "");
+    const r = check(text);
+    expect(patternErrors(r)).toEqual([]);
+    expect(r.warnings.filter(isPatternMsg)).toEqual([]);
+  });
+
+  it("errors: unknown slug, malformed slug, empty bullet", () => {
+    const text = PATTERN_FIXTURE.replace("- **Pattern:** `missing-owner-check`\n", "- **Pattern:** `not-catalogued`, Bad_Slug\n").replace(
+      "- **Severity:** medium\n",
+      "- **Severity:** medium\n- **Pattern:**\n"
+    );
+    const errs = patternErrors(check(text));
+    expect(errs.some((e: string) => e.startsWith("KB-902:") && e.includes("`not-catalogued` is not in the pattern catalogue"))).toBe(true);
+    expect(errs.some((e: string) => e.startsWith("KB-902:") && e.includes('malformed **Pattern:** slug "Bad_Slug"'))).toBe(true);
+    expect(errs.some((e: string) => e.startsWith("KB-903:") && e.includes("empty **Pattern:** bullet"))).toBe(true);
+    expect(errs.some((e: string) => e.startsWith("KB-901:"))).toBe(false);
+  });
+
+  it("errors: duplicate catalogue slug, wrong cell count, unbackticked or non-kebab slug", () => {
+    const text = PATTERN_FIXTURE.replace(
+      "| `never-used` | nobody names it | `c.ts` | n/a |",
+      ["| `never-used` | nobody names it | `c.ts` | n/a |", "| `never-used` | again | `d.ts` | n/a |", "| `short-row` | two | cells |", "| plain-slug | a | b | c |", "| `Not_Kebab` | a | b | c |"].join("\n")
+    );
+    const errs = patternErrors(check(text));
+    expect(errs).toEqual(expect.arrayContaining(["pattern catalogue: duplicate slug `never-used`"]));
+    expect(errs.some((e: string) => e.includes("expected 4 cells, got 3") && e.includes("short-row"))).toBe(true);
+    expect(errs.some((e: string) => e.includes('malformed slug "plain-slug"'))).toBe(true);
+    expect(errs.some((e: string) => e.includes('malformed slug "`Not_Kebab`"'))).toBe(true);
+  });
+
+  it("--pattern filters entries (repeatable = union, intersection with --module) and warns for an unknown slug", () => {
+    expect(parseArgs(["--pattern", "a", "--pattern", "b"]).patterns).toEqual(["a", "b"]);
+    const ids = (r: any) => r.scopedEntries.map((e: any) => e.id);
+    expect(ids(check(PATTERN_FIXTURE, { patterns: ["missing-owner-check"] }))).toEqual(["KB-901", "KB-902"]);
+    expect(ids(check(PATTERN_FIXTURE, { patterns: ["raw-date-parse"] }))).toEqual(["KB-901"]);
+    expect(ids(check(PATTERN_FIXTURE, { patterns: ["raw-date-parse", "missing-owner-check"] }))).toEqual(["KB-901", "KB-902"]);
+    expect(ids(check(PATTERN_FIXTURE, { patterns: ["missing-owner-check"], modules: ["tours"] }))).toEqual(["KB-902"]);
+    const unknown = check(PATTERN_FIXTURE, { patterns: ["no-such-pattern"] });
+    expect(ids(unknown)).toEqual([]);
+    expect(unknown.warnings.some((w: string) => w.includes("--pattern: `no-such-pattern` is not in the pattern catalogue"))).toBe(true);
+  });
+
+  it("--summary counts by pattern, with (no pattern) for entries without one", () => {
+    const sum = summarize(parseKnownBugs(PATTERN_FIXTURE).entries);
+    expect(sum.pattern).toEqual([["missing-owner-check", 2], ["(no pattern)", 1], ["raw-date-parse", 1]]);
+    expect(renderSummary(sum)).toContain("- By pattern: missing-owner-check 2, (no pattern) 1, raw-date-parse 1");
   });
 });
 

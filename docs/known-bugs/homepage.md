@@ -20,6 +20,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium (as S13, the same leak through another resolver)
 - **Class:** OUTPUT
 - **Module:** homepage
+- **Pattern:** `image-meta-public-keys`
 - **Security:** SEC-805 – medium – without logging in, read `homepage { highlights }` and get, for every highlighted event, location and tour with a ready hero image, the stored image `meta` including `originalFilePath` (absolute server path) and `uploadFolder`; the same disclosure as S13 (SEC-17) for `imageStatus`.
   - **Verified:** inferred from code (cross-cutting sweep, 2026-11-19), not measured. `highlights` is a plain JSON field, so the `Image.meta` resolver that keeps only `availableSizes`, `mimeType`, `size` and `imageType` never runs; the image DAO blacklist for images is empty.
 - **What the code does:** the `homepage` resolver selects `heroImage.meta` for highlighted locations, tours and events and copies it unchanged into each highlight (`heroImage: { id, meta, status, cropPosition, alt, credits }`).

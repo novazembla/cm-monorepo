@@ -4,6 +4,8 @@ Copied word for word from `docs/testing/test-plan-round-two.md` §3 (3.1–3.7),
 
 Amended by the owner on 2026-11-19 (decision L-D1): §3.1 step 2 now names the bug-list folder `docs/known-bugs/` and the rule for which file an entry goes in. The round-two plan keeps the old single-file wording as history.
 
+Amended by the owner on 2026-11-19 (decision L-D5): §3.1 step 2 adds the optional **Pattern** bullet (shared causes for generic fixes); §3.5 rule 5 and §3.6 follow from it.
+
 ### 3.1 A finding is recorded only with its test
 
 When an agent finds a bug (while writing tests, reading code or fixing something else), it does the following in the same working step:
@@ -13,7 +15,8 @@ When an agent finds a bug (while writing tests, reading code or fixing something
    - The test asserts the intended behaviour and fails by assertion today.
 2. **Adds an entry to the bug list `docs/known-bugs/`.**
    - **Which file:** an entry whose **Module** bullet names exactly one module goes in `docs/known-bugs/<module>.md`; an entry that names two or more modules goes in `docs/known-bugs/cross-cutting.md`. When a later change adds or removes a module, the entry moves to the matching file in the same step. `README.md` in that folder holds the rules, "Decided as intended" and "Owner questions", never entries. `check-bugs` reports an entry in the wrong file as an error. *(Owner decision, 2026-11-19: the single file `docs/known-bugs.md` was split into this folder.)*
-   - It goes in the right area section and uses the entry format: Severity, Class (§3.5), Module (§3.5), What the code does, What it should do, Where, Proven by, and Security if it applies.
+   - It goes in the right area section and uses the entry format: Severity, Class (§3.5), Module (§3.5), Pattern if one applies, What the code does, What it should do, Where, Proven by, and Security if it applies.
+   - **Pattern** (owner decision, 2026-11-19): a pattern is a shared cause in code – one code location, or a set of copies of the same logic, where one generic change fixes every member. The entry names it as ``**Pattern:** `slug` `` (one or more slugs) when its **Where** lies in a location the pattern lists; the patterns are listed in the `## Patterns` table of `docs/known-bugs/README.md` (slug, what goes wrong, every code location or copy, generic fix). A bug in copied code that matches no pattern yet gets a new row. A pattern is not a class: the **Class** bullet names the kind of bug, the **Pattern** bullet the code one fix would change. `**Also:**` keeps its meaning (other IDs for the same bug). `check-bugs --pattern <slug>` lists a pattern's bugs.
    - **Where** names the file and the function or component, for example `packages/api/src/dao/event.ts › daoEventUpdateBeginAndEnd`. **No line numbers**: they go stale with every nearby edit.
    - **Proven by** names the test as `<file> › <full test title>`.
 3. **Adds the security details to the same entry if it is a security issue.**
@@ -102,6 +105,7 @@ Most bugs are not specific to one module. A missing ownership check on events pr
    - `<module> – suspected (<file:line if seen>) | not checked – from <bug ID>`.
    - Editing rules as in §3.3: targeted edits, only your own lines.
 4. A pattern you only suspect is not a bug yet. It becomes one only when you have checked it, and then it needs its test right away.
+5. When the bug's cause is shared or copied code, give it a `**Pattern:**` bullet (§3.1 step 2). If the pattern lists copies in your WP's scope, check those copies as in rule 2; copies outside your scope go into the register as in rule 3. Unlike the register, the Pattern bullets stay after the round: they are the record of which bugs one generic change would close.
 
 The register has one section per class. Each section lists every module as **checked: bug (IDs)**, **checked: correct (test)**, **suspected** or **not checked**.
 
@@ -111,7 +115,7 @@ The `[BUG]` test starts passing, and `check-bugs` reports it as an error ("bug f
 
 The person fixing the bug then, in the same change:
 - removes `[BUG] <ID>` from the test title, so it becomes a normal test;
-- **deletes** the entry from its file in `docs/known-bugs/`. There is no "Fixed" section: git history and the commit message (which names the ID) are the record, so the list only ever holds open bugs and shrinks as bugs are fixed.
+- **deletes** the entry from its file in `docs/known-bugs/`. If it was the last entry naming a pattern, the pattern's row in the `## Patterns` table of `docs/known-bugs/README.md` is deleted too (`check-bugs` warns about unused rows). There is no "Fixed" section: git history and the commit message (which names the ID) are the record, so the list only ever holds open bugs and shrinks as bugs are fixed.
 
 ### 3.7 Keeping maintenance cheap
 

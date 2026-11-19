@@ -47,6 +47,7 @@ These facts come from the code inventories. They overrule the handover where the
 - **Geocoding provider.** The location `suggestion` mutation and the import script choose the provider by `geoCodingProvider.autocomplete`, not `.import` (bug F6). Every test that geocodes sets **both** keys to the stubbed provider, so no normal test pins F6. `geocode(q)` always uses Nominatim.
 - **e2e has no geocoder stub** and its job runner (`e2e/support/jobs.ts › JobScript`) knows only the event scripts. WP0 adds both.
 - **Factories:** `f.location` has no `heroImage`/`images` options; there is no factory for pages, tours, tour stops, tokens or settings. WP0 adds them.
+- **Pattern bullet** (decision L-D5, owner request): bugs with a shared cause in code carry ``**Pattern:** `slug` `` from the table in `docs/known-bugs/README.md`; the existing list was back-filled before WP0.
 - **The location import script, the export script and the Locations screens are copies of the event code**, not shared code. Most event bugs reappear as separate location bugs (new entries naming the sibling, handover §3 rule). Shared code: the multilingual mapping and slug check (`dao/shared.ts`), `FieldPublishStatusSelect`, `FieldTextEditor`/`FieldSelect` dirty state, the core GraphQL documents used by the import/export screens, the `public/exports` static route.
 - **Contributors also see the "Imports" button on the Locations list** (Events hides it). It belongs to the same Q14 entry as the import routes (WP5).
 - **Deleting or purging a location cascade-deletes the tour stops that use it** (`TourStop.location onDelete: Cascade`), stops of published tours included. Not in the bug list; owner question QL-4.
@@ -102,13 +103,13 @@ New-bug ID blocks (`block(90 + n)` of `scripts/test/bug-scopes.mjs`): WP0 KB-900
 **Definition of done for WP1–WP7**
 1. Every case of the WP's appendix exists under its ID (case ID at the end of the title, as in round one), or is reported with the reason it could not be written.
 2. Normal tests green 3 runs in a row; `[BUG]` tests fail by assertion in all 3 runs; `check-bugs --wp WPn` 0 errors.
-3. Every bug found: `[BUG]` test + entry in the right file of `docs/known-bugs/` in the same step (policy §3.1), with Class and Module bullets.
+3. Every bug found: `[BUG]` test + entry in the right file of `docs/known-bugs/` in the same step (policy §3.1), with Class and Module bullets, and a **Pattern** bullet when the cause is shared or copied code (decision L-D5; a location bug in a copy of event code names the event entry's pattern, or the report proposes a new catalogue row – the orchestrator adds catalogue rows).
 4. A test that proves an entry owned by another WP is reported (file › title); the orchestrator adds the sub-bullet after both WPs finish. Never edit another WP's entry.
 5. Cross-cutting rule §3.5: same pattern in another module of the WP's scope → test; outside the scope → a register line (orchestrator applies it from the report).
 6. No production file changed; nothing outside the owned directories.
 7. Runtime per WP: integration < 60 s, browser < 45 s, e2e < 4 min.
 
-**After WP1–WP7:** verification (one agent: `test:all` twice from a clean state, `verify`, `check-bugs --final`, 0 flaky over 3 runs, diff check), bug-list step (Class/Module bullets, register cells for `locations`, security view), handover `docs/testing/locations-handover.md`.
+**After WP1–WP7:** verification (one agent: `test:all` twice from a clean state, `verify`, `check-bugs --final`, 0 flaky over 3 runs, diff check), bug-list step (Class/Module/Pattern bullets, catalogue rows, register cells for `locations`, security view), handover `docs/testing/locations-handover.md`.
 
 ---
 
@@ -178,7 +179,7 @@ Recorded as register lines and in the handover, no tests this round: DELETED ima
 - `node scripts/test/check-bugs.mjs --final` reports 0 errors; KB-806…811 and KB-814 are proven or exempt by owner decision; no entry of this round is `pending`.
 - `node scripts/test/security-view.mjs --check` is up to date.
 - The diff against the owner's baseline commit holds only test files, test configuration, approved seams and docs. Nothing staged.
-- Handover `docs/testing/locations-handover.md`: what passes, which failures are bugs (security first), open owner decisions, every seam and decision.
+- Handover `docs/testing/locations-handover.md`: what passes, which failures are bugs (security first), open owner decisions, every seam and decision, and a "generic fixes" section: per pattern (`check-bugs --pattern`) the bugs one shared change would close.
 
 ---
 

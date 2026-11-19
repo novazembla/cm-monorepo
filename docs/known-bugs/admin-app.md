@@ -9,6 +9,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
+- **Pattern:** `admin-update-submit-permission`
 - **What the code does:** the submit button in the sub-navigation requires `eventUpdate`, which only editors and administrators have. A contributor may open the update screen of an own event (route requires `eventUpdateOwn`) but cannot save it.
 - **What it should do:** a contributor sees the "Update" button on an own event and can save it.
 - **Where:** `apps/backend/src/modules/Events/Update.tsx › Update` (`buttonList`, submit button with `userCan: "eventUpdate"`); route in `apps/backend/src/modules/Events/moduleRoutes.ts › moduleRoutes`
@@ -21,6 +22,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FORM-UI
 - **Module:** admin-app
+- **Pattern:** `admin-update-pull-after-update`
 - **What the code does:** `pullAfterUpdate` checks `data.status === PUBLISHED || newData.status === PUBLISHED`. `data` is the query result, so `data.status` is always `undefined` (should be `data.event.status`). Changing a published event to Draft or Trashed does not request the 8 frontend URLs, and the public site keeps serving the cached page.
 - **What it should do:** when the event was published before the save or is published after it, the frontend URLs are requested after a successful save.
 - **Where:** `apps/backend/src/modules/Events/Update.tsx › Update` (`onSubmit`, `pullAfterUpdate`)
@@ -63,6 +65,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FORM-UI, JOB-STATUS
 - **Module:** admin-app
+- **Pattern:** `import-read-file-id`
 - **What the code does:** the "Your import is being processed on the server." alert renders only while the form value `file` is set. `reset()` fills `file` from `dataImportRead.fileId`, which the query does not select, so after a reload or a fresh visit the alert never shows for a PROCESS/PROCESSING import. The Locations import screen has the same code.
 - **What it should do:** opening an import in PROCESS or PROCESSING shows the "being processed" message.
 - **Where:** `apps/backend/src/modules/Events/ImportUpdate.tsx › Update` (`reset` with `fileId`; `currentFileId`; the "being processed" alert); `packages/core/src/graphql/queries/dataImportQueriesGQL.ts › dataImportReadQueryGQL`; same pattern `apps/backend/src/modules/Locations/ImportUpdate.tsx › Update`
@@ -73,6 +76,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FORM-UI, JOB-STATUS
 - **Module:** admin-app
+- **Pattern:** `admin-export-processed-alert`
 - **What the code does:** an export that ends PROCESSED without a file (no event matched the filter) shows the same green "Your export has been processed." alert as a normal export, and no download.
 - **What it should do:** say that no events matched and no file was created (Q11; wording not fixed).
 - **Where:** `apps/backend/src/modules/Events/Export.tsx › Export` (PROCESSED alert)
@@ -83,6 +87,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium (findings: medium; README A4: Low; higher taken. README S20 is High for the whole row, mainly because of the API and script parts IO-4 and CSV-7. This SPA part keeps the findings rating.)
 - **Class:** ACCESS
 - **Module:** admin-app
+- **Pattern:** `admin-import-route-permission`
 - **What the code does:** the routes `/events/import`, `/events/import/create` and `/events/import/:id` require `locationCreate`, which contributors have. A contributor who enters the URL gets the import list and the create form. The "Imports" button is hidden from them (`eventRead`), so only direct URLs reach the screens.
 - **Security:** see SEC-4 (main entry IO-4); the API side (IO-4) is the real boundary.
 - **What it should do:** imports are for editors and above (Q14). A contributor gets no import screen.
@@ -136,6 +141,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FORM-UI
 - **Module:** admin-app
+- **Pattern:** `import-read-file-id`
 - **What the code does:** `ImportUpdate` resets `file` from `dataImportRead.fileId`, which the query does not select. After loading a saved import, the alerts guarded by `currentFileId` never render: the list of unassigned required columns and the hint to assign all columns. "Schedule import" is correctly disabled, but the user is not told why.
 - **What it should do:** an import in ASSIGN with a file lists the unassigned required column groups whenever the screen is opened.
 - **Where:** `apps/backend/src/modules/Events/ImportUpdate.tsx › Update` (`reset` with `fileId`; alerts guarded by `currentFileId`); `packages/core/src/graphql/queries/dataImportQueriesGQL.ts › dataImportReadQueryGQL`
@@ -235,6 +241,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the owner select is disabled for every non-editor, including on their own event (owner decision Q17, plan round two §4.2).
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
+- **Pattern:** `owner-select-condition`
 - **Where:** `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
 - **Proven by:** `apps/backend/test/browser/admin/owner-select.browser.test.tsx › [BUG] KB-3 the owner select is disabled for a contributor on their own event`
 - **Note:** the test turns green only when UI-12 is fixed too: `FieldSelect` does not pass `isDisabled` on to react-select, so even a correct condition leaves the combobox enabled. The same condition in the Locations and Pages forms is KB-603 and KB-604. The Tours form checks `data.ownerId`, which is always undefined (the owner is `data.tour.ownerId`), so its condition is already "editors only", by accident; its combobox is still enabled because of UI-12.
@@ -279,6 +286,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the owner select is disabled for every non-editor, including on their own location (owner decision Q17, plan round two §4.2, applied to every module with an owner select).
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
+- **Pattern:** `owner-select-condition`
 - **Where:** `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
 - **Proven by:** `apps/backend/test/browser/admin/owner-select.browser.test.tsx › [BUG] KB-603 the owner select is disabled for a contributor on their own location`
 - **Note:** like KB-3, the test also needs UI-12 fixed (`FieldSelect` does not pass `isDisabled` to react-select). Whether `locationUpdate` accepts the owner change from a contributor (API side, like EV-5) was not checked (register ACCESS, locations).
@@ -289,6 +297,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the owner select is disabled for every non-editor, including on their own page (owner decision Q17, plan round two §4.2, applied to every module with an owner select).
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
+- **Pattern:** `owner-select-condition`
 - **Where:** `apps/backend/src/modules/Pages/forms/PageForm.tsx › PageForm` (`isDisabled` of the owner `FieldSelect`)
 - **Proven by:** `apps/backend/test/browser/admin/owner-select.browser.test.tsx › [BUG] KB-604 the owner select is disabled for a contributor on their own page`
 - **Note:** like KB-3, the test also needs UI-12 fixed. Whether `pageUpdate` accepts the owner change from a contributor (API side) was not checked (register ACCESS, pages).

@@ -8,6 +8,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** critical
 - **Class:** ACCESS, FILES
 - **Module:** images-files
+- **Pattern:** `upload-route-auth`
 - **Security:** SEC-1 – critical – without logging in, upload any file of any size and type through `POST /image`, `/profileImage` or `/file`. The file keeps the client's extension and is served from `public/img` on the API origin; an HTML or SVG file there would run script on the API origin (inferred). The `/import` part is IO-5 (SEC-3).
   - **Verified:** tested (2026-11-19): anonymous `/image`, `/profileImage` and `/file` with an `ownerId` answer 200 and store the file and the row. An `.html` file uploaded to `/image` is served back from the API origin as `text/html` (tested under S3; script execution in a browser not run). README S1.
 - **What it should do:** anonymous `/image`, `/profileImage` and `/file` are rejected with 401/403; nothing is stored on disk or in the database (owner, Q12; plan round two §4.1).
@@ -21,6 +22,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** critical (raised from high by the orchestrator on 2026-11-19: anonymous administrator account creation, see Security)
 - **Class:** ACCESS, RAW-INPUT
 - **Module:** images-files
+- **Pattern:** `upload-owner-from-form`, `upload-connect-with`
 - **Security:** SEC-2 – critical – pass `ownerId` and a `connectWith` JSON in the upload form data; both are spread into the Prisma `create`, `connectWith` after `owner`. With a session: set another user's profile image (`/profileImage` with that user's `ownerId`), create an image owned by the administrator, attach an image as hero image of a foreign event or a file to a foreign import, replace the owner (`owner.connect`) or create a new user with any role (`owner.create`). Without logging in (S1), `connectWith.owner.create` of a user with `role: "administrator"` and a bcrypt hash as `password` creates an administrator account that can log in: anonymous administrator account creation.
   - **Verified:** tested (2026-11-19), including the anonymous `owner.create`; that the created administrator can log in was checked once by hand. Rated critical (raised from high by the orchestrator on 2026-11-19) because of the anonymous administrator account creation. The `/import` parts are IO-7 and IO-8. README S1, S2.
 - **What it should do:** the owner comes from the session; a form `ownerId` is ignored or rejected; `connectWith` cannot replace the owner, create records, or attach the upload to another user's records (owner, Q12, Q24; plan round two §4.1).
@@ -38,6 +40,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FILES
 - **Module:** images-files
+- **Pattern:** `upload-refused-file-cleanup`
 - **What the code does:** multer writes the file to `public/img/<Y>/<M>/` before the route checks the form. When the route then refuses the request (no `ownerId`, a failing create), the file stays on disk without an Image or File row, and `express.static` serves it. Nothing ever cleans it up. Measured: an anonymous `/suggestionImage` upload while no user owns submitted suggestions (HTTP 500, file left behind); also on `/image` and `/file` with a session and no `ownerId`.
 - **What it should do:** a refused upload leaves no file behind: every stored upload file has its Image or File row.
 - **Where:** `packages/api/src/routes/image.ts › postImage`, `postProfileImage`, `postSuggestionImage`; `packages/api/src/routes/file.ts › postFile`

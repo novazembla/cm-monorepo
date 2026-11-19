@@ -9,6 +9,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium (findings: low; README D7: Medium; higher taken)
 - **Class:** I18N
 - **Module:** events, locations, tours, pages, taxonomies
+- **Pattern:** `translated-columns-mapping`
 - **What the code does:** `daoSharedMapJsonToTranslatedColumns` copies a translation only when it is truthy. `title: { en: "" }` is dropped and the old `title_en` stays, so an editor cannot clear a translation. This affects every multilingual module (shared DAO mapping).
 - **What it should do:** an empty string sent for a language is stored as an empty string.
 - **Where:** `packages/api/src/dao/shared.ts › daoSharedMapJsonToTranslatedColumns`
@@ -20,6 +21,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** accept inline literals like variables, and leave the input object untouched.
 - **Class:** I18N, RAW-INPUT
 - **Module:** events, locations, tours, pages, taxonomies, suggestions
+- **Pattern:** `translated-columns-mapping`
 - **Where:** `packages/api/src/dao/shared.ts › daoSharedMapJsonToTranslatedColumns`; `packages/api/src/utils/tools.ts › isObject`
 - **Proven by:**
   - `packages/api/test/integration/content/event-api.test.ts › [BUG] D7 a title sent as an inline JSON literal is saved like one sent as a variable`
@@ -69,6 +71,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** FILES, RAW-INPUT
 - **Module:** images-files, suggestions, import-export
+- **Pattern:** `upload-multer-storage`
 - **Security:** SEC-8 – high – upload files of any size and type, as often as wanted, to every upload route, including the public `/suggestionImage`: this can fill the disk and feeds untrusted input to `sharp`. multer runs without `limits` or `fileFilter`, and the rate limiter is unused.
   - **Verified:** tested (2026-11-19): 50 MB uploads to `/image` and `/suggestionImage`, an HTML file named `.jpg`, an SVG with a script and an `.html` file are accepted (200) and stored; an uploaded `.html` file is served from the API origin as `text/html`; 11 anonymous `/suggestionImage` uploads in a row all answer 200. A 50 MB CSV without line breaks is never answered (KB-204). README S3.
 - **What it should do:** a 50 MB upload to `/image` or `/suggestionImage` is rejected, and so is one to `/file` or `/import` (50 MB there is the test's pick of an abusive size, not an owner decision); an HTML or SVG file posted as an image is rejected; nothing is stored; 11 `/suggestionImage` requests from one client within one minute get at least one 429 (plan round two §4.1).
@@ -89,6 +92,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** RAW-INPUT, FILES
 - **Module:** images-files, import-export
+- **Pattern:** `upload-error-to-500`
 - **What the code does:** `ownerId` is checked with `Number.isNaN` on a string, which is always false; a non-numeric `ownerId` ends in a Prisma error and HTTP 500. The 400-masked-as-500 pattern of IO-3 also exists in `routes/image.ts` (`/image`, `/profileImage`, `/suggestionImage`) and `routes/file.ts`: a request without a file answers 500. The `/import` 400/500 part is IO-3. The async `destination` part was split off as KB-203.
 - **What it should do:** parse and validate `ownerId` as a number (or take the owner from the session, S2); return 400 for client errors on every upload route.
 - **Where:** `packages/api/src/routes/image.ts › postImage`, `postProfileImage`, `postSuggestionImage`; `packages/api/src/routes/file.ts › postFile`; `packages/api/src/routes/import.ts › postDataImportFile`
@@ -103,6 +107,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** ASYNC, FILES
 - **Module:** images-files, import-export
+- **Pattern:** `upload-multer-storage`
 - **What the code does:** the multer `destination` callbacks are `async` and `throw` when the upload folder cannot be prepared, instead of calling `cb(err)`. Split from F37. Measured with a failing `imageGetUploadInfo` (in-process) and with a plain file where the year folder of `public/img` belongs (child-process API): the `/image` request gets no answer within 5 s and the process sees an unhandled rejection `ApiError: [image] upload failed #1`.
 - **What it should do:** report destination errors through the callback, so the request ends with an error response and no rejection is left unhandled.
 - **Where:** `packages/api/src/routes/image.ts › storage.destination`; `packages/api/src/routes/file.ts › storage.destination`; `packages/api/src/routes/import.ts › storage.destination`
@@ -169,6 +174,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** OUTPUT
 - **Module:** users, settings
+- **Pattern:** `filtered-output-array-recursion`
 - **Security:** SEC-102 – low – latent: nothing today; a whitelisted key that holds an array of objects passes every key of those objects (e.g. `password` of users in such an array) to the caller.
 - **What the code does:** same pattern as S18 in the sibling function: an array inside an object is copied unchanged, so the whitelist is not applied to the objects in it. Used by `settings`/`setting` (with `value` skipped).
 - **What it should do:** apply the whitelist at any depth, including objects inside arrays nested in objects.
@@ -200,6 +206,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS, RAW-INPUT
 - **Module:** suggestions, images-files
+- **Pattern:** `relation-json-passthrough`
 - **Security:** SEC-7 – high – without logging in, call the public `eventSuggestion` (or location `suggestion`) with `heroImage.connect.id` of any image and any keys in `heroImage.update`; the service writes those keys to that image. A status set to DELETED this way is later removed by the housekeeping run without disconnecting, which deletes the content it is the hero image of (D2), and a rewritten `meta.originalFilePath` is unlinked by that run (KB-202): an anonymous caller can delete content and files.
   - **Verified:** tested (2026-11-19): anonymous `eventSuggestion` and location `suggestion` overwrite `alt_de`, `status` (set to DELETED) and `meta` of an editor's image. The consequences are tested separately (D2, KB-202); the full anonymous chain was not run as one test. README S11.
 - **What it should do:** a public suggestion cannot change an existing image that it did not create (plan round two §4.1); it may still take over its own suggestion image.
@@ -212,6 +219,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** OUTPUT, RAW-INPUT
 - **Module:** images-files, settings
+- **Pattern:** `image-meta-public-keys`
 - **Security:** SEC-17 – medium – without logging in, read `imageStatus` (raw `meta` with absolute server paths), `settings(scope)` (including `contactEmail`), and query `images` with any `where` (S6).
   - **Verified:** tested (2026-11-19), see What the code does; the `images` part is tested under S6. README S13.
 - **What the code does:** anonymous `imageStatus` returns the stored image `meta` unfiltered, including `originalFilePath` (absolute server path) and `uploadFolder`; anonymous `settings(scope: "settings")` returns every setting, including `contactEmail`. The `images` part (any `where`, e.g. on `owner.email`) is proven under S6.
@@ -244,6 +252,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FILES
 - **Module:** events, tours, pages
+- **Pattern:** `content-delete-hero-image`
 - **What the code does:** `daoEventDelete`, `daoTourDelete`, `daoPageDelete` and the purge in `cronDbClearItems` delete the record but leave its hero image row READY and its files in `public/`. Nothing removes them later.
 - **What it should do:** images and other files that are no longer used are removed (owner, 2026-11-19, round-two owner question Q31), e.g. marked DELETED so housekeeping deletes the files, as for profile images.
 - **Where:** `packages/api/src/dao/event.ts › daoEventDelete`; `packages/api/src/dao/tour.ts › daoTourDelete`; `packages/api/src/dao/page.ts › daoPageDelete`; `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of events, tours, pages)
@@ -283,6 +292,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** critical
 - **Class:** ACCESS, RAW-INPUT
 - **Module:** events, locations, tours, pages
+- **Pattern:** `relation-json-passthrough`
 - **Security:** SEC-802 – critical – with a contributor account, send nested Prisma operations in the relation JSON inputs of an own record. `heroImage: { update: { owner: { update: { role: "administrator" } } } }` in `eventUpdate`, `locationUpdate`, `tourUpdate`, `pageUpdate` or `tourStopUpdate` of an own record whose hero image is the caller's own makes the caller administrator (`Image.owner` is a required `User` relation). `heroImage: { connect: { id: <any image> }, update: { status: 6, meta: { originalFilePath: "<any path>" } } }` rewrites any image: the housekeeping run then unlinks that path (KB-202) and deletes the image row, which deletes every record that uses it as hero image (D2). `terms: { connect: [{ id: <term> }], update: [{ where: { id: <term> }, data: { name_de: "x" } }] }` (or `delete`) renames or removes taxonomy terms, an editor-only action; `locations` on events reaches other users' locations the same way.
   - **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19), not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. EV-7's Verified note lists `terms`, `locations`, `heroImage` and `dates` as passed through and not probed; EV-7, KB-306, KB-309 and KB-312 measured only `owner`, so a fix that guards `owner` alone leaves these paths open.
 - **What the code does:** the inputs `EventUpsertInput` (`terms`, `primaryTerms`, `locations`, `heroImage`), `LocationUpsertInput` (`terms`, `primaryTerms`, `heroImage`, `images`), `TourUpsertInput` (`heroImage`), `TourStopUpdateInput` (`heroImage`, `images`, picked unchanged by `tourStopUpdate`) and `PageUpsertInput` (`heroImage`) are untyped JSON; the DAOs spread them into `prisma.<model>.create`/`update` unchanged, so every nested operation the schema allows runs.
@@ -363,6 +373,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** JOB-STATUS
 - **Module:** import-export, locations
+- **Pattern:** `job-run-refusal`
 - **What the code does:** a run on a location import whose status is not PROCESS throws "Status of import excludes it from processing" inside the main `try`; the outer `catch` then sets the import to ERROR (measured: PROCESSING → ERROR). A second run started by housekeeping while the first one is PROCESSING therefore marks the running import as failed. Same pattern as CSV-4 (event import).
 - **What it should do:** refuse the run (non-zero exit) and leave the import's status unchanged.
 - **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (status check; outer `catch`)
@@ -372,6 +383,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** JOB-STATUS
 - **Module:** import-export, locations
+- **Pattern:** `import-run-inner-catch`
 - **What the code does:** an empty column mapping, an unreadable file, a failing CSV parse and every row error are caught inside the run: the import ends ERROR, but `run()` resolves, so the CLI exits 0. A missing file record, a missing owner or a wrong status are thrown from the outer block and exit 1. Same pattern as KB-4 (event import).
 - **What it should do:** every failed import exits non-zero (owner decision for KB-4 / Q8, applied to the location import).
 - **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (inner `catch` pushes to `errors`; final status update)
@@ -381,6 +393,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** JOB-STATUS
 - **Module:** import-export, locations
+- **Pattern:** `job-run-refusal`
 - **What the code does:** when the DataExport is not in PROCESS, the script throws "Status of import excludes it from processing" inside the main `try`, and the outer `catch` sets the export to ERROR (measured: PROCESSING → ERROR). Same pattern as XLS-1 (event export); a second run started by housekeeping marks a running export as failed.
 - **What it should do:** refuse the run (non-zero exit) and leave the export's status unchanged.
 - **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (status check; outer `catch`)
@@ -390,6 +403,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** FILES
 - **Module:** import-export, locations
+- **Pattern:** `output-dir-mkdir`
 - **What the code does:** creates `<baseDir>/public/exports` with `fs.mkdirSync(filePath)` without `recursive`. Without `public/` the run fails with `ENOENT` (measured), the export ends ERROR and the CLI exits 1. Same pattern as XLS-2 (event export).
 - **What it should do:** create the directory recursively and finish the export.
 - **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (export folder creation)
@@ -399,6 +413,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** ASYNC, JOB-STATUS
 - **Module:** locations, import-export
+- **Pattern:** `import-row-status-write`
 - **What the code does:** `processPMappedRow` sets the import to PROCESSED (or ERROR) after each row, and the run waits `geoCodingThrottle` between rows. `dataImportDelete` refuses only while the status is PROCESSING, so the import and its file can be deleted while rows are still being processed; the next status update then fails. Same pattern as D14 (event import).
 - **What it should do:** the import stays PROCESSING for the whole run and gets PROCESSED or ERROR once at the end; deletion is refused until then (as D14).
 - **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (`processPMappedRow`); `packages/api/src/services/serviceDataImport.ts › dataImportDelete`
@@ -408,6 +423,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** JOB-STATUS
 - **Module:** locations, import-export
+- **Pattern:** `job-run-refusal`
 - **What the code does:** a run on a location import or export that is not in PROCESS throws "Status of import excludes it from processing"; the outer `catch` writes the run's empty `log` (and `warnings` for imports) and an `errors` list with only that message over the stored ones, besides setting ERROR (KB-501, KB-505). An earlier PROCESSED import or export loses its log.
 - **What it should do:** a refused run leaves `log`, `warnings` and `errors` untouched (owner default Q15, plan round two §4.3; as KB-405 and XLS-1).
 - **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (status check and outer `catch`); `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (status check and outer `catch`)
@@ -417,6 +433,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** I18N, OUTPUT
 - **Module:** locations, import-export
+- **Pattern:** `export-publish-state-label`
 - **What the code does:** the "Publish state" column of the location export writes "DataImported" / "DataImported with warnings" (DE "DataImportiert" / "DataImportiert mit Warnung(en)") for IMPORTED / IMPORTEDWARNINGS locations. Same wording as XLS-3 (event export).
 - **What it should do:** "Imported" / "Imported with warnings", in German "Importiert" / "Importiert mit Warnung(en)" (owner default Q12, plan round two §4.3; as XLS-3).
 - **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › locationToArray`
@@ -426,6 +443,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** I18N, OUTPUT
 - **Module:** locations, import-export
+- **Pattern:** `export-publish-state-label`
 - **What the code does:** the "Publish state" column has no branch for DELETED and SUGGESTION, so both fall through to "Unknown" / "Unbekannt". Same gap as KB-403 (event export).
 - **What it should do:** own labels for both statuses, in English and German (owner default Q13, plan round two §4.3; as KB-403).
 - **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › locationToArray`
@@ -435,6 +453,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** OUTPUT
 - **Module:** locations, import-export
+- **Pattern:** `export-html-to-text`
 - **What the code does:** the location export has its own copy of `htmlToText`, which turns every `</p>` into "\n\n", so the description, offers and accessibility-information cells end with two newlines when their HTML ends with a paragraph. Same pattern as KB-404 (event export).
 - **What it should do:** no trailing newlines in these cells (owner default Q14, plan round two §4.3; as KB-404).
 - **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › htmlToText`, `› locationToArray`
@@ -466,6 +485,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** (owner decision §4.2) `createdAt`/`updatedAt` stay visible, so they leave the block; the block itself takes effect: a key listed in `apps/api/culturemap.js` `privateJSONDataKeys` is stripped from the DAO output of that content type, including nested object keys (the test keys `test3` for events and `test2` for locations, inside `meta`). This holds with the production load order (DAOs imported before the site config is merged).
 - **Class:** OUTPUT, CONFIG
 - **Module:** events, locations, tours
+- **Pattern:** `dao-module-level-config`
 - **Where:** `apps/api/culturemap.js › settings.privateJSONDataKeys`; `packages/api/src/config/index.ts › updateApiConfig`; the DAOs' module-level `apiConfig` (`packages/api/src/dao/event.ts`, `location.ts`, `tour.ts`)
 - **Proven by:**
   - `packages/api/test/integration/content/private-keys.test.ts › [BUG] KB-2 the event test key from culturemap.js is stripped from event output`
@@ -478,6 +498,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** replace arrays on merge; read `defaultPageSize` where the site config puts it.
 - **Class:** CONFIG
 - **Module:** settings, pages, taxonomies, import-export, images-files
+- **Pattern:** `dao-module-level-config`
 - **Where:** `packages/api/src/config/index.ts › updateApiConfig`; `apps/api/culturemap.js › settings.defaultPageSize`
 - **Proven by:**
   - `packages/api/test/unit/config/update-api-config.test.ts › [BUG] F36 the top-level defaultPageSize of the site config sets the list page size`
