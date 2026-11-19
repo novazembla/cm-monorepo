@@ -11,12 +11,12 @@
  *         runs check-bugs.mjs. Exit 0 only if there are no other failures and
  *         check-bugs passes.
  * --bugs: only tests whose title contains [BUG] (Vitest -t, Playwright --grep), then
- *         check-bugs.mjs against docs/known-bugs.md. With --scope <name> (repeatable,
+ *         check-bugs.mjs against docs/known-bugs/. With --scope <name> (repeatable,
  *         scripts/test/bug-scopes.mjs) or --wp WPn (= --scope <CURRENT_ROUND>-wpN), only the
  *         [BUG] tests of the scope's IDs run (all directories; WPs add tests in each other's
  *         files) and only the scope's entries are checked. --module <name> / --only <IDs>
  *         are passed to check-bugs (they do not narrow the test run).
- * Round one re-assembled work/findings.md here; that step is gone (known-bugs.md is the
+ * Round one re-assembled work/findings.md here; that step is gone (docs/known-bugs/ is the
  * source of truth since round two, decisions-log R2-D1).
  *
  * Reports go to test-results/<run-id>/ (run id: --run-id, else $CM_TEST_RUN_ID, else

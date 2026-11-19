@@ -2,6 +2,8 @@
 
 Copied word for word from `docs/testing/test-plan-round-two.md` §3 (3.1–3.7), approved by the owner on 2026-11-19. Change it only by changing the plan section with the owner.
 
+Amended by the owner on 2026-11-19 (decision L-D1): §3.1 step 2 now names the bug-list folder `docs/known-bugs/` and the rule for which file an entry goes in. The round-two plan keeps the old single-file wording as history.
+
 ### 3.1 A finding is recorded only with its test
 
 When an agent finds a bug (while writing tests, reading code or fixing something else), it does the following in the same working step:
@@ -9,7 +11,8 @@ When an agent finds a bug (while writing tests, reading code or fixing something
 1. **Adds a failing `[BUG]` test.**
    - The title is `[BUG] <ID> <intended behaviour>`.
    - The test asserts the intended behaviour and fails by assertion today.
-2. **Adds an entry to `docs/known-bugs.md`.**
+2. **Adds an entry to the bug list `docs/known-bugs/`.**
+   - **Which file:** an entry whose **Module** bullet names exactly one module goes in `docs/known-bugs/<module>.md`; an entry that names two or more modules goes in `docs/known-bugs/cross-cutting.md`. When a later change adds or removes a module, the entry moves to the matching file in the same step. `README.md` in that folder holds the rules, "Decided as intended" and "Owner questions", never entries. `check-bugs` reports an entry in the wrong file as an error. *(Owner decision, 2026-11-19: the single file `docs/known-bugs.md` was split into this folder.)*
    - It goes in the right area section and uses the entry format: Severity, Class (§3.5), Module (§3.5), What the code does, What it should do, Where, Proven by, and Security if it applies.
    - **Where** names the file and the function or component, for example `packages/api/src/dao/event.ts › daoEventUpdateBeginAndEnd`. **No line numbers**: they go stale with every nearby edit.
    - **Proven by** names the test as `<file> › <full test title>`.
@@ -37,7 +40,7 @@ Sometimes the test needs a missing seam, an owner decision or test infrastructur
 
 For example, the test for entry `### S1 …` is titled `[BUG] S1 anonymous uploads …`.
 
-In `[BUG]` titles and in `known-bugs.md`, an ID like `D4` always means the README bug ID. The round-two decisions log uses `R2-D1, R2-D2, …`, so its IDs cannot be confused with bug IDs.
+In `[BUG]` titles and in the bug list, an ID like `D4` always means the README bug ID. The round-two decisions log uses `R2-D1, R2-D2, …`, so its IDs cannot be confused with bug IDs.
 
 **New bugs** get the next free ID from the agent's own block, so two agents running in parallel never pick the same number:
 
@@ -48,6 +51,8 @@ In `[BUG]` titles and in `known-bugs.md`, an ID like `D4` always means the READM
 - WP5: KB-501…519 and SEC-501…519
 - WP6: KB-601…619 and SEC-601…619
 - WP7: KB-701…719 and SEC-701…719
+
+Locations round (owner approval of `docs/testing/test-plan-locations.md`, 2026-11-19), with `block(90 + n)`: WP0 KB-9001…9019 and SEC-9001…9019, WP1 KB-9101…9119 and SEC-9101…9119, WP2 KB-9201…9219, WP3 KB-9301…9319, WP4 KB-9401…9419, WP5 KB-9501…9519, WP6 KB-9601…9619, WP7 KB-9701…9719 (SEC numbers alike). After this round the rule below continues above the highest number in use, i.e. above KB-9719 (owner answer QL-11).
 
 Outside a round, a session takes the next free number above the highest one in use.
 
@@ -106,7 +111,7 @@ The `[BUG]` test starts passing, and `check-bugs` reports it as an error ("bug f
 
 The person fixing the bug then, in the same change:
 - removes `[BUG] <ID>` from the test title, so it becomes a normal test;
-- **deletes** the entry from `known-bugs.md`. There is no "Fixed" section: git history and the commit message (which names the ID) are the record, so the list only ever holds open bugs and shrinks as bugs are fixed.
+- **deletes** the entry from its file in `docs/known-bugs/`. There is no "Fixed" section: git history and the commit message (which names the ID) are the record, so the list only ever holds open bugs and shrinks as bugs are fixed.
 
 ### 3.7 Keeping maintenance cheap
 
@@ -129,5 +134,5 @@ The list should cost almost nothing to keep. These rules keep it that way:
 
 ## Tooling
 
-- `node scripts/test/check-bugs.mjs` checks `[BUG]` tests against `docs/known-bugs.md` and `docs/known-security-issues.md`: default (errors only for broken links between tests and entries), `--strict` (every entry proven or exempt, every SEC issue tested), `--final` (also Class and Module bullets, generated security list up to date), `--summary` (counts on demand). Filters: `--scope`, `--wp`, `--module`, `--only`. Details: `packages/api/test/support/README.md` › "Bug policy".
+- `node scripts/test/check-bugs.mjs` checks `[BUG]` tests against `docs/known-bugs/` (all files; misplaced entries are errors) and `docs/known-security-issues.md`: default (errors only for broken links between tests and entries), `--strict` (every entry proven or exempt, every SEC issue tested), `--final` (also Class and Module bullets, generated security list up to date), `--summary` (counts on demand). Filters: `--scope`, `--wp`, `--module`, `--only`. Details: `packages/api/test/support/README.md` › "Bug policy".
 - Cross-cutting register: `docs/testing/cross-cutting-register.md`.

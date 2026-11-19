@@ -100,13 +100,14 @@ Rules: test files never import `@testing-library/react`; they render only throug
 
 ## Bug policy
 
-Binding for every session: `docs/testing/bug-policy.md` (plan round two §3, word for word, plus the listed exceptions). Any finding gets, in the same step, a failing `[BUG] <ID> <intended behaviour>` test and a `docs/known-bugs.md` entry (plus a `**Security:** SEC-n – <rating> – <what an attacker can do>` bullet in that entry if it is a security issue). Repo-root `CLAUDE.md` points every session there.
+Binding for every session: `docs/testing/bug-policy.md` (plan round two §3, word for word, plus the listed exceptions). Any finding gets, in the same step, a failing `[BUG] <ID> <intended behaviour>` test and an entry in `docs/known-bugs/` (`<module>.md` for one module, `cross-cutting.md` for two or more; plus a `**Security:** SEC-n – <rating> – <what an attacker can do>` bullet in that entry if it is a security issue). Repo-root `CLAUDE.md` points every session there.
 
-**Generated files:** `docs/known-security-issues.md` is generated from the `**Security:**` bullets in `docs/known-bugs.md` by `node scripts/test/security-view.mjs` (`--check` only compares); never edit it by hand. `check-bugs --final` regenerates it in memory and reports it when it is out of date.
+**Generated files:** `docs/known-security-issues.md` is generated from the `**Security:**` bullets in `docs/known-bugs/` by `node scripts/test/security-view.mjs` (`--check` only compares); never edit it by hand. `check-bugs --final` regenerates it in memory and reports it when it is out of date.
 
-## Findings: `docs/known-bugs.md` is the single source of truth
+## Findings: `docs/known-bugs/` is the single source of truth
 
-- An entry is a `### <ID> <title>` heading in its area section. ID forms: `EV|IO|BD|CSV|XLS|UI-n`, `KB-n`, README `S|D|F|A<n>`. An entry titled "… (rest)" keeps the plain ID in its heading. `[BUG]` titles use exactly that ID.
+- **Files:** `docs/known-bugs/<module>.md` holds the entries whose **Module** bullet names only that module; `cross-cutting.md` holds the entries that name two or more; `README.md` holds the rules, "Decided as intended" and "Owner questions" (no entries). `scripts/test/known-bugs-files.mjs` reads the folder for `check-bugs` and `security-view` (`--bugs` also takes a single file, e.g. a fixture); an entry in the wrong file is an error in every `check-bugs` mode.
+- An entry is a `### <ID> <title>` heading in its area section (`## Event API`, `## Scripts and jobs`, … – the same area names in every file). ID forms: `EV|IO|BD|CSV|XLS|UI-n`, `KB-n`, README `S|D|F|A<n>`. An entry titled "… (rest)" keeps the plain ID in its heading. `[BUG]` titles use exactly that ID.
 - **Proven by** (one rule, decided by the leading text):
   - tests: `` `<file> › <full test title>` `` inline, or several as backticked sub-bullets under an empty `- **Proven by:**`. The title is the test's own title (`it(...)`), without describe names; a test that runs in several describes (BD-13, two time zones) matches all of them;
   - `no test yet` (any text starting with "no …"; backticks inside such prose are not read as tests, e.g. F18 and KB-4 name characterisation tests and count as **not proven**);

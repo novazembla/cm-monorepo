@@ -4,10 +4,10 @@
 
 `docs/testing/bug-policy.md` is binding for every session and agent. In short: any bug you find gets, in the same working step,
 - a failing test titled `[BUG] <ID> <intended behaviour>` that fails by assertion,
-- an entry in `docs/known-bugs.md` (existing format; **Proven by** names the test as `<file> › <full test title>`),
+- an entry in the bug list `docs/known-bugs/` (existing format; **Proven by** names the test as `<file> › <full test title>`): an entry whose **Module** bullet names one module goes in `docs/known-bugs/<module>.md`, one that names two or more goes in `docs/known-bugs/cross-cutting.md` (rules: `docs/known-bugs/README.md`),
 - and, if it is a security issue, a `**Security:** SEC-n – <rating> – <what an attacker can do>` bullet in that entry. `docs/known-security-issues.md` is generated from these bullets (`node scripts/test/security-view.mjs`); never edit it by hand (policy §3.1, §3.7).
 
-Maintenance rules (§3.7): the list holds open bugs only; no stored counts or line numbers in the lists (`check-bugs --summary` counts on demand; **Where** is `file › function`); no bug, seam, WP or decision IDs in production code; a fixed bug's entry is deleted.
+Maintenance rules (§3.7): the list holds open bugs only; when an entry's **Module** bullet changes, move the entry to the matching file (`check-bugs` reports misplaced entries); no stored counts or line numbers in the lists (`check-bugs --summary` counts on demand; **Where** is `file › function`); no bug, seam, WP or decision IDs in production code; a fixed bug's entry is deleted.
 
 `bug-policy.md` also lists the exceptions (pending entries, owner exemptions, the cross-cutting sweep's `pending – round three`, read-only review agents that report instead of writing tests). New IDs and the shared-list editing rules are in its §3.3. Cross-cutting classes and the register: §3.5 and `docs/testing/cross-cutting-register.md`.
 

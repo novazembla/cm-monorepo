@@ -1,22 +1,24 @@
 #!/usr/bin/env node
 /**
- * check-bugs – cross-check `[BUG]` tests against docs/known-bugs.md (the single source
+ * check-bugs – cross-check `[BUG]` tests against docs/known-bugs/ (the single source
  * of truth since round two) and docs/known-security-issues.md. Policy:
  * docs/testing/bug-policy.md; plan: docs/testing/test-plan-round-two.md §5 WP0 item 1.
  *
  * Usage:
  *   node scripts/test/check-bugs.mjs [--strict | --final] [--summary] [--report <json>]... [--run-id <id>]
  *        [--scope <name>]... [--wp WPn] [--module <name>]... [--only EV-1,S4] [--out <bug-report.md>]
- *        [--bugs <known-bugs.md>] [--sec <known-security-issues.md>]
+ *        [--bugs <known-bugs folder or one .md file>] [--sec <known-security-issues.md>]
  *
  * Reports: Vitest JSON and Playwright JSON. Without --report, every *.json in
  * test-results/<run-id>/ is read (run id: --run-id, else $CM_TEST_RUN_ID, else "local").
  *
- * Entries: every `### <ID> …` heading in known-bugs.md, ID forms EV|IO|BD|CSV|XLS|UI|KB-n
+ * Entries: every `### <ID> …` heading in docs/known-bugs/*.md, ID forms EV|IO|BD|CSV|XLS|UI|KB-n
  * and README S|D|F|A<n> (an entry titled "… (rest)" still has the plain ID in its heading).
  * Bullets read: **Proven by:**, **Also:** (README aliases), **Security:** (SEC refs; the
  * new form "SEC-n – rating – text" defines SEC-n), **Severity:**, **Class:**, **Module:**,
  * **Where:** ("file:line" or "file › function").
+ * Placement (folder only): an entry naming one module lives in <module>.md, one naming several
+ * in cross-cutting.md, none in README.md (scripts/test/known-bugs-files.mjs › placementProblems).
  * **Proven by** states (decided by the leading text of the value):
  *   proven  – one or more tests `<file> › <full test title>` (inline in backticks, or as
  *             backticked sub-bullets under an empty "**Proven by:**")
@@ -60,9 +62,10 @@ import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SCOPES, scopeMatcher, wpScope } from "./bug-scopes.mjs";
 import { generateSecurityList, securityProblems } from "./security-view.mjs";
+import { KNOWN_BUGS_DIR, loadKnownBugs, placementProblems } from "./known-bugs-files.mjs";
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const KNOWN_BUGS = resolve(REPO_ROOT, "docs/known-bugs.md");
+export const KNOWN_BUGS = KNOWN_BUGS_DIR;
 export const KNOWN_SEC = resolve(REPO_ROOT, "docs/known-security-issues.md");
 
 const ID_SRC = String.raw`(?:(?:EV|IO|BD|CSV|XLS|UI|KB)-\d+|[SDFA]\d+)`;
@@ -164,7 +167,7 @@ export function classifyFailure(message) {
   return "unknown";
 }
 
-/* ---------------- docs/known-bugs.md ---------------- */
+/* ---------------- docs/known-bugs/ (one file at a time) ---------------- */
 
 const README_IDS = /README\s+([SDFA]\d+)/g;
 const SEC_REF = /SEC-\d+/g;
@@ -199,7 +202,7 @@ export function parseProvenBy(value, subLines = []) {
 }
 
 /**
- * Parse docs/known-bugs.md.
+ * Parse one file of docs/known-bugs/ (or any text in that format).
  * Returns { entries, summary } – entries: { id, heading, area, fixed, severity, also[], secRefs[],
  * hasClass, classes[], modules[], hasModule, proven, line }.
  */
@@ -439,14 +442,18 @@ export function checkBugs(opts) {
   /* lists */
   const bugsPath = opts.bugs ? resolve(REPO_ROOT, opts.bugs) : KNOWN_BUGS;
   const secPath = opts.sec ? resolve(REPO_ROOT, opts.sec) : KNOWN_SEC;
-  const bugsText = readFileSync(bugsPath, "utf8");
-  const { entries } = parseKnownBugs(bugsText);
+  const bugList = loadKnownBugs(bugsPath);
+  const bugsText = bugList.text;
+  // parsed per file, so every entry knows its file and its line in that file
+  const entries = bugList.files.flatMap((f) => parseKnownBugs(f.text).entries.map((e) => ({ ...e, file: f.name, fileRel: f.rel })));
+  // placement rule (docs/known-bugs/README.md): one module → <module>.md, several → cross-cutting.md
+  if (bugList.isFolder) errors.push(...placementProblems(entries));
   const secEntries = existsSync(secPath) ? parseSecurity(readFileSync(secPath, "utf8")) : [];
   if (!existsSync(secPath)) warnings.push(`security list not found: ${toRepoPath(secPath)}`);
 
   const byId = new Map();
   for (const e of entries) {
-    if (byId.has(e.id)) errors.push(`duplicate entry heading ID ${e.id} (lines ${byId.get(e.id).line} and ${e.line})`);
+    if (byId.has(e.id)) errors.push(`duplicate entry heading ID ${e.id} (${byId.get(e.id).fileRel}:${byId.get(e.id).line} and ${e.fileRel}:${e.line})`);
     else byId.set(e.id, e);
   }
   const alias = new Map();
@@ -551,7 +558,7 @@ export function checkBugs(opts) {
     const e = byId.get(t.id);
     const where = `${t.file} › ${t.title}`;
     if (!e) {
-      errors.push(`[BUG] test has no entry in known-bugs.md: ${t.id} (${where})`);
+      errors.push(`[BUG] test has no entry in docs/known-bugs/: ${t.id} (${where})`);
       rows.push({ id: t.id, test: where, result: t.status, verdict: "no entry" });
     } else if (e.fixed) {
       errors.push(`${t.id} is in "Fixed" – remove "[BUG] ${t.id}" from the test title: ${where}`);
@@ -568,7 +575,7 @@ export function checkBugs(opts) {
   const secScoped = allSec.filter((id) => !filtered || inScope(id, []) || scoped.some((e) => e.secRefs.includes(id)));
   for (const s of secEntries) {
     for (const r of s.bugRefs) {
-      if (!resolveId(r.id)) errors.push(`${s.id} references ${r.via === "README" ? "README " : "[BUG] "}${r.id}, which has no entry (heading or **Also:** alias) in known-bugs.md`);
+      if (!resolveId(r.id)) errors.push(`${s.id} references ${r.via === "README" ? "README " : "[BUG] "}${r.id}, which has no entry (heading or **Also:** alias) in docs/known-bugs/`);
     }
   }
   for (const e of entries) for (const ref of e.secRefs) if (!secIds.has(ref)) errors.push(`${e.id} references ${ref}, which is neither in known-security-issues.md nor defined by a **Security:** bullet`);

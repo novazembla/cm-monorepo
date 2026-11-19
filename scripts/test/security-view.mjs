@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
  * security-view – generates docs/known-security-issues.md from the `**Security:**` bullets
- * in docs/known-bugs.md (policy docs/testing/bug-policy.md §3.1, §3.7: one entry per bug;
+ * in docs/known-bugs/*.md (policy docs/testing/bug-policy.md §3.1, §3.7: one entry per bug;
  * the security list is a generated view and is never edited by hand).
  *
  * Usage:
  *   node scripts/test/security-view.mjs           write docs/known-security-issues.md
  *   node scripts/test/security-view.mjs --check   exit 1 if the file on disk is out of date
- *   [--bugs <known-bugs.md>] [--out <known-security-issues.md>]
+ *   [--bugs <known-bugs folder or one .md file>] [--out <known-security-issues.md>]
  *
- * Entry format read (docs/known-bugs.md):
+ * Entry format read (docs/known-bugs/*.md):
  *   - **Security:** SEC-n – <critical|high|medium|low> – <what an attacker can do>   (main entry: defines SEC-n)
  *     - **Verified:** <state and measured results>     (optional sub-bullet)
  *     - **Fix:** <fix idea>                              (optional sub-bullet)
@@ -22,11 +22,12 @@
  * This module does not import check-bugs.mjs (no import cycle).
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { KNOWN_BUGS_DIR, loadKnownBugs } from "./known-bugs-files.mjs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const KNOWN_BUGS_PATH = resolve(REPO_ROOT, "docs/known-bugs.md");
+export const KNOWN_BUGS_PATH = KNOWN_BUGS_DIR;
 export const KNOWN_SEC_PATH = resolve(REPO_ROOT, "docs/known-security-issues.md");
 
 const ID_RE = /^(?:(?:EV|IO|BD|CSV|XLS|UI|KB)-\d+|[SDFA]\d+)$/;
@@ -34,7 +35,7 @@ const RATINGS = ["critical", "high", "medium", "low"];
 const SEC_DEF = /^(SEC-\d+)\s*[–—-]\s*(critical|high|medium|low)\s*[–—-]\s*(.+)$/i;
 const NOT_SECURITY = /^judged not a security issue\b[^:]*:\s*(.+)$/i;
 
-/** Parse the entries of known-bugs.md with the bullets this view needs. */
+/** Parse the entries of the bug list (all files joined) with the bullets this view needs. */
 export function parseSecurityEntries(text) {
   const entries = [];
   let cur = null;
@@ -139,16 +140,16 @@ function fixLine(e) {
   return parts.length ? parts.join(" ") : "not decided";
 }
 
-/** Render docs/known-security-issues.md from the text of docs/known-bugs.md. */
+/** Render docs/known-security-issues.md from the joined text of docs/known-bugs/ (loadKnownBugs().text). */
 export function generateSecurityList(knownBugsText) {
   const entries = parseSecurityEntries(knownBugsText);
   const { issues, reviewed } = collectIssues(entries);
   const out = [
     "# Known security issues",
     "",
-    "Generated from `docs/known-bugs.md` by `node scripts/test/security-view.mjs` – do not edit.",
+    "Generated from `docs/known-bugs/` by `node scripts/test/security-view.mjs` – do not edit.",
     "",
-    "Each issue lives in its main bug entry in `docs/known-bugs.md` (`**Security:** SEC-n – <rating> – <what an attacker can do>`, policy `docs/testing/bug-policy.md` §3.1 and §3.7). To change an issue, edit that entry and run the script again; `node scripts/test/check-bugs.mjs --final` reports this file when it is out of date. Counts: `node scripts/test/check-bugs.mjs --summary`.",
+    "Each issue lives in its main bug entry in `docs/known-bugs/` (the module file or `cross-cutting.md`; `**Security:** SEC-n – <rating> – <what an attacker can do>`, policy `docs/testing/bug-policy.md` §3.1 and §3.7). To change an issue, edit that entry and run the script again; `node scripts/test/check-bugs.mjs --final` reports this file when it is out of date. Counts: `node scripts/test/check-bugs.mjs --summary`.",
     "",
     "Rating (README scale): **Critical** = exploitable anonymously with serious impact, or an account that gains full administrator rights. **High** = needs an account or a precondition, or anonymous with limited impact. **Medium** = limited impact. **Low** = edge case or latent. The rating can differ from the severity of the bug entry.",
     "Owner decisions: a bare `Qn` is a round-one decision from `docs/testing/test-plan.md` §10; round-two decisions carry \"plan round two §4.x\".",
@@ -171,7 +172,7 @@ export function generateSecurityList(knownBugsText) {
     }
   }
   out.push("---", "", "## Reviewed, not security issues", "");
-  out.push("Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs.md`.", "");
+  out.push("Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.", "");
   if (!reviewed.length) out.push("None.");
   for (const r of reviewed) out.push(`- **${r.entry.id} ${r.entry.title}:** ${r.text}`);
   out.push("");
@@ -192,7 +193,7 @@ if (isMain) {
   };
   const bugsPath = opt("--bugs", KNOWN_BUGS_PATH);
   const outPath = opt("--out", KNOWN_SEC_PATH);
-  const text = readFileSync(bugsPath, "utf8");
+  const { text } = loadKnownBugs(bugsPath);
   const problems = securityProblems(text);
   for (const p of problems) console.error(`security-view: ERROR: ${p}`);
   const generated = generateSecurityList(text);

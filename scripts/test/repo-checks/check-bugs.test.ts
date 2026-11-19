@@ -1,6 +1,6 @@
 /**
  * Repo-check smoke (round-two WP0): the check-bugs parser on fixtures and on the real
- * docs/known-bugs.md, plus the read-only repo helpers. Writes nothing.
+ * docs/known-bugs/ folder, plus the read-only repo helpers. Writes nothing.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { parseKnownBugs, parseProvenBy, parseSecurity, checkBugs, summarize } from "../check-bugs.mjs";
 // @ts-expect-error – plain .mjs module without types
 import { SCOPES, scopeMatcher, scopeTestPattern, wpScope } from "../bug-scopes.mjs";
+// @ts-expect-error – plain .mjs module without types
+import { loadKnownBugs, placementProblems } from "../known-bugs-files.mjs";
 import { REPO_ROOT, gitConfigGet, lintFiles, prettierConfigFor, readRepoJson, repoPath, resolvesFrom } from "./support";
 
 const FIXTURE = `
@@ -148,13 +150,22 @@ describe("check-bugs with a report", () => {
 
 describe("check-bugs on the real lists (no reports)", () => {
   // No pinned counts: the list changes whenever a bug is proven, found or fixed (policy §3.7).
-  it("parses docs/known-bugs.md: unique heading IDs, F19 moved to 'Decided as intended', every Proven by parses", () => {
-    const { entries } = parseKnownBugs(readFileSync(repoPath("docs/known-bugs.md"), "utf8"));
+  it("parses docs/known-bugs/: unique heading IDs, F19 moved to 'Decided as intended', every Proven by parses", () => {
+    const { files } = loadKnownBugs(repoPath("docs/known-bugs"));
+    const entries = files.flatMap((f: any) => parseKnownBugs(f.text).entries.map((e: any) => ({ ...e, file: f.name })));
     const ids = entries.map((e: any) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).not.toContain("F19");
     expect(entries.filter((e: any) => e.proven.state === "invalid")).toEqual([]);
     expect(entries.filter((e: any) => e.proven.state === "proven").length).toBeGreaterThan(0);
+  });
+
+  it("every entry sits in the file its **Module:** bullet names (one module → <module>.md, several → cross-cutting.md)", () => {
+    const { files } = loadKnownBugs(repoPath("docs/known-bugs"));
+    const entries = files.flatMap((f: any) => parseKnownBugs(f.text).entries.map((e: any) => ({ ...e, file: f.name })));
+    expect(placementProblems(entries)).toEqual([]);
+    expect(placementProblems([{ id: "KB-1", file: "events", modules: ["events", "tours"], hasModule: true }])[0]).toMatch(/cross-cutting\.md/);
+    expect(placementProblems([{ id: "KB-1", file: "cross-cutting", modules: ["tours"], hasModule: true }])[0]).toMatch(/tours\.md/);
   });
 
   it("the SEC cross-check resolves every referenced bug ID (heading or README alias)", () => {

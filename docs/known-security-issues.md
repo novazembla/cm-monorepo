@@ -1,8 +1,8 @@
 # Known security issues
 
-Generated from `docs/known-bugs.md` by `node scripts/test/security-view.mjs` – do not edit.
+Generated from `docs/known-bugs/` by `node scripts/test/security-view.mjs` – do not edit.
 
-Each issue lives in its main bug entry in `docs/known-bugs.md` (`**Security:** SEC-n – <rating> – <what an attacker can do>`, policy `docs/testing/bug-policy.md` §3.1 and §3.7). To change an issue, edit that entry and run the script again; `node scripts/test/check-bugs.mjs --final` reports this file when it is out of date. Counts: `node scripts/test/check-bugs.mjs --summary`.
+Each issue lives in its main bug entry in `docs/known-bugs/` (the module file or `cross-cutting.md`; `**Security:** SEC-n – <rating> – <what an attacker can do>`, policy `docs/testing/bug-policy.md` §3.1 and §3.7). To change an issue, edit that entry and run the script again; `node scripts/test/check-bugs.mjs --final` reports this file when it is out of date. Counts: `node scripts/test/check-bugs.mjs --summary`.
 
 Rating (README scale): **Critical** = exploitable anonymously with serious impact, or an account that gains full administrator rights. **High** = needs an account or a precondition, or anonymous with limited impact. **Medium** = limited impact. **Low** = edge case or latent. The rating can differ from the severity of the bug entry.
 Owner decisions: a bare `Qn` is a round-one decision from `docs/testing/test-plan.md` §10; round-two decisions carry "plan round two §4.x".
@@ -301,11 +301,11 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 
 ## Reviewed, not security issues
 
-Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs.md`.
+Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.
 
-- **UI-12 Owner select is not disabled for a contributor on another user's event:** the API rejects `eventUpdate` of a foreign event for contributors (owner count in `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventMutations`, `authorize` of `eventUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (API side EV-5).
+- **KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever:** files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
+- **KB-2 `privateJSONDataKeys` in `apps/api/culturemap.js` has no effect:** the exposed fields are creation and update times of records the caller may already read (anonymous callers only see published content), and `password` and `fullText` stay hidden through the built-in defaults. The owner decided that `createdAt`/`updatedAt` stay visible (plan round two §4.2, Q2). Related config defect: F36.
 - **KB-1 Login deletes old tokens without `await`, so about 1 in 10 logins loses its session:** the lost refresh token logs the user out (availability), but grants no access.
 - **KB-815 `frontendSettings` term counts include unpublished events and locations:** only the number of unpublished records per term is revealed, no content.
-- **KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever:** files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
 - **KB-819 Event suggestions accept dates that end before they start:** an anonymous caller can store an inconsistent suggestion, which an editor reviews before publishing.
-- **KB-2 `privateJSONDataKeys` in `apps/api/culturemap.js` has no effect:** the exposed fields are creation and update times of records the caller may already read (anonymous callers only see published content), and `password` and `fullText` stay hidden through the built-in defaults. The owner decided that `createdAt`/`updatedAt` stay visible (plan round two §4.2, Q2). Related config defect: F36.
+- **UI-12 Owner select is not disabled for a contributor on another user's event:** the API rejects `eventUpdate` of a foreign event for contributors (owner count in `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventMutations`, `authorize` of `eventUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (API side EV-5).
