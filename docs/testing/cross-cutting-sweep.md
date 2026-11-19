@@ -25,6 +25,8 @@ This file is round three's plan input (plan §5: "WP0 of round three turns this 
 - F28 (`eventSuggestion` declared as `Location!`): add suggestions.
 
 **Proposed round-three order**
+
+*Changed 2026-11-19 (decision R3-D2):* items 3 and 4 (KB-806, KB-807, KB-814, KB-808…811), the location `suggestion` variant of KB-801 and the location side of Q31 moved to the locations round (`work/handover-prompt-locations.md`). Round three skips them when it resumes.
 1. ACCESS and RAW-INPUT across all modules, before the Apollo, Prisma and React upgrades:
    - KB-801 (anonymous → administrator, critical) and KB-802 (contributor → administrator and foreign writes, critical). One guard for every untyped JSON relation input (event, location, tour, tour stop, page, taxonomy, suggestions) closes KB-801, KB-802, KB-804 and the `owner` entries EV-7, KB-306, KB-309, KB-312 together; the tests should cover each input separately.
    - KB-803 (tour stop reorder target check, with S10), KB-804 (taxonomy `modules`).
@@ -42,6 +44,15 @@ The owner answered the proposed questions (round-two owner questions Q27, Q30, Q
 - **Q27, Q30:** an event stays visible until its last day is over → KB-817 (DATETIME: homepage, locations, search-geojson).
 - **Q31:** "images and other files should be removed" → KB-818 (FILES: events, tours, pages). The answer is wider than the three cells: in round three, check every delete and purge path for files left behind (location images, import and export files, tour stop images) before marking FILES cells correct. Users were found correct by the sweep.
 - **Q32:** end before start is rejected → KB-819 (DATETIME and RAW-INPUT: suggestions).
+
+## Round three: regression tests for the correct cells (2026-11-19)
+
+Done by three agents (briefs `work/briefs/r3/`). Every "correct" cell above with a proposal now has a passing test, except ASYNC → events, whose test found KB-841. The 8 TOOLING cells were already pinned by the contract tests. The test names are in `docs/testing/cross-cutting-register.md` (each cell's `checked: correct (<file › title>)`).
+- `packages/api/test/integration/regression/content/`: ACCESS settings, homepage, search-geojson; RAW-INPUT homepage; I18N homepage, images-files, search-geojson; DERIVED-DATA homepage, search-geojson; OUTPUT pages, taxonomies, search-geojson; CONFIG search-geojson.
+- `packages/api/test/integration/regression/users-mail/` and `packages/api/test/unit/regression/`: ACCESS users, DATETIME users, I18N users, FILES users, ASYNC suggestions, CONFIG suggestions.
+- `packages/api/test/integration/regression/async/` and `apps/backend/test/unit/regression/`: ASYNC events (KB-841), tours, pages, homepage, search-geojson; CONFIG admin-app.
+- Limits: the tour reorder test checks the end state and a rollback, not a hold inside the transaction (an array-form `$transaction` rejects the interleaving spy). The location suggestion was not tested for ASYNC/CONFIG (it geocodes; it belongs to the locations work).
+- Two overlapping saves that each replace an event's single date leave the event with both dates. The owner decided (Q33, 2026-11-19) that only the dates of the save sent second may remain: KB-842, proven by a `[BUG]` test in the same file as KB-841.
 
 ## Proposed owner questions
 
@@ -103,7 +114,7 @@ These keep 7 cells at "suspected". They are proposals for the "Owner questions" 
 
 ## ASYNC
 
-- **events** – correct. Every DAO and service call is awaited (`serviceEvent.ts:17-86`, `dao/event.ts:135-251`); the only non-transactional sequence (dates deleted before the event in `daoEventDelete`, `dao/event.ts:232-245`) has no realistic failure between the two statements. Regression test (integration): two parallel `eventUpdate` calls with different dates leave `firstEventDate`/`lastEventDate` consistent with the stored dates.
+- **events** – correct per the sweep, **bug after testing: KB-841** (round three: the regression test found that a second save between `daoEventUpdate`'s date write and `daoEventUpdateBeginAndEnd`'s first/last-date write leaves stale dates). Sweep text: every DAO and service call is awaited (`serviceEvent.ts:17-86`, `dao/event.ts:135-251`); the only non-transactional sequence (dates deleted before the event in `daoEventDelete`, `dao/event.ts:232-245`) has no realistic failure between the two statements. Regression test (integration): two parallel `eventUpdate` calls with different dates leave `firstEventDate`/`lastEventDate` consistent with the stored dates.
 - **locations** – bug, KB-806: `processPMappedRow` writes PROCESSED after each row (`processLocationDataImportFile.ts:886-905`), and `dataImportDelete` refuses only PROCESSING (`packages/api/src/services/serviceDataImport.ts:253`).
 - **tours** – correct. Tour stop create/update/delete and reorders are awaited; reorders run in `$transaction` (`dao/tourStop.ts:34-45`, `:72-83`). The numbering defect after a delete is DERIVED-DATA (KB-812). Regression test (integration): `tourReorderTourStops` with two stops swaps their numbers atomically.
 - **pages** – correct. All page DAO calls are awaited (`dao/page.ts`). Regression test (integration): `pageDelete` answers only after the page row is gone.
@@ -162,7 +173,7 @@ These keep 7 cells at "suspected". They are proposals for the "Owner questions" 
 
 - **locations** – bug, KB-406 (already listed with module locations), KB-808 and KB-809 (publish-state labels, `processLocationDataExportFile.ts:94-118`), KB-810 (own `htmlToText` copy, `:41-48`, used at `:153-158`). Public `Location.meta` is correct (pinned test already listed).
 - **pages** – correct. `Page` exposes no `meta`; `fullText` is declared but blacklisted for pages (`packages/api/src/config/index.ts:161`), so it resolves to null. Regression test (integration): anonymous `pages` returns `fullText: null`.
-- **taxonomies** – correct. `Taxonomy`/`Term` expose names, slugs, colours, icon and berlin.de keys only; `fullText` is blacklisted (`config/index.ts:159-160`). Regression test (integration): anonymous `terms` returns `fullText` null for every term.
+- **taxonomies** – correct. `Taxonomy`/`Term` expose names, slugs, colours, icon and berlin.de keys only; `fullText` is blacklisted (`config/index.ts:159-160`). Regression test (integration): anonymous `terms` returns `fullText` null for every term. (Round three: `Term` has no `fullText` field, so the test checks instead that a marker in the stored `fullText` appears in no field anonymous `terms` returns.)
 - **homepage** – bug, KB-805: highlight hero images carry the raw `meta` (`nexusTypesHomepage.ts:197`, `:398`, `:592`) with `originalFilePath` and `uploadFolder`, bypassing the `Image.meta` resolver (`nexusTypesImage.ts:47-62`).
 - **search-geojson** – correct. `quickSearch` items select ids, titles, slugs, coordinates and published locations only; the image selections are commented out (`nexusTypesSearch.ts:117-404`). `/geojson` returns id, colour, term id, slug and title (`routes/geojson.ts:164-182`). Regression test (integration): anonymous `quickSearch` items contain no `meta` and `/geojson` features have exactly these properties.
 - **admin-app** – not applicable: the admin app consumes API output; what the API returns is checked per API module.

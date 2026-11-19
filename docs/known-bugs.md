@@ -180,6 +180,24 @@ Counts: `node scripts/test/check-bugs.mjs --summary`.
   - `packages/api/test/integration/auth/public-output.test.ts › [BUG] KB-101 anonymous events do not return the suggestion submitter's name, email and phone from meta`
   - `packages/api/test/integration/auth/public-output.test.ts › [BUG] KB-101 anonymous event(id) does not return the suggestion submitter's name, email and phone from meta`
 
+### KB-841 Two overlapping event saves can leave `firstEventDate`/`lastEventDate` pointing at deleted dates
+- **Severity:** low
+- **Class:** ASYNC, DERIVED-DATA
+- **Module:** events
+- **What the code does:** `daoEventUpdate` updates the event and its date rows, then `daoEventUpdateBeginAndEnd` reads the dates and writes `firstEventDate`/`lastEventDate` in a separate step, outside a transaction. When a second `eventUpdate` of the same event runs completely between that read and that write, the first save writes first/last dates computed from rows the second save has already replaced. Measured: the event's only stored date is 2030-07-20, but `firstEventDate` and `lastEventDate` stay at 2030-06-10, so the event is filtered and listed by a date it no longer has.
+- **What it should do:** after any two overlapping saves, `firstEventDate` and `lastEventDate` equal the first and last stored date of the event (date changes and the derived dates are written atomically, or the derived dates are computed from the committed rows).
+- **Where:** `packages/api/src/dao/event.ts › daoEventUpdate`; `packages/api/src/dao/event.ts › daoEventUpdateBeginAndEnd`
+- **Proven by:** `packages/api/test/integration/regression/async/event-update-overlap.test.ts › [BUG] KB-841 firstEventDate and lastEventDate match the stored dates when another save runs between an update's date read and its date write`
+
+### KB-842 Two overlapping saves of one event keep the dates of both saves
+- **Severity:** low
+- **Class:** ASYNC
+- **Module:** events
+- **What the code does:** `daoEventUpdate` replaces an event's dates from the dates it read before writing. When a second `eventUpdate` of the same event runs completely while the first one waits to write, the first save then writes its dates on top: the event ends with the dates of both saves (measured: two dates, 2030-06-10 and 2030-07-20, although each save sent one).
+- **What it should do:** when two saves of one event overlap, the event keeps only the dates of the save sent second (owner decision, round-three owner question Q33, 2026-11-19).
+- **Where:** `packages/api/src/dao/event.ts › daoEventUpdate`
+- **Proven by:** `packages/api/test/integration/regression/async/event-update-overlap.test.ts › [BUG] KB-842 when two saves overlap, the event keeps only the dates of the save sent second`
+
 ## dataImport / dataExport API and REST upload
 
 ### IO-1 `dataImportFileDelete` ownership check uses the File id
@@ -2121,4 +2139,4 @@ These behaviours look like bugs, but the owner decided they are intended. They a
 
 ## Owner questions
 
-Open product questions. Each needs an owner decision before a test or fix can pin it. All questions of round one and round two are answered (plan round two §4.2 and §4.3; round-two owner questions Q20 and Q24–Q32 on 2026-11-19). The answers are in the entries that cite them or under "Decided as intended". No question is open.
+Open product questions. Each needs an owner decision before a test or fix can pin it. All questions of round one and round two are answered (plan round two §4.2 and §4.3; round-two owner questions Q20 and Q24–Q32 on 2026-11-19). The answers are in the entries that cite them or under "Decided as intended". No question is open (round-three owner question Q33, answered 2026-11-19, is KB-842).
