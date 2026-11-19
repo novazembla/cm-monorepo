@@ -15,6 +15,18 @@
  *   nominatim.respondWith({ delayMs: 2000 });                       // slow answer ("timeout" mode)
  *   await nominatim.close();                                        // also closed in the file's afterAll
  *
+ *   // hold(): the NEXT request stays open (no answer) until the test releases it – for races
+ *   // without timing (e.g. "the import is PROCESSING while a row is being geocoded")
+ *   const h = here.hold();
+ *   const run = runScript("processLocationDataImportFile", [...], { config });   // do not await yet
+ *   await h.reached;            // the request arrived at the stub and is held
+ *   …assert the in-between state…
+ *   h.release();                // answered now with the response that applies (respondWith/respondSequence)
+ *   await run;
+ *   Several hold() calls hold the next requests in order. Always release (try/finally): the
+ *   clients set no timeout, so a held request that is never released blocks its caller until
+ *   close() (file teardown) – close() releases every hold and ends open sockets.
+ *
  * Notes: the provider clients use axios-retry (3 retries) – a 5xx or a destroyed socket
  * shows up as 4 requests. The clients set no timeout, so a stub that never answered would
  * hang the test: "timeout" mode is a delay, never an endless hang; close() ends open
@@ -43,7 +55,18 @@ export interface GeocoderStub {
   requests: { method: string; path: string; query: URLSearchParams; headers: IncomingMessage["headers"] }[];
   respondWith(r: StubResponse): void;
   respondSequence(rs: StubResponse[]): void;
+  /** Hold the next request that has no hold yet until `release()`; `reached` resolves when it arrives. */
+  hold(): GeocoderHold;
   close(): Promise<void>;
+}
+
+export interface GeocoderHold {
+  /** Resolves when the held request has arrived at the stub (its entry is already in `requests`). */
+  reached: Promise<void>;
+  /** Answer the held request now (idempotent). */
+  release(): void;
+  /** True once the held request has been answered or dropped. */
+  readonly settled: boolean;
 }
 
 /** GeoJSON FeatureCollection (Nominatim `format=geojson`, Photon). */
@@ -70,12 +93,17 @@ export async function startGeocoderStub(provider: GeocoderProvider, initial: Stu
   let fallback: StubResponse = { body: defaultGeocoderBody(provider), ...initial };
   const requests: GeocoderStub["requests"] = [];
   const sockets = new Set<Socket>();
+  type HoldState = { reached: () => void; released: Promise<void>; release: () => void; settled: boolean };
+  const pendingHolds: HoldState[] = [];
+  const allHolds: HoldState[] = [];
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const u = new URL(req.url ?? "/", "http://stub");
     requests.push({ method: req.method ?? "GET", path: req.url ?? "/", query: u.searchParams, headers: req.headers });
     const r = queue.length > 1 ? queue.shift()! : queue[0] ?? fallback;
+    const held = pendingHolds.shift();
     const answer = () => {
+      if (held) held.settled = true;
       if (r.destroy) {
         req.socket.destroy();
         return;
@@ -84,8 +112,14 @@ export async function startGeocoderStub(provider: GeocoderProvider, initial: Stu
       res.writeHead(r.status ?? 200, { "content-type": "application/json" });
       res.end(body);
     };
-    if (r.delayMs) setTimeout(answer, r.delayMs);
-    else answer();
+    const respond = () => {
+      if (r.delayMs) setTimeout(answer, r.delayMs);
+      else answer();
+    };
+    if (held) {
+      held.reached();
+      void held.released.then(respond);
+    } else respond();
   });
   server.on("connection", (s) => {
     sockets.add(s);
@@ -98,6 +132,10 @@ export async function startGeocoderStub(provider: GeocoderProvider, initial: Stu
   const close = async () => {
     if (closed) return;
     closed = true;
+    for (const h of allHolds) {
+      h.settled = true;
+      h.release();
+    }
     for (const s of sockets) s.destroy();
     await new Promise<void>((ok) => server.close(() => ok()));
   };
@@ -118,6 +156,22 @@ export async function startGeocoderStub(provider: GeocoderProvider, initial: Stu
     },
     respondSequence: (rs) => {
       queue = [...rs];
+    },
+    hold: () => {
+      let reached!: () => void;
+      let release!: () => void;
+      const reachedP = new Promise<void>((ok) => (reached = ok));
+      const released = new Promise<void>((ok) => (release = ok));
+      const state: HoldState = { reached, released, release, settled: false };
+      pendingHolds.push(state);
+      allHolds.push(state);
+      return {
+        reached: reachedP,
+        release: () => state.release(),
+        get settled() {
+          return state.settled;
+        },
+      };
     },
     close,
   };

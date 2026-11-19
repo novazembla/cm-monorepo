@@ -86,6 +86,8 @@ export const FieldAutocomplete = ({
     highlightedIndex,
     reset,
   } = useCombobox({
+    inputId: id,
+    labelId: `${id}-label`,
     initialSelectedItem: undefined,
     items: searchResult,
     onStateChange: ({ inputValue, type, selectedItem /*, isOpen */ }) => {

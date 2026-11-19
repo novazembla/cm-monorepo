@@ -12,11 +12,26 @@
  *                                  terms: [{ name: "Rollstuhl", berlinDeKey: "1" }] });
  *   await f.dataImport({ type: "event", status: DataImportStatus.PROCESS, fileId, mapping });
  *
+ * Locations round additions (all options optional, existing calls unchanged):
+ *   const loc = await f.location({ heroImage: true, images: 2, terms: [t1], primaryTerms: [t1],
+ *                                  address: { street1: "Unter den Linden", houseNumber: "1", postCode: "10117", city: "Berlin" },
+ *                                  lat: null, lng: null, status: PublishStatus.TRASHED, ownerId, updatedAt });
+ *   loc.heroImage / loc.images   // [{ id, files: [absolute paths on disk] }] – READY images with real files
+ *   const img = await f.image({ withFiles: true });   // { id, nanoid, files } – files under <filesRoot>/public/img/factory/
+ *   await f.page({ status, ownerId, heroImage: true, updatedAt }); await f.tour({ ... }); await f.tourStop({ tourId, locationId });
+ *   await f.token({ userId, type: "access", expires: new Date(...) });
+ *   await f.setting({ scope: "homepage", key: "highlights", json: [{ type: "event", id }] });   // upsert by key
+ * Real files: `createFactories(db, base, { filesRoot, baseUrl })` – filesRoot defaults to process.cwd()
+ * (the sandbox in unit/integration), baseUrl (image URLs) to "http://localhost". The files sit where
+ * housekeeping looks for them (`<cwd>/public<uploadFolder>/<file name from availableSizes[*].url>`).
+ *
  * Determinism: counters live in the factories object (create a new one per test,
  * after the DB reset); default titles "Event 1", slugs "event-1" / "event-1-en";
  * default status PUBLISHED, default owner = baseline editor.
  * fullText is built like the DAO: " title_de title_en slug_de slug_en [description_de description_en metaDesc_de metaDesc_en]".
  */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { PrismaClient } from "@prisma/client";
 import type { Baseline, Role } from "./baseline";
 import { addDays, berlin } from "./berlin-time";
@@ -57,38 +72,122 @@ export interface EventOverrides {
 
 export type Factories = ReturnType<typeof createFactories>;
 
+export interface FactoryOptions {
+  /** Root under which `public/img/factory/` receives real image files (default: process.cwd()). */
+  filesRoot?: string;
+  /** Base URL written into image meta URLs (default "http://localhost"). */
+  baseUrl?: string;
+}
+
+export interface ImageOverrides {
+  ownerId?: number;
+  status?: number;
+  type?: string;
+  /** Write a real original plus one resized file and store them in meta.availableSizes. */
+  withFiles?: boolean;
+  orderNumber?: number;
+  alt?: { de?: string; en?: string };
+  credits?: { de?: string; en?: string };
+  cropPosition?: number;
+}
+
+export interface LocationOverrides {
+  title?: string;
+  slug?: { de: string; en: string };
+  description?: { de?: string; en?: string };
+  status?: number;
+  eventLocationId?: number;
+  ownerId?: number;
+  /** null stores a location without coordinates. */
+  lat?: number | null;
+  lng?: number | null;
+  address?: { co?: string; street1?: string; street2?: string; houseNumber?: string; postCode?: string; city?: string };
+  contactInfo?: { email1?: string; email2?: string; phone1?: string; phone2?: string };
+  socialMedia?: { website?: string; facebook?: string; twitter?: string; instagram?: string; youtube?: string };
+  geoCodingInfo?: object;
+  /** Term ids (any taxonomy). */
+  terms?: number[];
+  primaryTerms?: number[];
+  /** true or image options: a READY hero image with real files. */
+  heroImage?: boolean | ImageOverrides;
+  /** Count or image options per image: READY gallery images with real files, orderNumber = index. */
+  images?: number | ImageOverrides[];
+  updatedAt?: Date;
+}
+
+/** A valid 1×1 JPEG (written as every size of a factory image). */
+const TINY_JPEG = Buffer.from(
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+  "base64"
+);
+
 let nanoCounter = 0;
 const nano = (prefix: string) =>
   `${prefix}${Date.now().toString(36)}${(nanoCounter += 1).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-export function createFactories(db: PrismaClient, base: Baseline) {
-  const n = { user: 0, event: 0, location: 0, taxonomy: 0, image: 0, file: 0, dataImport: 0, dataExport: 0 };
+export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryOptions = {}) {
+  const n = {
+    user: 0, event: 0, location: 0, taxonomy: 0, image: 0, file: 0, dataImport: 0, dataExport: 0,
+    page: 0, tour: 0, tourStop: 0, token: 0,
+  };
   const next = (k: keyof typeof n) => (n[k] += 1);
 
   const moduleId = (key: "event" | "location") => base.modules[key].id;
 
-  async function image(o: { ownerId?: number; status?: number; type?: string } = {}) {
+  async function image(o: ImageOverrides = {}): Promise<{ id: number; nanoid: string; files: string[] }> {
     const i = next("image");
     const nanoid = nano("img");
+    let meta: Record<string, unknown> = {
+      uploadFolder: "/img/2030/1",
+      originalFileName: `image-${i}.jpg`,
+      originalFileUrl: `http://localhost/img/2030/1/${nanoid}.jpg`,
+      originalFilePath: `/tmp/cm-test-images/${nanoid}.jpg`,
+      mimeType: "image/jpeg",
+      imageType: "normal",
+      size: 1000,
+    };
+    const files: string[] = [];
+    if (o.withFiles) {
+      const folder = "/img/factory";
+      const dir = join(opts.filesRoot ?? process.cwd(), "public", folder);
+      mkdirSync(dir, { recursive: true });
+      const baseUrl = opts.baseUrl ?? "http://localhost";
+      const original = join(dir, `${nanoid}.jpg`);
+      const sized = join(dir, `${nanoid}-480-480.jpg`);
+      writeFileSync(original, TINY_JPEG);
+      writeFileSync(sized, TINY_JPEG);
+      files.push(original, sized);
+      meta = {
+        ...meta,
+        uploadFolder: folder,
+        originalFileUrl: `${baseUrl}${folder}/${nanoid}.jpg`,
+        originalFilePath: original,
+        size: TINY_JPEG.length,
+        availableSizes: {
+          original: { width: 1, height: 1, url: `${baseUrl}${folder}/${nanoid}.jpg`, isJpg: true, isWebP: false },
+          "480-480-jpg": { width: 1, height: 1, url: `${baseUrl}${folder}/${nanoid}-480-480.jpg`, isJpg: true, isWebP: false },
+        },
+      };
+    }
     const row = await db.image.create({
       data: {
         nanoid,
         status: o.status ?? ImageStatus.READY,
         type: o.type ?? "image",
-        meta: {
-          uploadFolder: "/img/2030/1",
-          originalFileName: `image-${i}.jpg`,
-          originalFileUrl: `http://localhost/img/2030/1/${nanoid}.jpg`,
-          originalFilePath: `/tmp/cm-test-images/${nanoid}.jpg`,
-          mimeType: "image/jpeg",
-          imageType: "normal",
-          size: 1000,
-        },
+        meta: meta as any,
+        ...(o.orderNumber !== undefined ? { orderNumber: o.orderNumber } : {}),
+        ...(o.alt ? { alt_de: o.alt.de ?? "", alt_en: o.alt.en ?? "" } : {}),
+        ...(o.credits ? { credits_de: o.credits.de ?? "", credits_en: o.credits.en ?? "" } : {}),
+        ...(o.cropPosition !== undefined ? { cropPosition: o.cropPosition } : {}),
         owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
       },
     });
-    return { id: row.id };
+    return { id: row.id, nanoid, files };
   }
+
+  /** READY image with real files (hero/gallery images of the content factories). */
+  const fileImage = (o: boolean | ImageOverrides | undefined, ownerId: number | undefined, orderNumber?: number) =>
+    image({ ownerId, orderNumber, ...(typeof o === "object" ? o : {}), withFiles: true });
 
   return {
     async user(o: {
@@ -162,26 +261,53 @@ export function createFactories(db: PrismaClient, base: Baseline) {
       return { id: tax.id, terms };
     },
 
-    async location(o: { title?: string; status?: number; eventLocationId?: number; ownerId?: number; lat?: number; lng?: number } = {}) {
+    async location(o: LocationOverrides = {}) {
       const i = next("location");
       const title = o.title ?? `Location ${i}`;
-      const slugDe = `location-${i}`;
-      const slugEn = `location-${i}-en`;
+      const slugDe = o.slug?.de ?? `location-${i}`;
+      const slugEn = o.slug?.en ?? `location-${i}-en`;
+      let fullText = ` ${title} ${title} ${slugDe} ${slugEn}`;
+      if (o.description) fullText += ` ${o.description.de ?? ""} ${o.description.en ?? ""}`;
+
+      const hero = o.heroImage ? await fileImage(o.heroImage, o.ownerId) : undefined;
+      const imageSpecs: ImageOverrides[] =
+        typeof o.images === "number" ? Array.from({ length: o.images }, () => ({})) : o.images ?? [];
+      const gallery: { id: number; files: string[] }[] = [];
+      for (const [k, spec] of imageSpecs.entries()) {
+        const img = await fileImage(spec, o.ownerId, spec.orderNumber ?? k);
+        gallery.push({ id: img.id, files: img.files });
+      }
+
       const row = await db.location.create({
         data: {
           title_de: title,
           title_en: title,
           slug_de: slugDe,
           slug_en: slugEn,
+          ...(o.description ? { description_de: o.description.de ?? "", description_en: o.description.en ?? "" } : {}),
           status: o.status ?? PublishStatus.PUBLISHED,
           eventLocationId: o.eventLocationId ?? null,
-          lat: o.lat ?? 52.52,
-          lng: o.lng ?? 13.405,
-          fullText: ` ${title} ${title} ${slugDe} ${slugEn}`,
+          lat: o.lat !== undefined ? o.lat : 52.52,
+          lng: o.lng !== undefined ? o.lng : 13.405,
+          fullText,
           owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
+          ...(o.address ? { address: o.address } : {}),
+          ...(o.contactInfo ? { contactInfo: o.contactInfo } : {}),
+          ...(o.socialMedia ? { socialMedia: o.socialMedia } : {}),
+          ...(o.geoCodingInfo ? { geoCodingInfo: o.geoCodingInfo as any } : {}),
+          ...(o.terms?.length ? { terms: { connect: o.terms.map((id) => ({ id })) } } : {}),
+          ...(o.primaryTerms?.length ? { primaryTerms: { connect: o.primaryTerms.map((id) => ({ id })) } } : {}),
+          ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
+          ...(gallery.length ? { images: { connect: gallery.map((g) => ({ id: g.id })) } } : {}),
+          ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
-      return { id: row.id };
+      return {
+        id: row.id,
+        slug: { de: slugDe, en: slugEn },
+        heroImage: hero ? { id: hero.id, files: hero.files } : undefined,
+        images: gallery,
+      };
     },
 
     async event(o: EventOverrides = {}) {
@@ -237,6 +363,94 @@ export function createFactories(db: PrismaClient, base: Baseline) {
     },
 
     image,
+
+    /** Page: default PUBLISHED, owner editor, title "Page <n>", slugs page-<n> / page-<n>-en. */
+    async page(o: { title?: string; slug?: { de: string; en: string }; status?: number; ownerId?: number; heroImage?: boolean | ImageOverrides; updatedAt?: Date } = {}) {
+      const i = next("page");
+      const title = o.title ?? `Page ${i}`;
+      const slug = o.slug ?? { de: `page-${i}`, en: `page-${i}-en` };
+      const hero = o.heroImage ? await fileImage(o.heroImage, o.ownerId) : undefined;
+      const row = await db.page.create({
+        data: {
+          title_de: title,
+          title_en: title,
+          slug_de: slug.de,
+          slug_en: slug.en,
+          status: o.status ?? PublishStatus.PUBLISHED,
+          fullText: ` ${title} ${title} ${slug.de} ${slug.en}`,
+          owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
+          ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
+          ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
+        },
+      });
+      return { id: row.id, slug, heroImage: hero ? { id: hero.id, files: hero.files } : undefined };
+    },
+
+    /** Tour: default PUBLISHED, owner editor, title "Tour <n>", slugs tour-<n> / tour-<n>-en, path {}. */
+    async tour(o: { title?: string; slug?: { de: string; en: string }; status?: number; ownerId?: number; heroImage?: boolean | ImageOverrides; path?: object; updatedAt?: Date } = {}) {
+      const i = next("tour");
+      const title = o.title ?? `Tour ${i}`;
+      const slug = o.slug ?? { de: `tour-${i}`, en: `tour-${i}-en` };
+      const hero = o.heroImage ? await fileImage(o.heroImage, o.ownerId) : undefined;
+      const row = await db.tour.create({
+        data: {
+          title_de: title,
+          title_en: title,
+          slug_de: slug.de,
+          slug_en: slug.en,
+          path: (o.path ?? {}) as any,
+          status: o.status ?? PublishStatus.PUBLISHED,
+          fullText: ` ${title} ${title} ${slug.de} ${slug.en}`,
+          owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
+          ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
+          ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
+        },
+      });
+      return { id: row.id, slug, heroImage: hero ? { id: hero.id, files: hero.files } : undefined };
+    },
+
+    /** Tour stop of `tourId` at `locationId` (number default 1, owner editor, title "Stop <n>"). */
+    async tourStop(o: { tourId: number; locationId: number; number?: number; title?: string; ownerId?: number }) {
+      const i = next("tourStop");
+      const title = o.title ?? `Stop ${i}`;
+      const row = await db.tourStop.create({
+        data: {
+          title_de: title,
+          title_en: title,
+          number: o.number ?? 1,
+          fullText: ` ${title} ${title}`,
+          tour: { connect: { id: o.tourId } },
+          location: { connect: { id: o.locationId } },
+          owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
+        },
+      });
+      return { id: row.id };
+    },
+
+    /** Token row (default: type "access" of the baseline editor, expires in 1 h of the real/fake clock). */
+    async token(o: { userId?: number; type?: "access" | "refresh" | "resetPassword" | "verifyEmail" | "preview"; expires?: Date; token?: string } = {}) {
+      const i = next("token");
+      const row = await db.token.create({
+        data: {
+          token: o.token ?? nano(`token${i}-`),
+          type: o.type ?? "access",
+          expires: o.expires ?? new Date(Date.now() + 3600_000),
+          user: { connect: { id: o.userId ?? base.users.editor.id } },
+        },
+      });
+      return { id: row.id, token: row.token };
+    },
+
+    /** Setting row as the admin forms store it (`value: { json }`); upsert by `key` (unique), default scope "settings". */
+    async setting(o: { key: string; json: unknown; scope?: string }) {
+      const value = { json: o.json } as any;
+      const row = await db.setting.upsert({
+        where: { key: o.key },
+        create: { scope: o.scope ?? "settings", key: o.key, value },
+        update: { scope: o.scope ?? "settings", value },
+      });
+      return { id: row.id };
+    },
 
     async file(o: { path: string; ownerId?: number; status?: number; mimeType?: string }) {
       next("file");

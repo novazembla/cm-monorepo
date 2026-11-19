@@ -8,6 +8,9 @@
  *    apps/api/culturemap.js, adds GET /health, calls startApi() – the only place
  *    startApi() runs in the test setup. Crons start, but their spawn targets
  *    (.cwd/packages/api/dist/scripts/*.js) do not exist.
+ * 5. Geocoding: Nominatim and HERE stubs on loopback (support/geocoder.ts) are started before
+ *    the API; `geoCodingBaseUrls` and both `geoCodingProvider` keys point at them (komoot at the
+ *    refused black-hole URL), their URLs go into .state.json (`geocoder`) for specs and jobs.
  * The container is stopped by global-teardown.ts (Graceful exits before our handlers).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -15,6 +18,7 @@ import { resolve } from "node:path";
 import { TEST_ENV, assertTestDatabaseUrl } from "../packages/api/test/support/env";
 import { migrateDeploy, startTestPostgres } from "../packages/api/test/support/container";
 import { API_ENV, API_PORT, CWD_DIR, REPO_ROOT, STATE_FILE } from "./paths";
+import { E2E_HERE_API_KEY, e2eGeocoderApiConfig, startE2eGeocoderStubs } from "./support/geocoder";
 
 if (process.cwd() !== CWD_DIR) throw new Error(`[stack] must run with cwd ${CWD_DIR}`);
 for (const d of ["public", "csv", "logs", "packages/api/src/types", "packages/api/graphql"]) {
@@ -26,18 +30,20 @@ const databaseUrl = pg.url("cm_e2e");
 const adminUrl = pg.url("postgres");
 assertTestDatabaseUrl(databaseUrl, adminUrl);
 migrateDeploy(databaseUrl);
-const state = { databaseUrl, adminUrl, containerId: pg.container.getId(), startedAt: new Date().toISOString() };
+const geocoder = await startE2eGeocoderStubs();
+const state = { databaseUrl, adminUrl, containerId: pg.container.getId(), startedAt: new Date().toISOString(), geocoder };
 writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 
-Object.assign(process.env, TEST_ENV, API_ENV, { DATABASE_URL: databaseUrl });
+Object.assign(process.env, TEST_ENV, API_ENV, { DATABASE_URL: databaseUrl, HERE_API_KEY: E2E_HERE_API_KEY });
 assertTestDatabaseUrl(process.env.DATABASE_URL, adminUrl);
 
 const api: any = await import("../packages/api/src/index.ts");
 const cm: any = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
 api.config.updateApiConfig(cm.default);
+api.config.updateApiConfig(e2eGeocoderApiConfig(geocoder));
 api.initializeExpressApp();
 api.app.get("/health", (_req: any, res: any) => res.send("ok"));
 api.app.get("/", (_req: any, res: any) => res.send("ok"));
 api.initializeApolloServer();
 await api.startApi();
-console.log(`[stack] API on :${API_PORT}, db ${state.containerId.slice(0, 12)}`);
+console.log(`[stack] API on :${API_PORT}, db ${state.containerId.slice(0, 12)}, geocoder stubs ${geocoder.nominatim} ${geocoder.here}`);

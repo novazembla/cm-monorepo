@@ -11,13 +11,13 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now r2-wpN).
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now loc-wpN, the locations round).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "r2";
+export const CURRENT_ROUND = "loc";
 
 /** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
 export const MODULES = [
@@ -37,7 +37,7 @@ export const MODULES = [
   "admin-app",
 ];
 
-/** New-bug ID block of a round-two WP (plan §3.3): KB-n01…n19 and SEC-n01…n19. */
+/** New-bug ID block of a WP: KB-n01…n19 and SEC-n01…n19 (round two: n = WP number; locations round: n = 90 + WP number). */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
 export const SCOPES = {
@@ -62,6 +62,18 @@ export const SCOPES = {
   "r2-wp5": { ids: ["D3", "F5", "F6", "F7", "F10", "F20", "F21", "F22", "F25", "F27", "F40"], ranges: block(5) },
   "r2-wp6": { ids: ["A5", "A8", "A9", "A10", "A11", "KB-3", "KB-5"], ranges: block(6) },
   "r2-wp7": { ids: ["F43", "F44", "KB-6", "F9"], ranges: block(7) },
+
+  /* ---- locations round (docs/testing/test-plan-locations.md §3 ID blocks, Appendix H) ---- */
+  // KB-9101/KB-9102 (WP1) and KB-9501 (WP5) are proven by WP6/WP7 tests too, but stay out of
+  // loc-wp6/loc-wp7: they are checked together with --only once both sides are done
+  "loc-wp0": { ranges: block(90) },
+  "loc-wp1": { ids: ["EV-2", "D7", "KB-305", "KB-307", "KB-308", "KB-801", "KB-802"], ranges: block(91) },
+  "loc-wp2": { ids: ["IO-4"], ranges: block(92) },
+  "loc-wp3": { ids: ["KB-806", "KB-807", "KB-811"], ranges: block(93) },
+  "loc-wp4": { ids: ["KB-808", "KB-809", "KB-810", "XLS-6"], ranges: block(94) },
+  "loc-wp5": { ids: ["UI-4", "UI-6", "UI-9", "A8"], ranges: block(95) },
+  "loc-wp6": { ranges: block(96) },
+  "loc-wp7": { ids: ["D3", "KB-814"], ranges: block(97) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

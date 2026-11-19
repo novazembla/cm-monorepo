@@ -21,6 +21,10 @@
  *   r.store.getState().user
  *   r.container, r.unmount(), r.rerender(ui)
  *
+ *   // config override (merged over the app config, only for this render; only code that reads the
+ *   // config through ConfigContext/useConfig sees it – modules importing `config` directly do not):
+ *   renderWithProviders(<Update />, { ...locationUpdateRoute(), config: { mapStyleUrl: "" } });   // LocationPicker builds no map
+ *
  *   const fetchSpy = mockWindowFetch();   // window.fetch -> vi.fn() resolving 200 "" (cache-warming calls); restored after each test
  *
  * Interact through `page` / `userEvent` / `expect.element` from "vitest/browser".
@@ -39,7 +43,8 @@ import { MemoryRouter, Route } from "react-router-dom";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 
 import * as slices from "~/redux/slices";
-import { ConfigContextProvider } from "~/provider/ConfigContextProvider";
+import { ConfigContext, ConfigContextProvider } from "~/provider/ConfigContextProvider";
+import { config as appConfig, type AppConfig } from "~/config";
 import { chakraTheme } from "~/theme/chakra";
 import { styledComponentsTheme } from "~/theme/styledComponents";
 
@@ -56,6 +61,12 @@ export interface RenderOptions {
   modules?: Record<string, { id: number; key: string; name: Record<string, string>; withTaxonomies: boolean }>;
   settings?: Record<string, { key: string; value: unknown }>;
   language?: "en" | "de";
+  /**
+   * Shallow override of the app config for this render (ConfigContext). Without it the real
+   * ConfigContextProvider is used, exactly as before. Reaches every `useConfig()` reader
+   * (LocationPicker, forms, Update/Create screens), not modules that import `config` directly.
+   */
+  config?: Partial<AppConfig>;
 }
 
 export interface RenderWithProvidersResult extends RenderResult {
@@ -92,8 +103,15 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
   const historyRef: { current: any } = { current: null };
   const content = opts.path ? <Route path={opts.path}>{ui}</Route> : ui;
 
+  const withConfig = (children: React.ReactElement) =>
+    opts.config ? (
+      <ConfigContext.Provider value={{ ...appConfig, ...opts.config }}>{children}</ConfigContext.Provider>
+    ) : (
+      <ConfigContextProvider>{children}</ConfigContextProvider>
+    );
+
   const result = render(
-    <ConfigContextProvider>
+    withConfig(
       <ChakraProvider theme={chakraTheme}>
         <ThemeProvider theme={styledComponentsTheme}>
           <Provider store={store}>
@@ -111,7 +129,7 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
           </Provider>
         </ThemeProvider>
       </ChakraProvider>
-    </ConfigContextProvider>
+    )
   );
 
   return Object.assign(result, {

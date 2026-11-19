@@ -55,7 +55,7 @@
  *
  * Filters (combine as an intersection; --scope, --module and --pattern are each a union):
  *   --scope <name>   scopes from scripts/test/bug-scopes.mjs (r1-wp1…7, r2-wp1…7, …)
- *   --wp WPn         alias for --scope <CURRENT_ROUND>-wpN (bug-scopes.mjs, now r2)
+ *   --wp WPn         alias for --scope <CURRENT_ROUND>-wpN (bug-scopes.mjs, now loc)
  *   --module <name>  entries whose **Module:** bullet names <name> (plan §3.5 module names)
  *   --pattern <slug> entries whose **Pattern:** bullet names <slug> (warns if not in the catalogue)
  *   --only <IDs>     comma-separated IDs

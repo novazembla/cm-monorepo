@@ -428,7 +428,7 @@ export const FieldImageUploader = ({
 
         {!showImage && (
           <>
-            <input name={`${name}_dropzone`} {...getInputProps()} />
+            <input id={id} name={`${name}_dropzone`} {...getInputProps()} />
 
             <Box
               position="relative"

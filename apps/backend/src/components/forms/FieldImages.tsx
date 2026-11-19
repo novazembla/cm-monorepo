@@ -130,7 +130,7 @@ export const FieldImages = ({
                       >
                         <FieldImageUploader
                           name={`${name}[${index}].id`}
-                          id={`${id}`}
+                          id={`${id}[${index}].id`}
                           label={t("form.field.images.label.image", "Image")}
                           isRequired={true}
                           canDelete={false}

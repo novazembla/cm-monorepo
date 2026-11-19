@@ -4,12 +4,18 @@ import logger from "../services/serviceLogging";
 import Prisma from "@prisma/client";
 
 import { getApiConfig } from "../config";
+import { isMainModule } from "../utils/isMainModule";
 
 let log: string[] = [];
 let errors: string[] = [];
 let warnings: string[] = [];
 
 const doChores = async () => {
+  // each run starts with empty lists, so a run called directly does not see an earlier run's messages
+  log = [];
+  errors = [];
+  warnings = [];
+
   const apiConfig = getApiConfig();
 
   const { PrismaClient } = Prisma;
@@ -92,16 +98,21 @@ const doChores = async () => {
   }
 };
 
-doChores()
-  .then(async () => {
-    logger.info(
-      `settings highlights clear: errors: ${errors.length}, warnings: ${warnings.length}, log: ${log.length}`
-    );
-    logger.info("settings highlights clear: done");
-    process.exit(0);
-  })
-  .catch((err: any) => {
-    logger.error(`settings highlights clear: ${err.name} ${err.message}`);
-    logger.debug(JSON.stringify(err));
-    process.exit(1);
-  });
+// exported so one run can be called directly; the CLI block below runs only when the file is executed
+export { doChores as run };
+
+if (isMainModule(import.meta.url)) {
+  doChores()
+    .then(async () => {
+      logger.info(
+        `settings highlights clear: errors: ${errors.length}, warnings: ${warnings.length}, log: ${log.length}`
+      );
+      logger.info("settings highlights clear: done");
+      process.exit(0);
+    })
+    .catch((err: any) => {
+      logger.error(`settings highlights clear: ${err.name} ${err.message}`);
+      logger.debug(JSON.stringify(err));
+      process.exit(1);
+    });
+}

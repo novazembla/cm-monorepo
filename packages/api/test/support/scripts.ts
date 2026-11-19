@@ -13,6 +13,7 @@
  *   await runScript("processLocationDataImportFile", [`--importId=${id}`], { config: geocoder.apiConfig });  // N5
  *   await runScript("generateSitemaps");      // N1 – writes <sandbox>/public/sitemap/
  *   await runScript("dbConvertImages");       // N3 – converts up to 10 UPLOADED images
+ *   await runScript("settings.homepage.highlights.clear");   // homepage highlights clean-up (no argv)
  * generateSitemaps and dbConvertImages catch their own errors and resolve (like the CLI, exit 0).
  *
  * The promise settles like `run()`: it rejects when the CLI would exit 1
@@ -33,7 +34,8 @@ export type ScriptName =
   | "processLocationDataImportFile" // seam N5
   | "processLocationDataExportFile"
   | "generateSitemaps" // seam N1 (no argv)
-  | "dbConvertImages"; // seam N3 (no argv)
+  | "dbConvertImages" // seam N3 (no argv)
+  | "settings.homepage.highlights.clear"; // no argv
 
 const loaders: Record<ScriptName, () => Promise<{ run: (argv?: string[]) => Promise<unknown> }>> = {
   "import.berlin.de.calendar": () => import("../../src/scripts/import.berlin.de.calendar") as any,
@@ -43,6 +45,7 @@ const loaders: Record<ScriptName, () => Promise<{ run: (argv?: string[]) => Prom
   processLocationDataExportFile: () => import("../../src/scripts/processLocationDataExportFile") as any,
   generateSitemaps: () => import("../../src/scripts/generateSitemaps") as any,
   dbConvertImages: () => import("../../src/scripts/dbConvertImages") as any,
+  "settings.homepage.highlights.clear": () => import("../../src/scripts/settings.homepage.highlights.clear") as any,
 };
 
 export interface RunScriptOptions {
@@ -72,7 +75,10 @@ export async function runScript(name: ScriptName, argv: string[] = [], opts: Run
     }
     const mod = await loader();
     if (typeof mod.run !== "function") throw new Error(`runScript: ${name} exports no run() (seam A2–A4 missing?)`);
-    return name === "import.berlin.de.calendar" || name === "generateSitemaps" || name === "dbConvertImages"
+    return name === "import.berlin.de.calendar" ||
+      name === "generateSitemaps" ||
+      name === "dbConvertImages" ||
+      name === "settings.homepage.highlights.clear"
       ? await mod.run()
       : await mod.run(argv);
   } finally {

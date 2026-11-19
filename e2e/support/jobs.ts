@@ -8,23 +8,38 @@
  *   const r = await runJob("processEventDataExportFile", [`--exportId=${id}`]);   // { code, stdout, stderr }
  *   expect(r.code).toBe(0);
  *   await runImportJob(7); await runExportJob(3);   // throw unless exit code 0
+ *
+ * Location jobs (`processLocationDataImportFile`, `processLocationDataExportFile`) run through
+ * support/job-entry.ts: same process setup, plus the geocoder stubs of the stack (base URLs,
+ * both provider keys "here", HERE_API_KEY, throttle 0) applied before the script loads; exit
+ * code as the script's CLI (0 / 1).
+ *   await runLocationImportJob(7); await runLocationExportJob(3);
  */
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { TEST_ENV } from "../../packages/api/test/support/env";
 import { readState } from "./db";
+import { E2E_HERE_API_KEY } from "./geocoder";
 import { API_ENV, CWD_DIR, REPO_ROOT } from "../paths";
 
-export type JobScript = "processEventDataImportFile" | "processEventDataExportFile";
+export type JobScript =
+  | "processEventDataImportFile"
+  | "processEventDataExportFile"
+  | "processLocationDataImportFile"
+  | "processLocationDataExportFile";
+
+const isLocationScript = (s: JobScript) => s === "processLocationDataImportFile" || s === "processLocationDataExportFile";
 
 export function runJob(script: JobScript, args: string[] = [], timeoutMs = 60_000): Promise<{ code: number | null; stdout: string; stderr: string }> {
   const { databaseUrl } = readState();
   const tsxCli = resolve(REPO_ROOT, "node_modules/tsx/dist/cli.mjs");
   const file = resolve(REPO_ROOT, "packages/api/src/scripts", `${script}.ts`);
+  const cmd = isLocationScript(script) ? [resolve(REPO_ROOT, "e2e/support/job-entry.ts"), script, ...args] : [file, ...args];
+  const extraEnv = isLocationScript(script) ? { HERE_API_KEY: E2E_HERE_API_KEY } : {};
   return new Promise((ok, fail) => {
-    const child = spawn(process.execPath, [tsxCli, file, ...args], {
+    const child = spawn(process.execPath, [tsxCli, ...cmd], {
       cwd: CWD_DIR,
-      env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...TEST_ENV, ...API_ENV, DATABASE_URL: databaseUrl },
+      env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...TEST_ENV, ...API_ENV, DATABASE_URL: databaseUrl, ...extraEnv },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
@@ -50,3 +65,5 @@ const mustSucceed = async (script: JobScript, args: string[]) => {
 
 export const runImportJob = (importId: number) => mustSucceed("processEventDataImportFile", [`--importId=${importId}`]);
 export const runExportJob = (exportId: number) => mustSucceed("processEventDataExportFile", [`--exportId=${exportId}`]);
+export const runLocationImportJob = (importId: number) => mustSucceed("processLocationDataImportFile", [`--importId=${importId}`]);
+export const runLocationExportJob = (exportId: number) => mustSucceed("processLocationDataExportFile", [`--exportId=${exportId}`]);

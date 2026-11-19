@@ -7,6 +7,7 @@
  *   test.beforeEach(async () => { ctx = await resetAndSeed(); });
  *   ctx.base.users.editor                      // { id: 2, email, password: "pw-editor" }
  *   await ctx.f.event({ title: "Jazz" })        // factories from packages/api/test/support/factories.ts
+ *   await ctx.f.location({ heroImage: true })   // image files under e2e/.cwd/public/img/factory/, served by the e2e API
  *   await e2eDb().event.findMany()              // Prisma client on cm_e2e
  *   test.afterAll(closeE2eDb)                   // optional; also closed at process exit
  *
@@ -19,7 +20,7 @@ import pg from "pg";
 import { assertTestDatabaseUrl } from "../../packages/api/test/support/env";
 import { seedBaseline, type Baseline } from "../../packages/api/test/support/baseline";
 import { createFactories, type Factories } from "../../packages/api/test/support/factories";
-import { STATE_FILE, type E2eState } from "../paths";
+import { API_ENV, CWD_DIR, STATE_FILE, type E2eState } from "../paths";
 
 let prisma: PrismaClient | undefined;
 let client: pg.Client | undefined;
@@ -60,7 +61,8 @@ export async function resetAndSeed(): Promise<{ base: Baseline; f: Factories; pr
   await resetDb();
   const db = e2eDb();
   const base = await seedBaseline(db);
-  return { base, f: createFactories(db, base), prisma: db };
+  // factory images with real files land in the API's public dir (e2e/.cwd/public) with URLs on the e2e API
+  return { base, f: createFactories(db, base, { filesRoot: CWD_DIR, baseUrl: API_ENV.BASE_URL_API }), prisma: db };
 }
 
 export async function closeE2eDb(): Promise<void> {

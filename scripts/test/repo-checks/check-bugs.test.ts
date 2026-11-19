@@ -100,7 +100,10 @@ describe("check-bugs parser", () => {
     expect(scopeMatcher(SCOPES["r2-wp1"])("KB-101")).toBe(true);
     expect(scopeMatcher(SCOPES["r1-wp3"])("BD-13")).toBe(true);
     expect(scopeMatcher({ modules: ["events"] })("X-1", ["events"])).toBe(true);
-    expect(wpScope("WP3")).toBe("r2-wp3");
+    expect(wpScope("WP3")).toBe("loc-wp3");
+    const loc7 = scopeMatcher(SCOPES["loc-wp7"]);
+    expect(["KB-9701", "KB-9719", "SEC-9703", "D3", "KB-814"].every((id) => loc7(id))).toBe(true);
+    expect(["KB-9101", "KB-9102", "KB-9501", "KB-701", "KB-9720"].some((id) => loc7(id))).toBe(false);
     const re = new RegExp(scopeTestPattern(["r2-wp1"]));
     expect(re.test("[BUG] KB-1 login keeps the session")).toBe(true);
     expect(re.test("[BUG] KB-101 x")).toBe(true);
