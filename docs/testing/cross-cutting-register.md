@@ -40,7 +40,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (S11, KB-801)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson: published content only › an unpublished location matching the search word appears in neither quickSearch nor /geojson?s=)
 - scripts-jobs – checked: bug (KB-202, KB-9102)
-- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605, KB-9501, KB-10401, KB-11002, KB-11006)
+- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605, KB-9501, KB-10401, KB-11002, KB-11006, KB-11802)
 
 ## RAW-INPUT
 
@@ -74,7 +74,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (KB-819)
 - search-geojson – checked: bug (KB-817)
 - scripts-jobs – checked: bug (BD-2, BD-3, BD-13, D3, KB-9701) | checked: correct (packages/api/test/integration/import-export-r2/berlin-dst.test.ts › autumn DST day: a termin 02:30–02:45 keeps the Berlin wall time 02:30–02:45; spring DST day: … stored as 03:30–03:45 Berlin; both process TZs)
-- admin-app – checked: bug (UI-5, A5, KB-606)
+- admin-app – checked: bug (UI-5, A5, KB-606, KB-11903)
 
 ## I18N
 
@@ -91,7 +91,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (D7)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch languages › quickSearch(lang: "en") returns title.de and title.en for each item)
 - scripts-jobs – checked: bug (BD-9)
-- admin-app – checked: bug (UI-21, A9, A10, KB-601, KB-602, KB-11010) | suspected (apps/backend/src/utils/formDataHelper.ts › multiLangRHFormDataToJson drops "") | not checked – from EV-2
+- admin-app – checked: bug (UI-21, A9, A10, KB-601, KB-602, KB-11010, KB-11503, KB-11701, KB-11702) | suspected (apps/backend/src/utils/formDataHelper.ts › multiLangRHFormDataToJson drops "") | not checked – from EV-2
 
 ## ASYNC
 
@@ -108,7 +108,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
 - scripts-jobs – checked: bug (F10, D4, F4, F25, F27, KB-504, KB-10901)
-- admin-app – checked: bug (UI-22, KB-9505, KB-10403, KB-11001, KB-11003, KB-11004) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505
+- admin-app – checked: bug (UI-22, KB-9505, KB-10403, KB-11001, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## JOB-STATUS
 
@@ -125,7 +125,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – not applicable (no job)
 - search-geojson – not applicable (no job)
 - scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10, D3, D4, F4, F27, KB-504, KB-814, KB-9704, KB-9705, KB-10901)
-- admin-app – checked: bug (UI-6, UI-7, KB-9504)
+- admin-app – checked: bug (UI-6, UI-7, KB-9504, KB-11901, KB-11902)
 
 ## FILES
 
@@ -210,7 +210,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – not applicable (submitted by the public frontend, not in this repository; reviewed in admin-app)
 - search-geojson – not applicable (no form)
 - scripts-jobs – not applicable (no form)
-- admin-app – checked: bug (UI-1, UI-2, UI-3, UI-4, UI-5, UI-6, UI-7, UI-9, UI-10, UI-11, UI-12, UI-13, UI-20, A5, A8, A9, A11, KB-3, KB-5, KB-601, KB-603, KB-604, KB-605, KB-606, KB-9502, KB-9503, KB-9504, KB-9505, KB-9506, KB-9601, KB-10401, KB-10402, KB-10403, KB-10404, KB-11005, KB-11007, KB-11009, KB-11101) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404
+- admin-app – checked: bug (UI-1, UI-2, UI-3, UI-4, UI-5, UI-6, UI-7, UI-9, UI-10, UI-11, UI-12, UI-13, UI-20, A5, A8, A9, A11, KB-3, KB-5, KB-601, KB-603, KB-604, KB-605, KB-606, KB-9502, KB-9503, KB-9504, KB-9505, KB-9506, KB-9601, KB-10401, KB-10402, KB-10403, KB-10404, KB-11005, KB-11007, KB-11009, KB-11101, KB-11501, KB-11502, KB-11601, KB-11602, KB-11801, KB-11802, KB-11803, KB-11901, KB-11902, KB-11903, KB-12001, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006, KB-12101, KB-12102, KB-12103, KB-12104) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## Classes added in round two (accepted by the orchestrator, R2-D11)
 
@@ -508,3 +508,26 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-11303 – OUTPUT – module: admin-app
 - KB-11304 – ACCESS – module: users
 - KB-11305 – ACCESS – module: users
+- KB-11501 – FORM-UI – module: admin-app
+- KB-11502 – FORM-UI – module: admin-app
+- KB-11503 – I18N – module: admin-app
+- KB-11601 – FORM-UI – module: admin-app
+- KB-11602 – FORM-UI – module: admin-app
+- KB-11701 – I18N – module: admin-app
+- KB-11702 – I18N – module: admin-app
+- KB-11801 – FORM-UI – module: admin-app
+- KB-11802 – ACCESS, FORM-UI – module: admin-app
+- KB-11803 – FORM-UI – module: admin-app
+- KB-11901 – FORM-UI, JOB-STATUS – module: admin-app
+- KB-11902 – FORM-UI, JOB-STATUS – module: admin-app
+- KB-11903 – DATETIME, FORM-UI – module: admin-app
+- KB-12001 – FORM-UI – module: admin-app
+- KB-12002 – FORM-UI, ASYNC – module: admin-app
+- KB-12003 – FORM-UI, ASYNC – module: admin-app
+- KB-12004 – FORM-UI, ASYNC – module: admin-app
+- KB-12005 – FORM-UI, ASYNC – module: admin-app
+- KB-12006 – FORM-UI, ASYNC – module: admin-app
+- KB-12101 – FORM-UI – module: admin-app
+- KB-12102 – FORM-UI – module: admin-app
+- KB-12103 – FORM-UI – module: admin-app
+- KB-12104 – FORM-UI – module: admin-app

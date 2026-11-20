@@ -412,6 +412,118 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/modules/Locations/Update.tsx › Update` (`reset`, `agency: data.location?.agency`); `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`agency: string()`, not nullable)
 - **Proven by:** `e2e/tests/locations/edit.spec.ts › [BUG] KB-9601 a suggested location (stored without agency) can be published from the update form and is listed as Published (L-P15)`
 
+### KB-11801 Pages cache warming reads `data.status` (unpublishing does not refresh the site)
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `admin-update-pull-after-update`
+- **What the code does:** `pullAfterUpdate` checks `data.status === PUBLISHED || newData.status === PUBLISHED`. `data` is the query result, so `data.status` is always `undefined` (the page's status is `data.page.status`). Changing a published page to Draft or Trashed does not request the 4 frontend URLs of the page, and the public site keeps serving the cached page.
+- **What it should do:** when the page was published before the save or is published after it, the frontend URLs are requested after a successful save (same rule as UI-2 / KB-9503 / KB-10402 (owner answer Q18)).
+- **Where:** `apps/backend/src/modules/Pages/Update.tsx › Update` (`onSubmit`, `pullAfterUpdate`)
+- **Proven by:** `apps/backend/test/browser/pages/update-save.browser.test.tsx › [BUG] KB-11801 changing a published page to Draft and saving also requests the frontend URLs AG-PG2`
+
+### KB-11802 Contributor cannot save an own page (no Update button)
+- **Severity:** medium
+- **Class:** ACCESS, FORM-UI
+- **Module:** admin-app
+- **Pattern:** `admin-update-submit-permission`
+- **What the code does:** the submit button in the sub-navigation of the Pages Update screen requires `pageUpdate`, which only editors and administrators have. A contributor may open the update screen of an own page (route requires `pageUpdateOwn`) but gets no "Update" button and cannot save.
+- **What it should do:** a contributor sees the "Update" button on an own page, and saving sends `pageUpdate` (same rule as UI-1 / KB-10401 (owner answer Q18)).
+- **Where:** `apps/backend/src/modules/Pages/Update.tsx › Update` (`buttonList`, submit button with `userCan: "pageUpdate"`); route in `apps/backend/src/modules/Pages/moduleRoutes.ts › moduleRoutes`
+- **Proven by:** `apps/backend/test/browser/pages/contributor.browser.test.tsx › [BUG] KB-11802 a contributor sees the Update button on an own page and saving sends pageUpdate AG-PG3`
+
+### KB-11803 Contributors get no Cancel button on the Pages create and update screens
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `admin-back-button-permission`
+- **What the code does:** the Cancel (back) button in the sub-navigation of the Pages Create and Update screens requires `pageRead`, which only editors and administrators have. A contributor, who may open these screens (`pageCreate`, `pageUpdateOwn`), gets no Cancel button and has to leave through the breadcrumb or the main navigation.
+- **What it should do:** a contributor gets the Cancel button on every screen they may open (same rule as KB-10404 (owner answer Q18)).
+- **Where:** `apps/backend/src/modules/Pages/Create.tsx › Create`, `apps/backend/src/modules/Pages/Update.tsx › Update` (`buttonList`, back button with `userCan: "pageRead"`)
+- **Proven by:**
+  - `apps/backend/test/browser/pages/contributor.browser.test.tsx › [BUG] KB-11803 a contributor gets the Cancel button on the Create screen AG-PG4`
+  - `apps/backend/test/browser/pages/contributor.browser.test.tsx › [BUG] KB-11803 a contributor gets the Cancel button on the Update screen of an own page AG-PG4`
+
+### KB-11601 Changing a homepage highlight's type keeps its item and searches the old type
+- **Severity:** medium
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `FieldSelect` replaces react-select's `onChange` with `setValue(name, value.value)` and never calls `settings.onChange`. The DashBoard passes a `settings.onChange` that clears the highlight's `id` and `item` when its type changes; it never runs. After a change from Event to Location the row keeps showing the event (measured). From the code: the item search keeps sending the `events` query (`searchQueryGQL` is chosen from `getValues` at render, and the bare `setValue` does not re-render the form), and a save stores the row as `type: "location"` with the event's id and item, so the public `homepage` query looks up a location with the event's id. The DashBoard is the only `FieldSelect` user that passes `settings.onChange` (no copies); `FieldSelectSettings.onChange` is typed as a DOM `ChangeEventHandler`, not react-select's `(value, meta)`.
+- **What it should do:** changing a highlight's type clears its item, and the item search switches to the new type (owner, AG-D5 Q11).
+- **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (the `onChange` passed to react-select); `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (the type `FieldSelect` with `settings.onChange`, `searchGQL` from `getValues`)
+- **Proven by:** `apps/backend/test/browser/dashboard/homepage.browser.test.tsx › [BUG] KB-11601 changing a highlight's type from Event to Location clears its item and the item search sends the locations query AG-DB4`
+
+### KB-11602 A homepage highlight row without an item is saved
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `ModuleDashboardSchema` only checks `highlights: array().min(1)`, and the item field of a row is rendered with `isRequired={false}`. A row added with "Add highlight" and left without an item gets no message on save (measured). From the code: the homepage is saved anyway (also with a row cleared with "Clear selected element"), the row is stored as `{ type, id: undefined, item: undefined }` and the public `homepage` query skips it, so the editor believes a highlight was saved that never shows.
+- **What it should do:** a highlight row without an item is refused on save, with a message on that row (owner, AG-D5 Q12). Provisional text (the fix chooses it): "This field is a required field".
+- **Where:** `apps/backend/src/modules/DashBoard/forms/validationSchema.ts › ModuleDashboardSchema` (`highlights`); `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (the row's `FieldSingleSelectAutocomplete`, `isRequired={false}`)
+- **Proven by:** `apps/backend/test/browser/dashboard/homepage.browser.test.tsx › [BUG] KB-11602 a highlight row without an item is refused on save, with a message on that row AG-DB5`
+
+### KB-12101 A failed delete on an admin list replaces the list with the read error
+- **Severity:** medium
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `admin-delete-error-hides-list`
+- **What the code does:** when the delete mutation answers with errors (or throws), `useDeleteByIdButton` closes the dialog and sets `isDeleteError`. Every list screen passes `isError={!!error || !!isDeleteError}` to `ModulePage`, which then renders "We are sorry … could not be loaded" instead of its children: the rows, the filter, the pager and the export form disappear. The flag is only cleared by a later successful delete, which the user can no longer start, so the list stays hidden until the screen is left. Nothing says that the delete failed.
+- **What it should do:** after a failed delete the list stays visible and a delete error is shown (owner, AG-D5 Q16). The tests expect the general write error ("Something went wrong and the needed information could not be processed"), the text `Tours/Update.tsx` already shows for a failed tour-stop delete without hiding the screen; the fix may choose another message.
+- **Where:** `apps/backend/src/hooks/useDeleteByIdButton.tsx › useDeleteByIdButton` (`onDeleteYes`, `isDeleteError`); the list screens that feed it into `ModulePage` `isError`: `apps/backend/src/modules/Locations/Index.tsx › Index`, `apps/backend/src/modules/Tours/Index.tsx › Index`, `apps/backend/src/modules/Pages/Index.tsx › Index`, `apps/backend/src/modules/Events/Index.tsx › Index`, `apps/backend/src/modules/Users/Index.tsx › Index`, `apps/backend/src/modules/Taxonomies/Index.tsx › Index`, `apps/backend/src/modules/Taxonomies/Terms.tsx › Terms`, `apps/backend/src/modules/Events/Import.tsx › Import`, `apps/backend/src/modules/Locations/Import.tsx › Import`, `apps/backend/src/modules/Events/DataExports.tsx › DataExports`, `apps/backend/src/modules/Locations/DataExports.tsx › DataExports`
+- **Proven by:**
+  - `apps/backend/test/browser/components/list-delete.browser.test.tsx › Admin list: a failed delete [BUG] KB-12101 a failed delete on the Locations list keeps the list visible and shows a delete error (AG-CM3)`
+  - `apps/backend/test/browser/components/list-delete.browser.test.tsx › Admin list: a failed delete [BUG] KB-12101 a failed delete on the Tours list keeps the list visible and shows a delete error (AG-CM3)`
+  - `apps/backend/test/browser/components/list-delete.browser.test.tsx › Admin list: a failed delete [BUG] KB-12101 a failed delete on the Pages list keeps the list visible and shows a delete error (AG-CM3)`
+
+### KB-12102 A failed tour stop reorder is silent and keeps the new order
+- **Severity:** medium
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the Tours Update screen's `onSortUpdate` awaits `tourReorderTourStops` and ignores the `errors` of the result (the client's `errorPolicy` is `all`, so the call does not throw); it then stores the new order. `SortableList` has already shown the new order before the call. An error answer leaves the stops in the new order on screen, with no message, while the stored order is unchanged; the next load shows the old order again.
+- **What it should do:** an error answer shows an error and restores the previous order (owner, AG-D5 Q17). The test expects the general write error the screen already shows for a failed save or stop delete.
+- **Where:** `apps/backend/src/modules/Tours/Update.tsx › Update` (`onSortUpdate` of `TourStopListing`); `apps/backend/src/components/ui/SortableList.tsx › SortableList` (`onDragEnd`, stores the new order before `onSortUpdate`)
+- **Proven by:** `apps/backend/test/browser/components/tour-stop-reorder.browser.test.tsx › Tours Update: tour stop reorder [BUG] KB-12102 a failed tour stop reorder shows an error and restores the previous order (AG-CM5)`
+
+### KB-12103 The password reveal button is labelled the wrong way round
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `FieldInput` with `type="password"` sets the reveal button's `aria-label` to "Show" while `revealFlag` is true (the password is shown as text) and to "Hide" while the password is hidden. A screen reader announces the opposite of what a click does (the icon itself is right).
+- **What it should do:** the button is labelled "Show" while the password is hidden and "Hide" while it is shown.
+- **Where:** `apps/backend/src/components/forms/FieldInput.tsx › FieldInput` (reveal `IconButton`, `aria-label`)
+- **Proven by:** `apps/backend/test/browser/components/password-field.browser.test.tsx › FieldInput password reveal [BUG] KB-12103 the reveal button is labelled 'Show' while the password is hidden and 'Hide' while it is shown (AG-CM14)`
+
+### KB-12104 The typed delete confirmation carries over to the next delete after Cancel
+- **Severity:** medium
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `DangerZoneAlertDialog` keeps `isConfirmed` in its own state. The list screens render the dialog all the time and only toggle `isOpen`; closing it unmounts the input, not the component. After typing "DELETE" and pressing Cancel, the next delete dialog (for another row) opens with an empty confirmation field but an enabled Delete button: one click deletes the other row without the typed confirmation.
+- **What it should do:** every delete dialog asks for the typed confirmation again: Delete is disabled until the token is typed in this dialog.
+- **Where:** `apps/backend/src/components/ui/DangerZoneAlertDialog.tsx › DangerZoneAlertDialog` (`isConfirmed` not reset when the dialog opens or closes); used through `apps/backend/src/hooks/useDeleteByIdButton.tsx › useDeleteByIdButton`
+- **Proven by:** `apps/backend/test/browser/components/list-delete.browser.test.tsx › Admin list: the typed delete confirmation [BUG] KB-12104 after Cancel, the next row's delete asks for the typed confirmation again (AG-CM4)`
+
+### KB-11701 The taxonomy Create screen is titled "Update term"
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** `Create` titles the screen (the last breadcrumb element) with `module.taxonomies.page.title.createtax`. Both translations of that key hold the term update title: en "Update term", de "Begriff aktualisieren". The screen for a new taxonomy reads "Taxonomies › Update term".
+- **What it should do:** the Create screen reads "Add new taxonomy" (de "Neue Taxonomie hinzufügen"), as the Index button that opens it.
+- **Where:** `apps/backend/src/locales/en/translation.json › module.taxonomies.page.title.createtax`; `apps/backend/src/locales/de/translation.json › module.taxonomies.page.title.createtax`; used in `apps/backend/src/modules/Taxonomies/Create.tsx › Create` (`breadcrumb`)
+- **Proven by:**
+  - `apps/backend/test/browser/taxonomies/taxonomy-save.browser.test.tsx › [BUG] KB-11701 the Create screen's breadcrumb reads 'Add new taxonomy' AG-TX1`
+  - `apps/backend/test/browser/taxonomies/taxonomy-save.browser.test.tsx › [BUG] KB-11701 German UI: the Create screen's breadcrumb reads 'Neue Taxonomie hinzufügen' AG-TX1`
+
+### KB-11702 German UI: untranslated texts on the Taxonomies screens
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** two German keys of the Taxonomies screens hold English text. `module.taxonomies.title` is "Taxonomies": the first breadcrumb element of Index, Create, Update, CreateTerm and UpdateTerm (the main navigation and the Terms list say "Taxonomien"). `module.taxonomies.forms.field.hasReducedVisibility.label` is "Term has reduced visibility": the switch of CreateTerm and UpdateTerm for a taxonomy with reduced visibility.
+- **What it should do:** the German UI shows German text: "Taxonomien", and a German switch label (e.g. "Begriff hat reduzierte Sichtbarkeit").
+- **Where:** `apps/backend/src/locales/de/translation.json › module.taxonomies.title`, `› module.taxonomies.forms.field.hasReducedVisibility.label`
+- **Proven by:**
+  - `apps/backend/test/browser/taxonomies/lists.browser.test.tsx › [BUG] KB-11702 German UI: the Taxonomies breadcrumb reads 'Taxonomien' AG-TX6`
+  - `apps/backend/test/browser/taxonomies/term-save.browser.test.tsx › [BUG] KB-11702 German UI: the term visibility switch is labelled in German AG-TX3`
+
 ## Tours round
 
 ### KB-10401 Contributor cannot save an own tour or tour stop (no Update button)
@@ -444,7 +556,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Pattern:** `autocomplete-debounce-per-render`
 - **What the code does:** `FieldSingleSelectAutocomplete` creates its debounced search (`findItemsButChill = debounce(…, 350)`) in the render body. Every keystroke renders the component again, so each keystroke gets its own timer, no earlier timer is cancelled and the `lastSearch` guard reads the state of the render that created the timer. From the third character on, every keystroke sends its own search query: typing "Ort Mitte" into the tour stop's location field sends 7 `locations` queries ("Ort", "Ort ", "Ort M", …, "Ort Mitte"). The component is shared: the event form's location field, the tour stop form's location field and the dashboard use it.
 - **What it should do:** one search, for the text in the box, once typing stops (a debounce that survives renders; same rule as KB-9505).
-- **Where:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` (`findItemsButChill`); users `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (location field), `apps/backend/src/modules/Tours/forms/TourStopForm.tsx › TourStopForm` (location field), `apps/backend/src/modules/DashBoard/DashBoard.tsx › DashBoard` (two fields)
+- **Where:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` (`findItemsButChill`); users `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (location field), `apps/backend/src/modules/Tours/forms/TourStopForm.tsx › TourStopForm` (location field), `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (two fields)
 - **Proven by:** `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10403 typing into the stop's location search sends one search, for the full text, once typing stops (T-UI15)`
 
 ### KB-10404 Contributors get no Cancel button on the Tours create and update screens
@@ -511,12 +623,13 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **What the code does:** the `latitude()` and `longitude()` rules return `false` whenever `value` is falsy (`if (value) … return false`). An empty field and the value 0 therefore both fail the range check. The location schema runs `lat: number().required().latitude()` but `lng: number().longitude().required()`, so an empty Latitude says "required" while an empty Longitude says "Longitudes are numbers between -180.00 and 180.00"; a latitude or longitude of 0 is rejected with the range message.
 - **What it should do:** an empty latitude or longitude says "This field is a required field"; 0 is a valid latitude and longitude.
-- **Where:** `apps/backend/src/config/validation.ts › latitude`, `› longitude` (`addMethod(number, …)`); `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`lat`, `lng`)
+- **Where:** `apps/backend/src/config/validation.ts › latitude`, `› longitude` (`addMethod(number, …)`); `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`lat`, `lng`); `apps/backend/src/config/settings.ts › settingFields` (`centerOfGravity`: the `is-lat`/`is-lng` tests)
 - **Proven by:**
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10412 an empty longitude says that the field is required, like an empty latitude`
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10412 a latitude of 0 is accepted`
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10412 a longitude of 0 is accepted`
-- **Note:** the Settings map centre has its own `is-lat`/`is-lng` copy of the falsy check (`apps/backend/src/config/settings.ts › settingFields`, `centerOfGravity`), not tested here (Settings belongs to the other forms). The visual spec `e2e/tests/visual/locations.visual.spec.ts` (L-V7) pictures the empty-longitude text.
+  - `apps/backend/test/browser/settings/update.browser.test.tsx › [BUG] KB-10412 a map centre with latitude 0 is accepted and saved AG-ST11`
+- **Note:** the Settings map centre has its own `is-lat`/`is-lng` copy of the falsy check (`apps/backend/src/config/settings.ts › settingFields`, `centerOfGravity`), proven by the Settings test above (latitude 0). The visual spec `e2e/tests/visual/locations.visual.spec.ts` (L-V7) pictures the empty-longitude text.
 
 ### KB-10413 The latitude message speaks of longitudes; the German texts are swapped
 - **Severity:** low
@@ -604,12 +717,13 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **What the code does:** the forms put the "default language" star on the language of `config.defaultLanguage` (the app config merged with `tmpappconfig.ts`, `"de"`), while the validation schemas require the language of `defaultLanguage` from `internationalization.ts` (`VITE_DEFAULT_LANGUAGE`). When the two differ (English in the test and e2e setup), the tour and tour stop Intro and Description carry the star on DE but the required message appears under EN, and the same split shows on the location gallery and hero image alt text and credits.
 - **What it should do:** one default language for star and rule: the field with the star is the field that shows the required message.
-- **Where:** `apps/backend/src/config/internationalization.ts › defaultLanguage` (used by the schemas) vs `apps/backend/src/config/config.ts › config` with `apps/backend/src/config/tmpappconfig.ts › appConfig` (`defaultLanguage: "de"`, read by `useConfig()`); star in `apps/backend/src/components/forms/FieldMultiLangTextEditor.tsx › FieldMultiLangTextEditor`, `apps/backend/src/components/forms/FieldMultiLangInput.tsx › FieldMultiLangInput` (`defaultRequired`, also through `FieldImages` and `FieldSingleImage`); rules in `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourSchemaCreate`, `› ModuleTourStopCreateSchema` (`teaser_*`, `description_*`), `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`images[].alt_*`, `credits_*`), `› ModuleLocationUpdateSchema` (`heroImage_alt_*`, `heroImage_credits_*`)
+- **Where:** `apps/backend/src/config/internationalization.ts › defaultLanguage` (used by the schemas) vs `apps/backend/src/config/config.ts › config` with `apps/backend/src/config/tmpappconfig.ts › appConfig` (`defaultLanguage: "de"`, read by `useConfig()`); star in `apps/backend/src/components/forms/FieldMultiLangTextEditor.tsx › FieldMultiLangTextEditor`, `apps/backend/src/components/forms/FieldMultiLangInput.tsx › FieldMultiLangInput` (`defaultRequired`, also through `FieldImages` and `FieldSingleImage`); rules in `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourSchemaCreate`, `› ModuleTourStopCreateSchema` (`teaser_*`, `description_*`), `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`images[].alt_*`, `credits_*`), `› ModuleLocationUpdateSchema` (`heroImage_alt_*`, `heroImage_credits_*`); `apps/backend/src/modules/Pages/forms/ValidationSchemas.ts › ModulePageUpdateSchema` (`heroImage_alt_*`, `heroImage_credits_*`; star from `FieldSingleImage` via `apps/backend/src/modules/Pages/forms/PageForm.tsx › PageForm`)
 - **Proven by:**
   - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10420 on the tour create form the intro and description fields with the required star are the ones that show the required message`
   - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10420 on the tour stop create form the intro and description fields with the required star are the ones that show the required message`
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10420 the gallery alt text and credits with the required star are the fields that show the required message`
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10420 the hero image alt text and credits with the required star are the fields that show the required message`
+  - `apps/backend/test/browser/pages/hero-image-messages.browser.test.tsx › [BUG] KB-10420 the hero image alt text and credits with the required star are the fields that show the required message AG-PG5`
 - **Note:** audit lead D11 (two default-language sources). The hero image fields of tours and tour stops (same `FieldSingleImage`, `heroImage_alt_*` rules of `ModuleTourSchemaUpdate`, `ModuleTourStopUpdateSchema`) are suspected copies, not checked. Production behaves correctly only while `VITE_DEFAULT_LANGUAGE` is `de` or unset.
 
 ### KB-10421 The event slug accepts any characters
@@ -995,3 +1109,123 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the decode failure is logged once with `console.warn` (owner answer 2.4, decision U-D7); the result stays `null`.
 - **Where:** `apps/backend/src/services/authentication.ts › getTokenPayload`
 - **Proven by:** `apps/backend/test/unit/users/authentication-service.test.ts › [BUG] KB-11303 a string that is not a JWT is logged once as a warning, not as an error (U-UN11)`
+
+### KB-11501 A Settings save stores the raw values, so the footer contact info disappears until a reload
+- **Severity:** medium
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** after a successful save, `onSubmit` dispatches `settingsSet({ [key]: value })` with the raw values, while `SettingsLoader` stores `{ [key]: { key, value } }` and `useSettings` reads `.value`. Every setting then reads as `undefined`: the footer's contact info disappears, and the map centre that `LocationPicker` reads falls back to the middle of the map bounds, until the app is reloaded.
+- **What it should do:** after a successful save the store keeps the `{ key, value }` shape (owner, AG-D5 Q8), so the footer contact info and the map centre keep their values without a reload.
+- **Where:** `apps/backend/src/modules/Settings/Update.tsx › Update` (`onSubmit`); `apps/backend/src/components/app/SettingsLoader.tsx › SettingsLoader` (the shape it stores); `apps/backend/src/hooks/useSettings.ts › useSettings`
+- **Proven by:** `apps/backend/test/browser/settings/update.browser.test.tsx › [BUG] KB-11501 after a successful save the footer still shows the contact info and the store keeps the {key, value} shape AG-ST3`
+
+### KB-11502 A failed settings load is silent
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `SettingsLoader` only has an `onCompleted` branch. When `QUERY_SETTINGS` is answered with GraphQL errors or fails with a network error, nothing is shown: the screens keep the settings and modules persisted in the browser (or the empty defaults on a first visit) and the user is not told that the settings could not be loaded.
+- **What it should do:** a failed settings load shows an error alert in the layout; the app does not crash and the screens keep working with the last known values or the defaults (owner, AG-D5 Q9 option A; Taxonomy Create and Update are not blocked).
+- **Where:** `apps/backend/src/components/app/SettingsLoader.tsx › SettingsLoader`
+- **Proven by:**
+  - `apps/backend/test/browser/settings/loader-footer.browser.test.tsx › [BUG] KB-11502 a settings load answered with errors shows an error alert in the layout AG-ST6`
+  - `apps/backend/test/browser/settings/loader-footer.browser.test.tsx › [BUG] KB-11502 a settings load that fails with a network error shows an error alert in the layout AG-ST6`
+
+### KB-11503 An unmapped taxonomy on the Settings overview shows "Trans. not found"
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** `MappedTaxonomies` looks up each mapped taxonomy with a `reduce` whose start value is `{}`. For an unmapped key nothing matches, the `{}` is truthy and goes to `MultiLangValue`, which finds no language and shows "Trans. not found"; the "Empty! Please update the settings" branch is never reached.
+- **What it should do:** an unmapped `taxMapping` entry shows "Empty! Please update the settings" (owner, AG-D5 Q10).
+- **Where:** `apps/backend/src/components/ui/MappedTaxonomies.tsx › MappedTaxonomies`
+- **Proven by:** `apps/backend/test/browser/settings/index.browser.test.tsx › [BUG] KB-11503 an unmapped taxonomy shows 'Empty! Please update the settings', not 'Trans. not found' AG-ST9`
+
+### KB-11901 Event import: "Schedule import" sends a column mapping that fails the required-column check
+- **Severity:** medium
+- **Class:** FORM-UI, JOB-STATUS
+- **Module:** admin-app
+- **Pattern:** `import-schedule-stale-mapping`
+- **What the code does:** on a fully mapped event import (ASSIGN), setting a column back to "Select target column" leaves "Schedule import" enabled. `canProcess` checks the mapping loaded with the import (`watch("mapping")`), not the column selects, and the `isDirty` guard does not apply because a `FieldSelect` change does not make the form dirty (UI-4). Measured: after CSV 5 (the only `dates` column) is set to "Select target column", "Schedule import" stays enabled. By reading, a click then sends status PROCESS with the current selects (`getValues("mapping-col-n")`), so the sent mapping has an unassigned column and misses a required group. Also by reading, neither `dataImportUpdate` nor the import script checks the mapping (the script counts the CSV columns only), so the import runs without that column.
+- **What it should do:** the mapping sent with "Schedule import" always passes the required-column check: either Schedule checks the current selects, or it is disabled while they differ from the saved mapping (owner answer Q13, decision AG-D5). The location import screen has the same rule (KB-11902).
+- **Where:** `apps/backend/src/modules/Events/ImportUpdate.tsx › Update` (`canProcess` from `watch("mapping")`, `onSubmit` with `getValues`, the "Schedule import" button's `isDisabled`); `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`setValue` without `shouldDirty`)
+- **Proven by:** `apps/backend/test/browser/import-export/import-update.browser.test.tsx › [BUG] KB-11901 setting a mapped column to 'Select target column' disables Schedule import, so no mapping that fails the required-column check is sent AG-IE1`
+
+### KB-11902 Location import: "Schedule import" sends a column mapping that fails the required-column check
+- **Severity:** medium
+- **Class:** FORM-UI, JOB-STATUS
+- **Module:** admin-app
+- **Pattern:** `import-schedule-stale-mapping`
+- **What the code does:** the Locations copy of KB-11901: on a fully mapped location import (ASSIGN), setting a column back to "Select target column" leaves "Schedule import" enabled, because `canProcess` checks the loaded mapping (`watch("mapping")`) and the select change does not make the form dirty (UI-4). Measured: after CSV 7 (the only `city` column) is set to "Select target column", "Schedule import" stays enabled. By reading, a click then sends status PROCESS with the current selects (`getValues("mapping-col-n")`), so the sent mapping misses a required group, and neither `dataImportUpdate` nor the import script checks the mapping.
+- **What it should do:** the mapping sent with "Schedule import" always passes the required-column check: either Schedule checks the current selects, or it is disabled while they differ from the saved mapping (same rule as KB-11901, owner answer Q13, decision AG-D5).
+- **Where:** `apps/backend/src/modules/Locations/ImportUpdate.tsx › Update` (`canProcess` from `watch("mapping")`, `onSubmit` with `getValues`, the "Schedule import" button's `isDisabled`); `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`setValue` without `shouldDirty`)
+- **Proven by:** `apps/backend/test/browser/import-export/import-update.browser.test.tsx › [BUG] KB-11902 setting a mapped column to 'Select target column' disables Schedule import, so no mapping that fails the required-column check is sent AG-IE1`
+
+### KB-11903 Picking a new day for an event date row leaves begin and end on the old day
+- **Severity:** medium
+- **Class:** DATETIME, FORM-UI
+- **Module:** admin-app
+- **What the code does:** the date picker of a date row sets only `dates[n].date` (`onDateChange` → `onChange(date.date)`). `begin` and `end` keep their full timestamps, so the row is saved with the new day but begin and end on the old day. Measured on Update: day changed from 2030-05-01 to 2030-05-03, sent `begin` 2030-05-01T08:00Z and `end` 2030-05-01T16:00Z. On Create the default row's begin and end stay on today.
+- **What it should do:** picking a new day moves begin and end to that day and keeps their times (owner answer Q14, decision AG-D5).
+- **Where:** `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (the `dates[n].date` `Controller`, `onDateChange`); saved unchanged by `apps/backend/src/modules/Events/Update.tsx › Update` and `apps/backend/src/modules/Events/Create.tsx › Create` (`onSubmit`, `dates`)
+- **Proven by:**
+  - `apps/backend/test/browser/events-dates/day-change.browser.test.tsx › [BUG] KB-11903 on Update, picking a new day sends begin and end on that day with their times kept AG-ED1`
+  - `apps/backend/test/browser/events-dates/day-change.browser.test.tsx › [BUG] KB-11903 on Create, picking a new day for the default row sends begin and end on that day with their times kept AG-ED2`
+
+### KB-12001 An image uploaded after deleting the old one shows the old picture
+- **Severity:** medium
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** when a user deletes a stored image and uploads a new one into the same slot, the uploader shows the old picture instead of the processing panel for the new image. The upload's success handler sets `imageIsDeleted` back to false, so `currentImage` falls back to the stored image (`settings.image`). `ApiImage` then gets the new id with the old `status` (READY) and the old `meta`: it renders the old picture and never polls the new image's status. Measured on the Locations Update hero image: after the delete and a successful upload, the slot shows the old `img` and no processing text.
+- **What it should do:** the slot shows the processing panel for the new image, then the new picture once it is READY (plan `docs/testing/test-plan-admin.md` Appendix F, AG-UP6).
+- **Where:** `apps/backend/src/components/forms/FieldImageUploader.tsx › FieldImageUploader` (success handler of `onDropAccepted`, `currentImage`, the props passed to `ApiImage`)
+- **Proven by:** `apps/backend/test/browser/uploads/hero-image.browser.test.tsx › [BUG] KB-12001 an image uploaded after deleting the old one shows the processing panel, not the old picture (AG-UP6)`
+- **Note:** `apps/backend/src/hooks/useImageStatusPoll.ts › useImageStatusPoll` does not reset its state when `id` changes (by reading). That is not the cause here: after the delete the slot unmounts `ApiImage`, so the hook starts fresh for the new image.
+
+### KB-12002 Locations Update keeps Update enabled while an image upload is running
+- **Severity:** medium
+- **Class:** FORM-UI, ASYNC
+- **Module:** admin-app
+- **Pattern:** `admin-save-during-upload`
+- **What the code does:** the image uploaders count running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
+- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12003 (Events), KB-12004 (Tours), KB-12005 (TourStop) and KB-12006 (Pages).
+- **Where:** `apps/backend/src/modules/Locations/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
+- **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12002 Locations Update disables Update while a hero image upload is running (AG-UP13)`
+
+### KB-12003 Events Update keeps Update enabled while an image upload is running
+- **Severity:** medium
+- **Class:** FORM-UI, ASYNC
+- **Module:** admin-app
+- **Pattern:** `admin-save-during-upload`
+- **What the code does:** the hero image uploader counts running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
+- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12004 (Tours), KB-12005 (TourStop) and KB-12006 (Pages).
+- **Where:** `apps/backend/src/modules/Events/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
+- **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12003 Events Update disables Update while a hero image upload is running (AG-UP13)`
+
+### KB-12004 Tours Update keeps Update enabled while an image upload is running
+- **Severity:** medium
+- **Class:** FORM-UI, ASYNC
+- **Module:** admin-app
+- **Pattern:** `admin-save-during-upload`
+- **What the code does:** the hero image uploader counts running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
+- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12005 (TourStop) and KB-12006 (Pages).
+- **Where:** `apps/backend/src/modules/Tours/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
+- **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12004 Tours Update disables Update while a hero image upload is running (AG-UP13)`
+
+### KB-12005 UpdateTourStop keeps Update enabled while an image upload is running
+- **Severity:** medium
+- **Class:** FORM-UI, ASYNC
+- **Module:** admin-app
+- **Pattern:** `admin-save-during-upload`
+- **What the code does:** the hero and gallery image uploaders count running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
+- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12004 (Tours) and KB-12006 (Pages).
+- **Where:** `apps/backend/src/modules/Tours/UpdateTourStop.tsx › UpdateTourStop` (`buttonList`, `activeUploadCounter`)
+- **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12005 UpdateTourStop disables Update while a hero image upload is running (AG-UP13)`
+
+### KB-12006 Pages Update keeps Update enabled while an image upload is running
+- **Severity:** medium
+- **Class:** FORM-UI, ASYNC
+- **Module:** admin-app
+- **Pattern:** `admin-save-during-upload`
+- **What the code does:** the hero image uploader counts running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
+- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12004 (Tours) and KB-12005 (TourStop).
+- **Where:** `apps/backend/src/modules/Pages/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
+- **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12006 Pages Update disables Update while a hero image upload is running (AG-UP13)`

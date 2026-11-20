@@ -108,10 +108,37 @@ Undo: delete the two `.eslintrc.json` files, the four `scripts:`/`e2e:` lint scr
 
 ### AG-D9 Mail keeper flake fixed in a solo stability step after WP1–WP7 (orchestrator, 2026-11-20; advisor-reviewed)
 WP0's third full run (`admin-wp0b-all2`) was clean except that one integration file did not start: its mail keeper never showed up (FLAKE-7, `docs/testing/flaky-tests.md`). The per-test `[BUG]` list differs from the baseline only by that file's three KB-10801 tests.
-- **What:** one stability agent, alone (runbook §3 step 5), after the WP1–WP7 wave and before WP8, owns `packages/api/test/support/{mailpit,mail}.ts`: it proves the loss with a probe like FLAKE-4's (a fresh tag while a second client clears in a loop), removes the cause instead of adding retries (at most one retry per start-up), and keeps the U-D6/U-D7 mail rules. Proof: the verification step's three full runs.
+- **What:** one stability agent, alone (runbook §3 step 5), after the WP1–WP7 wave and before WP8, owns `packages/api/test/support/{mailpit,mail}.ts`: it proves the loss with a probe like FLAKE-4's (a fresh tag while a second client clears in a loop), removes the cause instead of adding retries (at most one retry per start-up), and keeps the U-D6/U-D7 mail rules. Proof: the verification run.
 - **Why later:** no admin WP runs mail files, so the flake cannot affect their results; next to three browser agents a load-sensitive race would be measured badly, and a fourth agent would break the three-agent limit.
 - **Alternatives:** fix it now before WP1 (delays the round by one step); leave it open for the next round (verification would likely hit it).
-- **Also:** the FLAKE-6 proof counts the e2e step of the three runs after the guard; the full-run proof moves to verification.
+- **Also:** the FLAKE-6 proof counts the e2e step of the three runs after the guard; the full-run proof moves to verification (one run since AG-D10).
 
-Undo: drop the step; FLAKE-7 stays open.
+- **Result (2026-11-20):** cause found and guarded (`mailpit.ts › withTagLock`; FLAKE-7). The orchestrator routed the last direct delete (the `afterAll` of `packages/api/test/integration/smoke/mail-isolation.test.ts`) through `deleteMessagesById` (3/3 green). The step's full run `admin-mail-all` had no keeper problem but failed on two load-related tests outside the mail rig (FLAKE-8, FLAKE-9); the clean full run is still owed.
+
+Undo: drop the step; FLAKE-7 stays open; revert `mailpit.ts`, `mail.ts`, the README mail section and the `mail-isolation` `afterAll`.
+
+### AG-D10 One run instead of three (owner, 2026-11-20)
+The owner found the three-run rule excessive and asked to drop it to one, in the documentation and in this round.
+- **What:** a working agent runs its new files once (before: three times, all agreeing); verification runs `test:all` once (before: three consecutive runs with the same sets); a stability step and a re-verification after a follow-up prove with one clean full run. Changed in runbook §3 (steps 5, 8, 8a) and §7, the plan (§3 WP definition of done, verification row, §7), `_common.md`, FLAKE-6, AG-D9 and `docs/testing/plan-worktree-rig.md`.
+- **Unchanged:** a non-assertion failure is recorded and investigated, never re-run into green; start-up retries stay at one per start; `flake-history.jsonl` records every full run.
+- **Effect:** flakes that show in one of three runs are now found later (in later runs or the flake history) instead of before the handover.
+- **Alternatives:** keep three runs only for verification, or only for new files.
+
+Undo: restore "3 times" in runbook §7 and the places above.
+
+### AG-D11 Pages hero image has no crop-position choice – intended (owner, 2026-11-20)
+WP4 found that the Pages form sets `doNotCollectCropPosition`, so the crop position of a page's hero image cannot be changed there and the stored value is sent back on save. The owner confirmed this is intended.
+- AG-PG1's assertion (the stored crop position is sent unchanged) stays a normal test; no bug entry.
+
+Undo: none needed; if the choice should come back, it is a feature request.
+
+### AG-D12 Browser tests run first and alone in a full Vitest run (owner, 2026-11-20)
+The owner's `npm run verify` failed with 9 browser tests at their 15 s limit (FLAKE-8), e.g. `users/create.browser.test.tsx` at the role select. All 9 had passed in `admin-mail-all` at 13–15 s.
+- **Measured:** the browser project alone (`admin-browser-alone`: 365 tests, 30 s, p99 3.7 s; the 9 tests 2.6–3.7 s). Beside unit and integration in one run (`admin-mail-all`), it had p99 13 s and 11 tests over 10 s. Since the round's 32 new browser files (55 → 87), the pre-existing browser files took a median of 1.3× longer per test, up to 2.5×. The cause is contention with the integration forks, not the browser's own parallelism.
+- **What:** `vitest.config.ts` sets `sequence.groupOrder`: browser 0, unit and integration 1. The browser runs alone first, then unit and integration together. This covers `verify`/`test:gate`, `test:all` and plain `vitest run`, with one run and one JSON report as before.
+- **Probe (`admin-grouporder`, the gate's Vitest part):** all green. Browser done after 38 s (p99 4.1 s, slowest 5.4 s). The whole Vitest part took 105 s, against 113–172 s in the round's earlier full runs.
+- **Alternatives:** cap the browser `maxWorkers` (less effect, the number would need tuning); raise the browser `testTimeout` (hides the contention).
+- **Not covered:** several agents running browser and integration runs at the same time in one tree still contend; that is the worktree-rig plan's load rule (Q2).
+
+Undo: remove the three `sequence: { groupOrder }` lines and the header comment in `vitest.config.ts`.
 

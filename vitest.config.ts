@@ -10,6 +10,9 @@
  * - Parallel runs in one working tree: each run has its own container
  *   (globalSetup), its own sandbox dirs and ephemeral ports. Set
  *   CM_TEST_RUN_ID to give a run its own Vite cache dir and report dir.
+ * - Project order (sequence.groupOrder): browser runs first and alone, then unit and
+ *   integration together. Beside the integration forks the browser tests ran 3-5x slower
+ *   and hit their 15 s limit (docs/testing/flaky-tests.md FLAKE-8).
  */
 import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
@@ -51,6 +54,7 @@ export default defineConfig({
         test: {
           name: "unit",
           attachmentsDir,
+          sequence: { groupOrder: 1 },
           environment: "node",
           pool: "forks",
           env: TEST_ENV,
@@ -71,6 +75,7 @@ export default defineConfig({
         test: {
           name: "integration",
           attachmentsDir,
+          sequence: { groupOrder: 1 },
           environment: "node",
           pool: "forks",
           env: TEST_ENV,
@@ -120,6 +125,7 @@ export default defineConfig({
         test: {
           name: "browser",
           attachmentsDir,
+          sequence: { groupOrder: 0 },
           include: ["apps/backend/test/browser/**/*.browser.test.tsx"],
           setupFiles: ["apps/backend/test/setup/i18n.ts", "apps/backend/test/setup/browser.ts"],
           browser: {

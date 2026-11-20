@@ -38,7 +38,7 @@ One step, one agent (Opus), **alone** (it changes e2e infrastructure and needs f
 ## 4. Proof (definition of done)
 
 - **Regression:** in the main checkout, `test:all` alone → `RESULT: OK`, same per-test `[BUG]` list as the last baseline, e2e on 4498/4499.
-- **Parallel:** two worktrees on the same commit start `test:all` within a few seconds of each other, twice. All four runs end `RESULT: OK` with identical per-test results to the single run; the second run's log shows the picked ports; no container or server is left afterwards.
+- **Parallel:** two worktrees on the same commit start `test:all` within a few seconds of each other, once (AG-D10). Both runs end `RESULT: OK` with identical per-test results to the single run; the second run's log shows the picked ports; no container or server is left afterwards.
 - **Conflict message:** an e2e run with `CM_E2E_SPA_PORT=4498` while another run holds 4498 stops with the pre-flight message.
 - ESLint (`npm run e2e:lint`, `npm run scripts:lint`) and the repo checks green; `verify` exit 0.
 - If a parallel run shows a load timeout, it is recorded (`flaky-tests.md`), not retried, and Q2's rule is revisited.
@@ -52,4 +52,4 @@ One step, one agent (Opus), **alone** (it changes e2e infrastructure and needs f
 
 ## 6. Size and risk
 
-About 10 files in `e2e/` and `scripts/test/`, one agent, three to four full runs (about 25 minutes of runs). Risk: a missed literal port makes one spec fail only in the parallel case – the step greps for `4498`/`4499` and for `localhost:`/`127.0.0.1:` with a port in `e2e/` before reporting. Undo: unset the variables (defaults are today's ports) or revert the step's files.
+About 10 files in `e2e/` and `scripts/test/`, one agent, two to three full runs (about 15 minutes of runs). Risk: a missed literal port makes one spec fail only in the parallel case – the step greps for `4498`/`4499` and for `localhost:`/`127.0.0.1:` with a port in `e2e/` before reporting. Undo: unset the variables (defaults are today's ports) or revert the step's files.

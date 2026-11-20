@@ -32,11 +32,11 @@ The rig judges the coming Apollo, Prisma, React and Chakra upgrades. So a round:
    - Ask the owner every behaviour question up front. Group "defaults by analogy" (same rule as the event module) into one block the owner can approve at once; ask the rest one by one with a recommendation. Record answers in the plan (§5) and as decisions.
 3. **Owner approval of the plan**, then ask the owner to commit (clean baseline).
 4. **WP0 alone:** baseline `test:all` on the untouched tree **first** (save counts and the `[BUG]` ID set); then scopes, helpers, factories, seams, smokes; then `test:all` (same `[BUG]` set, passed = baseline + smokes) and `verify`. Stop for the owner after WP0 if asked; ask for a commit.
-5. **Stability check** if the baseline or any run showed a non-assertion failure: one agent, alone, finds causes and guards start-ups; proof is three clean consecutive full runs (see §7).
+5. **Stability check** if the baseline or any run showed a non-assertion failure: one agent, alone, finds causes and guards start-ups; proof is one clean full run (see §7).
 6. **WP1…n**, at most **three agents at the same time** (owner rule), each in its own **new** directories; test files of earlier rounds are read-only (a WP reports a needed change instead). Largest first; as one finishes, start the next. A WP whose tests need the e2e stack or a build runs when nothing else runs.
 7. **Bug-list step** (one agent or the orchestrator): cross-WP proofs, text fixes the WPs reported, pattern rows, register cells, `check-bugs --final`, security view.
-8. **Verification** (one agent, alone, checks only): three full runs, same sets, flake report, `verify`, `check-bugs --final`, every case ID has a test, diff contains no production change beyond approved seams, hygiene grep.
-8a. **Open points → owner → follow-up step.** Doubts and probes from the WPs and verification go to the owner in one temporary file (context, options, recommendation each; `work/<round>-open-points.md`). The answers become decisions and, where a bug follows, a follow-up step (one agent, own brief). **Any change after verification needs a new verification** (three full runs again); a flake in the verification runs is fixed or guarded first.
+8. **Verification** (one agent, alone, checks only): one full run, same sets as the baseline, flake report, `verify`, `check-bugs --final`, every case ID has a test, diff contains no production change beyond approved seams, hygiene grep.
+8a. **Open points → owner → follow-up step.** Doubts and probes from the WPs and verification go to the owner in one temporary file (context, options, recommendation each; `work/<round>-open-points.md`). The answers become decisions and, where a bug follows, a follow-up step (one agent, own brief). **Any change after verification needs a new verification** (one full run again); a flake in the verification runs is fixed or guarded first.
 9. **Handover** `docs/testing/<round>-handover.md`: result, security first, what changed (review list), open owner questions, seams and decisions, generic fixes per pattern, flakes, leads for the next round.
 
 After each phase: update the scratchpad, log decisions, report to the owner in plain words, ask for a commit before the next phase that changes much.
@@ -82,7 +82,7 @@ After each phase: update the scratchpad, log decisions, report to the owner in p
 - **A flake is never retried into green.** Every non-assertion failure that does not reproduce is recorded in `docs/testing/flaky-tests.md` (`FLAKE-n`) by the orchestrator, from agent reports and `node scripts/test/flake-report.mjs` (reads `test-results/flake-history.jsonl`, written by every `test:all`).
 - Retries exist only for infrastructure start-up (container, server, browser frame), at most one per start, always logged (`[startup-retry] …`).
 - Find the cause before guarding (the browser "Frame was detached" flake looked like a Vite reload and was not).
-- Every agent runs its new files 3 times; all 3 must agree. Verification runs `test:all` 3 times.
+- Every agent runs its new files once; verification runs `test:all` once (owner decision AG-D10, 2026-11-20; before, both ran three times). The rest of this section still holds: a non-assertion failure is recorded and investigated, never re-run into green, and the flake history records every run.
 - A full run takes about 3–4 minutes (see the runtimes in `flake-history.jsonl`); that is the cost of a proof run, not a reason to skip it.
 
 ## 8. Running things in parallel

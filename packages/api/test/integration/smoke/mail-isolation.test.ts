@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
 import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
 import { startMailCapture, type MailCapture } from "../../support/mail";
+import { deleteMessagesById } from "../../support/mailpit";
 
 const TO = "editor@test.local";
 const marker = randomUUID().slice(0, 8);
@@ -55,13 +56,7 @@ describe("smoke: mail capture isolation in the shared Mailpit", () => {
 
   afterAll(async () => {
     // The untagged message belongs to no capture, so no capture's clear() removes it.
-    if (noAuthId) {
-      await fetch(`${a.httpUrl}/api/v1/messages`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ IDs: [noAuthId] }),
-      });
-    }
+    if (noAuthId) await deleteMessagesById(a.httpUrl, [noAuthId]);
   });
 
   it("each capture sees only the message sent with its own SMTP user, also when both went to the same address", async () => {

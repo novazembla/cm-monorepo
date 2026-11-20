@@ -1,0 +1,88 @@
+/**
+ * Image processing state on Locations Update (components/ui/ApiImage.tsx, hooks/useImageStatusPoll.ts): a
+ * stored image in ERROR, a PROCESSING image that turns READY through the `imageStatus` poll (every 5 s), and an
+ * error answer that ends the poll.
+ *
+ * The last test fakes only `setInterval`/`clearInterval` (the poll's timer); every other timer stays real.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { ImageStatus } from "@culturemap/core";
+import LocationUpdate from "~/modules/Locations/Update";
+import { mockWindowFetch, renderWithProviders } from "../../support/render";
+import type { GqlHandler } from "../../support/apollo";
+import { locationFixture, locationHandlers, locationImage, locationUpdateRoute } from "../../support/data";
+import { NO_MAP, PROCESSING, PROCESSING_FAILED, reserveHeaderSpace } from "./helpers";
+
+beforeEach(reserveHeaderSpace);
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** The poll runs every 5 s; wait for its first answer with some headroom. */
+const POLL_WAIT = { timeout: 12_000 };
+
+const ready = locationImage(301);
+/** Image 301 as stored while the API still converts it: no sizes yet. */
+const imageInStatus = (status: ImageStatus) => ({
+  ...ready,
+  status,
+  meta: { ...ready.meta, availableSizes: undefined },
+});
+
+const renderUpdate = (heroImage: Record<string, unknown>, imageStatus: GqlHandler) => {
+  mockWindowFetch();
+  return renderWithProviders(<LocationUpdate />, {
+    ...locationUpdateRoute(),
+    user: "editor",
+    handlers: { ...locationHandlers({ location: locationFixture({ heroImage }) }), imageStatus },
+    config: NO_MAP,
+  });
+};
+
+const hero = () => page.getByRole("group", { name: "Featured image" });
+const heroPicture = () => hero().getByRole("img", { name: "Featured image" });
+
+describe("Locations Update: image processing state", () => {
+  it("a stored image in ERROR shows the 'could not be processed' text and is not polled (AG-UP12)", async () => {
+    const r = renderUpdate(imageInStatus(ImageStatus.ERROR), { data: { imageStatus: { id: 301, status: ImageStatus.ERROR, meta: {} } } });
+
+    await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
+    await expect.element(heroPicture()).not.toBeInTheDocument();
+    expect(r.apollo.callsOf("imageStatus")).toHaveLength(0);
+  });
+
+  it("a PROCESSING image shows the processing panel and switches to the picture once imageStatus answers READY (AG-UP12)", async () => {
+    const r = renderUpdate(imageInStatus(ImageStatus.PROCESSING), (v) => ({
+      data: { imageStatus: { id: v.id, status: ImageStatus.READY, meta: ready.meta } },
+    }));
+    await expect.element(hero().getByText(PROCESSING)).toBeVisible();
+    await expect.element(heroPicture()).not.toBeInTheDocument();
+
+    await expect.element(heroPicture(), POLL_WAIT).toBeVisible();
+
+    expect(r.apollo.callsOf("imageStatus").map((c) => c.variables)).toEqual([{ id: 301 }]);
+    await expect.element(hero().getByText(PROCESSING)).not.toBeInTheDocument();
+    expect(heroPicture().element().getAttribute("src")).toBe(ready.meta.availableSizes.original.url);
+  });
+
+  it("an error answer to imageStatus shows the 'could not be processed' text and ends the poll (AG-UP12)", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const r = renderUpdate(imageInStatus(ImageStatus.PROCESSING), { errors: [{ message: "Image not found" }] });
+    await expect.element(hero().getByText(PROCESSING)).toBeVisible();
+    expect(r.apollo.callsOf("imageStatus")).toHaveLength(0);
+    // the poll's interval is the only faked timer
+    await expect.poll(() => vi.getTimerCount()).toBe(1);
+
+    vi.advanceTimersByTime(5_000);
+
+    await expect.poll(() => r.apollo.callsOf("imageStatus").length).toBe(1);
+    await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
+
+    await expect.poll(() => vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(30_000);
+
+    await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
+    expect(r.apollo.callsOf("imageStatus")).toHaveLength(1);
+  });
+});

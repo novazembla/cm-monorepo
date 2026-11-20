@@ -58,7 +58,7 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **First seen:** 2026-11-20 (round `admin`, WP0a baseline `admin-wp0a-baseline`, HEAD `08d85f0`; the same test passed in the three previous full runs).
 - **Times seen:** 1 of 1 full runs of the round so far; the earlier rounds' runs show no such failure.
 - **Cause (found):** the repo lives in a Dropbox folder. `test:all` rebuilds `packages/core/dist` (`rimraf` + build) right before Playwright; Dropbox syncs the new files a few minutes later and tags each one with the `com.dropbox.attrs` extended attribute. The e2e Vite dev server watched `packages/core/dist` (the SPA imports `@culturemap/core` from dist), took the metadata change for a file change and sent hot updates that remount the app – in the failing test between `fill` and `click`. Evidence: the trace shows the `packages/core/dist/graphql/*` modules fetched again with `?t=` stamps of 20:36:19–24 while the files' mtime stayed 20:33:23 (the build), followed by a re-fetch of the translations, between the fills and the click. Probe (`/tmp` script, e2e Vite server alone, `xattr -w` on one dist file, mtime unchanged): 3 of 3 writes produced a Vite `hmr update` of about 35 app modules without the guard, 0 of 3 with it. `node_modules` carries `com.dropbox.ignored` and is not affected. An owner-side Dropbox ignore on `packages/core/dist` would not last: the build deletes and recreates the directory.
-- **Guard:** `e2e/vite.e2e.config.ts` sets `server.watch: null` (no file watching in the e2e SPA server; nothing edits sources during an e2e run). Decision AG-D7 (`docs/testing/decisions/admin.md`). Proof so far: the e2e step was clean (59 passed, 16 `[BUG]`, no unexpected result) in the three full runs after the guard (`admin-wp0a-baseline2`, `admin-wp0a-final`, `admin-wp0b-all2`); two of them were clean full runs, the third had FLAKE-7 in the integration step. The full-run proof is carried by the round's three verification runs.
+- **Guard:** `e2e/vite.e2e.config.ts` sets `server.watch: null` (no file watching in the e2e SPA server; nothing edits sources during an e2e run). Decision AG-D7 (`docs/testing/decisions/admin.md`). Proof so far: the e2e step was clean (59 passed, 16 `[BUG]`, no unexpected result) in the three full runs after the guard (`admin-wp0a-baseline2`, `admin-wp0a-final`, `admin-wp0b-all2`); two of them were clean full runs, the third had FLAKE-7 in the integration step. The full-run proof is carried by the round's verification run (one run, AG-D10).
 - **Status:** guarded.
 
 ### FLAKE-7 Mail capture start: the keeper message does not show up under the file's tag
@@ -66,9 +66,32 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Test:** any file using `startMailCapture`; seen as `packages/api/test/integration/users-crud/email-case.test.ts › (file failed to run)` (its three `[BUG] KB-10801` tests did not run, so `check-bugs` failed).
 - **Error:** `[startup] mail keeper (cmmail-…) failed twice: attempt 1: mail keeper not visible under tag cmmail-… after 5000 ms | attempt 2: …` (`packages/api/test/support/mail.ts › startMailCapture` → `mailpit.ts › startKeeper`).
 - **First seen:** 2026-11-20 (round `admin`): `admin-wp0a-baseline` (attempt 1 failed, the logged retry recovered), `admin-wp0b-all2` (both attempts failed).
-- **Times seen:** 2 of 4 full runs of the round (1 fatal).
-- **Cause (suspected, not probed):** the keeper is the first message of a fresh, empty tag, which is the same opening as FLAKE-4: if another mail file deletes mail (`clear()`) while the keeper is being stored, Mailpit's `pruneUnusedTags` removes the new tag and the keeper is stored without a tag. The retry sends a second keeper down the same path. The keeper guard protects a tag only once its keeper is visible.
-- **Guard:** none yet (the start-up retry is the only one allowed). A stability step (decision AG-D9) probes it like FLAKE-4 and removes the cause.
+- **Times seen:** 2 of 4 full runs before the guard (1 fatal); 0 in `admin-mail-all` (no keeper retry).
+- **Cause (found):** the keeper is the first message of a fresh, empty tag. Mailpit v1.34.0 creates the tag and links the message in separate steps, and every delete removes all tags without messages (`pruneUnusedTags`). A delete by another mail file in between removes the new tag: the keeper stays with `Tags: []`, or is rejected with SMTP 451 and stored without a tag; the state is final once SMTP answers.
+- **Evidence:** probe (`work/admin-mail-probe.ts`, own Mailpit, fresh tag per attempt): one client sending and clearing in a loop 39 of 1000 keepers lost (all `Tags: []`); without a second client 0 of 1000; three deleting and four searching clients 659 of 2000 lost (565 `Tags: []`, 94 rejected with 451). Re-tagging a lost keeper failed in 215 of 659 under load – a retry in disguise, rejected. With the guard, using the rig's code: 0 of 2000 (heavy) and 0 of 1000 (one client).
+- **Guard:** `packages/api/test/support/mailpit.ts › withTagLock`, one lock shared by all worker processes (a directory per Mailpit address in the temp folder; a lock left by a crashed run is removed when the next Mailpit starts). The keeper's send and every delete of the rig (`clear`, `clearAll`, `deleteMessagesById`, and the `afterAll` of `integration/smoke/mail-isolation.test.ts`) hold it. The start-up retry stays the only retry; no timeout changed. A failed keeper now reports where it ended up. Decision AG-D9.
+- **Status:** guarded, proof pending (one clean full run; `admin-mail-all` had no keeper problem but failed on FLAKE-8 and FLAKE-9).
+
+### FLAKE-8 Browser test near its time limit fails under load
+
+- **Test:** `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › Users Create › two different passwords show 'The passwords do not match'`.
+- **Error:** `TimeoutError: locator.click: Timeout 163ms exceeded … getByLabel('User role*')` – the test hit its 16 s limit while typing (typing the passwords took 11.3 s).
+- **First seen:** 2026-11-20 (round `admin`, `admin-mail-all`).
+- **Times seen:** 1 of 5 full runs of the round.
+- **Cause (measured, partly):** the test is slow by itself (6.3 s in `admin-wp0a-final`, key-by-key typing of two passwords) and took 16 s here. Per-test durations of the tests shared by `admin-wp0a-final` and `admin-mail-all`: browser median ×1.14, 90th percentile ×2.53; integration median ×1.24, 90th percentile ×2.93 – contention in the tail, not a uniform slowdown. Candidates: the round's 87 new browser tests running beside the integration project, and Dropbox syncing `test-results/` (synced today). Not separated yet.
+- **Seen again (2026-11-20, the owner's `npm run verify`):** 9 browser tests at the 15 s limit, all of which passed in `admin-mail-all` at 13–15 s: `components/text-fields` (AG-CM7), `pages/update-save` (AG-PG1), `form-messages-other/pages` (2 slug tests), `users/create` (U-UI43, at the role select), `locations/create` (L-UI2), `pages/contributor` (AG-PG6), `smoke/tours-map` (2).
+- **Cause (separated, 2026-11-20):** the browser project running beside unit and integration. Alone (`admin-browser-alone`), all 365 browser tests passed in 30 s, p99 3.7 s; the 9 tests took 2.6–3.7 s. Dropbox was not changed between the runs.
+- **Guard:** AG-D12, browser first and alone (`vitest.config.ts`, `sequence.groupOrder`). Probe `admin-grouporder` (the gate's Vitest part): browser p99 4.1 s, slowest 5.4 s, all green. Timeouts are not raised.
+- **Status:** guarded, proof pending (the verification run).
+
+### FLAKE-9 e2e: after a reload the logged-in session lands on /locations instead of staying on /events
+
+- **Test:** `e2e/tests/users/session.spec.ts › Users session @users › a reload of a logged-in session keeps the user logged in on the same screen (U-P10)`.
+- **Error:** `getByText('Sessionsevent')` not visible after 10 s; the URL check for `/events` right after the reload had passed, the page snapshot shows "Navigated to /locations". The test took 12.5 s (1.2 s in the earlier full runs).
+- **First seen:** 2026-11-20 (round `admin`, `admin-mail-all`).
+- **Times seen:** 1 of 5 full runs of the round.
+- **Cause (suspected):** under slow timing the session restore after the reload (the gate's `authRefresh`, then the login handling) navigates to `/locations` after the events screen was shown – the app's own redirect, related to KB-11004 (reload during a token refresh). Not probed; no test, no entry. Open point for the owner.
+- **Guard:** none.
 - **Status:** open.
 
 ## Start-ups without a seen flake (guarded the same way)

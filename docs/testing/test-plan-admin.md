@@ -73,12 +73,12 @@ None of the new directories below exists yet. Earlier rounds' test files are rea
 | WP7 | Shared components and hooks (Appendix H) | `apps/backend/test/browser/components/`, `apps/backend/test/unit/components/` | Opus | H |
 | WP8 | e2e: a CSV with too few columns (Events + Locations) | `e2e/tests/import-errors/` | Opus, alone, last | I |
 | Bug-list step | cross-WP proofs, pattern rows and the F21 **Where** extension (explicitly authorised by the orchestrator for this one step, runbook §2), dead-code list additions, `check-bugs --final`, security view | `docs/known-bugs/*`, `docs/dead-duplicate-code.md` | Sonnet (the orchestrator checks the result) | – |
-| Verification | three full runs, coverage run, `verify`, `check-bugs --final`, case-ID check, diff check | read-only | Sonnet, alone | – |
+| Verification | one full run, coverage run, `verify`, `check-bugs --final`, case-ID check, diff check | read-only | Sonnet, alone | – |
 
 **Definition of done per WP:**
 - every case of its appendix has a test, or "already pinned by `file › title`";
 - `[BUG]` tests fail by assertion with `BUG_ASSERT` (`apps/backend/test/browser/events/fixtures.ts`);
-- new files run 3× with the same result;
+- new files run once and give the expected result (AG-D10);
 - ESLint and `tsc` are clean on its files;
 - `check-bugs --wp WPn` reports 0 errors;
 - a report of at most 50 lines in the `_common.md` format.
@@ -148,11 +148,11 @@ None planned. If a WP finds it needs one, it stops that case and reports. The or
 
 ## 7. Definition of done (round)
 
-- **Full runs:** `npm run test:all` ends `RESULT: OK` in three consecutive verification runs with the same sets. The only failures are `[BUG]` tests, and they fail by assertion.
+- **Full runs:** `npm run test:all` ends `RESULT: OK` in the verification run, with the same sets as the baseline (AG-D10). The only failures are `[BUG]` tests, and they fail by assertion.
 - **Checks:** `npm run verify` exits 0. `check-bugs --final` reports 0 errors. The security view is up to date.
 - **Cases:** every case ID of Appendices A–I has a test, or a reported reason.
 - **Coverage run:** the before/after numbers for the round's file list (Appendix K) are in the handover. There is no percentage target. Files that stay low have a reason: dead code, owned by a later round, or not worth it.
-- **Diff:** no production change. Only the new directories, `test/support` additions, scopes, bug lists, the dead-code list, the decisions files and the handover change, plus the FLAKE-6 guard (AG-D7): `e2e/vite.e2e.config.ts` (`server.watch: null`) and `docs/testing/flaky-tests.md`; and `apps/backend/tsconfig.test.json` (WP0b, test-file type check); the ESLint coverage of `scripts/` and `e2e/` (AG-D8, owner request): `scripts/.eslintrc.json`, `e2e/.eslintrc.json`, `package.json` (lint scripts), `scripts/test/repo-checks/lint.test.ts`, and the type fixes in `scripts/test/repo-checks/flake-report.test.ts` and `e2e/tests/tours/helpers.ts`.
+- **Diff:** no production change. Only the new directories, `test/support` additions, scopes, bug lists, the dead-code list, the decisions files and the handover change, plus the FLAKE-6 guard (AG-D7): `e2e/vite.e2e.config.ts` (`server.watch: null`) and `docs/testing/flaky-tests.md`; and `apps/backend/tsconfig.test.json` (WP0b, test-file type check); the ESLint coverage of `scripts/` and `e2e/` (AG-D8, owner request): `scripts/.eslintrc.json`, `e2e/.eslintrc.json`, `package.json` (lint scripts), `scripts/test/repo-checks/lint.test.ts`, and the type fixes in `scripts/test/repo-checks/flake-report.test.ts` and `e2e/tests/tours/helpers.ts`; the browser-first project order (AG-D12, owner): `vitest.config.ts` (`sequence.groupOrder`) and the load note in `packages/api/test/support/README.md`.
 - **Handover:** `docs/testing/admin-handover.md` per runbook §3 step 9, including:
   - the G-14 upgrade note: Chakra `IconButton` drops its children;
   - what the later rounds no longer own (CV-D6).
@@ -315,24 +315,24 @@ Uses `support/uploads.ts` from WP0b. Logged-in user, images of at least about 12
 
 SEC numbers alike.
 
-**Pre-assigned** (the file follows the **Module** bullet; two or more modules go in `cross-cutting.md`):
+**Pre-assigned** (the file follows the **Module** bullet; two or more modules go in `cross-cutting.md`). Module correction (2026-11-20, from WP5): bugs of admin screens have **Module** `admin-app` (policy §3.5: "admin app screens"; as UI-1, KB-9503, KB-10401…), so every entry of this round goes to `docs/known-bugs/admin-app.md`; the entries WP1, WP5 and WP6 put into module files are moved in the bug-list step:
 
 | ID | Evaluation label | WP | Module (expected) | Pattern |
 |---|---|---|---|---|
-| KB-11501 | G-1 Settings save, wrong store shape | WP1 | settings | – |
-| KB-11502 | A-L10 failed settings load: no error alert (Q9 option A) | WP1 | settings | – |
-| KB-11503 | A-L15 unmapped taxonomy text (Q10) | WP1 | settings | – |
-| KB-11601 | G-2 `FieldSelect` ignores `onChange` (DashBoard type change) | WP2 | admin-app + homepage → cross-cutting | – |
-| KB-11602 | G-10 highlight without item is not refused (Q12) | WP2 | homepage | – |
-| KB-11801 | Pages copy of UI-2 / KB-9503 / KB-10402 | WP4 | pages | `admin-update-pull-after-update` |
-| KB-11802 | Pages copy of UI-1 / KB-10401 | WP4 | pages | `admin-update-submit-permission` |
-| KB-11803 | Pages copy of KB-10404 | WP4 | pages | `admin-back-button-permission` |
-| KB-11901, KB-11902 | G-3 Schedule with an unchecked mapping (Events, Locations) | WP5 | import-export | new `import-schedule-stale-mapping` |
-| KB-11903 | G-4 event day change leaves begin/end | WP5 | events | – |
-| KB-12001 | G-5 replaced image shows the old one | WP6 | images-files | – |
-| KB-12002…12006 | G-8 save during upload (Q15) | WP6 | one per module | new `admin-save-during-upload` |
+| KB-11501 | G-1 Settings save, wrong store shape | WP1 | admin-app | – |
+| KB-11502 | A-L10 failed settings load: no error alert (Q9 option A) | WP1 | admin-app | – |
+| KB-11503 | A-L15 unmapped taxonomy text (Q10) | WP1 | admin-app | – |
+| KB-11601 | G-2 `FieldSelect` ignores `onChange` (DashBoard type change) | WP2 | admin-app | – |
+| KB-11602 | G-10 highlight without item is not refused (Q12) | WP2 | admin-app | – |
+| KB-11801 | Pages copy of UI-2 / KB-9503 / KB-10402 | WP4 | admin-app | `admin-update-pull-after-update` |
+| KB-11802 | Pages copy of UI-1 / KB-10401 | WP4 | admin-app | `admin-update-submit-permission` |
+| KB-11803 | Pages copy of KB-10404 | WP4 | admin-app | `admin-back-button-permission` |
+| KB-11901, KB-11902 | G-3 Schedule with an unchecked mapping (Events, Locations) | WP5 | admin-app | new `import-schedule-stale-mapping` |
+| KB-11903 | G-4 event day change leaves begin/end | WP5 | admin-app | – |
+| KB-12001 | G-5 replaced image shows the old one | WP6 | admin-app | – |
+| KB-12002…12006 | G-8 save during upload (Q15) | WP6 | admin-app | new `admin-save-during-upload` |
 | KB-12101 | G-6 failed delete hides the list | WP7 | admin-app | new `admin-delete-error-hides-list` |
-| KB-12102 | G-7 / A-L19 silent failed reorder | WP7 | tours | – |
+| KB-12102 | G-7 / A-L19 silent failed reorder | WP7 | admin-app | – |
 | KB-12103 | G-9 password reveal label inverted | WP7 | admin-app | – |
 | KB-12104 | A-L3 confirmation carries over (if AG-CM4 fails) | WP7 | admin-app | – |
 

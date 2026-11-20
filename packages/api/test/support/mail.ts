@@ -20,9 +20,10 @@
  *
  * Keeper: startMailCapture() sends one keeper message with the file's tag (to KEEPER_TO) and
  * waits for it, so the tag never runs empty – Mailpit prunes empty tags on every delete of any
- * file, and a mail stored at that moment loses its tag and is never seen (mailpit.ts). One
- * logged start-up retry if the keeper does not appear. `messages`/`waitFor` never return it,
- * `clear()` spares it; the file teardown deletes it.
+ * file, and a mail stored at that moment loses its tag and is never seen (mailpit.ts). The
+ * keeper opens a fresh tag, so its send and every delete hold one lock shared by all workers
+ * (mailpit.ts › withTagLock). One logged start-up retry if the keeper does not appear.
+ * `messages`/`waitFor` never return it, `clear()` spares it; the file teardown deletes it.
  *
  * Opting in: `services/serviceEmail.ts` creates its nodemailer transport at IMPORT time
  * from `getApiConfig().smtp`. startTestApi applies `config` before it imports the app,

@@ -78,7 +78,8 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** QUERY
 - **Module:** locations
 - **What it should do:** `return a.distance - b.distance`.
-- **Where:** `packages/api/src/utils/geocoding/import.ts › geocodingGetAddressCandidates` (sort comparator)
+- **Where:** `packages/api/src/utils/geocoding/import.ts › geocodingGetAddressCandidates` (sort comparator); `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` (label sort comparator); `apps/backend/src/components/forms/LocationPicker.tsx › LocationPicker` (distance sort comparator)
+- **Note:** the admin copies repeat the same comparator (the second condition repeats the first in reverse, so it never returns a positive value). They are latent on V8 (Chromium's sort tolerates the comparator), so no browser test fails; round `admin`.
 - **Proven by:** `packages/api/test/unit/scripts/geocoding.test.ts › [BUG] F21 the distance comparator orders a farther candidate after a nearer one`
 
 ### F22 Geocoder request and error handling defects
