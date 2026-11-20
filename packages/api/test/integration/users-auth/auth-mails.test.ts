@@ -1,0 +1,235 @@
+/**
+ * The mails of the auth operations (password reset request, e-mail verification request, signup) in Mailpit:
+ * link, token row, text, recipient, and what happens when the transport fails or the scope is unknown.
+ *
+ * Own file: the first startTestApi of the file carries the Mailpit config (and English mail text).
+ *
+ * Targets (file › function):
+ * - packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › authPasswordRequest, authRequestEmailVerificationEmail
+ * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › userSignup
+ * - packages/api/src/services/serviceAuth.ts › authRequestPasswordResetEmail, authRequestEmailVerificationEmail, authSendEmailConfirmationEmail
+ * - packages/api/src/services/serviceToken.ts › tokenGenerateResetPasswordToken, tokenGenerateVerifyEmailToken
+ * - packages/api/src/services/serviceEmail.ts › sendEmail, sendResetPasswordEmail, sendEmailConfirmationEmail
+ * - packages/api/src/services/serviceUser.ts › userRegister
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import bcrypt from "bcrypt";
+import { getBaseline, getFactories, testDb } from "../../support/db";
+import { startTestApi } from "../../support/api";
+import { startMailCapture, type MailCapture } from "../../support/mail";
+import { apiModule, failCall } from "../../support/interleave";
+import { setPublicRegistration } from "../../support/public-registration";
+import { makeToken } from "../../support/tokens";
+import { AUTH_PASSWORD_REQUEST, AUTH_REQUEST_VERIFICATION, AUTH_VERIFY_EMAIL } from "../auth/documents";
+import { bodyOf, settleTokenDeletes } from "./helpers";
+
+let mail: MailCapture;
+
+const USER_SIGNUP = /* GraphQL */ `
+  mutation userSignup($scope: String!, $data: UserSignupInput!) {
+    userSignup(scope: $scope, data: $data) {
+      user { id }
+      tokens { access { token expires } refresh { expires } preview { token } }
+    }
+  }
+`;
+
+beforeAll(async () => {
+  mail = await startMailCapture();
+  await startTestApi({ config: { ...mail.apiConfig, defaultLanguage: "en" } }); // first startTestApi of the file
+}, 120_000);
+
+beforeEach(async () => {
+  await mail.clear();
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+const backendUrl = async () => String((await apiModule<typeof import("../../../src/config")>("config")).getApiConfig().baseUrl.backend);
+const tokenOf = (text: string) => /token=([\w.-]+)/.exec(text)?.[1];
+
+/** Mails to `to` that arrived by the time a later mail to another address has arrived (the transport sends in order). */
+async function mailsToAfterSentinel(to: string) {
+  const api = await startTestApi();
+  const sentinel = getBaseline().users.contributor.email;
+  await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: sentinel });
+  await mail.waitFor(sentinel);
+  return mail.messages(to);
+}
+
+describe("authPasswordRequest mail", () => {
+  it("stores a reset token that expires at the configured lifetime and mails the link with that token (U-A20)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
+    expect(res.data.authPasswordRequest.result).toBe(true);
+
+    const row = await testDb().token.findFirst({ where: { userId: editor.id, type: "resetPassword" } });
+    expect(row).toBeTruthy();
+    const minutes = (row!.expires.getTime() - Date.now()) / 60_000;
+    expect(Math.abs(minutes - 240)).toBeLessThan(2);
+
+    const [msg] = await mail.waitFor(editor.email);
+    expect(msg.to).toEqual([editor.email]);
+    expect(msg.text).toContain(`${await backendUrl()}/reset-password/?token=${row!.token}`);
+  });
+
+  it("an e-mail typed in another case finds the user and the mail goes to the address as typed (U-A21)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const typed = "Editor@Test.LOCAL";
+    const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: typed });
+    expect(res.data.authPasswordRequest.result).toBe(true);
+    const [msg] = await mail.waitFor(typed);
+    expect(msg.to[0].split("@")[0]).toBe("Editor"); // the local part as typed, not the stored "editor" (the mail transport lowercases the domain)
+    expect(await testDb().token.count({ where: { userId: editor.id, type: "resetPassword" } })).toBe(1);
+  });
+
+  it("two requests leave two reset tokens and the first one still resets the password (U-A22)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
+    await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
+    const mails = await mail.waitFor(editor.email, { count: 2 });
+    const tokens = mails.map((m) => tokenOf(m.text));
+    expect(new Set(tokens).size).toBe(2);
+    expect(await testDb().token.count({ where: { userId: editor.id, type: "resetPassword" } })).toBe(2);
+
+    const first = await testDb().token.findFirst({ where: { userId: editor.id, type: "resetPassword" }, orderBy: { id: "asc" } });
+    const res = await settleTokenDeletes(() => api.gql(`mutation { authPasswordReset(password: "a-new-password-1", token: "${first!.token}") { result } }`));
+    expect(res.data.authPasswordReset.result).toBe(true);
+  });
+
+  it("the English text: subject and body (U-A23)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
+    const [msg] = await mail.waitFor(editor.email);
+    const link = `${await backendUrl()}/reset-password/?token=${tokenOf(msg.text)}`;
+    expect(msg.subject).toBe("[test] Password reset requested");
+    expect(msg.text).toContain("Dear user,");
+    expect(msg.text).toContain(`To reset your password, click on this link: ${link}`);
+    expect(msg.text).toContain("If you did not request any password resets, then ignore this email.");
+    expect(msg.text).toContain("CultureMap Test team");
+  });
+
+  it("a failing mail transport still answers true (U-A24)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const email = await apiModule<typeof import("../../../src/services/serviceEmail")>("services/serviceEmail");
+    const failing = failCall(email.default.transport, "sendMail", { error: new Error("smtp down") });
+    const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
+    expect(res.errors).toBeUndefined();
+    expect(res.data.authPasswordRequest.result).toBe(true);
+    await vi.waitFor(() => expect(failing.calls).toBe(1));
+    expect(await mail.messages(editor.email)).toEqual([]);
+  });
+
+  it("[BUG] KB-10704 a password request with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "bogus", email: editor.email });
+    expect(res.data?.authPasswordRequest ?? null).toBeNull();
+    const sent = await mailsToAfterSentinel(editor.email);
+    expect(sent.filter((m) => m.text.includes("undefined/"))).toEqual([]);
+  });
+});
+
+describe("authRequestEmailVerificationEmail mail", () => {
+  it.each(["administrator", "editor", "contributor"] as const)("a %s requests the mail for themselves and gets the link with a stored token (U-A33)", async (role) => {
+    const api = await startTestApi();
+    const user = getBaseline().users[role];
+    const token = await makeToken({ userId: user.id, type: "access" });
+    const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: user.id }, { token });
+    expect(res.errors).toBeUndefined();
+    expect(res.data.authRequestEmailVerificationEmail.result).toBe(true);
+
+    const row = await testDb().token.findFirst({ where: { userId: user.id, type: "verifyEmail" } });
+    expect(row).toBeTruthy();
+    const [msg] = await mail.waitFor(user.email);
+    expect(msg.text).toContain(`${await backendUrl()}/email-confirmation/?token=${row!.token}`);
+    expect(msg.subject).toBe("[test] Please verify your email");
+  });
+
+  it("an already verified user still gets a mail (U-A36)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    expect((await testDb().user.findUnique({ where: { id: editor.id } }))?.emailVerified).toBe(true);
+    const token = await makeToken({ userId: editor.id, type: "access" });
+    const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: editor.id }, { token });
+    expect(res.data.authRequestEmailVerificationEmail.result).toBe(true);
+    const [msg] = await mail.waitFor(editor.email);
+    expect(msg.text).toMatch(/email-confirmation\/\?token=/);
+  });
+
+  it("the token of the mail verifies the address (U-A33)", async () => {
+    const api = await startTestApi();
+    const u = await getFactories().user({ role: "user", emailVerified: false });
+    const token = await makeToken({ userId: u.id, type: "access" });
+    await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: u.id }, { token });
+    const [msg] = await mail.waitFor(u.email);
+    const res = await settleTokenDeletes(() => api.gql(AUTH_VERIFY_EMAIL, { token: tokenOf(msg.text)! }));
+    expect(res.data.authVerifyEmail.result).toBe(true);
+    expect((await testDb().user.findUnique({ where: { id: u.id } }))?.emailVerified).toBe(true);
+  });
+
+  it("[BUG] KB-10704 a verification request with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const token = await makeToken({ userId: editor.id, type: "access" });
+    const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "bogus", userId: editor.id }, { token });
+    expect(res.data?.authRequestEmailVerificationEmail ?? null).toBeNull();
+    const sent = await mailsToAfterSentinel(editor.email);
+    expect(sent.filter((m) => m.text.includes("undefined/"))).toEqual([]);
+  });
+});
+
+describe("userSignup mail", () => {
+  const data = { firstName: "Neu", lastName: "Nutzer", email: "signup-mail@test.local", password: "long-enough-pw-1", acceptedTerms: true };
+
+  it("a signup with public registration on creates the user, answers with tokens and a cookie, mails a working verification link and the user can log in (U-A39)", async () => {
+    const api = await startTestApi();
+    await setPublicRegistration(true);
+    const res = await api.gql(USER_SIGNUP, { scope: "backend", data });
+    expect(res.errors).toBeUndefined();
+
+    const user = await testDb().user.findUnique({ where: { email: data.email } });
+    expect(user).toMatchObject({ role: "user", emailVerified: false, acceptedTerms: true, firstName: "Neu", lastName: "Nutzer" });
+    expect(user!.password).not.toBe(data.password);
+    expect(await bcrypt.compare(data.password, user!.password)).toBe(true);
+
+    const tokens = res.data.userSignup.tokens;
+    expect(res.data.userSignup.user.id).toBe(user!.id);
+    expect(tokens.access.token).toBeTruthy();
+    expect(tokens.preview.token).toBeTruthy();
+    expect(tokens.refresh.expires).toBeTruthy();
+    expect(res.setCookie.find((c) => c.startsWith("refreshToken=eyJ"))).toBeTruthy();
+
+    const [msg] = await mail.waitFor(data.email);
+    expect(msg.text).toContain(`${await backendUrl()}/email-confirmation/?token=`);
+    const verified = await settleTokenDeletes(() => api.gql(AUTH_VERIFY_EMAIL, { token: tokenOf(msg.text)! }));
+    expect(verified.data.authVerifyEmail.result).toBe(true);
+    expect((await testDb().user.findUnique({ where: { id: user!.id } }))?.emailVerified).toBe(true);
+
+    expect((await api.login(data.email, data.password)).user.id).toBe(user!.id);
+  });
+
+  it("with public registration off the signup is refused as Not authorized / UNAUTHENTICATED, creates no user and sends no mail (U-A43)", async () => {
+    const api = await startTestApi();
+    await setPublicRegistration(false);
+    const res = await api.gql(USER_SIGNUP, { scope: "backend", data });
+    expect(res.status).toBe(200);
+    expect(bodyOf(res)).toEqual({ errors: [{ message: "Not authorized", code: "UNAUTHENTICATED" }], data: null });
+    expect(await testDb().user.count({ where: { email: data.email } })).toBe(0);
+    expect(await mailsToAfterSentinel(data.email)).toEqual([]);
+  });
+
+  it("[BUG] KB-10704 a signup with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
+    const api = await startTestApi();
+    await setPublicRegistration(true);
+    const res = await api.gql(USER_SIGNUP, { scope: "bogus", data: { ...data, email: "signup-bogus@test.local" } });
+    expect(res.data?.userSignup ?? null).toBeNull();
+    const sent = await mailsToAfterSentinel("signup-bogus@test.local");
+    expect(sent.filter((m) => m.text.includes("undefined/"))).toEqual([]);
+  });
+});

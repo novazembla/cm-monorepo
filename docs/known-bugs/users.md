@@ -86,6 +86,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** ACCESS
 - **Module:** users
+- **Pattern:** `unmounted-rate-limiter`
 - **Security:** SEC-14 – medium – try passwords on `authLogin` without limit: `authLimiter` is defined but never mounted (no use anywhere in `packages/api/src`).
   - **Verified:** tested (2026-11-19): after 10 wrong passwords in a row for one account, the 11th attempt with the correct password (same second) still gets an access token. README S9.
 - **What it should do:** after 10 wrong passwords for one account, the 11th attempt within the same minute is refused, even with the correct password (plan §4.1).
@@ -157,3 +158,142 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Note:** the event part is EV-4; the same pattern in locations, tours and pages is KB-315, KB-316 and KB-317.
 
 ## Round users
+
+### KB-10701 The server enforces no password rules
+- **Severity:** low
+- **Class:** RAW-INPUT
+- **Module:** users
+- **Security:** SEC-10701 – low – an attacker who gets an account created or reset (an open signup, an administrator-created account, a stolen reset mail) sets a trivially guessable password such as an empty string or one character, which the admin app's form rules (minimum ten characters) never reach because the API accepts the call directly.
+- **What the code does:** `authPasswordReset`, `userSignup`, `userCreate` and `userProfilePasswordUpdate` take `password` as a plain `String!` and hash whatever arrives. A password of nine characters, or an empty one, is stored and works for login. Only the admin app's Yup schemas check the length.
+- **What it should do:** the four operations refuse a password shorter than the admin app's minimum of ten characters, with the same answer for each (the rule lives next to the hashing, not only in the form).
+- **Where:** `packages/api/src/services/serviceAuth.ts › authResetPassword`; `packages/api/src/services/serviceUser.ts › userRegister`, `userCreate`, `userProfilePasswordUpdate`; `packages/api/src/dao/user.ts › daoUserCreate`, `daoUserUpdate`
+- **Proven by:**
+  - `packages/api/test/integration/users-auth/reset-verify-tokens.test.ts › [BUG] KB-10701 a reset with a password shorter than ten characters is refused (U-A32)`
+  - `packages/api/test/integration/users-auth/signup.test.ts › [BUG] KB-10701 a signup with a password shorter than ten characters is refused (U-A44)`
+  - `packages/api/test/integration/users-crud/profile.test.ts › [BUG] KB-10701 a password of 9 characters is refused (U-B20)`
+  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10701 userCreate with a password of 9 characters is refused (U-B22)`
+
+### KB-10702 The operations that send mail have no rate limit
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **Pattern:** `unmounted-rate-limiter`
+- **Security:** SEC-10702 – low – flood any address with reset or verification mails (the mails carry the site's name and sender address), or create accounts without limit when signup is open; the cost falls on the mail account and on the victim's inbox.
+- **What the code does:** `authPasswordRequest`, `authRequestEmailVerificationEmail` and `userSignup` send a mail on every call and no limiter is mounted: eleven requests for one address within a second are all answered with success. Same missing limiter as S9 (`authLimiter` is never mounted).
+- **What it should do:** same rule as S9: after ten requests per address (for signup: per client, as the address is new each time) within a minute the eleventh is refused.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations` (`authPasswordRequest`, `authRequestEmailVerificationEmail`); `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations` (`userSignup`); `packages/api/src/middlewares/rateLimiter.js › authLimiter` (never mounted)
+- **Proven by:**
+  - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten password requests for one address the eleventh within a minute is refused (U-A46)`
+  - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten verification requests for one user the eleventh within a minute is refused (U-A46)`
+  - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten signups from one client the eleventh within a minute is refused (U-A46)`
+
+### KB-10703 A refused foreign `authLogout` clears the caller's cookie
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **What the code does:** the `authLogout` resolver calls `tokenClearRefreshToken(res)` before it checks that the caller is the user to be logged out. A call with another user's id (or without a login) is refused with "Logout Failed (1)", but the response still carries `Set-Cookie: refreshToken=; Max-Age=0`, so the caller's own browser loses its refresh cookie.
+- **What it should do:** a refused logout changes nothing: no cookie-clearing `Set-Cookie`, and the other user's session stays (the session part holds today and is pinned by a normal test).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations` (`authLogout`)
+- **Proven by:** `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10703 a refused logout of a foreign user id sends no cookie-clearing Set-Cookie (U-A18)`
+
+### KB-10704 An unknown `scope` gives mail links that start with `undefined`
+- **Severity:** low
+- **Class:** RAW-INPUT
+- **Module:** users
+- **What the code does:** `scope` is a plain string. The mail builders read `apiConfig.baseUrl[scope]`; for a value that is not a configured scope the link becomes `undefined/reset-password/?token=…` or `undefined/email-confirmation/?token=…`, and the call answers success. The same happens through `authPasswordRequest`, `authRequestEmailVerificationEmail` and `userSignup`.
+- **What it should do:** an unknown scope is refused and no token row and no mail are created.
+- **Where:** `packages/api/src/services/serviceEmail.ts › sendResetPasswordEmail`, `sendEmailConfirmationEmail`; `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations` (`authPasswordRequest`, `authRequestEmailVerificationEmail`); `packages/api/src/services/serviceUser.ts › userRegister`
+- **Proven by:**
+  - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a password request with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
+  - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a verification request with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
+  - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a signup with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
+
+### KB-10705 A login or a refresh ends the user's other sessions
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **What the code does:** `authLoginUserWithEmailAndPassword` deletes every refresh and access token row of the user before it writes the new one, and `authRefresh` deletes every refresh token row of the user. A second browser or device that logs in (or refreshes) therefore ends the session of the first one at its next refresh; the first one ends up on the login screen.
+- **What it should do:** several sessions per user are intended (owner decision U-D3): a login or refresh replaces only the session it belongs to (the refresh token that was presented), and the other sessions' refresh cookies keep working.
+- **Where:** `packages/api/src/services/serviceAuth.ts › authLoginUserWithEmailAndPassword`, `authRefresh`
+- **Proven by:**
+  - `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10705 after a second login of the same user the first login's refresh cookie still refreshes (U-A6)`
+  - `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10705 when one session of a user refreshes, the user's other session still refreshes (U-A6)`
+
+### KB-10801 E-mail addresses that differ only in letter case are separate accounts
+- **Severity:** medium
+- **Class:** QUERY, RAW-INPUT
+- **Module:** users
+- **Security:** SEC-10801 – low – an attacker registers a case variant of a known address (when signup is open, or as a user the administrator creates) and can lock its owner out of login and password reset, because both look the address up without regard to case and take the first match.
+- **What the code does:** `daoUserCheckIsEmailTaken` counts users with `where: { email }`, an exact, case-sensitive match, and the `email` column is unique case-sensitively. `Editor@test.local` is therefore accepted next to `editor@test.local` by `userSignup`, `userCreate`, `userProfileUpdate` and `userUpdate`. `daoUserGetByLogin` and `daoUserGetByEmail` (login, password reset, verification) look the address up with `mode: "insensitive"` and `findFirst`, so with two such accounts the lookup is ambiguous. Only the case-only change of the user's own address is handled (`userUpdate` compares lower-cased).
+- **What it should do:** an address is taken when any user has it in any letter case; the four operations answer "Email already taken".
+- **Where:** `packages/api/src/dao/user.ts › daoUserCheckIsEmailTaken`, `daoUserCreate`; `packages/api/src/services/serviceUser.ts › userRegister`, `userCreate`, `userUpdate`
+- **Proven by:**
+  - `packages/api/test/integration/users-crud/email-case.test.ts › [BUG] KB-10801 a signup with the upper-case variant of a taken address is refused as taken (U-B1)`
+  - `packages/api/test/integration/users-crud/email-case.test.ts › [BUG] KB-10801 userCreate with the upper-case variant of a taken address is refused as taken (U-B1)`
+  - `packages/api/test/integration/users-crud/email-case.test.ts › [BUG] KB-10801 changing an address to the upper-case variant of another user's address is refused, in the profile and in userUpdate (U-B1)`
+
+### KB-10802 `adminUsers` lists the names of all staff to every signed-in account
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **Security:** SEC-10802 – low – a self-registered account (role `user`) lists the id, first name and last name of every administrator, editor and contributor.
+- **What the code does:** `adminUsers` authorises with `accessAsAuthenticatedUser`, a permission every role holds, including the plain role `user`. The list serves the author selects of the content forms, which a plain user cannot open.
+- **What it should do:** refuse the role `user`; contributors and above keep it (they need it for author selects).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`adminUsers` authorize)
+- **Proven by:** `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10802 a user with the plain role user is refused (U-B6)`
+
+### KB-10803 `adminUsers` stops at 500 users
+- **Severity:** low
+- **Class:** QUERY
+- **Module:** users
+- **What the code does:** `adminUsers` asks `daoUserQuery` for 10000 rows, but `daoUserQuery` takes `Math.min(pageSize, maxPageSize)` and `maxPageSize` is 500. With 504 staff users the list holds 500, in first-name order; the rest are missing from every owner choice in the admin app, without a message.
+- **What it should do:** list every user with the given roles.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`adminUsers`); `packages/api/src/dao/user.ts › daoUserQuery`
+- **Proven by:** `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10803 with 501 staff users the list holds all of them plus the baseline users (U-B7)`
+
+### KB-10804 `userCreate` and `userUpdate` take any role string and any e-mail text
+- **Severity:** low
+- **Class:** RAW-INPUT
+- **Module:** users
+- **What the code does:** `UserCreateInput` and `UserUpdateInput` declare `role` and `email` as plain strings. `userCreate` stores role `bogus`, `refresh` or `api` (names that exist only as token roles) and the e-mail `not-an-email`; `userUpdate` accepts the same. `UserProfileUpdateInput` and `UserSignupInput` use the `EmailAddress` scalar and do not have the problem.
+- **What it should do:** only `administrator`, `editor`, `contributor` and `user` are accepted as role, and the e-mail must be a valid address (the type the profile and signup inputs already use).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserCreateInput`, `UserUpdateInput`; `packages/api/src/services/serviceUser.ts › userCreate`, `userUpdate`
+- **Proven by:**
+  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10804 a role that is not one of the user roles is refused (U-B31)`
+  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10804 an e-mail address that is not an address is refused (U-B31)`
+  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10804 userUpdate refuses a role that is not one of the user roles and an e-mail that is not an address (U-B31)`
+
+### KB-10805 An administrator can ban or demote themselves
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **What the code does:** `userUpdate` authorises with `userUpdate` only, with no check on the target. An administrator can set `userBanned: true` or a lower role on their own account; the ban also deletes their tokens. If they are the last administrator, nobody can manage users any more. `userDelete` has the guard (`isNotCurrentApiUser`); `userUpdate` has not.
+- **What it should do:** a self-ban and a self-demotion are refused and nothing changes (owner decision U-D3).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations` (`userUpdate` authorize); `packages/api/src/services/serviceUser.ts › userUpdate`
+- **Proven by:**
+  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10805 an administrator cannot ban themselves (U-B32)`
+  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10805 an administrator cannot demote themselves (U-B32)`
+  - `apps/backend/test/browser/users/update.browser.test.tsx › [BUG] KB-10805 the Update screen of the own user offers no ban switch and no role change (U-UI46)`
+
+### KB-10806 An administrator can read stored tokens through `users(where)`
+- **Severity:** low
+- **Class:** ACCESS, QUERY
+- **Module:** users
+- **Security:** SEC-10806 – low – an administrator recovers another user's stored tokens (refresh, reset and verification tokens) character by character with `startsWith` filters, and can then act as that user.
+- **What the code does:** `users` passes the client's `where` JSON unchanged to Prisma, so the relation `tokens: { some: { token: { startsWith } } }` is allowed; the total count tells whether the prefix matches. The same holds for the `password` column (bcrypt hash prefix). Same oracle as S6 for the public lists, here for the stored token text and the password hash.
+- **What it should do:** same rule as S6: the filter is refused or ignored, so a matching and a non-matching prefix give the same answer.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`users`); `packages/api/src/dao/user.ts › daoUserQuery`, `daoUserQueryCount`
+- **Proven by:**
+  - `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10806 an administrator's filter on the stored token text gives the same answer for a matching and a non-matching prefix (U-B8)`
+  - `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10806 an administrator's filter on the stored password hash gives the same answer for a matching and a non-matching prefix (U-B8)`
+
+### KB-10807 `userProfilePasswordUpdate` answers before the old sessions end
+- **Severity:** low
+- **Class:** ASYNC
+- **Module:** users
+- **Pattern:** `auth-token-delete-await`
+- **Security:** SEC-10807 – low – a stolen refresh cookie still works for a moment after the user has changed the password because of a theft; the user is not safe when the answer arrives.
+- **What the code does:** `userProfilePasswordUpdate` calls `daoTokenDeleteMany` for the access, refresh and reset tokens without `await`. The answer (and the cleared cookie) can leave before the delete has run.
+- **What it should do:** same rule as KB-103: the old refresh cookie no longer refreshes by the time the password change answers; await the delete.
+- **Where:** `packages/api/src/services/serviceUser.ts › userProfilePasswordUpdate`
+- **Proven by:** `packages/api/test/integration/users-crud/profile.test.ts › [BUG] KB-10807 the old refresh cookie no longer refreshes by the time the password change answers (U-B19)`

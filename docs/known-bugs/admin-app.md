@@ -872,3 +872,110 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-10454 the starred Mission Statement Page, left empty, gets a required message and the homepage is not saved`
 
 ## Round users
+
+### KB-11001 Parallel queries answered UNAUTHENTICATED each start their own token refresh
+- **Severity:** medium
+- **Class:** ASYNC
+- **Module:** admin-app
+- **What the code does:** the refresh branch of the link runs for every operation answered "Authentication failed (maybe refresh)" and checks neither `canRefresh()` nor `isRefreshing()`. Two queries of one screen send two `authRefresh` requests. The API rotates the refresh token, so the second refresh finds its token gone, fails, and the link logs the user out.
+- **What it should do:** parallel operations share one refresh: exactly one `authRefresh` request, the other operations wait for it and are repeated with the new token; the user stays logged in.
+- **Where:** `apps/backend/src/services/apollo.ts › retryWithRefreshTokenLink` (refresh branch); `apps/backend/src/services/user.ts › refreshToken`
+- **Proven by:**
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11001 two parallel queries answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-UI33)`
+  - `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11001 two queries of one screen answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-P12)`
+
+### KB-11002 Any "Access Denied" answer logs the user out
+- **Severity:** medium
+- **Class:** ACCESS
+- **Module:** admin-app
+- **What the code does:** the link treats every answer "Access Denied" with code FORBIDDEN as a lost session: it calls `user.logout()` and fails the operation. One operation the user may not run (a refused `users` query) ends the session and sends the user to `/login`.
+- **What it should do:** one "Access Denied" shows an error on that screen and keeps the session (owner decision U-D3).
+- **Where:** `apps/backend/src/services/apollo.ts › retryWithRefreshTokenLink` (FORBIDDEN branch)
+- **Proven by:**
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11002 one operation answered FORBIDDEN shows an error and keeps the session (U-UI34)`
+  - `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11002 one query answered FORBIDDEN shows an error and keeps the session (U-P13)`
+
+### KB-11003 The RetryLink retries failed mutations
+- **Severity:** medium
+- **Class:** ASYNC
+- **Module:** admin-app
+- **What the code does:** the shared `RetryLink` retries every failed request except HTTP 400, 403 and 404, mutations included: a mutation answered HTTP 500 is sent 3 times in total (about 2.7 s with the delays). Every create, update, delete and mail request is affected, so a request the server may have processed can be repeated (duplicate data, duplicate mails).
+- **What it should do:** a mutation is not retried after the server answered (owner decision U-D3); only idempotent queries, if at all.
+- **Where:** `apps/backend/src/services/apollo.ts › createApolloClient` (`RetryLink`, `attempts.retryIf`)
+- **Proven by:** `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a mutation answered with HTTP 500 is sent once, not retried (U-UI35)`
+
+### KB-11005 A successful signup never logs the new user in
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `userSignupMutationGQL` selects no `preview` token, but `useUserSignupMutation › onCompleted` stores the tokens and logs in only when access, preview and refresh are all present. The signup page then goes to `/` and the user is still logged out.
+- **What it should do:** after a successful signup the new user is logged in (select the preview token, or do not require it).
+- **Where:** `apps/backend/src/hooks/mutations/useUserSignupMutation.ts › onCompleted`; `packages/core/src/graphql/mutations/userMutationsGQL.ts › userSignupMutationGQL`
+- **Proven by:** `apps/backend/test/browser/public/login-session.browser.test.tsx › [BUG] KB-11005 after a successful signup the new user is logged in (U-UI5)`
+
+### KB-11006 A user with role `user` lands on Access denied after the login
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** admin-app
+- **What the code does:** after a login `RouteHome` sends every role to `/locations`. Role `user` lacks `locationReadOwn`, so it sees "Access denied" as its first screen.
+- **What it should do:** role `user` lands on `/profile` (owner decision U-D3).
+- **Where:** `apps/backend/src/components/app/RouteHome.tsx › RouteHome`; `apps/backend/src/components/app/RoutePublic.tsx › RoutePublic`
+- **Proven by:**
+  - `apps/backend/test/browser/shell/session-user.browser.test.tsx › [BUG] KB-11006 role user lands on /profile after the login, not on Access denied (U-UI22)`
+  - `e2e/tests/users/login.spec.ts › Users login and logout @users [BUG] KB-11006 role user lands on /profile after the login, not on Access denied (U-P9)`
+
+### KB-11007 EmailConfirmation without a token spins forever
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the page confirms a token only `if (token)`; without `?token` no state is ever set, so the loading icon stays.
+- **What it should do:** a page opened without a token ends the spinner and shows the error state (or a "no token" message).
+- **Where:** `apps/backend/src/pages/EmailConfirmation/EmailConfirmation.tsx › EmailConfirmation` (token effect)
+- **Proven by:** `apps/backend/test/browser/public/email-confirmation.browser.test.tsx › [BUG] KB-11007 a page opened without a token ends the spinner and shows an error or a 'no token' message (U-UI11)`
+
+### KB-11009 The verification alert's button never shows its spinner
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `AlertEmailVerification` sets `isLoading` on the "Request verification email" button, but hides the whole alert while the request is loading (`!requestMutationResults.loading`), so the spinner is never visible.
+- **What it should do:** while the request runs the alert stays and the button shows its spinner.
+- **Where:** `apps/backend/src/components/housekeeping/AlertEmailVerification.tsx › AlertEmailVerification`
+- **Proven by:** `apps/backend/test/browser/shell/alert-email-verification.browser.test.tsx › [BUG] KB-11009 while the request is loading the button shows its spinner (U-UI27)`
+
+### KB-11010 A failed password reset shows a raw translation key
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** `PasswordReset` renders `TextErrorMessage error="page.passwordreset.error"`, a key that exists in neither `en` nor `de` translation file (the comment names `general.error.requestfailed`). A failed reset shows "Page.passwordreset.error".
+- **What it should do:** the form error reads "The request has failed. Please try again." (German: "Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut.").
+- **Where:** `apps/backend/src/pages/ChangePassword/PasswordReset.tsx › PasswordReset` (`TextErrorMessage`)
+- **Proven by:** `apps/backend/test/browser/public/password.browser.test.tsx › [BUG] KB-11010 the form error of a failed reset reads 'The request has failed. Please try again.', not a translation key (U-UI8)`
+
+### KB-11101 The profile password page reports success when the password was not changed
+- **Severity:** medium
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `Profile/Password.tsx › onSubmit` awaits `userProfilePasswordUpdate` and ignores the `errors` of the result (the client's `errorPolicy` is `all`, so the call does not throw). After an error answer the page still logs the user out and goes to `/password-has-been-reset`, which says the password has been reset. The user believes the password changed; it did not, and the session is gone.
+- **What it should do:** an error answer keeps the user on the page, shows the general write error and does not log out (the other profile and users forms check `errors`).
+- **Where:** `apps/backend/src/modules/Profile/Password.tsx › Update` (`onSubmit`)
+- **Proven by:** `apps/backend/test/browser/profile/password.browser.test.tsx › Profile password page [BUG] KB-11101 a userProfilePasswordUpdate error answer keeps the user on the page with an error and does not log out (U-UI51)`
+
+### KB-11102 A case-only change of the own e-mail address marks it unverified in the admin app
+- **Severity:** low
+- **Class:** DERIVED-DATA
+- **Module:** admin-app
+- **What the code does:** after saving, `Profile/Update.tsx` and `Users/Update.tsx` (own user) compare the stored and the typed e-mail with `!==` and set the store's `emailVerified` to "no" when they differ. A change that only alters the letter case (`editor@test.local` → `Editor@Test.local`) counts as a change, so the verification alert asks the user to confirm an address the API treats as the same.
+- **What it should do:** same rule as the API's case-insensitive e-mail compare: a case-only change keeps the verified state.
+- **Where:** `apps/backend/src/modules/Profile/Update.tsx › Update` (`onSubmit`); `apps/backend/src/modules/Users/Update.tsx › Update` (`onSubmit`)
+- **Proven by:**
+  - `apps/backend/test/browser/profile/update.browser.test.tsx › Profile Update [BUG] KB-11102 a case-only change of the e-mail address keeps the verified state (U-UI49)`
+  - `apps/backend/test/browser/users/update.browser.test.tsx › Users Update [BUG] KB-11102 a case-only change of the own e-mail keeps the verified state (U-UI47)`
+
+### KB-11004 A tab closed in the middle of a token refresh never refreshes again
+- **Severity:** low
+- **Class:** ASYNC
+- **Module:** admin-app
+- **What the code does:** `services/user.ts › refreshToken` sets `allowRefresh` to false and `refreshing` to true before it sends `authRefresh`, and the store (`redux-localstorage-simple`) saves every slice, these two flags included. If the page is reloaded or closed before the answer arrives, the next page load reads `allowRefresh: false` back. `AuthenticationSessionActiveGate` then calls `refreshToken`, which checks `canRefresh()` and does nothing: no `authRefresh` is sent on that load, so the page starts without an access token.
+- **What it should do:** the refresh flags describe a request of the running page, so they are not restored from `localStorage`: every page load of a valid session refreshes once.
+- **Where:** `apps/backend/src/services/user.ts › refreshToken`; `apps/backend/src/redux/store.ts › store` (`save`, `load` of the `user` slice)
+- **Proven by:** `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11004 refresh flags persisted by a reload during a refresh do not stop the next page load from refreshing (U-UI38)`

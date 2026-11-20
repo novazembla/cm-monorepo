@@ -1,0 +1,140 @@
+/**
+ * The Apollo link chain of the admin app, run for real (session mode: real store, real client, stubbed fetch):
+ * the Bearer header, the one refresh after an UNAUTHENTICATED answer, a failed refresh, parallel refreshes,
+ * the FORBIDDEN answer and the retry of failed requests.
+ *
+ * Targets:
+ * - apps/backend/src/services/apollo.ts › authLink (Bearer header from the in-memory token)
+ * - apps/backend/src/services/apollo.ts › retryWithRefreshTokenLink (refresh branch, FORBIDDEN branch)
+ * - apps/backend/src/services/apollo.ts › createApolloClient (RetryLink settings, via initializeClient)
+ * - apps/backend/src/services/apollo.ts › errorLink
+ * - apps/backend/src/services/user.ts › refreshToken, login, logout (as called by the links)
+ */
+import { describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { gql, useQuery } from "@apollo/client";
+import { authentication } from "~/services";
+import { forbidden, httpAnswer, unauthenticated, useSessionMode } from "../../support/session";
+import { userHandlers, userListItem } from "../../support/data";
+import { BUG_ASSERT } from "../form-messages-other/helpers";
+
+const FIRST = gql`
+  query firstProbe {
+    firstProbe
+  }
+`;
+const SECOND = gql`
+  query secondProbe {
+    secondProbe
+  }
+`;
+/** Two queries that start together, as the queries of one screen do. */
+const TwoQueries = () => {
+  const a = useQuery(FIRST);
+  const b = useQuery(SECOND);
+  return (
+    <p>
+      {a.data?.firstProbe ?? "…"} {b.data?.secondProbe ?? "…"}
+    </p>
+  );
+};
+
+/** The API's answer to a refresh whose token row is gone or whose user is banned (measured against the real server). */
+const REFRESH_REFUSED = {
+  errors: [{ message: "[auth.authRefresh] Please authenticate (2)", extensions: { code: "FORBIDDEN" } }],
+  data: null,
+};
+
+describe("Apollo link chain", () => {
+  const session = useSessionMode({ fallback: userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }) });
+
+  it("a request of a logged-in user carries the in-memory access token as Bearer (U-UI30)", async () => {
+    const tokens = await session.loginAs("administrator");
+    session.render({ route: "/users" });
+
+    await expect.element(page.getByText("seven@test.local")).toBeVisible();
+    expect(session.lastCall("users")?.authorization).toBe(`Bearer ${tokens.access.token}`);
+    expect(authentication.getAuthToken()?.token).toBe(tokens.access.token);
+  });
+
+  it("a request without a session carries no Authorization header (U-UI30)", async () => {
+    session.render({ route: "/forgot-password" });
+    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
+
+    await page.getByRole("button", { name: "Request reset link", exact: true }).click();
+
+    await expect.element(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+    expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
+    expect(session.lastCall("authPasswordRequest")?.authorization).toBeUndefined();
+  });
+
+  it("an UNAUTHENTICATED answer leads to one authRefresh, and the query is repeated with the new token (U-UI31)", async () => {
+    session.setHandlers({ users: [unauthenticated({ users: null })] });
+    const first = await session.loginAs("administrator");
+    session.render({ route: "/users" });
+
+    await expect.element(page.getByText("seven@test.local")).toBeVisible();
+    expect(session.callsOf("authRefresh")).toHaveLength(1);
+    expect(session.lastCall("authRefresh")?.variables).toEqual({ scope: "backend" });
+    const users = session.callsOf("users");
+    expect(users).toHaveLength(2);
+    expect(users[0].authorization).toBe(`Bearer ${first.access.token}`);
+    const refreshed = authentication.getAuthToken()?.token;
+    expect(refreshed).not.toBe(first.access.token);
+    expect(users[1].authorization).toBe(`Bearer ${refreshed}`);
+    expect(session.store.getState().user.authenticated).toBe(true);
+  });
+
+  it("a refused refresh logs the user out and lands on /login (U-UI32)", async () => {
+    session.setHandlers({ users: [unauthenticated({ users: null })], authRefresh: REFRESH_REFUSED });
+    await session.loginAs("administrator");
+    const r = session.render({ route: "/users" });
+
+    await expect.poll(() => r.history.location.pathname).toBe("/login");
+    expect(session.callsOf("authRefresh")).toHaveLength(1);
+    expect(session.store.getState().user.authenticated).toBe(false);
+    expect(authentication.getAuthToken()).toBeNull();
+    expect(authentication.getRefreshCookie()).toBeUndefined();
+    expect(localStorage.getItem("loginStatus")).toBe("logged-out");
+  });
+
+  it("[BUG] KB-11001 two parallel queries answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-UI33)", async () => {
+    session.setHandlers({
+      firstProbe: [unauthenticated({ firstProbe: null }), { data: { firstProbe: "first-ok" } }],
+      secondProbe: [unauthenticated({ secondProbe: null }), { data: { secondProbe: "second-ok" } }],
+    });
+    await session.loginAs("administrator");
+    session.render({ ui: <TwoQueries /> });
+
+    await expect.element(page.getByText("first-ok second-ok")).toBeVisible();
+
+    expect(session.callsOf("authRefresh")).toHaveLength(1);
+    expect(session.store.getState().user.authenticated).toBe(true);
+  });
+
+  it("[BUG] KB-11002 one operation answered FORBIDDEN shows an error and keeps the session (U-UI34)", async () => {
+    session.setHandlers({ users: [forbidden({ users: null })] });
+    await session.loginAs("administrator");
+    const r = session.render({ route: "/users" });
+
+    await expect
+      .element(page.getByText("Something went wrong and the needed information could not be loaded.", { exact: false }), BUG_ASSERT)
+      .toBeVisible();
+
+    expect(session.store.getState().user.authenticated).toBe(true);
+    expect(r.history.location.pathname).toBe("/users");
+    expect(authentication.getAuthToken()).not.toBeNull();
+  });
+
+  it("[BUG] KB-11003 a mutation answered with HTTP 500 is sent once, not retried (U-UI35)", async () => {
+    session.setHandlers({ authPasswordRequest: httpAnswer(500) });
+    session.render({ route: "/forgot-password" });
+    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
+
+    await page.getByRole("button", { name: "Request reset link", exact: true }).click();
+
+    // the page shows its form error once the link has given up (after the retries, if any)
+    await expect.element(page.getByText("The reset request has failed. Please try again."), { timeout: 10000 }).toBeVisible();
+    expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
+  });
+});

@@ -31,7 +31,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (KB-306, KB-307, KB-308, S6, F34, KB-802, KB-9102, KB-9301, KB-9302, XLS-6)
 - tours – checked: bug (S10, S6, F34, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201)
 - pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802, KB-10405, KB-10406, KB-10407)
-- users – checked: bug (F42, S4, S5, S9, S17) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
+- users – checked: bug (F42, S4, S5, S9, S17, KB-10702, KB-10703, KB-10705, KB-10802, KB-10805, KB-10806) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
 - homepage – checked: bug (KB-10305) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
@@ -40,7 +40,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (S11, KB-801)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson: published content only › an unpublished location matching the search word appears in neither quickSearch nor /geojson?s=)
 - scripts-jobs – checked: bug (KB-202, KB-9102)
-- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605, KB-9501, KB-10401)
+- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605, KB-9501, KB-10401, KB-11002, KB-11006)
 
 ## RAW-INPUT
 
@@ -48,7 +48,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401) | suspected (packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations, locationCreate: nested owner.create) – from KB-10407
 - tours – checked: bug (S6, KB-802) | suspected (packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations, tourCreate: nested owner.create) – from KB-10407
 - pages – checked: bug (S6, KB-802, KB-10407)
-- users – checked: correct (packages/api/test/integration/auth/public-filters.test.ts › anonymous users list is refused whatever the filter)
+- users – checked: bug (KB-10701, KB-10704, KB-10801, KB-10804) | checked: correct (packages/api/test/integration/auth/public-filters.test.ts › anonymous users list is refused whatever the filter)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: bug (S13)
 - homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlight whose id no longer exists is skipped and the other highlights are returned in order)
@@ -91,7 +91,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (D7)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch languages › quickSearch(lang: "en") returns title.de and title.en for each item)
 - scripts-jobs – checked: bug (BD-9)
-- admin-app – checked: bug (UI-21, A9, A10, KB-601, KB-602) | suspected (apps/backend/src/utils/formDataHelper.ts › multiLangRHFormDataToJson drops "") | not checked – from EV-2
+- admin-app – checked: bug (UI-21, A9, A10, KB-601, KB-602, KB-11010) | suspected (apps/backend/src/utils/formDataHelper.ts › multiLangRHFormDataToJson drops "") | not checked – from EV-2
 
 ## ASYNC
 
@@ -99,7 +99,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (KB-806)
 - tours – checked: bug (KB-10204, KB-10209) | checked: correct (packages/api/test/integration/regression/async/tour-reorder.test.ts › tourReorderTourStops › swaps the numbers of two stops of the same tour)
 - pages – checked: correct (packages/api/test/integration/regression/async/page-delete.test.ts › pageDelete › answers only after the page row is gone)
-- users – checked: bug (KB-1, F39, D11, KB-103)
+- users – checked: bug (KB-1, F39, D11, KB-103, KB-10807)
 - taxonomies – checked: bug (CSV-3)
 - settings – checked: bug (F30)
 - homepage – checked: correct (packages/api/test/integration/regression/async/homepage-highlights-cleanup.test.ts › cronDbClearItems: homepage highlights (process time zone Europe/Berlin) › keeps the highlights of events that end tomorrow or later, in their order)
@@ -107,8 +107,8 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - images-files – checked: bug (F4, KB-203) | not checked (gallery `orderNumber` written without a lock) – from KB-10204
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
-- scripts-jobs – checked: bug (F10, D4, F4, F25, F27, KB-504)
-- admin-app – checked: bug (UI-22, KB-9505, KB-10403) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505
+- scripts-jobs – checked: bug (F10, D4, F4, F25, F27, KB-504, KB-10901)
+- admin-app – checked: bug (UI-22, KB-9505, KB-10403, KB-11001, KB-11003, KB-11004) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505
 
 ## JOB-STATUS
 
@@ -124,7 +124,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - images-files – checked: bug (F4, KB-9705)
 - suggestions – not applicable (no job)
 - search-geojson – not applicable (no job)
-- scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10, D3, D4, F4, F27, KB-504, KB-814, KB-9704, KB-9705)
+- scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10, D3, D4, F4, F27, KB-504, KB-814, KB-9704, KB-9705, KB-10901)
 - admin-app – checked: bug (UI-6, UI-7, KB-9504)
 
 ## FILES
@@ -159,7 +159,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (KB-305)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/geojson-cache.test.ts › GET /geojson cache › a request with s= reflects a location published after the cache was filled)
 - scripts-jobs – checked: bug (BD-1, BD-5, BD-8, KB-9702, KB-9703, KB-10302)
-- admin-app – not applicable (derived fields are computed by the API)
+- admin-app – checked: bug (KB-11102)
 
 ## QUERY
 
@@ -167,7 +167,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (F21, S6, F34, F33, KB-302, KB-9103)
 - tours – checked: bug (IO-9, F29, S6, F34, F33, KB-813, KB-10104, KB-10105, KB-10304)
 - pages – checked: bug (S6, F34, F33, KB-303)
-- users – checked: bug (IO-9, F39, F33, KB-10408)
+- users – checked: bug (IO-9, F39, F33, KB-10408, KB-10801, KB-10803, KB-10806)
 - taxonomies – checked: bug (BD-4, F31, S6, KB-304, F33)
 - settings – checked: bug (F30, KB-815)
 - homepage – checked: bug (F8, KB-813, KB-10305) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
@@ -210,7 +210,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – not applicable (submitted by the public frontend, not in this repository; reviewed in admin-app)
 - search-geojson – not applicable (no form)
 - scripts-jobs – not applicable (no form)
-- admin-app – checked: bug (UI-1, UI-2, UI-3, UI-4, UI-5, UI-6, UI-7, UI-9, UI-10, UI-11, UI-12, UI-13, UI-20, A5, A8, A9, A11, KB-3, KB-5, KB-601, KB-603, KB-604, KB-605, KB-606, KB-9502, KB-9503, KB-9504, KB-9505, KB-9506, KB-9601, KB-10401, KB-10402, KB-10403, KB-10404) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404
+- admin-app – checked: bug (UI-1, UI-2, UI-3, UI-4, UI-5, UI-6, UI-7, UI-9, UI-10, UI-11, UI-12, UI-13, UI-20, A5, A8, A9, A11, KB-3, KB-5, KB-601, KB-603, KB-604, KB-605, KB-606, KB-9502, KB-9503, KB-9504, KB-9505, KB-9506, KB-9601, KB-10401, KB-10402, KB-10403, KB-10404, KB-11005, KB-11007, KB-11009, KB-11101) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404
 
 ## Classes added in round two (accepted by the orchestrator, R2-D11)
 
@@ -479,3 +479,27 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-10402 – FORM-UI – module: admin-app
 - KB-10403 – ASYNC, FORM-UI – module: admin-app
 - KB-10404 – FORM-UI – module: admin-app
+- KB-10701 – RAW-INPUT – module: users
+- KB-10702 – ACCESS – module: users
+- KB-10703 – ACCESS – module: users
+- KB-10704 – RAW-INPUT – module: users
+- KB-10705 – ACCESS – module: users
+- KB-10801 – QUERY, RAW-INPUT – module: users
+- KB-10802 – ACCESS – module: users
+- KB-10803 – QUERY – module: users
+- KB-10804 – RAW-INPUT – module: users
+- KB-10805 – ACCESS – module: users
+- KB-10806 – ACCESS, QUERY – module: users
+- KB-10807 – ASYNC – module: users
+- KB-10901 – ASYNC, JOB-STATUS – module: scripts-jobs
+- KB-11001 – ASYNC – module: admin-app
+- KB-11002 – ACCESS – module: admin-app
+- KB-11003 – ASYNC – module: admin-app
+- KB-11004 – ASYNC – module: admin-app
+- KB-11005 – FORM-UI – module: admin-app
+- KB-11006 – ACCESS – module: admin-app
+- KB-11007 – FORM-UI – module: admin-app
+- KB-11009 – FORM-UI – module: admin-app
+- KB-11010 – I18N – module: admin-app
+- KB-11101 – FORM-UI – module: admin-app
+- KB-11102 – DERIVED-DATA – module: admin-app

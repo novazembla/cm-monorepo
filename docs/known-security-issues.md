@@ -345,6 +345,42 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 1 failing `[BUG] KB-10305` test in `packages/api/test/integration/tours-housekeeping/highlights-visibility.test.ts` (1)
 - **Fix:** intended behaviour: an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does; same rule as the tour stop location rule of owner answer T-D2 and KB-10201 (owner, 2026-11-20, T-D7).
 
+### SEC-10701 The server enforces no password rules
+- **Bug entry:** KB-10701
+- **Attacker can:** an attacker who gets an account created or reset (an open signup, an administrator-created account, a stolen reset mail) sets a trivially guessable password such as an empty string or one character, which the admin app's form rules (minimum ten characters) never reach because the API accepts the call directly.
+- **Test:** 4 failing `[BUG] KB-10701` tests in `packages/api/test/integration/users-auth/reset-verify-tokens.test.ts` (1), `packages/api/test/integration/users-auth/signup.test.ts` (1), `packages/api/test/integration/users-crud/profile.test.ts` (1), `packages/api/test/integration/users-crud/users-admin.test.ts` (1)
+- **Fix:** intended behaviour: the four operations refuse a password shorter than the admin app's minimum of ten characters, with the same answer for each (the rule lives next to the hashing, not only in the form).
+
+### SEC-10702 The operations that send mail have no rate limit
+- **Bug entry:** KB-10702
+- **Attacker can:** flood any address with reset or verification mails (the mails carry the site's name and sender address), or create accounts without limit when signup is open; the cost falls on the mail account and on the victim's inbox.
+- **Test:** 3 failing `[BUG] KB-10702` tests in `packages/api/test/integration/users-auth/mail-rate-limit.test.ts` (3)
+- **Fix:** intended behaviour: same rule as S9: after ten requests per address (for signup: per client, as the address is new each time) within a minute the eleventh is refused.
+
+### SEC-10801 E-mail addresses that differ only in letter case are separate accounts
+- **Bug entry:** KB-10801
+- **Attacker can:** an attacker registers a case variant of a known address (when signup is open, or as a user the administrator creates) and can lock its owner out of login and password reset, because both look the address up without regard to case and take the first match.
+- **Test:** 3 failing `[BUG] KB-10801` tests in `packages/api/test/integration/users-crud/email-case.test.ts` (3)
+- **Fix:** intended behaviour: an address is taken when any user has it in any letter case; the four operations answer "Email already taken".
+
+### SEC-10802 `adminUsers` lists the names of all staff to every signed-in account
+- **Bug entry:** KB-10802
+- **Attacker can:** a self-registered account (role `user`) lists the id, first name and last name of every administrator, editor and contributor.
+- **Test:** 1 failing `[BUG] KB-10802` test in `packages/api/test/integration/users-crud/users-query.test.ts` (1)
+- **Fix:** intended behaviour: refuse the role `user`; contributors and above keep it (they need it for author selects).
+
+### SEC-10806 An administrator can read stored tokens through `users(where)`
+- **Bug entry:** KB-10806
+- **Attacker can:** an administrator recovers another user's stored tokens (refresh, reset and verification tokens) character by character with `startsWith` filters, and can then act as that user.
+- **Test:** 2 failing `[BUG] KB-10806` tests in `packages/api/test/integration/users-crud/users-query.test.ts` (2)
+- **Fix:** intended behaviour: same rule as S6: the filter is refused or ignored, so a matching and a non-matching prefix give the same answer.
+
+### SEC-10807 `userProfilePasswordUpdate` answers before the old sessions end
+- **Bug entry:** KB-10807
+- **Attacker can:** a stolen refresh cookie still works for a moment after the user has changed the password because of a theft; the user is not safe when the answer arrives.
+- **Test:** 1 failing `[BUG] KB-10807` test in `packages/api/test/integration/users-crud/profile.test.ts` (1)
+- **Fix:** intended behaviour: same rule as KB-103: the old refresh cookie no longer refreshes by the time the password change answers; await the delete.
+
 ---
 
 ## Reviewed, not security issues

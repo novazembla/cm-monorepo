@@ -153,6 +153,17 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/unit/scripts/process-handlers.test.ts › [BUG] F10 SIGTERM leaves the exit to the graceful shutdown (no immediate exit)`
   - `packages/api/test/unit/scripts/process-handlers.test.ts › [BUG] F10 SIGINT leaves the exit to the graceful shutdown (no immediate exit)`
 
+### KB-10901 The API keeps running after an uncaught exception and logs only the message
+- **Severity:** low
+- **Class:** ASYNC, JOB-STATUS
+- **Module:** scripts-jobs
+- **What the code does:** the `uncaughtException` handler writes `exception.message` to stderr, without the stack and without a trailing newline, and does not end the process. The API keeps running in a state nobody knows, and the log line has no place to find the failure and runs into the next line.
+- **What it should do:** write the stack (not only the message) with a trailing newline and end the process with exit code 1 (owner decision U-D4; same exit rule as F10).
+- **Where:** `apps/api/src/processHandlers.ts › installProcessHandlers` (installed by `apps/api/src/index.ts`)
+- **Proven by:**
+  - `packages/api/test/unit/process-handlers/uncaught-exception.test.ts › [BUG] KB-10901 an uncaught exception is written with its stack and a trailing newline (U-UN14)`
+  - `packages/api/test/unit/process-handlers/uncaught-exception.test.ts › [BUG] KB-10901 an uncaught exception ends the process with exit code 1 (U-UN14)`
+
 ### F40 `htmlToText` replaces only the first `<br>` and `</p>`
 - **Severity:** low
 - **What the code does:** the placeholder replacements have no `g` flag, so only the first line break and paragraph end become newlines.
