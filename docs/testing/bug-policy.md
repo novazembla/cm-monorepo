@@ -58,6 +58,7 @@ In `[BUG]` titles and in the bug list, an ID like `D4` always means the README b
 Locations round (owner approval of `docs/testing/test-plan-locations.md`, 2026-11-19), with `block(90 + n)`: WP0 KB-9001…9019 and SEC-9001…9019, WP1 KB-9101…9119 and SEC-9101…9119, WP2 KB-9201…9219, WP3 KB-9301…9319, WP4 KB-9401…9419, WP5 KB-9501…9519, WP6 KB-9601…9619, WP7 KB-9701…9719 (SEC numbers alike). After this round the rule below continues above the highest number in use, i.e. above KB-9719 (owner answer QL-11).
 
 Tours round (owner approval T-D1, `docs/testing/decisions/tours.md`, plan `docs/testing/test-plan-tours.md`, 2026-11-20), with `block(100 + n)`: WP0 KB-10001…10019 and SEC-10001…10019, WP1 KB-10101…10119, WP2 KB-10201…10219, WP3 KB-10301…10319, WP4 KB-10401…10419, WP5 KB-10501…10519 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Round `users` (owner approval U-D2 and CV-D5, `docs/testing/decisions/users.md`, plan `docs/testing/test-plan-users.md`, 2026-11-20), with `block(106 + n)`: WP0 KB-10601…10619 and SEC-10601…10619, WP1 KB-10701…10719, WP2 KB-10801…10819, WP3 KB-10901…10919, WP4 KB-11001…11019, WP5 KB-11101…11119, WP6 KB-11201…11219, spare KB-11301…11319 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
 Outside a round, a session takes the next free number above the highest one in use.
 

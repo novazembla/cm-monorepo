@@ -31,18 +31,6 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** one Mailpit container per integration run, started in the global setup (`packages/api/test/global/mail.global-setup.ts`, pinned image, wait-strategy timeout 90 s, one logged retry of the container start; a half-started container is removed first). Per-file isolation stays: each file sends with its own SMTP username and reads and clears only messages with that Mailpit tag (`packages/api/test/support/mailpit.ts`). If the start fails twice, only the mail files fail, with "Mailpit failed to start in global setup: …".
 - **Status:** guarded.
 
-### FLAKE-3 Locations Update: saved-toast count in a cache-warming control test
-
-- **Test:** `apps/backend/test/browser/locations/update.browser.test.tsx › Locations Update: cache warming after saving saving a Draft location that stays Draft requests no frontend URL (control for L-UI19b)`.
-- **Error:** `expected 8 to be 5 // Object.is equality` (an `expect.poll` on the number of "The data has been saved" texts on the page).
-- **First seen:** 2026-11-19 (locations round verification, full run 3).
-- **Times seen:** full runs 1 of 3; passed 3 of 3 alone and in `verify`'s gate run.
-- **Cause (likely, not proven):** the test counts every saved toast on the page; toasts stay up for 6 s and seem to outlive the cleanup between tests, so under full-run load toasts of earlier tests in the file are still counted. A test-side problem, not a production bug.
-- **Cause (found, follow-up step):** Chakra 1.6 toasts live in one shared portal outside the rendered tree and stay 6 s, so toasts of earlier tests are still on the page; each toast's screen-reader copy arrives 500 ms later (the delay restarts on every change), so the count jumped past "before + 1".
-- **Fix:** the test notes the toast elements before its save and waits for exactly one new one (`#chakra-toast-portal [data-reach-alert]`); the same fix in the events and locations copies (`events/fixtures.ts › savedToasts`, `savedToastsAddedSince`).
-- **Times seen after the fix:** 0 of 4 full runs.
-- **Status:** fixed (entry stays one round, then is deleted). Tours round (2026-11-20): not seen in its 8 full runs; delete this entry when the next round starts.
-
 ## Start-ups without a seen flake (guarded the same way)
 
 - Postgres Testcontainers (integration global setup and the e2e stack, `packages/api/test/support/container.ts`): same fixed 30 s port wait, wait strategy 120 s (explicit), one logged retry of the container start. In e2e the stack runs inside Playwright's webServer timeout of 240 s (`e2e/playwright.config.ts`, raised from 120 s): even a first attempt that fails late (30 s port wait plus the 120 s wait strategy) leaves time for the retry and `migrate deploy`.

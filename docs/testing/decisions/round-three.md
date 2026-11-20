@@ -18,3 +18,6 @@ Two overlapping `eventUpdate` calls that each replace the event's dates left the
 
 ### R3-D4 KB-812 and KB-813 move to the tours round (owner, 2026-11-20)
 The tours round takes over KB-812 (deleting a stop does not renumber the rest) and KB-813 (stops in `tours` and tour highlights are not ordered); see `docs/testing/decisions/tours.md` T-D2. The tour part of KB-818 gets a new tour entry in the tours round; KB-818 itself stays with round three. Undo: give the two entries back and remove their `[BUG]` tests from the tours round's scope.
+
+### R3-D5 Remaining round-three items move to the coverage-programme rounds (owner, 2026-11-20)
+See `docs/testing/decisions/coverage-programme.md` CV-D4: the page part of KB-818 → round `pages` (new page entry; KB-818 untouched); KB-815 → round `taxonomies`; KB-817, the KB-805 highlight variants and KB-819 → round `site`; the events part of KB-818, the register clean-up and the Module-bullet extensions → round `components`, which closes round three. Until each taking round starts, the items stay as they are (`pending – round three`). Undo: give the items back.
