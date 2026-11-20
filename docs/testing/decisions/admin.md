@@ -76,3 +76,42 @@ Before this round, the owner removed the old round plans and handovers from `doc
 - Agents read git history only when a fact is missing, and never restore a removed file.
 
 Undo: none needed.
+
+### AG-D7 No file watching in the e2e SPA server (orchestrator, 2026-11-20; for owner review in the open points)
+The WP0a baseline failed on one normal e2e test (FLAKE-6 in `docs/testing/flaky-tests.md`). Cause found and proven by a probe: Dropbox tags the freshly rebuilt `packages/core/dist` files with an extended attribute some minutes after the build, the e2e Vite server takes that for a file change and hot-updates the SPA in the middle of a test.
+- **What:** `e2e/vite.e2e.config.ts` sets `server.watch: null`. Test infrastructure only; no production code, no seam.
+- **Alternatives:**
+  - a Dropbox ignore on `packages/core/dist` (owner's machine): lost on every build, because `package:core:build` deletes and recreates the directory;
+  - `server.hmr: false` plus `watch.ignored` on `packages/core/dist`: narrower, but other synced files (sources) can trigger the same;
+  - moving the repo out of Dropbox: the owner's choice, not a test-round change.
+- **Why:** nothing edits sources during an e2e run, so the watcher has no use there; the guard removes the whole class. The baseline is re-run on the tree with the guard (`admin-wp0a-baseline2`); plan §7's diff list names `e2e/vite.e2e.config.ts` and `docs/testing/flaky-tests.md`.
+- **Who:** the orchestrator, under the round's run-without-owner rule (AG-D1, Q4); listed in `work/admin-open-points.md` for the owner.
+
+Undo: remove `watch: null` from `e2e/vite.e2e.config.ts`; FLAKE-6 goes back to `open`.
+
+### AG-D8 ESLint covers `scripts/` and `e2e/` (owner request, 2026-11-20)
+The owner asked to configure ESLint so it scans `scripts/` and `e2e/vite.e2e.config.ts`. Before, both failed with a parser error: the root `.eslintrc` is type-aware (`parserOptions.project` = `tsconfig.eslint.json`), and that project includes neither folder.
+- **What:**
+  - `scripts/.eslintrc.json` (`root: true`): Node env, `@typescript-eslint/parser` without type information, `eslint:recommended` + `plugin:@typescript-eslint/recommended`, `no-explicit-any` and `explicit-module-boundary-types` off (as `apps/backend/.eslintrc`);
+  - `e2e/.eslintrc.json` (`root: true`) extends it, so the whole `e2e/` folder lints the same way;
+  - `scripts/test/repo-checks/flake-report.test.ts`: three `object` types changed to `Record<string, unknown>` (the only lint errors in `scripts/`).
+- **Follow-up (owner request, same day):**
+  - `e2e/tests/tours/helpers.ts`: `path?: object` → `path?: Record<string, unknown>` (the last lint error in `e2e/`; the tour factory takes `object`, so callers are unchanged);
+  - `package.json`: new scripts `scripts:lint` (`eslint ./scripts --ext .js,.mjs,.ts`), `e2e:lint` (`eslint ./e2e --ext .ts`) and their `:fix` variants, both added to `lint` and `lint:fix`;
+  - `scripts/test/repo-checks/lint.test.ts`: the expected `lint` script includes both, plus two tests "ESLint reports zero errors on scripts/" and "… on e2e/" (unit project +2 tests from here on).
+- **Result:** `npm run scripts:lint` 0 errors / 5 warnings, `npm run e2e:lint` 0 errors / 22 warnings; the lint repo check 7/7 green.
+- **Alternatives:**
+  - add both folders to `tsconfig.eslint.json` under the root config: airbnb and react rules on Node scripts, and `import/extensions` "never" conflicts with the `.mjs` imports;
+  - only an override for the one config file: leaves `scripts/` unlinted.
+
+Undo: delete the two `.eslintrc.json` files, the four `scripts:`/`e2e:` lint scripts and the two lint tests, restore the `lint`/`lint:fix` lines and the expected `lint` string; the two type changes may stay.
+
+### AG-D9 Mail keeper flake fixed in a solo stability step after WP1–WP7 (orchestrator, 2026-11-20; advisor-reviewed)
+WP0's third full run (`admin-wp0b-all2`) was clean except that one integration file did not start: its mail keeper never showed up (FLAKE-7, `docs/testing/flaky-tests.md`). The per-test `[BUG]` list differs from the baseline only by that file's three KB-10801 tests.
+- **What:** one stability agent, alone (runbook §3 step 5), after the WP1–WP7 wave and before WP8, owns `packages/api/test/support/{mailpit,mail}.ts`: it proves the loss with a probe like FLAKE-4's (a fresh tag while a second client clears in a loop), removes the cause instead of adding retries (at most one retry per start-up), and keeps the U-D6/U-D7 mail rules. Proof: the verification step's three full runs.
+- **Why later:** no admin WP runs mail files, so the flake cannot affect their results; next to three browser agents a load-sensitive race would be measured badly, and a fourth agent would break the three-agent limit.
+- **Alternatives:** fix it now before WP1 (delays the round by one step); leave it open for the next round (verification would likely hit it).
+- **Also:** the FLAKE-6 proof counts the e2e step of the three runs after the guard; the full-run proof moves to verification.
+
+Undo: drop the step; FLAKE-7 stays open.
+

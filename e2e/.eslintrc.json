@@ -1,0 +1,4 @@
+{
+  "root": true,
+  "extends": ["../scripts/.eslintrc.json"]
+}

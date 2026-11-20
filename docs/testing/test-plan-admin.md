@@ -87,11 +87,12 @@ None of the new directories below exists yet. Earlier rounds' test files are rea
 1. The owner's baseline commit (AG-D1).
 2. WP0a, then WP0b, both alone. Commit request after WP0b.
 3. WP1–WP7, three at a time, largest first: WP5, WP6, WP1, then WP7, WP4, WP2, WP3.
-4. WP8, alone.
-5. The bug-list step.
-6. Verification, with a commit request afterwards.
-7. Open points to the owner (`work/admin-open-points.md`).
-8. Handover.
+4. Mail-keeper stability step (FLAKE-7, AG-D9), alone.
+5. WP8, alone.
+6. The bug-list step.
+7. Verification, with a commit request afterwards.
+8. Open points to the owner (`work/admin-open-points.md`).
+9. Handover.
 
 ## 4. Seams
 
@@ -151,7 +152,7 @@ None planned. If a WP finds it needs one, it stops that case and reports. The or
 - **Checks:** `npm run verify` exits 0. `check-bugs --final` reports 0 errors. The security view is up to date.
 - **Cases:** every case ID of Appendices A–I has a test, or a reported reason.
 - **Coverage run:** the before/after numbers for the round's file list (Appendix K) are in the handover. There is no percentage target. Files that stay low have a reason: dead code, owned by a later round, or not worth it.
-- **Diff:** no production change. Only the new directories, `test/support` additions, scopes, bug lists, the dead-code list, the decisions files and the handover change.
+- **Diff:** no production change. Only the new directories, `test/support` additions, scopes, bug lists, the dead-code list, the decisions files and the handover change, plus the FLAKE-6 guard (AG-D7): `e2e/vite.e2e.config.ts` (`server.watch: null`) and `docs/testing/flaky-tests.md`; and `apps/backend/tsconfig.test.json` (WP0b, test-file type check); the ESLint coverage of `scripts/` and `e2e/` (AG-D8, owner request): `scripts/.eslintrc.json`, `e2e/.eslintrc.json`, `package.json` (lint scripts), `scripts/test/repo-checks/lint.test.ts`, and the type fixes in `scripts/test/repo-checks/flake-report.test.ts` and `e2e/tests/tours/helpers.ts`.
 - **Handover:** `docs/testing/admin-handover.md` per runbook §3 step 9, including:
   - the G-14 upgrade note: Chakra `IconButton` drops its children;
   - what the later rounds no longer own (CV-D6).
@@ -160,7 +161,7 @@ None planned. If a WP finds it needs one, it stops that case and reports. The or
 
 ## Appendix A – WP1 Settings (`browser/settings/`)
 
-Fixture: settings with contactEmail, contactInfo HTML, the multilingual intro and meta description (`de`, `en`, and one `de` only), `centerOfGravity`, a `taxMapping` with 5 keys (one unmapped), plus the modules.
+Fixture: settings with contactEmail, contactInfo HTML, the multilingual intro and meta description (`de`, `en`, and one `de` only), `centerOfGravity`, a `taxMapping` with 5 keys (one unmapped), plus the modules. Every `taxMapping` key is required on save (WP0b, measured): AG-ST1, AG-ST2 and every case that saves use a fully mapped fixture (`settingsFixture({ taxMapping: { …, accessibility: "13" } })`); the unmapped default is for AG-ST7 and AG-ST9.
 
 - **AG-ST1:** an unchanged save sends every stored setting back unchanged: multilingual values as `{de, en}`, `centerOfGravity {lat, lng}`, all 5 `taxMapping` keys, contactEmail and contactInfo as strings. Settles leads A-L6 and A-L7.
 - **AG-ST2:** changing only the English intro sends `{de: <old>, en: <new>}`.
@@ -244,7 +245,7 @@ Uses `support/uploads.ts` from WP0b. Logged-in user, images of at least about 12
 
 ### G.1 WP0a (Sonnet, alone)
 1. Run the baseline `npm run test:all` on the committed, untouched tree, in the background with a log. Save the counts and the `[BUG]` ID set to the scratchpad.
-2. Run `CM_TEST_RUN_ID=admin-baseline npm run test:coverage` and write the per-file table for Appendix K to `work/admin-coverage-baseline.md`.
+2. Run `CM_TEST_RUN_ID=admin-baseline-cov npm run test:coverage` and write the per-file table for Appendix K to `work/admin-coverage-baseline.md`.
 3. Switch `CURRENT_ROUND` to `admin`. Add the scopes `admin-wp0`…`admin-wp8`:
    - each with `block(114 + n)`;
    - each with the existing IDs it proves (Appendix J; `admin-wp1` gets KB-10412);

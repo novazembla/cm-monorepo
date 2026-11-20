@@ -59,6 +59,7 @@ Locations round (owner approval of `docs/testing/test-plan-locations.md`, 2026-1
 
 Tours round (owner approval T-D1, `docs/testing/decisions/tours.md`, plan `docs/testing/test-plan-tours.md`, 2026-11-20), with `block(100 + n)`: WP0 KB-10001…10019 and SEC-10001…10019, WP1 KB-10101…10119, WP2 KB-10201…10219, WP3 KB-10301…10319, WP4 KB-10401…10419, WP5 KB-10501…10519 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 Round `users` (owner approval U-D2 and CV-D5, `docs/testing/decisions/users.md`, plan `docs/testing/test-plan-users.md`, 2026-11-20), with `block(106 + n)`: WP0 KB-10601…10619 and SEC-10601…10619, WP1 KB-10701…10719, WP2 KB-10801…10819, WP3 KB-10901…10919, WP4 KB-11001…11019, WP5 KB-11101…11119, WP6 KB-11201…11219, spare KB-11301…11319 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Round `admin` (owner approval AG-D1 and AG-D4, `docs/testing/decisions/admin.md`, plan `docs/testing/test-plan-admin.md`, 2026-11-20), with `block(114 + n)`: WP0 KB-11401…11419 and SEC-11401…11419, WP1 KB-11501…11519, WP2 KB-11601…11619, WP3 KB-11701…11719, WP4 KB-11801…11819, WP5 KB-11901…11919, WP6 KB-12001…12019, WP7 KB-12101…12119, WP8 KB-12201…12219 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
 Outside a round, a session takes the next free number above the highest one in use.
 

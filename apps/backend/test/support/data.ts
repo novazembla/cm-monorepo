@@ -41,8 +41,30 @@
  *                                             authLogout, authRefresh (fresh fake tokens per call), authRequestEmailVerificationEmail,
  *                                             authVerifyEmail, authPasswordRequest, authPasswordReset, userSignup
  *   USER_INDEX_ROUTE, USER_CREATE_ROUTE, userUpdateRoute(2)
+ *
+ * Settings, homepage, taxonomies, pages, imports and exports (opt-in):
+ *   settingsFixture()                      -> `settings(scope: "settings")` rows: every settings key, one `de`-only intro,
+ *                                             centerOfGravity, taxMapping with `accessibility` unmapped ("")
+ *   homepageFixture()                      -> `settings(scope: "homepage")` rows: missionStatement, metaDesc,
+ *                                             missionStatementPage, highlights (event 12, location 21, tour 31)
+ *   settingsHandlers(), homepageHandlers() -> share one `settings` handler that branches on `variables.scope`
+ *   taxonomyListItem(10), taxonomyFixture(10), termListItem(101), termFixture(101), taxonomyHandlers()
+ *   pageFixture(), pageListItem(), pageHandlers()
+ *   importFixture("event", DataImportStatus.ERROR), automatedImportFixture("location"), importListItem(),
+ *   exportFixture("event", DataExportStatus.ERROR), exportListItem(), importHandlers({ type })
+ *   SETTINGS_INDEX_ROUTE, SETTINGS_UPDATE_ROUTE, HOMEPAGE_ROUTE, TAXONOMY_*_ROUTE / taxonomy…Route(), PAGE_*_ROUTE /
+ *   pageUpdateRoute(), import…Route(type) / export…Route(type)
  */
-import { ImageStatus, PublishStatus, roles, type AuthenticatedAppUserData, type RoleNames } from "@culturemap/core";
+import {
+  DataExportStatus,
+  DataImportStatus,
+  FileStatus,
+  ImageStatus,
+  PublishStatus,
+  roles,
+  type AuthenticatedAppUserData,
+  type RoleNames,
+} from "@culturemap/core";
 import type { GqlHandler, GqlHandlers } from "./apollo";
 import { fakeAuthTokens } from "./tokens";
 
@@ -516,3 +538,562 @@ export function userHandlers(o: {
     authPasswordReset: ok("authPasswordReset"),
   };
 }
+
+/* ------------------------------------------------- settings and homepage ---- */
+
+const STAMPS = { createdAt: "2030-01-01T00:00:00.000Z", updatedAt: "2030-01-02T00:00:00.000Z" };
+
+/** One stored setting as the `settings` query returns it (the value is wrapped in `{ json }`). */
+export const settingRow = (id: number, key: string, json: unknown) => ({ id, key, value: { json }, ...STAMPS });
+
+/**
+ * The stored `taxMapping`: four keys point at taxonomies of `taxonomyListItem` (10, 12, 11, 1), `accessibility`
+ * is unmapped (""). Every key is required by the settings form, so an unchanged save of the default fixture is
+ * refused until a taxonomy is chosen for `accessibility` (taxonomy 13 "Accessibility" is in the list).
+ */
+export const SETTINGS_TAX_MAPPING = {
+  typeOfInstitution: "10",
+  typeOfOrganisation: "12",
+  targetAudience: "11",
+  eventType: "1",
+  accessibility: "",
+};
+
+/** The stored settings values (key → `value.json`), in the order of `config/settings.ts › settingFields`. */
+export const SETTINGS_VALUES: Record<string, unknown> = {
+  contactEmail: "info@test.local",
+  contactInfo: '<p>Kulturamt Mitte, <a href="mailto:info@test.local">info@test.local</a></p>',
+  suggestionsIntro: { de: "<p>Schlagen Sie einen Ort vor.</p>", en: "<p>Suggest a location.</p>" },
+  // German only
+  suggestionsIntroEvent: { de: "<p>Schlagen Sie eine Veranstaltung vor.</p>" },
+  suggestionsTandCInfo: { de: "<p>Ich stimme den Bedingungen zu.</p>", en: "<p>I accept the terms.</p>" },
+  suggestionsMetaDesc: { de: "Orte und Veranstaltungen vorschlagen", en: "Suggest locations and events" },
+  quickSearchInfo: { de: "<p>Schnellsuche</p>", en: "<p>Quick search</p>" },
+  defaultMetaDesc: { de: "<p>Kulturkarte Berlin</p>", en: "<p>Culture map Berlin</p>" },
+  centerOfGravity: { lat: 52.51234567, lng: 13.41234567 },
+  taxMapping: SETTINGS_TAX_MAPPING,
+};
+
+/**
+ * `settings(scope: "settings")` rows (ids 1…10) from SETTINGS_VALUES. `overrides` replaces values by key;
+ * a key set to `undefined` is left out (a setting that was never stored).
+ */
+export const settingsFixture = (overrides: Record<string, unknown> = {}) =>
+  Object.entries({ ...SETTINGS_VALUES, ...overrides })
+    .filter(([, json]) => json !== undefined)
+    .map(([key, json], i) => settingRow(i + 1, key, json));
+
+/** The stored homepage values (`settings(scope: "homepage")`), as the DashBoard saves them. */
+export const HOMEPAGE_VALUES: Record<string, unknown> = {
+  missionStatement: { de: "<p>Kultur in Mitte</p>", en: "<p>Culture in Mitte</p>" },
+  metaDesc: { de: "Kulturkarte Mitte", en: "Culture map Mitte" },
+  missionStatementPage: { id: 8, label: "Imprint" },
+  highlights: [
+    { type: "event", id: 12, item: { id: 12, label: "Jazz night" } },
+    { type: "location", id: 21, item: { id: 21, label: "House by the lake" } },
+    { type: "tour", id: 31, item: { id: 31, label: "Walk Mitte" } },
+  ],
+};
+
+/** `settings(scope: "homepage")` rows (ids 11…14) from HOMEPAGE_VALUES; overrides as in `settingsFixture`. */
+export const homepageFixture = (overrides: Record<string, unknown> = {}) =>
+  Object.entries({ ...HOMEPAGE_VALUES, ...overrides })
+    .filter(([, json]) => json !== undefined)
+    .map(([key, json], i) => settingRow(11 + i, key, json));
+
+/** The `modules` rows of the settings queries (from `defaultModules`, with `withTaxonomies`). */
+export const moduleRows = () =>
+  Object.values(defaultModules).map((m) => ({ ...m, createdAt: STAMPS.createdAt, updatedAt: STAMPS.updatedAt }));
+
+/**
+ * The one handler for every query named `settings`: core `settingsQueryGQL` with `scope: "settings"` (Settings
+ * Index/Update) or `scope: "homepage"` (DashBoard), and `SettingsLoader`'s own query (no variables → settings).
+ * Answers `{ settings: rows, modules: moduleRows() }` (a superset of all three selections).
+ */
+export const settingsQueryHandler =
+  (o: { settings?: unknown[]; homepage?: unknown[]; modules?: unknown[] } = {}): GqlHandler =>
+  (v) => ({
+    data: {
+      settings: v?.scope === "homepage" ? o.homepage ?? homepageFixture() : o.settings ?? settingsFixture(),
+      modules: o.modules ?? moduleRows(),
+    },
+  });
+
+/**
+ * Apollo handlers for Settings Index/Update and `SettingsLoader`: `settings` (settingsQueryHandler), `settingsUpdate`
+ * (→ `{ result: true }`), `taxonomies` (the taxonomy list `MappedTaxonomies` and `MappedTaxonomiesPicker` read).
+ * Replace any key by spreading.
+ */
+export function settingsHandlers(o: { settings?: unknown[]; homepage?: unknown[]; taxonomies?: unknown[] } = {}): GqlHandlers {
+  const taxonomies = o.taxonomies ?? taxonomyList();
+  return {
+    settings: settingsQueryHandler(o),
+    settingsUpdate: { data: { settingsUpdate: { result: true } } },
+    taxonomies: { data: { taxonomies: { taxonomies, totalCount: taxonomies.length } } },
+  };
+}
+
+/** Items the DashBoard's item searches find (core `eventsSearchGQL`, `locationsSearchGQL`, `toursSearchGQL`, `pagesSearchGQL`). */
+export const HOMEPAGE_SEARCH_ITEMS: Record<"events" | "locations" | "tours" | "pages", { id: number; title: Record<string, string> }[]> = {
+  events: [
+    { id: 12, title: { de: "Jazzabend", en: "Jazz night" } },
+    { id: 13, title: { de: "Lesung im Park", en: "Reading in the park" } },
+  ],
+  locations: [
+    { id: 21, title: { de: "Haus am See", en: "House by the lake" } },
+    { id: 22, title: { de: "Galerie Nord", en: "Gallery north" } },
+  ],
+  tours: [
+    { id: 31, title: { de: "Rundgang Mitte", en: "Walk Mitte" } },
+    { id: 32, title: { de: "Leere Tour", en: "Empty tour" } },
+  ],
+  pages: [
+    { id: 8, title: { de: "Impressum", en: "Imprint" } },
+    { id: 9, title: { de: "Über uns", en: "About us" } },
+  ],
+};
+
+/**
+ * A search handler for `events` / `locations` / `tours` / `pages` that branches on the variables: with
+ * `where.fullText.contains` it answers the items whose title (any language) contains the text, case-insensitive;
+ * without it (a list query) all items. Answer `{ [key]: { [key]: [{ id, title }], totalCount } }`.
+ */
+export const searchHandler =
+  (key: string, items: { id: number; title: Record<string, string> }[]): GqlHandler =>
+  (v) => {
+    const text: unknown = v?.where?.fullText?.contains;
+    const hits =
+      typeof text === "string"
+        ? items.filter((i) => Object.values(i.title).some((t) => t.toLowerCase().includes(text.toLowerCase())))
+        : items;
+    return { data: { [key]: { [key]: hits, totalCount: hits.length } } };
+  };
+
+/**
+ * Apollo handlers for the DashBoard (homepage editor): `settings` (settingsQueryHandler), `settingsUpdate`
+ * (→ `{ result: true }`), and the item searches `events`, `locations`, `tours`, `pages` (searchHandler over
+ * HOMEPAGE_SEARCH_ITEMS). These names are also the list queries of the module Index screens: do not spread
+ * them over another module's handlers.
+ */
+export function homepageHandlers(
+  o: { homepage?: unknown[]; settings?: unknown[]; search?: Partial<typeof HOMEPAGE_SEARCH_ITEMS> } = {}
+): GqlHandlers {
+  const items = { ...HOMEPAGE_SEARCH_ITEMS, ...o.search };
+  return {
+    settings: settingsQueryHandler(o),
+    settingsUpdate: { data: { settingsUpdate: { result: true } } },
+    events: searchHandler("events", items.events),
+    locations: searchHandler("locations", items.locations),
+    tours: searchHandler("tours", items.tours),
+    pages: searchHandler("pages", items.pages),
+  };
+}
+
+export const SETTINGS_INDEX_ROUTE = { route: "/settings", path: "/settings" };
+export const SETTINGS_UPDATE_ROUTE = { route: "/settings/update", path: "/settings/update" };
+/** The DashBoard is the private home route `/` (App.tsx). */
+export const HOMEPAGE_ROUTE = { route: "/", path: "/" };
+
+/* ---------------------------------------------------------------- taxonomies ---- */
+
+type Ml = Record<string, string>;
+interface TaxonomyDef {
+  id: number;
+  name: Ml;
+  slug: Ml;
+  collectPrimaryTerm: boolean;
+  modules: string[];
+  terms: { id: number; name: Ml; slug: Ml }[];
+}
+
+const slugOf = (name: Ml): Ml =>
+  Object.fromEntries(Object.entries(name).map(([l, n]) => [l, n.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/[^a-z0-9]+/g, "-")]));
+
+/**
+ * The taxonomies of the SPA fixtures: 1 (Event type, terms 1–3 = EVENT_TYPE), 10 (Type of institution, terms
+ * 101–103, collects a primary term) and 11 (Audience, terms 111–112) as in `locationTaxonomies()`, 12 (Type of
+ * organisation) and 13 (Accessibility) without terms.
+ */
+const TAXONOMIES: TaxonomyDef[] = [
+  {
+    id: EVENT_TYPE.taxonomyId,
+    name: { de: "Veranstaltungsart", en: "Event type" },
+    slug: { de: "veranstaltungsart", en: "event-type" },
+    collectPrimaryTerm: false,
+    modules: ["event"],
+    terms: EVENT_TYPE.terms.map((t) => ({ ...t, slug: slugOf(t.name) })),
+  },
+  ...locationTaxonomies().map((t) => ({
+    id: t.id as number,
+    name: t.name as Ml,
+    slug: t.slug as Ml,
+    collectPrimaryTerm: t.collectPrimaryTerm as boolean,
+    modules: ["location"],
+    terms: (t.terms as { id: number; name: Ml; slug: Ml }[]).map((x) => ({ ...x })),
+  })),
+  {
+    id: 12,
+    name: { de: "Art der Organisation", en: "Type of organisation" },
+    slug: { de: "art-der-organisation", en: "type-of-organisation" },
+    collectPrimaryTerm: false,
+    modules: ["location"],
+    terms: [],
+  },
+  {
+    id: 13,
+    name: { de: "Barrierefreiheit", en: "Accessibility" },
+    slug: { de: "barrierefreiheit", en: "accessibility" },
+    collectPrimaryTerm: false,
+    modules: ["location", "event"],
+    terms: [],
+  },
+];
+
+/** A taxonomy with terms (10) and one without (12). */
+export const TAXONOMY_WITH_TERMS = 10;
+export const TAXONOMY_WITHOUT_TERMS = 12;
+
+const taxonomyDef = (id: number) => {
+  const def = TAXONOMIES.find((t) => t.id === id);
+  if (!def) throw new Error(`no taxonomy fixture with id ${id} (known: ${TAXONOMIES.map((t) => t.id).join(", ")})`);
+  return def;
+};
+
+/** One row of core `taxonomiesQueryGQL` (Taxonomies Index, Settings' mapped taxonomies). `termCount` = its terms. */
+export const taxonomyListItem = (id: number = TAXONOMY_WITH_TERMS, overrides: Record<string, unknown> = {}) => {
+  const d = taxonomyDef(id);
+  return {
+    id: d.id,
+    name: d.name,
+    slug: d.slug,
+    hasIcons: false,
+    hasReducedVisibility: false,
+    hasColor: false,
+    isRequired: false,
+    collectPrimaryTerm: d.collectPrimaryTerm,
+    termCount: d.terms.length,
+    ...overrides,
+  };
+};
+
+/** All taxonomies of the fixtures as list rows (1, 10, 11, 12, 13). */
+export const taxonomyList = () => TAXONOMIES.map((t) => taxonomyListItem(t.id));
+
+/** Core `taxonomyQueryGQL` (Taxonomy Update, CreateTerm): the list row plus `modules [{ id, key }]` and timestamps. */
+export const taxonomyFixture = (id: number = TAXONOMY_WITH_TERMS, overrides: Record<string, unknown> = {}) => ({
+  ...taxonomyListItem(id),
+  modules: taxonomyDef(id).modules.map((key) => ({ id: defaultModules[key as keyof typeof defaultModules].id, key })),
+  ...STAMPS,
+  ...overrides,
+});
+
+const termDef = (id: number) => {
+  for (const t of TAXONOMIES) {
+    const term = t.terms.find((x) => x.id === id);
+    if (term) return { term, taxonomy: t };
+  }
+  throw new Error(`no term fixture with id ${id}`);
+};
+
+/** One row of core `termsQueryGQL` (Terms list). No icon, no colours (`color`/`colorDark` set but unused: `hasColor` false). */
+export const termListItem = (id = 101, overrides: Record<string, unknown> = {}) => {
+  const { term } = termDef(id);
+  return {
+    id: term.id,
+    name: term.name,
+    slug: term.slug,
+    iconKey: null,
+    berlinDeKey: null,
+    hasReducedVisibility: false,
+    color: "#aa5566",
+    colorDark: "#663344",
+    ...overrides,
+  };
+};
+
+/** Core `termQueryGQL` (UpdateTerm): the list row, timestamps and its `taxonomy`. */
+export const termFixture = (id = 101, overrides: Record<string, unknown> = {}, taxonomy: Record<string, unknown> = {}) => {
+  const t = termDef(id).taxonomy;
+  return {
+    ...termListItem(id),
+    ...STAMPS,
+    ...overrides,
+    taxonomy: { id: t.id, name: t.name, slug: t.slug, hasIcons: false, hasReducedVisibility: false, hasColor: false, ...STAMPS, ...taxonomy },
+  };
+};
+
+/**
+ * Apollo handlers for the Taxonomies screens (core `taxonomy*GQL` / `term*GQL`). Queries branch on the variables:
+ * - `taxonomies` – the list (default `taxonomyList()`);
+ * - `taxonomy` – `taxonomyFixture(v.id)` (null for an unknown id);
+ * - `terms` – `{ taxonomy: { id, name, slug, hasColor }, terms: { terms, totalCount } }` of `v.taxonomyId`;
+ * - `term` – `termFixture(v.id)` (null for an unknown id);
+ * - `modules` – core `modulesQueryGQL` (moduleRows());
+ * - `taxonomyCreate` (→ id 99), `taxonomyUpdate` (echoes id), `termCreate` (→ id 98 with the sent taxonomyId),
+ *   `termUpdate` (echoes id), `taxonomyDelete`/`termDelete` (→ `{ result: true }`).
+ * The module checkboxes come from the Redux `modules` (renderWithProviders' `defaultModules`: location and event
+ * have `withTaxonomies`). Replace any key by spreading.
+ */
+export function taxonomyHandlers(o: { list?: unknown[]; totalCount?: number } = {}): GqlHandlers {
+  const list = o.list ?? taxonomyList();
+  const known = (id: unknown) => TAXONOMIES.some((t) => t.id === id);
+  const knownTerm = (id: unknown) => TAXONOMIES.some((t) => t.terms.some((x) => x.id === id));
+  const echo = (v: Record<string, any>) => ({ name: v?.data?.name ?? {}, slug: v?.data?.slug ?? {} });
+  return {
+    taxonomies: { data: { taxonomies: { taxonomies: list, totalCount: o.totalCount ?? list.length } } },
+    taxonomy: (v) => ({ data: { taxonomy: known(v.id) ? taxonomyFixture(v.id) : null } }),
+    terms: (v) => {
+      if (!known(v.taxonomyId)) return { data: { taxonomy: null, terms: { terms: [], totalCount: 0 } } };
+      const t = taxonomyDef(v.taxonomyId);
+      const terms = t.terms.map((x) => termListItem(x.id));
+      return { data: { taxonomy: { id: t.id, name: t.name, slug: t.slug, hasColor: false }, terms: { terms, totalCount: terms.length } } };
+    },
+    term: (v) => ({ data: { term: knownTerm(v.id) ? termFixture(v.id) : null } }),
+    modules: { data: { modules: moduleRows() } },
+    taxonomyCreate: (v) => ({ data: { taxonomyCreate: { id: 99, ...echo(v), hasColor: !!v?.data?.hasColor, collectPrimaryTerm: !!v?.data?.collectPrimaryTerm, isRequired: !!v?.data?.isRequired } } }),
+    taxonomyUpdate: (v) => ({ data: { taxonomyUpdate: { id: v.id, ...echo(v), hasColor: !!v?.data?.hasColor, collectPrimaryTerm: !!v?.data?.collectPrimaryTerm, isRequired: !!v?.data?.isRequired } } }),
+    taxonomyDelete: { data: { taxonomyDelete: { result: true } } },
+    termCreate: (v) => ({ data: { termCreate: { id: 98, ...echo(v), iconKey: v?.data?.iconKey ?? null, berlinDeKey: v?.data?.berlinDeKey ?? null, hasReducedVisibility: !!v?.data?.hasReducedVisibility, color: v?.data?.color ?? null, colorDark: v?.data?.colorDark ?? null, taxonomyId: v?.data?.taxonomyId } } }),
+    termUpdate: (v) => ({ data: { termUpdate: { id: v.id, ...echo(v), iconKey: v?.data?.iconKey ?? null, berlinDeKey: v?.data?.berlinDeKey ?? null, hasReducedVisibility: !!v?.data?.hasReducedVisibility, color: v?.data?.color ?? null, colorDark: v?.data?.colorDark ?? null } } }),
+    termDelete: { data: { termDelete: { result: true } } },
+  };
+}
+
+export const TAXONOMY_INDEX_ROUTE = { route: "/taxonomies", path: "/taxonomies" };
+export const TAXONOMY_CREATE_ROUTE = { route: "/taxonomies/create", path: "/taxonomies/create" };
+export const taxonomyUpdateRoute = (id = TAXONOMY_WITH_TERMS) => ({ route: `/taxonomies/update/${id}`, path: "/taxonomies/update/:id" });
+export const taxonomyTermsRoute = (taxId = TAXONOMY_WITH_TERMS) => ({ route: `/taxonomies/${taxId}/terms`, path: "/taxonomies/:taxId/terms" });
+export const termCreateRoute = (taxId = TAXONOMY_WITH_TERMS) => ({ route: `/taxonomies/${taxId}/create`, path: "/taxonomies/:taxId/create" });
+export const termUpdateRoute = (taxId = TAXONOMY_WITH_TERMS, id = 101) => ({
+  route: `/taxonomies/${taxId}/update/${id}/`,
+  path: "/taxonomies/:taxId/update/:id/",
+});
+
+/* --------------------------------------------------------------------- pages ---- */
+
+/**
+ * One page as returned by the Update screen's `page` query (Pages/Update.tsx). Default: id 8 (Impressum / Imprint),
+ * owner editor (2), PUBLISHED, intro/content/metaDesc in both languages, hero image 801 (READY, alt text and credits
+ * in both languages, `cropPosition: 1` = Top).
+ */
+export const pageFixture = (overrides: Record<string, unknown> = {}) => ({
+  id: 8,
+  title: { de: "Impressum", en: "Imprint" },
+  slug: { de: "impressum", en: "imprint" },
+  intro: { de: "<p>Anriss</p>", en: "<p>Intro</p>" },
+  content: { de: "<p>Inhalt</p>", en: "<p>Content</p>" },
+  metaDesc: { de: "Meta", en: "Meta en" },
+  status: PublishStatus.PUBLISHED,
+  ownerId: 2,
+  heroImage: locationImage(801, { cropPosition: 1 }),
+  ...STAMPS,
+  ...overrides,
+});
+
+/** One row of the Index screen's `pages` query (core `pagesQueryGQL`). */
+export const pageListItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 8,
+  ownerId: 2,
+  title: { de: "Impressum", en: "Imprint" },
+  slug: { de: "impressum", en: "imprint" },
+  status: PublishStatus.PUBLISHED,
+  intro: { de: "<p>Anriss</p>", en: "<p>Intro</p>" },
+  content: { de: "<p>Inhalt</p>", en: "<p>Content</p>" },
+  ...overrides,
+});
+
+/**
+ * Apollo handlers for the Pages screens: `page` (Update: `{ page, adminUsers }`), `pages` (Index list),
+ * `pageCreate` (→ id 99), `pageUpdate` (echoes the id), `pageDelete` and `imageDelete` (→ `{ result: true }`).
+ * The default page is PUBLISHED, so a save sends the cache-warming fetches: call `mockWindowFetch()`.
+ * Replace any key by spreading.
+ */
+export function pageHandlers(o: { page?: Record<string, unknown> | null; list?: Record<string, unknown>[]; totalCount?: number } = {}): GqlHandlers {
+  const pageData = o.page === undefined ? pageFixture() : o.page;
+  const list = o.list ?? [pageListItem()];
+  const echo = (v: Record<string, any>) => ({
+    title: v?.data?.title ?? {},
+    slug: v?.data?.slug ?? {},
+    intro: v?.data?.intro ?? {},
+    content: v?.data?.content ?? {},
+  });
+  return {
+    page: { data: { page: pageData, adminUsers: LOCATION_ADMIN_USERS } },
+    pages: { data: { pages: { pages: list, totalCount: o.totalCount ?? list.length } } },
+    pageCreate: (v) => ({ data: { pageCreate: { id: 99, ...echo(v) } } }),
+    pageUpdate: (v) => ({ data: { pageUpdate: { id: v.id, ...echo(v) } } }),
+    pageDelete: { data: { pageDelete: { result: true } } },
+    imageDelete: { data: { imageDelete: { result: true } } },
+  };
+}
+
+export const PAGE_INDEX_ROUTE = { route: "/pages", path: "/pages" };
+export const PAGE_CREATE_ROUTE = { route: "/pages/create", path: "/pages/create" };
+export const pageUpdateRoute = (id = 8) => ({ route: `/pages/update/${id}`, path: "/pages/update/:id" });
+
+/* ---------------------------------------------------------- imports, exports ---- */
+
+export type ImportExportType = "event" | "location";
+
+const csvCol = (header: string, row: string, match: string) => ({ header, row, match });
+
+/**
+ * A complete column mapping (every required column group assigned; Schedule import is enabled) – the same columns
+ * as the existing import tests use.
+ */
+export const importMapping = (type: ImportExportType) =>
+  type === "event"
+    ? [
+        csvCol("Titel", "Jazzabend", "title-de"),
+        csvCol("ID", "e-1", "eventId"),
+        csvCol("Beschreibung", "Ein Abend", "description-de"),
+        csvCol("Art", "Konzert", "tax-event-type-1"),
+        csvCol("Termine", "2030-05-01T10:00", "dates"),
+      ]
+    : [
+        csvCol("Name", "Haus am See", "title-de"),
+        csvCol("Beschreibung", "Ein Haus", "description-de"),
+        csvCol("Art", "Museum", "tax-type-1"),
+        csvCol("Strasse", "Unter den Linden", "street1"),
+        csvCol("Nr", "1", "houseNumber"),
+        csvCol("PLZ", "10117", "postCode"),
+        csvCol("Ort", "Berlin", "city"),
+      ];
+
+/** The uploaded CSV of an import (`file` of `dataImportRead`). */
+export const importFile = (type: ImportExportType, overrides: Record<string, unknown> = {}) => ({
+  id: 31,
+  status: FileStatus.UPLOADED,
+  meta: { originalFileName: `${type}s.csv`, originalFileUrl: `http://127.0.0.1:9/csv/2030/1/${type}s.csv`, mimeType: "text/csv", size: 1234 },
+  ...overrides,
+});
+
+const IMPORT_TEXTS = {
+  errors: ["Row 2: the number of columns does not match the header", "Row 5: the date '2030-13-01' is not valid"],
+  warnings: ["Row 3: unknown term 'Jazz' ignored", "Row 4: no English title"],
+  log: ["Import started", "Processed 5 rows", "Import finished"],
+};
+
+/**
+ * One import as `dataImportRead` returns it (id 7, title "<Type> import"). Per status:
+ * - CREATED: no file, no mapping, empty lists;
+ * - ASSIGN: file 31 and the complete `importMapping(type)`, empty lists;
+ * - PROCESS: file, mapping, empty lists; PROCESSING: file, mapping, first log line;
+ * - PROCESSED: file, mapping, warnings and log;
+ * - ERROR: file, mapping, errors, warnings and log.
+ * `errors`, `warnings` and `log` are always arrays (the form reads `.length`). Override any field.
+ */
+export const importFixture = (type: ImportExportType, status: DataImportStatus = DataImportStatus.ASSIGN, overrides: Record<string, unknown> = {}) => {
+  const created = status === DataImportStatus.CREATED;
+  return {
+    id: 7,
+    title: type === "event" ? "Event import" : "Location import",
+    status,
+    file: created ? null : importFile(type),
+    mapping: created ? [] : importMapping(type),
+    errors: status === DataImportStatus.ERROR ? [...IMPORT_TEXTS.errors] : [],
+    warnings: [DataImportStatus.PROCESSED, DataImportStatus.ERROR].includes(status) ? [...IMPORT_TEXTS.warnings] : [],
+    log:
+      status === DataImportStatus.PROCESSING
+        ? IMPORT_TEXTS.log.slice(0, 1)
+        : [DataImportStatus.PROCESSED, DataImportStatus.ERROR].includes(status)
+          ? [...IMPORT_TEXTS.log]
+          : [],
+    ...STAMPS,
+    ...overrides,
+  };
+};
+
+/** An automated import (e.g. the berlin.de calendar): PROCESSED, no file, no mapping, a log. */
+export const automatedImportFixture = (type: ImportExportType, overrides: Record<string, unknown> = {}) =>
+  importFixture(type, DataImportStatus.PROCESSED, {
+    title: "Automated import",
+    file: null,
+    mapping: [],
+    warnings: [],
+    log: ["Automated import started", "Imported 12 events", "Automated import finished"],
+    ...overrides,
+  });
+
+/** One row of the import list (`dataImports`): id, title, status, warnings, errors, updatedAt. */
+export const importListItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 7,
+  title: "Import",
+  status: DataImportStatus.ASSIGN,
+  warnings: [],
+  errors: [],
+  updatedAt: STAMPS.updatedAt,
+  ...overrides,
+});
+
+/**
+ * One export as `dataExportRead` returns it (id 9, lang "en"). PROCESSED: an `.xlsx` file with a download URL;
+ * ERROR: errors and log, no file; other statuses: no file, empty lists.
+ */
+export const exportFixture = (type: ImportExportType, status: DataExportStatus = DataExportStatus.PROCESSED, overrides: Record<string, unknown> = {}) => ({
+  id: 9,
+  title: type === "event" ? "Event export" : "Location export",
+  type,
+  lang: "en",
+  status,
+  meta: {},
+  errors: status === DataExportStatus.ERROR ? ["The export could not be written"] : [],
+  log: status === DataExportStatus.ERROR ? ["Export started", "Export failed"] : status === DataExportStatus.PROCESSED ? ["Export started", "Export finished"] : [],
+  file:
+    status === DataExportStatus.PROCESSED
+      ? { id: 44, status: FileStatus.UPLOADED, meta: { originalFileName: `${type}-export.xlsx`, originalFileUrl: `http://127.0.0.1:9/exports/${type}-export.xlsx` } }
+      : null,
+  ...STAMPS,
+  ...overrides,
+});
+
+/** One row of the export list (`dataExports`): id, title, status, updatedAt. */
+export const exportListItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 9,
+  title: "Export",
+  status: DataExportStatus.PROCESSED,
+  updatedAt: STAMPS.updatedAt,
+  ...overrides,
+});
+
+/**
+ * Apollo handlers for the import and export screens of Events or Locations (core `dataImport*GQL`, `dataExport*GQL`):
+ * `dataImportRead` (default `importFixture(type, ASSIGN)`), `dataImports` (list), `dataImportCreate` (→ id 99,
+ * CREATED, with the sent title), `dataImportUpdate` (echoes id, title, mapping, status), `dataImportDelete` and
+ * `dataImportFileDelete` (→ `{ result: true }`), `dataExportRead` (default `exportFixture(type, PROCESSED)`),
+ * `dataExports` (list), `dataExportCreate` (→ id 99), `dataExportUpdate` (echoes id), `dataExportDelete`.
+ * Replace any key by spreading.
+ */
+export function importHandlers(o: {
+  type?: ImportExportType;
+  import?: Record<string, unknown> | null;
+  list?: Record<string, unknown>[];
+  export?: Record<string, unknown> | null;
+  exports?: Record<string, unknown>[];
+} = {}): GqlHandlers {
+  const type = o.type ?? "event";
+  const imp = o.import === undefined ? importFixture(type) : o.import;
+  const exp = o.export === undefined ? exportFixture(type) : o.export;
+  const list = o.list ?? [importListItem()];
+  const exports = o.exports ?? [exportListItem()];
+  const ok = (name: string) => ({ data: { [name]: { result: true } } });
+  return {
+    dataImportRead: { data: { dataImportRead: imp } },
+    dataImports: { data: { dataImports: { dataImports: list, totalCount: list.length } } },
+    dataImportCreate: (v) => ({ data: { dataImportCreate: { id: 99, title: v?.data?.title, log: [], errors: [], mapping: [], status: DataImportStatus.CREATED } } }),
+    dataImportUpdate: (v) => ({ data: { dataImportUpdate: { id: v.id, title: v?.data?.title, log: [], errors: [], mapping: v?.data?.mapping ?? [], status: v?.data?.status } } }),
+    dataImportDelete: ok("dataImportDelete"),
+    dataImportFileDelete: ok("dataImportFileDelete"),
+    dataExportRead: { data: { dataExportRead: exp } },
+    dataExports: { data: { dataExports: { dataExports: exports, totalCount: exports.length } } },
+    dataExportCreate: (v) => ({ data: { dataExportCreate: { id: 99, title: v?.data?.title, log: [], errors: [], meta: v?.data?.meta ?? {}, status: v?.data?.status } } }),
+    dataExportUpdate: (v) => ({ data: { dataExportUpdate: { id: v.id, title: v?.data?.title, log: [], errors: [], meta: v?.data?.meta ?? {}, status: v?.data?.status } } }),
+    dataExportDelete: ok("dataExportDelete"),
+  };
+}
+
+export const importIndexRoute = (type: ImportExportType) => ({ route: `/${type}s/import`, path: `/${type}s/import` });
+export const importCreateRoute = (type: ImportExportType) => ({ route: `/${type}s/import/create`, path: `/${type}s/import/create` });
+export const importUpdateRoute = (type: ImportExportType, id = 7) => ({ route: `/${type}s/import/${id}`, path: `/${type}s/import/:id` });
+export const exportsRoute = (type: ImportExportType) => ({ route: `/${type}s/exports`, path: `/${type}s/exports` });
+export const exportRoute = (type: ImportExportType, id = 9) => ({ route: `/${type}s/export/${id}`, path: `/${type}s/export/:id` });

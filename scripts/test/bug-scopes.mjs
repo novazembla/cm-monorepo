@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now users-wpN, the users round; it stays
- * "users" after the round until the next round changes it).
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now admin-wpN, round `admin`; it stays
+ * "admin" after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "users";
+export const CURRENT_ROUND = "admin";
 
 /** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
 export const MODULES = [
@@ -41,7 +41,7 @@ export const MODULES = [
 /**
  * New-bug ID block of a WP: KB-n01…n19 and SEC-n01…n19 (round two: n = WP number; locations round:
  * n = 90 + WP number; tours round: n = 100 + WP number, e.g. KB-10101…10119; round `users`:
- * n = 106 + WP number, e.g. KB-10701…10719 for WP1).
+ * n = 106 + WP number, e.g. KB-10701…10719 for WP1; round `admin`: n = 114 + WP number).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -100,6 +100,18 @@ export const SCOPES = {
   "users-wp6": { ids: ["KB-11001", "KB-11002", "KB-11004"], ranges: block(112) },
   /* owner answers to work/users-open-points.md (U-D7): spare block, plus the KB-10705 logout case */
   "users-followup": { ids: ["KB-10705"], ranges: block(113) },
+
+  /* ---- admin round (docs/testing/test-plan-admin.md Appendix J, AG-D4) ---- */
+  // WP1 adds the settings copy's proof under KB-10412
+  "admin-wp0": { ranges: block(114) },
+  "admin-wp1": { ids: ["KB-10412"], ranges: block(115) },
+  "admin-wp2": { ranges: block(116) },
+  "admin-wp3": { ranges: block(117) },
+  "admin-wp4": { ranges: block(118) },
+  "admin-wp5": { ranges: block(119) },
+  "admin-wp6": { ranges: block(120) },
+  "admin-wp7": { ranges: block(121) },
+  "admin-wp8": { ranges: block(122) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

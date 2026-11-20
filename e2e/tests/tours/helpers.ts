@@ -124,7 +124,7 @@ export async function editableTour(
     status?: number;
     ownerId?: number;
     orderNumber?: number;
-    path?: object;
+    path?: Record<string, unknown>;
     hours?: number;
     locationOwnerId?: number;
   }

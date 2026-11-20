@@ -1,5 +1,5 @@
 /**
- * `npm run lint` targets: ESLint with the repo config (programmatic API, no fix, no cache) reports
+ * `npm run lint` targets: ESLint with the repo configs (programmatic API, no fix, no cache) reports
  * zero errors, so a pre-commit lint hook would not block commits. Read-only.
  * Each target mirrors one `*:lint` script in the root package.json (same paths, extensions, ignores).
  */
@@ -36,9 +36,13 @@ async function lintWith(patterns: string[], extensions: string[], ignorePatterns
 }
 
 describe("npm run lint", () => {
-  it("still lints packages/api/src, packages/core/src, apps/api/src and apps/backend/", () => {
+  it("still lints packages/api/src, packages/core/src, apps/api/src, apps/backend/, scripts/ and e2e/", () => {
     const scripts = readRepoJson("package.json").scripts;
-    expect(scripts.lint).toBe("npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint");
+    expect(scripts.lint).toBe(
+      "npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint && npm run scripts:lint && npm run e2e:lint"
+    );
+    expect(scripts["scripts:lint"]).toBe("eslint ./scripts --ext .js,.mjs,.ts");
+    expect(scripts["e2e:lint"]).toBe("eslint ./e2e --ext .ts");
     expect(scripts["package:api:lint"]).toBe("eslint ./packages/api/src --ext .js,.ts --ignore-pattern nexus-typegen.ts");
     expect(scripts["package:core:lint"]).toBe("eslint ./packages/core/src --ext .js,.ts");
     expect(scripts["app:api:lint"]).toBe("eslint ./apps/api/src --ext .js,.ts");
@@ -80,6 +84,26 @@ describe("npm run lint", () => {
     async () => {
       const results = await lintWith(["apps/backend/"], [".js", ".jsx", ".ts", ".tsx"]);
       expect(results.length).toBeGreaterThan(100);
+      expect(errorsOf(results)).toEqual([]);
+    },
+    LINT_TIMEOUT
+  );
+
+  it(
+    "ESLint reports zero errors on scripts/",
+    async () => {
+      const results = await lintWith(["scripts"], [".js", ".mjs", ".ts"]);
+      expect(results.length).toBeGreaterThan(20);
+      expect(errorsOf(results)).toEqual([]);
+    },
+    LINT_TIMEOUT
+  );
+
+  it(
+    "ESLint reports zero errors on e2e/",
+    async () => {
+      const results = await lintWith(["e2e"], [".ts"]);
+      expect(results.length).toBeGreaterThan(20);
       expect(errorsOf(results)).toEqual([]);
     },
     LINT_TIMEOUT

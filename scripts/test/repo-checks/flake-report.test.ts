@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { parseHistory, renderReport, summariseHistory } from "../flake-report.mjs";
 import { repoPath } from "./support";
 
-const run = (n: number, unexpected: object[] = [], startupRetries: object[] = [], extra: object = {}) =>
+const run = (n: number, unexpected: Record<string, unknown>[] = [], startupRetries: Record<string, unknown>[] = [], extra: Record<string, unknown> = {}) =>
   JSON.stringify({ date: `2026-11-1${n}T10:00:00.000Z`, runId: `r${n}`, e2e: true, head: "abc1234", dirty: false, result: unexpected.length ? "FAILED" : "OK", unexpected, startupRetries, ...extra });
 
 const A8 = { kind: "bug-unknown", project: "browser", file: "apps/x.browser.test.tsx", title: "lists [BUG] A8 refetch", error: "frame.evaluate: Frame was detached" };

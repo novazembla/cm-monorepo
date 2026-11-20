@@ -14,7 +14,10 @@ export default defineConfig({
   envDir: resolve(REPO_ROOT, "e2e/env"),
   cacheDir: resolve(REPO_ROOT, "node_modules/.vite/e2e"),
   resolve: { alias: { "~": resolve(REPO_ROOT, "apps/backend/src") } },
-  server: { host: "127.0.0.1", port: SPA_PORT, strictPort: true },
+  // No file watching: nothing edits the sources during an e2e run, and a metadata-only change
+  // (e.g. a sync client tagging the freshly built packages/core/dist) would otherwise send a hot
+  // update that remounts the page in the middle of a test and wipes filled form fields.
+  server: { host: "127.0.0.1", port: SPA_PORT, strictPort: true, watch: null },
   clearScreen: false,
   plugins: [react()],
 });

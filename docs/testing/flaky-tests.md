@@ -51,6 +51,26 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** an explicit 20 s timeout on this one test (owner approval, decision U-D8); the assertion is unchanged.
 - **Status:** guarded.
 
+### FLAKE-6 e2e: the SPA hot-updates in the middle of a test and filled form fields are empty on submit
+
+- **Test:** any e2e test; seen as `e2e/tests/users/password-and-mail.spec.ts › Users password reset, verification and profile @users › password reset: request, token from the database, new password, login with it works and the old one fails (U-P3)`.
+- **Error:** `expect(locator).toBeVisible() failed … getByText('Your password has been reset.') … element(s) not found`; the page snapshot shows both password fields empty and marked invalid after they were filled and "Change password" was clicked.
+- **First seen:** 2026-11-20 (round `admin`, WP0a baseline `admin-wp0a-baseline`, HEAD `08d85f0`; the same test passed in the three previous full runs).
+- **Times seen:** 1 of 1 full runs of the round so far; the earlier rounds' runs show no such failure.
+- **Cause (found):** the repo lives in a Dropbox folder. `test:all` rebuilds `packages/core/dist` (`rimraf` + build) right before Playwright; Dropbox syncs the new files a few minutes later and tags each one with the `com.dropbox.attrs` extended attribute. The e2e Vite dev server watched `packages/core/dist` (the SPA imports `@culturemap/core` from dist), took the metadata change for a file change and sent hot updates that remount the app – in the failing test between `fill` and `click`. Evidence: the trace shows the `packages/core/dist/graphql/*` modules fetched again with `?t=` stamps of 20:36:19–24 while the files' mtime stayed 20:33:23 (the build), followed by a re-fetch of the translations, between the fills and the click. Probe (`/tmp` script, e2e Vite server alone, `xattr -w` on one dist file, mtime unchanged): 3 of 3 writes produced a Vite `hmr update` of about 35 app modules without the guard, 0 of 3 with it. `node_modules` carries `com.dropbox.ignored` and is not affected. An owner-side Dropbox ignore on `packages/core/dist` would not last: the build deletes and recreates the directory.
+- **Guard:** `e2e/vite.e2e.config.ts` sets `server.watch: null` (no file watching in the e2e SPA server; nothing edits sources during an e2e run). Decision AG-D7 (`docs/testing/decisions/admin.md`). Proof so far: the e2e step was clean (59 passed, 16 `[BUG]`, no unexpected result) in the three full runs after the guard (`admin-wp0a-baseline2`, `admin-wp0a-final`, `admin-wp0b-all2`); two of them were clean full runs, the third had FLAKE-7 in the integration step. The full-run proof is carried by the round's three verification runs.
+- **Status:** guarded.
+
+### FLAKE-7 Mail capture start: the keeper message does not show up under the file's tag
+
+- **Test:** any file using `startMailCapture`; seen as `packages/api/test/integration/users-crud/email-case.test.ts › (file failed to run)` (its three `[BUG] KB-10801` tests did not run, so `check-bugs` failed).
+- **Error:** `[startup] mail keeper (cmmail-…) failed twice: attempt 1: mail keeper not visible under tag cmmail-… after 5000 ms | attempt 2: …` (`packages/api/test/support/mail.ts › startMailCapture` → `mailpit.ts › startKeeper`).
+- **First seen:** 2026-11-20 (round `admin`): `admin-wp0a-baseline` (attempt 1 failed, the logged retry recovered), `admin-wp0b-all2` (both attempts failed).
+- **Times seen:** 2 of 4 full runs of the round (1 fatal).
+- **Cause (suspected, not probed):** the keeper is the first message of a fresh, empty tag, which is the same opening as FLAKE-4: if another mail file deletes mail (`clear()`) while the keeper is being stored, Mailpit's `pruneUnusedTags` removes the new tag and the keeper is stored without a tag. The retry sends a second keeper down the same path. The keeper guard protects a tag only once its keeper is visible.
+- **Guard:** none yet (the start-up retry is the only one allowed). A stability step (decision AG-D9) probes it like FLAKE-4 and removes the cause.
+- **Status:** open.
+
 ## Start-ups without a seen flake (guarded the same way)
 
 - Postgres Testcontainers (integration global setup and the e2e stack, `packages/api/test/support/container.ts`): same fixed 30 s port wait, wait strategy 120 s (explicit), one logged retry of the container start. In e2e the stack runs inside Playwright's webServer timeout of 240 s (`e2e/playwright.config.ts`, raised from 120 s): even a first attempt that fails late (30 s port wait plus the 120 s wait strategy) leaves time for the retry and `migrate deploy`.
