@@ -44,6 +44,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/content/tour-stops.test.ts › [BUG] KB-301 a contributor creates the first stop of an own tour`
   - `packages/api/test/integration/content/tour-stops.test.ts › [BUG] KB-301 a contributor with two stops in an own tour updates one of them`
   - `packages/api/test/integration/content/tour-stops.test.ts › [BUG] KB-301 a contributor with two stops in an own tour deletes one of them`
+  - `e2e/tests/tours/contributor.spec.ts › [BUG] KB-301 a contributor adds the first stop to an own tour (T-P10)`
 
 ### KB-309 Privilege escalation through nested writes in `owner` on `tourUpdate`
 - **Severity:** critical
@@ -103,7 +104,130 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** DERIVED-DATA
 - **Module:** tours
+- **Pattern:** `tour-stop-numbering`
 - **What the code does:** `daoTourStopDelete` deletes the stop and then calls `daoTourStopForceReorder` with the deleted stop's id; that function looks the stop up by id, finds nothing and returns 0, so the remaining stops keep their old numbers (deleting stop 2 of 3 leaves 1 and 3). The next new stop gets `number = count` (3), the same number as the old last stop, and the following force-reorder orders the two by an undefined tie.
 - **What it should do:** after a delete, the remaining stops of the tour are numbered 1…n without gaps, in their previous order.
 - **Where:** `packages/api/src/dao/tourStop.ts › daoTourStopDelete`, `› daoTourStopForceReorder`
-- **Proven by:** pending – round three (cross-cutting sweep)
+- **Proven by:**
+  - `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-812 deleting stop 2 of 3 leaves the remaining stops numbered 1, 2 in their old order (T-S13)`
+  - `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-812 after deleting middle stops a new stop is appended last and the stops are numbered 1..n (T-S14)`
+  - `e2e/tests/tours/stops.spec.ts › [BUG] KB-812 after deleting stop 2 of 3 the path editor's stop markers show the remaining stops as 1 and 2 (T-P7)`
+
+## Tours round
+
+### KB-10101 Contributor can create a tour owned by another user
+- **Severity:** high
+- **Class:** ACCESS
+- **Module:** tours
+- **Pattern:** `content-upsert-role-fields`
+- **Security:** SEC-10101 – high – a contributor creates a tour owned by any other user with `tourCreate` and `owner: { connect: { id } }`, so content appears under that user's name.
+- **What the code does:** `tourCreate` passes the client's `owner` JSON unchanged to `daoTourCreate` for every caller.
+- **What it should do:** for a non-editor the owner of a new tour is the caller; `owner.connect` to another user is ignored or rejected (same rule as KB-307 (owner answer Q18)).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations` (`tourCreate`); `packages/api/src/dao/tour.ts › daoTourCreate`
+- **Proven by:** `packages/api/test/integration/tours-api/tour-create.test.ts › [BUG] KB-10101 a contributor's tourCreate with owner.connect of another user creates no tour owned by that user (T-A16)`
+
+### KB-10102 Contributor can create a PUBLISHED tour
+- **Severity:** high
+- **Class:** ACCESS
+- **Module:** tours
+- **Pattern:** `content-upsert-role-fields`
+- **Security:** SEC-10102 – high – a contributor creates a tour that is PUBLISHED at once with `tourCreate` and `status: PUBLISHED`, skipping editorial review.
+- **What the code does:** `tourCreate` stores the client's `status` for every caller.
+- **What it should do:** a non-editor cannot create a PUBLISHED tour; the status is DRAFT (or FORREVIEW) (same rule as KB-308).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations` (`tourCreate`)
+- **Proven by:** `packages/api/test/integration/tours-api/tour-create.test.ts › [BUG] KB-10102 a contributor's tourCreate with status PUBLISHED creates no PUBLISHED tour (T-A17)`
+
+### KB-10103 `tourDelete` refusal says "terms" instead of stops
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** tours
+- **What the code does:** `daoTourDelete` refuses a tour that still has stops (intended, T-D2) with the message "You cannot delete the tour as it still has 2 terms" – the text was copied from the taxonomy delete and names terms.
+- **What it should do:** the refusal names the stops, e.g. "You cannot delete the tour as it still has 2 stops" (owner answer T-D2).
+- **Where:** `packages/api/src/dao/tour.ts › daoTourDelete`
+- **Proven by:** `packages/api/test/integration/tours-api/tour-update-delete.test.ts › [BUG] KB-10103 the tourDelete refusal names the stops the tour still has (T-A22)`
+
+### KB-10104 Anonymous `tours { tourStopCount }` is 0 unless `tourStops` is selected too
+- **Severity:** low
+- **Class:** QUERY
+- **Module:** tours
+- **What the code does:** for callers without `tourReadOwn` the `Tour.tourStopCount` resolver counts only the loaded `tourStops` array (stops at published locations). The `tours` resolver loads that array only when `tourStops` is selected; with `tourStopCount` alone it includes just `_count`, which the anonymous branch ignores, so every tour reports 0 stops.
+- **What it should do:** `tourStopCount` for an anonymous caller is the number of the tour's stops at published locations, whether or not `tourStops` is selected.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › Tour` (`tourStopCount`), `› TourQueries` (`tours` include)
+- **Proven by:** `packages/api/test/integration/tours-api/tours-list.test.ts › [BUG] KB-10104 an anonymous tours query selecting tourStopCount without tourStops returns the number of stops at published locations (T-A7)`
+
+### KB-10201 `tourStopRead` returns a stop at an unpublished location to anonymous callers
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** tours
+- **Security:** SEC-10201 – low – anonymous callers read title and slug of an unpublished location through a stop of a published tour (`tourStopRead(id) { location { title slug } }`).
+- **What the code does:** for callers without `tourReadOwn` the `tourStopRead` resolver filters only on the tour's status (PUBLISHED); its `where` has no location-status filter and the `location` select has no status, so a stop whose location is DRAFT (or otherwise unpublished) is returned with that location's id, title and slug. `tour` hides such stops from anonymous callers.
+- **What it should do:** a stop is visible exactly when its tour is visible to the caller, and its location follows the rules of `tour`/`tours`: for an anonymous caller a stop whose location is not published is not found (owner answer T-D2).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopQueries` (`tourStopRead`)
+- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-read.test.ts › [BUG] KB-10201 an anonymous caller does not find a stop of a published tour whose location is a draft (T-S4)`
+
+### KB-10202 `TourStop.locationId` is always null
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** tours
+- **What the code does:** the GraphQL type declares `TourStop.locationId` without a resolver, but the database column is named `loactionId`, so the field resolves to `null` for every stop. Core `tourStopReadQueryGQL` selects it; the admin reads `location.id` instead.
+- **What it should do:** `locationId` returns the id of the stop's location (provisional, T-D1 point 8).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStop` (`locationId`)
+- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-read.test.ts › [BUG] KB-10202 tourStopRead returns the id of the stop's location as locationId (T-S5)`
+
+### KB-10204 Concurrent stop creates can put a new stop first and shift the existing stops
+- **Severity:** low
+- **Class:** ASYNC
+- **Module:** tours
+- **Pattern:** `tour-stop-numbering`
+- **What the code does:** `daoTourStopCreate` inserts the stop with the column default `number = 1`, counts the tour's stops and writes `number = count` in separate statements, then `daoTourStopForceReorder` reads the tour's stops and renumbers them 1..n in a later batch transaction, without a lock. When create A reads the stops for its renumbering while create B's row still has the default number 1, and B finishes first, A's stale batch then writes its plan: B's stop becomes number 1 or 2 (B and the old first stop tie at 1, the order is undefined) and the existing stops after it move down by one (measured: 3 stops + 2 concurrent creates → one new stop stored as 1 or 2, not last).
+- **What it should do:** after any create, also concurrent ones, the stored numbers of a tour are 1..n without gaps or duplicates and a new stop goes last; the existing stops keep their order (owner answer T-D2).
+- **Where:** `packages/api/src/dao/tourStop.ts › daoTourStopCreate`, `› daoTourStopForceReorder`
+- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-10204 two concurrent creates on one tour append both new stops after the existing ones, numbered 1..n (T-S20)`
+
+### KB-10205 `tourStopCreate` can return a number that differs from the stored one
+- **Severity:** low
+- **Class:** DERIVED-DATA
+- **Module:** tours
+- **Pattern:** `tour-stop-numbering`
+- **What the code does:** `daoTourStopCreate` returns the row as written by its `number = count` update, before `daoTourStopForceReorder` renumbers the tour. When two creates overlap, both count the same total and write the same number; the renumbering then stores one of them one lower, while both answers carry the higher number. After a delete gap (KB-812) the answer is wrong for a single create too (measured: stops 1, 4 left after two deletes, the create answers 3 and is stored as 2).
+- **What it should do:** the number a mutation returns equals the stored number of the stop (owner answer T-D2).
+- **Where:** `packages/api/src/dao/tourStop.ts › daoTourStopCreate`
+- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-10205 each of two concurrent creates returns the number that is stored for its stop (T-S21)`
+
+### KB-10206 Partial tour stop update rebuilds `fullText` from partial data
+- **Severity:** low
+- **Class:** DERIVED-DATA
+- **Module:** tours
+- **Pattern:** `fulltext-partial-update`
+- **What the code does:** `daoTourStopUpdate` rebuilds `fullText` only from the keys in the update; `metaDesc` is optional in `TourStopUpdateInput`, so an update without it drops the stored `metaDesc` words from `fullText` while the columns keep them.
+- **What it should do:** `fullText` always reflects the stored searchable columns (same rule as KB-316).
+- **Where:** `packages/api/src/dao/tourStop.ts › daoTourStopUpdate`; `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
+- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts › [BUG] KB-10206 a tour stop update without metaDesc keeps the stored metaDesc words in fullText (T-S11)`
+
+### KB-10207 Reordering a tour with one stop answers "Update failed"
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** tours
+- **What the code does:** `tourReorderTourStops` throws a 500 "Update failed" when `data` holds fewer than two items, so the reorder of a tour with exactly one stop fails.
+- **What it should do:** a reorder of a one-stop tour succeeds and leaves the stop at number 1 (provisional, T-D1 point 8).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations` (`tourReorderTourStops`)
+- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-10207 reordering a tour with exactly one stop succeeds and keeps number 1 (T-S16)`
+
+### KB-10208 `tourReorderTourStops` answers the tour as it was before the reorder, without stops
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** tours
+- **What the code does:** the resolver reads the tour with `daoTourGetById` before the reorder and returns that row, which has no `tourStops` include, so a client selecting `tourStops` gets `null` (and any other field shows the pre-reorder state).
+- **What it should do:** the answer is the tour after the reorder; selected `tourStops` come in the new order (provisional, T-D1 point 8).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations` (`tourReorderTourStops`)
+- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-10208 tourReorderTourStops answers the tour with its stops in the new order (T-S17)`
+
+### KB-10209 A stop create running alongside a reorder silently undoes the reorder
+- **Severity:** low
+- **Class:** ASYNC
+- **Module:** tours
+- **Pattern:** `tour-stop-numbering`
+- **What the code does:** `daoTourStopCreate` calls `daoTourStopForceReorder`, which reads the tour's stops and later writes numbers 1..n for them in a batch transaction, without a lock. A `tourReorderTourStops` that commits between that read and that write answers success, and then the create's stale batch writes the old order back (measured: 3 stops reordered to 3, 2, 1 while a create waits; afterwards the stored order is 1, 2, 3 and the new stop 4).
+- **What it should do:** a reorder that answered success stays applied; a concurrent create appends its stop after the reordered stops (provisional, T-D1 point 8; numbering rule of owner answer T-D2).
+- **Where:** `packages/api/src/dao/tourStop.ts › daoTourStopCreate`, `› daoTourStopForceReorder`
+- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-10209 a reorder that runs while a create's renumbering waits stays applied; the new stop ends last (T-S22)`

@@ -132,6 +132,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected`
   - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected on an own location (L-UI9)`
+  - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected on an own tour (T-UI11)`
 
 ### UI-12 Owner select is not disabled for a contributor on another user's event or location
 - **Severity:** medium
@@ -139,11 +140,12 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **What the code does:** `ModuleForm` passes `isDisabled` to `FieldSelect`, which forwards it only to the Chakra `FormControl`. The react-select `<Select>` does not get it, so the combobox stays usable. `FieldSelect` is shared, so other forms are affected too.
 - **Security:** judged not a security issue on its own: the API rejects `eventUpdate` of a foreign event for contributors (owner count in `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventMutations`, `authorize` of `eventUpdate`), and `locationUpdate` of a foreign location the same way (owner count in `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations`, `authorize` of `locationUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (API side EV-5).
-- **What it should do:** the owner select is disabled for a contributor on another user's event or location (plan UI-c10, locations plan L-UI12).
+- **What it should do:** the owner select is disabled for a contributor on another user's event or location (plan UI-c10, locations plan L-UI12), and on every tour, own ones included (`TourForm` enables it for editors only, the intended rule of pattern `owner-select-condition`; tours round T-UI11).
 - **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`isDisabled` reaches only the `FormControl`); `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` and `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
 - **Proven by:**
   - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-12 the owner select is disabled for a contributor on another user's event`
   - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-12 the owner select is disabled for a contributor on another user's location (L-UI12)`
+  - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] UI-12 the author select is disabled for a contributor on an own tour (T-UI11)`
 
 ### UI-13 Saved import does not list unassigned required columns after loading
 - **Also:** README A3 (same root cause as UI-6)
@@ -181,7 +183,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **What the code does:** going back to the unfiltered list sends two `events` queries at the same moment: one unfiltered, one still with the previous filter. The list shows whichever response arrives last. When the stale one wins, the screen shows the old total over "No items found" with the controls already reset. Observed naturally in 2 of 6 full e2e runs.
 - **What it should do:** after "Reset" or emptying the keyword, the list shows the unfiltered result whatever the order of responses (ignore or cancel the stale query).
-- **Where:** `apps/backend/src/components/ui/AdminTable.tsx › AdminTable` (filter "Reset" button); `apps/backend/src/modules/Events/Index.tsx › Index` (`onFetchData`)
+- **Where:** `apps/backend/src/components/ui/AdminTable.tsx › AdminTable` (filter "Reset" button); `apps/backend/src/modules/Events/Index.tsx › Index` (`onFetchData`); the same `onFetchData` copy in `apps/backend/src/modules/Tours/Index.tsx › Index` (tours round: not reproducible in the browser project, where Apollo drops the superseded result; no Tours proof)
 - **Proven by:** `e2e/tests/events/list.spec.ts › [BUG] UI-22 Reset shows the unfiltered list even when the old filter's response arrives last`
 
 ### A5 Event date rows: mutation and no "add date" (rest)
@@ -210,6 +212,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/locations/index.browser.test.tsx › [BUG] A8 after a delete the locations list is refetched with the list query's variables only (L-UI24)`
   - `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] A8 a contributor can delete their own export on the locations exports list (L-UI32)`
   - `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] A8 "View import" on a contributor's own location export is disabled and is not a link (L-UI32)`
+  - `apps/backend/test/browser/tours/index.browser.test.tsx › [BUG] A8 after a delete the tours list is refetched with the list query's variables only (T-UI3)`
 - **Note:** e2e P15 used to click the "disabled" View link; it now opens the export by URL. `AdminTableActionButtonEdit` renders a disabled Edit action the same way (a router link with `disabled`); the owner's answer covers only View, so the Edit case is not listed as a bug. The same missing `ownerId` on the tours list is KB-605.
 
 ### A9 Toast status ignored, dialog buttons hard-coded in English
@@ -388,7 +391,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** one `geocode` query, for the text in the box, once typing stops (a debounce that survives renders).
 - **Where:** `apps/backend/src/components/forms/FieldAutocomplete.tsx › FieldAutocomplete` (`findItemsButChill`); its only user is `apps/backend/src/components/forms/LocationPicker.tsx › LocationPicker`
 - **Proven by:** `apps/backend/test/browser/locations/address-search.browser.test.tsx › [BUG] KB-9505 the address search sends one geocode query, for the full text, once typing stops`
-- **Note:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` builds its debounce the same way (350 ms); it is used by the event form's location field, the tour stop form and the dashboard. Not checked by test here.
+- **Note:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` builds its debounce the same way (350 ms); its bug is KB-10403 (proven through the tour stop form).
 
 ### KB-9506 Saved location import does not list unassigned required columns after loading
 - **Severity:** low
@@ -408,3 +411,52 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** an empty optional Agency field (NULL or `""`) never blocks the save; an editor opens a suggestion, sets Published, saves, and the list shows it as Published.
 - **Where:** `apps/backend/src/modules/Locations/Update.tsx › Update` (`reset`, `agency: data.location?.agency`); `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`agency: string()`, not nullable)
 - **Proven by:** `e2e/tests/locations/edit.spec.ts › [BUG] KB-9601 a suggested location (stored without agency) can be published from the update form and is listed as Published (L-P15)`
+
+## Tours round
+
+### KB-10401 Contributor cannot save an own tour or tour stop (no Update button)
+- **Severity:** medium
+- **Class:** ACCESS, FORM-UI
+- **Module:** admin-app
+- **Pattern:** `admin-update-submit-permission`
+- **What the code does:** the submit button in the sub-navigation of the Tours Update screen and of the UpdateTourStop screen requires `tourUpdate`, which only editors and administrators have. A contributor may open the update screen of an own tour and of its stops (routes require `tourUpdateOwn`) but gets no "Update" button and cannot save.
+- **What it should do:** a contributor sees the "Update" button on an own tour and on the stops of an own tour, and saving sends `tourUpdate` / `tourStopUpdate` (same rule as UI-1).
+- **Where:** `apps/backend/src/modules/Tours/Update.tsx › Update` (`buttonList`, submit button with `userCan: "tourUpdate"`); `apps/backend/src/modules/Tours/UpdateTourStop.tsx › UpdateTourStop` (same); routes in `apps/backend/src/modules/Tours/moduleRoutes.ts › moduleRoutes`
+- **Proven by:**
+  - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] KB-10401 a contributor sees the Update button on an own tour and saving sends tourUpdate (T-UI8)`
+  - `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10401 a contributor sees the Update button on a stop of an own tour and saving sends tourStopUpdate (T-UI8)`
+  - `e2e/tests/tours/contributor.spec.ts › [BUG] KB-10401 a contributor edits an own tour and saves it (T-P9)`
+
+### KB-10402 Tours cache warming reads `data.status` (unpublishing does not refresh the site)
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `admin-update-pull-after-update`
+- **What the code does:** `pullAfterUpdate` checks `data.status === PUBLISHED || newData.status === PUBLISHED`. `data` is the query result, so `data.status` is always `undefined` (the tour's status is `data.tour.status`). Changing a published tour to Draft or Trashed does not request the 8 frontend URLs, and the public site keeps serving the cached page.
+- **What it should do:** when the tour was published before the save or is published after it, the frontend URLs are requested after a successful save (same rule as UI-2 and KB-9503).
+- **Where:** `apps/backend/src/modules/Tours/Update.tsx › Update` (`onSubmit`, `pullAfterUpdate`)
+- **Proven by:** `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] KB-10402 changing a published tour to Draft and saving also requests the frontend URLs (T-UI9)`
+
+### KB-10403 Single-select autocomplete sends one search per keystroke
+- **Severity:** low
+- **Class:** ASYNC, FORM-UI
+- **Module:** admin-app
+- **Pattern:** `autocomplete-debounce-per-render`
+- **What the code does:** `FieldSingleSelectAutocomplete` creates its debounced search (`findItemsButChill = debounce(…, 350)`) in the render body. Every keystroke renders the component again, so each keystroke gets its own timer, no earlier timer is cancelled and the `lastSearch` guard reads the state of the render that created the timer. From the third character on, every keystroke sends its own search query: typing "Ort Mitte" into the tour stop's location field sends 7 `locations` queries ("Ort", "Ort ", "Ort M", …, "Ort Mitte"). The component is shared: the event form's location field, the tour stop form's location field and the dashboard use it.
+- **What it should do:** one search, for the text in the box, once typing stops (a debounce that survives renders; same rule as KB-9505).
+- **Where:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` (`findItemsButChill`); users `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (location field), `apps/backend/src/modules/Tours/forms/TourStopForm.tsx › TourStopForm` (location field), `apps/backend/src/modules/DashBoard/DashBoard.tsx › DashBoard` (two fields)
+- **Proven by:** `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10403 typing into the stop's location search sends one search, for the full text, once typing stops (T-UI15)`
+
+### KB-10404 Contributors get no Cancel button on the Tours create and update screens
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `admin-back-button-permission`
+- **What the code does:** the Cancel (back) button in the sub-navigation of the Tours Create, Update, CreateTourStop and UpdateTourStop screens requires `tourRead`, which only editors and administrators have. A contributor, who may open these screens (`tourCreate`, `tourUpdateOwn`), gets no Cancel button and has to leave through the breadcrumb or the main navigation. The Locations Update screen uses `locationReadOwn`.
+- **What it should do:** a contributor gets the Cancel button on every screen they may open (provisional: Locations rule, no owner answer yet).
+- **Where:** `apps/backend/src/modules/Tours/Create.tsx › Create`, `apps/backend/src/modules/Tours/Update.tsx › Update`, `apps/backend/src/modules/Tours/CreateTourStop.tsx › CreateTourStop`, `apps/backend/src/modules/Tours/UpdateTourStop.tsx › UpdateTourStop` (`buttonList`, back button with `userCan: "tourRead"`)
+- **Proven by:**
+  - `apps/backend/test/browser/tours/create.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the Create screen (T-UI10)`
+  - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the Update screen of an own tour (T-UI10)`
+  - `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the CreateTourStop screen (T-UI10)`
+  - `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the UpdateTourStop screen (T-UI10)`

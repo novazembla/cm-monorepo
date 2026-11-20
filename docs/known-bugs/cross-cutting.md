@@ -16,6 +16,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `packages/api/test/integration/events/event-update.test.ts › [BUG] EV-2 updating title.en to an empty string stores an empty title_en`
   - `packages/api/test/integration/locations/location-update.test.ts › [BUG] EV-2 updating title.en and offers.en of a location to empty strings stores empty title_en and offers_en (L-A29)`
+  - `packages/api/test/integration/tours-api/tour-update-delete.test.ts › [BUG] EV-2 updating title.en and teaser.en of a tour to empty strings stores empty title_en and teaser_en (T-A24)`
 
 ### D7 Inline JSON literals dropped and caller's object mutated (rest)
 - **Severity:** medium (README D7)
@@ -29,6 +30,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/content/event-api.test.ts › [BUG] D7 a title sent as an inline JSON literal is saved like one sent as a variable`
   - `packages/api/test/integration/content/event-api.test.ts › [BUG] D7 the multilingual mapping leaves the caller's input object untouched`
   - `packages/api/test/integration/locations/location-update.test.ts › [BUG] D7 a location title sent as an inline JSON literal is saved like one sent as a variable (L-A30)`
+  - `packages/api/test/integration/tours-api/tour-update-delete.test.ts › [BUG] D7 a tour title sent as an inline JSON literal is saved like one sent as a variable (T-A24)`
 - **Note:** the input is mutated only when the first active language's value is empty or not a plain object; then the whole key is deleted from the caller's object (measured with `title: { de: "", en: "Title" }`).
 
 ### F28 Event query and type inconsistencies (rest)
@@ -304,6 +306,29 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/locations/location-delete.test.ts › [BUG] KB-9102 a contributor's locationDelete of an own location used in an editor's published tour is refused; the editor's tour stop stays (L-A47)`
   - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] KB-9102 the purge leaves a trashed location that a tour stop uses, and the tour stop, in place (L-H9)`
 
+### KB-10301 Deleting or purging a tour, or deleting a tour stop, leaves their hero images, gallery images and files for ever
+- **Severity:** low
+- **Class:** FILES
+- **Module:** tours, scripts-jobs
+- **Pattern:** `content-delete-hero-image`
+- **What the code does:** `daoTourDelete` (used by `tourDelete`), `daoTourStopDelete` (used by `tourStopDelete`) and the purge of trashed tours in `cronDbClearItems` delete the row but leave the tour's hero image, and the stop's hero image and gallery images, READY with their files in `public/`. The purge does not even delete the tour's stops (KB-10302), so their images stay attached to stops without tour. Nothing removes them later.
+- **What it should do:** same rule as KB-818 (owner answer Q31): images and files that are no longer used are removed, e.g. the hero image and gallery images are marked DELETED in the same step so housekeeping deletes their files; the purge of a tour also removes the images of its stops.
+- **Where:** `packages/api/src/dao/tour.ts › daoTourDelete`; `packages/api/src/dao/tourStop.ts › daoTourStopDelete`; `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of tours)
+- **Proven by:**
+  - `packages/api/test/integration/tours-housekeeping/tour-delete-images.test.ts › [BUG] KB-10301 after tourDelete the tour's hero image is marked DELETED or removed, so housekeeping removes its files (T-H3)`
+  - `packages/api/test/integration/tours-housekeeping/tour-purge.test.ts › [BUG] KB-10301 after the purge of a tour its hero image is marked DELETED or removed, so housekeeping removes its files (T-H3)`
+  - `packages/api/test/integration/tours-housekeeping/tour-delete-images.test.ts › [BUG] KB-10301 after tourStopDelete the stop's hero image and gallery images are marked DELETED or removed (T-H3)`
+  - `packages/api/test/integration/tours-housekeeping/tour-purge.test.ts › [BUG] KB-10301 after the purge of a tour with stops the stops' hero images and gallery images are marked DELETED or removed (T-H3)`
+
+### KB-10105 quickSearch tour items have no `countTourStops`
+- **Severity:** low
+- **Class:** QUERY
+- **Module:** tours, search-geojson
+- **What the code does:** `SearchResultItem` declares `countTourStops`, and the tour branch of `quickSearch` maps it from `tour._count.tourStops`, but the `_count` select is commented out, so the field is always null for tour items.
+- **What it should do:** each tour item carries `countTourStops`, the number of the tour's stops (0 for a tour without stops).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesSearch.ts › SearchQueries` (`quickSearch`, tour branch)
+- **Proven by:** `packages/api/test/integration/tours-api/tour-quicksearch.test.ts › [BUG] KB-10105 quickSearch tour items carry countTourStops, the number of the tour's stops (T-A26)`
+
 ### F33 `pageSize > 500` uses different sizes for `skip` and `take`
 - **Severity:** low
 - **What the code does:** `skip` uses the unclamped page size, `take` the clamped one, so pages overlap or skip rows.
@@ -339,7 +364,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** events, locations, tours, pages
 - **Pattern:** `relation-json-passthrough`
 - **Security:** SEC-802 – critical – with a contributor account, send nested Prisma operations in the relation JSON inputs of an own record. `heroImage: { update: { owner: { update: { role: "administrator" } } } }` in `eventUpdate`, `locationUpdate`, `tourUpdate`, `pageUpdate` or `tourStopUpdate` of an own record whose hero image is the caller's own makes the caller administrator (`Image.owner` is a required `User` relation). `heroImage: { connect: { id: <any image> }, update: { status: 6, meta: { originalFilePath: "<any path>" } } }` rewrites any image: the housekeeping run then unlinks that path (KB-202) and deletes the image row, which deletes every record that uses it as hero image (D2). `terms: { connect: [{ id: <term> }], update: [{ where: { id: <term> }, data: { name_de: "x" } }] }` (or `delete`) renames or removes taxonomy terms, an editor-only action; `locations` on events reaches other users' locations the same way.
-  - **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, and for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location; test under **Proven by**). `primaryTerms`, `locations` on events and the tour, tour-stop and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. EV-7's Verified note lists `terms`, `locations`, `heroImage` and `dates` as passed through and not probed; EV-7, KB-306, KB-309 and KB-312 measured only `owner`, so a fix that guards `owner` alone leaves these paths open.
+  - **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location), and for `images` and `heroImage` on `tourStopUpdate` (tours round, 2026-11-20; tests under **Proven by**). `primaryTerms`, `locations` on events and the tour and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. EV-7's Verified note lists `terms`, `locations`, `heroImage` and `dates` as passed through and not probed; EV-7, KB-306, KB-309 and KB-312 measured only `owner`, so a fix that guards `owner` alone leaves these paths open.
 - **What the code does:** the inputs `EventUpsertInput` (`terms`, `primaryTerms`, `locations`, `heroImage`), `LocationUpsertInput` (`terms`, `primaryTerms`, `heroImage`, `images`), `TourUpsertInput` (`heroImage`), `TourStopUpdateInput` (`heroImage`, `images`, picked unchanged by `tourStopUpdate`) and `PageUpsertInput` (`heroImage`) are untyped JSON; the DAOs spread them into `prisma.<model>.create`/`update` unchanged, so every nested operation the schema allows runs.
 - **What it should do:** these inputs accept only the shapes the admin app sends (`connect`, `set`, `disconnect` by id; for `heroImage.update` only `alt_*`, `credits_*` and `cropPosition` of an image the caller may edit). A non-editor cannot write to images, terms, locations or users through them, and nested writes to `User` are rejected for everyone (plan round two §4.1; owner Q18 as for EV-7).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventUpsertInput`, `› EventMutations`; `packages/api/src/services/serviceEvent.ts › eventUpdate`; `packages/api/src/dao/event.ts › daoEventCreate`, `daoEventUpdate`; `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationUpsertInput`; `packages/api/src/dao/location.ts › daoLocationCreate`, `daoLocationUpdate`; `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourUpsertInput`; `packages/api/src/dao/tour.ts › daoTourCreate`, `daoTourUpdate`; `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopMutations` (`tourStopUpdate`); `packages/api/src/dao/tourStop.ts › daoTourStopUpdate`; `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageUpsertInput`; `packages/api/src/dao/page.ts › daoPageCreate`, `daoPageUpdate`
@@ -352,6 +377,8 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the hero image input of an own location`
   - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot rename a taxonomy term through the terms input of an own location`
   - `packages/api/test/integration/locations/location-update.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the images input of an own location (L-A36)`
+  - `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the images input of an own tour stop (T-S10)`
+  - `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the hero image input of an own tour stop (T-S10)`
 
 ### KB-813 Tour stops in the `tours` list and in homepage tour highlights are not ordered by number
 - **Severity:** low
@@ -360,7 +387,30 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What the code does:** the `tours` list includes `tourStops` without `orderBy`, and the `Tour.tourStops` resolver numbers the public stops by their position in that unordered array; the `homepage` resolver selects highlight tour stops without `orderBy` too. The stops come back in the database's physical order, which after reordering or updates differs from `number` (`tour(id)` orders by `number` and is correct).
 - **What it should do:** tour stops are returned ordered by `number` wherever a tour's stops are listed.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourQueries` (`tours` include), `› Tour` (`tourStops` resolver); `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (tour highlights)
-- **Proven by:** pending – round three (cross-cutting sweep)
+- **Proven by:**
+  - `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-813 the tours list returns a tour's stops ordered by number (editor) (T-S23)`
+  - `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-813 the tours list returns a tour's stops ordered by number (anonymous) (T-S23)`
+  - `packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › [BUG] KB-813 the stops of a highlighted tour are ordered by number (T-H7)`
+
+### KB-10303 Homepage tour highlights return the raw stop numbers, not the public numbering
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** tours, homepage
+- **Pattern:** `tour-stop-public-numbering`
+- **What the code does:** the `homepage` resolver leaves out highlight tour stops whose location is not PUBLISHED but returns each remaining stop's stored `number`. The public `tour` query (`Tour.tourStops` resolver) numbers the visible stops 1..n after the same filter. With stops 1, 2, 3 and stop 2's location unpublished, the highlight says 1, 3 while the tour page says 1, 2 (and the stored numbers may also have gaps after a delete, KB-812).
+- **What it should do:** highlight stop numbers equal the public numbering of `tour` (1..n of the visible stops in number order), so a link from the homepage to `/tour/<slug>/<number>` opens that stop. Provisional (no explicit owner answer; same visibility rule as the app).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (tour highlights, `tourStops` mapping)
+- **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › [BUG] KB-10303 highlight stop numbers equal the public tour numbering 1..n after unpublished locations are left out (T-H8)`
+
+### KB-10305 Homepage event highlights show a location that is not published
+- **Severity:** low
+- **Class:** QUERY, ACCESS
+- **Module:** events, homepage
+- **Security:** SEC-10301 – low – without logging in, read the title, slug and coordinates of an unpublished (draft, for-review or trashed) location through `homepage { highlights }` when it is the first location of a highlighted event.
+- **What the code does:** the `homepage` resolver selects the `locations` of highlighted events without a status filter and returns the first one as `location` (id, lat, lng, title, slug, terms). The anonymous `event` query leaves out locations that are not PUBLISHED, and the tour highlights leave out stops at such locations.
+- **What it should do:** an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does. Provisional (no explicit owner answer; same rule as the tour stop location rule of owner answer T-D2 and KB-10201).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (event highlights, `locations` select)
+- **Proven by:** `packages/api/test/integration/tours-housekeeping/highlights-visibility.test.ts › [BUG] KB-10305 an event highlight leaves out a location that is not published, as the anonymous event query does (T-H6)`
 
 ## Scripts and jobs
 
@@ -637,6 +687,25 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** a failed run exits non-zero (owner decision Q8 for failed jobs; same rule as KB-814 and BD-11).
 - **Where:** `packages/api/src/scripts/dbConvertImages.ts › convertImages` (outer `catch`) and CLI block
 - **Proven by:** `packages/api/test/integration/housekeeping/script-exit.test.ts › [BUG] KB-9705 an image conversion run that cannot read the database rejects, so the CLI exits non-zero`
+
+### KB-10302 The tour purge leaves the tour's stops behind without tour
+- **Severity:** low
+- **Class:** DERIVED-DATA
+- **Module:** tours, scripts-jobs
+- **What the code does:** the purge of trashed tours in `cronDbClearItems` runs `prisma.tour.deleteMany`; the `TourStop.tour` relation is optional with the database rule `ON DELETE SET NULL`, so every stop of a purged tour stays with `tourId` NULL (and keeps its images, KB-10301). No screen lists such stops and nothing removes them. They still hold their location: `locationDelete` silently deletes them with it today (KB-9102), and once a delete is refused while a stop uses the location (KB-9102's rule) an orphaned stop would block that location's delete for ever.
+- **What it should do:** the purge removes the tour's stops together with the tour; stops without tour (`tourId` NULL) do not arise (owner answer T-D2). `tourDelete` keeps refusing a tour that still has stops.
+- **Where:** `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of tours); `packages/api/prisma/schema.prisma › TourStop` (`tour` relation, no `onDelete`, database rule `SET NULL`)
+- **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-purge.test.ts › [BUG] KB-10302 the purge of a tour trashed 91 days ago deletes its stops too; no stop without tour remains (T-H1)`
+
+### KB-10304 Sitemap tour stop URLs ignore the location status and use the raw stop numbers
+- **Severity:** low
+- **Class:** QUERY, OUTPUT
+- **Module:** tours, scripts-jobs
+- **Pattern:** `tour-stop-public-numbering`
+- **What the code does:** `buildSitemaps` lists every stop of a PUBLISHED tour as `/tour/<slug>/<number>` (and `/en/tour/<slug_en>/<number>`) with the stored `number`, without looking at the stop's location. The public `tour` query leaves out stops whose location is not PUBLISHED and numbers the rest 1..n. With stops 1, 2, 3 and stop 2's location unpublished the sitemap lists `/1`, `/2`, `/3`, where the app has only `/1` and `/2` (and `/2` is the former stop 3); after a stop delete the stored numbers have gaps (KB-812), so the sitemap lists `/3` for a two-stop tour.
+- **What it should do:** same rule as QL-2 (the sitemap follows the app's visibility rules): stops whose location is not PUBLISHED are not listed, and the stop URLs use the public numbering of `tour` (1..n). Provisional (no explicit owner answer for tours).
+- **Where:** `packages/api/src/scripts/generateSitemaps.ts › buildSitemaps` (tour stop count and query)
+- **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-sitemap.test.ts › [BUG] KB-10304 a stop whose location is unpublished is not listed and the other stop URLs use the public numbering 1..n (T-H12)`
 
 ## Tooling and config
 

@@ -68,8 +68,8 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 ### SEC-802 Relation JSON inputs of content mutations pass nested writes to Prisma (`heroImage`, `images`, `terms`, `primaryTerms`, `locations`)
 - **Bug entry:** KB-802
 - **Attacker can:** with a contributor account, send nested Prisma operations in the relation JSON inputs of an own record. `heroImage: { update: { owner: { update: { role: "administrator" } } } }` in `eventUpdate`, `locationUpdate`, `tourUpdate`, `pageUpdate` or `tourStopUpdate` of an own record whose hero image is the caller's own makes the caller administrator (`Image.owner` is a required `User` relation). `heroImage: { connect: { id: <any image> }, update: { status: 6, meta: { originalFilePath: "<any path>" } } }` rewrites any image: the housekeeping run then unlinks that path (KB-202) and deletes the image row, which deletes every record that uses it as hero image (D2). `terms: { connect: [{ id: <term> }], update: [{ where: { id: <term> }, data: { name_de: "x" } }] }` (or `delete`) renames or removes taxonomy terms, an editor-only action; `locations` on events reaches other users' locations the same way.
-- **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, and for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location; test under **Proven by**). `primaryTerms`, `locations` on events and the tour, tour-stop and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. EV-7's Verified note lists `terms`, `locations`, `heroImage` and `dates` as passed through and not probed; EV-7, KB-306, KB-309 and KB-312 measured only `owner`, so a fix that guards `owner` alone leaves these paths open.
-- **Test:** 8 failing `[BUG] KB-802` tests in `packages/api/test/integration/content/nested-relations.test.ts` (7), `packages/api/test/integration/locations/location-update.test.ts` (1)
+- **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location), and for `images` and `heroImage` on `tourStopUpdate` (tours round, 2026-11-20; tests under **Proven by**). `primaryTerms`, `locations` on events and the tour and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. EV-7's Verified note lists `terms`, `locations`, `heroImage` and `dates` as passed through and not probed; EV-7, KB-306, KB-309 and KB-312 measured only `owner`, so a fix that guards `owner` alone leaves these paths open.
+- **Test:** 10 failing `[BUG] KB-802` tests in `packages/api/test/integration/content/nested-relations.test.ts` (7), `packages/api/test/integration/locations/location-update.test.ts` (1), `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts` (2)
 - **Fix:** intended behaviour: these inputs accept only the shapes the admin app sends (`connect`, `set`, `disconnect` by id; for `heroImage.update` only `alt_*`, `credits_*` and `cropPosition` of an image the caller may edit). A non-editor cannot write to images, terms, locations or users through them, and nested writes to `User` are rejected for everyone (plan round two §4.1; owner Q18 as for EV-7).
 
 ---
@@ -180,6 +180,18 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** a contributor publishes an own DRAFT page, skipping editorial review.
 - **Test:** 1 failing `[BUG] KB-314` test in `packages/api/test/integration/content/content-permissions.test.ts` (1)
 - **Fix:** intended behaviour: a non-editor cannot set PUBLISHED; the status stays DRAFT.
+
+### SEC-10101 Contributor can create a tour owned by another user
+- **Bug entry:** KB-10101
+- **Attacker can:** a contributor creates a tour owned by any other user with `tourCreate` and `owner: { connect: { id } }`, so content appears under that user's name.
+- **Test:** 1 failing `[BUG] KB-10101` test in `packages/api/test/integration/tours-api/tour-create.test.ts` (1)
+- **Fix:** intended behaviour: for a non-editor the owner of a new tour is the caller; `owner.connect` to another user is ignored or rejected (same rule as KB-307 (owner answer Q18)).
+
+### SEC-10102 Contributor can create a PUBLISHED tour
+- **Bug entry:** KB-10102
+- **Attacker can:** a contributor creates a tour that is PUBLISHED at once with `tourCreate` and `status: PUBLISHED`, skipping editorial review.
+- **Test:** 1 failing `[BUG] KB-10102` test in `packages/api/test/integration/tours-api/tour-create.test.ts` (1)
+- **Fix:** intended behaviour: a non-editor cannot create a PUBLISHED tour; the status is DRAFT (or FORREVIEW) (same rule as KB-308).
 
 ---
 
@@ -302,6 +314,18 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** a contributor who deletes an own location (or lets it be purged from the trash) silently removes every tour stop that uses it, including stops an editor placed in a published tour the contributor may not edit; the remaining stops are not renumbered.
 - **Test:** 3 failing `[BUG] KB-9102` tests in `packages/api/test/integration/locations/location-delete.test.ts` (2), `packages/api/test/integration/housekeeping/clear-items.test.ts` (1)
 - **Fix:** intended behaviour: deleting a location is refused while a tour stop uses it; nothing is deleted (owner answer QL-4). The purge skips such a location.
+
+### SEC-10201 `tourStopRead` returns a stop at an unpublished location to anonymous callers
+- **Bug entry:** KB-10201
+- **Attacker can:** anonymous callers read title and slug of an unpublished location through a stop of a published tour (`tourStopRead(id) { location { title slug } }`).
+- **Test:** 1 failing `[BUG] KB-10201` test in `packages/api/test/integration/tour-stops/tour-stop-read.test.ts` (1)
+- **Fix:** intended behaviour: a stop is visible exactly when its tour is visible to the caller, and its location follows the rules of `tour`/`tours`: for an anonymous caller a stop whose location is not published is not found (owner answer T-D2).
+
+### SEC-10301 Homepage event highlights show a location that is not published
+- **Bug entry:** KB-10305
+- **Attacker can:** without logging in, read the title, slug and coordinates of an unpublished (draft, for-review or trashed) location through `homepage { highlights }` when it is the first location of a highlighted event.
+- **Test:** 1 failing `[BUG] KB-10305` test in `packages/api/test/integration/tours-housekeeping/highlights-visibility.test.ts` (1)
+- **Fix:** intended behaviour: an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does. Provisional (no explicit owner answer; same rule as the tour stop location rule of owner answer T-D2 and KB-10201).
 
 ---
 
