@@ -15,3 +15,6 @@ The owner asked for a handover to another session that writes the Locations modu
 
 ### R3-D3 Owner answer Q33: overlapping event saves keep only the second save's dates (owner, 2026-11-19)
 Two overlapping `eventUpdate` calls that each replace the event's dates left the event with the dates of both. The owner decided: "use the second requests date only". Recorded as KB-842 (low, ASYNC, events) with a `[BUG]` test in `packages/api/test/integration/regression/async/event-update-overlap.test.ts`: the first save is held before its write, the second runs to the end, then the first resumes; only the second save's date may remain. Whether the waiting save is rejected or applied without its dates is left to the fix. Undo: delete the test and the entry.
+
+### R3-D4 KB-812 and KB-813 move to the tours round (owner, 2026-11-20)
+The tours round takes over KB-812 (deleting a stop does not renumber the rest) and KB-813 (stops in `tours` and tour highlights are not ordered); see `docs/testing/decisions/tours.md` T-D2. The tour part of KB-818 gets a new tour entry in the tours round; KB-818 itself stays with round three. Undo: give the two entries back and remove their `[BUG]` tests from the tours round's scope.

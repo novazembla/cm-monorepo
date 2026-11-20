@@ -19,6 +19,11 @@
  *   loc.heroImage / loc.images   // [{ id, files: [absolute paths on disk] }] – READY images with real files
  *   const img = await f.image({ withFiles: true });   // { id, nanoid, files } – files under <filesRoot>/public/img/factory/
  *   await f.page({ status, ownerId, heroImage: true, updatedAt }); await f.tour({ ... }); await f.tourStop({ tourId, locationId });
+ * Tours round additions (opt-in):
+ *   const tour = await f.tour({ title: { de, en }, teaser: { de, en }, orderNumber: 3, path: TOUR_PATH });
+ *   const stop = await f.tourStop({ tourId: tour.id, locationId, ownerFromTour: true, numberByCount: true,
+ *                                   heroImage: true, images: 2, metaDesc: { de, en } });   // { id, number, ownerId, heroImage, images }
+ *   await f.tourStop({ tourId: null, locationId });   // orphaned stop (no tour)
  *   await f.token({ userId, type: "access", expires: new Date(...) });
  *   await f.setting({ scope: "homepage", key: "highlights", json: [{ type: "event", id }] });   // upsert by key
  * Real files: `createFactories(db, base, { filesRoot, baseUrl })` – filesRoot defaults to process.cwd()
@@ -111,6 +116,73 @@ export interface LocationOverrides {
   /** true or image options: a READY hero image with real files. */
   heroImage?: boolean | ImageOverrides;
   /** Count or image options per image: READY gallery images with real files, orderNumber = index. */
+  images?: number | ImageOverrides[];
+  updatedAt?: Date;
+}
+
+/**
+ * A tour path as the admin path editor stores it: a FeatureCollection with one LineString feature
+ * (`properties.type: "polyline"`, the editor's style options) inside the default Berlin map bounds.
+ */
+export const TOUR_PATH = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      id: "id-1",
+      properties: { type: "polyline", options: { weight: 2, color: "black" } },
+      geometry: { type: "LineString", coordinates: [[13.4, 52.52], [13.41, 52.515], [13.42, 52.51]] },
+    },
+  ],
+};
+
+type Translated = { de?: string; en?: string };
+
+/** `{ key_de, key_en }` columns for the given optional translated fields (only the ones passed). */
+const translated = <K extends string>(o: Partial<Record<K, Translated>>, keys: readonly K[]) => {
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    const v = o[key];
+    if (v) {
+      out[`${key}_de`] = v.de ?? "";
+      out[`${key}_en`] = v.en ?? "";
+    }
+  }
+  return out;
+};
+
+export interface TourOverrides {
+  title?: string | { de: string; en?: string };
+  slug?: { de: string; en: string };
+  teaser?: Translated;
+  description?: Translated;
+  metaDesc?: Translated;
+  duration?: Translated;
+  distance?: Translated;
+  orderNumber?: number;
+  status?: number;
+  ownerId?: number;
+  heroImage?: boolean | ImageOverrides;
+  /** Stored as given (default {}); the admin path editor stores a FeatureCollection of LineString features. */
+  path?: object;
+  updatedAt?: Date;
+}
+
+export interface TourStopOverrides {
+  /** null: a stop without tour (orphan). */
+  tourId: number | null;
+  locationId: number;
+  number?: number;
+  /** number = current stop count of the tour + 1 (as tourStopCreate appends). */
+  numberByCount?: boolean;
+  title?: string | { de: string; en?: string };
+  teaser?: Translated;
+  description?: Translated;
+  metaDesc?: Translated;
+  ownerId?: number;
+  /** owner = the tour's owner (as tourStopCreate sets it). */
+  ownerFromTour?: boolean;
+  heroImage?: boolean | ImageOverrides;
   images?: number | ImageOverrides[];
   updatedAt?: Date;
 }
@@ -386,21 +458,33 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
       return { id: row.id, slug, heroImage: hero ? { id: hero.id, files: hero.files } : undefined };
     },
 
-    /** Tour: default PUBLISHED, owner editor, title "Tour <n>", slugs tour-<n> / tour-<n>-en, path {}. */
-    async tour(o: { title?: string; slug?: { de: string; en: string }; status?: number; ownerId?: number; heroImage?: boolean | ImageOverrides; path?: object; updatedAt?: Date } = {}) {
+    /**
+     * Tour: default PUBLISHED, owner editor, title "Tour <n>", slugs tour-<n> / tour-<n>-en, path {}.
+     * Opt-in (tours round): `title` as { de, en }, `teaser`, `description`, `metaDesc`, `duration`,
+     * `distance` ({ de?, en? }, added to fullText in the DAO's key order) and `orderNumber`.
+     */
+    async tour(o: TourOverrides = {}) {
       const i = next("tour");
-      const title = o.title ?? `Tour ${i}`;
+      const title =
+        typeof o.title === "object" ? { de: o.title.de, en: o.title.en ?? o.title.de } : { de: o.title ?? `Tour ${i}`, en: o.title ?? `Tour ${i}` };
       const slug = o.slug ?? { de: `tour-${i}`, en: `tour-${i}-en` };
+      let fullText = ` ${title.de} ${title.en} ${slug.de} ${slug.en}`;
+      for (const key of ["duration", "distance", "teaser", "description", "metaDesc"] as const) {
+        const v = o[key];
+        if (v) fullText += ` ${v.de ?? ""} ${v.en ?? ""}`;
+      }
       const hero = o.heroImage ? await fileImage(o.heroImage, o.ownerId) : undefined;
       const row = await db.tour.create({
         data: {
-          title_de: title,
-          title_en: title,
+          title_de: title.de,
+          title_en: title.en,
           slug_de: slug.de,
           slug_en: slug.en,
+          ...translated(o, ["duration", "distance", "teaser", "description", "metaDesc"]),
+          ...(o.orderNumber !== undefined ? { orderNumber: o.orderNumber } : {}),
           path: (o.path ?? {}) as any,
           status: o.status ?? PublishStatus.PUBLISHED,
-          fullText: ` ${title} ${title} ${slug.de} ${slug.en}`,
+          fullText,
           owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
           ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
           ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
@@ -409,22 +493,64 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
       return { id: row.id, slug, heroImage: hero ? { id: hero.id, files: hero.files } : undefined };
     },
 
-    /** Tour stop of `tourId` at `locationId` (number default 1, owner editor, title "Stop <n>"). */
-    async tourStop(o: { tourId: number; locationId: number; number?: number; title?: string; ownerId?: number }) {
+    /**
+     * Tour stop of `tourId` at `locationId` (number default 1, owner editor, title "Stop <n>").
+     * Opt-in (tours round), so data looks like the app's:
+     * - `ownerFromTour: true` – owner = the tour's owner (as tourStopCreate does); not with `ownerId`;
+     * - `numberByCount: true` – number = current stop count of the tour + 1 (a new stop goes last); not with `number`;
+     * - `heroImage: true | {…}`, `images: n | [{…}]` – READY images with real files, owned by the stop's owner
+     *   (gallery orderNumber = index), returned as { id, files };
+     * - `tourId: null` – a stop without tour (orphan); `ownerFromTour`/`numberByCount` need a tour;
+     * - `title` as { de, en }, `teaser`, `description`, `metaDesc` (added to fullText in the DAO's key order), `updatedAt`.
+     */
+    async tourStop(o: TourStopOverrides) {
       const i = next("tourStop");
-      const title = o.title ?? `Stop ${i}`;
+      if (o.ownerFromTour && o.ownerId !== undefined) throw new Error("f.tourStop: give either ownerFromTour or ownerId");
+      if (o.numberByCount && o.number !== undefined) throw new Error("f.tourStop: give either numberByCount or number");
+      if ((o.ownerFromTour || o.numberByCount) && o.tourId === null)
+        throw new Error("f.tourStop: ownerFromTour and numberByCount need a tourId");
+      const tourId = o.tourId;
+      const title =
+        typeof o.title === "object" ? { de: o.title.de, en: o.title.en ?? o.title.de } : { de: o.title ?? `Stop ${i}`, en: o.title ?? `Stop ${i}` };
+      let fullText = ` ${title.de} ${title.en}`;
+      for (const key of ["description", "metaDesc", "teaser"] as const) {
+        const v = o[key];
+        if (v) fullText += ` ${v.de ?? ""} ${v.en ?? ""}`;
+      }
+      let ownerId = o.ownerId ?? base.users.editor.id;
+      if (o.ownerFromTour && tourId !== null) {
+        const tour = await db.tour.findUnique({ where: { id: tourId }, select: { ownerId: true } });
+        if (!tour) throw new Error(`f.tourStop: tour ${tourId} not found`);
+        ownerId = tour.ownerId;
+      }
+      const number =
+        o.numberByCount && tourId !== null ? (await db.tourStop.count({ where: { tourId } })) + 1 : o.number ?? 1;
+
+      const hero = o.heroImage ? await fileImage(o.heroImage, ownerId) : undefined;
+      const imageSpecs: ImageOverrides[] =
+        typeof o.images === "number" ? Array.from({ length: o.images }, () => ({})) : o.images ?? [];
+      const gallery: { id: number; files: string[] }[] = [];
+      for (const [k, spec] of imageSpecs.entries()) {
+        const img = await fileImage(spec, ownerId, spec.orderNumber ?? k);
+        gallery.push({ id: img.id, files: img.files });
+      }
+
       const row = await db.tourStop.create({
         data: {
-          title_de: title,
-          title_en: title,
-          number: o.number ?? 1,
-          fullText: ` ${title} ${title}`,
-          tour: { connect: { id: o.tourId } },
+          title_de: title.de,
+          title_en: title.en,
+          ...translated(o, ["teaser", "description", "metaDesc"]),
+          number,
+          fullText,
+          ...(tourId !== null ? { tour: { connect: { id: tourId } } } : {}),
           location: { connect: { id: o.locationId } },
-          owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
+          owner: { connect: { id: ownerId } },
+          ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
+          ...(gallery.length ? { images: { connect: gallery.map((g) => ({ id: g.id })) } } : {}),
+          ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
-      return { id: row.id };
+      return { id: row.id, number, ownerId, heroImage: hero ? { id: hero.id, files: hero.files } : undefined, images: gallery };
     },
 
     /** Token row (default: type "access" of the baseline editor, expires in 1 h of the real/fake clock). */

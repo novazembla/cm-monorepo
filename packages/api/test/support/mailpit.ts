@@ -20,11 +20,25 @@
 import { GenericContainer, Wait, type StartedTestContainer } from "testcontainers";
 import { STARTUP_LABEL, attemptId, removeContainersByLabel, startWithRetry } from "./startup";
 
+/** What global/mail.global-setup.ts provides to the workers: the run's Mailpit, or its start-up error. */
+export type ProvidedMailpit = { host: string; smtpPort: number; httpUrl: string } | { error: string };
+
 declare module "vitest" {
   export interface ProvidedContext {
     /** Set by global/mail.global-setup.ts: the run's Mailpit, or its start-up error. */
-    mailpit: { host: string; smtpPort: number; httpUrl: string } | { error: string };
+    mailpit: ProvidedMailpit;
   }
+}
+
+/**
+ * The check startMailCapture() (mail.ts) applies to the provided value: returns the running
+ * Mailpit, or throws – so only files that capture mail fail when the global setup could not
+ * start the container. Exported for the rig test of that path.
+ */
+export function providedMailpitOrThrow(mp: ProvidedMailpit | undefined): Exclude<ProvidedMailpit, { error: string }> {
+  if (!mp) throw new Error("[mail] no Mailpit provided – is globalSetup global/mail.global-setup.ts configured for this project?");
+  if ("error" in mp) throw new Error(`[mail] Mailpit failed to start in global setup: ${mp.error}`);
+  return mp;
 }
 
 export const MAILPIT_IMAGE = "axllent/mailpit:v1.34.0";

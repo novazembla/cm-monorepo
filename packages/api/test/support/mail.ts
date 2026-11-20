@@ -32,7 +32,7 @@
  */
 import { inject } from "vitest";
 import { onFileTeardown } from "./db";
-import { mailClient, type CapturedMail } from "./mailpit";
+import { mailClient, providedMailpitOrThrow, type CapturedMail } from "./mailpit";
 
 export { MAILPIT_IMAGE, type CapturedMail } from "./mailpit";
 
@@ -51,9 +51,7 @@ export interface MailCapture {
 let captures = 0;
 
 export async function startMailCapture(): Promise<MailCapture> {
-  const mp = inject("mailpit");
-  if (!mp) throw new Error("[mail] no Mailpit provided – is globalSetup global/mail.global-setup.ts configured for this project?");
-  if ("error" in mp) throw new Error(`[mail] Mailpit failed to start in global setup: ${mp.error}`);
+  const mp = providedMailpitOrThrow(inject("mailpit"));
 
   captures += 1;
   const tag = `cmmail-${process.env.VITEST_POOL_ID ?? "0"}-${process.pid}-${captures}-${Math.random().toString(36).slice(2, 8)}`;

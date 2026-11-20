@@ -10,6 +10,7 @@
  *   const csv = eventCsv();                              // CSV text for the import wizard (P12)
  *   const imp = await csvImportReady(f, base, { status: DataImportStatus.ASSIGN });
  *   const exp = await exportReady(f, base, prisma, { fileName: "export-v.xlsx" });
+ *   const t = await tourWithStops(f, { title: "Rundgang" });  // tour + 3 stops at 3 published locations (tours round)
  *
  * Determinism: all updatedAt values lie in June 2025 (before any test run), so
  * events created or saved through the UI during a test sort above them.
@@ -21,6 +22,7 @@ import {
   DataImportStatus,
   FileStatus,
   PublishStatus,
+  TOUR_PATH,
   type Factories,
 } from "../../packages/api/test/support/factories";
 import { berlin } from "../../packages/api/test/support/berlin-time";
@@ -212,4 +214,57 @@ export async function exportReady(
     data: { file: { connect: { id: file.id } }, log: ["Exported 35 events"], updatedAt: VISUAL_NOW },
   });
   return { id, fileName };
+}
+
+/**
+ * A tour with stops as the admin app stores it (tours round): `stops` (default 3) published
+ * locations "Tourort n" spread inside the Berlin map bounds, one tour (default PUBLISHED, owner
+ * editor, title "Rundgang", path TOUR_PATH, a hero image with real files) and one stop per location
+ * "Halt n" – owner = the tour's owner, numbers 1..n in creation order.
+ */
+export async function tourWithStops(
+  f: Factories,
+  o: { title?: string; slug?: { de: string; en: string }; stops?: number; status?: number; ownerId?: number; locationStatus?: number } = {}
+) {
+  const count = o.stops ?? 3;
+  const locations: { id: number; title: string }[] = [];
+  for (let n = 1; n <= count; n++) {
+    const title = `Tourort ${n}`;
+    const { id } = await f.location({
+      title,
+      status: o.locationStatus ?? PublishStatus.PUBLISHED,
+      lat: 52.52 - (n - 1) * 0.005,
+      lng: 13.405 + (n - 1) * 0.005,
+      address: { street1: "Unter den Linden", houseNumber: String(n), postCode: "10117", city: "Berlin" },
+    });
+    locations.push({ id, title });
+  }
+  const title = o.title ?? "Rundgang";
+  const tour = await f.tour({
+    title,
+    slug: o.slug,
+    status: o.status ?? PublishStatus.PUBLISHED,
+    ownerId: o.ownerId,
+    path: TOUR_PATH,
+    heroImage: true,
+    teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
+    description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },
+    duration: { de: "2 Stunden", en: "2 hours" },
+    distance: { de: "3 km", en: "3 km" },
+  });
+  const stops: { id: number; number: number; title: string; locationId: number }[] = [];
+  for (const [k, loc] of locations.entries()) {
+    const stopTitle = `Halt ${k + 1}`;
+    const stop = await f.tourStop({
+      tourId: tour.id,
+      locationId: loc.id,
+      title: stopTitle,
+      teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
+      description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },
+      ownerFromTour: true,
+      numberByCount: true,
+    });
+    stops.push({ id: stop.id, number: stop.number, title: stopTitle, locationId: loc.id });
+  }
+  return { tour: { ...tour, title }, locations, stops };
 }

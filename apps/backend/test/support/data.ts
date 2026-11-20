@@ -20,6 +20,18 @@
  *                                             locationCreate, locationUpdate, locationDelete, geocode
  *   geocodeResult([{ lat, lng, title }])   -> `geocode` answer as the API sends it (Nominatim geojson, properties.title)
  *   locationUpdateRoute(21), LOCATION_CREATE_ROUTE  -> { route, path } for renderWithProviders
+ *
+ * Tours (SPA-only data):
+ *   tourFixture()                          -> the `tour` query answer (superset of Tours/Update.tsx's local query and
+ *                                             core tourQueryGQL): id 31, path TOUR_PATH, hero image 311, three stops
+ *                                             51/52/53 (numbers 1–3) at locations 21/22/23 with lat/lng
+ *   tourWithoutStopsFixture()              -> id 32, no stops, path {}
+ *   tourStopFixture()                      -> `tourStopRead` (id 51 of tour 31, location 21, hero 321, images 322/323)
+ *   tourListItem(), tourStopItem(), locationSearchItem()
+ *   tourHandlers({ tour, list, tourStop, locations })  -> handlers for tour, tours, tourCreate, tourUpdate, tourDelete,
+ *                                             tourReorderTourStops, tourStopRead, tourStopCreate, tourStopUpdate,
+ *                                             tourStopDelete, locations (the location search of the stop form)
+ *   tourUpdateRoute(31), TOUR_CREATE_ROUTE, TOUR_INDEX_ROUTE, tourStopCreateRoute(31), tourStopUpdateRoute(31, 51)
  */
 import { ImageStatus, PublishStatus, roles, type AuthenticatedAppUserData, type RoleNames } from "@culturemap/core";
 import type { GqlHandler, GqlHandlers } from "./apollo";
@@ -234,5 +246,165 @@ export function locationHandlers(o: {
     locationUpdate: (v) => ({ data: { locationUpdate: { id: v.id, ownerId: v?.data?.owner?.connect?.id ?? 2, title: {}, slug: {}, status: v?.data?.status, description: {} } } }),
     locationDelete: { data: { locationDelete: { result: true } } },
     geocode: o.geocode ?? geocodeResult([{ ...LOCATION_POINT, title: "Unter den Linden 1, Berlin" }]),
+  };
+}
+
+/* ---------------------------------------------------------------------- tours ---- */
+
+/**
+ * A tour path as the path editor stores it: a FeatureCollection with one LineString feature
+ * (`properties.type: "polyline"` – the editor only redraws features with that type) inside the
+ * default map bounds. Same value as `TOUR_PATH` in packages/api/test/support/factories.ts.
+ */
+export const TOUR_PATH = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      id: "id-1",
+      properties: { type: "polyline", options: { weight: 2, color: "black" } },
+      geometry: { type: "LineString", coordinates: [[13.4, 52.52], [13.41, 52.515], [13.42, 52.51]] },
+    },
+  ],
+};
+
+/** One stop as listed by the `tour` query (Update.tsx selects `location { title lat lng }`; the path editor needs lat/lng). */
+export const tourStopItem = (id: number, number: number, overrides: Record<string, unknown> = {}) => {
+  const k = number - 1;
+  return {
+    id,
+    number,
+    title: { de: `Halt ${number}`, en: `Stop ${number}` },
+    location: {
+      id: 21 + k,
+      title: { de: `Ort ${number}`, en: `Place ${number}` },
+      lat: LOCATION_POINT.lat - k * 0.005,
+      lng: LOCATION_POINT.lng + k * 0.005,
+    },
+    ...overrides,
+  };
+};
+
+/**
+ * One tour as returned by the `tour` query. Answers both documents named `tour`: the local query of
+ * Tours/Update.tsx (path, status, hero image alt/credits, stops with location lat/lng) and core
+ * `tourQueryGQL` (used by CreateTourStop). Default: id 31, owner editor (2), PUBLISHED, orderNumber 1,
+ * path TOUR_PATH, hero image 311 (cropPosition 0), stops 51/52/53 numbered 1–3 at locations 21/22/23.
+ */
+export const tourFixture = (overrides: Record<string, unknown> = {}) => {
+  const tourStops = (overrides.tourStops as unknown[] | undefined) ?? [tourStopItem(51, 1), tourStopItem(52, 2), tourStopItem(53, 3)];
+  return {
+    id: 31,
+    title: { de: "Rundgang Mitte", en: "Walk Mitte" },
+    slug: { de: "rundgang-mitte", en: "walk-mitte" },
+    orderNumber: 1,
+    distance: { de: "3 km", en: "3 km" },
+    duration: { de: "2 Stunden", en: "2 hours" },
+    teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
+    description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },
+    metaDesc: { de: "Meta", en: "Meta en" },
+    ownerId: 2,
+    status: PublishStatus.PUBLISHED,
+    path: TOUR_PATH,
+    heroImage: locationImage(311, { cropPosition: 0 }),
+    tourStopCount: tourStops.length,
+    createdAt: "2030-01-01T00:00:00.000Z",
+    updatedAt: "2030-01-02T00:00:00.000Z",
+    ...overrides,
+    tourStops,
+  };
+};
+
+/** A tour without stops (id 32, empty path, no hero image). */
+export const tourWithoutStopsFixture = (overrides: Record<string, unknown> = {}) =>
+  tourFixture({
+    id: 32,
+    title: { de: "Leere Tour", en: "Empty tour" },
+    slug: { de: "leere-tour", en: "empty-tour" },
+    path: {},
+    heroImage: null,
+    tourStops: [],
+    ...overrides,
+  });
+
+/**
+ * One stop as returned by `tourStopRead` (UpdateTourStop). Default: id 51, number 1, tour 31,
+ * location 21, hero image 321, gallery images 322/323. `locationId` is null as the API returns it
+ * (the screen reads `location.id`).
+ */
+export const tourStopFixture = (overrides: Record<string, unknown> = {}) => ({
+  id: 51,
+  number: 1,
+  title: { de: "Halt 1", en: "Stop 1" },
+  teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
+  description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },
+  metaDesc: { de: "Meta", en: "Meta en" },
+  locationId: null,
+  createdAt: "2030-01-01T00:00:00.000Z",
+  updatedAt: "2030-01-02T00:00:00.000Z",
+  location: { id: 21, title: { de: "Ort 1", en: "Place 1" } },
+  tour: { id: 31, title: { de: "Rundgang Mitte", en: "Walk Mitte" } },
+  heroImage: locationImage(321, { cropPosition: 0 }),
+  images: [locationImage(322), locationImage(323)],
+  ...overrides,
+});
+
+/** One row of the Index screen's `tours` query. */
+export const tourListItem = (overrides: Record<string, unknown> = {}) => ({
+  id: 31,
+  title: { de: "Rundgang Mitte", en: "Walk Mitte" },
+  slug: { de: "rundgang-mitte", en: "walk-mitte" },
+  status: PublishStatus.PUBLISHED,
+  orderNumber: 1,
+  tourStopCount: 3,
+  ...overrides,
+});
+
+/** One hit of the stop form's location search (core `locationsSearchGQL`, operation name `locations`). */
+export const locationSearchItem = (id = 21, title: { de: string; en: string } = { de: "Ort 1", en: "Place 1" }) => ({ id, title });
+
+export const tourUpdateRoute = (id = 31) => ({ route: `/tours/update/${id}`, path: "/tours/update/:tourId" });
+export const TOUR_CREATE_ROUTE = { route: "/tours/create", path: "/tours/create" };
+export const TOUR_INDEX_ROUTE = { route: "/tours", path: "/tours" };
+export const tourStopCreateRoute = (tourId = 31) => ({ route: `/tours/${tourId}/create`, path: "/tours/:tourId/create" });
+export const tourStopUpdateRoute = (tourId = 31, stopId = 51) => ({
+  route: `/tours/${tourId}/update/${stopId}/`,
+  path: "/tours/:tourId/update/:tourStopId/",
+});
+
+/**
+ * Apollo handlers for the Tours screens. Operation names (from Tours/*.tsx and core):
+ * - `tour` – both the Update screen's local query and core tourQueryGQL: `{ tour, adminUsers }`;
+ * - `tours` – Index list (also core toursSearchGQL);
+ * - `tourCreate` (→ id 99), `tourUpdate` (echoes the id), `tourDelete`, `tourStopDelete` (result true),
+ *   `tourReorderTourStops` (→ `{ id }` of the tour, as the API returns the tour row);
+ * - `tourStopRead`, `tourStopCreate` (→ id 98 in the given tourId), `tourStopUpdate` (echoes the id);
+ * - `locations` – the stop form's location search (core locationsSearchGQL is named `locations`, not
+ *   `locationsSearch`; it collides with the Locations Index list, same answer shape).
+ * Any key can be replaced: `{ ...tourHandlers(), tourUpdate: () => ({ errors: [...] }) }`.
+ */
+export function tourHandlers(o: {
+  tour?: Record<string, unknown> | null;
+  list?: Record<string, unknown>[];
+  totalCount?: number;
+  tourStop?: Record<string, unknown> | null;
+  locations?: { id: number; title: Record<string, string> }[];
+} = {}): GqlHandlers {
+  const tour = o.tour === undefined ? tourFixture() : o.tour;
+  const tourStop = o.tourStop === undefined ? tourStopFixture() : o.tourStop;
+  const list = o.list ?? [tourListItem()];
+  const locations = o.locations ?? [locationSearchItem(21), locationSearchItem(22, { de: "Ort 2", en: "Place 2" })];
+  return {
+    tour: { data: { tour, adminUsers: LOCATION_ADMIN_USERS } },
+    tours: { data: { tours: { tours: list, totalCount: o.totalCount ?? list.length } } },
+    tourCreate: (v) => ({ data: { tourCreate: { id: 99, title: v?.data?.title ?? {}, slug: v?.data?.slug ?? {} } } }),
+    tourUpdate: (v) => ({ data: { tourUpdate: { id: v.id, title: v?.data?.title ?? {}, slug: v?.data?.slug ?? {} } } }),
+    tourDelete: { data: { tourDelete: { result: true } } },
+    tourReorderTourStops: (v) => ({ data: { tourReorderTourStops: { id: v.id } } }),
+    tourStopRead: { data: { tourStopRead: tourStop } },
+    tourStopCreate: (v) => ({ data: { tourStopCreate: { id: 98, title: v?.data?.title ?? {}, tourId: v?.data?.tourId } } }),
+    tourStopUpdate: (v) => ({ data: { tourStopUpdate: { id: v.id, title: v?.data?.title ?? {}, number: (tourStop as any)?.number ?? 1 } } }),
+    tourStopDelete: { data: { tourStopDelete: { result: true } } },
+    locations: { data: { locations: { locations, totalCount: locations.length } } },
   };
 }
