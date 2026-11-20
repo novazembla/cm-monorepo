@@ -343,7 +343,7 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Bug entry:** KB-10305
 - **Attacker can:** without logging in, read the title, slug and coordinates of an unpublished (draft, for-review or trashed) location through `homepage { highlights }` when it is the first location of a highlighted event.
 - **Test:** 1 failing `[BUG] KB-10305` test in `packages/api/test/integration/tours-housekeeping/highlights-visibility.test.ts` (1)
-- **Fix:** intended behaviour: an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does. Provisional (no explicit owner answer; same rule as the tour stop location rule of owner answer T-D2 and KB-10201).
+- **Fix:** intended behaviour: an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does; same rule as the tour stop location rule of owner answer T-D2 and KB-10201 (owner, 2026-11-20, T-D7).
 
 ---
 

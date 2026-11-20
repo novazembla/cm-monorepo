@@ -55,12 +55,19 @@ Rows extended: `admin-update-submit-permission` (tour stop screen), `content-del
 - Your answers: T-D1 (how the round runs without you), T-D2 (scope and behaviour), R3-D4 (KB-812/KB-813 taken over).
 - Mine: T-D3 (no seam needed), T-D4 (one timed 600 ms wait in a path-editor browser test – deterministic, explained), T-D5 (bug-list edits: UI-12 widened to tours, UI-22 names the Tours copy without a proof, the two-cause sitemap test rewritten), T-D6 (follow-up and verification). **One deviation from the runbook:** after verification I removed "WP0" from nine test comments and one smoke test title; instead of three new verification runs I ran one confirming full run plus `verify` (both clean), because those edits cannot change behaviour. Say so if you want the three runs.
 
-## 7. Open points for you
+## 7. Owner answers and follow-up (closed, 2026-11-20)
 
-All in `work/tours-open-points.md`, each with context and a recommendation:
-- **Provisional bugs** (tests and entries written, please confirm): KB-10202, KB-10207, KB-10208, KB-10209, KB-10303, KB-10304, KB-10305, KB-10404, and the UI-12 widening to own tours (P-9).
-- **Questions without a test:** OP-1 `tourStopCreate` ignores `images`; OP-2 `tourStopRead`'s "Cannot return null" message instead of "Not found"; OP-3 the stop form never shows "Please choose a location".
-- An answer that changes a test means a follow-up step and a new three-run verification.
+All open points are answered (decision T-D7). The first answers were lost in a filesystem accident and given again.
+- **Provisional bugs confirmed:** KB-10207, KB-10208, KB-10209, KB-10303, KB-10304, KB-10305, KB-10404 and the UI-12 widening (P-9). The provisional notes are replaced by "(owner, 2026-11-20, T-D7)".
+- **KB-10202 (P-1):** the fix is a schema change, renaming the column `TourStop.loactionId` to `locationId` with a migration. A second `[BUG]` test checks the column name in the test database.
+- **OP-1 → KB-10203:** `images` is removed from the tour stop create input.
+- **OP-2 → KB-10455:** `tourStopRead` of an unknown or hidden stop answers "Not found".
+- **OP-3:** answered by the reversal of Q18 (R2-D20), as KB-10409.
+- **Tests:** `packages/api/test/integration/tours-followup/tour-stop-followup.test.ts`.
+- **Verification after the follow-up:** three full runs (`tours-verify2-1…3`), all `RESULT: OK` with identical sets: 956 passed, 510 `[BUG]` tests failing by assertion, no other failure. `npm run verify` exit 0, `check-bugs --final` 0 errors, security view up to date, no flake. This replaces the single confirming run of T-D6.
+  - The counts include the work done after the round on 2026-11-20 (see `docs/testing/remaining-rounds-start.md` §0): KB-10405…10454, the visual changes and the F43 clean-up.
+- `verify` first failed because `packages/api/dist` (build output, gitignored) had been lost in the same accident. After rebuilding it (`npm run package:api:babel && npm run package:api:typings`) `verify` passed.
+- **The tours round is closed.**
 
 ## 8. Flakes
 

@@ -398,7 +398,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours, homepage
 - **Pattern:** `tour-stop-public-numbering`
 - **What the code does:** the `homepage` resolver leaves out highlight tour stops whose location is not PUBLISHED but returns each remaining stop's stored `number`. The public `tour` query (`Tour.tourStops` resolver) numbers the visible stops 1..n after the same filter. With stops 1, 2, 3 and stop 2's location unpublished, the highlight says 1, 3 while the tour page says 1, 2 (and the stored numbers may also have gaps after a delete, KB-812).
-- **What it should do:** highlight stop numbers equal the public numbering of `tour` (1..n of the visible stops in number order), so a link from the homepage to `/tour/<slug>/<number>` opens that stop. Provisional (no explicit owner answer; same visibility rule as the app).
+- **What it should do:** highlight stop numbers equal the public numbering of `tour` (1..n of the visible stops in number order), so a link from the homepage to `/tour/<slug>/<number>` opens that stop; same visibility rule as the app (owner, 2026-11-20, T-D7).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (tour highlights, `tourStops` mapping)
 - **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › [BUG] KB-10303 highlight stop numbers equal the public tour numbering 1..n after unpublished locations are left out (T-H8)`
 
@@ -408,7 +408,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** events, homepage
 - **Security:** SEC-10301 – low – without logging in, read the title, slug and coordinates of an unpublished (draft, for-review or trashed) location through `homepage { highlights }` when it is the first location of a highlighted event.
 - **What the code does:** the `homepage` resolver selects the `locations` of highlighted events without a status filter and returns the first one as `location` (id, lat, lng, title, slug, terms). The anonymous `event` query leaves out locations that are not PUBLISHED, and the tour highlights leave out stops at such locations.
-- **What it should do:** an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does. Provisional (no explicit owner answer; same rule as the tour stop location rule of owner answer T-D2 and KB-10201).
+- **What it should do:** an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does; same rule as the tour stop location rule of owner answer T-D2 and KB-10201 (owner, 2026-11-20, T-D7).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (event highlights, `locations` select)
 - **Proven by:** `packages/api/test/integration/tours-housekeeping/highlights-visibility.test.ts › [BUG] KB-10305 an event highlight leaves out a location that is not published, as the anonymous event query does (T-H6)`
 
@@ -703,7 +703,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours, scripts-jobs
 - **Pattern:** `tour-stop-public-numbering`
 - **What the code does:** `buildSitemaps` lists every stop of a PUBLISHED tour as `/tour/<slug>/<number>` (and `/en/tour/<slug_en>/<number>`) with the stored `number`, without looking at the stop's location. The public `tour` query leaves out stops whose location is not PUBLISHED and numbers the rest 1..n. With stops 1, 2, 3 and stop 2's location unpublished the sitemap lists `/1`, `/2`, `/3`, where the app has only `/1` and `/2` (and `/2` is the former stop 3); after a stop delete the stored numbers have gaps (KB-812), so the sitemap lists `/3` for a two-stop tour.
-- **What it should do:** same rule as QL-2 (the sitemap follows the app's visibility rules): stops whose location is not PUBLISHED are not listed, and the stop URLs use the public numbering of `tour` (1..n). Provisional (no explicit owner answer for tours).
+- **What it should do:** same rule as QL-2 (the sitemap follows the app's visibility rules): stops whose location is not PUBLISHED are not listed, and the stop URLs use the public numbering of `tour` (1..n) (owner, 2026-11-20, T-D7).
 - **Where:** `packages/api/src/scripts/generateSitemaps.ts › buildSitemaps` (tour stop count and query)
 - **Proven by:**
   - `packages/api/test/integration/tours-housekeeping/tour-sitemap.test.ts › [BUG] KB-10304 a stop whose location is unpublished is not listed and the other stop URLs use the public numbering 1..n (T-H12)`

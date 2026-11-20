@@ -8,12 +8,9 @@ You are a new session. You run the next test round as orchestrator: plan, briefs
 
 ## 0. Before you start
 
-- **The tours round must be closed.** On 2026-11-20 the owner answered `docs/testing/tours-handover.md` and a follow-up agent works on the answers. Before you start:
-  - the follow-up step and a **new three-run verification** (runbook §3 step 8a) have passed;
-  - `docs/testing/tours-handover.md` and `docs/testing/decisions/tours.md` record the answers;
-  - the owner has committed. `git status --short` is clean. This includes the files of 2026-11-20 that are untracked today: the three audits, this document, the runbook change (visual rule), the three changed visual specs (`e2e/tests/visual/{events,locations,tours}.visual.spec.ts`, new cases V7–V9, L-V5–L-V7, T-V5–T-V7) and the new visual baselines.
-  - If anything is missing, stop and ask the owner. Do not start from an uncommitted tree.
-- **Programme-wide decisions** (coverage definition, round split, dead code, ID-block rule, round-three takeovers) go into a new decisions file, `docs/testing/decisions/coverage-programme.md`, with IDs `CV-D1, …`, and a row in `docs/testing/decisions-log.md`. Each round's own decisions go into its own file (§8). This document is not edited after the first round starts.
+- **The tours round is closed** (2026-11-20): the owner's answers are decision T-D7 in `docs/testing/decisions/tours.md`, the follow-up step and a new three-run verification passed, and `docs/testing/tours-handover.md` §7 records the result. Before you start, check that `git status --short` is clean (the owner commits). If not, ask the owner.
+  - `work/briefs/tours/` and `work/tours-open-points.md` were rebuilt from the session transcripts after a filesystem accident; the briefs are usable as templates.
+  - Build outputs (`packages/api/dist`, `packages/core/dist`) may be missing on a fresh tree: `verify:types:api` needs `packages/api/dist`; rebuild it with `npm run package:api:babel && npm run package:api:typings`.
 - **Numbers:** do not take test counts from this document. `docs/testing/tours-handover.md` (after the follow-up) and your own WP0 baseline are the sources.
 - **Round three is paused** (`docs/testing/decisions/round-three.md`, R3-D2 and R3-D4). It still owns:
   - KB-815 (settings);

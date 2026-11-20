@@ -140,7 +140,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **What the code does:** `ModuleForm` passes `isDisabled` to `FieldSelect`, which forwards it only to the Chakra `FormControl`. The react-select `<Select>` does not get it, so the combobox stays usable. `FieldSelect` is shared, so other forms are affected too.
 - **Security:** judged not a security issue on its own: the API rejects `eventUpdate` of a foreign event for contributors (owner count in `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventMutations`, `authorize` of `eventUpdate`), and `locationUpdate` of a foreign location the same way (owner count in `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations`, `authorize` of `locationUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (API side EV-5).
-- **What it should do:** the owner select is disabled for a contributor on another user's event or location (plan UI-c10, locations plan L-UI12), and on every tour, own ones included (`TourForm` enables it for editors only, the intended rule of pattern `owner-select-condition`; tours round T-UI11).
+- **What it should do:** the owner select is disabled for a contributor on another user's event or location (plan UI-c10, locations plan L-UI12), and on every tour, own ones included (`TourForm` enables it for editors only, the intended rule of pattern `owner-select-condition`; tours round T-UI11; owner, 2026-11-20, T-D7).
 - **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`isDisabled` reaches only the `FormControl`); `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` and `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
 - **Proven by:**
   - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-12 the owner select is disabled for a contributor on another user's event`
@@ -453,7 +453,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `admin-back-button-permission`
 - **What the code does:** the Cancel (back) button in the sub-navigation of the Tours Create, Update, CreateTourStop and UpdateTourStop screens requires `tourRead`, which only editors and administrators have. A contributor, who may open these screens (`tourCreate`, `tourUpdateOwn`), gets no Cancel button and has to leave through the breadcrumb or the main navigation. The Locations Update screen uses `locationReadOwn`.
-- **What it should do:** a contributor gets the Cancel button on every screen they may open (provisional: Locations rule, no owner answer yet).
+- **What it should do:** a contributor gets the Cancel button on every screen they may open; Locations rule (owner, 2026-11-20, T-D7).
 - **Where:** `apps/backend/src/modules/Tours/Create.tsx › Create`, `apps/backend/src/modules/Tours/Update.tsx › Update`, `apps/backend/src/modules/Tours/CreateTourStop.tsx › CreateTourStop`, `apps/backend/src/modules/Tours/UpdateTourStop.tsx › UpdateTourStop` (`buttonList`, back button with `userCan: "tourRead"`)
 - **Proven by:**
   - `apps/backend/test/browser/tours/create.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the Create screen (T-UI10)`

@@ -172,9 +172,20 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT
 - **Module:** tours
 - **What the code does:** the GraphQL type declares `TourStop.locationId` without a resolver, but the database column is named `loactionId`, so the field resolves to `null` for every stop. Core `tourStopReadQueryGQL` selects it; the admin reads `location.id` instead.
-- **What it should do:** `locationId` returns the id of the stop's location (provisional, T-D1 point 8).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStop` (`locationId`)
-- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-read.test.ts › [BUG] KB-10202 tourStopRead returns the id of the stop's location as locationId (T-S5)`
+- **What it should do:** the column is named `locationId` (schema and a migration), and the API field `locationId` returns the stop's location id (owner, 2026-11-20, T-D7).
+- **Where:** `packages/api/prisma/schema.prisma › TourStop` (`loactionId`); `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStop` (`locationId`)
+- **Proven by:**
+  - `packages/api/test/integration/tour-stops/tour-stop-read.test.ts › [BUG] KB-10202 tourStopRead returns the id of the stop's location as locationId (T-S5)`
+  - `packages/api/test/integration/tours-followup/tour-stop-followup.test.ts › [BUG] KB-10202 the tour stop table's location column is named locationId`
+
+### KB-10203 `tourStopCreate` declares an `images` input but ignores it
+- **Severity:** low
+- **Class:** RAW-INPUT
+- **Module:** tours
+- **What the code does:** `TourStopCreateInput` declares an untyped JSON field `images`, but the `tourStopCreate` resolver passes only `title`, `teaser`, `description` and `metaDesc` (`pick`) plus the tour, location and owner connects to `daoTourStopCreate`, so images sent on create are dropped without an error. The admin adds gallery images only on the stop's update screen.
+- **What it should do:** the create input has no `images` field (owner, 2026-11-20, T-D7).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopCreateInput` (`images`), `› TourStopMutations` (`tourStopCreate`)
+- **Proven by:** `packages/api/test/integration/tours-followup/tour-stop-followup.test.ts › [BUG] KB-10203 the tour stop create input has no images field`
 
 ### KB-10204 Concurrent stop creates can put a new stop first and shift the existing stops
 - **Severity:** low
@@ -211,7 +222,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT
 - **Module:** tours
 - **What the code does:** `tourReorderTourStops` throws a 500 "Update failed" when `data` holds fewer than two items, so the reorder of a tour with exactly one stop fails.
-- **What it should do:** a reorder of a one-stop tour succeeds and leaves the stop at number 1 (provisional, T-D1 point 8).
+- **What it should do:** a reorder of a one-stop tour succeeds and leaves the stop at number 1 (owner, 2026-11-20, T-D7).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations` (`tourReorderTourStops`)
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-10207 reordering a tour with exactly one stop succeeds and keeps number 1 (T-S16)`
 
@@ -220,7 +231,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT
 - **Module:** tours
 - **What the code does:** the resolver reads the tour with `daoTourGetById` before the reorder and returns that row, which has no `tourStops` include, so a client selecting `tourStops` gets `null` (and any other field shows the pre-reorder state).
-- **What it should do:** the answer is the tour after the reorder; selected `tourStops` come in the new order (provisional, T-D1 point 8).
+- **What it should do:** the answer is the tour after the reorder; selected `tourStops` come in the new order (owner, 2026-11-20, T-D7).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations` (`tourReorderTourStops`)
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-10208 tourReorderTourStops answers the tour with its stops in the new order (T-S17)`
 
@@ -230,6 +241,15 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours
 - **Pattern:** `tour-stop-numbering`
 - **What the code does:** `daoTourStopCreate` calls `daoTourStopForceReorder`, which reads the tour's stops and later writes numbers 1..n for them in a batch transaction, without a lock. A `tourReorderTourStops` that commits between that read and that write answers success, and then the create's stale batch writes the old order back (measured: 3 stops reordered to 3, 2, 1 while a create waits; afterwards the stored order is 1, 2, 3 and the new stop 4).
-- **What it should do:** a reorder that answered success stays applied; a concurrent create appends its stop after the reordered stops (provisional, T-D1 point 8; numbering rule of owner answer T-D2).
+- **What it should do:** a reorder that answered success stays applied; a concurrent create appends its stop after the reordered stops (owner, 2026-11-20, T-D7; numbering rule of owner answer T-D2).
 - **Where:** `packages/api/src/dao/tourStop.ts › daoTourStopCreate`, `› daoTourStopForceReorder`
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-10209 a reorder that runs while a create's renumbering waits stays applied; the new stop ends last (T-S22)`
+
+### KB-10455 `tourStopRead` of a missing or hidden stop answers with GraphQL's null error instead of "Not found"
+- **Severity:** low
+- **Class:** QUERY
+- **Module:** tours
+- **What the code does:** `tourStopRead` is declared `t.nonNull.field` and its resolver returns the result of `daoTourStopQuery` unchecked, so for an id that does not exist or a stop the caller may not see it returns `null` and the answer is "GraphQLError Cannot return null for non-nullable field Query.tourStopRead.". `tour`, `location` and `event` answer the API's 404 "Not found".
+- **What it should do:** an unknown or hidden stop answers "Not found", like `tour`, `location` and `event` (owner, 2026-11-20, T-D7).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopQueries` (`tourStopRead`)
+- **Proven by:** `packages/api/test/integration/tours-followup/tour-stop-followup.test.ts › [BUG] KB-10455 tourStopRead of an id that does not exist answers Not found`
