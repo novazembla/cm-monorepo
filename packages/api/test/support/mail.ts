@@ -18,6 +18,12 @@
  * with one container per file. If the container could not be started, startMailCapture()
  * throws "Mailpit failed to start in global setup: …" (only the mail files fail).
  *
+ * Keeper: startMailCapture() sends one keeper message with the file's tag (to KEEPER_TO) and
+ * waits for it, so the tag never runs empty – Mailpit prunes empty tags on every delete of any
+ * file, and a mail stored at that moment loses its tag and is never seen (mailpit.ts). One
+ * logged start-up retry if the keeper does not appear. `messages`/`waitFor` never return it,
+ * `clear()` spares it; the file teardown deletes it.
+ *
  * Opting in: `services/serviceEmail.ts` creates its nodemailer transport at IMPORT time
  * from `getApiConfig().smtp`. startTestApi applies `config` before it imports the app,
  * so `startTestApi({ config: mail.apiConfig })` works – but only if it is the FIRST
@@ -33,6 +39,7 @@
 import { inject } from "vitest";
 import { onFileTeardown } from "./db";
 import { mailClient, providedMailpitOrThrow, type CapturedMail } from "./mailpit";
+import { startWithRetry } from "./startup";
 
 export { MAILPIT_IMAGE, type CapturedMail } from "./mailpit";
 
@@ -62,9 +69,11 @@ export async function startMailCapture(): Promise<MailCapture> {
   const stop = async () => {
     if (stopped) return;
     stopped = true;
-    await client.clear();
+    await client.clearAll();
   };
   onFileTeardown(stop);
+
+  await startWithRetry(`mail keeper (${tag})`, () => client.startKeeper(smtp));
 
   return {
     smtp,

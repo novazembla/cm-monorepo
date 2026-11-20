@@ -40,3 +40,8 @@ Undo: drop the guard and its test; delete KB-10901's test and entry.
 ### U-D5 Session cases that browser mode cannot build move to WP6 (orchestrator, 2026-11-20)
 WP0b showed that in browser mode `vi.resetModules()` plus a fresh import returns the same store, and that `document.location.reload` cannot be stubbed in Chromium. So U-UI38 (`[BUG] KB-11004`, refresh flags persisted before the store loads) and the `logged-out` reload branch of U-UI28 cannot be written in WP4. WP6 tries both in e2e (`page.addInitScript` before the app loads); scope `users-wp6` lists KB-11004 next to KB-11001/KB-11002. If e2e cannot make them deterministic, WP6 reports them as state (c). Also from WP0b: `services/user.ts` does not load in the node project, so U-UN13 moves from WP3 to WP4 (as the plan foresaw).
 Undo: drop KB-11004 from `users-wp6` and report both cases as open points.
+
+### U-D6 Mail rig fix after verification (orchestrator, 2026-11-20)
+Verification found a mail flake (FLAKE-4 in `docs/testing/flaky-tests.md`): Mailpit prunes empty tags on every delete, so a mail stored at that moment loses its file's tag. A local fix in `auth-mails.test.ts` would have protected only that file, while the round's new mail files make the older ones fail more often too. So the shared mail rig (`packages/api/test/support/mail.ts`, `mailpit.ts`) now keeps one keeper message per capture, with a smoke test; callers see no change. Changed after verification, so verification's full runs, flake report and `check-bugs --final` were repeated on the final rig; the coverage numbers come from the verification run (reports are written even when tests fail).
+Undo: remove the keeper from the rig and its smoke; FLAKE-4 returns.
+

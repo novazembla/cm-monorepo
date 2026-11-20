@@ -48,7 +48,11 @@ afterEach(() => vi.restoreAllMocks());
 const backendUrl = async () => String((await apiModule<typeof import("../../../src/config")>("config")).getApiConfig().baseUrl.backend);
 const tokenOf = (text: string) => /token=([\w.-]+)/.exec(text)?.[1];
 
-/** Mails to `to` that arrived by the time a later mail to another address has arrived (the transport sends in order). */
+/**
+ * Mails to `to` that arrived by the time a later mail to another address (the sentinel) has arrived.
+ * Best effort: the API's transport is not pooled, every mail goes over its own connection, so the
+ * sentinel arriving does not guarantee that an earlier mail has arrived too.
+ */
 async function mailsToAfterSentinel(to: string) {
   const api = await startTestApi();
   const sentinel = getBaseline().users.contributor.email;
@@ -129,8 +133,8 @@ describe("authPasswordRequest mail", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "bogus", email: editor.email });
+    const sent = await mailsToAfterSentinel(editor.email); // before the first assertion, so this test's mail is (best effort) in before the next test starts
     expect(res.data?.authPasswordRequest ?? null).toBeNull();
-    const sent = await mailsToAfterSentinel(editor.email);
     expect(sent.filter((m) => m.text.includes("undefined/"))).toEqual([]);
   });
 });
@@ -178,8 +182,8 @@ describe("authRequestEmailVerificationEmail mail", () => {
     const editor = getBaseline().users.editor;
     const token = await makeToken({ userId: editor.id, type: "access" });
     const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "bogus", userId: editor.id }, { token });
+    const sent = await mailsToAfterSentinel(editor.email); // before the first assertion (see above)
     expect(res.data?.authRequestEmailVerificationEmail ?? null).toBeNull();
-    const sent = await mailsToAfterSentinel(editor.email);
     expect(sent.filter((m) => m.text.includes("undefined/"))).toEqual([]);
   });
 });
@@ -228,8 +232,8 @@ describe("userSignup mail", () => {
     const api = await startTestApi();
     await setPublicRegistration(true);
     const res = await api.gql(USER_SIGNUP, { scope: "bogus", data: { ...data, email: "signup-bogus@test.local" } });
+    const sent = await mailsToAfterSentinel("signup-bogus@test.local"); // before the first assertion (see above)
     expect(res.data?.userSignup ?? null).toBeNull();
-    const sent = await mailsToAfterSentinel("signup-bogus@test.local");
     expect(sent.filter((m) => m.text.includes("undefined/"))).toEqual([]);
   });
 });

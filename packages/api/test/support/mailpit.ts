@@ -13,10 +13,19 @@
  * each other's mail. A message sent without SMTP auth gets no tag and is invisible to every
  * file (fails closed, never leaks).
  *
+ * Keeper: Mailpit deletes every tag that has no messages whenever ANY client deletes mail
+ * (`pruneUnusedTags`). If that happens while a message of an emptied tag is being stored, the
+ * message keeps a link to the deleted tag and shows no tag – invisible, a lost mail. So every
+ * client keeps one message of its own (`startKeeper`, to KEEPER_TO) for its whole life: its tag
+ * never runs empty and is never pruned. `messages`/`waitFor` never return the keeper and
+ * `clear()` spares it; `clearAll()` (file teardown) deletes it too. The container runs with
+ * `MP_MAX_MESSAGES=0` (Mailpit's default deletes the oldest messages beyond 500 – the keepers).
+ *
  * Start-up: image pinned (MAILPIT_IMAGE), wait-strategy timeout MAILPIT_STARTUP_TIMEOUT_MS,
  * one logged retry of the container start (support/startup.ts). Testcontainers' own wait for
  * Docker to bind the ports is a fixed 30 s (not configurable); the retry covers it.
  */
+import nodemailer from "nodemailer";
 import { GenericContainer, Wait, type StartedTestContainer } from "testcontainers";
 import { STARTUP_LABEL, attemptId, removeContainersByLabel, startWithRetry } from "./startup";
 
@@ -75,6 +84,7 @@ export async function startMailpit(): Promise<RunningMailpit> {
           MP_SMTP_AUTH_ALLOW_INSECURE: "true",
           MP_DISABLE_VERSION_CHECK: "true",
           MP_TAGS_USERNAME: "true",
+          MP_MAX_MESSAGES: "0", // no pruning of the oldest messages (they are the keepers)
         })
         .withLabels({ [STARTUP_LABEL]: attempt })
         .withWaitStrategy(Wait.forHttp("/livez", 8025))
@@ -95,12 +105,22 @@ export async function startMailpit(): Promise<RunningMailpit> {
   };
 }
 
+/** Recipient of the keeper message (never a recipient a test uses). */
+export const KEEPER_TO = "mail-keeper@keeper.test.local";
+
 export interface MailClient {
-  /** Messages of this client's tag, oldest first; `to` filters by recipient (case-insensitive). */
+  /** Messages of this client's tag, oldest first, without the keeper; `to` filters by recipient (case-insensitive). */
   messages(to?: string): Promise<CapturedMail[]>;
   waitFor(to: string, opts?: { count?: number; timeoutMs?: number }): Promise<CapturedMail[]>;
-  /** Deletes this client's messages only. */
+  /** Deletes this client's messages except the keeper. */
   clear(): Promise<void>;
+  /** Deletes all of this client's messages, the keeper too (only when the client is done). */
+  clearAll(): Promise<void>;
+  /**
+   * Sends the keeper with this client's tag as SMTP user and waits until it is visible under the
+   * tag; throws if it is not within `timeoutMs` (the caller retries once, logged).
+   */
+  startKeeper(smtp: { host: string; port: number }, timeoutMs?: number): Promise<void>;
 }
 
 /** Mail client limited to the messages tagged `tag` (= the SMTP username they were sent with). */
@@ -114,13 +134,17 @@ export function mailClient(httpUrl: string, tag: string): MailClient {
     return res;
   };
 
-  const messages = async (to?: string): Promise<CapturedMail[]> => {
+  const sentTo = (m: any, to: string) => (m.To ?? []).some((r: any) => String(r.Address).toLowerCase() === to.toLowerCase());
+  const isKeeper = (m: any) => sentTo(m, KEEPER_TO);
+
+  /** Summary rows of this tag, newest first, keeper included. */
+  const tagRows = async (): Promise<any[]> => {
     const list: any = await (await api(`/api/v1/search?query=${query}&limit=500`)).json();
-    const rows = (list.messages ?? []).filter(
-      (m: any) =>
-        (m.Tags ?? []).includes(tag) &&
-        (!to || (m.To ?? []).some((r: any) => String(r.Address).toLowerCase() === to.toLowerCase()))
-    );
+    return (list.messages ?? []).filter((m: any) => (m.Tags ?? []).includes(tag));
+  };
+
+  const messages = async (to?: string): Promise<CapturedMail[]> => {
+    const rows = (await tagRows()).filter((m: any) => !isKeeper(m) && (!to || sentTo(m, to)));
     const out: CapturedMail[] = [];
     for (const m of rows.reverse()) {
       const full: any = await (await api(`/api/v1/message/${m.ID}`)).json();
@@ -148,7 +172,26 @@ export function mailClient(httpUrl: string, tag: string): MailClient {
       }
     },
     clear: async () => {
+      // by ID, keeper spared: the tag keeps a message and is never pruned
+      const ids = (await tagRows()).filter((m: any) => !isKeeper(m)).map((m: any) => m.ID);
+      if (ids.length === 0) return;
+      await api(`/api/v1/messages`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ IDs: ids }) });
+    },
+    clearAll: async () => {
       await api(`/api/v1/search?query=${query}`, { method: "DELETE" });
+    },
+    startKeeper: async (smtp, timeoutMs = 5_000) => {
+      const transport = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: false, auth: { user: tag, pass: "x" } });
+      try {
+        await transport.sendMail({ from: "noreply@test.local", to: KEEPER_TO, subject: "keeper", text: `keeps the tag ${tag} from running empty` });
+      } finally {
+        transport.close();
+      }
+      const deadline = performance.now() + timeoutMs;
+      while (!(await tagRows()).some(isKeeper)) {
+        if (performance.now() > deadline) throw new Error(`mail keeper not visible under tag ${tag} after ${timeoutMs} ms`);
+        await new Promise((ok) => setTimeout(ok, 100));
+      }
     },
   };
 }
