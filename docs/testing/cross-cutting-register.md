@@ -27,15 +27,15 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## ACCESS
 
-- events – checked: bug (EV-5, EV-6, EV-7, EV-8, S6, F34, KB-802) | not checked (single-record reads of related content by anonymous callers) – from KB-10201
-- locations – checked: bug (KB-306, KB-307, KB-308, S6, F34, KB-802, KB-9102, KB-9301, KB-9302, XLS-6)
-- tours – checked: bug (S10, S6, F34, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201)
-- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802, KB-10405, KB-10406, KB-10407)
-- users – checked: bug (F42, S4, S5, S9, S17, KB-10702, KB-10703, KB-10705, KB-10802, KB-10805, KB-10806) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
+- events – checked: bug (EV-5, EV-6, EV-7, EV-8, S6, F34, KB-802) | not checked (single-record reads of related content by anonymous callers) – from KB-10201 | suspected (`eventUpdate`, `eventDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
+- locations – checked: bug (KB-306, KB-307, KB-308, S6, F34, KB-802, KB-9102, KB-9301, KB-9302, XLS-6) | suspected (`locationUpdate`, `locationDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
+- tours – checked: bug (S10, S6, F34, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201) | suspected (`tourUpdate`, `tourDelete`, `tourReorderTourStops`, `tourStopCreate`, `tourStopUpdate`, `tourStopDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
+- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802, KB-10405, KB-10406, KB-10407) | suspected (`pageUpdate`, `pageDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
+- users – checked: bug (F42, S4, S5, S9, S17, KB-10702, KB-10703, KB-10705, KB-10802, KB-10805, KB-10806, KB-11302, KB-11304, KB-11305) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
 - homepage – checked: bug (KB-10305) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
-- import-export – checked: bug (IO-1, IO-4, IO-5, IO-6, IO-7, IO-8, S15, CSV-1, CSV-6, CSV-7, XLS-6, KB-401, KB-9301, KB-9302) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import)
+- import-export – checked: bug (IO-1, IO-4, IO-5, IO-6, IO-7, IO-8, S15, CSV-1, CSV-6, CSV-7, XLS-6, KB-401, KB-9301, KB-9302) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import) | suspected (`dataImport…`/`dataExport…` read, update and delete refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
 - images-files – checked: bug (S1, S2, S7, S11, KB-202)
 - suggestions – checked: bug (S11, KB-801)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson: published content only › an unpublished location matching the search word appears in neither quickSearch nor /geojson?s=)
@@ -180,11 +180,11 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## OUTPUT
 
-- events – checked: bug (F28, KB-2, KB-101)
-- locations – checked: bug (F22, KB-2, KB-406, KB-808, KB-809, KB-810, KB-9306) | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
-- tours – checked: bug (KB-2, KB-10103, KB-10202, KB-10207, KB-10208, KB-10303, KB-10304)
-- pages – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous pages returns fullText: null)
-- users – checked: bug (S18, S16, KB-102)
+- events – checked: bug (F28, KB-2, KB-101) | suspected (`event` with an unknown id: "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
+- locations – checked: bug (F22, KB-2, KB-406, KB-808, KB-809, KB-810, KB-9306) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301 | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
+- tours – checked: bug (KB-2, KB-10103, KB-10202, KB-10207, KB-10208, KB-10303, KB-10304) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
+- pages – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous pages returns fullText: null) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
+- users – checked: bug (S18, S16, KB-102, KB-11301)
 - taxonomies – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous terms return none of the stored fullText)
 - settings – checked: bug (S13, KB-102, KB-815)
 - homepage – checked: bug (KB-805, KB-10303)
@@ -193,7 +193,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (KB-101)
 - search-geojson – checked: bug (KB-9104, KB-9105) | checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson output › anonymous quickSearch items contain no meta (no location meta, no image meta))
 - scripts-jobs – checked: bug (F40, F5, KB-10304)
-- admin-app – not applicable (consumer of API output; checked per API module)
+- admin-app – checked: bug (KB-11303) | not applicable (API output is checked per API module)
 
 ## FORM-UI
 
@@ -503,3 +503,8 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-11010 – I18N – module: admin-app
 - KB-11101 – FORM-UI – module: admin-app
 - KB-11102 – DERIVED-DATA – module: admin-app
+- KB-11301 – OUTPUT – module: users
+- KB-11302 – ACCESS – module: users
+- KB-11303 – OUTPUT – module: admin-app
+- KB-11304 – ACCESS – module: users
+- KB-11305 – ACCESS – module: users

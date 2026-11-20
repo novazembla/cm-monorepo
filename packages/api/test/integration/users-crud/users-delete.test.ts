@@ -26,7 +26,7 @@ import { getBaseline, getFactories, testDb } from "../../support/db";
 import { DataExportStatus, DataImportStatus, ImageStatus } from "../../support/factories";
 import { makeToken } from "../../support/tokens";
 import { refreshWithCookie } from "../auth/documents";
-import { USER_DELETE, USER_PROFILE_IMAGE_DELETE, firstError, isDenied, isRefused, refreshCookieFor } from "./documents";
+import { USER_DELETE, USER_PROFILE_IMAGE_DELETE, isDenied, isRefused, refreshCookieFor } from "./documents";
 
 const SCOPE = "backend";
 
@@ -164,8 +164,14 @@ describe("userDelete: the deleted user and the refusals", () => {
     const res = await api.gql(USER_DELETE, { scope: SCOPE, id: 99999 }, { as: admin });
     expect(res.errors).toHaveLength(1);
     expect(res.data ?? null).toBeNull();
-    expect(firstError(res)).toBe("Bad request");
     expect(await testDb().user.count()).toBe(before);
+  });
+
+  it("[BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not Bad request without a code (U-B27)", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const res = await api.gql(USER_DELETE, { scope: SCOPE, id: 99999 }, { as: admin });
+    expect(res.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
   });
 });
 
@@ -193,9 +199,18 @@ describe("userProfileImageDelete", () => {
     expect(hero).toBeTruthy();
     const res = await api.gql(USER_PROFILE_IMAGE_DELETE, { scope: SCOPE, id: hero! }, { as: editor });
     expect(res.data ?? null).toBeNull();
-    expect(res.errors).toEqual([expect.objectContaining({ message: "Not authorized", extensions: expect.objectContaining({ code: "UNAUTHENTICATED" }) })]);
+    expect(res.errors).toHaveLength(1);
     expect(await testDb().image.findUnique({ where: { id: hero! } })).toMatchObject({ status: ImageStatus.READY });
     expect(await testDb().event.findUnique({ where: { id: event.id } })).toMatchObject({ heroImageId: hero });
+  });
+
+  it("[BUG] KB-11302 a logged-in editor is refused with Access Denied / FORBIDDEN, not the not-logged-in code UNAUTHENTICATED (U-B30)", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+    const event = await getFactories().event({ heroImage: true, ownerId: editor.user.id });
+    const hero = (await testDb().event.findUnique({ where: { id: event.id } }))?.heroImageId;
+    const res = await api.gql(USER_PROFILE_IMAGE_DELETE, { scope: SCOPE, id: hero! }, { as: editor });
+    expect(res.errors).toEqual([expect.objectContaining({ message: "Access Denied", extensions: expect.objectContaining({ code: "FORBIDDEN" }) })]);
   });
 
   it("an administrator cannot delete another user's profile image (U-B30)", async () => {

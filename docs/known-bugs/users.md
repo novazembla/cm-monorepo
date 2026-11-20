@@ -208,16 +208,17 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a verification request with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
   - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a signup with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
 
-### KB-10705 A login or a refresh ends the user's other sessions
+### KB-10705 A login, a refresh or a logout ends the user's other sessions
 - **Severity:** low
 - **Class:** ACCESS
 - **Module:** users
-- **What the code does:** `authLoginUserWithEmailAndPassword` deletes every refresh and access token row of the user before it writes the new one, and `authRefresh` deletes every refresh token row of the user. A second browser or device that logs in (or refreshes) therefore ends the session of the first one at its next refresh; the first one ends up on the login screen.
-- **What it should do:** several sessions per user are intended (owner decision U-D3): a login or refresh replaces only the session it belongs to (the refresh token that was presented), and the other sessions' refresh cookies keep working.
-- **Where:** `packages/api/src/services/serviceAuth.ts › authLoginUserWithEmailAndPassword`, `authRefresh`
+- **What the code does:** `authLoginUserWithEmailAndPassword` and `authLogout` delete every refresh and access token row of the user, and `authRefresh` deletes every refresh token row of the user. A second browser or device that logs in, refreshes or logs out therefore ends the session of the first one at its next refresh; the first one ends up on the login screen.
+- **What it should do:** several sessions per user are intended (owner decisions U-D3, U-D7): a login, refresh or logout touches only the session it belongs to (the refresh token that was presented), and the other sessions' refresh cookies keep working. A logout without a refresh cookie ends only the presented access token. A password reset, a password change, a ban and a deletion still end all of the user's sessions.
+- **Where:** `packages/api/src/services/serviceAuth.ts › authLoginUserWithEmailAndPassword`, `authRefresh`, `authLogout`
 - **Proven by:**
   - `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10705 after a second login of the same user the first login's refresh cookie still refreshes (U-A6)`
   - `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10705 when one session of a user refreshes, the user's other session still refreshes (U-A6)`
+  - `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10705 when one session of a user logs out, the user's other session still refreshes (U-A6)`
 
 ### KB-10801 E-mail addresses that differ only in letter case are separate accounts
 - **Severity:** medium
@@ -297,3 +298,48 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** same rule as KB-103: the old refresh cookie no longer refreshes by the time the password change answers; await the delete.
 - **Where:** `packages/api/src/services/serviceUser.ts › userProfilePasswordUpdate`
 - **Proven by:** `packages/api/test/integration/users-crud/profile.test.ts › [BUG] KB-10807 the old refresh cookie no longer refreshes by the time the password change answers (U-B19)`
+
+### KB-11301 API errors with a 404 or 422 status reach the client as `INTERNAL_SERVER_ERROR`
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** users
+- **What the code does:** `formatError` gives an `ApiError` a code only for the statuses 400, 401 and 403; every other status (404 "Not found", 422 "Please accept our terms and conditions") becomes `INTERNAL_SERVER_ERROR`. A Prisma "record not found" (`userDelete` with an unknown id) takes the Prisma branch and comes back as "Bad request" without any code. The same mapping answers every module's resolvers (events, locations, tours, pages and the others throw the same `ApiError(404, "Not found")`); only the users operations are proven here.
+- **What it should do:** an `ApiError` status reaches the client as its own code (owner answer 2.1, decision U-D7): 404 → `NOT_FOUND`, 422 → `BAD_USER_INPUT`; an unknown id in a delete is `NOT_FOUND` too.
+- **Where:** `packages/api/src/server.ts › server` (`formatError`: the `ApiError` status map and the Prisma branch)
+- **Proven by:**
+  - `packages/api/test/integration/users-crud/users-read.test.ts › [BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B10)`
+  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B27)`
+  - `packages/api/test/integration/users-crud/users-delete.test.ts › [BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not Bad request without a code (U-B27)`
+  - `packages/api/test/integration/users-auth/signup.test.ts › [BUG] KB-11301 refused terms are answered with code BAD_USER_INPUT, not INTERNAL_SERVER_ERROR (U-A40)`
+
+### KB-11302 A logged-in caller refused by an `authorize` that returns `false` gets the not-logged-in code
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **Pattern:** `authorize-false-unauthenticated`
+- **What the code does:** `userProfileImageDelete` refuses an image that is nobody's profile image (an event's hero image) by returning `false` from `authorize`. nexus turns that into "Not authorized", and `formatError` maps it to `AuthenticationError`: a logged-in editor gets "Not authorized" with code `UNAUTHENTICATED`. The admin app treats `UNAUTHENTICATED` as "refresh the token", so a plain refusal starts a token refresh.
+- **What it should do:** a logged-in caller who is refused gets "Access Denied" with code `FORBIDDEN` (owner answer 2.2, decision U-D7); `UNAUTHENTICATED` is only for callers without a valid login.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations` (`userProfileImageDelete`, `authorize`); `packages/api/src/server.ts › server` (`formatError`, "Not authorized" branch)
+- **Proven by:** `packages/api/test/integration/users-crud/users-delete.test.ts › [BUG] KB-11302 a logged-in editor is refused with Access Denied / FORBIDDEN, not the not-logged-in code UNAUTHENTICATED (U-B30)`
+
+### KB-11304 `isCurrentApiUser` and `isNotCurrentApiUser` return an `Error` instead of throwing it
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **Security:** SEC-11304 – low – no attack today: every caller hands the result straight to nexus, which throws a returned `Error`; a future caller that tests the result for truth (`if (isCurrentApiUser(…))`, or `isCurrentApiUser(…) && other`) would let a request with only a valid refresh token through.
+- **What the code does:** when only the refresh token is valid, both helpers `return Error("Authentication failed (maybe refresh)")`. An `Error` object is truthy, so the result reads as "allowed" to any code that does not check its type; every other refusal in the helpers throws.
+- **What it should do:** both helpers throw "Authentication failed (maybe refresh)" in that case, like `authorizeApiUser` does (owner answer 3.1, decision U-D7).
+- **Where:** `packages/api/src/nexus-graphql/helpers/isCurrentApiUser.ts › isCurrentApiUser`; `packages/api/src/nexus-graphql/helpers/isNotCurrentApiUser.ts › isNotCurrentApiUser`
+- **Proven by:**
+  - `packages/api/test/unit/users/authorize-helpers.test.ts › [BUG] KB-11304 isCurrentApiUser throws Authentication failed (maybe refresh) when only the refresh token is valid, instead of returning an Error (U-UN2)`
+  - `packages/api/test/unit/users/authorize-helpers.test.ts › [BUG] KB-11304 isNotCurrentApiUser throws Authentication failed (maybe refresh) when only the refresh token is valid, instead of returning an Error (U-UN2)`
+
+### KB-11305 A contributor gets the whole staff list from `adminUsers`
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **Security:** SEC-11305 – low – a contributor reads the names of all administrators, editors and contributors (id, first and last name).
+- **What the code does:** `adminUsers` returns every user of the asked roles to any signed-in account with `accessAsAuthenticatedUser`. The admin app needs it only to show the author in the Author field of the Update screens; a contributor may edit only their own content and may not change its author (pattern `owner-select-condition`, T-D7).
+- **What it should do:** for a contributor, `adminUsers` returns only the contributor's own row, whatever roles are asked for (owner answer 2.3 B, decisions U-D7, U-D8). The Author field then shows only the contributor; the forms keep their publish-status field because the list still loads. Editors and administrators keep the full list. (Role `user`: KB-10802.)
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`adminUsers`, `resolve`)
+- **Proven by:** `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-11305 a contributor gets only their own row (id and names), whatever roles are asked for (U-B5)`

@@ -220,10 +220,22 @@ describe("authLogout", () => {
     const own = cookieOf(await makeToken({ userId: editor.id, type: "refresh", row: true }));
     const other = cookieOf(await makeToken({ userId: contributor.id, type: "refresh", row: true }));
     const token = await makeToken({ userId: editor.id, type: "access" });
-    const res = await settleTokenDeletes(() => api.gql(AUTH_LOGOUT, { userId: editor.id }, { token }));
+    const res = await settleTokenDeletes(() => api.gql(AUTH_LOGOUT, { userId: editor.id }, { token, cookie: own }));
     expect(res.data.authLogout.result).toBe(true);
     expect(await refreshWithCookie(api, own)).toBeUndefined();
     expect(await refreshWithCookie(api, other)).toBeTruthy();
+  });
+
+  it("[BUG] KB-10705 when one session of a user logs out, the user's other session still refreshes (U-A6)", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const leaving = cookieOf(await makeToken({ userId: editor.id, type: "refresh", row: true, expiresInMs: 29 * 24 * 3600 * 1000 }));
+    const staying = cookieOf(await makeToken({ userId: editor.id, type: "refresh", row: true, expiresInMs: 30 * 24 * 3600 * 1000 }));
+    const token = await makeToken({ userId: editor.id, type: "access" });
+    const res = await settleTokenDeletes(() => api.gql(AUTH_LOGOUT, { userId: editor.id }, { token, cookie: leaving }));
+    expect(res.data.authLogout.result).toBe(true);
+    expect(await refreshWithCookie(api, leaving)).toBeUndefined();
+    expect(await refreshWithCookie(api, staying)).toBeTruthy();
   });
 
   it("a foreign user id is refused with Logout Failed and the other user's session is untouched (U-A17)", async () => {

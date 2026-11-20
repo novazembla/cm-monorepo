@@ -77,7 +77,14 @@ describe("userRead (administrator)", () => {
     const res = await api.gql(USER_READ, { scope: SCOPE, id: 99999 }, { as: admin });
     expect(res.data ?? null).toBeNull();
     expect(res.errors).toHaveLength(1);
-    expect(res.errors?.[0]).toMatchObject({ message: "Not found", path: ["userRead"], extensions: { code: "INTERNAL_SERVER_ERROR" } });
+    expect(res.errors?.[0]).toMatchObject({ message: "Not found", path: ["userRead"] });
+  });
+
+  it("[BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B10)", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const res = await api.gql(USER_READ, { scope: SCOPE, id: 99999 }, { as: admin });
+    expect(res.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
   });
 });
 

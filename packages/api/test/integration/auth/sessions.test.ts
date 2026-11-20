@@ -80,7 +80,7 @@ describe("logout and password reset token delete", () => {
     const api = await startTestApi();
     const s = await orderedLogin(api, "editor");
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
-    const out = api.gql(AUTH_LOGOUT, { userId: s.user.id }, { token: s.accessToken });
+    const out = api.gql(AUTH_LOGOUT, { userId: s.user.id }, { token: s.accessToken, cookie: s.refreshCookie });
     await hold.reached;
     hold.release();
     await Promise.all([out, hold.settled]);
@@ -91,7 +91,7 @@ describe("logout and password reset token delete", () => {
     const api = await startTestApi();
     const s = await orderedLogin(api, "editor");
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
-    const out = api.gql(AUTH_LOGOUT, { userId: s.user.id }, { token: s.accessToken });
+    const out = api.gql(AUTH_LOGOUT, { userId: s.user.id }, { token: s.accessToken, cookie: s.refreshCookie });
     await hold.reached;
     if (!(await settlesWithin(out, FALLBACK_MS))) {
       hold.release();

@@ -48,6 +48,11 @@ describe("userSignup", () => {
     expect(await userCount("signup-new@test.local")).toBe(0);
   });
 
+  it("[BUG] KB-11301 refused terms are answered with code BAD_USER_INPUT, not INTERNAL_SERVER_ERROR (U-A40)", async () => {
+    const res = await signup(data({ acceptedTerms: false }));
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+  });
+
   it("an e-mail that is already in use is refused with Email already taken / BAD_REQUEST (U-A41)", async () => {
     const taken = "editor@test.local";
     const before = await testDb().user.count();

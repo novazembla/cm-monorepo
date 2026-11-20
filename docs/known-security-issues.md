@@ -381,6 +381,18 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 1 failing `[BUG] KB-10807` test in `packages/api/test/integration/users-crud/profile.test.ts` (1)
 - **Fix:** intended behaviour: same rule as KB-103: the old refresh cookie no longer refreshes by the time the password change answers; await the delete.
 
+### SEC-11304 `isCurrentApiUser` and `isNotCurrentApiUser` return an `Error` instead of throwing it
+- **Bug entry:** KB-11304
+- **Attacker can:** no attack today: every caller hands the result straight to nexus, which throws a returned `Error`; a future caller that tests the result for truth (`if (isCurrentApiUser(…))`, or `isCurrentApiUser(…) && other`) would let a request with only a valid refresh token through.
+- **Test:** 2 failing `[BUG] KB-11304` tests in `packages/api/test/unit/users/authorize-helpers.test.ts` (2)
+- **Fix:** intended behaviour: both helpers throw "Authentication failed (maybe refresh)" in that case, like `authorizeApiUser` does (owner answer 3.1, decision U-D7).
+
+### SEC-11305 A contributor gets the whole staff list from `adminUsers`
+- **Bug entry:** KB-11305
+- **Attacker can:** a contributor reads the names of all administrators, editors and contributors (id, first and last name).
+- **Test:** 1 failing `[BUG] KB-11305` test in `packages/api/test/integration/users-crud/users-query.test.ts` (1)
+- **Fix:** intended behaviour: for a contributor, `adminUsers` returns only the contributor's own row, whatever roles are asked for (owner answer 2.3 B, decisions U-D7, U-D8). The Author field then shows only the contributor; the forms keep their publish-status field because the list still loads. Editors and administrators keep the full list. (Role `user`: KB-10802.)
+
 ---
 
 ## Reviewed, not security issues

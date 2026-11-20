@@ -895,14 +895,21 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11002 one operation answered FORBIDDEN shows an error and keeps the session (U-UI34)`
   - `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11002 one query answered FORBIDDEN shows an error and keeps the session (U-P13)`
 
-### KB-11003 The RetryLink retries failed mutations
+### KB-11003 The RetryLink retries failed mutations and non-transient query failures
 - **Severity:** medium
 - **Class:** ASYNC
 - **Module:** admin-app
 - **What the code does:** the shared `RetryLink` retries every failed request except HTTP 400, 403 and 404, mutations included: a mutation answered HTTP 500 is sent 3 times in total (about 2.7 s with the delays). Every create, update, delete and mail request is affected, so a request the server may have processed can be repeated (duplicate data, duplicate mails).
-- **What it should do:** a mutation is not retried after the server answered (owner decision U-D3); only idempotent queries, if at all.
+- **What it should do:** only transient failures are retried, and only for queries (owner decisions U-D3, U-D8). Retried (queries only): a network error without any answer, HTTP 408, 429 (after its `Retry-After`, if given), 502, 503, 504. Never retried: every mutation (whatever the answer: even a 502/504 may come after the API did the work), every 3xx, every other 4xx (400, 401 – the refresh link handles it –, 403, 404, 409, 422 …) and every other 5xx (500, 501, 505 …). GraphQL errors inside a 200 answer are never retried.
 - **Where:** `apps/backend/src/services/apollo.ts › createApolloClient` (`RetryLink`, `attempts.retryIf`)
-- **Proven by:** `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a mutation answered with HTTP 500 is sent once, not retried (U-UI35)`
+- **Proven by:**
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a mutation answered with HTTP 500 is sent once, not retried (U-UI35)`
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a mutation answered with HTTP 503 is sent once, not retried (U-UI35)`
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 307 is sent once, not retried (U-UI35)`
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 409 is sent once, not retried (U-UI35)`
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 422 is sent once, not retried (U-UI35)`
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 500 is sent once, not retried (U-UI35)`
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 501 is sent once, not retried (U-UI35)`
 
 ### KB-11005 A successful signup never logs the new user in
 - **Severity:** low
@@ -979,3 +986,12 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the refresh flags describe a request of the running page, so they are not restored from `localStorage`: every page load of a valid session refreshes once.
 - **Where:** `apps/backend/src/services/user.ts › refreshToken`; `apps/backend/src/redux/store.ts › store` (`save`, `load` of the `user` slice)
 - **Proven by:** `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11004 refresh flags persisted by a reload during a refresh do not stop the next page load from refreshing (U-UI38)`
+
+### KB-11303 A malformed token is logged as an error, not as a warning
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** admin-app
+- **What the code does:** `getTokenPayload` catches the decode failure of a token that is not a JWT and logs it with `console.error`, then returns `null`.
+- **What it should do:** the decode failure is logged once with `console.warn` (owner answer 2.4, decision U-D7); the result stays `null`.
+- **Where:** `apps/backend/src/services/authentication.ts › getTokenPayload`
+- **Proven by:** `apps/backend/test/unit/users/authentication-service.test.ts › [BUG] KB-11303 a string that is not a JWT is logged once as a warning, not as an error (U-UN11)`

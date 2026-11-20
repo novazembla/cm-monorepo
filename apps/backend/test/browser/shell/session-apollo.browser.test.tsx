@@ -39,6 +39,19 @@ const TwoQueries = () => {
   );
 };
 
+/** One query that shows "query-failed" once the link chain has given up. */
+const OneQuery = () => {
+  const a = useQuery(FIRST);
+  return <p>{a.error ? "query-failed" : (a.data?.firstProbe ?? "…")}</p>;
+};
+
+/**
+ * Retry rule (owner, U-D8): only transient failures are retried, and only for queries – a network error without an
+ * answer, 408, 429, 502, 503, 504. Never retried: any mutation, 3xx, the other 4xx (validation, conflict, auth) and
+ * the other 5xx (500, 501, 505…).
+ */
+const NOT_RETRIED = [307, 409, 422, 500, 501];
+
 /** The API's answer to a refresh whose token row is gone or whose user is banned (measured against the real server). */
 const REFRESH_REFUSED = {
   errors: [{ message: "[auth.authRefresh] Please authenticate (2)", extensions: { code: "FORBIDDEN" } }],
@@ -134,6 +147,37 @@ describe("Apollo link chain", () => {
     await page.getByRole("button", { name: "Request reset link", exact: true }).click();
 
     // the page shows its form error once the link has given up (after the retries, if any)
+    await expect.element(page.getByText("The reset request has failed. Please try again."), { timeout: 10000 }).toBeVisible();
+    expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
+  });
+
+  for (const status of NOT_RETRIED) {
+    it(`[BUG] KB-11003 a query answered with HTTP ${status} is sent once, not retried (U-UI35)`, async () => {
+      session.setHandlers({ firstProbe: httpAnswer(status) });
+      await session.loginAs("administrator");
+      session.render({ ui: <OneQuery /> });
+
+      await expect.element(page.getByText("query-failed"), { timeout: 10000 }).toBeVisible();
+      expect(session.callsOf("firstProbe")).toHaveLength(1);
+    });
+  }
+
+  it("a query answered with HTTP 503 is retried (U-UI35)", async () => {
+    session.setHandlers({ firstProbe: [httpAnswer(503), { data: { firstProbe: "first-ok" } }] });
+    await session.loginAs("administrator");
+    session.render({ ui: <OneQuery /> });
+
+    await expect.element(page.getByText("first-ok"), { timeout: 10000 }).toBeVisible();
+    expect(session.callsOf("firstProbe")).toHaveLength(2);
+  });
+
+  it("[BUG] KB-11003 a mutation answered with HTTP 503 is sent once, not retried (U-UI35)", async () => {
+    session.setHandlers({ authPasswordRequest: httpAnswer(503) });
+    session.render({ route: "/forgot-password" });
+    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
+
+    await page.getByRole("button", { name: "Request reset link", exact: true }).click();
+
     await expect.element(page.getByText("The reset request has failed. Please try again."), { timeout: 10000 }).toBeVisible();
     expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
   });

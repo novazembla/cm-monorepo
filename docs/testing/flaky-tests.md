@@ -41,6 +41,16 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** see the support README, mail section (round `users`, decision U-D6): each mail capture keeps one keeper message so its tag never becomes empty; `clear()`, `messages()` and `waitFor()` never return it.
 - **Status:** fixed (pending the follow-up runs; this entry stays one round).
 
+### FLAKE-5 Unit smoke: importing the admin `services/user.ts` in node takes longer than 5 s
+
+- **Test:** `apps/backend/test/unit/smoke/users-node-import.test.ts › services/user.ts cannot be imported in the node unit project (leaflet needs window at load)`.
+- **Error:** `TestTimeoutError: Test timed out in 5000ms.` (in `npm run verify`, step `test:gate`).
+- **First seen:** 2026-11-20 (round `users`, owner follow-up U-D7): the first `verify` after the follow-up failed on it; `test:all` (`users-followup-1`) just before and the next `verify` passed. No code the import loads had changed.
+- **Times seen:** 1 of 2 `verify` runs; 0 of 1 full runs.
+- **Cause (suspected):** the test's dynamic import transforms the whole chain `services/user` → `~/config` → map components → leaflet before it fails; on a cold transform cache this is close to the default 5 s test timeout.
+- **Guard:** an explicit 20 s timeout on this one test (owner approval, decision U-D8); the assertion is unchanged.
+- **Status:** guarded.
+
 ## Start-ups without a seen flake (guarded the same way)
 
 - Postgres Testcontainers (integration global setup and the e2e stack, `packages/api/test/support/container.ts`): same fixed 30 s port wait, wait strategy 120 s (explicit), one logged retry of the container start. In e2e the stack runs inside Playwright's webServer timeout of 240 s (`e2e/playwright.config.ts`, raised from 120 s): even a first attempt that fails late (30 s port wait plus the 120 s wait strategy) leaves time for the retry and `migrate deploy`.

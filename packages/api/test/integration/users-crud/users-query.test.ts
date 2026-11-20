@@ -157,7 +157,7 @@ describe("adminUsers (list of staff names)", () => {
     expect(isRefused(res, "adminUsers")).toBe(true);
   });
 
-  it("editor and contributor get only id and names, ordered by first then last name; banned users are listed (U-B5)", async () => {
+  it("an editor gets only id and names, ordered by first then last name; banned users are listed (U-B5)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const zora = await f.user({ role: "editor", firstName: "Zora", lastName: "Alpha" });
@@ -166,7 +166,7 @@ describe("adminUsers (list of staff names)", () => {
     const plain = await f.user({ role: "user", firstName: "Anna", lastName: "Aaa" });
     const wanted = [annaB.id, annaZ.id, zora.id];
 
-    for (const role of ["editor", "contributor"] as const) {
+    for (const role of ["editor"] as const) {
       const s = await api.loginAs(role);
       const res = await api.gql(ADMIN_USERS, { roles: ["editor", "contributor"] }, { as: s });
       expect(res.errors).toBeUndefined();
@@ -177,6 +177,15 @@ describe("adminUsers (list of staff names)", () => {
       const names = rows.map((r) => `${r.firstName} ${r.lastName}`);
       expect(names).toEqual([...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     }
+  });
+
+  it("[BUG] KB-11305 a contributor gets only their own row (id and names), whatever roles are asked for (U-B5)", async () => {
+    const api = await startTestApi();
+    await getFactories().user({ role: "contributor", firstName: "Other", lastName: "Contributor" });
+    const s = await api.loginAs("contributor");
+    const res = await api.gql(ADMIN_USERS, { roles: ["administrator", "editor", "contributor"] }, { as: s });
+    expect(res.errors).toBeUndefined();
+    expect(res.data.adminUsers).toEqual([{ id: s.user.id, firstName: expect.any(String), lastName: expect.any(String) }]);
   });
 
   it("[BUG] KB-10802 a user with the plain role user is refused (U-B6)", async () => {

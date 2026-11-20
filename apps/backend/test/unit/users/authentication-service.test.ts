@@ -76,11 +76,22 @@ describe("getTokenPayload", () => {
     expect(getTokenPayload(tokenOf(claims({ user: undefined })))).toBeNull();
   });
 
-  it("returns null for a string that is not a JWT and logs the decode error (U-UN11)", () => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("returns null for a string that is not a JWT (U-UN11)", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     expect(getTokenPayload({ token: "not-a-jwt", expires: iso(HOUR) })).toBeNull();
-    expect(log).toHaveBeenCalledTimes(1);
-    log.mockRestore();
+    error.mockRestore();
+    warn.mockRestore();
+  });
+
+  it("[BUG] KB-11303 a string that is not a JWT is logged once as a warning, not as an error (U-UN11)", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    getTokenPayload({ token: "not-a-jwt", expires: iso(HOUR) });
+    const calls = { warn: warn.mock.calls.length, error: error.mock.calls.length };
+    error.mockRestore();
+    warn.mockRestore();
+    expect(calls).toEqual({ warn: 1, error: 0 });
   });
 });
 

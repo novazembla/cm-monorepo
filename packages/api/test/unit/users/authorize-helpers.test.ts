@@ -112,6 +112,16 @@ describe("isCurrentApiUser and isNotCurrentApiUser", () => {
     expect(message(() => isNotCurrentApiUser(ctxOf({ access: true }), 8))).toBe("GQL authorization rejected");
     expect(message(() => isNotCurrentApiUser(ctxOf(), 8))).toBe("GQL authorization rejected");
   });
+
+  it("[BUG] KB-11304 isCurrentApiUser throws Authentication failed (maybe refresh) when only the refresh token is valid, instead of returning an Error (U-UN2)", () => {
+    const ctx = ctxOf({ refresh: true, user: userOf(7, "editor") });
+    expect(message(() => isCurrentApiUser(ctx, 7))).toBe("Authentication failed (maybe refresh)");
+  });
+
+  it("[BUG] KB-11304 isNotCurrentApiUser throws Authentication failed (maybe refresh) when only the refresh token is valid, instead of returning an Error (U-UN2)", () => {
+    const ctx = ctxOf({ refresh: true, user: userOf(7, "editor") });
+    expect(message(() => isNotCurrentApiUser(ctx, 8))).toBe("Authentication failed (maybe refresh)");
+  });
 });
 
 describe("apiUserCan", () => {

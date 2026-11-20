@@ -304,7 +304,14 @@ describe("userUpdate", () => {
     const admin = await api.loginAs("administrator");
     const res = await api.gql(USER_UPDATE, { scope: SCOPE, id: 99999, data: updateInput() }, { as: admin });
     expect(res.errors).toHaveLength(1);
-    expect(res.errors?.[0]).toMatchObject({ message: "Not found", path: ["userUpdate"], extensions: { code: "INTERNAL_SERVER_ERROR" } });
+    expect(res.errors?.[0]).toMatchObject({ message: "Not found", path: ["userUpdate"] });
+  });
+
+  it("[BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B27)", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const res = await api.gql(USER_UPDATE, { scope: SCOPE, id: 99999, data: updateInput() }, { as: admin });
+    expect(res.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
   });
 
   it("[BUG] KB-10805 an administrator cannot ban themselves (U-B32)", async () => {

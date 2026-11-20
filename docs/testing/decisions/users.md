@@ -45,3 +45,26 @@ Undo: drop KB-11004 from `users-wp6` and report both cases as open points.
 Verification found a mail flake (FLAKE-4 in `docs/testing/flaky-tests.md`): Mailpit prunes empty tags on every delete, so a mail stored at that moment loses its file's tag. A local fix in `auth-mails.test.ts` would have protected only that file, while the round's new mail files make the older ones fail more often too. So the shared mail rig (`packages/api/test/support/mail.ts`, `mailpit.ts`) now keeps one keeper message per capture, with a smoke test; callers see no change. Changed after verification, so verification's full runs, flake report and `check-bugs --final` were repeated on the final rig; the coverage numbers come from the verification run (reports are written even when tests fail).
 Undo: remove the keeper from the rig and its smoke; FLAKE-4 returns.
 
+
+### U-D7 Owner answers to the round's open points (owner, 2026-11-20)
+Answers inline in `work/users-open-points.md` (gitignored, so recorded here). New IDs from the spare block KB-11301…11319 (scope `users-followup` in `scripts/test/bug-scopes.mjs`).
+- **2.1 B – error codes are a bug.** An `ApiError` status reaches the client as its own code: 404 → `NOT_FOUND`, 422 → `BAD_USER_INPUT`; an unknown id in a delete is `NOT_FOUND`. One entry for all: **KB-11301** (`formatError`). The normal tests keep the refusal and the message; separate `[BUG]` tests assert the code. Other modules' 404s are "suspected" in the register (OUTPUT).
+- **2.2 B – a logged-in caller who is refused gets `FORBIDDEN`.** **KB-11302** (`userProfileImageDelete`), new pattern `authorize-false-unauthenticated`: every `authorize` that returns `false` has the same cause (19 callbacks; the others are "suspected" in the register, ACCESS).
+- **2.3 – question, not decided.** The owner asked why contributors need `adminUsers`; answered in `work/users-open-points.md` and the round-close message. Until the owner decides, the behaviour stays pinned as correct.
+- **2.4 – `getTokenPayload` logs a malformed token with `console.warn`** → **KB-11303** (admin-app). The `authRefresh` cookie as a "session may still be valid" marker is intended.
+- **3.1 B – security low.** **KB-11304 / SEC-11304**: `isCurrentApiUser`/`isNotCurrentApiUser` return an `Error`. The option said "test in round `site`"; the test is a three-line unit test, so it was written now (policy §3.1: test in the same step).
+- **3.2 A** (only `en`/`de`), **3.3 A** (line added to `docs/dead-duplicate-code.md` §6), **4.1 A** (KB-10901 keeps both tests), **6.3 A** (sentinel checks are best-effort; recorded in the support README).
+- **4.2 – several sessions per user; "do we have tests for all cases?"** Rule: a login, a refresh **and a logout** touch only the session they belong to (the presented refresh token); a password reset, a password change, a ban and a deletion end all of the user's sessions. `authLogout` also deletes all of the user's sessions, which no test covered: **KB-10705** now includes it, with a third `[BUG]` test. The "end all sessions" cases are pinned by normal tests (U-A27, U-B18, U-B24, U-B29) and KB-103/KB-10807. API tests only, as in C1 (U-D3).
+- **6.1 – document the mail rig for later tests:** rules added to `packages/api/test/support/README.md` (mail section).
+- **6.2 – network access by agents: answer unclear** ("NO AGENTS CAN READ THE WEB"); asked again. Until confirmed, agents do not fetch from the web.
+Undo: per item, delete the `[BUG]` test and its entry (and the pattern row, the register cells and the scope).
+
+### U-D8 Owner's second answers (owner, 2026-11-20)
+- **2.3 B – contributors see only themselves in the author list.** `adminUsers` returns only the contributor's own row; the Author field then lists only the contributor and the forms keep their status field. **KB-11305 / SEC-11305** (API test only; the admin app needs no change). The normal test U-B5 now covers editors only.
+- **3.4 – signup limit per client IP: accepted** (KB-10702 unchanged). Note for the fixer: behind a reverse proxy Express `trust proxy` must be set, or all users share one limit.
+- **4.2 – KB-10705 is not fixed now; a later session fixes it.** The record for that session is the entry KB-10705 (`docs/known-bugs/users.md`: rule, **Where**, three `[BUG]` tests) and U-D7; the handover lists it under "fixes the owner asked for".
+- **4.3 – retry only transient failures.** Rule (orchestrator's proposal on the owner's outline "only some 5xx; no 3xx; no business errors like 400/409"): queries only, on a network error without an answer, 408, 429 (after `Retry-After`), 502, 503, 504; never for mutations, 3xx, other 4xx or other 5xx; GraphQL errors in a 200 answer never. Written into **KB-11003** with six more `[BUG]` tests (queries 307, 409, 422, 500, 501; mutation 503) and one normal test (a query answered 503 is retried). The owner may still change the list.
+- **6.2 – agents may read the web** (outside tests; the rule "no network in tests except loopback" is unchanged).
+- **FLAKE-5 – guard approved:** 20 s timeout on the one smoke test.
+- **Commits:** not answered yet; the follow-up stays uncommitted.
+Undo: per item as in U-D7.

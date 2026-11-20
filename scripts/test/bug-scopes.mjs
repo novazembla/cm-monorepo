@@ -98,6 +98,8 @@ export const SCOPES = {
   "users-wp4": { ranges: block(110) },
   "users-wp5": { ranges: block(111) },
   "users-wp6": { ids: ["KB-11001", "KB-11002", "KB-11004"], ranges: block(112) },
+  /* owner answers to work/users-open-points.md (U-D7): spare block, plus the KB-10705 logout case */
+  "users-followup": { ids: ["KB-10705"], ranges: block(113) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */
