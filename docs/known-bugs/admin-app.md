@@ -460,3 +460,413 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the Update screen of an own tour (T-UI10)`
   - `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the CreateTourStop screen (T-UI10)`
   - `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the UpdateTourStop screen (T-UI10)`
+
+## Form error messages – content forms (2026-11-20)
+
+### KB-10409 "Please choose a location" and "Please select at least one item" never appear for an empty choice
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `yup-typeerror-only-message`
+- **What the code does:** the specific message is given only to `.typeError(...)`, followed by a plain `.required()`. An empty choice is `undefined`, so yup's `required` fails first and the field shows the generic "This field is a required field": the tour stop's Location and every required taxonomy checkbox group on the event and location Create and Update screens. The specific text shows only for a non-numeric string, which these fields never hold.
+- **What it should do:** an empty tour stop location says "Please choose a location"; a required taxonomy without a choice says "Please select at least one item" – everywhere, or an equally specific text, never the generic required message (owner, 2026-11-20, reverses the round-two default Q18, decision R2-D20).
+- **Where:** `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourStopCreateSchema` (`locationId`); `apps/backend/src/modules/Events/Create.tsx › Create`, `apps/backend/src/modules/Events/Update.tsx › Update`, `apps/backend/src/modules/Locations/Create.tsx › Create`, `apps/backend/src/modules/Locations/Update.tsx › Update` (`tax_<id>`: `number().typeError("validation.array.minOneItem").required()`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10409 a tour stop without a location says 'Please choose a location'`
+  - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10409 a required taxonomy without a choice on the create form says 'Please select at least one item'`
+  - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10409 a required taxonomy without a choice on the update form says 'Please select at least one item'`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10409 a required taxonomy without a choice says 'Please select at least one item'`
+- **Note:** the location gallery's `images[].id` uses the same `.typeError("validation.image.required").required()` shape; see KB-10427 for what an empty gallery row does. Round-three tests accept either text (`apps/backend/test/browser/tours/stops.browser.test.tsx` T-UI14, `events/update-save.browser.test.tsx`, `locations/update.browser.test.tsx`); the visual baselines L-V7 and T-V7 show the generic text and change with the fix.
+
+### KB-10410 An empty slug in the location and tour forms shows the character rule instead of the required message
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `yup-matches-before-required`
+- **What the code does:** the slug rules are `string().lowercase().matches(/^[a-z\-\d]+$/, "validation.slug.invalidcharacters").required()`. `matches` runs before `required` and fails on `""`, so an empty slug says "You can only use A-Z, -, and numbers" on the location and tour Create forms and, through `concat`, on their Update forms.
+- **What it should do:** an empty slug says "This field is a required field"; the character message is for slugs with other characters (same rule as KB-10440 for pages and taxonomies).
+- **Where:** `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`slug_*`, inherited by `ModuleLocationUpdateSchema`); `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourSchemaCreate` (`slug_*`, inherited by `ModuleTourSchemaUpdate`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10410 an empty slug on the create form says that the field is required`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10410 an emptied slug on the update form says that the field is required`
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10410 an empty slug on the tour create form says that the field is required`
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10410 an emptied slug on the tour update form says that the field is required`
+- **Note:** same cause as KB-10440 (pages, taxonomies, terms); the two entries are one fix. `apps/backend/test/browser/tours/create.browser.test.tsx` (T-UI5) and the visual spec `e2e/tests/visual/tours.visual.spec.ts` pin today's text and change with the fix.
+
+### KB-10411 The tour order number shows yup's raw type message
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `orderNumber: number().required()` has no `typeError`. The text input gives `""` when empty and `NaN` for "abc", both fail yup's type check first, and the field shows "This field must be of the type: number" (`validation.mixed.notType` with yup's type name).
+- **What it should do:** an empty order number says "This field is a required field"; a value that is not a number gets a message in plain words without yup's type name (e.g. "Please enter a whole number").
+- **Where:** `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourSchemaCreate` (`orderNumber`); `apps/backend/src/modules/Tours/forms/TourForm.tsx › TourForm` (`type="text"`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10411 an empty order number says that the field is required`
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10411 an order number that is not a number does not show yup's type name`
+- **Note:** "1.5" and "-3" are accepted; whether the order number must be a positive whole number is an owner question, not part of this entry. The visual spec `e2e/tests/visual/tours.visual.spec.ts` (T-V8) pins today's text.
+
+### KB-10412 An empty longitude and a coordinate of 0 fail the range check
+- **Severity:** medium (a location at latitude or longitude 0 cannot be saved; no practical effect for Berlin)
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the `latitude()` and `longitude()` rules return `false` whenever `value` is falsy (`if (value) … return false`). An empty field and the value 0 therefore both fail the range check. The location schema runs `lat: number().required().latitude()` but `lng: number().longitude().required()`, so an empty Latitude says "required" while an empty Longitude says "Longitudes are numbers between -180.00 and 180.00"; a latitude or longitude of 0 is rejected with the range message.
+- **What it should do:** an empty latitude or longitude says "This field is a required field"; 0 is a valid latitude and longitude.
+- **Where:** `apps/backend/src/config/validation.ts › latitude`, `› longitude` (`addMethod(number, …)`); `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`lat`, `lng`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10412 an empty longitude says that the field is required, like an empty latitude`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10412 a latitude of 0 is accepted`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10412 a longitude of 0 is accepted`
+- **Note:** the Settings map centre has its own `is-lat`/`is-lng` copy of the falsy check (`apps/backend/src/config/settings.ts › settingFields`, `centerOfGravity`), not tested here (Settings belongs to the other forms). The visual spec `e2e/tests/visual/locations.visual.spec.ts` (L-V7) pictures the empty-longitude text.
+
+### KB-10413 The latitude message speaks of longitudes; the German texts are swapped
+- **Severity:** low
+- **Class:** FORM-UI, I18N
+- **Module:** admin-app
+- **What the code does:** a latitude out of range says "Longitudes are numbers between -90.00 and 90.00" in English. In German the latitude message says "Längengrade …" (longitudes) and the longitude message "Breitengrade …" (latitudes).
+- **What it should do:** "Latitudes are numbers between -90.00 and 90.00"; German "Breitengrade … -90 … 90" for the latitude and "Längengrade … -180 … 180" for the longitude.
+- **Where:** `apps/backend/src/locales/en/translation.json › validation.number.nolatitude`; `apps/backend/src/locales/de/translation.json › validation.number.nolatitude`, `› validation.number.nolongitude`; the extraction comment in `apps/backend/src/config/validation.ts › latitude`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10413 a latitude out of range says that latitudes lie between -90 and 90`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10413 the English latitude message speaks of latitudes`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10413 the German latitude message speaks of Breitengrade`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10413 the German longitude message speaks of Längengrade`
+
+### KB-10414 Length messages of rich-text fields leave out the limit ("at most characters")
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the `html()` and `nonEmptyHtml()` rules report a too long text with `createError({ message: "validation.string.max", params: { max } })`. The message is a bare key, so `FieldErrorMessage` calls `t(key)` without values and the placeholder renders empty: "This field must be at most characters long". Affected: event description, location description, offers and accessibility information, tour and tour stop intro (and the DashBoard mission statement, outside this section).
+- **What it should do:** "This field must be at most 2000 characters long" (the field's limit in the text).
+- **Where:** `apps/backend/src/config/validation.ts › nonEmptyHtml`, `› html` (`createError` with a bare `message`); `apps/backend/src/components/forms/FieldErrorMessage.tsx › FieldErrorMessage`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10414 an event description over 2000 characters says 'This field must be at most 2000 characters long'`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10414 a description over 2000 characters says 'This field must be at most 2000 characters long'`
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10414 a tour intro over 200 characters says 'This field must be at most 200 characters long'`
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10414 a tour stop intro over 200 characters says 'This field must be at most 200 characters long'`
+- **Note:** the review (`docs/testing/form-messages-review.md` F-1) expected a literal `{{max}}`; the screen shows an empty gap instead. The visual specs (events V10, tours T-V8/T-V10, locations L-V8) assert today's text.
+
+### KB-10415 German UI: a text that is too long does not name the limit
+- **Severity:** low
+- **Class:** FORM-UI, I18N
+- **Module:** admin-app
+- **What the code does:** the German `validation.string.max` text is "Der Text in diesem Feld ist zu lang" without `{{max}}`, so even with the limit passed (KB-10414) the German UI does not say how long the text may be. English says "… at most {{max}} characters long".
+- **What it should do:** the German message names the limit ("… höchstens 200 Zeichen …"); same cause as KB-10448 (`validation.string.min`), one translation fix.
+- **Where:** `apps/backend/src/locales/de/translation.json › validation.string.max`
+- **Proven by:** `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10415 the German 'too long' message states the limit`
+
+### KB-10417 A slug that is taken says "This valaue is not unique"
+- **Severity:** low
+- **Class:** FORM-UI, I18N
+- **Module:** admin-app
+- **What the code does:** when the API answers "Slug is not unique in [..]", every content form sets the English message "This valaue is not unique" (typo) at the slug field.
+- **What it should do:** "This value is not unique".
+- **Where:** `apps/backend/src/locales/en/translation.json › validation.notunique`; default text in `apps/backend/src/utils/formDataHelper.ts › multiLangSlugUniqueError`; comment in `apps/backend/src/config/translations.ts`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10417 a slug that is taken says 'This value is not unique'`
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10417 a tour slug that is taken says 'This value is not unique'`
+- **Note:** audit lead D20 (`docs/testing/coverage-audit-admin-components.md`). `apps/backend/test/browser/events/create.browser.test.tsx` (UI-c3), `apps/backend/test/browser/locations/create.browser.test.tsx` (L-UI3) and the visual specs (events V11, tours T-V9) assert the misspelt text and change with the fix.
+
+### KB-10418 English message texts with typos
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** English messages read "Please accept out terms & conditions" (signup), "This seems not to be a latitiude value" (Settings map centre), "This field must be at earlier than …" (`validation.date.max`, no rule uses it today) and "This field must be a upper case string" (`validation.string.uppercase`, no rule uses it today).
+- **What it should do:** "Please accept our terms & conditions", "latitude", "must be earlier than", "an upper case string".
+- **Where:** `apps/backend/src/locales/en/translation.json › validation.page.register.acceptedTermsRequiredError`, `› form.error.notCorrectLatitude`, `› validation.date.max`, `› validation.string.uppercase`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10418 the signup terms message reads 'Please accept our terms & conditions'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10418 the Settings latitude message spells 'latitude'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10418 the 'date too late' message reads 'must be earlier than'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10418 the upper case message reads 'an upper case string'`
+
+### KB-10419 German message texts: informal address, typos and inconsistent spelling
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** German messages use the informal "Bitte wähle mindestens ein Element aus" where all others use "Sie"; "Bitte geben Sie ihr Passwort ein" (login, signup) with lower-case "ihr"; "Emailadresse" (login, signup, password request) next to "E-Mail-Adresse" (`validation.string.email`); "ausschliesslich" (slug) and "grösser" (`validation.number.moreThan`) next to "größer" (`validation.number.min`); "Verantstaltung" (`validation.slug.ticketFee`). Texts no rule uses today: `validation.mixed.notOneOf` "muss einer der folgenden Typen sein" (the opposite meaning), `validation.array.length` "Dieses muss …" (missing "Feld"), `validation.string.length` "Der Text in entspricht …" (missing words).
+- **What it should do:** formal address throughout, "Ihr Passwort", "E-Mail-Adresse", "ausschließlich", "größer", "Veranstaltung", "darf keiner der folgenden Werte sein", "Dieses Feld muss …", "Der Text in diesem Feld …".
+- **Where:** `apps/backend/src/locales/de/translation.json › validation.array.minOneItem`, `› validation.page.login.passwordRequiredError`, `› validation.page.register.passwordRequiredError`, `› validation.page.*.emailRequiredError`, `› validation.slug.invalidcharacters`, `› validation.number.moreThan`, `› validation.slug.ticketFee`, `› validation.mixed.notOneOf`, `› validation.array.length`, `› validation.string.length`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German 'select at least one item' message uses the formal address`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German login password message writes 'Ihr Passwort'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German signup password message writes 'Ihr Passwort'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German email required message writes 'E-Mail-Adresse' like the email format message`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German slug message writes 'ausschließlich'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German 'greater than' message writes 'größer' like the 'at least' message`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German ticket fee message spells 'Veranstaltung'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German 'must not be one of' message says 'nicht'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German array length message reads 'Dieses Feld muss'`
+  - `apps/backend/test/browser/form-messages-content/messages.browser.test.tsx › [BUG] KB-10419 the German text length message names the field ('in diesem Feld')`
+
+### KB-10420 The required star sits on the German field, the required rule on the default-language field
+- **Severity:** low
+- **Class:** FORM-UI, CONFIG
+- **Module:** admin-app
+- **What the code does:** the forms put the "default language" star on the language of `config.defaultLanguage` (the app config merged with `tmpappconfig.ts`, `"de"`), while the validation schemas require the language of `defaultLanguage` from `internationalization.ts` (`VITE_DEFAULT_LANGUAGE`). When the two differ (English in the test and e2e setup), the tour and tour stop Intro and Description carry the star on DE but the required message appears under EN, and the same split shows on the location gallery and hero image alt text and credits.
+- **What it should do:** one default language for star and rule: the field with the star is the field that shows the required message.
+- **Where:** `apps/backend/src/config/internationalization.ts › defaultLanguage` (used by the schemas) vs `apps/backend/src/config/config.ts › config` with `apps/backend/src/config/tmpappconfig.ts › appConfig` (`defaultLanguage: "de"`, read by `useConfig()`); star in `apps/backend/src/components/forms/FieldMultiLangTextEditor.tsx › FieldMultiLangTextEditor`, `apps/backend/src/components/forms/FieldMultiLangInput.tsx › FieldMultiLangInput` (`defaultRequired`, also through `FieldImages` and `FieldSingleImage`); rules in `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourSchemaCreate`, `› ModuleTourStopCreateSchema` (`teaser_*`, `description_*`), `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`images[].alt_*`, `credits_*`), `› ModuleLocationUpdateSchema` (`heroImage_alt_*`, `heroImage_credits_*`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10420 on the tour create form the intro and description fields with the required star are the ones that show the required message`
+  - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10420 on the tour stop create form the intro and description fields with the required star are the ones that show the required message`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10420 the gallery alt text and credits with the required star are the fields that show the required message`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10420 the hero image alt text and credits with the required star are the fields that show the required message`
+- **Note:** audit lead D11 (two default-language sources). The hero image fields of tours and tour stops (same `FieldSingleImage`, `heroImage_alt_*` rules of `ModuleTourSchemaUpdate`, `ModuleTourStopUpdateSchema`) are suspected copies, not checked. Production behaves correctly only while `VITE_DEFAULT_LANGUAGE` is `de` or unset.
+
+### KB-10421 The event slug accepts any characters
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the event schema has `slug_de: string().required()` only. "Mein Konzert" (space, capitals) is sent to the API without a message, while the location, tour, page and taxonomy forms apply `.lowercase().matches(...)` with "You can only use A-Z, -, and numbers".
+- **What it should do:** the same slug rule and message as the other content forms.
+- **Where:** `apps/backend/src/modules/Events/forms/ModuleEventValidationSchema.ts › ModuleEventCreateSchema` (`slug_de`)
+- **Proven by:** `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10421 an event slug with spaces and capitals says 'You can only use A-Z, -, and numbers', as on the other content forms`
+
+### KB-10422 A taken English event slug fails the save without any message
+- **Severity:** medium (no message at all)
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `slug-unique-error-mapping`
+- **What the code does:** Create sends `slug.en = slug.de + "-en"`; Update sends the stored `slug_en`. When the API answers "Slug is not unique in [en]", `multiLangSlugUniqueError` sets the error on `slug_en`, which the event form does not render (`activeLanguages={["de"]}`), and because a slug error was found `hasFormError` stays false. The user sees nothing; the save did not happen.
+- **What it should do:** a visible message, at "Slug (DE)" or above the form.
+- **Where:** `apps/backend/src/modules/Events/Create.tsx › Create` (`onSubmit`, `postData.slug.en`); `apps/backend/src/modules/Events/Update.tsx › Update` (`onSubmit`); `apps/backend/src/utils/formDataHelper.ts › multiLangSlugUniqueError`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10422 when the generated English slug is taken, the create form shows a message`
+  - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10422 when the stored English slug is taken, the update form shows a message`
+
+### KB-10423 An event with a hero image cannot be saved when the default language is not German
+- **Severity:** medium (save fails with no message)
+- **Class:** FORM-UI, CONFIG
+- **Module:** admin-app
+- **What the code does:** `ModuleEventUpdateSchema` requires `heroImage_alt_<defaultLanguage>` and `heroImage_credits_<defaultLanguage>` once a hero image is set (`defaultLanguage` from `VITE_DEFAULT_LANGUAGE`), but the event form renders the hero image fields for German only (`activeLanguages={["de"]}`). With `VITE_DEFAULT_LANGUAGE=en` (test and e2e setup), an event whose hero image has German alt text and credits only is not saved and no field shows an error.
+- **What it should do:** the hero image rule uses the language the event form renders (German), so the save goes through, or the message appears at a rendered field.
+- **Where:** `apps/backend/src/modules/Events/forms/ModuleEventValidationSchema.ts › ModuleEventUpdateSchema` (`heroImage_alt_*`, `heroImage_credits_*`); `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (`FieldSingleImage … activeLanguages={["de"]}`)
+- **Proven by:** `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10423 an event whose hero image has German alt text and credits only can be saved (or names the missing field)`
+- **Note:** related to KB-10420 (two default-language sources) but a different fix: the event form is German-only by design, so a single default-language source fixes this only if it is `de`.
+
+### KB-10424 Location offers and accessibility counters allow 750 characters, the rule 600
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the editors of Offers and Accessibility Information show "…/750 characters" and stay green up to 750, but the schema rejects more than 600 characters (with the message of KB-10414).
+- **What it should do:** one limit for counter and rule; which one (600 or 750) is the fix's choice.
+- **Where:** `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`offers`, `accessibilityInformation`, `maxLength: 750`); `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`offers_*`, `accessibilityInformation_*`, `html({ max: 600 })`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10424 an offers text as long as the counter allows is accepted`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10424 an accessibility text as long as the counter allows is accepted`
+
+### KB-10425 Tour stop gallery: alt text and credits carry a star but are not required
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `star-hardcoded-not-schema`
+- **What the code does:** `FieldImages` sets `defaultRequired` on every gallery row's alt text and credits when `getValues("images")` is truthy, which any array is. The tour stop schema has no rule for `images`, so a stop with a starred, empty alt text and credit saves without a message. Locations, with the same component, enforces the rule.
+- **What it should do:** star and rule agree: either the starred fields are required (with a message) or they carry no star.
+- **Where:** `apps/backend/src/modules/Tours/forms/TourStopForm.tsx › TourStopForm` (`FieldImages`, `altRequired: false`, `creditsRequired: false`); `apps/backend/src/components/forms/FieldImages.tsx › FieldImages` (`defaultRequired … || !!getValues(name)`); `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourStopUpdateSchema`
+- **Proven by:** `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10425 a starred, empty gallery alt text or credit on a tour stop blocks the save with a message`
+
+### KB-10426 The same slug in German and English says "not unique"
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `slug-unique-error-mapping`
+- **What the code does:** the API rejects equal slugs within one record (`daoSharedCheckSlugUnique` with `uniqueInObject`), and the DAOs report it as "Slug is not unique in [de,en]", the same text as for a slug another record uses. The admin form maps it to "This valaue is not unique" under both slugs, although no other record uses the slug.
+- **What it should do:** a message that says the slugs must differ between languages (or the API allows equal slugs).
+- **Where:** `packages/api/src/dao/shared.ts › daoSharedCheckSlugUnique`; the "Slug is not unique" error of `packages/api/src/dao/location.ts › daoLocationCreate` (and the event, tour, page, taxonomy and term DAOs); `apps/backend/src/utils/formDataHelper.ts › multiLangSlugUniqueError`
+- **Proven by:** `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10426 the same slug in German and English says that the slugs must differ, not that the slug is taken`
+- **Note:** the test answers the save with the API's text for equal slugs (read from the DAO code), not with a running API.
+
+### KB-10427 A new, empty location gallery row is saved as a copy of the next image
+- **Severity:** medium (wrong data saved without a message)
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** on the Locations Update screen, "Add a new image below the current one" inserts a row `{ id: undefined }` into the field array. Saving right away, without uploading an image, sends `images.set` with the next image twice (rows 302, 303, 303 for a new row between 302 and 303) and an `update` for the duplicate; no message appears. (After an earlier save on the same screen the same steps do show "Please upload an image".)
+- **What it should do:** an empty gallery row says "Please upload an image" and nothing is saved.
+- **Where:** `apps/backend/src/components/forms/FieldImages.tsx › FieldImages` (`insert(index + 1, { id: undefined })`, rows registered by index); `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleLocationCreateSchema` (`images[].id`); `apps/backend/src/modules/Locations/Update.tsx › Update` (`onSubmit`, `images`)
+- **Proven by:** `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10427 a new gallery row without an uploaded image says 'Please upload an image' and nothing is saved`
+- **Note:** found while checking review finding F-18, which expected the generic required message instead.
+
+### KB-10428 A required rich-text field that holds only a space counts as filled
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `nonEmptyHtml()` passes when the text content is longer than 0 characters, spaces included, so a tour Description of `<p> </p>` is sent to the API. Its `min` branch can never trigger (`min > 0 && length < 0`). The same rule guards the event description, the tour and tour stop intro and description, page content and the DashBoard mission statement.
+- **What it should do:** whitespace-only content counts as empty and gives the required message.
+- **Where:** `apps/backend/src/config/validation.ts › nonEmptyHtml` (also `› html` for the `min` branch)
+- **Proven by:** `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10428 a required description that holds only a space says that the field is required and nothing is sent`
+
+### KB-10429 Import "CSV File" carries a required star but has no rule or message
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `star-hardcoded-not-schema`
+- **What the code does:** the event and location import forms mark "CSV File" (and every column mapping select) as required, but `ModuleImportUpdateSchema` has rules only for `title` and `status`. An import without a file is saved with "Update" and no message; the only guard is the disabled "Schedule import" button.
+- **What it should do:** star and rule agree: either a message at the starred field, or no star.
+- **Where:** `apps/backend/src/modules/Events/forms/ModuleImportUpdateForm.tsx › ModuleImportUpdateForm`, `apps/backend/src/modules/Locations/forms/ModuleImportUpdateForm.tsx › ModuleImportUpdateForm` (`FieldFileUploader … isRequired={true}`, mapping `FieldSelect isRequired={true}`); `apps/backend/src/modules/Events/forms/ModuleEventValidationSchema.ts › ModuleImportUpdateSchema`, `apps/backend/src/modules/Locations/forms/ModuleLocationValidationSchema.ts › ModuleImportUpdateSchema`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10429 the starred 'CSV File' field of an import without a file shows a message on save (or carries no star)`
+  - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10429 the starred 'CSV File' field of a location import without a file shows a message on save (or carries no star)`
+
+## Form error messages – other forms (2026-11-20)
+
+### KB-10440 An empty slug in the Pages and Taxonomies forms shows the character rule instead of the required message
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `yup-matches-before-required`
+- **What the code does:** the slug rule is `string().lowercase().matches(/^[a-z\-\d]+$/, "validation.slug.invalidcharacters").required()`. `matches` runs before `required` and rejects `""`, so an empty slug shows "You can only use A-Z, -, and numbers" instead of "This field is a required field". Seen on page create and update, taxonomy create and term create; taxonomy and term update use the same schemas.
+- **What it should do:** an empty slug shows the required message; the character rule only applies to a non-empty slug (same rule as KB-10410 for the location and tour slugs).
+- **Where:** `apps/backend/src/modules/Pages/forms/ValidationSchemas.ts › ModulePageCreateSchema` (`slug_*`, inherited by `ModulePageUpdateSchema`); `apps/backend/src/modules/Taxonomies/forms/ValidationSchemas.ts › ModuleTaxonomySchema` (`slug_*`), `› ModuleTermSchema` (`slug_*`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-other/pages.browser.test.tsx › [BUG] KB-10440 an empty slug shows the required message, not the character rule`
+  - `apps/backend/test/browser/form-messages-other/pages.browser.test.tsx › [BUG] KB-10440 a cleared slug on the update form shows the required message, not the character rule`
+  - `apps/backend/test/browser/form-messages-other/taxonomies.browser.test.tsx › [BUG] KB-10440 an empty taxonomy slug shows the required message, not the character rule`
+  - `apps/backend/test/browser/form-messages-other/taxonomies.browser.test.tsx › [BUG] KB-10440 an empty term slug shows the required message, not the character rule`
+
+### KB-10441 Page Intro carries a required star but an empty Intro is saved without a message
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `star-hardcoded-not-schema`
+- **What the code does:** `PageForm` renders Intro with `defaultRequired: true`, so the default-language Intro carries the required star. The schema has `intro_<lang>: string()` for every language, so a page with an empty Intro is sent (`pageCreate`) with no field message. Content, rendered the same way, has `nonEmptyHtml().required()` and is enforced.
+- **What it should do:** the star and the rule agree. Provisional (the fix chooses which): an empty starred Intro shows "This field is a required field" and the page is not saved; the other choice is to drop the star.
+- **Where:** `apps/backend/src/modules/Pages/forms/PageForm.tsx › PageForm` (`intro`, `defaultRequired: true`); `apps/backend/src/modules/Pages/forms/ValidationSchemas.ts › ModulePageCreateSchema` (`intro_*`)
+- **Proven by:** `apps/backend/test/browser/form-messages-other/pages.browser.test.tsx › [BUG] KB-10441 an empty Intro, which carries the required star, gets a required message and the page is not saved`
+
+### KB-10442 An empty term colour shows the HEX rule instead of the required message
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `yup-matches-before-required`
+- **What the code does:** for a taxonomy with colours, the term rule is `color: string().matches(/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/, "validation.slug.notahexcolor").required()`. `matches` runs first and rejects `""`, so a cleared "Color (light)" shows "Please provide a valid HEX color (like #a8f or #f9ad9f)" instead of "This field is a required field".
+- **What it should do:** an empty colour shows the required message; the HEX rule only applies to a non-empty value.
+- **Where:** `apps/backend/src/modules/Taxonomies/forms/ValidationSchemas.ts › ModuleTermSchema` (`color`)
+- **Proven by:** `apps/backend/test/browser/form-messages-other/taxonomies.browser.test.tsx › [BUG] KB-10442 a cleared colour of a taxonomy with colours shows the required message, not the HEX rule`
+
+### KB-10443 A term with an empty optional dark colour cannot be saved
+- **Severity:** medium (a valid term cannot be saved)
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** for a taxonomy with colours, `colorDark` is `string().matches(…, "validation.slug.notahexcolor")` without `excludeEmptyString`. The field has no star and is optional, but an empty value fails the HEX rule. UpdateTerm loads a stored `null` as `""`, so a term without a dark colour cannot be saved at all ("Please provide a valid HEX color …" under "Color (dark)", no `termUpdate`).
+- **What it should do:** an empty dark colour is accepted and the term is saved; a non-empty value must be a HEX colour.
+- **Where:** `apps/backend/src/modules/Taxonomies/forms/ValidationSchemas.ts › ModuleTermSchema` (`colorDark`); `apps/backend/src/modules/Taxonomies/UpdateTerm.tsx › UpdateTerm` (`reset`, `colorDark ?? ""`)
+- **Proven by:** `apps/backend/test/browser/form-messages-other/taxonomies.browser.test.tsx › [BUG] KB-10443 a term with a colour and an empty optional dark colour is saved`
+
+### KB-10444 Fields required through `oneOf` or `when` get no required star
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `yupIsFieldRequired` reads only `fields[key].exclusiveTests.required`. It does not see a required rule inside `mixed().when(...)` or a `bool().oneOf([true])` rule. So the signup switch "I do accept the terms and conditions" (the form cannot be sent without it) and, on UpdateTerm, "Icon key" (taxonomy with icons) and "Color (light)" (taxonomy with colours), which are required and give a required message, carry no star.
+- **What it should do:** a field whose rule makes it required in the current form state carries the required star.
+- **Where:** `apps/backend/src/validation/yupIsFieldRequired.ts › yupIsFieldRequired`; callers `apps/backend/src/pages/Signup/Signup.tsx › Signup` (`acceptedTerms`), `apps/backend/src/modules/Taxonomies/forms/TaxonomyForm.tsx › TaxonomyForm` (`iconKey`, `color`); rules `apps/backend/src/validation/UserSignupValidationSchema.ts › UserSignupValidationSchema` (`acceptedTerms`), `apps/backend/src/modules/Taxonomies/forms/ValidationSchemas.ts › ModuleTermSchema` (`iconKey`, `color`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-other/public-pages.browser.test.tsx › [BUG] KB-10444 the terms switch, without which the form cannot be sent, carries the required star`
+  - `apps/backend/test/browser/form-messages-other/taxonomies.browser.test.tsx › [BUG] KB-10444 the icon key of a taxonomy with icons carries the required star`
+  - `apps/backend/test/browser/form-messages-other/taxonomies.browser.test.tsx › [BUG] KB-10444 the colour of a taxonomy with colours carries the required star`
+
+### KB-10445 CreateTerm ignores the taxonomy's icon and colour flags (empty icon key and colour are saved)
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** CreateTerm shows "Icon key" and "Color (light)" when the taxonomy has icons or colours, but never sets `hasIcons`/`hasColor` in the form values. The `when("hasIcons")`/`when("hasColor")` rules of `ModuleTermSchema` therefore take the optional branch: a new term with an empty icon key or colour is sent (`termCreate`) with no field message. UpdateTerm sets both flags, so the same term then shows required messages when it is edited.
+- **What it should do:** a new term of a taxonomy with icons (colours) is not saved without an icon key (colour) and shows "This field is a required field" at that field, as UpdateTerm does.
+- **Where:** `apps/backend/src/modules/Taxonomies/CreateTerm.tsx › CreateTerm` (form values without `hasIcons`/`hasColor`); `apps/backend/src/modules/Taxonomies/forms/ValidationSchemas.ts › ModuleTermSchema` (`iconKey`, `color`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-other/taxonomies.browser.test.tsx › [BUG] KB-10445 a new term of a taxonomy with icons is not saved with an empty icon key and shows the required message`
+  - `apps/backend/test/browser/form-messages-other/taxonomies.browser.test.tsx › [BUG] KB-10445 a new term of a taxonomy with colours is not saved with an empty colour and shows the required message`
+
+### KB-10446 An empty password confirmation shows "The passwords do not match"
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the confirmation rules are `string().required(…).oneOf([ref(<password>), null], …)`. yup 0.32 runs `oneOf` before `required`, and `oneOf` skips only `undefined`, so after a password was typed an empty confirmation shows "The passwords do not match" instead of the required message ("Please confirm your password", "Please confirm your new password", or the generic required message in Users create). Seen in Signup, password reset, the profile password form and Users create.
+- **What it should do:** an empty confirmation shows the form's required message; "do not match" only for a non-empty confirmation that differs.
+- **Where:** `apps/backend/src/validation/UserSignupValidationSchema.ts › UserSignupValidationSchema` (`confirmPassword`); `apps/backend/src/validation/PasswordResetValidationSchema.ts › PasswordResetValidationSchema` (`confirmPassword`, used by `apps/backend/src/pages/ChangePassword/PasswordReset.tsx › PasswordReset` and `apps/backend/src/modules/Profile/Password.tsx › Update`); `apps/backend/src/modules/Users/forms/ValidationSchemas.ts › ModuleUsersCreateSchema` (`confirmPassword`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-other/public-pages.browser.test.tsx › [BUG] KB-10446 an empty password confirmation after a typed password asks to confirm the password`
+  - `apps/backend/test/browser/form-messages-other/public-pages.browser.test.tsx › [BUG] KB-10446 an empty password confirmation after a typed new password asks to confirm the new password`
+  - `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › [BUG] KB-10446 an empty password confirmation after a typed new password asks to confirm the new password`
+  - `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › [BUG] KB-10446 an empty password confirmation after a typed password asks for the confirmation, not 'The passwords do not match'`
+
+### KB-10447 German UI: two different passwords show no message
+- **Severity:** medium (no message at all)
+- **Class:** FORM-UI, I18N
+- **Module:** admin-app
+- **What the code does:** the German translations of the two "passwords do not match" keys are empty strings. i18next returns `""`, `FieldErrorMessage` renders nothing, so the confirmation field turns red with no text in Signup, password reset (also the profile password form) and Users create.
+- **What it should do:** the German UI shows a mismatch message at the confirmation field (e.g. "Die Passwörter stimmen nicht überein").
+- **Where:** `apps/backend/src/locales/de/translation.json › validation.page.passwordreset.passwordDoNotMatch`, `› module.users.forms.create.field.confirmPasswordNoMatch`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-other/public-pages.browser.test.tsx › [BUG] KB-10447 German UI: two different passwords show a message at the confirmation field`
+  - `apps/backend/test/browser/form-messages-other/public-pages.browser.test.tsx › [BUG] KB-10447 German UI: two different new passwords show a message at the confirmation field`
+  - `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › [BUG] KB-10447 German UI: two different passwords show a message at the confirmation field`
+
+### KB-10448 German UI: a password that is too short does not name the minimum length
+- **Severity:** low
+- **Class:** FORM-UI, I18N
+- **Module:** admin-app
+- **What the code does:** the German `validation.string.min` text is "Der Text in diesem Feld ist zu kurz" without `{{min}}`, so a short password in Signup or password reset (and the profile password form, Users create) does not say that 10 characters are needed. English says "This field must be at least 10 characters long".
+- **What it should do:** the German message names the minimum ("… mindestens 10 Zeichen …"); same cause as KB-10415 (`validation.string.max`), one translation fix.
+- **Where:** `apps/backend/src/locales/de/translation.json › validation.string.min`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-other/public-pages.browser.test.tsx › [BUG] KB-10448 German UI: a short password names the minimum length of 10 characters`
+  - `apps/backend/test/browser/form-messages-other/public-pages.browser.test.tsx › [BUG] KB-10448 German UI: a short new password names the minimum length of 10 characters`
+
+### KB-10449 An email address already in use gets only the generic write error in Users and Profile
+- **Severity:** medium (no usable message: the form says "Something went wrong … try again later")
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the API rejects an email address another user has with "Email already taken". Users create, Users update and Profile update treat every GraphQL error alike and show only "Something went wrong and the needed information could not be processed. Please try again later" above the form; nothing appears at the Email field. Signup recognises the text (and shows its own message above the form).
+- **What it should do:** the Email field shows that the address is already in use (the key `page.register.emailtaken` exists in both languages).
+- **Where:** `apps/backend/src/modules/Users/Create.tsx › Create` (`onSubmit`); `apps/backend/src/modules/Users/Update.tsx › Update` (`onSubmit`); `apps/backend/src/modules/Profile/Update.tsx › Update` (`onSubmit`)
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › [BUG] KB-10449 Users create: an email address that another user has is reported at the Email field`
+  - `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › [BUG] KB-10449 Users update: an email address that another user has is reported at the Email field`
+  - `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › [BUG] KB-10449 Profile update: an email address that another user has is reported at the Email field`
+- **Security:** judged not a security issue: the fix only moves where the API's existing "Email already taken" error is shown and discloses nothing new; the three screens need a login (Users: administrator).
+
+### KB-10450 The Users form shows the generic required message where Profile and Signup are specific
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** `ModuleUsersUpdateSchema`/`ModuleUsersCreateSchema` use `required()` without a message, so an empty first name, last name, email or password in Users create/update shows "This field is a required field". The same fields in Profile and Signup show "Please enter your first name", "… last name", "… email address" and "Please enter your password".
+- **What it should do:** the same field gets the same message in every form. Provisional (the fix chooses which): the specific messages of Profile and Signup.
+- **Where:** `apps/backend/src/modules/Users/forms/ValidationSchemas.ts › ModuleUsersUpdateSchema`, `› ModuleUsersCreateSchema`; compare `apps/backend/src/modules/Profile/forms/ValidationSchema.ts › UserProfileUpdateValidationSchema`
+- **Proven by:**
+  - `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › [BUG] KB-10450 an empty first name shows 'Please enter your first name', as the Profile and Signup forms do`
+  - `apps/backend/test/browser/form-messages-other/users-profile.browser.test.tsx › [BUG] KB-10450 an emptied email shows 'Please enter your email address', as the Profile form does`
+
+### KB-10451 Settings accepts any text as contact email address
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the "Contact email address (receives location suggestion notifications)" setting has the rule `contactEmail: string()` and a text input, so "not an email" is saved (`settingsUpdate`) with no field message.
+- **What it should do:** an invalid address shows "This field must be a valid email address" and is not saved.
+- **Where:** `apps/backend/src/config/settings.ts › settingFields` (`contactEmail.validationSchema`)
+- **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-10451 a contact email that is not an email address shows 'This field must be a valid email address' and is not saved`
+
+### KB-10452 Settings map centre latitude and longitude carry no required star
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the "Center of map" setting is `required: true` and its rules are `number().required()`, but the Settings form passes `LocationPicker` no `required` prop (`getFormComponentProps` returns only `lat`/`lng`), so Latitude and Longitude are not marked required.
+- **What it should do:** Latitude and Longitude carry the required star, as in the Locations form.
+- **Where:** `apps/backend/src/config/settings.ts › settingFields` (`centerOfGravity.getFormComponentProps`); `apps/backend/src/modules/Settings/forms/UpdateForm.tsx › UpdateForm`
+- **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-10452 the required map centre latitude and longitude carry the required star`
+
+### KB-10453 An emptied Settings latitude shows the raw type message
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the map centre rules are `number().required().test(…)` without `typeError`. An emptied Latitude becomes `NaN`, and the field shows "This field must be of the type: number".
+- **What it should do:** an empty latitude or longitude shows the required message (same rule as KB-10411 for the tour order number).
+- **Where:** `apps/backend/src/config/settings.ts › settingFields` (`centerOfGravity.validationSchema`, `lat`, `lng`)
+- **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-10453 an emptied latitude shows the required message, not a raw type name`
+
+### KB-10454 DashBoard "Mission Statement Page" carries a required star but is saved empty without a message
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **Pattern:** `star-hardcoded-not-schema`
+- **What the code does:** the DashBoard renders "Mission Statement Page" with `isRequired={true}`, but `ModuleDashboardSchema` has no rule for `missionStatementPage`, so the homepage is saved (`settingsUpdate`) without a mission statement page and without a message.
+- **What it should do:** the star and the rule agree. Provisional (the fix chooses which): an empty Mission Statement Page shows "This field is a required field" and the homepage is not saved; the other choice is to drop the star.
+- **Where:** `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (`missionStatementPage`, `isRequired={true}`); `apps/backend/src/modules/DashBoard/forms/validationSchema.ts › ModuleDashboardSchema`
+- **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-10454 the starred Mission Statement Page, left empty, gets a required message and the homepage is not saved`

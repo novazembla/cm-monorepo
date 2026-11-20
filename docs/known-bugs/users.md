@@ -135,6 +135,16 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/services/serviceUser.ts › userDelete`
 - **Proven by:** `packages/api/test/integration/content/users.test.ts › [BUG] D11 a failing owner change during userDelete changes nothing (all owners or none)`
 
+### KB-10408 Deleting the content-takeover user deletes all content it holds
+- **Severity:** critical (silent mass data loss, README scale; a normal administrator action triggers it)
+- **Class:** QUERY
+- **Module:** users
+- **Security:** judged not a security issue: only an administrator (`userDelete`) can trigger it and nobody gains access; the impact is data loss, rated in **Severity**.
+- **What the code does:** `userDelete` looks up the content-takeover user with `daoUserQueryFirst({ ownsContentOnDelete: true })` without excluding the user being deleted. When an administrator deletes the user flagged `ownsContentOnDelete`, the nine owner changes move that user's content to the same user, then `daoUserDelete` runs and every owner foreign key cascades (`ON DELETE CASCADE` in `packages/api/prisma/schema.prisma` and the migrations), so all of that user's locations, events, tours, stops, pages, images, data imports, data exports and files are deleted without a warning. Distinct from D11 (same function, missing transaction).
+- **What it should do:** the takeover user is never the user being deleted; when the flagged user is deleted, the content goes to the deleting administrator (the code's own fallback), or the delete is refused – the fix chooses.
+- **Where:** `packages/api/src/services/serviceUser.ts › userDelete`
+- **Proven by:** `packages/api/test/integration/users-delete/user-delete-takeover.test.ts › [BUG] KB-10408 deleting the user flagged ownsContentOnDelete keeps that user's location, event and page, each with an existing owner`
+
 ### D13 Partial user update blanks the user's `fullText` (rest)
 - **Severity:** low
 - **What the code does:** user updates rebuild `fullText` only from the keys in the update. A password or `emailVerified` update blanks the user's `fullText`, so the user is no longer found in the admin search.

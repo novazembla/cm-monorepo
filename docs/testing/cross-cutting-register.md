@@ -30,7 +30,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - events – checked: bug (EV-5, EV-6, EV-7, EV-8, S6, F34, KB-802) | not checked (single-record reads of related content by anonymous callers) – from KB-10201
 - locations – checked: bug (KB-306, KB-307, KB-308, S6, F34, KB-802, KB-9102, KB-9301, KB-9302, XLS-6)
 - tours – checked: bug (S10, S6, F34, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201)
-- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802) | suspected (packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageMutations, pageCreate) | not checked – from KB-307/KB-308, KB-10101, KB-10102
+- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802, KB-10405, KB-10406, KB-10407)
 - users – checked: bug (F42, S4, S5, S9, S17) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
@@ -45,9 +45,9 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## RAW-INPUT
 
 - events – checked: bug (EV-7, D5, D7, S6, KB-802)
-- locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401)
-- tours – checked: bug (S6, KB-802)
-- pages – checked: bug (S6, KB-802)
+- locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401) | suspected (packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations, locationCreate: nested owner.create) – from KB-10407
+- tours – checked: bug (S6, KB-802) | suspected (packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations, tourCreate: nested owner.create) – from KB-10407
+- pages – checked: bug (S6, KB-802, KB-10407)
 - users – checked: correct (packages/api/test/integration/auth/public-filters.test.ts › anonymous users list is refused whatever the filter)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: bug (S13)
@@ -167,7 +167,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (F21, S6, F34, F33, KB-302, KB-9103)
 - tours – checked: bug (IO-9, F29, S6, F34, F33, KB-813, KB-10104, KB-10105, KB-10304)
 - pages – checked: bug (S6, F34, F33, KB-303)
-- users – checked: bug (IO-9, F39, F33)
+- users – checked: bug (IO-9, F39, F33, KB-10408)
 - taxonomies – checked: bug (BD-4, F31, S6, KB-304, F33)
 - settings – checked: bug (F30, KB-815)
 - homepage – checked: bug (F8, KB-813, KB-10305) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))

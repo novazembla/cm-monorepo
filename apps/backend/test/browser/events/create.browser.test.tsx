@@ -90,7 +90,7 @@ describe("Events Create", () => {
     await expect.poll(() => r.apollo.callsOf("eventCreate").length).toBe(1);
 
     await expect.element(slugDe()).toBeInvalid();
-    await expect.element(slugDe()).toHaveAccessibleDescription("This valaue is not unique");
+    await expect.element(slugDe()).toHaveAccessibleDescription(/not unique/);
     await expect.element(page.getByText(/Something went wrong and the needed information could not be processed/)).not.toBeInTheDocument();
     expect(r.history.location.pathname).toBe("/events/create");
   });

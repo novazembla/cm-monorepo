@@ -47,6 +47,39 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageMutations` (`pageUpdate`)
 - **Proven by:** `packages/api/test/integration/content/content-permissions.test.ts › [BUG] KB-314 a contributor cannot publish an own DRAFT page (status stays DRAFT)`
 
+### KB-10405 Contributor can create a page owned by another user
+- **Severity:** high
+- **Class:** ACCESS
+- **Module:** pages
+- **Pattern:** `content-upsert-role-fields`
+- **Security:** SEC-10405 – high – a contributor creates a page owned by any other user with `pageCreate` and `owner: { connect: { id } }`, so content appears under that user's name.
+- **What the code does:** `pageCreate` passes the client's `owner` JSON unchanged to `daoPageCreate` for every caller; its only guard is the `pageCreate` permission, which contributors hold.
+- **What it should do:** for a non-editor the owner of a new page is the caller; `owner.connect` to another user is ignored or rejected (same rule as KB-307 and KB-10101 (owner answer Q18)).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageMutations` (`pageCreate`); `packages/api/src/dao/page.ts › daoPageCreate`
+- **Proven by:** `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts › [BUG] KB-10405 a contributor's pageCreate with owner.connect of another user creates no page owned by that user`
+
+### KB-10406 Contributor can create a PUBLISHED page
+- **Severity:** high
+- **Class:** ACCESS
+- **Module:** pages
+- **Pattern:** `content-upsert-role-fields`
+- **Security:** SEC-10406 – high – a contributor creates a page that is PUBLISHED at once with `pageCreate` and `status: PUBLISHED`, skipping editorial review.
+- **What the code does:** `pageCreate` stores the client's `status` for every caller.
+- **What it should do:** a non-editor cannot create a PUBLISHED page; the status is DRAFT (or FORREVIEW) (same rule as KB-308 and KB-10102).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageMutations` (`pageCreate`)
+- **Proven by:** `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts › [BUG] KB-10406 a contributor's pageCreate with status PUBLISHED creates no PUBLISHED page`
+
+### KB-10407 Privilege escalation through nested writes in `owner` on `pageCreate`
+- **Severity:** critical
+- **Class:** ACCESS, RAW-INPUT
+- **Module:** pages
+- **Pattern:** `relation-json-passthrough`, `content-upsert-role-fields`
+- **Security:** SEC-10407 – critical – a contributor creates a new administrator account with `pageCreate` and `owner: { create: { email, password, role: "administrator", … } }` (measured 2026-11-20: the new user is created; as EV-7's create path for events).
+- **What the code does:** `pageCreate` passes the client's `owner` JSON unchanged to `daoPageCreate`, which hands it to `prisma.page.create`, so a nested `owner.create` creates a user with any role.
+- **What it should do:** a non-editor's `owner` input cannot create or write to any user record; nested writes other than `connect` to the caller are rejected (same rule as EV-7 and KB-312).
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageUpsertInput` (`owner: JSON!`), `› PageMutations` (`pageCreate`); `packages/api/src/dao/page.ts › daoPageCreate`
+- **Proven by:** `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts › [BUG] KB-10407 a contributor cannot create an administrator via pageCreate owner.create (rejected, no new user)`
+
 ### KB-317 Partial page update rebuilds `fullText` from partial data
 - **Severity:** low
 - **Class:** DERIVED-DATA

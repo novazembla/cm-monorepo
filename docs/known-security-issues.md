@@ -72,6 +72,12 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 10 failing `[BUG] KB-802` tests in `packages/api/test/integration/content/nested-relations.test.ts` (7), `packages/api/test/integration/locations/location-update.test.ts` (1), `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts` (2)
 - **Fix:** intended behaviour: these inputs accept only the shapes the admin app sends (`connect`, `set`, `disconnect` by id; for `heroImage.update` only `alt_*`, `credits_*` and `cropPosition` of an image the caller may edit). A non-editor cannot write to images, terms, locations or users through them, and nested writes to `User` are rejected for everyone (plan round two §4.1; owner Q18 as for EV-7).
 
+### SEC-10407 Privilege escalation through nested writes in `owner` on `pageCreate`
+- **Bug entry:** KB-10407
+- **Attacker can:** a contributor creates a new administrator account with `pageCreate` and `owner: { create: { email, password, role: "administrator", … } }` (measured 2026-11-20: the new user is created; as EV-7's create path for events).
+- **Test:** 1 failing `[BUG] KB-10407` test in `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts` (1)
+- **Fix:** intended behaviour: a non-editor's `owner` input cannot create or write to any user record; nested writes other than `connect` to the caller are rejected (same rule as EV-7 and KB-312).
+
 ---
 
 ## High
@@ -192,6 +198,18 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** a contributor creates a tour that is PUBLISHED at once with `tourCreate` and `status: PUBLISHED`, skipping editorial review.
 - **Test:** 1 failing `[BUG] KB-10102` test in `packages/api/test/integration/tours-api/tour-create.test.ts` (1)
 - **Fix:** intended behaviour: a non-editor cannot create a PUBLISHED tour; the status is DRAFT (or FORREVIEW) (same rule as KB-308).
+
+### SEC-10405 Contributor can create a page owned by another user
+- **Bug entry:** KB-10405
+- **Attacker can:** a contributor creates a page owned by any other user with `pageCreate` and `owner: { connect: { id } }`, so content appears under that user's name.
+- **Test:** 1 failing `[BUG] KB-10405` test in `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts` (1)
+- **Fix:** intended behaviour: for a non-editor the owner of a new page is the caller; `owner.connect` to another user is ignored or rejected (same rule as KB-307 and KB-10101 (owner answer Q18)).
+
+### SEC-10406 Contributor can create a PUBLISHED page
+- **Bug entry:** KB-10406
+- **Attacker can:** a contributor creates a page that is PUBLISHED at once with `pageCreate` and `status: PUBLISHED`, skipping editorial review.
+- **Test:** 1 failing `[BUG] KB-10406` test in `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts` (1)
+- **Fix:** intended behaviour: a non-editor cannot create a PUBLISHED page; the status is DRAFT (or FORREVIEW) (same rule as KB-308 and KB-10102).
 
 ---
 
@@ -336,6 +354,8 @@ Checked for security impact and judged harmless; they stay plain bugs in `docs/k
 - **KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever:** files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
 - **KB-2 `privateJSONDataKeys` in `apps/api/culturemap.js` has no effect:** the exposed fields are creation and update times of records the caller may already read (anonymous callers only see published content), and `password` and `fullText` stay hidden through the built-in defaults. The owner decided that `createdAt`/`updatedAt` stay visible (plan round two §4.2, Q2). Related config defect: F36.
 - **KB-1 Login deletes old tokens without `await`, so about 1 in 10 logins loses its session:** the lost refresh token logs the user out (availability), but grants no access.
+- **KB-10408 Deleting the content-takeover user deletes all content it holds:** only an administrator (`userDelete`) can trigger it and nobody gains access; the impact is data loss, rated in **Severity**.
 - **KB-815 `frontendSettings` term counts include unpublished events and locations:** only the number of unpublished records per term is revealed, no content.
 - **KB-819 Event suggestions accept dates that end before they start:** an anonymous caller can store an inconsistent suggestion, which an editor reviews before publishing.
 - **UI-12 Owner select is not disabled for a contributor on another user's event or location:** the API rejects `eventUpdate` of a foreign event for contributors (owner count in `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventMutations`, `authorize` of `eventUpdate`), and `locationUpdate` of a foreign location the same way (owner count in `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations`, `authorize` of `locationUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (API side EV-5).
+- **KB-10449 An email address already in use gets only the generic write error in Users and Profile:** the fix only moves where the API's existing "Email already taken" error is shown and discloses nothing new; the three screens need a login (Users: administrator).

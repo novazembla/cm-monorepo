@@ -70,3 +70,7 @@ The owner answered Q20 and Q24–Q32. Applied:
 - Q28: R2-D14 now covers the whole `allowScripts` block.
 - Q29: KB-701 is exempt until F9 is fixed.
 Alternative for Q26: keep the file undiscovered and only change its contents – rejected, it would have no effect.
+
+### R2-D20 Q18 reversed: a required choice gets a specific message (owner, 2026-11-20)
+The round-two default Q18 ("keep yup's generic message for a required taxonomy", approved with the other §4.3 defaults) is reversed. The owner: "I actually would expect everywhere 'Please select at least one item' or something more specific than a required field message." The "Decided as intended" line for Q18 is removed from `docs/known-bugs/README.md`; KB-10409 (`docs/known-bugs/admin-app.md`) is the bug, with `[BUG]` tests for the taxonomy groups and the tour stop location.
+Undo: put the README line back and remove the taxonomy part of KB-10409 and its tests.

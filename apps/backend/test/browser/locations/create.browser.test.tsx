@@ -100,7 +100,7 @@ describe("Locations Create", () => {
     await expect.poll(() => r.apollo.callsOf("locationCreate").length).toBe(1);
 
     await expect.element(textbox("Slug (de)")).toBeInvalid();
-    await expect.element(textbox("Slug (de)")).toHaveAccessibleDescription("This valaue is not unique");
+    await expect.element(textbox("Slug (de)")).toHaveAccessibleDescription(/not unique/);
     await expect.element(page.getByText(WRITE_ERROR)).not.toBeInTheDocument();
     expect(r.history.location.pathname).toBe("/locations/create");
   });

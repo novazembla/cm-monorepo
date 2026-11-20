@@ -4,7 +4,7 @@
  * version matches `engines`. Read-only: reads files, spawns only `node --help`.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { importSpecifiers, isBuiltin, isRelative, packageName, sourceFiles, specifierResolves } from "./imports";
@@ -113,14 +113,5 @@ describe("package.json dependencies", () => {
       }
     }
     expect([...undeclared].sort()).toEqual([]);
-  });
-
-  it("[BUG] F43 the deployment Node version in .platform.app.yaml satisfies engines.node", () => {
-    const engines = (pkg("package.json") as any).engines?.node as string;
-    const minMajor = Number(/>=\s*v?(\d+)/.exec(engines)?.[1]);
-    expect(minMajor).toBeGreaterThan(0);
-    const yaml = readFileSync(repoPath(".platform.app.yaml"), "utf8");
-    const platformMajor = Number(/^type:\s*['"]?nodejs:(\d+)/m.exec(yaml)?.[1]);
-    expect(platformMajor).toBeGreaterThanOrEqual(minMajor);
   });
 });

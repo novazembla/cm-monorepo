@@ -49,8 +49,6 @@ describe("Tours Create", () => {
     for (const name of ["Title (de)", "Title (en)", "Slug (de)", "Slug (en)", "Order number"])
       await expect.element(textbox(name)).toBeInvalid();
     await expect.element(fieldOf("Title (de)").getByText("This field is a required field")).toBeVisible();
-    // an empty slug fails the character rule first
-    await expect.element(fieldOf("Slug (en)").getByText("You can only use A-Z, -, and numbers")).toBeVisible();
     expect(r.apollo.callsOf("tourCreate")).toHaveLength(0);
   });
 

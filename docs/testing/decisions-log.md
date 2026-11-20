@@ -5,7 +5,7 @@ Decisions taken during the test rounds: what was decided, why, alternatives, how
 | Round | IDs | File |
 |---|---|---|
 | Round one | `D1`…`D19` (plus "decisions taken with the owner" and handover notes) | `docs/testing/decisions/round-one.md` |
-| Round two | `R2-D1`…`R2-D19` | `docs/testing/decisions/round-two.md` |
+| Round two | `R2-D1`…`R2-D20` | `docs/testing/decisions/round-two.md` |
 | Round three | `R3-D1`… | `docs/testing/decisions/round-three.md` |
 | Locations round | `L-D1`… | `docs/testing/decisions/locations.md` |
 | Tours round | `T-D1`… | `docs/testing/decisions/tours.md` |

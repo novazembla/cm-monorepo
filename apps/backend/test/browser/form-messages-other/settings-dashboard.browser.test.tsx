@@ -1,0 +1,150 @@
+/**
+ * Field error messages of the Settings form (modules/Settings/Update.tsx, forms/UpdateForm.tsx,
+ * config/settings.ts › settingFields) and the DashBoard (homepage) form
+ * (modules/DashBoard/DashBoard.tsx, forms/validationSchema.ts).
+ *
+ * The Settings form renders the map centre with LocationPicker; `config: { mapStyleUrl: "" }`
+ * keeps it from building a map (as in the Locations tests), so lat/lng come from the number
+ * inputs. `settingsUpdate` never answers, so a save that is sent although it should not be keeps
+ * the form on the screen; each test checks the recorded calls.
+ */
+import { describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import SettingsUpdate from "~/modules/Settings/Update";
+import DashBoard from "~/modules/DashBoard/DashBoard";
+import { renderWithProviders } from "../../support/render";
+import { BUG_ASSERT, REQUIRED, labelHasStar, textbox } from "./helpers";
+
+const never = () => new Promise<never>(() => undefined);
+const submit = () => page.elementLocator(document.querySelector('form button[type="submit"]') as HTMLElement);
+const spin = (name: "Latitude" | "Longitude") => page.getByRole("spinbutton", { name });
+
+const setting = (id: number, key: string, json: unknown) => ({
+  id,
+  key,
+  value: { json },
+  createdAt: "2030-01-01T00:00:00.000Z",
+  updatedAt: "2030-01-01T00:00:00.000Z",
+});
+
+const TAX_MAPPING = { typeOfInstitution: "1", typeOfOrganisation: "1", targetAudience: "1", eventType: "1", accessibility: "1" };
+
+const renderSettings = () =>
+  renderWithProviders(<SettingsUpdate />, {
+    route: "/settings/update",
+    path: "/settings/update",
+    user: "administrator",
+    config: { mapStyleUrl: "" },
+    handlers: {
+      settings: {
+        data: {
+          settings: [
+            setting(1, "contactEmail", "info@test.local"),
+            setting(2, "centerOfGravity", { lat: 52.5, lng: 13.4 }),
+            setting(3, "taxMapping", TAX_MAPPING),
+          ],
+          modules: [],
+        },
+      },
+      taxonomies: {
+        data: {
+          taxonomies: {
+            taxonomies: [{ id: 1, name: { de: "Sparte", en: "Genre" }, slug: { de: "sparte", en: "genre" }, hasIcons: false, hasReducedVisibility: false, hasColor: false, isRequired: false, collectPrimaryTerm: false, termCount: 0 }],
+            totalCount: 1,
+          },
+        },
+      },
+      settingsUpdate: never,
+    },
+  });
+
+const contactEmail = () => textbox("Contact email address (receives location suggestion notifications)");
+
+describe("Settings", () => {
+  it("an unchanged settings form is sent (control)", async () => {
+    const r = renderSettings();
+    await expect.element(contactEmail()).toHaveValue("info@test.local");
+    await expect.element(spin("Latitude")).toBeVisible();
+
+    await submit().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+  });
+
+  it("[BUG] KB-10451 a contact email that is not an email address shows 'This field must be a valid email address' and is not saved", async () => {
+    const r = renderSettings();
+    await expect.element(contactEmail()).toHaveValue("info@test.local");
+
+    await userEvent.fill(contactEmail(), "not an email");
+    await submit().click();
+
+    await expect.element(contactEmail(), BUG_ASSERT).toHaveAccessibleDescription("This field must be a valid email address");
+    expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+  });
+
+  it("[BUG] KB-10452 the required map centre latitude and longitude carry the required star", async () => {
+    renderSettings();
+    await expect.element(spin("Latitude")).toBeVisible();
+
+    await expect.element(spin("Latitude"), BUG_ASSERT).toBeRequired();
+    await expect.element(spin("Longitude"), BUG_ASSERT).toBeRequired();
+  });
+
+  it("[BUG] KB-10453 an emptied latitude shows the required message, not a raw type name", async () => {
+    const r = renderSettings();
+    await expect.element(spin("Latitude")).toBeVisible();
+
+    await userEvent.clear(spin("Latitude"));
+    await submit().click();
+
+    await expect.element(spin("Latitude")).toBeInvalid();
+    await expect.element(spin("Latitude"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+  });
+});
+
+const renderDashBoard = () =>
+  renderWithProviders(<DashBoard />, {
+    route: "/",
+    path: "/",
+    user: "administrator",
+    handlers: {
+      settings: {
+        data: {
+          settings: [
+            setting(11, "missionStatement", { de: "<p>Mission</p>", en: "<p>Mission</p>" }),
+            setting(12, "highlights", [{ type: "event", id: 12, item: { id: 12, label: "Jazzabend" } }]),
+          ],
+          modules: [],
+        },
+      },
+      settingsUpdate: never,
+    },
+  });
+
+describe("DashBoard", () => {
+  it("[BUG] KB-10454 the starred Mission Statement Page, left empty, gets a required message and the homepage is not saved", async () => {
+    const r = renderDashBoard();
+    await expect.element(page.getByText("Jazzabend")).toBeVisible();
+    expect(labelHasStar("Mission Statement Page")).toBe(true);
+    const missionStatementPage = page.elementLocator(
+      document.getElementById("missionStatementPage")?.closest('[role="group"]') as HTMLElement
+    );
+
+    await submit().click();
+
+    await expect.element(missionStatementPage.getByText(REQUIRED), BUG_ASSERT).toBeVisible();
+    expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+  });
+
+  it("a homepage without highlights shows the highlights message and is not saved", async () => {
+    const r = renderDashBoard();
+    await expect.element(page.getByText("Jazzabend")).toBeVisible();
+
+    await page.getByRole("button", { name: /Remove|Delete/ }).first().click();
+    await submit().click();
+
+    await expect.element(page.getByText(/Choosing highlights is mandatory/)).toBeVisible();
+    expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+  });
+});

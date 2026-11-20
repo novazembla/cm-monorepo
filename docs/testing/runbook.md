@@ -92,7 +92,20 @@ After each phase: update the scratchpad, log decisions, report to the owner in p
 - At most three working agents at a time; only one agent runs a long or global command (`test:all`, `verify`, `test:gate`, `test:bugs` without `--wp`, builds, e2e) and then nothing else runs.
 - Agents run only their own files, with their run id.
 - **e2e:** `npm run test:e2e*` builds `packages/core` first – a build while others test. A WP runs Playwright directly: `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=e2e <paths>`. After each run no stack or container may stay up.
-- **Visual specs:** the owner generates baselines on their machine. Agents write the spec and check it with `--project=visual --list`; they never execute the visual project.
+- **Visual specs** (rule changed by the owner on 2026-11-20): an agent writes the spec, checks it with `--project=visual --list` and a type check, and may then generate the **new** baselines on the owner's machine.
+  - **Alone:** the visual run uses the e2e ports 4498/4499. Before starting, check that no other test run is active (`ps`, `lsof -iTCP:4498 -iTCP:4499 -sTCP:LISTEN`), and otherwise wait. Run in the background with a log under `work/`.
+  - **Only missing pictures:** filter the run to the new tests (spec paths plus `--grep` on the case IDs) and use `--update-snapshots=missing`. Never plain `--update-snapshots`, `=all` or `=changed`. Existing baselines must stay byte-identical, so `git status` shows only new PNGs.
+  - **Stability:** run the same selection twice more without the flag; both runs must pass. Then run the spec's existing cases once. No stack or container may stay up afterwards.
+  - **Owner inspects:** the report lists every new PNG path. A baseline counts as correct only after the owner has looked at it, because a picture pins whatever rendered, bugs included.
+  - **Required shots per screen area** (page shots are `fullPage: true`, so nothing below the fold is cut; no separate top or bottom shots):
+    - the list, with enough seeded rows for several pages, so the pagination and, where it exists, the export create form are in the picture;
+    - the export create form after an empty submit, with its error (where an export exists);
+    - the create screen after an empty submit, with all "required" errors shown;
+    - the create screen after a submit with invalid values, so every other rule shows its message (format, range, length, date order, server errors such as "not unique"). One field shows one message at a time, so a further shot is needed only for a rule with a visibly different message element. The spec header lists the rules it cannot picture;
+    - masks cover only the map canvas, never the fields around it (address, coordinates and their errors);
+    - the update form;
+    - the delete dialog (an element shot).
+  - Changing an existing baseline after an intended UI change is the owner's decision.
 - JSON reports for `check-bugs`: pass `--reporter=json --outputFile.json=test-results/<run id>/<name>.json` on targeted runs (the support README has the paths).
 - The owner may talk to agents directly (resume them from the transcript view). Their work then runs outside the orchestrator's schedule: check `git status` and running processes before starting a long run.
 
