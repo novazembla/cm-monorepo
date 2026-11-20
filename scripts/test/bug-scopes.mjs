@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now tours-wpN, the tours round; it stays
- * "tours" after the round until the next round changes it).
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now users-wpN, the users round; it stays
+ * "users" after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "tours";
+export const CURRENT_ROUND = "users";
 
 /** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
 export const MODULES = [
@@ -40,7 +40,8 @@ export const MODULES = [
 
 /**
  * New-bug ID block of a WP: KB-n01…n19 and SEC-n01…n19 (round two: n = WP number; locations round:
- * n = 90 + WP number; tours round: n = 100 + WP number, e.g. KB-10101…10119).
+ * n = 90 + WP number; tours round: n = 100 + WP number, e.g. KB-10101…10119; round `users`:
+ * n = 106 + WP number, e.g. KB-10701…10719 for WP1).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -86,6 +87,17 @@ export const SCOPES = {
   "tours-wp3": { ranges: block(103) },
   "tours-wp4": { ids: ["A8", "UI-22"], ranges: block(104) },
   "tours-wp5": { ranges: block(105) },
+
+  /* ---- users round (docs/testing/test-plan-users.md §3 ID blocks, Appendix H) ---- */
+  // WP6 writes KB-11001 and KB-11002 (WP4's entries) only if WP4 has no session mode: their IDs are listed here
+  // KB-11004 (WP4's ID) is written by WP6 in e2e: browser mode cannot reload the store (decision U-D5)
+  "users-wp0": { ranges: block(106) },
+  "users-wp1": { ranges: block(107) },
+  "users-wp2": { ranges: block(108) },
+  "users-wp3": { ranges: block(109) },
+  "users-wp4": { ranges: block(110) },
+  "users-wp5": { ranges: block(111) },
+  "users-wp6": { ids: ["KB-11001", "KB-11002", "KB-11004"], ranges: block(112) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

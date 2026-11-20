@@ -67,6 +67,8 @@ export interface RenderOptions {
    * (LocationPicker, forms, Update/Create screens), not modules that import `config` directly.
    */
   config?: Partial<AppConfig>;
+  /** Redux `user.emailVerified` (opt-in; default "yes" logged in, "unknown" logged out). */
+  emailVerified?: EmailVerifiedState;
 }
 
 export interface RenderWithProvidersResult extends RenderResult {
@@ -75,7 +77,18 @@ export interface RenderWithProvidersResult extends RenderResult {
   history: { location: { pathname: string; search: string }; push(path: string): void; goBack(): void; entries?: unknown[] };
 }
 
-export function createTestStore(preloaded: { user: AuthenticatedAppUserData | null; modules: any; settings: any }) {
+export type EmailVerifiedState = "yes" | "no" | "unknown";
+
+/**
+ * A fresh Redux store (same reducers as the app, no localStorage persistence). `emailVerified` is opt-in:
+ * without it the state is "yes" for a logged-in user and "unknown" logged out, as before.
+ */
+export function createTestStore(preloaded: {
+  user: AuthenticatedAppUserData | null;
+  modules: any;
+  settings: any;
+  emailVerified?: EmailVerifiedState;
+}) {
   return configureStore({
     reducer: { modules: slices.modules, router: slices.router, settings: slices.settings, user: slices.user },
     preloadedState: {
@@ -85,7 +98,7 @@ export function createTestStore(preloaded: { user: AuthenticatedAppUserData | nu
       user: {
         authenticated: !!preloaded.user,
         appUserData: preloaded.user,
-        emailVerified: preloaded.user ? "yes" : "unknown",
+        emailVerified: preloaded.emailVerified ?? (preloaded.user ? "yes" : "unknown"),
         refreshing: false,
         allowRefresh: true,
         expires: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
@@ -96,7 +109,12 @@ export function createTestStore(preloaded: { user: AuthenticatedAppUserData | nu
 
 export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions = {}): RenderWithProvidersResult {
   const user = opts.user === undefined ? appUser("editor") : typeof opts.user === "string" ? appUser(opts.user) : opts.user;
-  const store = createTestStore({ user, modules: opts.modules ?? defaultModules, settings: opts.settings ?? {} });
+  const store = createTestStore({
+    user,
+    modules: opts.modules ?? defaultModules,
+    settings: opts.settings ?? {},
+    emailVerified: opts.emailVerified,
+  });
   const apollo = createTestApollo(opts.handlers ?? {});
   if (opts.language && i18n.language !== opts.language) void i18n.changeLanguage(opts.language);
 

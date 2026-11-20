@@ -870,3 +870,5 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the star and the rule agree. Provisional (the fix chooses which): an empty Mission Statement Page shows "This field is a required field" and the homepage is not saved; the other choice is to drop the star.
 - **Where:** `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (`missionStatementPage`, `isRequired={true}`); `apps/backend/src/modules/DashBoard/forms/validationSchema.ts › ModuleDashboardSchema`
 - **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-10454 the starred Mission Statement Page, left empty, gets a required message and the homepage is not saved`
+
+## Round users

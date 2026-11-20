@@ -32,9 +32,19 @@
  *                                             tourReorderTourStops, tourStopRead, tourStopCreate, tourStopUpdate,
  *                                             tourStopDelete, locations (the location search of the stop form)
  *   tourUpdateRoute(31), TOUR_CREATE_ROUTE, TOUR_INDEX_ROUTE, tourStopCreateRoute(31), tourStopUpdateRoute(31, 51)
+ *
+ * Users (opt-in):
+ *   userListItem({ id: 7 })                -> one row of the Users Index's `users` query (default: baseline editor, verified)
+ *   userReadFixture(), userProfileFixture("editor")   -> `userRead` / `userProfileRead` answers
+ *   userHandlers({ role, list, totalCount, user, profile })  -> handlers for users, userRead, userProfileRead, userCreate,
+ *                                             userUpdate, userDelete, userProfileUpdate, userProfilePasswordUpdate, authLogin,
+ *                                             authLogout, authRefresh (fresh fake tokens per call), authRequestEmailVerificationEmail,
+ *                                             authVerifyEmail, authPasswordRequest, authPasswordReset, userSignup
+ *   USER_INDEX_ROUTE, USER_CREATE_ROUTE, userUpdateRoute(2)
  */
 import { ImageStatus, PublishStatus, roles, type AuthenticatedAppUserData, type RoleNames } from "@culturemap/core";
 import type { GqlHandler, GqlHandlers } from "./apollo";
+import { fakeAuthTokens } from "./tokens";
 
 export type Role = "administrator" | "editor" | "contributor" | "user";
 
@@ -406,5 +416,103 @@ export function tourHandlers(o: {
     tourStopUpdate: (v) => ({ data: { tourStopUpdate: { id: v.id, title: v?.data?.title ?? {}, number: (tourStop as any)?.number ?? 1 } } }),
     tourStopDelete: { data: { tourStopDelete: { result: true } } },
     locations: { data: { locations: { locations, totalCount: locations.length } } },
+  };
+}
+
+/* ---------------------------------------------------------------------- users ---- */
+
+/**
+ * One row of the Users Index's `users` query (core `usersQueryGQL`). Default: the baseline editor (id 2),
+ * verified, not banned, no ownership flags.
+ */
+export const userListItem = (overrides: Record<string, unknown> = {}) => ({
+  id: BASELINE_USERS.editor.id,
+  firstName: BASELINE_USERS.editor.firstName,
+  lastName: BASELINE_USERS.editor.lastName,
+  email: BASELINE_USERS.editor.email,
+  emailVerified: true,
+  role: "editor",
+  userBanned: false,
+  ownsEventImports: false,
+  ownsContentOnDelete: false,
+  ownsSubmittedSuggestions: false,
+  createdAt: "2030-01-01T00:00:00.000Z",
+  updatedAt: "2030-01-02T00:00:00.000Z",
+  ...overrides,
+});
+
+/** `userRead` (Users Update; core `userReadQueryGQL`): same fields as the list row. Default: the baseline editor. */
+export const userReadFixture = (overrides: Record<string, unknown> = {}) => userListItem(overrides);
+
+/**
+ * `userProfileRead` (Profile Index/Update; core `userProfileReadQueryGQL`). Default: the given role's baseline user,
+ * verified, no profile image. `AlertEmailVerification` sends a query of the same name that selects only
+ * `emailVerified`; the same answer serves both.
+ */
+export const userProfileFixture = (role: Role = "editor", overrides: Record<string, unknown> = {}) => ({
+  id: BASELINE_USERS[role].id,
+  firstName: BASELINE_USERS[role].firstName,
+  lastName: BASELINE_USERS[role].lastName,
+  email: BASELINE_USERS[role].email,
+  emailVerified: true,
+  profileImageId: null,
+  profileImage: null,
+  ...overrides,
+});
+
+export const USER_INDEX_ROUTE = { route: "/users", path: "/users" };
+export const USER_CREATE_ROUTE = { route: "/users/create", path: "/users/create" };
+export const userUpdateRoute = (id = 2) => ({ route: `/users/update/${id}`, path: "/users/update/:id" });
+
+/**
+ * Apollo handlers for the users, profile and public auth screens (operation names as in core
+ * `userMutationsGQL`, `authMutationsGQL`, `user*QueryGQL` and `AlertEmailVerification`):
+ * - queries `users` (list + totalCount), `userRead`, `userProfileRead`;
+ * - `userCreate` (→ id 99 with the sent names and e-mail), `userUpdate`, `userDelete` (→ `{ result: true }`),
+ *   `userProfileUpdate` (echoes id and the sent names and e-mail), `userProfilePasswordUpdate` (→ id and names);
+ * - `authLogin` and `authRefresh` → fresh `fakeAuthTokens(role)` on every call (see support/tokens.ts),
+ *   `userSignup` → `{ tokens: { access, refresh } }` (its selection has no preview token);
+ * - `authLogout`, `authRequestEmailVerificationEmail`, `authVerifyEmail`, `authPasswordRequest`,
+ *   `authPasswordReset` → `{ result: true }`.
+ * `role` (default "administrator") is the logged-in user of `userProfileRead` and of the issued tokens.
+ * Opt-in only. Replace any key by spreading: `{ ...userHandlers(), authLogin: { errors: [{ message: "…" }] } }`.
+ */
+export function userHandlers(o: {
+  role?: Role;
+  list?: Record<string, unknown>[];
+  totalCount?: number;
+  user?: Record<string, unknown> | null;
+  profile?: Record<string, unknown> | null;
+} = {}): GqlHandlers {
+  const role = o.role ?? "administrator";
+  const list = o.list ?? [userListItem({ ...BASELINE_USERS.administrator, role: "administrator" }), userListItem()];
+  const user = o.user === undefined ? userReadFixture() : o.user;
+  const profile = o.profile === undefined ? userProfileFixture(role) : o.profile;
+  const tokens = () => fakeAuthTokens(role);
+  const ok = (name: string) => ({ data: { [name]: { result: true } } });
+  return {
+    users: { data: { users: { users: list, totalCount: o.totalCount ?? list.length } } },
+    userRead: { data: { userRead: user } },
+    userProfileRead: { data: { userProfileRead: profile } },
+    userCreate: (v) => ({ data: { userCreate: { id: 99, firstName: v?.data?.firstName, lastName: v?.data?.lastName, email: v?.data?.email } } }),
+    userUpdate: ok("userUpdate"),
+    userDelete: ok("userDelete"),
+    userProfileUpdate: (v) => ({
+      data: { userProfileUpdate: { id: v.id, firstName: v?.data?.firstName, lastName: v?.data?.lastName, email: v?.data?.email } },
+    }),
+    userProfilePasswordUpdate: (v) => ({
+      data: { userProfilePasswordUpdate: { id: v.id, firstName: (profile as any)?.firstName ?? "", lastName: (profile as any)?.lastName ?? "" } },
+    }),
+    authLogin: () => ({ data: { authLogin: { tokens: tokens() } } }),
+    authRefresh: () => ({ data: { authRefresh: { tokens: tokens() } } }),
+    userSignup: () => {
+      const t = tokens();
+      return { data: { userSignup: { tokens: { access: t.access, refresh: t.refresh } } } };
+    },
+    authLogout: ok("authLogout"),
+    authRequestEmailVerificationEmail: ok("authRequestEmailVerificationEmail"),
+    authVerifyEmail: ok("authVerifyEmail"),
+    authPasswordRequest: ok("authPasswordRequest"),
+    authPasswordReset: ok("authPasswordReset"),
   };
 }

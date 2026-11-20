@@ -33,7 +33,7 @@
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { BUG_IN_TITLE, REPO_ROOT, classifyFailure, readReport } from "./check-bugs.mjs";
 import { SCOPES, scopeTestPattern, wpScope } from "./bug-scopes.mjs";
 
@@ -57,8 +57,19 @@ for (const sc of scopes) {
 }
 const passThrough = [...opts("--module").flatMap((m) => ["--module", m]), ...(opt("--only") ? ["--only", opt("--only")] : [])];
 const scopePattern = scopes.length ? scopeTestPattern(scopes) : null;
-const runId = (opt("--run-id") ?? process.env.CM_TEST_RUN_ID ?? (scopes.length ? `${mode}-${scopes.join("+")}` : mode)).replace(/[^\w.+-]/g, "_");
-const outDir = resolve(REPO_ROOT, "test-results", runId);
+const rawRunId = opt("--run-id") ?? process.env.CM_TEST_RUN_ID ?? (scopes.length ? `${mode}-${scopes.join("+")}` : mode);
+// The run id names a directory that is deleted below: refuse anything that is not one plain name.
+if (rawRunId.trim() === "" || rawRunId === "." || rawRunId === ".." || /[\\/]/.test(rawRunId)) {
+  console.error(`refusing run id ${JSON.stringify(rawRunId)}: it must be a plain name (not empty, ".", "..", and without "/" or "\\")`);
+  process.exit(2);
+}
+const runId = rawRunId.replace(/[^\w.+-]/g, "_");
+const resultsRoot = resolve(REPO_ROOT, "test-results");
+const outDir = resolve(resultsRoot, runId);
+if (!outDir.startsWith(`${resultsRoot}${sep}`)) {
+  console.error(`refusing to delete ${outDir}: it is not inside ${resultsRoot}`);
+  process.exit(2);
+}
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 

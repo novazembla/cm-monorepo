@@ -1,5 +1,5 @@
 const settings = {
-  enablePublicRegistration: true,
+  enablePublicRegistration: false,
   defaultPageSize: 50,
   privateJSONDataKeys: {
     all: ["password", "test1"],

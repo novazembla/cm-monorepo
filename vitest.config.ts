@@ -22,6 +22,10 @@ const r = (p: string) => resolve(import.meta.dirname, p);
 Object.assign(process.env, TEST_ENV, TEST_VITE_ENV);
 
 const runId = (process.env.CM_TEST_RUN_ID ?? "").replace(/[^\w.-]/g, "_");
+// The run id names directories under test-results/ that get cleaned: "." or ".." would point outside them.
+if (runId === "." || runId === "..") {
+  throw new Error(`refusing CM_TEST_RUN_ID ${JSON.stringify(runId)}: use a plain name`);
+}
 const cacheDir = runId ? r(`node_modules/.vite/vitest-${runId}`) : r("node_modules/.vite/vitest");
 
 const coreAndApiAliases = [
@@ -130,10 +134,38 @@ export default defineConfig({
         },
       },
     ],
+    // `npm run test:coverage` (docs/testing/coverage-exclusions.md lists every excluded path and why)
     coverage: {
       provider: "v8",
-      include: ["packages/api/src/**/*.ts", "packages/core/src/**/*.ts", "apps/backend/src/**/*.{ts,tsx}"],
-      exclude: ["**/nexus-typegen.ts"],
+      reportOnFailure: true,
+      reportsDirectory: r(`test-results/${runId || "local"}/coverage`),
+      reporter: ["json-summary", "json", "text-summary"],
+      include: [
+        "packages/api/src/**/*.ts",
+        "packages/core/src/**/*.ts",
+        "apps/backend/src/**/*.{ts,tsx}",
+        "apps/api/src/processHandlers.ts",
+      ],
+      exclude: [
+        "**/nexus-typegen.ts",
+        // API: dev, template and unused files, the process entry that tests never start
+        "packages/api/src/scripts/{geojsontest,base}.ts",
+        "packages/api/src/workers/dbConvertImages.ts",
+        "packages/api/src/utils/{asserts,string-convert}.ts",
+        "packages/api/src/startApi.ts",
+        "packages/core/src/plugins/index.ts",
+        // API seeds (init.ts stays in the include)
+        "packages/api/src/db/seed/{init.dev,accessibility,event-websites,locations,manually.full}.ts",
+        // admin app: example config, type declarations, entry point
+        "apps/backend/src/config/appconfig.example.ts",
+        "apps/backend/src/@types/*.d.ts",
+        "apps/backend/src/index.tsx",
+        // admin app: components and hooks that no file uses
+        "apps/backend/src/components/forms/{Select,RadioGroup,NumberStepper,FieldRadioGroup,FieldSingleDate,FieldCheckbox,FieldHiddenShow}.tsx",
+        "apps/backend/src/components/ui/Map.tsx",
+        "apps/backend/src/hooks/{useAsync,useDebounce,useOnScreen,useWhyDidYouUpdate}.tsx",
+        "apps/backend/src/hooks/useSuspendableQuery.ts",
+      ],
     },
   },
 });

@@ -269,3 +269,31 @@ export async function tourWithStops(
   }
   return { tour: { ...tour, title }, locations, stops };
 }
+
+/**
+ * "Several pages of users" for the Users list (visual and paging journeys). The SPA lists 30 users per page
+ * (`defaultPageSize` of the admin config), so the default 65 extra users plus the four baseline users fill three pages
+ * (69 in all). Users are "Vorname nn Nachname nn", `nutzer-nn@example.test`, all with the password "pw-nutzer":
+ * n % 3 === 0 editor, n % 3 === 1 contributor, otherwise user; every 5th has an unverified e-mail, every 11th is banned.
+ * Create them before opening the list; the list is ordered by the app, not by this scenario.
+ */
+export async function usersSeveralPages(f: Factories, o: { extra?: number } = {}) {
+  const extra = o.extra ?? 65;
+  const users: { id: number; n: number; email: string; firstName: string; lastName: string }[] = [];
+  for (let n = 1; n <= extra; n++) {
+    const firstName = `Vorname ${pad(n)}`;
+    const lastName = `Nachname ${pad(n)}`;
+    const email = `nutzer-${pad(n)}@example.test`;
+    const { id } = await f.user({
+      role: n % 3 === 0 ? "editor" : n % 3 === 1 ? "contributor" : "user",
+      firstName,
+      lastName,
+      email,
+      password: "pw-nutzer",
+      emailVerified: n % 5 !== 0,
+      userBanned: n % 11 === 0,
+    });
+    users.push({ id, n, email, firstName, lastName });
+  }
+  return { users, total: extra + 4, pageSize: 30, pages: Math.ceil((extra + 4) / 30) };
+}

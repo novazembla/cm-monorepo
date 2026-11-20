@@ -11,9 +11,13 @@
  *   await e2eDb().event.findMany()              // Prisma client on cm_e2e
  *   test.afterAll(closeE2eDb)                   // optional; also closed at process exit
  *
+ *   await tokenFor(userId, "resetPassword")     // the user's newest token row of that type, or undefined (no mail in e2e: read tokens here)
+ *   await waitForToken(userId, "verifyEmail")   // polls until the row exists (the API writes it while it answers), returns the token
+ *
  * Scenarios (eventsList35, …) live in e2e/support/scenarios.ts (WP7) and compose `f`.
  */
 import { readFileSync } from "node:fs";
+import { expect } from "@playwright/test";
 import Prisma from "@prisma/client";
 import type { PrismaClient } from "@prisma/client";
 import pg from "pg";
@@ -63,6 +67,21 @@ export async function resetAndSeed(): Promise<{ base: Baseline; f: Factories; pr
   const base = await seedBaseline(db);
   // factory images with real files land in the API's public dir (e2e/.cwd/public) with URLs on the e2e API
   return { base, f: createFactories(db, base, { filesRoot: CWD_DIR, baseUrl: API_ENV.BASE_URL_API }), prisma: db };
+}
+
+export type TokenType = "access" | "refresh" | "preview" | "resetPassword" | "verifyEmail";
+
+/** The newest `Token` row of the user with this type, or undefined. Reset and verify tokens are read here (the stack has no mail server). */
+export async function tokenFor(userId: number, type: TokenType): Promise<string | undefined> {
+  const row = await e2eDb().token.findFirst({ where: { userId, type }, orderBy: { id: "desc" }, select: { token: true } });
+  return row?.token;
+}
+
+/** Waits (polls the database, no sleep) until the user has a token row of this type and returns the newest one. */
+export async function waitForToken(userId: number, type: TokenType, timeout = 10_000): Promise<string> {
+  let found: string | undefined;
+  await expect.poll(async () => (found = await tokenFor(userId, type)), { timeout, message: `token row ${type} of user ${userId}` }).toBeTruthy();
+  return found!;
 }
 
 export async function closeE2eDb(): Promise<void> {

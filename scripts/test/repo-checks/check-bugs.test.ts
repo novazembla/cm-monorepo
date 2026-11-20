@@ -100,10 +100,16 @@ describe("check-bugs parser", () => {
     expect(scopeMatcher(SCOPES["r2-wp1"])("KB-101")).toBe(true);
     expect(scopeMatcher(SCOPES["r1-wp3"])("BD-13")).toBe(true);
     expect(scopeMatcher({ modules: ["events"] })("X-1", ["events"])).toBe(true);
-    expect(wpScope("WP3")).toBe("tours-wp3");
+    expect(wpScope("WP3")).toBe("users-wp3");
+    const users2 = scopeMatcher(SCOPES["users-wp2"]);
+    expect(["KB-10801", "KB-10819", "SEC-10801"].every((id) => users2(id))).toBe(true);
+    expect(["KB-10820", "KB-10701"].some((id) => users2(id))).toBe(false);
     const tours2 = scopeMatcher(SCOPES["tours-wp2"]);
     expect(["KB-10201", "KB-10219", "SEC-10201", "KB-812", "KB-813", "KB-802"].every((id) => tours2(id))).toBe(true);
     expect(["KB-10220", "KB-10101", "KB-1020", "KB-201"].some((id) => tours2(id))).toBe(false);
+    const users6 = scopeMatcher(SCOPES["users-wp6"]);
+    expect(["KB-11201", "KB-11001", "KB-11002", "KB-11004"].every((id) => users6(id))).toBe(true);
+    expect(["KB-11003", "KB-11101"].some((id) => users6(id))).toBe(false);
     const loc7 = scopeMatcher(SCOPES["loc-wp7"]);
     expect(["KB-9701", "KB-9719", "SEC-9703", "D3", "KB-814"].every((id) => loc7(id))).toBe(true);
     expect(["KB-9101", "KB-9102", "KB-9501", "KB-701", "KB-9720"].some((id) => loc7(id))).toBe(false);

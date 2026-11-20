@@ -60,6 +60,7 @@
     "package:core:watch:typings": "npx tsc ./packages/core/src/*.ts --watch --declaration --esModuleInterop --emitDeclarationOnly --preserveWatchOutput --outDir ./packages/core/dist --skipLibCheck",
     "package:core:lint": "eslint ./packages/core/src --ext .js,.ts",
     "package:core:lint:fix": "eslint ./packages/core/src --ext .js,.ts --fix",
+    "test:coverage": "TZ=Europe/Berlin vitest run --project unit --project integration --project browser --coverage",
     "test:unit": "TZ=Europe/Berlin vitest run --project unit",
     "test:contract": "TZ=Europe/Berlin vitest run --project unit packages/api/test/contract packages/core/test --passWithNoTests",
     "verify:schema": "npm run test:contract",
