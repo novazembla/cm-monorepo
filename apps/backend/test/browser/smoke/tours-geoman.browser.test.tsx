@@ -1,5 +1,5 @@
 /**
- * Tours round WP0 feasibility smoke: drawing a tour path with Geoman in Chromium.
+ * Tours feasibility smoke: drawing a tour path with Geoman in Chromium.
  * Technique: click the polyline tool ("Draw Polyline"), click points on the map container at
  * pixel positions, click the "Finish" action; Geoman creates the layer, the path editor writes
  * the FeatureCollection into the form (`path`) and the length box shows the new length.

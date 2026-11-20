@@ -3,7 +3,7 @@
  * TourPathEditor.tsx), rendered with the real path editor map (Leaflet + maplibre; the style
  * request goes to the unreachable test host).
  *
- * Already pinned by the WP0 smokes (not repeated here):
+ * Already pinned by the Tours smokes in `apps/backend/test/browser/smoke/` (not repeated here):
  * - `apps/backend/test/browser/smoke/tours-map.browser.test.tsx`: the stored path is drawn and a
  *   submit sends `tourUpdate` with the stored geometry; deleting a stop from the listing sends
  *   `tourStopDelete`;

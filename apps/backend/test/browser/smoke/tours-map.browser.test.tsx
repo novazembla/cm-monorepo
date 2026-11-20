@@ -1,5 +1,5 @@
 /**
- * Tours round WP0 feasibility smoke: the Tours Update screen in Chromium with the real path editor
+ * Tours feasibility smoke: the Tours Update screen in Chromium with the real path editor
  * map (Leaflet + maplibre, style request to the unreachable test host).
  * - The form renders its data, the fields are reachable, the stored path is drawn as a layer and a
  *   submit sends `tourUpdate` – no crash, no hang.

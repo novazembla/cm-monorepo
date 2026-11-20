@@ -79,6 +79,23 @@ describe("tourReorderTourStops", () => {
       { id: a, number: 3 },
     ]);
   });
+
+  it("[BUG] KB-803 an editor's reorder of one tour that names a stop of another tour is rejected and changes no number (T-S18)", async () => {
+    const api = await startTestApi();
+    const first = await tourWithStops(2);
+    const second = await tourWithStops(2);
+    const [a1, a2] = first.stops;
+    const [b1, b2] = second.stops;
+    const editor = await api.loginAs("editor");
+
+    const res = await api.gql(REORDER, { id: first.tour.id, data: [{ id: a2, number: 1 }, { id: a1, number: 2 }, { id: b2, number: 5 }] }, { as: editor });
+
+    expect({ first: await storedNumbers(first.tour.id), second: await storedNumbers(second.tour.id) }).toEqual({
+      first: { [a1]: 1, [a2]: 2 },
+      second: { [b1]: 1, [b2]: 2 },
+    });
+    expect(res.errors).toBeDefined();
+  });
 });
 
 describe("order of the stops in tour queries", () => {

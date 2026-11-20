@@ -41,7 +41,7 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Cause (found, follow-up step):** Chakra 1.6 toasts live in one shared portal outside the rendered tree and stay 6 s, so toasts of earlier tests are still on the page; each toast's screen-reader copy arrives 500 ms later (the delay restarts on every change), so the count jumped past "before + 1".
 - **Fix:** the test notes the toast elements before its save and waits for exactly one new one (`#chakra-toast-portal [data-reach-alert]`); the same fix in the events and locations copies (`events/fixtures.ts › savedToasts`, `savedToastsAddedSince`).
 - **Times seen after the fix:** 0 of 4 full runs.
-- **Status:** fixed (entry stays one round, then is deleted).
+- **Status:** fixed (entry stays one round, then is deleted). Tours round (2026-11-20): not seen in its 8 full runs; delete this entry when the next round starts.
 
 ## Start-ups without a seen flake (guarded the same way)
 

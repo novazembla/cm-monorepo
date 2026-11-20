@@ -219,7 +219,8 @@ export async function exportReady(
 /**
  * A tour with stops as the admin app stores it (tours round): `stops` (default 3) published
  * locations "Tourort n" spread inside the Berlin map bounds, one tour (default PUBLISHED, owner
- * editor, title "Rundgang", path TOUR_PATH, a hero image with real files) and one stop per location
+ * editor, title "Rundgang", path TOUR_PATH, a hero image with real files, alt text and credits in
+ * both languages, so the Update form validates) and one stop per location
  * "Halt n" – owner = the tour's owner, numbers 1..n in creation order.
  */
 export async function tourWithStops(
@@ -246,7 +247,7 @@ export async function tourWithStops(
     status: o.status ?? PublishStatus.PUBLISHED,
     ownerId: o.ownerId,
     path: TOUR_PATH,
-    heroImage: true,
+    heroImage: { alt: { de: "Titelbild", en: "Hero image" }, credits: { de: "Foto: Test", en: "Photo: Test" } },
     teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
     description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },
     duration: { de: "2 Stunden", en: "2 hours" },

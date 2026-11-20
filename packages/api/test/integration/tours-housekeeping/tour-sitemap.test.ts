@@ -10,9 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { tourStopDeleteMutationGQL } from "@culturemap/core";
-import { startTestApi } from "../../support/api";
-import { getFactories, testDb } from "../../support/db";
+import { getFactories } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import { runScript } from "../../support/scripts";
 import { sandboxPath } from "../../support/sandbox";
@@ -90,13 +88,13 @@ describe("sitemap: tour stop numbering", () => {
     expect(stopPaths(tour.slug)).toEqual(expectedStopPaths(tour.slug, [1, 2]));
   });
 
-  it("[BUG] KB-812 after stop 2 of 3 is deleted the sitemap lists the tour's stops as /1 and /2 (T-H13)", async () => {
-    const api = await startTestApi();
-    const { tour, stops } = await tourWithStops([PublishStatus.PUBLISHED, PublishStatus.PUBLISHED, PublishStatus.PUBLISHED]);
-    const editor = await api.loginAs("editor");
-    const res = await api.gql(tourStopDeleteMutationGQL, { id: stops[1], scope: "backend" }, { as: editor });
-    expect(res.errors).toBeUndefined();
-    if (await testDb().tourStop.findUnique({ where: { id: stops[1] } })) throw new Error("setup: the stop was not deleted");
+  it("[BUG] KB-10304 stop URLs use the public numbering 1..n when the stored numbers have a gap (T-H13)", async () => {
+    const f = getFactories();
+    const tour = await f.tour();
+    for (const number of [1, 3]) {
+      const loc = await f.location({ status: PublishStatus.PUBLISHED });
+      await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, number });
+    }
 
     await runScript("generateSitemaps");
 

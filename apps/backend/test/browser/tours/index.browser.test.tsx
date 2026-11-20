@@ -7,7 +7,7 @@
  * query twice, so the tests never count `tours` calls; they poll the last variables. Each test
  * uses its own total count so a cached list of an earlier test is not mistaken for this test's.
  *
- * Already pinned by the WP0 smoke `apps/backend/test/browser/smoke/tours-map.browser.test.tsx`:
+ * Already pinned by the smoke `apps/backend/test/browser/smoke/tours-map.browser.test.tsx`:
  * deleting a tour without stops (typed DELETE → tourDelete({ id })).
  */
 import { beforeEach, describe, expect, it } from "vitest";

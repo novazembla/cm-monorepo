@@ -299,7 +299,7 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Bug entry:** KB-803
 - **Attacker can:** with a contributor account that owns any tour, call `tourReorderTourStops(id: <own tour>, data: [{ id: <stop of another user's tour>, number: 5 }, { id: <another such stop>, number: 1 }])`: the numbers of another user's tour stops change, so that tour shows its stops in a different order.
 - **Verified:** inferred from code (cross-cutting sweep, 2026-11-19), not measured.
-- **Test:** 1 failing `[BUG] KB-803` test in `packages/api/test/integration/content/nested-relations.test.ts` (1)
+- **Test:** 2 failing `[BUG] KB-803` tests in `packages/api/test/integration/content/nested-relations.test.ts` (1), `packages/api/test/integration/tour-stops/tour-stop-order.test.ts` (1)
 - **Fix:** intended behaviour: only stops of tour `id` can be renumbered; a request with a stop of another tour is rejected and nothing changes (plan round two §4.1; the target rule of S10).
 
 ### SEC-804 `taxonomyCreate` and `taxonomyUpdate` pass the `modules` JSON to Prisma

@@ -2,7 +2,7 @@
  * Tours Create screen (modules/Tours/Create.tsx + forms/TourForm.tsx): validation, the
  * `tourCreate` input, the slug error, and the Cancel button per role.
  *
- * Already pinned by the WP0 smoke `apps/backend/test/browser/smoke/tours-map.browser.test.tsx`
+ * Already pinned by the smoke `apps/backend/test/browser/smoke/tours-map.browser.test.tsx`
  * ("Create renders and its submit is answered by tourCreate"): a successful save navigates to
  * `/tours/update/<id>/`.
  *

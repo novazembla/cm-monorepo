@@ -1,5 +1,5 @@
 /**
- * Tours round WP0 e2e smoke: the e2e factories create tours and stops with the tours-round
+ * Tours e2e smoke: the e2e factories create tours and stops with the tours-round
  * options (stop owner from the tour, numbers by count, hero images with files served by the e2e
  * API) through the `tourWithStops` scenario, and an editor reaches them in the real app:
  * sidebar "Tours" → the seeded tour in the list → its update page with the stop listing and the
@@ -10,7 +10,7 @@ import { resetAndSeed, e2eDb } from "../../support/db";
 import { loginAs } from "../../support/auth";
 import { tourWithStops } from "../../support/scenarios";
 
-test.describe("Tours WP0 smoke", () => {
+test.describe("Tours smoke", () => {
   test("editor opens Tours, sees the seeded tour and opens its update page", async ({ page, network }) => {
     const { base, f } = await resetAndSeed();
     const seeded = await tourWithStops(f, { title: "Smoke Rundgang E2E", ownerId: base.users.contributor.id });

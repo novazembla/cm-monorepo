@@ -1,5 +1,5 @@
 /**
- * Tours round WP0 smoke for the opt-in tour and tour stop factory options: stop owner from the
+ * Tours smoke for the opt-in tour and tour stop factory options: stop owner from the
  * tour, numbers by count, hero and gallery images with real files, a stop without tour, and the
  * extra tour/stop fields (translated texts in fullText, orderNumber, the stored path). Default
  * calls keep their old rows. These tests show the helpers work; they pin no API behaviour.

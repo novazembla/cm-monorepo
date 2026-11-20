@@ -1,5 +1,5 @@
 /**
- * Tours round WP0 feasibility smoke: reordering tour stops by keyboard (react-beautiful-dnd).
+ * Tours feasibility smoke: reordering tour stops by keyboard (react-beautiful-dnd).
  * Technique: focus the stop's drag handle (`[data-rbd-drag-handle-draggable-id="stop-<id>"]`),
  * press Space (lift), ArrowDown (move one place), Space (drop); wait between the keys on the
  * library's aria-live announcement, never on time. `TourStopListing` then calls `onSortUpdate`

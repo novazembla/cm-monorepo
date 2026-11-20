@@ -4,7 +4,7 @@
  * 3 characters, operation `locations`), validation, the `tourStopUpdate` input, and the buttons
  * per role.
  *
- * Already pinned by the WP0 smoke `apps/backend/test/browser/smoke/tours-map.browser.test.tsx`:
+ * Already pinned by the smoke `apps/backend/test/browser/smoke/tours-map.browser.test.tsx`:
  * CreateTourStop searches locations and sends `tourStopCreate` with `tourId` and `locationId`;
  * UpdateTourStop loads `tourStopRead` (location, hero image) and sends `tourStopUpdate` with
  * `locationId`.
