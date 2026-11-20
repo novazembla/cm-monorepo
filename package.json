@@ -82,6 +82,9 @@
     "verify:migrations": "TZ=Europe/Berlin vitest run --project integration packages/api/test/integration/migrations",
     "verify:typegen": "git diff --exit-code -- packages/api/graphql/schema.graphql packages/api/src/types/nexus-typegen.ts",
     "verify:build": "node scripts/test/with-test-env.mjs --vite -- sh -c 'npm run build:api && npm run build:backend'",
+    "dead-code": "fallow dead-code; fallow dead-code --production",
+    "dead-code:baseline": "sh -c 'fallow dead-code --save-baseline fallow-baseline.json >/dev/null; [ $? -le 1 ] && fallow dead-code --production --save-baseline fallow-baseline.production.json >/dev/null; [ $? -le 1 ]'",
+    "verify:dead-code": "fallow dead-code --baseline fallow-baseline.json && fallow dead-code --production --baseline fallow-baseline.production.json",
     "verify": "npm run verify:types:admin && npm run verify:types:api && npm run test:gate && npm run verify:typegen",
     "fixtures:berlin:record": "tsx packages/api/test/fixtures/berlin-de/record.ts"
   },
@@ -121,6 +124,7 @@
     "eslint-plugin-react-hooks": "4.6.0",
     "eslint-plugin-react-refresh": "0.4.1",
     "eslint-plugin-security": "1.4.0",
+    "fallow": "3.45.0",
     "husky": "7.0.4",
     "lint-staged": "11.2.6",
     "nodemon": "3.0.1",
