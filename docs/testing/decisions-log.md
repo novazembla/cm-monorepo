@@ -10,9 +10,10 @@ Decisions taken during the test rounds: what was decided, why, alternatives, how
 | Locations round | `L-D1`… | `docs/testing/decisions/locations.md` |
 | Tours round | `T-D1`… | `docs/testing/decisions/tours.md` |
 | Round `users` | `U-D1`… | `docs/testing/decisions/users.md` |
+| Round `admin` | `AG-D1`… | `docs/testing/decisions/admin.md` |
 | Coverage programme | `CV-D1`… | `docs/testing/decisions/coverage-programme.md` |
 
 Rules:
-- A new decision is appended to the file of the round it belongs to, with the next ID of that round (`D…` round one, `R2-D…`, `R3-D…`, `L-D…`, `T-D…`, `U-D…`, `CV-D…`). A new round gets a new file and a row here.
+- A new decision is appended to the file of the round it belongs to, with the next ID of that round (`D…` round one, `R2-D…`, `R3-D…`, `L-D…`, `T-D…`, `U-D…`, `AG-D…`, `CV-D…`). A new round gets a new file and a row here.
 - `D4` etc. in `[BUG]` titles are README bug IDs, not decisions.
 - Only the orchestrator (or the owner) edits these files; agents report decisions.

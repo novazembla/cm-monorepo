@@ -26,3 +26,7 @@ Undo: give the items back to round three.
 ### CV-D5 ID blocks (owner, 2026-11-20)
 Each round takes the next free blocks at plan time (one per WP plus one spare), approved with its plan and written into `bug-policy.md` §3.3. KB-821…849 stay off limits. Round `users`: `block(106 + n)`, KB-10601…11319.
 Undo: renumber before any test uses the IDs.
+
+### CV-D6 Round `admin` inserted; admin-app work moves to it (owner, 2026-11-20)
+New round order: users → **admin** → pages → taxonomies → site → components. Round `admin` (plan `docs/testing/test-plan-admin.md`, decision AG-D2) takes over the admin-app work of rounds `pages` (Pages screens and the Pages copies of UI-1, UI-2/KB-9503, KB-10404), `taxonomies` (Taxonomies and Settings screens, `SettingsLoader`, `config/settings.ts`, the Settings-only components, leads A-L6, A-L7, A-L10, A-L15), `site` (DashBoard) and `components` (the upload, image and shared-component cases of the admin plan, leads A-L3, A-L19). What stays: A-L11 with `taxonomies`; A-L1, A-L2, A-L5, A-L8, A-L9, A-L20, V-L1…V-L5, the remaining component cases, the coverage close-out and the closing of round three with `components`; every API, e2e and visual part of `pages`, `taxonomies` and `site`. Changes CV-D3.
+Undo: remove round `admin` from the order and hand the cases back to the four rounds.

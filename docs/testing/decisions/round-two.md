@@ -74,3 +74,67 @@ Alternative for Q26: keep the file undiscovered and only change its contents –
 ### R2-D20 Q18 reversed: a required choice gets a specific message (owner, 2026-11-20)
 The round-two default Q18 ("keep yup's generic message for a required taxonomy", approved with the other §4.3 defaults) is reversed. The owner: "I actually would expect everywhere 'Please select at least one item' or something more specific than a required field message." The "Decided as intended" line for Q18 is removed from `docs/known-bugs/README.md`; KB-10409 (`docs/known-bugs/admin-app.md`) is the bug, with `[BUG]` tests for the taxonomy groups and the tour stop location.
 Undo: put the README line back and remove the taxonomy part of KB-10409 and its tests.
+
+## Owner decisions of the round-two plan (moved verbatim from `test-plan-round-two.md` §4)
+
+"plan round two §4.1", "§4.2" and "§4.3" in bug entries refer to the sections below. Other section references inside it point to the round-two plan, which was removed from the repo (git history).
+
+
+A `[BUG]` test needs a rule to assert. The defaults below become that rule if you approve the plan.
+
+Where possible, tests use **clearly abusive inputs**: a huge upload, an HTML file sent as an image, 100 failed logins, a foreign Origin. Those tests fail today whatever exact limit you choose later.
+
+### §4.1 Security targets
+
+- **SEC-1 (S1).** Anonymous `/image`, `/profileImage` and `/file` are rejected with 401 or 403, and nothing is stored. Already decided as Q12 in the round-one plan, §9.
+- **SEC-2 (S2).** When logged in, the owner comes from the token. `ownerId` in the form is ignored or rejected. `connectWith` cannot attach anything to another user's records. Already decided as Q24.
+- **SEC-8 (S3).** No exact limits are set here; you choose them when fixing.
+  - A 50 MB upload to `/image` is rejected.
+  - An HTML or SVG file posted as an image is rejected.
+  - 11 `/suggestionImage` requests from one client within 1 minute are throttled: at least one of them gets 429 (limit: 10 per minute).
+- **SEC-9 (S4).** A refresh token or preview token used as an access token is rejected.
+- **SEC-10 (S5).** A request with `Origin: https://evil.example` does not get that origin back in `Access-Control-Allow-Origin` together with `Allow-Credentials: true`. Only configured origins are reflected.
+- **SEC-11 (S6).** An anonymous caller cannot filter on fields it cannot read, such as owner email or password hash. The request is rejected, or the filter is ignored.
+- **SEC-12 (S7).** Updating or deleting another user's image without editor rights is rejected, and the image stays unchanged.
+- **SEC-7 (S11).** A public suggestion cannot change an existing image that it did not create.
+- **SEC-14 (S9).** After 10 wrong passwords for one account, further attempts are throttled or blocked. The test asserts that the 11th attempt is refused, even with the correct password, within the same minute.
+- **SEC-15 (S10).** A tour stop cannot be connected to another user's tour, or have its target changed to one, without editor rights.
+- **SEC-17 (S13).** Anonymous public queries do not return the internal fields named in the SEC-17 entry.
+- **SEC-19 (S15).** The import/export permission check uses the record's stored `type`, not the `type` sent by the client.
+- **SEC-20 (S16).** A password reset request gets an identical response for a registered and an unregistered email. The mail goes only to the registered address; the test checks this with Mailpit.
+- **SEC-21 (S17).** After logout, the access token issued before logout is rejected. Decided: the token is rejected immediately (a server-side check).
+- **SEC-22 (S18).** The output blacklist also removes blacklisted keys inside nested arrays.
+
+### §4.2 Product decisions that block a test (owner answers, 2026-11-19)
+
+All of these come from the owner questions in `docs/known-bugs.md`.
+
+- **D2 / Q22 – decided.** Deleting an image sets the hero or profile image relation to null. It never deletes content or users.
+- **D3 / Q23 – decided.** Trashed content is purged after **90** days, and the code and the messages agree.
+- **KB-2 / Q2 – decided.** `createdAt` and `updatedAt` stay visible. KB-2 is not a security issue. It stays a low bug, because the config block has no effect; the test asserts the documented config effect on a test key.
+- **KB-3 / Q17 – decided.** The owner select is disabled for every non-editor, including on their own event. Owner confirmed: check the same owner select in every other module that has one (locations, tours, pages). That check is tracked as the cross-cutting class ACCESS (§3.5).
+- **F18 / Q11 – no answer, so the default applies.** An import without `taxMapping.eventType` fails once, up front, with one clear message, before any row runs.
+- **F19 / Q10 – decided as intended.** CSV-imported events are **not** flagged `isImported`. F19 gets no test. The bug-list step moves it to "Decided as intended, not bugs" (round-two scope drops from 68 to 67 entries).
+- **KB-4 / Q8 – decided.** Every failed CSV import exits non-zero, the same as berlin.de (Q6).
+- **A8 / Q20 – decided.** A contributor's "View import" action on their own export looks disabled until it works.
+
+### §4.3 Questions that become bugs depending on your answer
+
+The owner approved every default below. Each default that means "change today's behaviour" becomes a bug: the bug-list step adds an entry, and the WP that owns the area adds a `[BUG]` test. These bugs are not counted among the 67 entries.
+
+- Q1: slug collision between DE and EN – default: detect it
+- Q4: an editor changes another editor's import – default: allowed
+- Q6: DST 02:30 times – default: pin Berlin wall time
+- Q7: language of the new-term warning – default: follow the import language
+- Q9: re-import keeps manually added terms – default: keep them
+- Q12: German export labels – default: "Importiert" / "Importiert mit Warnung(en)"
+- Q13: labels for DELETED and SUGGESTION in exports – default: own labels
+- Q14: trailing newlines in exports – default: remove
+- Q15: a refused run leaves `log` and `errors` untouched – default: yes
+- Q16: "Tour author" – default: "Owner"
+- Q18: required-taxonomy message – default: keep yup's message
+- Q19: untranslated texts – default: fix
+- Q21: missing EN title in the EN list – default: show "Trans. not found"
+- BD-13 / Q5: the autumn DST date – default: fix the code
+- IO-9 / Q3: stale core documents – default: delete them
+

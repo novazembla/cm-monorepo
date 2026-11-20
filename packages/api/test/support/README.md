@@ -1,6 +1,6 @@
 # Test support – helper inventory (WP0)
 
-Read this file instead of the helper code. The contract is `docs/testing/test-plan.md`. Each helper module has a header comment with the same examples.
+Read this file instead of the helper code. This file is the contract. Each helper module has a header comment with the same examples.
 
 ## Layout and where your files go
 

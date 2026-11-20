@@ -29,7 +29,7 @@ Branch `chore/upgrade`. This folder is the single list of the **open** bugs know
 
 **Security.** A security issue has a `**Security:** SEC-n – <rating> – <what an attacker can do>` bullet on its main entry, with the verified facts below it. Other entries that belong to the same issue carry a one-line reference (`see SEC-n (main entry …)`). The rating uses the scale of `docs/known-security-issues.md`; it can differ from the entry's severity. Entries checked for security impact and judged harmless say so in their `**Security:**` bullet.
 
-**Question numbers.** A bare `Qn` (e.g. "owner, Q18") is a round-one owner decision from `docs/testing/test-plan.md` §10. Round-two decisions carry "plan round two §4.2" or "§4.3" (e.g. "owner default Q9, plan round two §4.3"). Answers to the round-two owner questions (Q20, Q24–Q32 of the round-two list) are cited as "round-two owner question Qn".
+**Question numbers.** A bare `Qn` (e.g. "owner, Q18") is a round-one owner decision, listed under "Owner answers Q1–Q24" in `docs/testing/decisions/round-one.md`. Round-two decisions carry "plan round two §4.2" or "§4.3"; those sections are in `docs/testing/decisions/round-two.md` (e.g. "owner default Q9, plan round two §4.3"). Answers to the round-two owner questions (Q20, Q24–Q32 of the round-two list) are cited as "round-two owner question Qn".
 
 Counts: `node scripts/test/check-bugs.mjs --summary`.
 

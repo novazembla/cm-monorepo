@@ -1,6 +1,6 @@
 /**
  * Root Vitest config: projects `unit` | `integration` | `browser`
- * (docs/testing/test-plan.md §2.3). See packages/api/test/support/README.md.
+ * See packages/api/test/support/README.md.
  *
  * - Every project runs with TEST_ENV (no developer `.env` is ever read):
  *   `envDir: "test-env"` (empty) and `test.env`. TEST_ENV is also written into
@@ -139,7 +139,8 @@ export default defineConfig({
       provider: "v8",
       reportOnFailure: true,
       reportsDirectory: r(`test-results/${runId || "local"}/coverage`),
-      reporter: ["json-summary", "json", "text-summary"],
+      // html: browsable report (coverage/index.html); lcovonly: lcov.info for editor gutters
+      reporter: ["json-summary", "json", "text-summary", "html", "lcovonly"],
       include: [
         "packages/api/src/**/*.ts",
         "packages/core/src/**/*.ts",

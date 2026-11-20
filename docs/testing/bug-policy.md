@@ -1,6 +1,6 @@
 # Bug policy (binding for every agent and session)
 
-Copied word for word from `docs/testing/test-plan-round-two.md` §3 (3.1–3.7), approved by the owner on 2026-11-19. Change it only by changing the plan section with the owner.
+Originally §3 (3.1–3.7) of the round-two plan (removed; git history), approved by the owner on 2026-11-19. Change it only with the owner.
 
 Amended by the owner on 2026-11-19 (decision L-D1): §3.1 step 2 now names the bug-list folder `docs/known-bugs/` and the rule for which file an entry goes in. The round-two plan keeps the old single-file wording as history.
 

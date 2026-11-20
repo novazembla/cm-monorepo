@@ -1,0 +1,78 @@
+# Decisions log – round `admin` (AG-D…)
+
+Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/testing/test-plan-admin.md`. Evaluation behind the plan: `docs/testing/coverage-gaps-admin-app.md`. Owner answers: `work/admin-questions.md` (Q0–Q18, 2026-11-20; gitignored, so the answers are restated here).
+
+### AG-D1 Plan approval and how the round runs (owner, 2026-11-20)
+The owner answered every question in `work/admin-questions.md`. The plan counts as approved with these answers.
+- **Q0:** the owner commits all open changes (the docs clean-up, `vitest.config.ts`, `packages/api/tsconfig.json`, the new documents) in one baseline commit before WP0a. Nobody else commits, stages or resets.
+- **Q2:** the case set is P1 + P2 of the evaluation (plan Appendices A–I). P3 cases are dropped.
+- **Q4:** the round runs without the owner from plan approval to the open-points step (like T-D1). The orchestrator asks the owner for a commit after WP0b and after verification.
+- **Q5:** visual specs for Settings, Taxonomies, Pages and DashBoard stay with rounds `taxonomies`, `pages` and `site`.
+- **Q7:** only the orchestrator edits the pattern rows, the cross-cutting register and the decisions (as L-D5). The bug-list step agent is authorised by the orchestrator for that one step.
+
+Undo: stop the round; the plan returns to draft.
+
+### AG-D2 Scope: takeover of the admin-app work (owner, 2026-11-20)
+**Q1 yes.** Round `admin` takes over the admin-app work of rounds `pages`, `taxonomies`, `site` and `components`, as listed in the plan (§5 and Appendices A–I):
+- **Moves here:**
+  - the Pages admin screens and the Pages copies of UI-1, UI-2/KB-9503 and KB-10404;
+  - the Taxonomies and Settings screens, `SettingsLoader`, `config/settings.ts`, MapLocation, MappedTaxonomies, MappedTaxonomiesPicker, MultiLangHtml, and leads A-L6, A-L7, A-L10 and A-L15;
+  - the DashBoard screen;
+  - the upload, image and shared-component cases of Appendices F and H, and leads A-L3 and A-L19.
+- **Stays:**
+  - lead A-L11 stays with round `taxonomies`;
+  - round `components` keeps:
+    - leads A-L1, A-L2 (here only as the F21 **Where** extension), A-L5, A-L8, A-L9 and A-L20;
+    - V-L1…V-L5;
+    - the remaining component cases;
+    - the coverage close-out and the closing of round three (CV-D4);
+  - all API, e2e (except AG-IX1) and visual parts of rounds `pages`, `taxonomies` and `site`.
+
+The changed round order is recorded as CV-D6.
+
+Undo: hand the cases back to the four rounds (CV-D6 undo).
+
+### AG-D3 Agent models (owner, 2026-11-20)
+**Q3 yes.** Earlier in the session the owner asked to "use sonnets for rote work".
+- **Sonnet:** WP0a (baseline, scopes, ID blocks), the bug-list step and the verification runs.
+- **Opus:** the test-writing WPs (WP0b and WP1–WP8), because they judge behaviour and find bugs.
+
+This deviates from runbook §8 ("every working agent runs on Opus") for this round.
+
+Undo: run the remaining agents on Opus.
+
+### AG-D4 ID blocks (owner, 2026-11-20)
+**Q6 yes.** The round uses `block(114 + n)`: WP0 KB-11401…11419, WP1 KB-11501…11519, and so on up to WP8 KB-12201…12219 (SEC numbers alike). The highest ID in use at plan time is KB-11305.
+- WP0a writes the blocks into `bug-policy.md` §3.3 and `scripts/test/bug-scopes.mjs`.
+- `CURRENT_ROUND` becomes `"admin"` and stays after the round.
+
+Undo: renumber before any test uses the IDs.
+
+### AG-D5 Behaviour answers (owner, 2026-11-20)
+What the `[BUG]` tests assert (plan Appendix J has the pre-assigned IDs):
+- **Q8 (KB-11501) – a bug.** After a successful Settings save, the browser-side settings keep the `{key, value}` shape, so the footer contact info and the map centre keep their values without a reload.
+- **Q9 (KB-11502, lead A-L10) – option A.** A failed settings load shows an error alert in the layout, and the app does not crash. Screens keep working with the last known values or the defaults.
+  - The optional part was **not** chosen: Taxonomy Create and Update are not blocked while the modules list is missing.
+  - If WP1 finds that a taxonomy save without the modules list detaches the taxonomy from its modules, WP1 reports it as a lead; it is not a case of this round.
+- **Q10 (KB-11503, lead A-L15) – yes.** An unmapped `taxMapping` entry on the Settings overview shows "Empty! Please update the settings".
+- **Q11 (KB-11601) – yes.** Changing a highlight's type clears its item, and the search switches to the new type.
+- **Q12 (KB-11602) – refuse with a message.** A highlight row without an item is refused, with a message on that row.
+- **Q13 (KB-11901, KB-11902) – yes.** The mapping sent with "Schedule" always passes the required-column check, whether Schedule checks the current selects or is disabled while they differ from the saved mapping.
+- **Q14 (KB-11903) – yes.** Changing a date row's day moves begin and end to that day and keeps their times.
+- **Q15 (KB-12002…12006) – yes.** Update is disabled while an upload runs, on Locations, Events, Tours, TourStop and Pages. One entry per module, with pattern row `admin-save-during-upload`.
+- **Q16 (KB-12101) – yes.** A failed delete keeps the list visible and shows a delete error.
+- **Q17 (KB-12102) – yes.** A failed tour-stop reorder shows an error and restores the previous order.
+- **Q18 (KB-11801…11803) – all approved.** The Pages copies follow their siblings:
+  - KB-11801: same rule as UI-2 / KB-9503 / KB-10402;
+  - KB-11802: same rule as UI-1 / KB-10401;
+  - KB-11803: same rule as KB-10404.
+
+Undo: a case answered "bug" can be turned into "intended" by deleting its `[BUG]` test and entry, and adding a normal test if the behaviour should be pinned.
+
+### AG-D6 Removed documents stay removed (owner, 2026-11-20)
+Before this round, the owner removed the old round plans and handovers from `docs/testing`, including `remaining-rounds-start.md`, `users-handover.md` and `findings/`. They are in git history only.
+- The owner said "don't bring all files back".
+- The plan restates the facts it needs from them.
+- Agents read git history only when a fact is missing, and never restore a removed file.
+
+Undo: none needed.

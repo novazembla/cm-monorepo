@@ -13,7 +13,7 @@ Status: written 2026-11-18 against branch `chore/upgrade` (HEAD `339ddc0`). All 
 ├── apps/api            "api"               1-file entry point that wires @culturemap/api + apps/api/culturemap.js
 ├── apps/backend        "backend"           React 17 admin SPA (Vite 7)
 ├── scripts/            3 bash deploy scripts (api, backend, frontend)
-├── public/ data/ csv/ logs/   runtime directories (see §7)
+├── public/ data/ csv/ logs/   runtime directories (see §6.5)
 └── docs/               this documentation
 ```
 
@@ -304,10 +304,10 @@ Variants: `dev:api` (core + api package + api app), `dev:backend` (same as `dev`
 
 - Schema: `packages/api/prisma/schema.prisma` (Postgres, `previewFeatures = ["filterJson"]`), 18 migrations in `packages/api/prisma/migrations/` (2021-10 → 2025-11), plus `migration_lock.toml` (19 directory entries in total).
 - Root scripts: `package:api:db:push` (`prisma db push`), `package:api:db:create-migration` (`prisma migrate dev`), `package:api:db:migrate` (`prisma migrate deploy`), `package:api:db:generate`, `package:api:db:studio`.
-- **Production applies migrations** (`npx prisma migrate deploy` in `scripts/cm_api_deploy.sh`). Tests should do the same against the Testcontainers DB (`DATABASE_URL=… npx prisma migrate deploy`), which also exercises migration history (layer 5 of the upgrade estimate).
+- **Production applies migrations** (`npx prisma migrate deploy` in `scripts/cm_api_deploy.sh`). Tests should do the same against the Testcontainers DB (`DATABASE_URL=… npx prisma migrate deploy`), which also exercises migration history.
 - No `prisma.seed` entry in any package.json, so `migrate dev` / `migrate reset` do not seed automatically.
 - Seed scripts run from **built** JS: `package:api:db:seed:init` (`dist/db/seed/init.js`), `…:seed:accessibility`, `…:seed:dev:init` (`dist/db/seed/init.dev.js`), all via `dotenv -e .env -- node …`. Other seed sources: `src/db/seed/locations.ts`, `event-websites.ts`, `manually.full.ts`, and `packages/api/prisma/manually.seed*.ts` (no scripts).
-- **`init.dev.ts`, `accessibility.ts` and `prisma/manually.seed.ts` import `{ slugify } from "utils"`** — a bare specifier. There is no `utils` package in `node_modules`; Babel leaves it untouched (`dist/db/seed/init.dev.js` line 23). It type-checks only through the `paths "*" → dist/*` mapping. **At runtime Node should throw `ERR_MODULE_NOT_FOUND`**, so `db:seed:dev:init` — which the upgrade estimate proposes as the integration-test seed — is very likely broken (unverified by running; not run per the read-only rule). `slugify` exists at `packages/api/src/utils/tools.ts`.
+- **`init.dev.ts`, `accessibility.ts` and `prisma/manually.seed.ts` import `{ slugify } from "utils"`** — a bare specifier. There is no `utils` package in `node_modules`; Babel leaves it untouched (`dist/db/seed/init.dev.js` line 23). It type-checks only through the `paths "*" → dist/*` mapping. **At runtime Node should throw `ERR_MODULE_NOT_FOUND`**, so `db:seed:dev:init` is very likely broken (unverified by running; not run per the read-only rule). `slugify` exists at `packages/api/src/utils/tools.ts`.
 - `package:api:settings:highlight:clear`, `package:api:calendar:sync[:all]` run built scripts from `packages/api/dist/scripts`.
 
 ---
@@ -344,7 +344,7 @@ There is no CI/CD and no test/verify step in any script.
 
 ### 6.4 Leftover Platform.sh config
 
-`.platform.app.yaml` (`nodejs:16`, npm ^7.24.1, build hook `prisma generate && npm run build:api`, deploy hook `prisma migrate deploy`, start `node apps/api/build/index.js`, mounts `logs`, `csv`, `public/img`, `public/exports`), `.platform/routes.yaml`, `.platform/services.yaml` (postgresql:13, network-storage), and `.environment`. Unused; the upgrade estimate proposes deleting them. They do document the writable directories accurately.
+`.platform.app.yaml` (`nodejs:16`, npm ^7.24.1, build hook `prisma generate && npm run build:api`, deploy hook `prisma migrate deploy`, start `node apps/api/build/index.js`, mounts `logs`, `csv`, `public/img`, `public/exports`), `.platform/routes.yaml`, `.platform/services.yaml` (postgresql:13, network-storage), and `.environment`. Unused; candidates for deletion. They do document the writable directories accurately.
 
 ### 6.5 Runtime directories
 
@@ -357,24 +357,9 @@ There is no CI/CD and no test/verify step in any script.
 
 ---
 
-## 7. Summary of `docs/upgrade-estimate-2026-10.md` (Phase 0 / testing)
+## 7. Testability notes
 
-1. No unit-coverage goal: build a **black-box safety net** at the boundaries the upgrades change (GraphQL API, DB layer, critical admin screens); tests must not import internals.
-2. Five layers, each with its own npm script, plus `npm run verify` running all of them; the three deploy scripts call `verify` first.
-3. Layer 1: `tsc --noEmit` per workspace + production builds (`verify:types:api`, `verify:types:admin`, `verify:build`).
-4. Layer 2: GraphQL SDL snapshot printed from nexus (`verify:schema`).
-5. Layer 3 (main value, 5–7 days): **Vitest** boots the Apollo server against a throwaway Postgres (it names the existing `docker-compose.yml`) seeded with `db:seed:dev:init`; 40–60 queries/mutations with snapshotted responses, one file per domain (auth, events, highlights, uploads, calendar import, settings); SMTP mocked; scripts `test:api` / `test:api -- <domain>`.
-6. Layer 4: **Playwright**, 10–15 admin journeys tagged `@auth @events @editor @upload @map @settings @dnd`, screenshot comparison on key pages (`test:admin`, `--grep @area`).
-7. Layer 5: migration check — apply all migrations to an empty DB and diff against `schema.prisma` (`verify:migrations`).
-8. A task→check lookup table should live in the repo (e.g. `CLAUDE.md`); optional faster layer 3 by recording a week of anonymized real GraphQL traffic and replaying it.
-9. Phase 0 total 11–15 days; it states `tsc --noEmit` already passes (backend 0 errors, api 2 library-typing errors).
-10. Differences the test plan should decide on deliberately: this request uses **Testcontainers** instead of docker-compose for the DB, and adds a (small) unit layer; `db:seed:dev:init` is probably broken (§5.5), so the seed strategy needs a fix or a test-owned seed.
-
----
-
-## 8. Testability notes
-
-### 8.1 Where configs and tests should live
+### 7.1 Where configs and tests should live
 
 - **One root Vitest config with `test.projects`** (Vitest ≥3.2; `vitest.workspace` file is deprecated) is the best fit, because all build/dev scripts already live in the root `package.json`, Babel config is root-level, the api needs cwd = repo root (§4.8), and npm workspaces have no per-package scripts today. Suggested projects:
   - `core-unit`: `packages/core/tests/**/*.test.ts` (or co-located `src/**/*.test.ts` — note the Babel build compiles everything in `src` into `dist`, so co-located tests would be emitted to `dist` unless Babel gets `--ignore "**/*.test.ts"`; a separate `tests/` dir avoids that and is already in `tsconfig.eslint.json` `include`). Environment `node`.
@@ -386,7 +371,7 @@ There is no CI/CD and no test/verify step in any script.
 - ESLint's `import/extensions` rule requires extensionless imports in test files too; ESLint's `parserOptions.project` (`tsconfig.eslint.json`) already includes `packages/*/tests/**/*`, but not `apps/backend/tests` or a root `e2e/` — add them or lint will fail on new files.
 - Add `coverage/`, `test-results/`, `playwright-report/` to `.gitignore` (`coverage` already is).
 
-### 8.2 Reusable npm scripts
+### 7.2 Reusable npm scripts
 
 | Need | Existing script |
 | --- | --- |
@@ -401,7 +386,7 @@ There is no CI/CD and no test/verify step in any script.
 
 Missing and worth adding: `test`, `test:unit`, `test:api`, `test:admin`, per-workspace `typecheck` (`tsc --noEmit -p packages/api/tsconfig.json`, `tsc --noEmit -p apps/backend/tsconfig.json`).
 
-### 8.3 Obstacles and gotchas
+### 7.3 Obstacles and gotchas
 
 1. **`dist` dependency chain:** consumers import core/api from `dist`; a fresh checkout or a stale `dist` silently tests old code. Alias to `src` in Vitest; build fresh for e2e.
 2. **Broken `file:` links** in `apps/api` and `apps/backend` (`node_modules/@culturemap/*` dangling). Works by fallback to root; a test runner with `preserveSymlinks` or strict resolution could trip. Fix before or during Phase 0.
@@ -411,7 +396,7 @@ Missing and worth adding: `test`, `test:unit`, `test:api`, `test:admin`, per-wor
 6. **Native modules** (sharp, bcrypt, Prisma engine) → use `pool: "forks"`; Prisma 3.15 on Node 24 works locally (engine present) but is outside Prisma 3's support matrix.
 7. **Seeds**: `init.dev.js`/`accessibility.js` import the non-existent bare module `utils`; a test-owned seed (Prisma client calls in `globalSetup`, or a SQL fixture) is more reliable.
 8. **Outdated tooling**: TypeScript 4.9.5 — current Vitest/Playwright type definitions may expect TS ≥5 (unverified); `skipLibCheck: true` limits the impact. ESLint 7 / airbnb-typescript will not understand new config syntaxes.
-9. **No git hooks / CI**: husky is inert, so nothing runs tests automatically; the deploy scripts are the only enforcement point (as the estimate proposes).
+9. **No git hooks / CI**: husky is inert, so nothing runs tests automatically; the deploy scripts are the only enforcement point.
 10. **Prettier config not applied** (`prettierrc.json` without dot) — new test files formatted by an editor that reads `.prettierrc` conventions will differ from what the repo actually gets; decide before mass-generating tests.
 11. **Port 4001 is hard-coded** in `apps/backend/vite.config.ts`; parallel e2e runs against a dev server need `--port` overrides.
 12. **The ts-node script** (`app:api:import:dev:events`) is broken on Node 24 (`--experimental-specifier-resolution` removed); do not build tests on ts-node.

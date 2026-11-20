@@ -2,7 +2,7 @@
 
 How a test round on this repo is run: the roles, the phases, the rules and what worked. It holds no module details; those are in the round's handover and plan. Binding next to it: the repo `CLAUDE.md` and `docs/testing/bug-policy.md` (the bug policy wins where they differ). Helpers, commands and limits of the test rig: `packages/api/test/support/README.md`.
 
-Rounds so far: one and two (handovers `docs/testing/round-one-handover.md`, `round-two-handover.md`), three (integration tests for the correct cells of the cross-cutting sweep; **paused**, no handover yet, see `docs/testing/decisions/round-three.md` R3-D2 for what it still owns), locations (`docs/testing/locations-handover.md`), tours (`docs/testing/tours-handover.md`; run without the owner between start and end, decision T-D1). Each round has a decisions file in `docs/testing/decisions/`. Two rounds never run at the same time; a round that takes over entries another round owns needs an owner decision recorded in both decisions files.
+Rounds so far (their plans and handovers were removed from the repo; git history has them): one and two, three (integration tests for the correct cells of the cross-cutting sweep; **paused**, no handover yet, see `docs/testing/decisions/round-three.md` R3-D2 for what it still owns), locations, tours (run without the owner between start and end, decision T-D1). Each round has a decisions file in `docs/testing/decisions/`. Two rounds never run at the same time; a round that takes over entries another round owns needs an owner decision recorded in both decisions files.
 
 ## 1. Goal and what a round produces
 
