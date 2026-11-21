@@ -165,7 +165,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 - `apollo-server-*` removed; Yoga options per §2.2–§2.3; error module attached as `maskedErrors.maskError`; pre-execution auth hook (§2.1); `@envelop/rate-limiter` with the one rate-limit config (closes M-limits, `unmounted-rate-limiter`); refresh cookie via `res`; context from Yoga `params` (§2.13).
 - Framework-specific test assertions adjusted under API-D13 (17 files assert `extensions`; 4 pin Apollo-only details); each listed.
 - Closes also KB-11001 (admin app, parallel refresh; API-D14/API-D16). U-A48's assertion changes (API-D16).
-- If spike G failed: Apollo Server 5 + `@as-integrations/express5` instead (API-D1 fallback), same seam.
+- If spike G failed: Apollo Server 5 + `@as-integrations/express4` in WP17 (Express 4.21), switched to `@as-integrations/express5` in WP17b (API-D1 fallback), same seam.
 
 **WP17b – Express 4.21 → 5.3.0** · Sonnet · alone · dependency
 - `express` 5.3.0, `@types/express` 5.0.6; route path syntax, `req.query`, async error handling, listen/close in the test helpers. One major per step (runbook §10).

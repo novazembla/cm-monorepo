@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now admin-wpN, round `admin`; it stays
- * "admin" after the round until the next round changes it).
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now api-wpN, round `api`; it stays
+ * "api" after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "admin";
+export const CURRENT_ROUND = "api";
 
 /** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
 export const MODULES = [
@@ -41,7 +41,8 @@ export const MODULES = [
 /**
  * New-bug ID block of a WP: KB-n01…n19 and SEC-n01…n19 (round two: n = WP number; locations round:
  * n = 90 + WP number; tours round: n = 100 + WP number, e.g. KB-10101…10119; round `users`:
- * n = 106 + WP number, e.g. KB-10701…10719 for WP1; round `admin`: n = 114 + WP number).
+ * n = 106 + WP number, e.g. KB-10701…10719 for WP1; round `admin`: n = 114 + WP number; round `api`:
+ * n = 123 + WP number, e.g. KB-12401…12419 for WP1; WP17b uses n = 154).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -112,6 +113,78 @@ export const SCOPES = {
   "admin-wp6": { ranges: block(120) },
   "admin-wp7": { ranges: block(121) },
   "admin-wp8": { ranges: block(122) },
+
+  /* ---- round api (docs/upgrade/plan-api.md, Appendix A) ---- */
+  // WP0c records any new bug found in the WP0a block (WP0a sets up the harness checks, WP0c the helpers and seams)
+  "api-wp0a": { ranges: block(123) },
+  "api-wp0c": { ranges: block(123) },
+  "api-wp1": {
+    ids: ["S5", "F36", "KB-2", "F7"],
+    ranges: block(124),
+  },
+  "api-wp2": { ranges: block(125) },
+  "api-wp3": { ranges: block(126) },
+  "api-wp4": { ranges: block(127) },
+  "api-wp5": { ranges: block(128) },
+  "api-wp6": {
+    ids: ["KB-11002", "F34", "S4", "S17", "F39", "KB-1", "KB-103", "KB-10807", "KB-10703", "KB-10705", "F42", "F31", "KB-10455", "KB-11301", "KB-11302", "KB-11304"],
+    ranges: block(129),
+  },
+  "api-wp7": {
+    ids: ["EV-5", "EV-6", "EV-8", "EV-7"],
+    ranges: block(130),
+  },
+  "api-wp8": {
+    ids: ["KB-306", "KB-307", "KB-308", "KB-9103", "KB-309", "KB-310", "KB-311", "KB-10101", "KB-10102", "KB-312", "KB-313", "KB-314", "KB-10405", "KB-10406", "KB-10407", "S10", "KB-301", "KB-10201", "KB-10305"],
+    ranges: block(131),
+  },
+  "api-wp9": {
+    ids: ["KB-10802", "KB-11305", "KB-10805", "S7", "IO-1", "IO-4", "S15", "CSV-7", "KB-9302"],
+    ranges: block(132),
+  },
+  "api-wp10": {
+    ids: ["KB-802", "KB-801", "S11", "KB-804", "KB-803"],
+    ranges: block(133),
+  },
+  "api-wp11": {
+    ids: ["S6", "F33", "F35", "EV-3", "F29", "KB-302", "KB-303", "KB-401", "KB-10701", "KB-10704", "KB-10804", "KB-10806", "KB-202"],
+    ranges: block(134),
+  },
+  "api-wp12": {
+    ids: ["S1", "S2", "S3", "IO-5", "IO-6", "IO-7", "IO-8", "IO-3", "F37", "KB-201", "KB-203", "KB-204", "XLS-6"],
+    ranges: block(135),
+  },
+  "api-wp13": {
+    ids: ["KB-101", "KB-805", "S13", "KB-102", "S18", "D7", "EV-2", "KB-305", "KB-10426", "EV-4", "KB-315", "KB-316", "KB-317", "KB-10206", "D13", "KB-10422"],
+    ranges: block(136),
+  },
+  "api-wp14": {
+    ids: ["KB-3", "KB-603", "KB-604", "UI-1", "KB-11802", "KB-10401", "UI-8", "KB-9501", "KB-11803", "KB-10404", "UI-9", "UI-10", "KB-605"],
+    ranges: block(137),
+  },
+  "api-wp15": {
+    ids: ["KB-10408", "D2", "KB-10801", "KB-9102", "S16"],
+    ranges: block(138),
+  },
+  "api-wp16": { ranges: block(139) },
+  "api-wp17": {
+    ids: ["KB-11001", "S9", "KB-10702"],
+    ranges: block(140),
+  },
+  "api-wp17b": { ranges: block(154) },
+  "api-wp18": { ranges: block(141) },
+  "api-wp19": { ranges: block(142) },
+  "api-wp20": { ranges: block(143) },
+  "api-wp21": { ranges: block(144) },
+  "api-wp22": { ranges: block(145) },
+  "api-wp23": { ranges: block(146) },
+  "api-wp24": { ranges: block(147) },
+  "api-wp25": { ranges: block(148) },
+  "api-wp26": { ranges: block(149) },
+  "api-wp27": { ranges: block(150) },
+  "api-wp28": { ranges: block(151) },
+  "api-wp29": { ranges: block(152) },
+  "api-wp30": { ranges: block(153) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

@@ -3,7 +3,7 @@
  * docs/known-bugs/ folder, plus the read-only repo helpers. Writes nothing.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error – plain .mjs module without types
 import { parseKnownBugs, parseProvenBy, parseSecurity, checkBugs, summarize, renderSummary, parsePatternCatalogue, patternCatalogueProblems, parseArgs } from "../check-bugs.mjs";
@@ -100,13 +100,16 @@ describe("check-bugs parser", () => {
     expect(scopeMatcher(SCOPES["r2-wp1"])("KB-101")).toBe(true);
     expect(scopeMatcher(SCOPES["r1-wp3"])("BD-13")).toBe(true);
     expect(scopeMatcher({ modules: ["events"] })("X-1", ["events"])).toBe(true);
-    expect(wpScope("WP3")).toBe("admin-wp3");
+    expect(wpScope("WP3")).toBe("api-wp3");
     const users2 = scopeMatcher(SCOPES["users-wp2"]);
     expect(["KB-10801", "KB-10819", "SEC-10801"].every((id) => users2(id))).toBe(true);
     expect(["KB-10820", "KB-10701"].some((id) => users2(id))).toBe(false);
     const admin1 = scopeMatcher(SCOPES["admin-wp1"]);
     expect(["KB-11501", "KB-11519", "SEC-11501", "KB-10412"].every((id) => admin1(id))).toBe(true);
     expect(["KB-11520", "KB-11401", "KB-10411"].some((id) => admin1(id))).toBe(false);
+    const api1 = scopeMatcher(SCOPES["api-wp1"]);
+    expect(["KB-12401", "KB-12419", "SEC-12401", "S5"].every((id) => api1(id))).toBe(true);
+    expect(["KB-12420", "KB-12301", "KB-11501"].some((id) => api1(id))).toBe(false);
     const tours2 = scopeMatcher(SCOPES["tours-wp2"]);
     expect(["KB-10201", "KB-10219", "SEC-10201", "KB-812", "KB-813", "KB-802"].every((id) => tours2(id))).toBe(true);
     expect(["KB-10220", "KB-10101", "KB-1020", "KB-201"].some((id) => tours2(id))).toBe(false);

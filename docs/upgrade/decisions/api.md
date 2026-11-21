@@ -115,3 +115,8 @@ The owner answered on 2026-11-21.
 - **What:** the DAOs get their ability filter from one helper that builds the Prisma `where` from the ability (`@casl/prisma` `accessibleBy`) and short-circuits a deny-all ability to an empty list / not found before Prisma is called. The Prisma client is **not** wrapped with `createCaslExtension()`; the `db/client` test seam keeps its type.
 - **Alternative:** wrap the client with the CASL extension (changes the `db/client` seam type).
 - **Undo:** switch the helper to the client extension (owner approval of the seam change).
+
+### API-D19 Small fixes without behaviour change need no owner consent (owner, 2026-11-21)
+- **What:** the orchestrator fixes small things that change no behaviour on its own and logs them (scratchpad, commit message, handover): stale counts or wording in the round's docs, typing-only fixes, comment or directive fixes, build-script or harness glitches that do not change what a test asserts. Anything a client, the admin app, a test assertion or the database could observe still goes to the owner.
+- **Example:** the out-of-date counts line in the plan appendix. Not covered: the `isImported: null` fix in WP0a, which changes behaviour (owner chose it).
+- **Undo:** ask again for every out-of-plan change.

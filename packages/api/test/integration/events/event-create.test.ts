@@ -60,6 +60,22 @@ describe("eventCreate", () => {
     expect(row?.fullText).toContain("sommerkonzert-en");
   });
 
+  it("eventCreate with isImported: null creates the event with isImported false", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const editor = await api.loginAs("editor");
+
+    const data = { ...createPayload({ ownerId: base.users.editor.id, slugDe: "ohne-import-flag" }), isImported: null };
+    const res = await api.gql(eventCreateMutationGQL, { data }, { as: editor });
+    expect(res.errors).toBeUndefined();
+    const id = res.data?.eventCreate?.id;
+    expect(id).toBeTypeOf("number");
+
+    const row = await testDb().event.findUnique({ where: { id: id ?? -1 } });
+    expect(row).not.toBeNull();
+    expect(row?.isImported).toBe(false);
+  });
+
   it("E17 a slug colliding with another event's slugs is rejected with `Slug is not unique in [de,en]`", async () => {
     const api = await startTestApi();
     const base = getBaseline();
