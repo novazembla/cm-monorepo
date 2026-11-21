@@ -1101,6 +1101,15 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/services/user.ts › refreshToken`; `apps/backend/src/redux/store.ts › store` (`save`, `load` of the `user` slice)
 - **Proven by:** `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11004 refresh flags persisted by a reload during a refresh do not stop the next page load from refreshing (U-UI38)`
 
+### KB-12302 A page load shortly after the login ends on /locations instead of the current screen
+- **Severity:** low
+- **Class:** ASYNC
+- **Module:** admin-app
+- **What the code does:** the store saves its state with `save({ debounce: 500 })`; every dispatch restarts that timer, so a reload shortly after the login (or after any other store change) finds no logged-in user in `localStorage`. The page starts with `authenticated: false`; the refresh cookie is valid, so `AuthenticationSessionActiveGate` calls `refreshToken`, and `isLoggedIn` is true through `refreshing`. When `authRefresh` answers, `services/user.ts › login` dispatches `authRefreshing(false)` before `userLogin`. Between the two dispatches the app renders once with `authenticated: false` and `refreshing: false` (React 17, no batching in promise callbacks): `RoutePrivate` redirects to `/login`, then `RoutePublic` redirects to `/` and `RouteHome` to `/locations`. Measured in the browser test: the path sequence is `/users`, `/login`, `/`, `/locations`. (Seen in the e2e test of the plain reload, FLAKE-9, in 2 of 32 full runs.)
+- **What it should do:** a reload of a valid session stays on the same screen, however soon after the login it happens: the refresh finishes without a logged-out render (set the user and clear `refreshing` in one dispatch or in one batch).
+- **Where:** `apps/backend/src/services/user.ts › login`; `apps/backend/src/redux/store.ts › store` (`save`); `apps/backend/src/hooks/useAuthentication.ts › useAuthentication` (`isLoggedIn`)
+- **Proven by:** `apps/backend/test/browser/shell/session-reload.browser.test.tsx › Session page load before the login was saved [BUG] KB-12302 a reload of a valid session before the store saved the login stays on the same screen`
+
 ### KB-11303 A malformed token is logged as an error, not as a warning
 - **Severity:** low
 - **Class:** OUTPUT

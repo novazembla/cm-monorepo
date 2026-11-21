@@ -24,6 +24,10 @@ test.describe("Users session @users", () => {
     await loginWithSession(page, "editor");
     await sidebarLink(page, "Events").first().click();
     await expect(page.getByText("Sessionsevent")).toBeVisible();
+    // the store saves its state to localStorage with a delay: wait until the logged-in user is in it
+    await expect
+      .poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem("redux_localstorage_simple") ?? "{}").user?.authenticated))
+      .toBe(true);
 
     await page.reload();
 

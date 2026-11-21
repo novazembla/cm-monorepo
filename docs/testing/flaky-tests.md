@@ -20,7 +20,13 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Cause (found):** the Playwright provider of `@vitest/browser-playwright` finds the test iframe by name (`page.frame("vitest-iframe")`) for `focusIframe`, the first step of `click`, `dblClick`, `tripleClick` and `keyboard`. When a browser session moves on to its next test file, the orchestrator removes the old iframe and creates a new one. Under load (cold Vite cache, or a full run with the integration project in parallel) Playwright's CDP event stream lags behind Vitest's WebSocket: the new file's first command arrives before Playwright has processed the frame swap, the name lookup returns the removed iframe, and `frame.evaluate` fails with "Frame was detached". Proven with `DEBUG=pw:protocol,pw:api,vitest:browser:api`: the click was sent at 50.903, Chromium's `Page.frameDetached` for the previous file's iframe arrived at 50.924, the evaluate failed at 50.926. Ruled out: a Vite dependency re-optimisation (cold cache: "the scanner found every used dependency", no reload, the same browser hash in all runs; no "was reloaded" warning of the orchestrator) and the test itself (the iframe of the failing file stays alive and runs its other tests).
 - **Guard:** `apps/backend/test/setup/browser.ts` sends one harmless keyboard command (`{Shift}`) in a `beforeAll` before the file's first test; on exactly "Frame was detached" it is retried once (the stale frame is gone by then) and logged (`[startup-retry] browser test iframe …`, `task.meta.startupRetry` → flake history). Tests are never retried. The real fix belongs in `@vitest/browser-playwright` (look the frame up by the current iframe element, not by name).
 - **Seen again, other error text (2026-11-21, round `api`, the gate's Vitest part in `npm run verify` after WP0c):** `apps/backend/test/browser/public/signup.browser.test.tsx` failed in the guard's own `beforeAll` (`userEvent.keyboard("{Shift}")`) with `Cannot find "vitest-iframe" on the page. This is a bug in Vitest` – the same name lookup, this time finding no frame instead of the detached one, so the guard (which matches only "Frame was detached") did not retry. The step changed nothing in `apps/backend`. Suspected same cause (frame swap lag under load); not probed. Widening the guard to this text waits for a probe.
-- **Status:** guarded.
+- **Review (2026-11-21, code reading, no runs):**
+  - The iframe is Vitest browser mode's own design (each test file runs in an iframe of the orchestrator page, driven through Playwright). The Playwright e2e tests have no such iframe and are not affected.
+  - Both error texts come from one function, `@vitest/browser-playwright/dist/index.js › getCommandsContext › frame`: it returns `page.frame("vitest-iframe")`; if there is none it waits a fixed 1 s for any `frameattached` event and then throws `Cannot find "vitest-iframe" on the page`. "Frame was detached" is the lookup returning the old frame; "Cannot find" is the new frame not attached within that 1 s. The second form depends on load (the 1 s is not configurable). `fill` and `hover` use `page.frameLocator('[data-vitest="true"]')`, which waits, so only `click`, `dblClick`, `tripleClick`, `keyboard` and `dragAndDrop` are exposed.
+  - The guard's retry has never fired in a measured run; the guard works by moving the first command to the file's start. Its proof is 0 of 4 reproducer runs and 0 of 3 full runs. The mechanism of the retry itself is unproven.
+  - Widening the guard's match to the "Cannot find" text needs no probe: same lookup, and the retry stays a start-up retry. Not done yet (owner decision).
+  - The 2026-11-21 failure was in `npm run verify`, which writes no flake-history record, so whether another run was active at the time cannot be checked (see "Gaps in the records").
+- **Status:** guarded for "Frame was detached" only (retry mechanism unproven); open for "Cannot find vitest-iframe".
 
 ### FLAKE-2 Mailpit container start: ports not bound within 30 s
 
@@ -92,9 +98,37 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **First seen:** 2026-11-20 (round `admin`, `admin-mail-all`).
 - **Times seen:** 1 of 5 full runs of the round.
 - **Seen again (2026-11-21, round `api`, run `api-wp0c`):** same symptom (page snapshot "Navigated to /locations", 11.5 s instead of ~1.4 s); 1 of 3 full runs of the round so far. Probe: the test alone with `--repeat-each=5` passed 5 of 5 (1.4–5.6 s), so it does not reproduce. The step (WP0c, the `mountGraphQL` seam) changed only how GraphQL is attached, not the refresh or redirect logic.
-- **Cause (suspected):** under slow timing the session restore after the reload (the gate's `authRefresh`, then the login handling) navigates to `/locations` after the events screen was shown – the app's own redirect, related to KB-11004 (reload during a token refresh). Not probed; no test, no entry. Open point for the owner.
+- **Not slowness (2026-11-21, from the `api-wp0c` reports and trace, no runs):** the 11.5 s is about 1.4 s of test plus the 10 s `expect` timeout spent on the wrong page.
+  - Per-test e2e durations of `api-wp0c` against the clean `api-wp0a`: ratio about 1.0 over all 77 tests (median 1798 ms against 1773 ms); the tests before and after the failing one ran at ×1.04 and ×1.21.
+  - Trace: reload at 181565 ms, URL still `/events` at 182134, `/locations` at 182158. Every GraphQL request was answered in under 50 ms.
+  - No other results directory has files from that time window. The e2e step is steady in all recorded full runs (143–212 s, growing with the test count).
+  - The earlier "under slow timing" suspicion is withdrawn: it contradicts the trace.
+- **Cause (likely, from the code; not confirmed by a run):** the test fails when it is fast. An app bug, not a rig flake.
+  - `apps/backend/src/redux/store.ts › store` saves to `localStorage` with a 500 ms debounce. The test reloads about 180 ms after the login answer, so the reloaded page can start with `user.authenticated: false`.
+  - The refresh cookie is valid, so `AuthenticationSessionActiveGate` calls `refreshToken`; `refreshing: true` keeps `isLoggedIn()` true and the events screen renders.
+  - When `authRefresh` answers, `apps/backend/src/services/user.ts › login` dispatches `authRefreshing(false)` before `userLogin`. With React 17 (`ReactDOM.render`, no batching outside event handlers) the app renders once in between as not logged in: `RoutePrivate` redirects to `/login`; after `userLogin`, `RoutePublic` redirects to `/` and `RouteHome` to `/locations`.
+  - The KB-11004 test in the same file already waits for the persisted login before its reload (with a comment on the delayed save); U-P10 does not.
+  - This fits the probe (alone, 5 of 5 passed at 1.4–5.6 s: slower runs give the save time to happen). Not checked: when exactly the debounced save fires in passing runs.
+- **Cause found (2026-11-21): app bug KB-12302** (`docs/known-bugs/admin-app.md`). Confirmed in a browser test: the store's save delay (500 ms) is restarted by every dispatch (`redux-localstorage-simple` keeps one timer), so a reload shortly after the login finds no logged-in user in `localStorage`; `user.login` dispatches `authRefreshing(false)` before `userLogin`, and the one render in between redirects `/login`, `/`, `/locations`. It only shows when the lazy private layout is already mounted when `authRefresh` answers, hence about 2 in 32. Proven deterministically by `apps/backend/test/browser/shell/session-reload.browser.test.tsx › Session page load before the login was saved [BUG] KB-12302 …` (5 of 5 red by assertion).
+- **Test fixed:** U-P10 now waits for the persisted login before `page.reload()` (same as the KB-11004 test), so it tests the normal reload; `--repeat-each=5` passed 5 of 5.
+- **Status:** closed as a flake – moved to the bug list as KB-12302; the bug stays open until `services/user.ts › login` is fixed.
+
+### FLAKE-10 Full run: `@prisma/client` runtime missing in the middle of a run
+
+- **Test:** many files at once; seen as `(file failed to run)` for the `packages/api/test/contract/*` and `packages/api/test/integration/*` files, 177 tests skipped, no integration results, and `(playwright) › global error`.
+- **Error:** `Cannot find module '@prisma/client/runtime/library.js'`; e2e: `Process from config.webServer was not able to start. Exit code: 1`.
+- **First seen:** 2026-11-21 (round `api`, the first `api-wp0c` run, started 16:40 UTC, 82.9 s; the next `api-wp0c` run two minutes later had the module again).
+- **Times seen:** 1 of 32 recorded full runs.
+- **Cause (suspected):** another process rewrote `node_modules/@prisma/client` (a `prisma generate` or an install) while the run was active. Not probed.
 - **Guard:** none.
 - **Status:** open.
+
+## Gaps in the records (2026-11-21)
+
+- Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.
+- Parallel runs in one working tree are supported (`vitest.config.ts`, own run id); only the fixed e2e ports stop a second e2e run. Nothing records or prevents two Vitest runs, or a run beside a `prisma generate` or an install (FLAKE-10).
+- Slow runs so far are in the Vitest step only: 242 s (`admin-wp0b-all`) and 172 s (`admin-mail-all`) against 92–143 s otherwise, both before the browser-first order (FLAKE-8). No recorded run since is slow.
+- Open point for the owner: a lock or a start/end line written by every runner entry point (`verify` and `test:bugs` included) would show overlaps in the history.
 
 ## Start-ups without a seen flake (guarded the same way)
 
