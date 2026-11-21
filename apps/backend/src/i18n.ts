@@ -5,6 +5,7 @@ import { resources, activeLanguages, defaultLanguage } from './config/internatio
 const config = {
   resources,
   debug: false,
+  returnNull: false,
 
   lng: defaultLanguage,
   fallbackLng: defaultLanguage,

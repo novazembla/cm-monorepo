@@ -38,14 +38,14 @@ export const reserveHeaderSpace = () => {
 /* ------------------------------------------------------------ tour stop reorder ---- */
 
 const dragHandle = (stopId: number) =>
-  document.querySelector<HTMLElement>(`[data-rbd-drag-handle-draggable-id="stop-${stopId}"]`);
+  document.querySelector<HTMLElement>(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);
 /** react-beautiful-dnd's screen-reader announcement (aria-live region). */
-const announcement = () => document.querySelector("[id^='rbd-announcement']")?.textContent ?? "";
+const announcement = () => document.querySelector("[id^='rfd-announcement']")?.textContent ?? "";
 
 /** The tour stop ids in the order the listing shows them. */
 export const shownStopOrder = () =>
-  [...document.querySelectorAll<HTMLElement>("[data-rbd-draggable-id]")].map((el) =>
-    Number(el.getAttribute("data-rbd-draggable-id")?.replace("stop-", ""))
+  [...document.querySelectorAll<HTMLElement>("[data-rfd-draggable-id]")].map((el) =>
+    Number(el.getAttribute("data-rfd-draggable-id")?.replace("stop-", ""))
   );
 
 /**

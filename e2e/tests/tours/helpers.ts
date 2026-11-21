@@ -52,7 +52,7 @@ export async function openTourForEdit(page: Page, title: string, id: number) {
 
 /** The stop rows of the Update screen's listing (each has an "Update tour stop" action). */
 export const stopRows = (page: Page) =>
-  page.locator("[data-rbd-draggable-id]").filter({ has: page.getByRole("button", { name: "Update tour stop" }) });
+  page.locator("[data-rfd-draggable-id]").filter({ has: page.getByRole("button", { name: "Update tour stop" }) });
 export const stopRow = (page: Page, title: string) => stopRows(page).filter({ hasText: title });
 
 /** Texts of the listing rows in screen order, as "<shown number> <title>". */
@@ -76,8 +76,8 @@ export async function shownKm(page: Page): Promise<number> {
 /** Move a stop one place down with the keyboard (react-beautiful-dnd): Space, ArrowDown, Space. */
 export async function moveStopDownByKeyboard(page: Page, stopId: number) {
   // the library's own drag handle attribute (not a test id); the only handle of the row
-  const handle = page.locator(`[data-rbd-drag-handle-draggable-id="stop-${stopId}"]`);
-  const announcement = page.locator("[id^='rbd-announcement']");
+  const handle = page.locator(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);
+  const announcement = page.locator("[id^='rfd-announcement']");
   await handle.focus();
   await page.keyboard.press("Space");
   await expect(announcement).toHaveText(/lifted/i);

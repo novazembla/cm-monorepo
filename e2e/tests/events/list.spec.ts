@@ -84,7 +84,7 @@ test.describe("Events list @events", () => {
     await expect(totalCount(page, draftConcerts.length)).toBeVisible();
     await expect(titleCells(page, LIST_TITLE)).toHaveText([...draftConcerts].reverse());
 
-    // reset restores the full list (response order pinned: the Reset race is UI-22)
+    // reset restores the full list (response order pinned: the Reset sends the old and the new query at once)
     await filterToggle(page).click();
     await withUnfilterResponseOrder(page, "stale-first", async () => {
       await filterReset(page).click();
@@ -146,7 +146,7 @@ test.describe("Events list @events", () => {
     await search.fill("Jazz");
     await expect(totalCount(page, 3)).toBeVisible();
     // the user clicks the clear button next to the (still focused) search field
-    // (response order pinned so the separate UI-22 race cannot cause this failure)
+    // (response order pinned so the separate Reset race cannot cause this failure)
     await withUnfilterResponseOrder(page, "stale-first", async () => {
       await page.getByRole("button", { name: "Clear selected element" }).click();
       await expect(search).toHaveValue("");
@@ -157,7 +157,7 @@ test.describe("Events list @events", () => {
     await expect(totalCount(page, 35)).toBeVisible({ timeout: 2_000 });
   });
 
-  test("[BUG] UI-22 Reset shows the unfiltered list even when the old filter's response arrives last", async ({ page }) => {
+  test("Reset shows the unfiltered list even when the old filter's response arrives last", async ({ page }) => {
     await openEventsList(page, 35);
     await filterToggle(page).click();
     await checkFilter(page, "Concert");

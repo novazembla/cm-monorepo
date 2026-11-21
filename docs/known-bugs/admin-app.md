@@ -176,16 +176,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/components/ui/MultiLangValue.tsx › MultiLangValue`; same pattern `apps/backend/src/utils/translationHelper.ts › getMultilangValue`, `apps/backend/src/utils/formDataHelper.ts › multiLangRHFormDataToJson`
 - **Proven by:** `e2e/tests/events/edit.spec.ts › [BUG] UI-21 the English list shows a title, not an empty cell, for an event without an English title`
 
-### UI-22 List can show the old filter's result after "Reset" or emptying the keyword
-- **Also:** README A8 (the "possible double fetch on table change" part, now confirmed; rest see A8 below)
-- **Severity:** medium (findings: medium; README A8: Low; higher taken)
-- **Class:** ASYNC, QUERY
-- **Module:** admin-app
-- **What the code does:** going back to the unfiltered list sends two `events` queries at the same moment: one unfiltered, one still with the previous filter. The list shows whichever response arrives last. When the stale one wins, the screen shows the old total over "No items found" with the controls already reset. Observed naturally in 2 of 6 full e2e runs.
-- **What it should do:** after "Reset" or emptying the keyword, the list shows the unfiltered result whatever the order of responses (ignore or cancel the stale query).
-- **Where:** `apps/backend/src/components/ui/AdminTable.tsx › AdminTable` (filter "Reset" button); `apps/backend/src/modules/Events/Index.tsx › Index` (`onFetchData`); the same `onFetchData` copy in `apps/backend/src/modules/Tours/Index.tsx › Index` (tours round: not reproducible in the browser project, where Apollo drops the superseded result; no Tours proof)
-- **Proven by:** `e2e/tests/events/list.spec.ts › [BUG] UI-22 Reset shows the unfiltered list even when the old filter's response arrives last`
-
 ### A5 Event date rows: mutation and no "add date" (rest)
 - **Severity:** low
 - **What the code does:** rendering and time changes mutate the row's `Date` object in place. An event with zero dates offers no "add date" button.

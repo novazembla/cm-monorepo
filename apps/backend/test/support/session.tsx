@@ -23,7 +23,8 @@
  * error, which the RetryLink would retry) and is recorded too. Requests to other URLs (cache warming, map styles)
  * get 200 "" and are recorded in `otherRequests`.
  *
- * Reset after every test (afterEach of this module, before the setup file's own): unmount, `user.logout()` (clears
+ * Reset after every test (afterEach of this module, before the setup file's own): unmount, wait until the client has
+ * no active queries (useQuery unsubscribes one macrotask after unmount), `user.logout()` (clears
  * the refresh timer, the in-memory tokens, the `authRefresh` cookie and the store's user; resets the client),
  * `client.clearStore()`, wait for the store's debounced localStorage save, then remove `loginStatus` and the
  * `redux_localstorage_simple` key; the fetch stub is restored by the setup file.
@@ -192,7 +193,13 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
       rendered = null;
     }
     cleanup();
-    await user.logout();
+    try {
+      // useQuery unsubscribes one macrotask after unmount: wait until no query is active, or the logout's store
+      // reset refetches the unmounted query and its retries reach the next test
+      await expect.poll(() => client?.getObservableQueries("active").size ?? 0).toBe(0);
+    } finally {
+      await user.logout();
+    }
     await client?.clearStore();
     // the store saves itself 500 ms (debounced) after the last action: wait for that write, then remove it
     localStorage.removeItem(PERSISTED_STORE_KEY);

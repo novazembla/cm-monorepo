@@ -128,12 +128,13 @@ export async function downloadExportTitles(page: Page): Promise<string[]> {
  * Pin the order of the two `events` responses that a change back to the unfiltered list
  * triggers ("Reset" in the filter panel, emptying the keyword). The list then sends the
  * unfiltered query and, at the same moment, a second query that still carries the old
- * filter; whichever response arrives last is what the list shows (race, [BUG] UI-22).
+ * filter. Up to Apollo Client 3.4 the list showed whichever response arrived last; now the
+ * superseded result is dropped, and the tests pin both orders to keep it that way.
  * Inside `run`:
  *   - "stale-first": the unfiltered response is held until the stale one has been delivered
  *     (the order under which the list is right; used by the normal journeys);
  *   - "stale-last": the stale response is held until the unfiltered one has been delivered
- *     (reproduces UI-22 deterministically).
+ *     (the order that used to show the old filter's result).
  * A held response is released after 3 s anyway, so a fixed app (no stale query) is not blocked.
  */
 export async function withUnfilterResponseOrder(page: Page, order: "stale-first" | "stale-last", run: () => Promise<void>) {

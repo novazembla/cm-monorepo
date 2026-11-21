@@ -1,6 +1,6 @@
 /**
  * Tours feasibility smoke: reordering tour stops by keyboard (react-beautiful-dnd).
- * Technique: focus the stop's drag handle (`[data-rbd-drag-handle-draggable-id="stop-<id>"]`),
+ * Technique: focus the stop's drag handle (`[data-rfd-drag-handle-draggable-id="stop-<id>"]`),
  * press Space (lift), ArrowDown (move one place), Space (drop); wait between the keys on the
  * library's aria-live announcement, never on time. `TourStopListing` then calls `onSortUpdate`
  * with the new order; inside the Update screen that sends `tourReorderTourStops`.
@@ -12,9 +12,9 @@ import { TourStopListing } from "~/modules/Tours/forms/TourStopListing";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { tourHandlers, tourStopItem, tourUpdateRoute } from "../../support/data";
 
-const handle = (stopId: number) => document.querySelector<HTMLElement>(`[data-rbd-drag-handle-draggable-id="stop-${stopId}"]`);
+const handle = (stopId: number) => document.querySelector<HTMLElement>(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);
 /** react-beautiful-dnd's screen-reader announcement (aria-live region). */
-const announcement = () => document.querySelector("[id^='rbd-announcement']")?.textContent ?? "";
+const announcement = () => document.querySelector("[id^='rfd-announcement']")?.textContent ?? "";
 
 /** Move the stop one place down with the keyboard: Space, ArrowDown, Space. */
 async function moveDownByKeyboard(stopId: number) {

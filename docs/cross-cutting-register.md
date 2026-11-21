@@ -110,7 +110,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
 - scripts-jobs – checked: bug (F10, D4, F4, F25, F27, KB-504, KB-10901)
-- admin-app – checked: bug (UI-22, KB-9505, KB-10403, KB-11001, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
+- admin-app – checked: bug (UI-22 closed, KB-9505, KB-10403, KB-11001, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## JOB-STATUS
 
@@ -178,7 +178,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (F28)
 - search-geojson – checked: bug (F35, F38, KB-10105) | not checked (the other quickSearch item fields) – from KB-10105
 - scripts-jobs – checked: bug (BD-4, KB-9701, KB-10304)
-- admin-app – checked: bug (KB-816, UI-20, UI-22, A8, KB-605)
+- admin-app – checked: bug (KB-816, UI-20, UI-22 closed, A8, KB-605)
 
 ## OUTPUT
 
@@ -335,7 +335,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - UI-13 – FORM-UI – module: admin-app
 - UI-20 – FORM-UI, QUERY – module: admin-app
 - UI-21 – I18N – module: admin-app
-- UI-22 – ASYNC, QUERY – module: admin-app
 - A5 – FORM-UI, DATETIME – module: admin-app
 - A8 – QUERY, ACCESS, FORM-UI – module: admin-app
 - A9 – I18N, FORM-UI – module: admin-app

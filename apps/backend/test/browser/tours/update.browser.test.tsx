@@ -80,9 +80,9 @@ describe("Tours Update: load", () => {
 
     await expect.element(page.getByText("Stop 3")).toBeVisible();
     const order = () =>
-      [...document.querySelectorAll("[data-rbd-draggable-id]")].map((el) => el.getAttribute("data-rbd-draggable-id"));
+      [...document.querySelectorAll("[data-rfd-draggable-id]")].map((el) => el.getAttribute("data-rfd-draggable-id"));
     expect(order()).toEqual(["stop-51", "stop-52", "stop-53"]);
-    expect([...document.querySelectorAll("[data-rbd-draggable-id] .number")].map((el) => el.textContent)).toEqual(["1", "2", "3"]);
+    expect([...document.querySelectorAll("[data-rfd-draggable-id] .number")].map((el) => el.textContent)).toEqual(["1", "2", "3"]);
     await expect.poll(mapBuilt).toBe(true);
   });
 });
