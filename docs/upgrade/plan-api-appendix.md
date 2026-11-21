@@ -1069,7 +1069,7 @@ Entries are counted by primary bucket of `work/api/inventory.md`. A cell lists t
 | M-translations | 3 | **WP13**: `D7`, `EV-2`, `KB-305` | 0 |
 | M-fulltext | 6 | **WP13**: `D13`, `EV-4`, `KB-10206`, `KB-315`, `KB-316`, `KB-317` | 0 |
 | M-limits | 2 | **WP17**: `S9`, `KB-10702` | 0 |
-| ONEOFF-API | 40 | **WP15**: `KB-10408`, `D2`, `KB-10801`, `KB-9102`, `S16` | 35 (listed under Deferred) |
+| ONEOFF-API | 40 | **WP5**: `KB-304` (side effect of Prisma 5); **WP15**: `KB-10408`, `D2`, `KB-10801`, `KB-9102`, `S16` | 34 (listed under Deferred) |
 | ONEOFF-JOB | 70 | **WP3**: `F23` (side effect of TS 5) | 69 (listed under Deferred) |
 | ONEOFF-CORE | 5 | **WP14**: `KB-605` | 4: `IO-9`, `KB-9506`, `UI-13`, `UI-6` |
 | OUT | 5 | - | 5: `UI-11`, `A8`, `F43`, `KB-11005`, `KB-816` |
@@ -1089,7 +1089,7 @@ Entries per M-policy row (by step): WP7: 3, WP8: 15, WP9: 10, WP14: 12; other bu
 
 - `KB-819` (low) – pending – round three (no test yet; end >= begin refine); inventory M-input
 
-### ONEOFF-API (35)
+### ONEOFF-API (34)
 
 - `D5` (medium) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open
 - `EV-1` (medium) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open
@@ -1116,7 +1116,6 @@ Entries per M-policy row (by step): WP7: 3, WP8: 15, WP9: 10, WP14: 12; other bu
 - `KB-10301` (low) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open [pattern `content-delete-hero-image`]
 - `KB-10303` (low) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open; shared 'public stops of a tour' helper [pattern `tour-stop-public-numbering`]
 - `KB-10803` (low) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open
-- `KB-304` (low) – empty `include` to Prisma; not designed to vanish with Pothos
 - `KB-812` (low) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open [pattern `tour-stop-numbering`]
 - `KB-813` (low) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open
 - `KB-815` (low) – pending – round three (no test yet)

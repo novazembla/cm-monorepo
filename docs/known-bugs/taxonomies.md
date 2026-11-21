@@ -12,16 +12,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** taxonomies
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTerm.ts › TermQueries` (`term` resolver); `packages/api/src/dao/term.ts › daoTermQuery`
 - **Proven by:** `packages/api/test/integration/content/single-queries.test.ts › [BUG] F31 term(id) of a missing term answers Not found`
-- **Note:** the test selects `taxonomy`, because without it every `term(id)` query fails (KB-304).
-
-### KB-304 `term(id)` fails unless the query selects `taxonomy`
-- **Severity:** low
-- **Class:** QUERY
-- **Module:** taxonomies
-- **What the code does:** the `term` resolver passes its `include` object to Prisma even when it is empty. Prisma rejects an empty `include`, and the API answers "Bad request" for every `term(id)` query that does not select `taxonomy` (measured 2026-11-19). The other single-record resolvers pass `undefined` for an empty include.
-- **What it should do:** `term(id) { id name }` returns the term.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTerm.ts › TermQueries` (`term` resolver)
-- **Proven by:** `packages/api/test/integration/content/single-queries.test.ts › [BUG] KB-304 term(id) returns an existing term when the taxonomy is not selected`
 
 ### KB-804 `taxonomyCreate` and `taxonomyUpdate` pass the `modules` JSON to Prisma
 - **Severity:** low

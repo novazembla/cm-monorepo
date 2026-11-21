@@ -102,7 +102,7 @@ describe("term(id)", () => {
     expect(res.data?.term).toEqual({ id: konzert.id, name: { de: konzert.name_de, en: konzert.name_en }, taxonomy: { id: base.eventType.taxonomyId } });
   });
 
-  it("[BUG] KB-304 term(id) returns an existing term when the taxonomy is not selected", async () => {
+  it("term(id) returns an existing term when the taxonomy is not selected", async () => {
     const api = await startTestApi();
     const [konzert] = getBaseline().eventType.terms;
 
@@ -114,7 +114,6 @@ describe("term(id)", () => {
   it("[BUG] F31 term(id) of a missing term answers Not found", async () => {
     const api = await startTestApi();
 
-    // the taxonomy is selected so that the query reaches the database (see the test above)
     const res = await api.gql("query { term(id: 999999) { id taxonomy { id } } }");
     expect(res.data?.term ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");

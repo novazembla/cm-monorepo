@@ -1,7 +1,7 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 
 import dedent from "dedent";
-import { Prisma, User as PrismaTypeUser } from "@prisma/client";
+import { User as PrismaTypeUser } from "@prisma/client";
 
 import {
   objectType,
@@ -174,7 +174,7 @@ export const UserQueries = extendType({
         const users = await daoUserQuery(
           {
             role: {
-              in: (args.roles ?? []) as Prisma.Enumerable<string>,
+              in: (args.roles ?? []) as string[],
             },
           },
           [{ firstName: "asc" }, { lastName: "asc" }],

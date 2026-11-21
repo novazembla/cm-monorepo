@@ -170,7 +170,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - tours – checked: bug (IO-9, F29, S6, F34, F33, KB-813, KB-10104, KB-10105, KB-10304)
 - pages – checked: bug (S6, F34, F33, KB-303)
 - users – checked: bug (IO-9, F39, F33, KB-10408, KB-10801, KB-10803, KB-10806)
-- taxonomies – checked: bug (BD-4, F31, S6, KB-304, F33)
+- taxonomies – checked: bug (BD-4, F31, S6, KB-304 closed, F33)
 - settings – checked: bug (F30, KB-815)
 - homepage – checked: bug (F8, KB-813, KB-10305) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
 - import-export – checked: bug (KB-816, IO-2, F24, IO-9, F33)
@@ -410,7 +410,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-301 – ACCESS – module: tours
 - KB-302 – QUERY – module: locations
 - KB-303 – QUERY – module: pages
-- KB-304 – QUERY – module: taxonomies
 - KB-305 – DERIVED-DATA, QUERY – module: events
 - KB-306 – ACCESS – module: locations
 - KB-307 – ACCESS – module: locations
