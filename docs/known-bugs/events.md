@@ -121,3 +121,12 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** when two saves of one event overlap, the event keeps only the dates of the save sent second (owner decision, round-three owner question Q33, 2026-11-19).
 - **Where:** `packages/api/src/dao/event.ts › daoEventUpdate`
 - **Proven by:** `packages/api/test/integration/regression/async/event-update-overlap.test.ts › [BUG] KB-842 when two saves overlap, the event keeps only the dates of the save sent second`
+
+### KB-12301 `eventUpdate` with `isImported: null` is rejected as a bad request
+- **Severity:** low
+- **Class:** RAW-INPUT
+- **Module:** events
+- **What the code does:** `eventUpdate` passes `isImported: null` from `EventUpsertInput` to Prisma, which rejects it; the caller gets "Bad request" and nothing is saved. `eventCreate` accepts the same null as "default" (`isImported` false).
+- **What it should do:** `isImported: null` in `eventUpdate` means "not given": the event is saved and the stored `isImported` value stays.
+- **Where:** `packages/api/src/services/serviceEvent.ts › eventUpdate`; `packages/api/src/dao/event.ts › daoEventUpdate`
+- **Proven by:** `packages/api/test/integration/events/event-update.test.ts › [BUG] KB-12301 eventUpdate with isImported: null leaves isImported unchanged`

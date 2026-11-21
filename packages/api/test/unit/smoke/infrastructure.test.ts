@@ -101,3 +101,33 @@ describe("WP0 smoke: time helpers", () => {
     expect(new Date("2030-07-01T12:00:00Z").getHours()).toBe(14);
   });
 });
+
+describe("smoke: GraphQL mount seam", () => {
+  it("mountGraphQL serves /graphql on a fresh Express app and returns a stop handle that can be called twice", async () => {
+    const api = await import("@culturemap/api");
+    expect(typeof api.mountGraphQL).toBe("function");
+
+    const { default: express } = await import("express");
+    const app = express();
+    const mount = await api.mountGraphQL(app);
+    const http = await new Promise<import("node:http").Server>((ok) => {
+      const s = app.listen(0, "127.0.0.1", () => ok(s));
+    });
+    try {
+      const { port } = http.address() as import("node:net").AddressInfo;
+      const res = await fetch(`http://127.0.0.1:${port}/graphql`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ query: "{ __typename }" }),
+      });
+      const json = (await res.json()) as { data?: { __typename?: string } };
+      expect(json.data?.__typename).toBe("Query");
+      expect(mount.path).toBe("/graphql");
+    } finally {
+      http.closeAllConnections?.();
+      await new Promise<void>((ok) => http.close(() => ok()));
+    }
+    await mount.stop();
+    await expect(mount.stop()).resolves.toBeUndefined();
+  });
+});

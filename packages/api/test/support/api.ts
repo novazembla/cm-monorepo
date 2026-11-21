@@ -1,6 +1,6 @@
 /**
  * In-process HTTP API for integration tests (test plan §3, 01 §10.1 #5).
- * Assembles Express + Apollo itself – never imports apps/api/src/index.ts and
+ * Assembles Express + GraphQL through mountGraphQL() – never imports apps/api/src/index.ts and
  * never calls startApi() (no cron jobs). Listens on 127.0.0.1:<ephemeral>.
  *
  *   const api = await startTestApi();                 // once per file (cached; closed automatically in afterAll)
@@ -133,10 +133,7 @@ async function boot(opts: { config?: Record<string, unknown>; culturemapConfig?:
 
   appMod.initializeExpressApp();
   appMod.app.get("/", (_req: any, res: any) => res.send("ok"));
-  serverMod.initializeApolloServer();
-  const apollo = serverMod.server!;
-  await apollo.start();
-  apollo.applyMiddleware({ app: appMod.app, cors: config.getApiConfig().corsOptions as any });
+  const graphql = await serverMod.mountGraphQL(appMod.app);
   appMod.addTerminatingErrorHandlingToApp();
 
   const http: Server = await new Promise((ok) => {
@@ -150,7 +147,7 @@ async function boot(opts: { config?: Record<string, unknown>; culturemapConfig?:
     closed = true;
     http.closeAllConnections?.();
     await new Promise<void>((ok) => http.close(() => ok()));
-    await apollo.stop();
+    await graphql.stop();
     await dbClient.prismaDisconnect();
     g.__cmTestApi = undefined;
   };

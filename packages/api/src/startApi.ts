@@ -6,7 +6,7 @@ import { CronJob } from "cron";
 // !!!! Attention main thread also has to import "sharp" to ensure that the C libraries are always available in worker threads
 import "sharp";
 
-import { server } from "./server";
+import { mountGraphQL } from "./server";
 import { app, addTerminatingErrorHandlingToApp } from "./app";
 import { getApiConfig } from "./config";
 import { logger } from "./services/serviceLogging";
@@ -21,18 +21,12 @@ import {
 
 export const startApi = async () => {
   const apiConfig = getApiConfig();
-  if (server && app) {
+  if (app) {
     try {
       const prisma = getPrismaClient();
 
-      // now start the appolo server
-      await server.start();
-
-      // and attach it to the express app
-      server.applyMiddleware({
-        app,
-        cors: apiConfig.corsOptions as any,
-      });
+      // start the GraphQL server and attach it to the express app
+      const graphql = await mountGraphQL(app);
 
       // make sure that any unprocessed errors are displayed in a nice and (data) safe way
       addTerminatingErrorHandlingToApp();
@@ -50,7 +44,7 @@ export const startApi = async () => {
       const expressServer = app.listen({ port, host }, () => {
         // eslint-disable-next-line no-console
         console.log(
-          `🚀 Server ready at ${apiConfig.baseUrl.api}${server?.graphqlPath}`
+          `🚀 Server ready at ${apiConfig.baseUrl.api}${graphql.path}`
         );
       });
 
@@ -131,10 +125,8 @@ export const startApi = async () => {
             }
           },
           () => {
-            if (server) {
-              server.stop();
-              logger.info("Stopped Apollo Server");
-            }
+            graphql.stop();
+            logger.info("Stopped Apollo Server");
           },
           () => {
             if (prisma) {

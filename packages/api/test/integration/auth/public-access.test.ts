@@ -1,7 +1,8 @@
 /**
  * Public queries for logged-in callers without content permissions: an account with role
- * `user`, and a caller whose access token has expired but whose refresh cookie is still valid,
- * get the same public data an anonymous caller gets.
+ * `user` gets the same public data an anonymous caller gets. A caller whose access token has
+ * expired but whose refresh cookie is still valid is not served public data: the API answers
+ * UNAUTHENTICATED so that the admin app refreshes the token (intended).
  *
  * `tours` has no authorisation hook and serves these callers today; it is pinned as the
  * reference.
@@ -87,7 +88,7 @@ describe("public queries for logged-in callers", () => {
     expect(await view(c, ids, { as: user })).toEqual(await view(c, ids));
   });
 
-  it("[BUG] F34 a caller with an expired access token and a valid refresh cookie gets the public events like an anonymous caller", async () => {
+  it('a caller with an expired access token and a valid refresh cookie gets UNAUTHENTICATED "Authentication failed (maybe refresh)" on the public events, so the admin app refreshes', async () => {
     const clock = useClock();
     const api = await startTestApi();
     const ids = await seed();
@@ -95,8 +96,10 @@ describe("public queries for logged-in callers", () => {
     clock.advance(minutes(11)); // access token: 10 minutes; refresh token: 30 days
     const c = PUBLIC_QUERIES[0];
     const anon = await view(c, ids);
-    const expired = await view(c, ids, { as: user });
     expect(anon.errors).toBe(false);
-    expect(expired).toEqual(anon);
+    const expired = await api.gql(c.doc, c.vars(ids), { as: user });
+    expect(expired.errors?.[0]?.extensions?.code).toBe("UNAUTHENTICATED");
+    expect(expired.errors?.[0]?.message).toBe("Authentication failed (maybe refresh)");
+    expect(expired.data?.events ?? null).toBeNull();
   });
 });

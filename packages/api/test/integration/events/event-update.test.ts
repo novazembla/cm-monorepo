@@ -217,6 +217,19 @@ describe("eventUpdate: known defects", () => {
     const after = await api.gql(SEARCH, { where }, { as: editor });
     expect(idsOf(after.data?.events?.events)).toEqual([ev.id]);
   });
+
+  it("[BUG] KB-12301 eventUpdate with isImported: null leaves isImported unchanged", async () => {
+    const api = await startTestApi();
+    const ev = await getFactories().event({ isImported: true });
+    const editor = await api.loginAs("editor");
+
+    const data = { ...updatePayload({ ...(await formStateOf(ev.id)), title: { de: "Titel neu", en: "Title new" } }), isImported: null };
+    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    expect(res.errors).toBeUndefined();
+    const row = await testDb().event.findUnique({ where: { id: ev.id } });
+    expect(row?.isImported).toBe(true);
+    expect(row?.title_de).toBe("Titel neu");
+  });
 });
 
 describe("eventUpdate: access and errors", () => {

@@ -114,7 +114,7 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** use a preview token (placed in preview URLs sent to the public frontend) or a refresh token as Bearer access token; a preview token carries the role's `*Read` permissions for 40 minutes. `tokenVerify` checks only signature and expiry.
 - **Verified:** tested (2026-11-19): an administrator's preview token sent as Bearer reads `users` (emails of all users); a refresh token sent as Bearer is accepted by `authLogout`. README S4.
 - **Test:** 2 failing `[BUG] S4` tests in `packages/api/test/integration/auth/tokens.test.ts` (2)
-- **Fix:** intended behaviour: only an access token authorises a request; a preview or refresh token sent as Bearer is rejected (plan §4.1).
+- **Fix:** intended behaviour: only an access token authorises a request. A refresh token sent as Bearer is always rejected. A preview token sent as Bearer is accepted only on operations whose root fields all belong to the frontend's preview documents (the `preview` documents in `packages/api/test/fixtures/frontend/documents.json`: `homepage`, `frontendSettings`, `event`, `location`, `page`, `tour`). There it only lifts the published-only filter; an expired preview token there runs the operation anonymously. Everywhere else it is rejected (owner decisions API-D6, API-D16).
 
 ### SEC-10 CORS reflects any origin with credentials
 - **Bug entry:** S5
@@ -235,12 +235,12 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 1 failing `[BUG] IO-1` test in `packages/api/test/integration/data-import-export/data-import-api.test.ts` (1)
 - **Fix:** intended behaviour: a contributor cannot delete the file of another user's import, even when an own import has the file's id; contributors have no import access at all (owner, Q14).
 
-### SEC-17 Public queries expose internal data
+### SEC-17 Anonymous `imageStatus` exposes internal image meta
 - **Bug entry:** S13
-- **Attacker can:** without logging in, read `imageStatus` (raw `meta` with absolute server paths), `settings(scope)` (including `contactEmail`), and query `images` with any `where` (S6).
+- **Attacker can:** without logging in, read `imageStatus` (raw `meta` with absolute server paths) and query `images` with any `where` (S6). `contactEmail` is public (owner decision API-D8).
 - **Verified:** tested (2026-11-19), see What the code does; the `images` part is tested under S6. README S13.
-- **Test:** 2 failing `[BUG] S13` tests in `packages/api/test/integration/auth/public-output.test.ts` (2)
-- **Fix:** intended behaviour: anonymous public queries do not return these internal fields (plan §4.1); `imageStatus.meta` exposes at most the safe keys the `Image.meta` resolver uses.
+- **Test:** 1 failing `[BUG] S13` test in `packages/api/test/integration/auth/public-output.test.ts` (1)
+- **Fix:** intended behaviour: anonymous `imageStatus` does not return these internal fields (plan §4.1); `imageStatus.meta` exposes at most the safe keys the `Image.meta` resolver uses.
 
 ### SEC-101 Public event `meta` exposes the suggestion submitter's contact data
 - **Bug entry:** KB-101

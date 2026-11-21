@@ -1,6 +1,6 @@
 /**
  * Entry of the child-process API (support/child-api.ts). Run with tsx by startChildApi(),
- * never by hand. Assembles Express + Apollo exactly like startTestApi() (never imports
+ * never by hand. Assembles Express + GraphQL (mountGraphQL) exactly like startTestApi() (never imports
  * apps/api/src/index.ts, never calls startApi(): no crons), listens on 127.0.0.1:0 and
  * prints "CM_CHILD_API_READY <url>" on stdout.
  *
@@ -35,9 +35,7 @@ const serverMod: any = await import("../../src/server");
 
 appMod.initializeExpressApp();
 appMod.app.get("/", (_req: any, res: any) => res.send("ok"));
-serverMod.initializeApolloServer();
-await serverMod.server.start();
-serverMod.server.applyMiddleware({ app: appMod.app, cors: config.getApiConfig().corsOptions });
+await serverMod.mountGraphQL(appMod.app);
 appMod.addTerminatingErrorHandlingToApp();
 
 const http = appMod.app.listen(0, "127.0.0.1", () => {

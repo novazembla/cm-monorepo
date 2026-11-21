@@ -1,6 +1,6 @@
 # Plan: API upgrade round (`api`)
 
-Status: **draft for owner approval**, 2026-11-21. §5 answered by the owner on 2026-11-21 (all defaults; Q7 → UG-D8). Plan review by a fresh Opus agent 2026-11-21: blocking findings resolved by API-D16–D18 and the amendments in Appendix A. Round prefix `API` (decisions `API-D…` in `docs/upgrade/decisions/api.md`).
+Status: **draft for owner approval**, 2026-11-21. §5 answered by the owner on 2026-11-21 (all defaults; Q7 → UG-D8). Plan review by a fresh Opus agent 2026-11-21: blocking findings resolved by API-D16–D18 and the amendments in Appendix A. Approved by the owner 2026-11-21. After approval: API-D19–D22 (small fixes, JSON-only POST, global omit, generic data layer) and the spike findings (§8) amend the steps. Round prefix `API` (decisions `API-D…` in `docs/upgrade/decisions/api.md`).
 Design: `docs/api-upgrade.md`. Rules: `docs/upgrade/runbook.md`, `docs/testing/bug-policy.md`, repo `CLAUDE.md`.
 Read-in material (gitignored, regenerated on demand): `work/api/facts.md` (design fact check), `work/api/inventory.md` (bug list → modules), `work/api/harness.md` (harness, consumers, env, versions).
 
@@ -115,14 +115,17 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 **WP7 – Policy groundwork: `defineAbilityFor` + Event** · Sonnet, Opus design note first · groundwork
 - `packages/core`: `defineAbilityFor(user)` generated from the role matrix (`createPrismaAbility`), conditions equality/`in` only; C5 output unchanged.
 - API: DAOs take the ability (`accessibleBy` merged into `where`), system ability for cron/scripts; before/after check on update (design §4.1 rule 3) incl. API-D4 (contributor save of own PUBLISHED → FORREVIEW; E48/L-A34 assertion change, owner-approved).
+- **Generic data layer (API-D22):** one factory replaces the per-model DAO boilerplate (`query`/`count`/`getById`/`create`/`update`/`delete` with the ability, config at call time, translations, full text, slug check, output filter, 404/`P2025` mapping); events are the first model on it. The design note fixes the factory interface, the per-model declaration and the rule for model-specific functions.
 - Applied to events end to end (resolvers, DAO, `serviceEvent`).
 - Closes: M-policy rows for events (EV-5, EV-6, EV-8) and EV-7 (owner input, all roles), the role-field part of `content-upsert-role-fields` for events.
 
 **WP8 – Policy rollout: locations, tours, tour stops, pages, homepage** · Sonnet · implementing
+- Moves locations, tours, tour stops, pages and homepage onto the generic data layer of WP7 (API-D22) and deletes their old DAO files.
 - Tour stops: parent-loaded subject (§2.9). API-D4 rule and tests for tours and pages; L-A34's assertion change (API-D4) is made here.
 - Closes: M-policy rows of these modules (KB-306, KB-307, KB-308, KB-309, KB-310, KB-311, KB-312, KB-313, KB-314, KB-10407, S10, KB-10201, KB-10305; full list in Appendix A), rest of `content-upsert-role-fields`, `tour-stop-authorize`.
 
 **WP9 – Policy rollout: users, images, files, taxonomies/terms, settings, imports/exports** · Sonnet · implementing
+- Moves users, images, files, taxonomies/terms, settings, modules, tokens, imports/exports onto the generic data layer of WP7 (API-D22) and deletes their old DAO files.
 - Import access (SEC-4, SEC-19: IO-4, KB-9302, CSV-7, `import-row-owner-unchecked`) with the existing editor-only permissions (C5 unchanged); self-ban/self-demotion `cannot` rule (KB-10805). F34 moved to WP6.
 - The six (actually: §2.6) direct Prisma users move behind DAOs; the lint rule becomes an error.
 - Closes: remaining M-policy API rows (S7, IO-1, IO-4, CSV-7, KB-9302, S15, KB-10802, KB-10805, KB-11305; Appendix A).
@@ -249,4 +252,29 @@ Answered by the owner on 2026-11-21: Q1–Q6 and Q8 as the **bold** defaults; Q7
 
 ## 8. Spike findings
 
-(filled in by WP0b)
+WP0b, 2026-11-21. Full notes and evidence: `work/api-spike-g/FINDINGS.md`, `work/api-spike-d/FINDINGS.md` (scratch, not committed). **Outcome: Yoga 6.1 stays (no Apollo 5 fallback); API-D18 helper confirmed on Prisma 5/6/7 with the plain client.** These findings override the step texts above where they differ.
+
+**Spike G – GraphQL stack (graphql 16.15.0, Nexus 1.3.0, Yoga 6.1.0, Pothos 4.18, Express 4.21.2 and 5.3.0):**
+- Printed schema identical except the `EmailAddress` description/`@specifiedBy` text from graphql-scalars 1.12.0 → 1.26.0 (pin for WP16). WP16 regenerates `schema.graphql` and the C1 snapshot for this text only (scalar description, no type change; listed in the WP16 report).
+- WP16 traps: Nexus 1.3.0 named ESM import of `fieldAuthorizePlugin` fails → import from `nexus/dist/plugins/fieldAuthorizePlugin`; `asNexusMethod` scalars passed also as `arg({ type: GQLX })` throw "already defined" → pass scalars by name (23 places); that error exits silently with code 0 under tsx; `AuthenticationError` must come from `apollo-server-core`.
+- Vitest loads graphql's `index.mjs` while Nexus/Pothos load CJS ("another module or realm") → `resolve.alias: { graphql: <root>/node_modules/graphql/index.js }` (WP16/WP21).
+- Refresh cookie set/cleared unchanged on both Express versions; error contract (message, code, HTTP 200, no stack) unchanged with a custom `maskError` (Yoga's default masks to "Unexpected error."); `graphql-yoga` 6.1 has no `createGraphQLError` – use `GraphQLError` with `extensions`.
+- API-D16 mechanism: an `onExecute` hook answers `UNAUTHENTICATED` before any resolver or validation runs; it must check the token's `type` claim itself. Bad token + invalid document still gives `GRAPHQL_VALIDATION_FAILED` (acceptable under API-D16). Pre-execution errors carry no `data` key.
+- **WP17 keeps HTTP 400 for validation errors** (Yoga answers 200 for `Accept: */*`; U-A51 asserts 400): a small Yoga plugin sets the status, so no contract change. Context reads the operation from Yoga's `params`, not `req.body`.
+- CORS: `cors: false` + Express `cors` allowlist works. Open point O3 (below).
+- Login rate limit per email works (429 on the 4th call); the key must lowercase the email.
+- **WP21 amendment replaced:** Pothos `validationError` gets neither the field nor `info`, and validation runs before scope-auth in every order. WP21 instead validates **inside the resolver after the scope check** (refused caller → `FORBIDDEN` "Access Denied", Zod not run); `plugin-validation` is not used for argument shapes on scoped fields.
+
+**Spike D – data (CASL 7.1.3 / `@casl/prisma` 2.2.0; Prisma 5.22.0, 6.19.3, 7.10.1; Postgres 13.13):**
+- Rules from the role matrix equal today's `can()` (144 comparisons) and the C5 snapshot. **WP7:** the published-read rule applies to every caller (logged-in included), not only to anonymous.
+- **WP7 trap:** a deny-all ability gives `{ OR: [] }`; nested inside `{ AND: [...] }` Prisma 5/6/7 return **all** rows. The helper's deny-all short-circuit is mandatory and tested. Refused write on an existing row → `P2025` → `FORBIDDEN`; missing id → 404.
+- Admin bundle (Vite) has no Prisma runtime code. Core imports `@casl/prisma/runtime`; types need TS ≥ 5 with `moduleResolution: bundler` or a `paths` mapping (WP14 after WP3). `@prisma/client` is a required peer of `@casl/prisma` (installs in WP7/WP14 handle it).
+- **WP18:** Prisma 6 turns the unique index of the 9 implicit m2m tables into a primary key → WP18 adds that migration (documented upgrade step; deploy note). Global `omit` strips `password` at every depth but changes the `db/client` client type → owner point before WP18 (otherwise DAO stripping).
+- WP19/WP20: `prisma.config.ts` + `@prisma/adapter-pg` work; drift check becomes `migrate diff --config <cfg> --from-migrations <dir> --to-schema <file> --exit-code`; `prisma-client` generator output compiles with Babel.
+- Postgres 13.13 works with Prisma 5.22, 6.19 and 7.10 (API-D15 holds).
+
+**Open points (answered by the owner 2026-11-21: O3 → API-D20, O-omit → API-D21):**
+- **O3 (security, WP17):** with the global `urlencoded` parser a cross-site form POST can reach GraphQL (CORS only hides the response). Proposed: WP17 accepts only `application/json` (and GET for queries as today) on `/graphql`; checked red-first on today's stack.
+- **O-omit (WP18):** global Prisma `omit` (changes the `db/client` seam type) vs. DAO stripping.
+
+**Incident:** spike D's Prisma 6 `generate` overwrote the repo's `node_modules/.prisma/client` (no tracked file changed); found by the WP0c full run and repaired by regenerating with Prisma 3.15.2. Later steps run `prisma generate` only with the repo's own version.

@@ -1,0 +1,210 @@
+{
+  "about": "GraphQL documents of the public frontend (../frontend, read-only). Re-record with npm run fixtures:frontend:record; never edit by hand.",
+  "frontendCommit": "c5ce72d780dedbc4a6cbc6f306725cb33e1b7024",
+  "frontendDocumentFilesDirty": false,
+  "interpolations": { "settingsQueryPartial": "graphql/settings.ts" },
+  "documents": [
+    {
+      "name": "searchQuery",
+      "file": "components/app/QuickSearchForm.tsx",
+      "operation": "query",
+      "operationName": "quickSearch",
+      "rootFields": ["quickSearch"],
+      "variables": [
+        { "name": "search", "type": "String!" },
+        { "name": "lang", "type": "String!" },
+        { "name": "modules", "type": "[String]!" }
+      ],
+      "interpolations": [],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "query quickSearch($search: String!, $lang: String!, $modules: [String]!) {\n  quickSearch(search: $search, lang: $lang, modules: $modules) {\n    module\n    totalCount\n    items {\n      id\n      title\n      type\n      slug\n      countTourStops\n      geopoint {\n        lat\n        lng\n      }\n      dates {\n        date\n        begin\n        end\n      }\n      locations {\n        id\n        slug\n        title\n        lat\n        lng\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "name": "eventQuery",
+      "file": "components/modules/event.tsx",
+      "operation": "query",
+      "operationName": null,
+      "rootFields": ["frontendSettings", "event"],
+      "variables": [{ "name": "slug", "type": "String!" }],
+      "interpolations": ["settingsQueryPartial"],
+      "preview": true,
+      "previewSentFrom": ["components/modules/event.tsx"],
+      "source": "query ($slug: String!) {\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n  event(slug: $slug) {\n    id\n    title\n    slug\n    address\n    organiser\n    socialMedia\n    isFree\n    ticketFee\n    description\n    metaDesc\n    firstEventDate\n    lastEventDate\n    terms {\n      id\n      taxonomyId\n      iconKey\n      name\n      slug\n    }\n    locations {\n      id\n      title\n      slug\n      description\n      lat\n      lng\n      heroImage {\n        id\n        status\n        meta\n        alt\n        credits\n        cropPosition\n      }\n      terms {\n        id\n        name\n        slug\n      }\n      primaryTerms {\n        id\n        name\n        slug\n      }\n    }\n    dates {\n      begin\n      end\n      date\n    }\n    heroImage {\n      id\n      status\n      meta\n      alt\n      credits\n      cropPosition\n    }\n  }\n}\n"
+    },
+    {
+      "name": "eventsQuery",
+      "file": "components/modules/events.tsx",
+      "operation": "query",
+      "operationName": "events",
+      "rootFields": ["events"],
+      "variables": [
+        { "name": "where", "type": "JSON" },
+        { "name": "orderBy", "type": "JSON" },
+        { "name": "pageIndex", "type": "Int" },
+        { "name": "pageSize", "type": "Int" }
+      ],
+      "interpolations": [],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "query events($where: JSON, $orderBy: JSON, $pageIndex: Int, $pageSize: Int) {\n  events(\n    where: $where\n    orderBy: $orderBy\n    pageIndex: $pageIndex\n    pageSize: $pageSize\n  ) {\n    totalCount\n    events {\n      id\n      title\n      slug\n      firstEventDate\n      lastEventDate\n      address\n      terms {\n        id\n        taxonomyId\n        name\n      }\n      dates {\n        date\n        begin\n        end\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "name": "locationQuery",
+      "file": "components/modules/location.tsx",
+      "operation": "query",
+      "operationName": null,
+      "rootFields": ["frontendSettings", "location"],
+      "variables": [{ "name": "slug", "type": "String!" }],
+      "interpolations": ["settingsQueryPartial"],
+      "preview": true,
+      "previewSentFrom": ["components/modules/location.tsx"],
+      "source": "query ($slug: String!) {\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n  location(slug: $slug) {\n    id\n    title\n    slug\n    description\n    metaDesc\n    offers\n    accessibilityInformation\n    address\n    contactInfo\n    socialMedia\n    lat\n    lng\n    agency\n    primaryTerms {\n      id\n      name\n      slug\n    }\n    terms {\n      id\n      name\n      slug\n      iconKey\n      taxonomyId\n    }\n    events {\n      id\n      slug\n      title\n      description\n      heroImage {\n        id\n        status\n        meta\n        credits\n        alt\n        cropPosition\n      }\n      firstEventDate\n      lastEventDate\n      dates {\n        begin\n        end\n        date\n      }\n    }\n    images {\n      id\n      status\n      meta\n      alt\n      credits\n    }\n    heroImage {\n      id\n      status\n      meta\n      alt\n      credits\n      cropPosition\n    }\n  }\n}\n"
+    },
+    {
+      "name": "locationsSearchGQL",
+      "file": "components/modules/locationEmbedCodeSelect.tsx",
+      "operation": "query",
+      "operationName": "locations",
+      "rootFields": ["locations"],
+      "variables": [{ "name": "where", "type": "JSON" }],
+      "interpolations": [],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "query locations($where: JSON) {\n  locations(where: $where, orderBy: {id: \"asc\"}, pageIndex: 0, pageSize: 50) {\n    locations {\n      id\n      title\n    }\n    totalCount\n  }\n}\n"
+    },
+    {
+      "name": "locationsIdsQuery",
+      "file": "components/modules/locationsShared.ts",
+      "operation": "query",
+      "operationName": "locationsIds",
+      "rootFields": ["locationIds"],
+      "variables": [{ "name": "where", "type": "JSON" }],
+      "interpolations": [],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "query locationsIds($where: JSON) {\n  locationIds(where: $where) {\n    ids\n  }\n}\n"
+    },
+    {
+      "name": "locationsQuery",
+      "file": "components/modules/locationsShared.ts",
+      "operation": "query",
+      "operationName": "locations",
+      "rootFields": ["locations"],
+      "variables": [
+        { "name": "where", "type": "JSON" },
+        { "name": "orderBy", "type": "JSON" },
+        { "name": "pageIndex", "type": "Int" },
+        { "name": "pageSize", "type": "Int" }
+      ],
+      "interpolations": [],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "query locations($where: JSON, $orderBy: JSON, $pageIndex: Int, $pageSize: Int) {\n  locations(\n    where: $where\n    orderBy: $orderBy\n    pageIndex: $pageIndex\n    pageSize: $pageSize\n  ) {\n    totalCount\n    locations {\n      id\n      title\n      slug\n      description\n      primaryTerms {\n        id\n        taxonomyId\n        name\n      }\n      terms {\n        id\n        taxonomyId\n        name\n      }\n      heroImage {\n        id\n        status\n        meta\n        alt\n        credits\n        cropPosition\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "name": "pageQuery",
+      "file": "components/modules/page.tsx",
+      "operation": "query",
+      "operationName": null,
+      "rootFields": ["frontendSettings", "page"],
+      "variables": [{ "name": "slug", "type": "String!" }],
+      "interpolations": ["settingsQueryPartial"],
+      "preview": true,
+      "previewSentFrom": ["components/modules/page.tsx"],
+      "source": "query ($slug: String!) {\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n  page(slug: $slug) {\n    id\n    title\n    slug\n    intro\n    content\n    metaDesc\n    heroImage {\n      id\n      status\n      meta\n      alt\n      credits\n      cropPosition\n    }\n  }\n}\n"
+    },
+    {
+      "name": "eventCreateMutationGQL",
+      "file": "components/modules/suggest-event.tsx",
+      "operation": "mutation",
+      "operationName": "eventSuggestion",
+      "rootFields": ["eventSuggestion"],
+      "variables": [{ "name": "data", "type": "EventSuggestionInput!" }],
+      "interpolations": [],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "mutation eventSuggestion($data: EventSuggestionInput!) {\n  eventSuggestion(data: $data) {\n    id\n  }\n}\n"
+    },
+    {
+      "name": "locationCreateMutationGQL",
+      "file": "components/modules/suggest-location.tsx",
+      "operation": "mutation",
+      "operationName": "suggestion",
+      "rootFields": ["suggestion"],
+      "variables": [{ "name": "data", "type": "LocationSuggestionInput!" }],
+      "interpolations": [],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "mutation suggestion($data: LocationSuggestionInput!) {\n  suggestion(data: $data) {\n    id\n  }\n}\n"
+    },
+    {
+      "name": "tourQuery",
+      "file": "components/modules/tourShared.ts",
+      "operation": "query",
+      "operationName": null,
+      "rootFields": ["frontendSettings", "tour"],
+      "variables": [{ "name": "slug", "type": "String!" }],
+      "interpolations": ["settingsQueryPartial"],
+      "preview": true,
+      "previewSentFrom": [
+        "components/modules/tour.tsx",
+        "components/modules/tourStop.tsx"
+      ],
+      "source": "query ($slug: String!) {\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n  tour(slug: $slug) {\n    id\n    title\n    slug\n    distance\n    duration\n    teaser\n    description\n    metaDesc\n    orderNumber\n    ownerId\n    path\n    heroImage {\n      id\n      meta\n      status\n      alt\n      credits\n      cropPosition\n    }\n    tourStopCount\n    tourStops {\n      id\n      title\n      number\n      teaser\n      description\n      metaDesc\n      images {\n        id\n        status\n        meta\n        alt\n        credits\n      }\n      heroImage {\n        id\n        status\n        meta\n        alt\n        credits\n        cropPosition\n      }\n      location {\n        id\n        title\n        slug\n        description\n        lat\n        lng\n        status\n        primaryTerms {\n          id\n          name\n        }\n        terms {\n          id\n          name\n        }\n        heroImage {\n          id\n          status\n          meta\n          alt\n          credits\n          cropPosition\n        }\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "name": "toursQuery",
+      "file": "components/modules/tours.tsx",
+      "operation": "query",
+      "operationName": "tours",
+      "rootFields": ["frontendSettings", "tours"],
+      "variables": [
+        { "name": "where", "type": "JSON" },
+        { "name": "orderBy", "type": "JSON" },
+        { "name": "pageIndex", "type": "Int" },
+        { "name": "pageSize", "type": "Int" }
+      ],
+      "interpolations": ["settingsQueryPartial"],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "query tours($where: JSON, $orderBy: JSON, $pageIndex: Int, $pageSize: Int) {\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n  tours(\n    where: $where\n    orderBy: $orderBy\n    pageIndex: $pageIndex\n    pageSize: $pageSize\n  ) {\n    tours {\n      id\n      title\n      slug\n      teaser\n      status\n      orderNumber\n      tourStopCount\n      tourStops {\n        id\n        title\n        number\n      }\n      heroImage {\n        id\n        status\n        meta\n        alt\n        credits\n        cropPosition\n      }\n    }\n    totalCount\n  }\n}\n"
+    },
+    {
+      "name": "settingsQuery",
+      "file": "graphql/settings.ts",
+      "operation": "query",
+      "operationName": null,
+      "rootFields": ["frontendSettings"],
+      "variables": [],
+      "interpolations": ["settingsQueryPartial"],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "{\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "name": "imageStatusGQL",
+      "file": "hooks/useImageStatusPoll.ts",
+      "operation": "query",
+      "operationName": "imageStatus",
+      "rootFields": ["imageStatus"],
+      "variables": [{ "name": "id", "type": "Int!" }],
+      "interpolations": [],
+      "preview": false,
+      "previewSentFrom": [],
+      "source": "query imageStatus($id: Int!) {\n  imageStatus(id: $id) {\n    id\n    status\n    meta\n  }\n}\n"
+    },
+    {
+      "name": "homepageQuery",
+      "file": "pages/index.tsx",
+      "operation": "query",
+      "operationName": null,
+      "rootFields": ["homepage", "frontendSettings"],
+      "variables": [],
+      "interpolations": ["settingsQueryPartial"],
+      "preview": true,
+      "previewSentFrom": ["pages/index.tsx"],
+      "source": "{\n  homepage {\n    missionStatement\n    missionStatementPage\n    metaDesc\n    highlights\n  }\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n}\n"
+    }
+  ]
+}

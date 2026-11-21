@@ -236,20 +236,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/images/event-suggestion-image.test.ts › [BUG] S11 an anonymous eventSuggestion cannot rewrite an editor's existing image (alt text, meta, status, owner unchanged)`
   - `packages/api/test/integration/images/location-suggestion-image.test.ts › [BUG] S11 an anonymous location suggestion cannot rewrite an editor's existing image (alt text, meta, status, owner unchanged)`
 
-### S13 Public queries expose internal data
-- **Severity:** medium
-- **Class:** OUTPUT, RAW-INPUT
-- **Module:** images-files, settings
-- **Pattern:** `image-meta-public-keys`
-- **Security:** SEC-17 – medium – without logging in, read `imageStatus` (raw `meta` with absolute server paths), `settings(scope)` (including `contactEmail`), and query `images` with any `where` (S6).
-  - **Verified:** tested (2026-11-19), see What the code does; the `images` part is tested under S6. README S13.
-- **What the code does:** anonymous `imageStatus` returns the stored image `meta` unfiltered, including `originalFilePath` (absolute server path) and `uploadFolder`; anonymous `settings(scope: "settings")` returns every setting, including `contactEmail`. The `images` part (any `where`, e.g. on `owner.email`) is proven under S6.
-- **What it should do:** anonymous public queries do not return these internal fields (plan §4.1); `imageStatus.meta` exposes at most the safe keys the `Image.meta` resolver uses.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesImage.ts › ImageQueries.imageStatus`; `packages/api/src/nexus-graphql/types/nexusTypesSetting.ts › SettingsQuery.settings`
-- **Proven by:**
-  - `packages/api/test/integration/auth/public-output.test.ts › [BUG] S13 anonymous imageStatus does not return internal image meta (server paths)`
-  - `packages/api/test/integration/auth/public-output.test.ts › [BUG] S13 anonymous settings(scope) does not return the contact email`
-
 ### KB-202 Clients can rewrite the server file paths in image `meta`, and housekeeping deletes those files
 - **Severity:** high
 - **Class:** ACCESS, FILES, RAW-INPUT
@@ -345,8 +331,8 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** ACCESS, QUERY
 - **Module:** events, locations, pages, tours
-- **What the code does:** on public queries, a valid refresh cookie with an expired access token yields an error instead of public data. A logged-in account with role `user` is rejected on public `events`, `locations`, `pages`, `event`, `location`, `page` and `tour` (`tours` has no authorisation hook and works).
-- **What it should do:** serve public data to these callers.
+- **What the code does:** a logged-in account with role `user` is rejected on public `events`, `locations`, `pages`, `event`, `location`, `page` and `tour` (`tours` has no authorisation hook and works).
+- **What it should do:** serve public data to an account with role `user` like to an anonymous caller.
 - **Where:** `packages/api/src/nexus-graphql/helpers/authorizeApiUser.ts › authorizeApiUser` (the pass-through branch)
 - **Proven by:**
   - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public events like an anonymous caller`
@@ -356,7 +342,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public location(id) like an anonymous caller`
   - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public page(id) like an anonymous caller`
   - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public tour(id) like an anonymous caller`
-  - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 a caller with an expired access token and a valid refresh cookie gets the public events like an anonymous caller`
 
 ### KB-802 Relation JSON inputs of content mutations pass nested writes to Prisma (`heroImage`, `images`, `terms`, `primaryTerms`, `locations`)
 - **Severity:** critical

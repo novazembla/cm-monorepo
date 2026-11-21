@@ -52,7 +52,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - pages – checked: bug (S6, KB-802, KB-10407)
 - users – checked: bug (KB-10701, KB-10704, KB-10801, KB-10804) | checked: correct (packages/api/test/integration/auth/public-filters.test.ts › anonymous users list is refused whatever the filter)
 - taxonomies – checked: bug (S6, KB-804)
-- settings – checked: bug (S13)
+- settings – checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous settings(scope) returns the contact email, which is public)
 - homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlight whose id no longer exists is skipped and the other highlights are returned in order)
 - import-export – checked: bug (IO-3, IO-8, S3, F37, CSV-1, CSV-5, F18, F20, KB-401, KB-9306, KB-9401)
 - images-files – checked: bug (S2, S3, F37, S11, S13, S6)
@@ -188,7 +188,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - pages – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous pages returns fullText: null) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - users – checked: bug (S18, S16, KB-102, KB-11301)
 - taxonomies – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous terms return none of the stored fullText)
-- settings – checked: bug (S13, KB-102, KB-815)
+- settings – checked: bug (KB-102, KB-815)
 - homepage – checked: bug (KB-805, KB-10303)
 - import-export – checked: bug (XLS-3, XLS-4, XLS-5, F24, KB-403, KB-404, KB-808, KB-809, KB-810, KB-9306)
 - images-files – checked: bug (S13) | checked: correct (packages/api/test/integration/auth/public-output.test.ts › an anonymous event's hero image returns only the safe image meta keys)
@@ -362,7 +362,7 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - S9 – ACCESS – module: users
 - S10 – ACCESS – module: tours
 - S11 – ACCESS, RAW-INPUT – module: suggestions, images-files
-- S13 – OUTPUT, RAW-INPUT – module: images-files, settings
+- S13 – OUTPUT, RAW-INPUT – module: images-files
 - S16 – OUTPUT – module: users
 - S17 – ACCESS – module: users
 - F39 – ASYNC, QUERY – module: users

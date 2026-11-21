@@ -81,7 +81,8 @@
     "fallow:dead-code": "fallow dead-code",
     "fallow:dead-code:fix": "fallow --fix --dry-run",
     "verify": "npm run verify:types:admin && npm run verify:types:api && npm run test:gate && npm run verify:typegen",
-    "fixtures:berlin:record": "tsx packages/api/test/fixtures/berlin-de/record.ts"
+    "fixtures:berlin:record": "tsx packages/api/test/fixtures/berlin-de/record.ts",
+    "fixtures:frontend:record": "node scripts/test/record-frontend-documents.mjs"
   },
   "lint-staged": {
     "apps/**/*.{js,jsx,ts,tsx,json,css,scss,md}": [

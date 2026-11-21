@@ -64,7 +64,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** users
 - **Security:** SEC-9 – high – use a preview token (placed in preview URLs sent to the public frontend) or a refresh token as Bearer access token; a preview token carries the role's `*Read` permissions for 40 minutes. `tokenVerify` checks only signature and expiry.
   - **Verified:** tested (2026-11-19): an administrator's preview token sent as Bearer reads `users` (emails of all users); a refresh token sent as Bearer is accepted by `authLogout`. README S4.
-- **What it should do:** only an access token authorises a request; a preview or refresh token sent as Bearer is rejected (plan §4.1).
+- **What it should do:** only an access token authorises a request. A refresh token sent as Bearer is always rejected. A preview token sent as Bearer is accepted only on operations whose root fields all belong to the frontend's preview documents (the `preview` documents in `packages/api/test/fixtures/frontend/documents.json`: `homepage`, `frontendSettings`, `event`, `location`, `page`, `tour`). There it only lifts the published-only filter; an expired preview token there runs the operation anonymously. Everywhere else it is rejected (owner decisions API-D6, API-D16).
 - **Where:** `packages/api/src/services/serviceToken.ts › tokenVerify`; `packages/api/src/services/serviceAuth.ts › authAuthenticateUserByToken`; `packages/api/src/nexus-graphql/context.ts › context`
 - **Proven by:**
   - `packages/api/test/integration/auth/tokens.test.ts › [BUG] S4 a preview token used as Bearer access token does not read the user list`

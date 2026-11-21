@@ -22,7 +22,7 @@ All paths are relative to the repo root. "Verified" means read in code. Anything
 ```ts
 export * as nexusGraphql from "./nexus-graphql";
 export * from "./app";        // app, initializeExpressApp, addTerminatingErrorHandlingToApp
-export * from "./server";     // server (let), initializeApolloServer
+export * from "./server";     // server (let), initializeApolloServer, mountGraphQL
 export * from "./startApi";   // startApi
 export * as config from "./config"; // updateApiConfig, getApiConfig, updateCors
 export * as db from "./db";   // createPrismaClient, setPrismaClient, getPrismaClient, prismaDisconnect
@@ -74,9 +74,8 @@ Consequence: **`process.env.DATABASE_URL`, `JWT_SECRET`, `BASE_URL_*`, `MAIL_*` 
    1. `config.updateApiConfig(CMSettings)`: deep-merges `apps/api/culturemap.js` into the config using `deepmerge` with `isMergeableObject: isPlainObject`, so **arrays are concatenated, not replaced**. Example: `privateJSONDataKeys.all` becomes `["password", "password", "test1"]` and `geoCodingRegions` becomes `["DEU", "DEU", "GBR"]` with the current `culturemap.js`. Current overrides: `enablePublicRegistration: true`, `defaultPageSize: 50` (a top-level key, not `db.defaultPageSize`, so it has no effect on `db`), `privateJSONDataKeys`, `geoCodingProvider: {autocomplete: "here", import: "here"}`, `geoCodingRegions: ["DEU","GBR"]`.
    2. `initializeExpressApp()` (section 3.1).
    3. `app.get("/", …)` returns the text `ok`. This is the health route.
-   4. `initializeApolloServer()` with the default Nexus schema. A custom `GraphQLSchema` can be passed.
-   5. `await startApi()` (section 3.3).
-3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors`, adding Express routes between `initializeExpressApp()` and `startApi()`, and passing a custom schema to `initializeApolloServer`. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, does not redirect the DAOs; see 7.1.)
+   4. `await startApi()` (section 3.3), which mounts GraphQL through `mountGraphQL(app)`.
+3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors`, adding Express routes between `initializeExpressApp()` and `startApi()`, and (unused since the round `api` seam) passing a custom schema to `initializeApolloServer`; `mountGraphQL(app)` always uses the default schema. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, does not redirect the DAOs; see 7.1.)
 
 ### 2.4 Environment variables
 
@@ -138,7 +137,9 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 
 The two error shapes differ: route errors give `{error:{…}}`, unmatched GETs give `{code, message}`.
 
-### 3.2 `initializeApolloServer(customSchema?)` (`packages/api/src/server.ts`)
+### 3.2 `mountGraphQL(app)` and `initializeApolloServer(customSchema?)` (`packages/api/src/server.ts`)
+
+- `mountGraphQL(app)` (round `api`) creates the GraphQL server, starts it and attaches it to the Express app with the configured CORS options; it returns `{ path, stop }` (`stop` can be called more than once). `startApi()`, the test helpers and the e2e stack use it; a framework swap changes only its inside.
 
 - `server` is an exported **mutable `let`** (`ApolloServer | null`), re-created on each call.
 - `apollo-server-express@3.4.1` with `apollo-server-core@3.12.1` (mismatched minor versions), `graphql@15.7.2`, `nexus@1.1.0`.
@@ -155,15 +156,14 @@ The two error shapes differ: route errors give `{error:{…}}`, unmatched GETs g
 
 ### 3.3 `startApi()` (`packages/api/src/startApi.ts`)
 
-It does work only if `server && app`. All errors are caught and **only logged** (it never rejects). The function returns `undefined`, so **the `http.Server` is not exposed**.
+It does work only if `app` is set; it mounts GraphQL itself (`mountGraphQL`). All errors are caught and **only logged** (it never rejects). The function returns `undefined`, so **the `http.Server` is not exposed**.
 
 1. `getPrismaClient()`
-2. `await server.start()`
-3. `server.applyMiddleware({ app, cors: apiConfig.corsOptions })` mounts `/graphql`.
-4. `addTerminatingErrorHandlingToApp()`
-5. `app.listen({ port, host })` (section 2.4).
-6. Creates and **immediately starts** 5 `cron` (`cron@3.2.1`) `CronJob`s (section 6).
-7. `new Graceful({ logger, customHandlers: [stop crons, expressServer.close(), server.stop(), prisma.$disconnect()] }).listen()` registers its own signal handlers.
+2. `await mountGraphQL(app)`: creates and starts the GraphQL server and mounts `/graphql` with `apiConfig.corsOptions`.
+3. `addTerminatingErrorHandlingToApp()`
+4. `app.listen({ port, host })` (section 2.4).
+5. Creates and **immediately starts** 5 `cron` (`cron@3.2.1`) `CronJob`s (section 6).
+6. `new Graceful({ logger, customHandlers: [stop crons, expressServer.close(), graphql.stop(), prisma.$disconnect()] }).listen()` registers its own signal handlers.
 
 There is **no flag to disable cron jobs**. Calling `startApi()` in a test starts all cron jobs, including ones that spawn `node` processes against `dist/` scripts.
 
@@ -417,9 +417,8 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
 4. **Nexus writes artifacts on import** unless `NODE_ENV === "production"`. Under `NODE_ENV=test` it rewrites `packages/api/src/types/nexus-typegen.ts` and `packages/api/graphql/schema.graphql`. Options: accept it (deterministic, but it touches the git tree during the upgrade), run integration tests with `NODE_ENV=production` (which also changes error masking and the landing page), or patch `schema.ts` to honour `shouldGenerateArtifacts: process.env.NODE_ENV === "development"`. The last option is the cleanest small seam.
 5. **`startApi()` is not test-friendly.** It always starts 5 cron jobs (housekeeping spawns `node dist/scripts/*.js` against the same DB and deletes rows; image-resize spawns sharp jobs), registers Graceful signal handlers, does not return the `http.Server`, and swallows errors. **Do not call `startApi()` in integration tests.** Assemble the app manually instead:
    ```ts
-   initializeExpressApp(); initializeApolloServer();
-   await server!.start();
-   server!.applyMiddleware({ app, cors: getApiConfig().corsOptions as any });
+   initializeExpressApp();
+   const graphql = await mountGraphQL(app);
    addTerminatingErrorHandlingToApp();
    // supertest(app)  or  const http = app.listen(0)
    ```

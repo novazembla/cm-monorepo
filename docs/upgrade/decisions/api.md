@@ -120,3 +120,18 @@ The owner answered on 2026-11-21.
 - **What:** the orchestrator fixes small things that change no behaviour on its own and logs them (scratchpad, commit message, handover): stale counts or wording in the round's docs, typing-only fixes, comment or directive fixes, build-script or harness glitches that do not change what a test asserts. Anything a client, the admin app, a test assertion or the database could observe still goes to the owner.
 - **Example:** the out-of-date counts line in the plan appendix. Not covered: the `isImported: null` fix in WP0a, which changes behaviour (owner chose it).
 - **Undo:** ask again for every out-of-plan change.
+
+### API-D20 `/graphql` accepts JSON POSTs only (owner, 2026-11-21; open point O3)
+- **What:** WP17 rejects POSTs to `/graphql` whose content type is not `application/json` (GET for queries stays as today), so a cross-site form POST cannot run an operation. Checked red-first on today's stack; if today's stack has the hole, it is a bug found and fixed in WP17.
+- **Alternative:** leave the global `urlencoded` parser in front of GraphQL.
+- **Undo:** remove the content-type check.
+
+### API-D21 Prisma global `omit` for `password` (owner, 2026-11-21; open point O-omit)
+- **What:** from WP18 (Prisma 6) the client omits `user.password` globally; login opts back in per query. The `db/client` test seam's client type changes accordingly (owner-approved seam change).
+- **Alternative:** keep stripping in the DAOs.
+- **Undo:** remove the global omit, strip in the DAOs again.
+
+### API-D22 The DAO layer becomes a slim generic data layer (owner, 2026-11-21)
+- **What:** the per-model DAO files (about 160 mostly pass-through functions) are replaced by one generic data-access factory: per model `query`, `count`, `getById`, `create`, `update`, `delete`, each taking the caller's ability (API-D18 helper: `accessibleBy` merged into `where`, deny-all short-circuit, `P2025` mapping), reading config at call time, and applying the shared steps once (translated columns, full text, slug uniqueness, output filtering, 404 mapping). Each model only declares its specifics (translated columns, full-text keys, slug rules, includes). Model-specific operations that do not fit (e.g. tour-stop ordering, token handling, settings upsert) stay as small named functions next to the model's declaration. It remains the only path to the database (lint rule of WP9). Built in WP7 (groundwork, events first); locations, tours, tour stops, pages and homepage move in WP8, the rest in WP9. No behaviour change.
+- **Alternative:** keep the per-model DAO files and only add the ability parameter; or remove the layer (rejected: policy would be scattered over resolvers, routes and scripts).
+- **Undo:** revert the WP7–WP9 data-layer commits.

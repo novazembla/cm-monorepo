@@ -22,7 +22,7 @@ Aliases (Vitest): `@culturemap/core` and `@culturemap/api` resolve to `src`, and
 | `db.ts` – `getBaseline()`, `getFactories()`, `testDb()`, `sql()` | `const f = getFactories(); const { id } = await f.event({ title: "Jazz" }); await testDb().event.findUnique({ where: { id } })` |
 | `baseline.ts` – `seedBaseline(prisma)` | runs automatically; `getBaseline().users.editor` → `{ id: 2, email: "editor@test.local", password: "pw-editor" }`, `.eventType.terms[0].id` (Konzert) |
 | `factories.ts` – `createFactories()`, status enums | `f.user({ role: "editor", ownsEventImports: true })`, `f.taxonomy({ name, modules: ["event"], terms: [{ name, berlinDeKey }] })`, `f.location({ eventLocationId })`, `f.event({ dates: 3, termIds, locationIds, status: PublishStatus.DRAFT, ownerId, isImported, importedEventHash, meta, updatedAt })`, `f.image()`, `f.file({ path })`, `f.dataImport({ status: DataImportStatus.PROCESS, fileId, mapping })`, `f.dataExport({ status: DataExportStatus.PROCESS, meta, ownerId })` |
-| `api.ts` – `startTestApi()` | `const api = await startTestApi(); const s = await api.loginAs("editor"); await api.gql(doc, vars, { as: s })` → `{ status, data, errors, headers, setCookie }` |
+| `api.ts` – `startTestApi()` (assembles Express and GraphQL through `mountGraphQL`) | `const api = await startTestApi(); const s = await api.loginAs("editor"); await api.gql(doc, vars, { as: s })` → `{ status, data, errors, headers, setCookie }` |
 | `api.rest` | `api.rest.importCsv({ importId, csvPath, as: s })` (multipart `POST /import` like the SPA), `api.rest.upload(path, { file, fields })`, `api.rest.get("/exports/x.xlsx")`, `api.rest.post(path, { json })` |
 | `scripts.ts` – `runScript()` | `await runScript("processEventDataImportFile", ["--importId=7"])`; `await runScript("import.berlin.de.calendar", [], { config: { eventDataImportUrl: feed.url }, env: { CALENDAR_UPDATE_ALL: "1" } })` – rejects when the CLI would exit 1 |
 | `fixture-server.ts` | `const feed = await startFixtureServer({ body: loadBerlinBase() }); feed.respondSequence([{ status: 500 }, …]); feed.requests; await refusedUrl()`; `loadBerlinMeta().recordedAt`, `loadBerlinIndex().free` |
@@ -38,6 +38,7 @@ Rules:
 - Only `Date` may be faked: faking timers stalls Prisma and pg.
 - Never import `apps/api/src/index.ts` and never call `startApi()`.
 - The berlin.de fixture (`fixtures/berlin-de/base.json`, `index.json`, `base.meta.json`) is recorded and anonymised. Re-record with `npm run fixtures:berlin:record`; this is the only command that contacts berlin.de. Freeze `Date` at the `recordedAt` day 08:00 Berlin so recorded dates stay in the future.
+- The frontend fixture (`fixtures/frontend/documents.json`) holds the GraphQL documents of the public frontend (name, file, operation, root fields, variables, printed source, and the `preview` flag for documents the frontend sends with the preview token). Read it only through `support/frontend-documents.ts` (`loadFrontendDocuments()`, `previewDocuments()`, `previewRootFields()`). Re-record with `npm run fixtures:frontend:record` (`-- --check` compares without writing); only that script reads `../frontend`, tests never do.
 
 ## Round-two helpers (WP0, 2026-11-19)
 

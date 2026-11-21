@@ -1,6 +1,7 @@
 /**
- * Internal data in anonymous public output: server paths in image meta, the contact email in
- * the settings, and the private suggestion data kept in an event's `meta`.
+ * Internal data in anonymous public output: server paths in image meta and the private
+ * suggestion data kept in an event's `meta`. The contact email in the settings is public by
+ * owner decision and pinned as a normal test.
  *
  * The `Image.meta` resolver (safe keys only) and the `Location.meta` resolver (null for
  * anonymous callers) are the reference behaviour; they are pinned here as normal tests.
@@ -57,15 +58,14 @@ describe("anonymous public output", () => {
     expect(INTERNAL_IMAGE_META_KEYS.filter((k) => out.includes(k) || out.includes(stored[k]))).toEqual([]);
   });
 
-  it("[BUG] S13 anonymous settings(scope) does not return the contact email", async () => {
+  it("anonymous settings(scope) returns the contact email, which is public", async () => {
     const api = await startTestApi();
     await testDb().setting.create({ data: { scope: "settings", key: "contactEmail", value: { json: "office@private.test.local" } } });
     await testDb().setting.create({ data: { scope: "settings", key: "quickSearchInfo", value: { json: { de: "Suche", en: "Search" } } } });
     const res = await api.gql('query { settings(scope: "settings") { key value } }');
-    // a fix may filter the key or refuse anonymous callers; either way the address is absent
     const keys = (res.data?.settings ?? []).map((s: { key: string }) => s.key);
-    expect(keys).not.toContain("contactEmail");
-    expect(JSON.stringify(res.data ?? null)).not.toContain("office@private.test.local");
+    expect(keys).toContain("contactEmail");
+    expect(JSON.stringify(res.data ?? null)).toContain("office@private.test.local");
   });
 
   it("the administrator still reads the contact email in settings(scope)", async () => {

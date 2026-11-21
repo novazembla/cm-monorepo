@@ -48,6 +48,5 @@ api.config.updateApiConfig(e2eGeocoderApiConfig(geocoder));
 api.initializeExpressApp();
 api.app.get("/health", (_req: any, res: any) => res.send("ok"));
 api.app.get("/", (_req: any, res: any) => res.send("ok"));
-api.initializeApolloServer();
 await api.startApi();
 console.log(`[stack] API on :${API_PORT}, db ${state.containerId.slice(0, 12)}, geocoder stubs ${geocoder.nominatim} ${geocoder.here}`);

@@ -1,10 +1,4 @@
-import {
-  app,
-  initializeExpressApp,
-  startApi,
-  initializeApolloServer,
-  config,
-} from "@culturemap/api";
+import { app, initializeExpressApp, startApi, config } from "@culturemap/api";
 import { Request, Response } from "express";
 // #ENABLE FOR PLUGIN USE import { plugins } from "@culturemap/core";
 
@@ -65,11 +59,7 @@ const start = async () => {
   // app.use(errorToApiErrorConverter);
   // app.use(errorDisplayInResponse);
 
-  // now configure the server (either pass a GraphQL Schema)
-  // or use the preinstalled one by not setting and config settings.
-  initializeApolloServer();
-
-  // and now run the whole thing ...
+  // startApi mounts the GraphQL endpoint and runs the whole thing ...
   await startApi();
 };
 
