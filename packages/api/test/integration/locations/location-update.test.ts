@@ -108,6 +108,27 @@ describe("locationUpdate: fields and relations", () => {
   });
 });
 
+/** Whether the Json column of a row holds SQL NULL (Prisma returns `null` for both SQL NULL and JSON null). */
+const isSqlNull = async (column: string, id: number): Promise<boolean> => {
+  const rows = (await testDb().$queryRawUnsafe(`SELECT ("${column}" IS NULL) AS is_sql_null FROM "Location" WHERE id = ${id}`)) as { is_sql_null: boolean }[];
+  return rows[0].is_sql_null;
+};
+
+describe("locationUpdate: Json inputs set to null", () => {
+  it("[BUG] KB-12701 locationUpdate with geoCodingInfo: null saves the location and stores SQL NULL", async () => {
+    const api = await startTestApi();
+    const loc = await getFactories().location({ title: "Haus" });
+    const editor = await api.loginAs("editor");
+
+    const data = updatePayload({ ...(await formStateOf(loc.id)), title: { de: "Haus neu", en: "House new" }, geoCodingInfo: null });
+    const res = await api.gql(locationUpdateMutationGQL, { id: loc.id, data }, { as: editor });
+
+    expect(res.errors).toBeUndefined();
+    expect((await testDb().location.findUnique({ where: { id: loc.id } }))?.title_de).toBe("Haus neu");
+    expect(await isSqlNull("geoCodingInfo", loc.id)).toBe(true);
+  });
+});
+
 describe("locationUpdate: access and errors", () => {
   it("a contributor saves an own location but not a foreign one (rejected, unchanged) (L-A27)", async () => {
     const api = await startTestApi();

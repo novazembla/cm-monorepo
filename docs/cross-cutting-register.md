@@ -47,14 +47,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## RAW-INPUT
 
 - events – checked: bug (EV-7, D5, D7, S6, KB-802)
-- locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401) | suspected (packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations, locationCreate: nested owner.create) – from KB-10407
+- locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401, KB-12701) | suspected (packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations, locationCreate: nested owner.create) – from KB-10407
 - tours – checked: bug (S6, KB-802) | suspected (packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations, tourCreate: nested owner.create) – from KB-10407
 - pages – checked: bug (S6, KB-802, KB-10407)
 - users – checked: bug (KB-10701, KB-10704, KB-10801, KB-10804) | checked: correct (packages/api/test/integration/auth/public-filters.test.ts › anonymous users list is refused whatever the filter)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous settings(scope) returns the contact email, which is public)
 - homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlight whose id no longer exists is skipped and the other highlights are returned in order)
-- import-export – checked: bug (IO-3, IO-8, S3, F37, CSV-1, CSV-5, F18, F20, KB-401, KB-9306, KB-9401)
+- import-export – checked: bug (IO-3, IO-8, S3, F37, CSV-1, CSV-5, F18, F20, KB-401, KB-9306, KB-9401, KB-12702)
 - images-files – checked: bug (S2, S3, F37, S11, S13, S6)
 - suggestions – checked: bug (KB-819, S3, S11, KB-801)
 - search-geojson – checked: bug (F41, F35, F38)
@@ -529,3 +529,5 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-12102 – FORM-UI – module: admin-app
 - KB-12103 – FORM-UI – module: admin-app
 - KB-12104 – FORM-UI – module: admin-app
+- KB-12701 – RAW-INPUT – module: locations
+- KB-12702 – RAW-INPUT – module: import-export

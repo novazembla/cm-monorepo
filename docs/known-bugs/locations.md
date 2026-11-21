@@ -70,6 +70,18 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationQueries` (`location` resolver, `events` include)
 - **Proven by:** `packages/api/test/integration/locations/location-read.test.ts › [BUG] KB-9103 Location.events never returns TRASHED or DELETED events, also not to an editor (L-A17b)`
 
+### KB-12701 `locationCreate` and `locationUpdate` with a Json field set to `null` fail with "Bad request"
+- **Severity:** medium
+- **Class:** RAW-INPUT
+- **Module:** locations
+- **Pattern:** `json-null-input`
+- **What the code does:** `locationCreate` and `locationUpdate` pass `address`, `geoCodingInfo`, `contactInfo` and `socialMedia` (nullable `Json` inputs of `LocationUpsertInput`) unchanged to Prisma. A GraphQL `null` there is rejected ("Argument geoCodingInfo for data.geoCodingInfo must not be null. Please use undefined instead."); the caller gets "Bad request" and nothing is saved. Same on Prisma 3.15.2 and 4.16.2 (probe). The admin Update screen sends `geoCodingInfo: newData.geoCodingInfo`, which is `null` when the stored value is SQL NULL (the screen reads `location.geoCodingInfo` and sends it back), so saving such a location (for example an older record without geocoding data) fails; the form never sends `null` for the other three (it always builds objects with `pick`), and Create.tsx sends none of them.
+- **What it should do:** a `null` for a nullable Json field stores SQL NULL (`Prisma.DbNull`) and the request succeeds.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationCreate`, `locationUpdate`) → `packages/api/src/dao/location.ts › daoLocationCreate`, `daoLocationUpdate`
+- **Proven by:**
+  - `packages/api/test/integration/locations/location-update.test.ts › locationUpdate: Json inputs set to null [BUG] KB-12701 locationUpdate with geoCodingInfo: null saves the location and stores SQL NULL`
+  - `packages/api/test/integration/locations/location-create.test.ts › locationCreate: Json inputs set to null [BUG] KB-12701 locationCreate with address, geoCodingInfo, contactInfo and socialMedia set to null creates the location with SQL NULL in those columns`
+
 ## Scripts and jobs
 
 ### F21 Geocoding distance sort comparator never returns 1 for a larger distance

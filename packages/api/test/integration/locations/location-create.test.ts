@@ -132,6 +132,31 @@ describe("locationCreate", () => {
   });
 });
 
+describe("locationCreate: Json inputs set to null", () => {
+  it("[BUG] KB-12701 locationCreate with address, geoCodingInfo, contactInfo and socialMedia set to null creates the location with SQL NULL in those columns", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const editor = await api.loginAs("editor");
+
+    const data = {
+      ...createPayload({ ownerId: base.users.editor.id, title: { de: "Nullhaus", en: "Null house" }, slug: { de: "nullhaus", en: "null-house" } }),
+      address: null,
+      geoCodingInfo: null,
+      contactInfo: null,
+      socialMedia: null,
+    };
+    const res = await api.gql(locationCreateMutationGQL, { data }, { as: editor });
+
+    expect(res.errors).toBeUndefined();
+    const id = res.data?.locationCreate?.id;
+    expect(id).toBeGreaterThan(0);
+    const rows = (await testDb().$queryRawUnsafe(
+      `SELECT ("address" IS NULL) AS address, ("geoCodingInfo" IS NULL) AS geo, ("contactInfo" IS NULL) AS contact, ("socialMedia" IS NULL) AS social FROM "Location" WHERE id = ${id}`
+    )) as Record<string, boolean>[];
+    expect(rows[0]).toEqual({ address: true, geo: true, contact: true, social: true });
+  });
+});
+
 describe("locationCreate: owner and status for contributors", () => {
   it("[BUG] KB-307 a contributor's locationCreate with owner.connect of another user creates no location owned by that user (L-A31)", async () => {
     const api = await startTestApi();

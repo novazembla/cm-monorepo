@@ -152,6 +152,16 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/services/serviceDataImport.ts › dataImportParseInitialCsv`; `packages/api/src/routes/import.ts › postDataImportFile`
 - **Proven by:** `packages/api/test/integration/uploads/upload-hang.test.ts › [BUG] KB-204 a 50 MB CSV without line breaks posted to /import is answered within 15 s, and a GraphQL query sent meanwhile within 5 s`
 
+### KB-12702 `dataImportCreate` and `dataImportUpdate` with a Json field set to `null` fail with "Bad request"
+- **Severity:** low
+- **Class:** RAW-INPUT
+- **Module:** import-export
+- **Pattern:** `json-null-input`
+- **What the code does:** `dataImportCreate` and `dataImportUpdate` spread the `DataImportUpsertInput` (`mapping`, `log`, `errors`, `warnings`, all nullable `Json`) unchanged into Prisma. A GraphQL `null` there is rejected ("must not be null. Please use undefined instead."); the caller gets "Bad request" and nothing is saved. Same on Prisma 3.15.2 and 4.16.2 (probe). The admin import screens (`Events` and `Locations` `ImportUpdate.tsx`) send `mapping` from the loaded import and none of the other three, and the import create form sends none, so no admin flow is known to hit it today (an import with a stored SQL NULL `mapping` would).
+- **What it should do:** a `null` for a nullable Json field stores SQL NULL (`Prisma.DbNull`) and the request succeeds.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataImport.ts › DataImportMutations` (`dataImportCreate`, `dataImportUpdate`) → `packages/api/src/dao/dataImport.ts › daoDataImportCreate`, `daoDataImportUpdate`
+- **Proven by:** `packages/api/test/integration/data-import-export/data-import-api.test.ts › dataImportUpdate / dataImportFileDelete / dataImportDelete [BUG] KB-12702 dataImportUpdate with mapping, log, errors and warnings set to null saves the import and stores SQL NULL`
+
 ## CSV event import
 
 ### CSV-1 Rows without Event ID are not rejected (they overwrite one shared event)

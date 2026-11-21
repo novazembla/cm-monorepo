@@ -164,6 +164,27 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
     expect(await importState(imp.id)).toMatchObject({ status: DataImportStatus.PROCESS, mapping, title: "Updated", lang: "en" });
   });
 
+  it("[BUG] KB-12702 dataImportUpdate with mapping, log, errors and warnings set to null saves the import and stores SQL NULL", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+    const created = await api.gql(dataImportCreateMutationGQL, { data: createInput() }, { as: editor });
+    expect(created.errors).toBeUndefined();
+    const id: number = created.data?.dataImportCreate?.id;
+
+    const res = await api.gql(
+      dataImportUpdateMutationGQL,
+      { id, data: { title: "Nulled", type: "event", status: DataImportStatus.ASSIGN, mapping: null, log: null, errors: null, warnings: null } },
+      { as: editor }
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect(await importState(id)).toMatchObject({ title: "Nulled", status: DataImportStatus.ASSIGN });
+    const rows = (await testDb().$queryRawUnsafe(
+      `SELECT ("mapping" IS NULL) AS mapping, ("log" IS NULL) AS log, ("errors" IS NULL) AS errors, ("warnings" IS NULL) AS warnings FROM "DataImport" WHERE id = ${id}`
+    )) as Record<string, boolean>[];
+    expect(rows[0]).toEqual({ mapping: true, log: true, errors: true, warnings: true });
+  });
+
   it("D11 dataImportFileDelete resets the import to CREATED, clears mapping/log and marks the File DELETED", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
