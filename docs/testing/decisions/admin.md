@@ -119,7 +119,7 @@ Undo: drop the step; FLAKE-7 stays open; revert `mailpit.ts`, `mail.ts`, the REA
 
 ### AG-D10 One run instead of three (owner, 2026-11-20)
 The owner found the three-run rule excessive and asked to drop it to one, in the documentation and in this round.
-- **What:** a working agent runs its new files once (before: three times, all agreeing); verification runs `test:all` once (before: three consecutive runs with the same sets); a stability step and a re-verification after a follow-up prove with one clean full run. Changed in runbook §3 (steps 5, 8, 8a) and §7, the plan (§3 WP definition of done, verification row, §7), `_common.md`, FLAKE-6, AG-D9 and `docs/testing/plan-worktree-rig.md`.
+- **What:** a working agent runs its new files once (before: three times, all agreeing); verification runs `test:all` once (before: three consecutive runs with the same sets); a stability step and a re-verification after a follow-up prove with one clean full run. Changed in runbook §3 (steps 5, 8, 8a) and §7, the plan (§3 WP definition of done, verification row, §7), `_common.md`, FLAKE-6, AG-D9 and `docs/plans/plan-worktree-rig.md`.
 - **Unchanged:** a non-assertion failure is recorded and investigated, never re-run into green; start-up retries stay at one per start; `flake-history.jsonl` records every full run.
 - **Effect:** flakes that show in one of three runs are now found later (in later runs or the flake history) instead of before the handover.
 - **Alternatives:** keep three runs only for verification, or only for new files.

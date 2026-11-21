@@ -12,8 +12,10 @@ Decisions taken during the test rounds: what was decided, why, alternatives, how
 | Round `users` | `U-D1`… | `docs/testing/decisions/users.md` |
 | Round `admin` | `AG-D1`… | `docs/testing/decisions/admin.md` |
 | Coverage programme | `CV-D1`… | `docs/testing/decisions/coverage-programme.md` |
+| Upgrade runbook (rules for every upgrade round) | `UG-D1`… | `docs/upgrade/decisions/runbook.md` |
+| API upgrade round | `API-D1`… | `docs/upgrade/decisions/api.md` |
 
 Rules:
-- A new decision is appended to the file of the round it belongs to, with the next ID of that round (`D…` round one, `R2-D…`, `R3-D…`, `L-D…`, `T-D…`, `U-D…`, `AG-D…`, `CV-D…`). A new round gets a new file and a row here.
+- A new decision is appended to the file of the round it belongs to, with the next ID of that round (`D…` round one, `R2-D…`, `R3-D…`, `L-D…`, `T-D…`, `U-D…`, `AG-D…`, `CV-D…`, `UG-D…`). A new round gets a new file and a row here; upgrade rounds keep theirs in `docs/upgrade/decisions/`.
 - `D4` etc. in `[BUG]` titles are README bug IDs, not decisions.
 - Only the orchestrator (or the owner) edits these files; agents report decisions.

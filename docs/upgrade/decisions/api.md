@@ -1,0 +1,117 @@
+# Decisions log – API upgrade round (API-D…)
+
+Part of the decisions log (index: `docs/testing/decisions-log.md`). These decisions answer `docs/api-upgrade.md` §12 and the follow-up discussion. They hold for the API upgrade round (`docs/upgrade/plan-api.md`).
+
+The owner answered on 2026-11-21.
+
+### API-D1 GraphQL server: GraphQL Yoga 6 (owner, 2026-11-21)
+- **What:** the API moves from `apollo-server-express` 3 to GraphQL Yoga 6 on Express 5, behind the `mountGraphQL(app)` seam.
+- **Alternative:** `@apollo/server` 5 with `@as-integrations/express5`. It stays the fallback if the spike fails on the refresh cookie or on error codes (design §8, §11).
+- **Undo:** swap the server behind `mountGraphQL`; the shared modules are framework-independent.
+
+### API-D2 Uploads stay on REST (owner, 2026-11-21)
+- **What:** the five upload routes stay REST routes with multer 2, built through one `createUploadRoute`. No GraphQL multipart.
+- **Alternative:** GraphQL uploads through Yoga (design §7: memory, global limits, no progress bars, public frontend change).
+- **Undo:** additive mutations later, with an Express gate in front of Yoga.
+
+### API-D3 Public frontend is a read-only consumer in a sibling folder (owner, 2026-11-21)
+- **What:** the public frontend lives in `../frontend` (sibling of `cm-monorepo`). It is read-only for every agent.
+  - Its GraphQL documents join the contract tests as a **committed fixture** in this repo, refreshed by a script that reads `../frontend`. Tests never read the sibling folder, so they run where it does not exist (CI, worktrees).
+  - Every step that changes an anonymous query, a suggestion mutation or `/suggestionImage` checks the fixture, as in runbook §9.
+- **Alternative:** read `../frontend` at test time (breaks wherever the sibling is missing).
+- **Undo:** drop the fixture and its contract test.
+
+### API-D4 A contributor may edit an own record after it is published (owner, 2026-11-21)
+- **What:** the "…Own" update rule holds whatever the record's status is. The policy condition for contributor updates is ownership, not status.
+- **Edit of a published record (owner, 2026-11-21):** when a contributor saves an own record whose status is PUBLISHED, the record goes back to review (status FORREVIEW). An editor publishes it again. This is a behaviour change the owner decided; the tests that pin it are written in the policy step.
+- **Supersedes** round-one owner answer Q22 for content records ("an already PUBLISHED record stays PUBLISHED when a contributor re-sends the unchanged status"). Normal tests whose assertion changes under this decision (runbook §8, owner-approved): `packages/api/test/integration/events/event-permissions.test.ts › E48 …` and `packages/api/test/integration/locations/location-update.test.ts › … (L-A34)`; their titles are reworded to state the new behaviour, and the README line "Decided as intended" citing Q22/E48 is rewritten. Tours and pages get the same rule and tests.
+- Unchanged: a contributor can never set PUBLISHED; an own DRAFT stays DRAFT (the existing tests KB-308 / KB-311 "status stays DRAFT" are kept).
+- **Undo:** drop the "published → review" transition from the contributor update rule; add a status condition to forbid the edit instead.
+
+### API-D5 Upload limits (owner, 2026-11-21)
+- **What:**
+  - **Images** (`/image`, `/suggestionImage`, and every other image upload): at most 10 MB; JPEG, PNG and WebP only. WebP is supported by every current browser and by `sharp`, which the API already uses.
+  - **Data import** (`/import`): at most 50 MB; CSV only. The import parser reads CSV only; `exceljs` is used for exports, not imports, so Excel files are not accepted.
+  - The type is checked from the file's content (magic bytes; for CSV, a text and delimiter check), not from the client's MIME type or file extension.
+  - A refused upload leaves no file on disk.
+  - **Generic file upload** (`/file`, `routes/file.ts`) (owner, 2026-11-21, corrected the same day): documents: at most 10 MB; PDF, DOC and DOCX only. Content check: PDF starts with `%PDF-`; DOC is an OLE compound file (`D0 CF 11 E0 A1 B1 1A E1`); DOCX is a ZIP that contains `word/document.xml`.
+- **Undo:** change the limits in the one upload config.
+
+### API-D6 The preview token is accepted, for preview reads only (owner, 2026-11-21)
+- **What:**
+  - Only an **access** token authorises a normal request. A **refresh** token sent as a Bearer token is always rejected.
+  - A **preview** token is accepted as a Bearer token only on the read-only queries the public frontend sends it on (single event, location, tour, tour stop, page, homepage). There it only lifts the "published only" filter. It grants no other permission.
+  - Later, optional: replace it with a short-lived grant for one record, created by an additive mutation when the user clicks "Preview".
+- **Alternative:** reject every non-access token. This would break the frontend preview with no failing test.
+- **Why:** the preview token travels in a URL and a cookie, so its reach is kept as small as the preview needs.
+- **Undo:** widen or narrow the list of preview operations in the authentication module.
+
+### API-D7 Export downloads use a signed URL parameter (owner, 2026-11-21)
+- **What:** `/exports/…` stays as the path. A download needs a signed, short-lived URL parameter (SEC-13).
+- **Undo:** remove the signature check.
+
+### API-D8 `contactEmail` is public (owner, 2026-11-21)
+- **What:** `contactEmail` may be read by anonymous callers. The part of SEC-17 that concerns `contactEmail` is intended behaviour, not a bug. Its `[BUG]` test and entry are removed (or narrowed to what is still a bug) in a plan step, and the security view is regenerated.
+- **Undo:** reopen as a bug entry.
+
+### API-D9 Translations: explicit DAO calls first (owner, 2026-11-21)
+- **What:** option A of design §6.2: the DAOs call the `translations` module explicitly. Option B (Prisma client extension) is not possible before Prisma 4.16 and is reconsidered after the Prisma 7 step. Everything written for A is reused by B.
+- **Undo:** none needed; B, if chosen, calls the same module.
+
+### API-D10 Schema builder: Pothos (owner, 2026-11-21)
+- **What:** Nexus is replaced by Pothos 4 (`plugin-scope-auth`, `plugin-validation`, `plugin-complexity`, `plugin-add-graphql` for the migration), type by type. No `plugin-prisma`.
+- **Alternative:** schema-first with The Guild's codegen (the committed SDL is the contract; several maintainers; authorization and validation as hand-written wrappers).
+- **Risk accepted:** Pothos has one maintainer. The policy (CASL) and validation (Zod) stay framework-independent, so a later swap only touches the type definitions.
+- **Undo:** the shared modules stay; only the type layer changes.
+
+### API-D11 CORS allowlist from environment variables (owner, 2026-11-21)
+- **What:**
+  - CORS reflects only configured origins, with credentials. No origin is hardcoded in code.
+  - New variable `CORS_ALLOWED_ORIGINS`: a comma-separated list of exact origins (scheme, host, port; no path, no wildcards).
+  - When it is not set, the allowlist is the origins of `BASE_URL_FRONTEND` and `BASE_URL_BACKEND`.
+  - An invalid entry stops the API at start-up with a clear message.
+  - Documented in `.env.example` and the README's environment section.
+- **Production values (owner):** public frontend `https://kultur-in-lichtenberg.de`, admin tool `https://admin.kultur-in-lichtenberg.de`. They go only into the deployment environment, never into code or committed config.
+- **Undo:** remove the variable; the fallback keeps working.
+
+### API-D12 Upload limits and types live in the API config (owner, 2026-11-21)
+- **What:** the size limits and allowed types of every upload route are part of the API config (`getApiConfig()`, overridable through the site config `culturemap.js`), not hardcoded and not environment variables.
+  - One entry per upload kind: images (`/image`, `/profileImage`, `/suggestionImage`), documents (`/file`), data import (`/import`). Each holds `maxFileSize` and the allowed types.
+  - Defaults are the API-D5 values (images 10 MB JPEG/PNG/WebP; documents 10 MB PDF/DOC/DOCX; import 50 MB CSV).
+  - Allowed types are named from a fixed list the API can recognise by content (magic bytes / text check). A configured type the API cannot recognise stops the API at start-up with a clear message.
+  - The config is read when a request is handled, never at import time.
+  - Documented next to the other site config keys (`apps/api/culturemap.example.js`, `docs/project/01-api-server.md`).
+- **Undo:** fold the values back into constants in the upload module.
+
+### API-D13 Tests that assert framework specifics may be adjusted (owner, 2026-11-21)
+- **What:** a normal test whose assertion pins a detail of the framework being replaced, not behaviour a client relies on, may have that assertion adjusted in the step that replaces the framework. Examples: Apollo's `extensions.exception.stacktrace` in development, Apollo's HTTP status for `BAD_USER_INPUT` / `GRAPHQL_VALIDATION_FAILED`, `vi.mock("nexus")`, Nexus typegen guards.
+- **Limits:**
+  - The contract of design §1 stays: error codes and messages the admin app reacts to (`UNAUTHENTICATED` + "Authentication failed (maybe refresh)", `FORBIDDEN` + "Access Denied", no retry on 400/403/404), the printed schema, the REST paths and fields.
+  - Each adjusted assertion keeps the test's intent, is listed in the step report and the handover review list (runbook §8), and the reviewer confirms it is framework-specific.
+  - A test is only deleted when its subject is removed (e.g. the Nexus typegen guard with Nexus).
+- **Undo:** none; it is a review rule for this round.
+
+### API-D14 Admin-app effects are proven red, then fixed (owner, 2026-11-21)
+- **What:** when a step changes something the admin app (`apps/backend`) reacts to (error codes or messages, session and refresh handling, permissions, response shapes), the step proves the effect with a test that fails by assertion on the step's change (or on today's code, for a pre-existing bug) and fixes the admin app in the same step. The test is a browser or unit test of the admin app, or an e2e spec; the red output goes into the step report. This is the red-first rule of UG-D1 applied to the consumer side.
+- **Undo:** none; it is a rule for this round.
+
+### API-D15 No Postgres upgrade in this round (owner, 2026-11-21)
+- **What:** the database stays on Postgres 13 (test container `postgres:13.13-alpine`, `docker-compose.yml`). The Postgres step of design §10 is moved to a later round. Prisma 4–7 all support Postgres 13; each Prisma step's brief confirms it for its version.
+- **Undo:** add the Postgres step back to a later plan.
+
+### API-D16 Every bad token is answered UNAUTHENTICATED before execution (owner, 2026-11-21)
+- **What:** a request whose Bearer token is expired, malformed, wrongly signed, revoked or of the wrong type gets `UNAUTHENTICATED` + "Authentication failed (maybe refresh)" before any resolver runs, on every operation (public or protected). The admin app then refreshes; if the refresh fails it logs out as today.
+  - Exception (API-D6): a preview token on an operation whose root fields all belong to the frontend's preview documents (`homepage`, `frontendSettings`, `event`, `location`, `page`, `tour`, taken from the frontend fixture) is accepted for those reads; an **expired** preview token there runs the operation anonymously (plan §5 Q6).
+  - Today an expired access token already gets this answer (normal test E37); a malformed or invalid token gets "Access Denied" / `FORBIDDEN` (normal test U-A48 in `packages/api/test/integration/auth/context-format-error.test.ts`). U-A48's assertion changes to `UNAUTHENTICATED` in the step that adds the check (owner-approved; not a framework detail).
+  - The admin-app side is proven red-first under API-D14 (a malformed token triggers one refresh, parallel case KB-11001).
+- **Alternative:** keep today's split (expired → `UNAUTHENTICATED`, invalid → treated as not logged in).
+- **Undo:** narrow the pre-execution check to expired tokens.
+
+### API-D17 F34's expired-token case is intended behaviour (owner, 2026-11-21)
+- **What:** a caller with an expired access token and a valid refresh cookie gets `UNAUTHENTICATED` on public queries too, so the admin app refreshes and retries (as the normal test E37 pins). The F34 `[BUG]` test that asks for public data in that case is reworded to assert `UNAUTHENTICATED` and becomes a normal test (owner-approved assertion change). The rest of F34 (callers with role `user` or refresh-only callers on public queries) stays a bug and is fixed in the plan.
+- **Undo:** reopen as a bug entry and change E37.
+
+### API-D18 CASL conditions through one DAO helper, no Prisma client extension (owner, 2026-11-21)
+- **What:** the DAOs get their ability filter from one helper that builds the Prisma `where` from the ability (`@casl/prisma` `accessibleBy`) and short-circuits a deny-all ability to an empty list / not found before Prisma is called. The Prisma client is **not** wrapped with `createCaslExtension()`; the `db/client` test seam keeps its type.
+- **Alternative:** wrap the client with the CASL extension (changes the `db/client` seam type).
+- **Undo:** switch the helper to the client extension (owner approval of the seam change).

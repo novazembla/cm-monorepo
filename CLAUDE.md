@@ -10,7 +10,7 @@
 
 Maintenance rules (§3.7): the list holds open bugs only; when an entry's **Module** bullet changes, move the entry to the matching file (`check-bugs` reports misplaced entries); no stored counts or line numbers in the lists (`check-bugs --summary` counts on demand; **Where** is `file › function`); no bug, seam, WP or decision IDs in production code; a fixed bug's entry is deleted.
 
-`bug-policy.md` also lists the exceptions (pending entries, owner exemptions, the cross-cutting sweep's `pending – round three`, read-only review agents that report instead of writing tests). New IDs and the shared-list editing rules are in its §3.3. Cross-cutting classes and the register: §3.5 and `docs/testing/cross-cutting-register.md`.
+`bug-policy.md` also lists the exceptions (pending entries, owner exemptions, the cross-cutting sweep's `pending – round three`, read-only review agents that report instead of writing tests, and bugs an upgrade step finds and fixes in the same step, which need a red-first test, not an entry). New IDs and the shared-list editing rules are in its §3.3. Cross-cutting classes and the register: §3.5 and `docs/cross-cutting-register.md`.
 
 ## Tests
 
@@ -25,5 +25,5 @@ Maintenance rules (§3.7): the list holds open bugs only; when an entry's **Modu
 - Tests use only the Testcontainers database, never a developer database.
 - Tests never import `apps/api/src/index.ts` and never call `startApi()`.
 - No network in tests except loopback (pulling the pinned Docker images is infrastructure).
-- Agents do not commit, stage, stash, reset or switch branches unless the owner asks.
+- Agents do not commit, stage, stash, reset or switch branches unless the owner asks. In an upgrade round, the orchestrator commits each accepted step (owner decision UG-D4, `docs/upgrade/runbook.md` §11); working agents never do.
 - Production code changes in test work only through seams agreed with the owner.

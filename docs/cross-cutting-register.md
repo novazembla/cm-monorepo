@@ -16,6 +16,8 @@ Each class section lists every module once, in one of these states:
 - `<module> – suspected (<file:line if seen>) – from <bug ID>` – the pattern probably exists, not checked yet.
 - `<module> – not checked` – nobody has looked yet.
 
+`<ID> closed` inside a `checked: bug (…)` list: an upgrade round fixed that bug and deleted its entry. Once a bug is fully closed (every module of its entry), its line in "ID → classes and module" is removed (owner decision UG-D2, `docs/upgrade/runbook.md` §7).
+
 When you check a module outside your WP, change its line to `suspected (…) | not checked – from <bug ID>` as in policy §3.5 rule 3; a suspicion becomes a bug only once checked, and then needs its test right away (§3.1).
 
 ## Editing rules (policy §3.3)

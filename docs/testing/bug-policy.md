@@ -6,6 +6,8 @@ Amended by the owner on 2026-11-19 (decision L-D1): §3.1 step 2 now names the b
 
 Amended by the owner on 2026-11-19 (decision L-D5): §3.1 step 2 adds the optional **Pattern** bullet (shared causes for generic fixes); §3.5 rule 5 and §3.6 follow from it.
 
+Amended by the owner on 2026-11-21 (decision UG-D1, `docs/upgrade/decisions/runbook.md`): a bug that an upgrade step finds and fixes in the same step needs a red-first proof, not an ID or an entry. See "Listed exceptions" below.
+
 ### 3.1 A finding is recorded only with its test
 
 When an agent finds a bug (while writing tests, reading code or fixing something else), it does the following in the same working step:
@@ -98,14 +100,14 @@ Most bugs are not specific to one module. A missing ownership check on events pr
 
 **Modules** that every class is checked against. Use exactly these names in `**Module:**` bullets and in the register: `events`, `locations`, `tours` (incl. tour stops), `pages`, `users` (incl. profile), `taxonomies` (incl. terms), `settings`, `homepage` (incl. highlights), `import-export`, `images-files`, `suggestions`, `search-geojson`, `scripts-jobs`, `admin-app` (admin app screens).
 
-**The register is temporary.** `docs/testing/cross-cutting-register.md` is a work list for rounds two and three, not a permanent document. Once round three has worked through it, it is deleted. From then on the `**Class:**` and `**Module:**` bullets on each entry are the record, and `check-bugs --module <name>` lists a module's bugs.
+**The register is temporary.** `docs/cross-cutting-register.md` is a work list for rounds two and three, not a permanent document. Once round three has worked through it, it is deleted. From then on the `**Class:**` and `**Module:**` bullets on each entry are the record, and `check-bugs --module <name>` lists a module's bugs.
 
 **Rule for agents:**
 1. Every bug entry you add or prove gets a `**Class:**` bullet (one or more classes) and a `**Module:**` bullet (one or more modules from the list above).
 2. For each class, check the same pattern in the other modules that **your WP covers**.
    - Where it is present, it is a new bug: new entry plus `[BUG]` test (§3.1).
    - Where it is absent, write a normal test that pins the correct behaviour, if it is cheap.
-3. For modules **outside your WP**, do not write tests. Add a line to the register `docs/testing/cross-cutting-register.md` under the class:
+3. For modules **outside your WP**, do not write tests. Add a line to the register `docs/cross-cutting-register.md` under the class:
    - `<module> – suspected (<file:line if seen>) | not checked – from <bug ID>`.
    - Editing rules as in §3.3: targeted edits, only your own lines.
 4. A pattern you only suspect is not a bug yet. It becomes one only when you have checked it, and then it needs its test right away.
@@ -139,8 +141,13 @@ The list should cost almost nothing to keep. These rules keep it that way:
 - **Exemptions** (§3.4): `**Proven by:** exempt – <reason> (owner decision <ref>)`, decided by the owner only.
 - **Cross-cutting sweep** (plan round two §5): confirmed patterns found by the read-only sweep agent become entries with `**Proven by:** pending – round three`; their tests are written in round three.
 - **Read-only agents** (reviewers, advisors, the sweep agent, any session told not to change code): they do not write tests or list entries; they report each finding (with `file:line`) to the orchestrator or in their final message, and the agent or session that acts on it applies §3.1.
+- **Found and fixed in the same upgrade step** (owner decision UG-D1, 2026-11-21; `docs/upgrade/runbook.md` §6). A step of an upgrade round may find a bug inside its scope and fix it in the same step. Such a bug gets no ID, no `[BUG]` title and no entry. The proof is red-first:
+  - the test is written first and fails **by assertion** on the unfixed code, and the step's report shows the output;
+  - the fix then makes it pass, and it is a normal test from the start;
+  - the commit message and the round's handover describe the bug.
+  A bug the step does not fix still gets the full §3.1 record.
 
 ## Tooling
 
 - `node scripts/test/check-bugs.mjs` checks `[BUG]` tests against `docs/known-bugs/` (all files; misplaced entries are errors) and `docs/known-security-issues.md`: default (errors only for broken links between tests and entries), `--strict` (every entry proven or exempt, every SEC issue tested), `--final` (also Class and Module bullets, generated security list up to date), `--summary` (counts on demand). Filters: `--scope`, `--wp`, `--module`, `--only`. Details: `packages/api/test/support/README.md` › "Bug policy".
-- Cross-cutting register: `docs/testing/cross-cutting-register.md`.
+- Cross-cutting register: `docs/cross-cutting-register.md`.

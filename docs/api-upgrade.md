@@ -1,6 +1,6 @@
 # API upgrade: target stack and design
 
-Status: research result and proposal, 2026-11-20. Nothing here is decided until the spike (§11) has run and the owner has answered §12.
+Status: research result and proposal, 2026-11-20. Owner decisions recorded 2026-11-21 (§12, `docs/upgrade/decisions/api.md`). The stack choice is final once the spike (§11) has run.
 Scope: `packages/api` and `apps/api`; the admin app (`apps/backend`) and `@culturemap/core` only where they share code or contract with the API.
 
 ## 1. Goal
@@ -262,19 +262,23 @@ Yoga is preferred because it hosts more of §4 in one place:
 
 ## 10. Order of work
 
-1. **Shared modules on the current stack:** `authenticateRequest`, `defineAbilityFor`, the Zod allowlists with `assertCanLink`, the translations module, the error module and `createUploadRoute` (multer 2 is a drop-in).
+The plan (`docs/upgrade/plan-api.md`) holds the steps. Order (changed 2026-11-21: Zod 4 needs TypeScript 5.5 or newer, and `@casl/prisma` needs Prisma 4 or newer, so both come before the shared modules):
+
+0. **TypeScript 5.x and Prisma 3 → 4.** Mechanical; the existing tests cover them.
+1. **Shared modules on the current stack:** `authenticateRequest`, `defineAbilityFor`, the Zod allowlists with `assertCanLink`, the translations module, the error module, the CORS allowlist and `createUploadRoute` (multer 2 is a drop-in).
    - Call them from the Nexus resolvers and the routes.
    - The existing `[BUG]` tests go green, and fixed entries are deleted from the lists (`bug-policy.md` §3.7).
    - This step closes the critical issues (SEC-1, 2, 3, 6, 301, 304, 307, 801, 802, 10407) without waiting for the stack.
 2. **Seam:** `mountGraphQL(app)` (§11.1, owner approval needed). The test harness switches to it once.
-3. **TypeScript 5.x, Nexus 1.1 → 1.3, then graphql 16.** Nexus 1.1 accepts graphql ≤ 15 only.
-4. **Server:** Express 5, Yoga 6 (or Apollo 5) behind `mountGraphQL`. Covers CORS allowlist (SEC-10), rate limits, error module.
-5. **Prisma 3 → 7**, one major at a time. Prisma `omit` replaces the API-side blacklist (§6.1).
-6. **Nexus → Pothos, type by type.**
+3. **Nexus 1.1 → 1.3, then graphql 16.** Nexus 1.1 accepts graphql ≤ 15 only.
+4. **Server:** Express 5, Yoga 6 behind `mountGraphQL`. Covers rate limits and the error module's Yoga attachment.
+5. **Prisma 4 → 7**, one major at a time. Prisma `omit` replaces the API-side blacklist (§6.1).
+6. **Nexus → Pothos, type by type** (the strangler: one entry point, `plugin-add-graphql` absorbs what is not ported yet).
    - Use `plugin-add-graphql` to absorb the Nexus schema.
    - Move the `authorize` callbacks to `authScopes` and the resolver-top validation to `validate`.
    - Gate: the printed schema equals the committed one. Watch the list items: Pothos makes them non-null by default, the schema has `[Term]`, so set `nullable: { list: true, items: true }` on lists.
    - Remove Nexus, the typegen and `test/setup/nexus.ts`.
+   - Steps 5 and 6 can interleave: Prisma sits behind the DAOs, the types sit in front of them.
 7. **Postgres 13 → 17/18.** Remove dead dependencies: passport, passport-jwt, bree, graphql-tag, the `apollo-server-*` packages.
 
 ### 10.1 Test harness changes
@@ -299,22 +303,32 @@ Yoga is preferred because it hosts more of §4 in one place:
 
 `mountGraphQL(app)` in `packages/api/src/server.ts` wraps today's `server.start()` and `server.applyMiddleware({ app, cors })` and changes nothing else. Later the server switch happens behind it, so the test harness changes once.
 
-## 12. Open decisions for the owner
+## 12. Owner decisions
 
-- Yoga 6 (preferred) or Apollo Server 5.
-- Uploads stay on REST (recommended).
-- Where does the public frontend's code live, so its GraphQL documents can join the contract tests? Its origin also goes into the CORS allowlist.
-- May a contributor still edit an own record after an editor has published it? This sets the policy conditions in §4.1 rule 3.
-- From the security list:
-  - upload size and type limits (SEC-8);
-  - may the preview token be used as a Bearer token on a read-only list of operations (SEC-9)?
-  - export downloads: a signed URL parameter keeps `/exports/…` (SEC-13);
-  - is `contactEmail` public (SEC-17)?
-- Translations: explicit DAO calls (A) or a Prisma client extension (B) after the Prisma 7 step (§6.2).
+Answered on 2026-11-21. Details, alternatives and undo: `docs/upgrade/decisions/api.md`.
+
+- **API-D1** GraphQL Yoga 6; Apollo Server 5 is only the fallback if the spike fails.
+- **API-D2** Uploads stay on REST.
+- **API-D3** The public frontend lives in the sibling folder `../frontend`. It is read-only; its GraphQL documents join the contract tests as a committed fixture with a refresh script.
+- **API-D4** A contributor may edit an own record after it is published; saving it sends the record back to review (FORREVIEW).
+- **API-D5** Images: at most 10 MB, JPEG/PNG/WebP. Data import: at most 50 MB, CSV only (the import parser reads CSV only). Generic file upload: at most 10 MB, PDF/DOC/DOCX. Type checked from the content, not the MIME type or extension.
+- **API-D6** Refresh tokens are never accepted as Bearer tokens. The preview token is accepted, but only on the read-only queries the frontend preview uses, and only to lift the "published only" filter.
+- **API-D7** Export downloads use a signed URL parameter; `/exports/…` stays.
+- **API-D8** `contactEmail` is public; that part of SEC-17 is intended behaviour.
+- **API-D9** Translations: explicit DAO calls (A) now; a Prisma client extension (B) is reconsidered after the Prisma 7 step.
+- **API-D10** Pothos replaces Nexus (schema-first codegen was the alternative).
+- **API-D12** Upload size limits and allowed types are API config values (overridable in `culturemap.js`), defaulting to API-D5.
+- **API-D13** Tests that assert details of the replaced framework (Apollo error extensions, Nexus mocks and typegen) may be adjusted in the step that replaces it; the §1 contract stays.
+- **API-D14** Where a step affects the admin app (e.g. error handling), a red test proves it and the step fixes the admin app.
+- **API-D15** No Postgres upgrade in this round.
+- **API-D16** Every bad token (expired, malformed, wrong type, revoked) gets `UNAUTHENTICATED` before execution; preview tokens only on the frontend's preview reads.
+- **API-D17** F34's expired-token case is intended (`UNAUTHENTICATED`, as E37); the rest of F34 stays a bug.
+- **API-D18** CASL filters come from one DAO helper that short-circuits deny-all; no Prisma client extension, `db/client` seam unchanged.
+- **API-D11** The CORS allowlist comes from environment variables (`CORS_ALLOWED_ORIGINS`, fallback `BASE_URL_FRONTEND` + `BASE_URL_BACKEND`); no origin in code; documented in `.env.example` and the README.
 
 ## 13. Risks and costs
 
-- **Single maintainers:** Pothos and CASL each have one. Keeping rules as plain data and the modules framework-independent limits what a later swap touches.
+- **Single maintainers:** Pothos and CASL each have one. Keeping rules as plain data and the modules framework-independent limits what a later swap touches. Accepted by the owner (API-D10).
 - **DAO signature change:** every DAO takes the ability. This is the main manual work.
 - **Public frontend:** fixes on anonymous paths (SEC-9, 11, 17, 101, 805, 10201, 10301) can break it without a failing test until its documents are collected.
 - **Unverified items:** marked in §11. Each one has a fallback: Apollo 5 instead of Yoga; explicit resolver checks instead of Pothos `validate`; DAO-side stripping instead of Prisma `omit`.

@@ -16,7 +16,6 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 ### API: dev, template and unused files
 - `packages/api/src/scripts/geojsontest.ts` – dev-only experiment script, no caller.
 - `packages/api/src/scripts/base.ts` – template for new scripts, no caller.
-- `packages/api/src/workers/dbConvertImages.ts` – older worker copy of `scripts/dbConvertImages.ts` (the tested one); no importer. Dead code list, section 3.
 - `packages/core/src/plugins/index.ts` – the plugin registry; only commented-out lines in `apps/api/src/index.ts` mention it. Dead code list, section 3.
 - `packages/api/src/startApi.ts` – wiring that starts the crons and the server; tests never call `startApi()`. The reachable parts are tested through their own functions (for example `cronDbHouseKeepingRun`).
 
