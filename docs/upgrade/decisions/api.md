@@ -163,3 +163,12 @@ The owner answered on 2026-11-21.
   - The generic data layer (WP7, API-D22) maps a GraphQL `null` for a nullable Json column to `Prisma.DbNull` in one shared step, for every model it serves (closes pattern `json-null-input`: KB-12701, KB-12702 once their models move onto the layer).
 - **Alternative:** align Chakra 1.x now (API-D24, no effect on TS2590); per-DAO null mapping.
 - **Undo:** per point, in WP13a's package versions or the data layer's shared step.
+
+### API-D27 WP13a scope: two sub-steps, React 18, maintained drag-and-drop fork, Apollo Client 3.14.1 (owner, 2026-11-21)
+- **What:** WP13a runs now, before WP6, as two steps (scope note `work/api/scope-WP13a.md`; spike: TS2590 gone, admin app type-checks with 0 errors):
+  - **WP13a-1** – React-18-ready libraries while the admin app stays on React 17 and Chakra UI 1: `@reduxjs/toolkit` 1.8.6, `react-redux` 7.2.9, `@apollo/client` **3.14.1** (latest 3.x now; WP16 keeps only the graphql 16 move for the admin app), `react-hook-form` 7.29.0, `react-beautiful-dnd` replaced by the maintained drop-in fork `@hello-pangea/dnd` 16.6.0 (test selectors `rbd` → `rfd`, values unchanged), `react-spinners` 0.13.8, `react-highlight-words` 0.18.0, `i18next` 22.5.1 / `react-i18next` 12.3.1 with `returnNull: false` in config and types, `react-router(-dom)` 5.3.4.
+  - **WP13a-2** – React 18.3.1, `@chakra-ui/react` 2.10.10 (icons 2.2.6; `@chakra-ui/system`, `@chakra-ui/popper` and `@chakra-ui/theme-tools` removed, `createBreakpoints` replaced by a plain object), Emotion 11.14, framer-motion 10.18.0, `@types/react(-dom)` 18, `@testing-library/react` 16.3.3 with `@testing-library/dom` 10.4.2, TypeScript 5.9.3 (nested TypeScript removed, `verify:types:admin` back to the root `tsc`). Every Chakra/Emotion/React package resolves to one version.
+  - `<React.StrictMode>` stays; mount effects that call the API get a once-guard where the double run in development changes the result (at least email confirmation).
+  - Toast test locators change with Chakra 2's markup; assertions stay unchanged (runbook §8 implementation-coupled, reviewer confirms). The 4 pre-existing type errors in admin test files stay out of scope.
+- **Alternative:** one step; keep `react-beautiful-dnd` 13.1.1 (deprecated, breaks under React 18 StrictMode); Apollo Client 3.6.10 now and the latest 3.x in WP16.
+- **Undo:** per sub-step, revert the admin app's package versions and the listed code changes.

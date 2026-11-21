@@ -1,6 +1,6 @@
 # Plan: API upgrade round (`api`)
 
-Status: **draft for owner approval**, 2026-11-21. §5 answered by the owner on 2026-11-21 (all defaults; Q7 → UG-D8). Plan review by a fresh Opus agent 2026-11-21: blocking findings resolved by API-D16–D18 and the amendments in Appendix A. Approved by the owner 2026-11-21. After approval: API-D19–D22 (small fixes, JSON-only POST, global omit, generic data layer) and the spike findings (§8) amend the steps; API-D23 settles WP1 details, and F7 moved from WP1 to Deferred (Appendix A). Round prefix `API` (decisions `API-D…` in `docs/upgrade/decisions/api.md`).
+Status: **draft for owner approval**, 2026-11-21. §5 answered by the owner on 2026-11-21 (all defaults; Q7 → UG-D8). Plan review by a fresh Opus agent 2026-11-21: blocking findings resolved by API-D16–D18 and the amendments in Appendix A. Approved by the owner 2026-11-21. After approval: API-D19–D22 (small fixes, JSON-only POST, global omit, generic data layer) and the spike findings (§8) amend the steps; API-D23 settles WP1 details, and F7 moved from WP1 to Deferred (Appendix A). API-D24–D27 cover the admin app's TypeScript 5 path (WP13a) and the Json null mapping. Round prefix `API` (decisions `API-D…` in `docs/upgrade/decisions/api.md`).
 Design: `docs/api-upgrade.md`. Rules: `docs/upgrade/runbook.md`, `docs/testing/bug-policy.md`, repo `CLAUDE.md`.
 Read-in material (gitignored, regenerated on demand): `work/api/facts.md` (design fact check), `work/api/inventory.md` (bug list → modules), `work/api/harness.md` (harness, consumers, env, versions).
 
@@ -152,6 +152,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 - Closes: M-output, M-translations, M-fulltext.
 
 **WP13a – Admin app on Chakra UI 2 (React 18 types) and TypeScript 5.9.3** · added by API-D25 · alone · dependency · scope to be planned with the owner before it starts (owner: squeeze it in, align all Chakra/Emotion versions, API-D26); removes the admin app's nested TypeScript 4.9.5 (WP3) and resets `verify:types:admin` to the root `tsc`; must land before WP14.
+- Scope settled by API-D27 (runs now, before WP6): **WP13a-1** React-18-ready libraries on React 17 (incl. Apollo Client 3.14.1, `@hello-pangea/dnd`, i18next 22); **WP13a-2** React 18, Chakra UI 2.10.10, TypeScript 5.9.3, nested TypeScript removed. Both Sonnet, alone.
 
 **WP14 – Admin app on the shared ability** · Sonnet · implementing (browser tests)
 - Screens call `ability.can(...)` with the loaded record; list queries select `ownerId` (KB-605).
@@ -163,7 +164,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 ### Phase D – stack
 
 **WP16 – graphql 16 line** · Sonnet · alone · dependency
-- Nexus 1.3.0, graphql 16.15.0, `apollo-server-express` 3.13.0, `graphql-parse-resolve-info` 4.14.1, `graphql-scalars` (pinned), admin app graphql 16.15.0 + `@apollo/client` latest 3.x (§2.7). One graphql instance (`npm ls graphql`).
+- Nexus 1.3.0, graphql 16.15.0, `apollo-server-express` 3.13.0, `graphql-parse-resolve-info` 4.14.1, `graphql-scalars` (pinned), admin app graphql 16.15.0 (`@apollo/client` 3.14.1 already from WP13a-1, API-D27) (§2.7). One graphql instance (`npm ls graphql`).
 - Typegen regenerated; C1 unchanged.
 
 **WP17 – GraphQL Yoga 6.1 on Express 4.21 behind `mountGraphQL`** · Sonnet, Opus design note first · groundwork · dependency

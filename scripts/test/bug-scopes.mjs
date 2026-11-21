@@ -158,6 +158,9 @@ export const SCOPES = {
     ids: ["KB-101", "KB-805", "S13", "KB-102", "S18", "D7", "EV-2", "KB-305", "KB-10426", "EV-4", "KB-315", "KB-316", "KB-317", "KB-10206", "D13", "KB-10422"],
     ranges: block(136),
   },
+  /* WP13a (API-D25..D27): admin app to React 18 / Chakra UI 2 / TypeScript 5.9.3, in two sub-steps */
+  "api-wp13a1": { ranges: block(155) },
+  "api-wp13a2": { ids: ["KB-12302"], ranges: block(156) },
   "api-wp14": {
     ids: ["KB-3", "KB-603", "KB-604", "UI-1", "KB-11802", "KB-10401", "UI-8", "KB-9501", "KB-11803", "KB-10404", "UI-9", "UI-10", "KB-605"],
     ranges: block(137),
