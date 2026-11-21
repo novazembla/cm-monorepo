@@ -25,10 +25,14 @@ export const errorProcessErrors: ErrorRequestHandler = (
   next(err);
 };
 
+// Express treats a middleware as an error handler only when it declares four parameters,
+// so `_next` must stay even though it is unused.
 export const errorDisplayInResponse: ErrorRequestHandler = (
   err,
   _req,
-  res /*, next */
+  res,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _next
 ) => {
   let { statusCode, message } = err;
   if (process.env.NODE_ENV === "production" && !err.isOperational) {

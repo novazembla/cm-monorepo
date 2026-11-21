@@ -33,11 +33,7 @@ None open: all five are kept (section 0).
 
 ## 3. API: copies of core code
 
-| Item | Evidence | Suggested clean-up |
-|---|---|---|
-| `packages/api/src/utils/asserts.ts` (class `Asserts`, default export) | `git grep -w Asserts`: no hit outside the core copy and this file. The only user of `safeGuardVariable` is `packages/api/src/config/index.ts`, and it imports it from `@culturemap/core`. The file is a copy of `packages/core/src/utils/asserts.ts` (one difference: the parameter `_v` of `Asserts.never` is `v` in core). fallow does not report it: the barrel `packages/api/src/utils/index.ts` re-exports it | delete the file and the `export * from "./asserts"` line in `packages/api/src/utils/index.ts` |
-| `packages/api/src/utils/string-convert.ts` (class `StringConvert`) | `git grep -w StringConvert`: no hit outside this file and the core copy; identical to `packages/core/src/utils/string-convert.ts`. Not reported by fallow (same barrel) | delete the file and its barrel line in `packages/api/src/utils/index.ts` |
-| `packages/api/src/utils/typeguards.ts` | identical to `packages/core/src/utils/typeguards.ts` (`diff` empty). Its only users are the two dead files above (`asserts.ts`, `string-convert.ts`), the barrel line `export * as typeguards` in `utils/index.ts`, and the `[BUG] F41` test `packages/core/test/unit/utils/typeguards.test.ts`, which imports it to compare it with core. **Not excluded from coverage**: excluding it needs an F41 decision (the bug is the copy itself) | decide F41: delete the API copy and import `typeguards` from `@culturemap/core`; then delete the F41 test with its entry |
+None open: the API copies of `asserts.ts`, `string-convert.ts` and `typeguards.ts` are deleted; the API uses the core versions (`@culturemap/core`). F41 (`isParsableNumeric` accepted any non-empty string) is fixed in core.
 
 ## 4. API: dev and template scripts
 

@@ -13,9 +13,8 @@ export const isParsableNumeric = (v: unknown): v is number | string => {
   if (!isNonEmptyString(v)) {
     return false;
   }
-  return !Number.isNaN(
-    Number.parseInt(v, 10) || Number.isNaN(Number.parseFloat(v))
-  );
+  // the whole (trimmed) string must be a number: "12abc" and "abc" are not
+  return Number.isFinite(Number(v.trim()));
 };
 
 export const isParsableSafeInteger = (v: unknown): v is number | string => {

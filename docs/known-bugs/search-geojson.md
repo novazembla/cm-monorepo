@@ -2,19 +2,6 @@
 
 Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/bug-policy.md`.
 
-## Contract / core
-
-### F41 `isParsableNumeric` returns true for every non-empty string
-- **Severity:** low
-- **What the code does:** the type guard accepts any non-empty string, numeric or not (checked with a snippet).
-- **What it should do:** return true only for strings that parse to a number.
-- **Class:** RAW-INPUT
-- **Module:** search-geojson
-- **Where:** `packages/api/src/utils/typeguards.ts › isParsableNumeric`; `packages/core/src/utils/typeguards.ts › isParsableNumeric`
-- **Proven by:**
-  - `packages/core/test/unit/utils/typeguards.test.ts › [BUG] F41 isParsableNumeric rejects non-numeric strings (core)`
-  - `packages/core/test/unit/utils/typeguards.test.ts › [BUG] F41 isParsableNumeric rejects non-numeric strings (api copy)`
-
 ## Other API areas
 
 ### F35 Search: invalid `lang`, unused `termIds`, console noise

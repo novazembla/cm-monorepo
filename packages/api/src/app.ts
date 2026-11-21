@@ -97,7 +97,8 @@ export const initializeExpressApp = () => {
 };
 
 export const addTerminatingErrorHandlingToApp = () => {
-  app.get("*", errorConvert404ToApiError);
+  // any method on a path no route answered becomes a JSON 404
+  app.use(errorConvert404ToApiError);
   app.use(errorProcessErrors);
   app.use(errorDisplayInResponse);
 };

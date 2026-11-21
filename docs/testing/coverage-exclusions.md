@@ -17,7 +17,6 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 - `packages/api/src/scripts/geojsontest.ts` – dev-only experiment script, no caller.
 - `packages/api/src/scripts/base.ts` – template for new scripts, no caller.
 - `packages/api/src/workers/dbConvertImages.ts` – older worker copy of `scripts/dbConvertImages.ts` (the tested one); no importer. Dead code list, section 3.
-- `packages/api/src/utils/asserts.ts`, `packages/api/src/utils/string-convert.ts` – copies of the core utils that nothing imports. Dead code list, section 3.
 - `packages/core/src/plugins/index.ts` – the plugin registry; only commented-out lines in `apps/api/src/index.ts` mention it. Dead code list, section 3.
 - `packages/api/src/startApi.ts` – wiring that starts the crons and the server; tests never call `startApi()`. The reachable parts are tested through their own functions (for example `cronDbHouseKeepingRun`).
 
@@ -39,7 +38,6 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 
 ## Not excluded (the reasons are in the handovers)
 
-- **`packages/api/src/utils/typeguards.ts`** – identical to the core copy, used only by dead code and by the F41 test. Stays included until the owner decides F41 (excluding it would hide the bug's subject).
 - **Barrels and type-only files** (`index.ts` that only re-export, `types/*.ts`) – count as "no statements" in v8 and appear as "–" in the report; no explicit exclusion needed.
 - **Dead functions inside used files** – the four `dao/token.ts` functions without callers, four `apps/backend/src/utils/htmlHelpers.ts` helpers, the `settingUpdate` reducer, the exports of `apps/backend/src/config/roles.ts`: known gaps (state "c"), listed in `docs/dead-duplicate-code.md`, sections 5 and 6.
 - **The timer wrapper `cronDbHouseKeeping`** – sits in a file whose `cronDbHouseKeepingRun` is tested; known gap.

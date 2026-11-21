@@ -158,7 +158,6 @@ export default defineConfig({
         // API: dev, template and unused files, the process entry that tests never start
         "packages/api/src/scripts/{geojsontest,base}.ts",
         "packages/api/src/workers/dbConvertImages.ts",
-        "packages/api/src/utils/{asserts,string-convert}.ts",
         "packages/api/src/startApi.ts",
         "packages/core/src/plugins/index.ts",
         // API seeds (init.ts stays in the include)
