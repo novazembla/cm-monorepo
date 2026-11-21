@@ -294,7 +294,7 @@ Rules: test files never import `@testing-library/react`; they render only throug
 
 ## Commands
 
-- `CM_TEST_RUN_ID=<id> npm run test:coverage` (alone; see "Round `users` helpers"), `npm run test:unit`, `npm run test:int` (filter: `npm run test:int -- berlin-de`), `npm run test:browser`, `npm run test:e2e` (filter: `-- --grep @events`), `npm run test:e2e:visual`
+- `CM_TEST_RUN_ID=<id> npm run test:coverage` (alone; see "Round `users` helpers"), `npm run test:unit`, `npm run test:integration` (filter: `npm run test:integration -- berlin-de`), `npm run test:browser`, `npm run test:e2e` (filter: `-- --grep @events`), `npm run test:e2e:visual`
 - `npm run test:all` runs everything incl. `[BUG]` tests, except visual. Its summary separates passed tests, expected `[BUG]` failures and **other failures**. It exits 0 only when there are no other failures and `check-bugs` passes.
 - `npm run test:bugs` (all entries), `npm run test:bugs -- --wp WP3` (admin-round WP3 = scope `admin-wp3`; run id defaults to `bugs-admin-wp3`), `node scripts/test/check-bugs.mjs --wp WP3 --report <vitest-or-playwright.json>` (check only). Also `--scope`, `--module`, `--pattern`, `--only EV-1,EV-2`, `--strict`, `--final` (see "check-bugs" above). Reports and `bug-report*.md` go to `test-results/<run id>/`.
 - `npm run test:gate` = the upgrade gate (everything except `[BUG]`). `npm run verify` = types + gate + typegen check.
@@ -389,7 +389,7 @@ Measured in Chromium by `apps/backend/test/browser/smoke/events-form-selectors.b
 ## Running in parallel (several agents, one working tree)
 
 Safe to run concurrently:
-- `test:unit`, `test:int`, `test:browser` and `vitest run <dir>`. Each Vitest run starts its own container, uses its own sandbox dirs and ephemeral ports (API, fixture server).
+- `test:unit`, `test:integration`, `test:browser` and `vitest run <dir>`. Each Vitest run starts its own container, uses its own sandbox dirs and ephemeral ports (API, fixture server).
 - Set `CM_TEST_RUN_ID=<wp>` for each concurrent run. It keys the Vite cache dir and the report dir `test-results/<id>/`.
 - Load: one `vitest run` over all projects runs the browser project first and alone (`sequence.groupOrder`, AG-D12), because beside the integration forks browser tests ran 3–5× slower and hit their 15 s limit. Concurrent runs of several agents do not get that protection: a browser run beside another agent's integration run is slower (FLAKE-8).
 

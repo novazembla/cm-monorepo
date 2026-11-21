@@ -182,7 +182,7 @@ e2e/
   tests/*.spec.ts
   .cwd/                               # throwaway cwd for the API (gitignored)
 ```
-Scripts: `test:unit` = `vitest run --project unit`, `test:int` = `vitest run --project integration`, `test:browser` = `vitest run --project browser`, `test:e2e` = `npm run package:core:build && playwright test -c e2e/playwright.config.ts`.
+Scripts: `test:unit` = `vitest run --project unit`, `test:integration` = `vitest run --project integration`, `test:browser` = `vitest run --project browser`, `test:e2e` = `npm run package:core:build && playwright test -c e2e/playwright.config.ts`.
 
 ### 7.3 Sketch configs
 

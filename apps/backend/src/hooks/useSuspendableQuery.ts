@@ -1,3 +1,4 @@
+// fallow-ignore-file unused-file
 import { ApolloQueryResult } from "@apollo/client";
 import { useApolloClient } from ".";
 

@@ -1,4 +1,6 @@
-import {default as PrismaComplete, type Prisma} from "@prisma/client";
+// fallow-ignore-file unused-file
+import PrismaComplete from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { LoremIpsum } from "lorem-ipsum";
 import { slugify } from "../src/utils";
@@ -37,7 +39,7 @@ const getRandomElements = (arr: any[], n: number) => {
     count -= 1;
   }
 
-  return result.filter((n) => n);
+  return result.filter((element) => element);
 };
 
 const daoSharedGenerateFullText = (data: any, keys: string[]) => {
@@ -80,7 +82,6 @@ const keywords = [
   "Gedenken",
 ];
 
-
 const upsertUser = async (
   email: string,
   role: string,
@@ -118,7 +119,12 @@ async function main() {
   await Promise.all(
     // ["administrator", "editor", "contributor", "user"].map(async (role) => {
     ["editor", "contributor", "user"].map(async (role) => {
-      const user = await upsertUser(`${role}@user.com`, role, `${role}FIT432!`, 1);
+      const user = await upsertUser(
+        `${role}@user.com`,
+        role,
+        `${role}FIT432!`,
+        1
+      );
 
       console.log(`Seeded: ${user?.email}`);
       return user;
@@ -165,11 +171,11 @@ async function main() {
               .generateParagraphs(rndBetween(1, 5))
               .replace(/(\r\n|\n|\r)/g, "<br/><br/>"),
             content_de: `${keywordSelection} ${lorem
-                .generateParagraphs(rndBetween(5, 10))
-                .replace(/(\r\n|\n|\r)/g, "<br/><br/>")}`,
+              .generateParagraphs(rndBetween(5, 10))
+              .replace(/(\r\n|\n|\r)/g, "<br/><br/>")}`,
             content_en: lorem
-                .generateParagraphs(rndBetween(5, 10))
-                .replace(/(\r\n|\n|\r)/g, "<br/><br/>"),
+              .generateParagraphs(rndBetween(5, 10))
+              .replace(/(\r\n|\n|\r)/g, "<br/><br/>"),
             owner: {
               connect: {
                 id: Math.random() > 0.5 ? contributor.id : editor.id,

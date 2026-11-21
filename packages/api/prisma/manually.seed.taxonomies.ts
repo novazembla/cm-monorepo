@@ -1,10 +1,6 @@
+// fallow-ignore-file unused-file
 import { default as PrismaComplete } from "@prisma/client";
-import bcrypt from "bcrypt";
 
-import { LoremIpsum } from "lorem-ipsum";
-import type { Address } from "../src/types";
-
-import { getApiConfig } from "../src/config";
 import { slugify } from "../src/utils";
 
 const { PrismaClient } = PrismaComplete;

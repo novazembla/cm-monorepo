@@ -1,101 +1,14 @@
+// fallow-ignore-file unused-file
 import Prisma from "@prisma/client";
 import bcrypt from "bcrypt";
 
-import { LoremIpsum } from "lorem-ipsum";
-import type { Address } from "../src/types";
-
-import { geocodingGetAddressCandidates } from "../src/utils/geocoding";
-import { getApiConfig } from "../src/config";
 import { slugify } from "utils";
-
-const apiConfig = getApiConfig();
 
 const { PrismaClient } = Prisma;
 
 const prisma = new PrismaClient();
 
-const awaitTimeout = (delay: number) =>
-  new Promise((resolve) => setTimeout(resolve, delay));
-
-const lorem = new LoremIpsum({
-  sentencesPerParagraph: {
-    max: 8,
-    min: 4,
-  },
-  wordsPerSentence: {
-    max: 16,
-    min: 4,
-  },
-});
-
-const getRandomElements = (arr: any[], n: number) => {
-  const result = new Array(n);
-  let len = arr.length;
-  const taken = new Array(len);
-
-  if (n > len)
-    throw new RangeError("getRandom: more elements taken than available");
-
-  let count = n;
-  while (count) {
-    const x = Math.floor(Math.random() * len);
-    result[count] = arr[x in taken ? taken[x] : x];
-
-    len -= 1;
-
-    taken[x] = len in taken ? taken[len] : len;
-    count -= 1;
-  }
-
-  return result.filter((n) => n);
-};
-
-const daoSharedGenerateFullText = (data: any, keys: string[]) => {
-  return keys.reduce((fullText: string, key) => {
-    if (!(key in data)) return fullText;
-
-    if (typeof data[key] !== "object") return fullText;
-
-    return `${fullText} ${Object.keys(data[key])
-      .map((oKey) => data[key][oKey])
-      .join("\n")}`;
-  }, "");
-};
-
-const rndBetween = (min: number, max: number) =>
-  Math.floor(Math.random() * (max - min + 1)) + min;
-
 // mapOuteBouds [ East/South, North/West ] corners
-const mapOuterBounds = [
-  {
-    lat: 52.291884,
-    lng: 13.00036,
-  },
-  {
-    lat: 52.712187,
-    lng: 13.813182,
-  },
-];
-
-const lat = Array(50)
-  .fill(1)
-  .map(
-    () =>
-      rndBetween(
-        mapOuterBounds[1].lat * 1000000,
-        mapOuterBounds[0].lat * 1000000
-      ) / 1000000
-  );
-const lng = Array(50)
-  .fill(1)
-  .map(
-    () =>
-      rndBetween(
-        mapOuterBounds[0].lng * 1000000,
-        mapOuterBounds[1].lng * 1000000
-      ) / 1000000
-  );
-
 const categories = [
   ["Begegnungsstätten", "Community Places"],
   [
@@ -138,14 +51,6 @@ const eventCategories = [
   ["Ausstellungen", "Exhibitions"],
 ];
 
-const pages = [
-  ["Kultur in Lichtenberg", "Culture Map Project"],
-  ["Nutzungshinweise", "How to use"],
-  ["Impressum", "Imprint"],
-  ["Über uns", "About Us"],
-  ["Datenschutz", "Privacy information"],
-];
-
 const accessibility = [
   ["Rollstuhlgerecht", "Wheelchair accessible"],
   ["WC Rollstuhlgerecht", "WC wheelchair accessible"],
@@ -162,112 +67,6 @@ const accessibility = [
     "Ausgewiesener Behindertenparkplatz",
     "Designated handicapped parking space",
   ],
-];
-
-const keywords = [
-  "Kunst",
-  "Architektur",
-  "Tanz",
-  "Musik",
-  "Lesung",
-  "Literatur",
-  "Entspannung",
-  "Nacht",
-  "Tag",
-  "Veranstaltung",
-  "Party",
-  "Eröffnung",
-  "Kultur",
-  "Gedenken",
-];
-
-const months = [
-  "01",
-  "02",
-  "03",
-  "04",
-  "05",
-  "06",
-  "07",
-  "08",
-  "09",
-  "10",
-  "11",
-  "12",
-];
-
-const days = [
-  "01",
-  "02",
-  "03",
-  "04",
-  "05",
-  "06",
-  "07",
-  "08",
-  "09",
-  "10",
-  "11",
-  "12",
-  "13",
-  "14",
-  "15",
-  "16",
-  "17",
-  "18",
-  "19",
-  "20",
-  "21",
-  "22",
-  "23",
-  "24",
-  "25",
-  "26",
-  "27",
-  "28",
-];
-
-const addresses: Address[] = [
-  {
-    co: "C/O Peter Pan",
-    street1: "Hentigstraße",
-    street2: "",
-    houseNumber: "24a",
-    postCode: "10318",
-    city: "Berlin",
-  },
-  {
-    co: "",
-    street1: "Gundelfinger Straße",
-    street2: "",
-    houseNumber: "81",
-    postCode: "10318",
-    city: "Berlin",
-  },
-  {
-    co: "",
-    street1: "John-Sieg-Straße",
-    street2: "",
-    houseNumber: "1-3",
-    postCode: "10365",
-    city: "Berlin",
-  },
-  {
-    co: "",
-    street1: "Wandlitzstraße",
-    street2: "",
-    houseNumber: "13",
-    postCode: "10318",
-    city: "Berlin",
-  },
-  {
-    co: "",
-    street1: "Hirschberger Straße",
-    street2: "",
-    houseNumber: "2",
-    postCode: "10317",
-    city: "Berlin",
-  },
 ];
 
 const upsertUser = async (
@@ -636,7 +435,6 @@ async function main() {
     //     },
     //   },
     // });
-
     // if (taxTypeOfInstitution && taxTargetAudience && taxType) {
     //   const typeOfInstitutionTerms = await prisma.term.findMany({
     //     where: {
@@ -648,18 +446,15 @@ async function main() {
     //       taxonomyId: taxTargetAudience.id,
     //     },
     //   });
-
     //   const typeTerms = await prisma.term.findMany({
     //     where: {
     //       taxonomyId: taxType.id,
     //     },
     //   });
-
     //   if (typeOfInstitutionTerms && audienceTerms && typeTerms) {
     //     await Promise.all(
     //       [...Array(5).keys()].map(async (i) => {
     //         const id = i + 1;
-
     //         const tL = await prisma.location.findFirst({
     //           where: {
     //             slug_en: {
@@ -667,33 +462,25 @@ async function main() {
     //             },
     //           },
     //         });
-
     //         if (!tL) {
     //           const name = lorem.generateWords(rndBetween(1, 4));
-
     //           let ownerId;
-
     //           const geoCodeCandidates = await geocodingGetAddressCandidates(
     //             addresses[i],
     //             prisma
     //           );
-
     //           console.log(geoCodeCandidates);
-
     //           if (Math.random() > 0.2) {
     //             ownerId = Math.random() > 0.3 ? editor.id : administrator.id;
     //           } else {
     //             ownerId = contributor.id;
     //           }
-
     //           console.log(`Create location: L(${id}) EN ${name}`);
-
     //           try {
     //             const keywordSelection = getRandomElements(
     //               keywords,
     //               rndBetween(2, 5)
     //             ).join(" ");
-
     //             const data = {
     //               status: Math.random() > 0.3 ? 4 : rndBetween(1, 5),
     //               title: {
@@ -728,10 +515,8 @@ async function main() {
     //                   rndBetween(5, 15)
     //                 )}`,
     //               },
-
     //               lat: lat[Math.floor(Math.random() * lat.length)],
     //               lng: lng[Math.floor(Math.random() * lng.length)],
-
     //               terms: {
     //                 connect: [
     //                   ...getRandomElements(
@@ -746,7 +531,6 @@ async function main() {
     //                   ),
     //                 ],
     //               },
-
     //               owner: {
     //                 connect: {
     //                   id: ownerId,
@@ -770,13 +554,11 @@ async function main() {
     //             console.log(err);
     //           }
     //         }
-
     //         await awaitTimeout(apiConfig.geoCodingThrottle);
     //       })
     //     );
     //   }
     // }
-
     // TODO: reactivate
     // if (taxEvntCategories && 2==1) {
     //   const evntCatTerms = await prisma.term.findMany({
@@ -784,21 +566,17 @@ async function main() {
     //       taxonomyId: taxEvntCategories.id,
     //     },
     //   });
-
     //   const locationIds = await prisma.location.findMany({
     //     select: {
     //       id: true,
     //     },
     //   });
-
     //   if (evntCatTerms && locationIds) {
     //     console.log("Create events if needed");
-
     //     await Promise.all(
     //       [...Array(55).keys()].map(async (i) => {
     //         const id = i + 1;
     //         console.log(`test event-en-${id}`);
-
     //         const tL = await prisma.event.findFirst({
     //           where: {
     //             slug: {
@@ -807,26 +585,20 @@ async function main() {
     //             },
     //           },
     //         });
-
     //         if (!tL) {
     //           const name = lorem.generateWords(rndBetween(1, 4));
-
     //           let ownerId;
-
     //           if (Math.random() > 0.2) {
     //             ownerId = Math.random() > 0.3 ? editor.id : administrator.id;
     //           } else {
     //             ownerId = contributor.id;
     //           }
-
     //           console.log(`Create event: E(${id}) EN ${name}`);
-
     //           try {
     //             const keywordSelection = getRandomElements(
     //               keywords,
     //               rndBetween(2, 5)
     //             ).join(" ");
-
     //             const data = {
     //               status: Math.random() > 0.3 ? 4 : rndBetween(1, 5),
     //               title: {
@@ -853,24 +625,20 @@ async function main() {
     //                   rndBetween(15, 50)
     //                 )}`,
     //               },
-
     //               locations: {
     //                 connect: getRandomElements(locationIds, rndBetween(1, 3)),
     //               },
-
     //               terms: {
     //                 connect: getRandomElements(
     //                   evntCatTerms,
     //                   rndBetween(1, Math.min(evntCatTerms.length, 3))
     //                 ).map((term) => ({ id: term.id })),
     //               },
-
     //               owner: {
     //                 connect: {
     //                   id: ownerId,
     //                 },
     //               },
-
     //               dates: {
     //                 // so to have a bit variety select 1 element from this very uneven array
     //                 // expand the array to the selected number of items and loop over them ...
@@ -914,7 +682,6 @@ async function main() {
     //     );
     //   }
     // }
-
     // console.log("Create pages if needed");
     // await Promise.all(
     //   pages.map(async (page) => {
@@ -926,7 +693,6 @@ async function main() {
     //         },
     //       },
     //     });
-
     //     if (!pageTest) {
     //       const keywordSelection = getRandomElements(
     //         keywords,

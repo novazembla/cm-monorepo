@@ -1,3 +1,4 @@
+// fallow-ignore-file unused-file
 import { useState, useEffect } from "react";
 
 export const useOnScreen = (ref: React.MutableRefObject<any>, rootMargin = "0px") => {

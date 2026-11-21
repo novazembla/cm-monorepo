@@ -72,7 +72,7 @@
     }
   },
   "include": [
-    "packages/api/prisma/manually.seed.ts",
+    "packages/api/prisma/*.ts",
     "apps/*/prisma/seed.ts",
     "apps/*/prisma/seed.test.ts",
     "packages/*/tests/**/*",

@@ -6,7 +6,7 @@ How the evidence was gathered (round `users`, WP0a, 2026-11-20, branch `chore/up
 
 Deleting any item is a production change: run `npm run verify` and the barrel exports it sits in (see "Suggested clean-up") afterwards.
 
-**Tool support (fallow).** `npm run dead-code` prints the full report of unused files, exports, types and dependencies and of unlisted dependencies. It runs twice: over the whole tree, and with `--production` over shipped code only. The production run is the one that sees the API files above, because `packages/api/test/support/interleave.ts` loads all of `packages/api/src` through `import.meta.glob`. `npm run verify:dead-code` fails only on findings that are missing from the baselines `fallow-baseline.json` and `fallow-baseline.production.json`. After a clean-up, run `npm run dead-code:baseline` and review the diff. The configuration lives in `.fallowrc.json`, and every entry and ignore there carries a comment saying why.
+**Tool support (fallow).** `npm run dead-code` prints the full report of unused files, exports, types and dependencies and of unlisted dependencies. It runs twice: over the whole tree, and with `--production` over shipped code only. The production run is the one that sees the API files above, because `packages/api/test/support/interleave.ts` loads all of `packages/api/src` through `import.meta.glob`. The configuration lives in `.fallowrc.json`, and every entry and ignore there carries a comment saying why.
 
 ## 1. Admin app: components no file uses (8)
 

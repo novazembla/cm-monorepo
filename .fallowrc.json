@@ -1,15 +1,13 @@
 {
   // fallow (https://fallow.tools) – dead code, unused files, unused and unlisted dependencies.
   //
-  //   npm run verify:dead-code          both gates below; fails only on findings that are not in a baseline
-  //   npm run dead-code                 full report (all findings, also the baselined ones)
-  //   npm run dead-code:baseline        re-save both baselines after a clean-up (review the diff)
+  //   npm run dead-code                 full report of both runs below
   //
   // Two runs, because one test helper (packages/api/test/support/interleave.ts) loads every
   // file of packages/api/src through import.meta.glob, which makes all API source "used":
   //   - production run (--production): shipped code only; tests, e2e and tooling scripts are left out,
-  //     so a src file that only tests import is reported.  Baseline: fallow-baseline.production.json
-  //   - full run: everything incl. tests, test helpers and devDependencies.  Baseline: fallow-baseline.json
+  //     so a src file that only tests import is reported.
+  //   - full run: everything incl. tests, test helpers and devDependencies.
   // Known dead code is listed (not deleted) in docs/dead-duplicate-code.md (owner decision CV-D2).
   "$schema": "./node_modules/fallow/schema.json",
 
