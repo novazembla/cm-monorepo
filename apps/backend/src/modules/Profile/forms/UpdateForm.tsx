@@ -21,9 +21,9 @@ export const UpdateForm = ({
 }: {
   data?: any;
   errors?: any;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   disableNavigation?: Function;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setActiveUploadCounter?: Function;
 }) => {
   const config = useConfig();

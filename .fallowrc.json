@@ -55,17 +55,6 @@
   "ignoreDependencies": [
     // Generated Prisma client (`import ... from ".prisma/client"`), not a package.
     ".prisma",
-    // Referenced from the legacy extension-less .eslintrc files, which fallow does not read.
-    "eslint-config-airbnb",
-    "eslint-config-airbnb-typescript",
-    "eslint-config-prettier",
-    "eslint-config-react-app",
-    "eslint-plugin-import",
-    "eslint-plugin-jsx-a11y",
-    "eslint-plugin-prettier",
-    "eslint-plugin-react-hooks",
-    "eslint-plugin-react-refresh",
-    "eslint-plugin-security",
     // Referenced from babel.config.json, which fallow does not read.
     "@babel/preset-env",
     "@babel/preset-typescript",

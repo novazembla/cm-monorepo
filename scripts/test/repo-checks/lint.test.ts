@@ -1,7 +1,8 @@
 /**
  * `npm run lint` targets: ESLint with the repo configs (programmatic API, no fix, no cache) reports
  * zero errors, so a pre-commit lint hook would not block commits. Read-only.
- * Each target mirrors one `*:lint` script in the root package.json (same paths, extensions, ignores).
+ * Each target mirrors one `*:lint` script in the root package.json (same paths; the file types and
+ * ignores come from the flat config `eslint.config.mjs`).
  */
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
@@ -19,19 +20,12 @@ const errorsOf = (results: LintResult[]) =>
   );
 
 /**
- * ESLint as the lint scripts run it from the repo root. The root config names its TypeScript project
- * relative to the working directory, and the test cwd is a sandbox, so the project root is pinned here.
+ * ESLint as the lint scripts run it from the repo root. The flat config pins its TypeScript project to the
+ * repo root, so the sandbox working directory of the test does not matter.
  */
-async function lintWith(patterns: string[], extensions: string[], ignorePatterns: string[] = []): Promise<LintResult[]> {
+async function lintWith(patterns: string[]): Promise<LintResult[]> {
   const { ESLint } = createRequire(repoPath("package.json"))("eslint");
-  const eslint = new ESLint({
-    cwd: REPO_ROOT,
-    cache: false,
-    fix: false,
-    extensions,
-    ignorePath: repoPath(".eslintignore"),
-    overrideConfig: { parserOptions: { tsconfigRootDir: REPO_ROOT }, ignorePatterns },
-  });
+  const eslint = new ESLint({ cwd: REPO_ROOT, cache: false, fix: false });
   return eslint.lintFiles(patterns.map((p) => repoPath(p)));
 }
 
@@ -41,18 +35,18 @@ describe("npm run lint", () => {
     expect(scripts.lint).toBe(
       "npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint && npm run scripts:lint && npm run e2e:lint"
     );
-    expect(scripts["scripts:lint"]).toBe("eslint ./scripts --ext .js,.mjs,.ts");
-    expect(scripts["e2e:lint"]).toBe("eslint ./e2e --ext .ts");
-    expect(scripts["package:api:lint"]).toBe("eslint ./packages/api/src --ext .js,.ts --ignore-pattern nexus-typegen.ts");
-    expect(scripts["package:core:lint"]).toBe("eslint ./packages/core/src --ext .js,.ts");
-    expect(scripts["app:api:lint"]).toBe("eslint ./apps/api/src --ext .js,.ts");
-    expect(scripts["app:backend:lint"]).toBe("eslint ./apps/backend/ --ext .js,.jsx,.ts,.tsx");
+    expect(scripts["scripts:lint"]).toBe("eslint ./scripts");
+    expect(scripts["e2e:lint"]).toBe("eslint ./e2e");
+    expect(scripts["package:api:lint"]).toBe("eslint ./packages/api/src");
+    expect(scripts["package:core:lint"]).toBe("eslint ./packages/core/src");
+    expect(scripts["app:api:lint"]).toBe("eslint ./apps/api/src");
+    expect(scripts["app:backend:lint"]).toBe("eslint ./apps/backend/");
   });
 
   it(
     "ESLint reports zero errors on packages/api/src",
     async () => {
-      const results = await lintWith(["packages/api/src"], [".js", ".ts"], ["nexus-typegen.ts"]);
+      const results = await lintWith(["packages/api/src"]);
       expect(results.length).toBeGreaterThan(50);
       expect(errorsOf(results)).toEqual([]);
     },
@@ -62,7 +56,7 @@ describe("npm run lint", () => {
   it(
     "ESLint reports zero errors on packages/core/src",
     async () => {
-      const results = await lintWith(["packages/core/src"], [".js", ".ts"]);
+      const results = await lintWith(["packages/core/src"]);
       expect(results.length).toBeGreaterThan(10);
       expect(errorsOf(results)).toEqual([]);
     },
@@ -72,7 +66,7 @@ describe("npm run lint", () => {
   it(
     "ESLint reports zero errors on apps/api/src",
     async () => {
-      const results = await lintWith(["apps/api/src"], [".js", ".ts"]);
+      const results = await lintWith(["apps/api/src"]);
       expect(results.length).toBeGreaterThan(0);
       expect(errorsOf(results)).toEqual([]);
     },
@@ -82,7 +76,7 @@ describe("npm run lint", () => {
   it(
     "ESLint reports zero errors on apps/backend/",
     async () => {
-      const results = await lintWith(["apps/backend/"], [".js", ".jsx", ".ts", ".tsx"]);
+      const results = await lintWith(["apps/backend/"]);
       expect(results.length).toBeGreaterThan(100);
       expect(errorsOf(results)).toEqual([]);
     },
@@ -92,7 +86,7 @@ describe("npm run lint", () => {
   it(
     "ESLint reports zero errors on scripts/",
     async () => {
-      const results = await lintWith(["scripts"], [".js", ".mjs", ".ts"]);
+      const results = await lintWith(["scripts"]);
       expect(results.length).toBeGreaterThan(20);
       expect(errorsOf(results)).toEqual([]);
     },
@@ -102,7 +96,7 @@ describe("npm run lint", () => {
   it(
     "ESLint reports zero errors on e2e/",
     async () => {
-      const results = await lintWith(["e2e"], [".ts"]);
+      const results = await lintWith(["e2e"]);
       expect(results.length).toBeGreaterThan(20);
       expect(errorsOf(results)).toEqual([]);
     },

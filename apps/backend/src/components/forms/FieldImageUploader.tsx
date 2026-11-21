@@ -139,7 +139,7 @@ export const FieldImageUploader = ({
   deleteButtonGQL: DocumentNode;
   onDelete?: (id?: number) => void;
   onUpload?: (id?: number) => void;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setActiveUploadCounter?: Function;
   connectWith?: any;
   route?: string;

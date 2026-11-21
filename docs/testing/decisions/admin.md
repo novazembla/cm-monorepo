@@ -104,6 +104,8 @@ The owner asked to configure ESLint so it scans `scripts/` and `e2e/vite.e2e.con
   - add both folders to `tsconfig.eslint.json` under the root config: airbnb and react rules on Node scripts, and `import/extensions` "never" conflicts with the `.mjs` imports;
   - only an override for the one config file: leaves `scripts/` unlinted.
 
+Superseded in form (round `api`, WP2, 2026-11-21): ESLint 9 has no `.eslintrc` files; the same `scripts/`/`e2e/` settings are a block of the root `eslint.config.mjs` (untyped parser, recommended rules, the same two rules off). The decision's intent stands.
+
 Undo: delete the two `.eslintrc.json` files, the four `scripts:`/`e2e:` lint scripts and the two lint tests, restore the `lint`/`lint:fix` lines and the expected `lint` string; the two type changes may stay.
 
 ### AG-D9 Mail keeper flake fixed in a solo stability step after WP1–WP7 (orchestrator, 2026-11-20; advisor-reviewed)

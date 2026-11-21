@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 /** @public */
-// eslint-disable-next-line @typescript-eslint/ban-types
+// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 export const useAsync = (asyncFunction: Function, immediate = true) => {
   const [status, setStatus] = useState("idle");
   const [value, setValue] = useState(null);

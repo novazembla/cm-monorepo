@@ -29,10 +29,10 @@ export function gitConfigGet(key: string): string | null {
 }
 
 /** Run ESLint programmatically (no fix, no cache) on repo-relative paths. */
-export async function lintFiles(patterns: string[], opts: { ignorePattern?: string[] } = {}) {
+export async function lintFiles(patterns: string[]) {
   const req = createRequire(repoPath("package.json"));
   const { ESLint } = req("eslint");
-  const eslint = new ESLint({ cwd: REPO_ROOT, cache: false, fix: false, extensions: [".js", ".ts", ".tsx"], ignorePath: repoPath(".eslintignore"), overrideConfig: { parserOptions: { tsconfigRootDir: REPO_ROOT }, ...(opts.ignorePattern ? { ignorePatterns: opts.ignorePattern } : {}) } });
+  const eslint = new ESLint({ cwd: REPO_ROOT, cache: false, fix: false });
   return eslint.lintFiles(patterns.map((p) => repoPath(p)));
 }
 

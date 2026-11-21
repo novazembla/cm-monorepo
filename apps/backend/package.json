@@ -73,12 +73,6 @@
     "i18n:status": "npx i18next-cli status",
     "i18n:extract": "npx i18next-cli extract"
   },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "plugin:jsx-a11y/strict"
-    ]
-  },
   "browserslist": {
     "production": [
       ">0.2%",

@@ -39,7 +39,7 @@ Installed tool versions (from `node_modules/*/package.json`): TypeScript 4.9.5, 
 | dependencies | `dotenv` 10.0.0 (**unused** in `src`), `graphql-tag` 2.12.6 (26 files), `is-plain-object` 5.0.0 (`utils/filteredOutput.ts`) |
 | undeclared runtime deps | `graphql` (peer of graphql-tag) and `core-js` (injected by Babel, see §4). Both resolve only because npm hoists them to the root `node_modules` from `packages/api`. |
 
-`packages/core/.eslintrc` only sets `no-console: off`. `packages/core/README.md` is a TODO stub.
+`no-console` is off for `packages/core` (see `eslint.rules.mjs`). `packages/core/README.md` is a TODO stub.
 
 ### 2.2 Build
 
@@ -230,13 +230,12 @@ The build scripts for core and api call `tsc` with explicit file lists, so none 
 
 ### 3.4 ESLint / Prettier / husky / lint-staged
 
-- `.eslintrc` (root): env node/es6; extends `react-app`, `airbnb-typescript`, `plugin:jsx-a11y/strict`, `plugin:prettier/recommended`; plugins `security`, `prettier`; `parserOptions.project: ./tsconfig.eslint.json`; rules: `no-console: error`, `import/extensions` forbids `.js/.ts/.jsx/.tsx` extensions in imports (**the source must stay extensionless**; any new test file importing `./foo.js` would be a lint error under the current config).
-- `packages/core/.eslintrc`, `packages/api/.eslintrc`, `apps/api/.eslintrc`: only `no-console: off`.
-- `apps/backend/.eslintrc`: `root: true` (root config does not apply), `eslint:recommended`, `@typescript-eslint/recommended`, `react-hooks`, `react-refresh`. `apps/backend/package.json` also has an `eslintConfig` key (ignored because `.eslintrc` exists).
-- `.eslintignore`: `node_modules`, `bin`, `dist`, `build`. `.prettierignore`: `node_modules`, `coverage`.
+- `eslint.config.mjs` (root, ESLint 9 flat config): one block per file group. App (`packages/**`, `apps/api/**`): `@typescript-eslint/parser` with `parserOptions.project: ./tsconfig.eslint.json`, plugins react, react-hooks, import, jsx-a11y, prettier, security; `import/extensions` forbids `.js/.ts/.jsx/.tsx` extensions in imports (**the source must stay extensionless**; any new test file importing `./foo.js` would be a lint error under the current config). Admin (`apps/backend/**`): `@typescript-eslint`, `react-hooks`, `react-refresh`. Tools (`scripts/**`, `e2e/**`): `@typescript-eslint`. Ignored everywhere: `node_modules`, `bin`, `dist`, `build`, and `nexus-typegen.ts`.
+- `eslint.rules.mjs`: the resolved rule set of the former ESLint 7 configs (airbnb-typescript, react-app, `eslint:recommended`, `@typescript-eslint/recommended`, jsx-a11y strict, prettier), carried over unchanged and now maintained by hand. `no-console` is off in every group. A `no-restricted-imports` warning flags value imports of the Prisma client in `packages/api/src` outside `db/` and `dao/`.
+- `.prettierignore`: `node_modules`, `coverage`.
 - **Prettier config is not loaded**: the file is named `prettierrc.json` (no leading dot), which Prettier does not discover. Prettier 2 defaults apply (double quotes, width 80); the code in `packages/core/src` indeed uses double quotes, while the file asks for `singleQuote: true, printWidth: 120`.
 - **husky**: root and backend `package.json` use the husky v4 `"husky": {"hooks": …}` key, but husky 7 is installed; there is no `.husky/` directory (it is also git-ignored) and no `prepare` script. **No git hooks run.** `lint-staged` is configured (root and backend) but never invoked.
-- Lint scripts: `npm run lint` = core + api package + api app + backend lint (ESLint 7).
+- Lint scripts: `npm run lint` = core + api package + api app + backend + scripts + e2e lint (ESLint 9).
 
 ---
 

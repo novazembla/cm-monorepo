@@ -103,11 +103,11 @@ export type FieldFileUploaderProgessInfo = {
 };
 
 export type FieldFileFormFunctions = {
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   clearErrors: Function;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setUploadedFileId: Function;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setValue: Function;
 };
 
@@ -150,11 +150,12 @@ export const FieldFileUploader = ({
   deleteButtonGQL: DocumentNode;
   onDelete?: (id?: number) => void;
   onUpload?: (data: any, formFunctions: FieldFileFormFunctions) => void;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setActiveUploadCounter?: Function;
   connectWith?: any;
   route?: string;
   additionalFormData?: any[];
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   additionalDeleteData?: {
     // silence is golden
   };

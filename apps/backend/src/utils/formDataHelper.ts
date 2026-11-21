@@ -132,7 +132,7 @@ export const multiLangTranslationsJsonRHFormData = (
 
 export const multiLangSlugUniqueError = (
   errors: any,
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setError: Function
 ): boolean => {
   if (Array.isArray(errors) && errors.length) {

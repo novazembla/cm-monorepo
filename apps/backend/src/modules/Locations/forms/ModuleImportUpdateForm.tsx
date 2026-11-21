@@ -50,7 +50,7 @@ export const ModuleImportUpdateForm = ({
   validationSchema: any;
   action: "create" | "update";
   onUpload: any;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setActiveUploadCounter?: Function;
 }) => {
   const [showMappingTable, setShowMappingTable] = useState(true);

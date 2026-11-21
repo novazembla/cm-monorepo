@@ -114,7 +114,7 @@ declare module 'react-table' {
 
   export type Cell<D extends Record<string, unknown> = Record<string, unknown>> = UseGroupByCellProps<D>
 
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-restricted-types
   export interface Row<D extends object = {}>
     extends UseExpandedRowProps<D>,
       UseGroupByRowProps<D>,

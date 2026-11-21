@@ -53,7 +53,7 @@ export const FieldSingleImage = ({
   name: string;
   currentImage: Record<string, any>;
   connectWith?: any;
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setActiveUploadCounter?: Function;
   activeLanguages?: string[];
 }) => {
