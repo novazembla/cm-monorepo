@@ -74,7 +74,7 @@
     "test:bugs": "node scripts/test/run-suite.mjs --bugs",
     "test:all": "node scripts/test/run-suite.mjs --all",
     "verify:types:api": "tsc --noEmit -p packages/api/tsconfig.json",
-    "verify:types:admin": "tsc --noEmit -p apps/backend/tsconfig.json",
+    "verify:types:admin": "apps/backend/node_modules/.bin/tsc --noEmit -p apps/backend/tsconfig.json",
     "verify:migrations": "TZ=Europe/Berlin vitest run --project integration packages/api/test/integration/migrations",
     "verify:typegen": "git diff --exit-code -- packages/api/graphql/schema.graphql packages/api/src/types/nexus-typegen.ts",
     "verify:build": "node scripts/test/with-test-env.mjs --vite -- sh -c 'npm run build:api && npm run build:backend'",
@@ -130,7 +130,7 @@
     "testcontainers": "12.2.1",
     "ts-node": "10.9.1",
     "tsx": "4.23.15",
-    "typescript": "4.9.5",
+    "typescript": "5.9.3",
     "typescript-eslint": "8.73.0",
     "vitest": "5.1.1"
   },

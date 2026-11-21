@@ -45,7 +45,7 @@ function deadFallbacks(file: string): string[] {
 }
 
 describe("export scripts: status check", () => {
-  it("[BUG] F23 the export status check applies the ?? -1 fallback to the stored status, not to the comparison result", () => {
+  it("the export status check has no dead ?? fallback on the comparison result", () => {
     const found = Object.fromEntries(SCRIPTS.map((f) => [f, deadFallbacks(f)]));
 
     expect(found).toEqual(Object.fromEntries(SCRIPTS.map((f) => [f, []])));

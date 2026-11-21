@@ -122,7 +122,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - taxonomies – not applicable (no job)
 - settings – not applicable (no job)
 - homepage – checked: bug (KB-814)
-- import-export – checked: bug (D14, CSV-2, CSV-4, F18, KB-4, XLS-1, XLS-2, F23, D4, KB-405, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
+- import-export – checked: bug (D14, CSV-2, CSV-4, F18, KB-4, XLS-1, XLS-2, F23 closed, D4, KB-405, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
 - images-files – checked: bug (F4, KB-9705)
 - suggestions – not applicable (no job)
 - search-geojson – not applicable (no job)
@@ -313,7 +313,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - XLS-4 – I18N, OUTPUT – module: import-export
 - XLS-5 – OUTPUT – module: import-export
 - XLS-6 – FILES, ACCESS – module: import-export, locations
-- F23 – JOB-STATUS – module: import-export
 - F24 – QUERY, OUTPUT, FILES – module: import-export
 - KB-401 – ACCESS, RAW-INPUT – module: import-export
 - KB-402 – I18N – module: import-export

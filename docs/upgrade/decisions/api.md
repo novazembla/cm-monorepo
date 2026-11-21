@@ -145,3 +145,14 @@ The owner answered on 2026-11-21.
   - (e) `apps/api/src/index.ts` exits with code 1 when `start()` fails (today a failed start-up can exit with 0).
 - **Alternative:** one global type list; empty variable = error; drop the SDL default (C1 change); decimal MB; leave the exit code.
 - **Undo:** per point, in the config module or `apps/api/src/index.ts`.
+
+### API-D24 Admin app on the latest Chakra UI 1.x with aligned Chakra packages (owner, 2026-11-21)
+- **What:** for the TypeScript 5 upgrade (WP3), the admin app moves to the latest `@chakra-ui/react` 1.x, and `@chakra-ui/system` and the other directly declared Chakra packages are aligned so that each resolves to one version (today two copies of `@chakra-ui/system`, `@chakra-ui/styled-system` and `@emotion/react` are installed; TypeScript 5 fails on the mixed types with TS2590).
+- **Alternative:** keep TypeScript 4.9 (blocks WP14), Chakra UI 2.
+- **Undo:** revert the admin app's package versions (and TypeScript with them).
+- **Result (2026-11-21, probe):** tried and **not applied** – with Chakra UI 1.8.9 and every Chakra package at one version (`@chakra-ui/system` 1.12.1, `styled-system` 1.19.0, `@emotion/react` 11.5.0) TS2590 stays at the same two places; also with 1.6.9 aligned to `@chakra-ui/system` 1.7.3. Mixed versions are not the cause. Open: whether to apply the alignment anyway (owner).
+
+### API-D25 The admin app stays on TypeScript 4.9.5 until a Chakra UI 2 step (owner, 2026-11-21)
+- **What:** WP3 moves the API, core, scripts and tests to TypeScript 5.9.3. The admin app (`apps/backend`) keeps TypeScript 4.9.5 through its own `typescript` devDependency, and `verify:types:admin` (and the admin build) use that compiler. Reason: Chakra UI 1 types fail under every TypeScript 5 version tried (TS2590 "union type too complex"; not fixed by newer Chakra 1.x, React 17 types or aligned packages – API-D24). A new step **WP13a – admin app on Chakra UI 2 (React 18 types) and TypeScript 5.9.3** goes before WP14, which needs TypeScript 5 in the admin app (`@casl/prisma/runtime`); its scope is planned with the owner before it starts.
+- **Alternative:** Chakra UI 2 now (large migration mid-round); suppress the error (leaves Chakra props unchecked).
+- **Undo:** remove the nested `typescript` from `apps/backend` once WP13a is done.

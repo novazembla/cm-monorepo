@@ -331,15 +331,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › eventToArray` (column 6); `packages/api/src/scripts/processEventDataImportFile.ts › processDataImportedRow` (`sharedData.meta`)
 - **Proven by:** `packages/api/test/integration/xlsx-export/export-columns.test.ts › [BUG] XLS-5 CSV-imported event: Event Location ID = meta.eventLocationId ("123"), empty when unset`
 
-### F23 Operator precedence in the export status check
-- **Severity:** low
-- **Class:** JOB-STATUS
-- **Module:** import-export
-- **Pattern:** `job-run-refusal`
-- **What the code does:** `DataExportStatus.PROCESS !== exportInDb.status ?? -1` is parsed as `(PROCESS !== status) ?? -1`, so the fallback is dead code (esbuild warns). Behaviour is correct today by accident: the `status` column is non-null, so no run can show the difference.
-- **What it should do:** `DataExportStatus.PROCESS !== (exportInDb.status ?? -1)`.
-- **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › doChores`; `packages/api/src/scripts/processLocationDataExportFile.ts › doChores`
-- **Proven by:** `packages/api/test/integration/import-export-r2/export-status-check.test.ts › [BUG] F23 the export status check applies the ?? -1 fallback to the stored status, not to the comparison result`
 - **Note:** not observable at runtime, so the test reads both scripts with the TypeScript parser and fails on a `??` whose left side is a comparison.
 
 ### F24 Export script details (rest)

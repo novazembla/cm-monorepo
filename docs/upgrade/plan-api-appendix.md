@@ -1070,7 +1070,7 @@ Entries are counted by primary bucket of `work/api/inventory.md`. A cell lists t
 | M-fulltext | 6 | **WP13**: `D13`, `EV-4`, `KB-10206`, `KB-315`, `KB-316`, `KB-317` | 0 |
 | M-limits | 2 | **WP17**: `S9`, `KB-10702` | 0 |
 | ONEOFF-API | 40 | **WP15**: `KB-10408`, `D2`, `KB-10801`, `KB-9102`, `S16` | 35 (listed under Deferred) |
-| ONEOFF-JOB | 70 | - | 70 (listed under Deferred) |
+| ONEOFF-JOB | 70 | **WP3**: `F23` (side effect of TS 5) | 69 (listed under Deferred) |
 | ONEOFF-CORE | 5 | **WP14**: `KB-605` | 4: `IO-9`, `KB-9506`, `UI-13`, `UI-6` |
 | OUT | 5 | - | 5: `UI-11`, `A8`, `F43`, `KB-11005`, `KB-816` |
 | UNSURE | 1 | - | 1: `F28` |
@@ -1127,7 +1127,7 @@ Entries per M-policy row (by step): WP7: 3, WP8: 15, WP9: 10, WP14: 12; other bu
 - `KB-9104` (low) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open; missing-coords-zero-point [pattern `missing-coords-zero-point`]
 - `KB-9105` (low) – ONEOFF-API medium/low, no shared module closes it; plan §5 Q1 default keeps it open [pattern `missing-coords-zero-point`]
 
-### ONEOFF-JOB (70)
+### ONEOFF-JOB (69)
 
 - `CSV-1` (high, SEC-18) – SEC-18 (high): the only open high-rated SEC not closed; ONEOFF-JOB security entry, in WP15 only if the owner widens §5 Q1
 - `BD-1` (medium) – script/cron one-off, no shared module (bucket ONEOFF-JOB); plan §1 non-goal / §5 Q1
@@ -1164,7 +1164,6 @@ Entries per M-policy row (by step): WP7: 3, WP8: 15, WP9: 10, WP14: 12; other bu
 - `D14` (low) – script/cron one-off, no shared module (bucket ONEOFF-JOB); plan §1 non-goal / §5 Q1; import-row-status-write [pattern `import-row-status-write`]
 - `F18` (low) – script/cron one-off, no shared module (bucket ONEOFF-JOB); plan §1 non-goal / §5 Q1 [pattern `import-taxmapping-unchecked`]
 - `F20` (low) – script/cron one-off, no shared module (bucket ONEOFF-JOB); plan §1 non-goal / §5 Q1
-- `F23` (low) – script/cron one-off, no shared module (bucket ONEOFF-JOB); plan §1 non-goal / §5 Q1 [pattern `job-run-refusal`]
 - `F24` (low) – script/cron one-off, no shared module (bucket ONEOFF-JOB); plan §1 non-goal / §5 Q1
 - `F25` (low) – script/cron one-off, no shared module (bucket ONEOFF-JOB); plan §1 non-goal / §5 Q1
 - `F26` (low) – script/cron one-off, no shared module (bucket ONEOFF-JOB); plan §1 non-goal / §5 Q1
@@ -1307,7 +1306,7 @@ Result: 57 SEC numbers; every number has exactly one main entry; main entries mi
 | `upload-connect-with` | 2: `S2`, `IO-8` | WP12 | WP12 | closed |
 | `upload-error-to-500` | 2: `F37`, `IO-3` | WP12 | WP12 | closed |
 | `upload-refused-file-cleanup` | 1: `KB-201` | WP12 | WP12 | closed |
-| `job-run-refusal` | 7: `KB-501`, `KB-505`, `KB-807`, `CSV-4`, `KB-405`, `XLS-1`, `F23` | open | - | Deferred: script/cron one-off (ONEOFF-JOB); no shared module |
+| `job-run-refusal` | 6: `KB-501`, `KB-505`, `KB-807`, `CSV-4`, `KB-405`, `XLS-1` (F23 closed in WP3: the TS 5 compiler rejects the dead fallback) | open | - | Deferred: script/cron one-off (ONEOFF-JOB); no shared module |
 | `import-run-inner-catch` | 2: `KB-502`, `KB-4` | open | - | Deferred: ONEOFF-JOB |
 | `import-row-status-write` | 2: `KB-806`, `D14` | open | - | Deferred: ONEOFF-JOB |
 | `import-reimport-update-branch` | 3: `KB-9301`, `KB-9304`, `CSV-6` | open | - | Deferred: ONEOFF-JOB (CSV-6 carries a SEC-4 reference) |

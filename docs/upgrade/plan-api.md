@@ -151,6 +151,8 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 - One `toPublicImageMeta` (pattern `image-meta-public-keys`); core walker fix (pattern `filtered-output-array-recursion`, also fixes the admin copy); `translations` module (API-D9 option A; pattern `translated-columns-mapping`); `buildFullText` on the merged record (pattern `fulltext-partial-update`).
 - Closes: M-output, M-translations, M-fulltext.
 
+**WP13a – Admin app on Chakra UI 2 (React 18 types) and TypeScript 5.9.3** · added by API-D25 · alone · dependency · scope to be planned with the owner before it starts; removes the admin app's nested TypeScript 4.9.5 (WP3); must land before WP14.
+
 **WP14 – Admin app on the shared ability** · Sonnet · implementing (browser tests)
 - Screens call `ability.can(...)` with the loaded record; list queries select `ownerId` (KB-605).
 - Closes: the four admin patterns (KB-3, KB-603, KB-604, UI-1, KB-11802, KB-10401, UI-8, KB-9501, KB-11803, KB-10404), UI-9, UI-10.

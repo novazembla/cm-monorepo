@@ -235,7 +235,7 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
     });
 
     if (exportInDb && exportInDb?.owner?.id) {
-      if (DataExportStatus.PROCESS !== exportInDb.status ?? -1)
+      if (DataExportStatus.PROCESS !== exportInDb.status)
         throw Error("Status of import excludes it from processing");
 
       logger.info(`Export id: ${exportInDb.id} found to be valid for export`);
