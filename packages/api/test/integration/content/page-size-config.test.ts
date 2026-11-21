@@ -12,7 +12,7 @@ import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
 
 describe("defaultPageSize from the site config", () => {
-  it("[BUG] F36 events without pageSize returns as many events as the site config's defaultPageSize", async () => {
+  it("events without pageSize returns as many events as the site config's defaultPageSize", async () => {
     const api = await startTestApi({ config: { defaultPageSize: 2 } });
     const f = getFactories();
     for (let i = 0; i < 3; i += 1) await f.event();
@@ -21,5 +21,38 @@ describe("defaultPageSize from the site config", () => {
     expect(res.errors).toBeUndefined();
     expect(res.data?.events?.totalCount).toBe(3);
     expect(res.data?.events?.events).toHaveLength(2);
+  });
+
+  it("an explicit pageSize wins over the site config's defaultPageSize", async () => {
+    const api = await startTestApi({ config: { defaultPageSize: 2 } });
+    const f = getFactories();
+    for (let i = 0; i < 3; i += 1) await f.event();
+
+    const res = await api.gql("query { events(pageSize: 3) { totalCount events { id } } }");
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.events?.events).toHaveLength(3);
+  });
+
+  it("a declared pageSize variable that is not sent uses the site config's defaultPageSize", async () => {
+    const api = await startTestApi({ config: { defaultPageSize: 2 } });
+    const f = getFactories();
+    for (let i = 0; i < 3; i += 1) await f.event();
+
+    const res = await api.gql("query ($pageSize: Int) { events(pageSize: $pageSize) { totalCount events { id } } }", {});
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.events?.totalCount).toBe(3);
+    expect(res.data?.events?.events).toHaveLength(2);
+  });
+
+  it("locations without pageSize returns as many locations as the site config's defaultPageSize", async () => {
+    const api = await startTestApi({ config: { defaultPageSize: 2 } });
+    const f = getFactories();
+    for (let i = 0; i < 3; i += 1) await f.location();
+    const editor = await api.loginAs("editor");
+
+    const res = await api.gql("query { locations { totalCount locations { id } } }", undefined, { as: editor });
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.locations?.totalCount).toBe(3);
+    expect(res.data?.locations?.locations).toHaveLength(2);
   });
 });

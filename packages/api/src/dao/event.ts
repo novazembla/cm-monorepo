@@ -14,7 +14,6 @@ import {
 } from ".";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoEventFullTextKeys = [
   "title",
@@ -48,19 +47,19 @@ export const daoEventQuery = async (
   include: Prisma.EventInclude | undefined,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<Event[]> => {
   const events: Event[] = await prisma.event.findMany({
     where,
     include,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     events,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
@@ -69,19 +68,19 @@ export const daoEventSelectQuery = async (
   select: Prisma.EventSelect,
   orderBy?: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize * 3
+  pageSize: number = getApiConfig().db.defaultPageSize * 3
 ): Promise<Event[]> => {
   const events = await prisma.event.findMany({
     where,
     select,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     events,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
@@ -97,7 +96,7 @@ export const daoEventQueryFirst = async (
 
   return filteredOutputByBlacklistOrNotFound(
     event,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
@@ -166,7 +165,7 @@ export const daoEventCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     event,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
@@ -181,7 +180,7 @@ export const daoEventGetById = async (
 
   return filteredOutputByBlacklistOrNotFound(
     event,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
@@ -225,7 +224,7 @@ export const daoEventUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     event,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
@@ -246,7 +245,7 @@ export const daoEventDelete = async (id: number): Promise<Event> => {
 
   return filteredOutputByBlacklistOrNotFound(
     event,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
@@ -263,7 +262,7 @@ export const daoEventGetDatesById = async (
 
   return filteredOutputByBlacklistOrNotFound(
     eventDates,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
@@ -330,7 +329,7 @@ export const daoEventGetBySlug = async (
 
   return filteredOutputByBlacklistOrNotFound(
     event,
-    apiConfig.db.privateJSONDataKeys.event
+    getApiConfig().db.privateJSONDataKeys.event
   );
 };
 

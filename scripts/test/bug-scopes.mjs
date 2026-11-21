@@ -119,7 +119,7 @@ export const SCOPES = {
   "api-wp0a": { ranges: block(123) },
   "api-wp0c": { ranges: block(123) },
   "api-wp1": {
-    ids: ["S5", "F36", "KB-2", "F7"],
+    ids: ["S5", "F36", "KB-2"],
     ranges: block(124),
   },
   "api-wp2": { ranges: block(125) },

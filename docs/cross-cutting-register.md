@@ -33,7 +33,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (KB-306, KB-307, KB-308, S6, F34, KB-802, KB-9102, KB-9301, KB-9302, XLS-6) | suspected (`locationUpdate`, `locationDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
 - tours – checked: bug (S10, S6, F34, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201) | suspected (`tourUpdate`, `tourDelete`, `tourReorderTourStops`, `tourStopCreate`, `tourStopUpdate`, `tourStopDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
 - pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802, KB-10405, KB-10406, KB-10407) | suspected (`pageUpdate`, `pageDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
-- users – checked: bug (F42, S4, S5, S9, S17, KB-10702, KB-10703, KB-10705, KB-10802, KB-10805, KB-10806, KB-11302, KB-11304, KB-11305) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
+- users – checked: bug (F42, S4, S5 closed, S9, S17, KB-10702, KB-10703, KB-10705, KB-10802, KB-10805, KB-10806, KB-11302, KB-11304, KB-11305) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
 - homepage – checked: bug (KB-10305) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
@@ -182,9 +182,9 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## OUTPUT
 
-- events – checked: bug (F28, KB-2, KB-101) | suspected (`event` with an unknown id: "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
-- locations – checked: bug (F22, KB-2, KB-406, KB-808, KB-809, KB-810, KB-9306) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301 | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
-- tours – checked: bug (KB-2, KB-10103, KB-10202, KB-10207, KB-10208, KB-10303, KB-10304) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
+- events – checked: bug (F28, KB-2 closed, KB-101) | suspected (`event` with an unknown id: "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
+- locations – checked: bug (F22, KB-2 closed, KB-406, KB-808, KB-809, KB-810, KB-9306) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301 | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
+- tours – checked: bug (KB-2 closed, KB-10103, KB-10202, KB-10207, KB-10208, KB-10303, KB-10304) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - pages – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous pages returns fullText: null) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - users – checked: bug (S18, S16, KB-102, KB-11301)
 - taxonomies – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous terms return none of the stored fullText)
@@ -222,16 +222,16 @@ Some entries fit none of the eleven classes, so two classes were added (plan §3
 
 ## CONFIG
 
-- events – checked: bug (KB-2)
-- locations – checked: bug (F6, KB-2)
-- tours – checked: bug (KB-2)
-- pages – checked: bug (F36)
-- users – checked: bug (S5)
-- taxonomies – checked: bug (F36)
-- settings – checked: bug (F36)
+- events – checked: bug (KB-2 closed)
+- locations – checked: bug (F6, KB-2 closed)
+- tours – checked: bug (KB-2 closed)
+- pages – checked: bug (F36 closed)
+- users – checked: bug (S5 closed)
+- taxonomies – checked: bug (F36 closed)
+- settings – checked: bug (F36 closed)
 - homepage – not applicable (reads only database settings)
-- import-export – checked: bug (F36)
-- images-files – checked: bug (F36)
+- import-export – checked: bug (F36 closed)
+- images-files – checked: bug (F36 closed)
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-contact-email.test.ts › eventSuggestion notification mail and the contactEmail setting › with contactEmail unset, an eventSuggestion is stored and no mail is sent)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/geojson-pin-color.test.ts › GET /geojson pin colour › a location without term colour gets the configured defaultPinColor)
 - scripts-jobs – checked: bug (BD-6, F6, F7)
@@ -356,7 +356,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - S18 – OUTPUT – module: users
 - KB-1 – ASYNC – module: users
 - S4 – ACCESS – module: users
-- S5 – ACCESS, CONFIG – module: users
 - S6 – RAW-INPUT, ACCESS, QUERY – module: events, locations, tours, pages, images-files, taxonomies
 - S7 – ACCESS – module: images-files
 - S9 – ACCESS – module: users
@@ -407,8 +406,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-504 – ASYNC, JOB-STATUS – module: scripts-jobs
 - KB-505 – JOB-STATUS – module: import-export, locations
 - KB-506 – FILES – module: import-export, locations
-- KB-2 – OUTPUT, CONFIG – module: events, locations, tours
-- F36 – CONFIG – module: settings
 - F43 – TOOLING – module: scripts-jobs, admin-app
 - F44 – TOOLING – module: scripts-jobs
 - KB-301 – ACCESS – module: tours

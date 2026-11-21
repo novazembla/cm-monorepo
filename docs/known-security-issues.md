@@ -116,13 +116,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 2 failing `[BUG] S4` tests in `packages/api/test/integration/auth/tokens.test.ts` (2)
 - **Fix:** intended behaviour: only an access token authorises a request. A refresh token sent as Bearer is always rejected. A preview token sent as Bearer is accepted only on operations whose root fields all belong to the frontend's preview documents (the `preview` documents in `packages/api/test/fixtures/frontend/documents.json`: `homepage`, `frontendSettings`, `event`, `location`, `page`, `tour`). There it only lifts the published-only filter; an expired preview token there runs the operation anonymously. Everywhere else it is rejected (owner decisions API-D6, API-D16).
 
-### SEC-10 CORS reflects any origin with credentials
-- **Bug entry:** S5
-- **Attacker can:** (inferred) host a page that calls `authRefresh` with the victim's refresh cookie (`SameSite=None`) and reads the new access token, if the browser sends third-party cookies: CORS uses `origin: true` with `credentials: true`.
-- **Verified:** tested (2026-11-19) over real HTTP: a POST and an OPTIONS preflight with `Origin: https://evil.example` get `Access-Control-Allow-Origin: https://evil.example` with `Access-Control-Allow-Credentials: true`. Browser exploitability (third-party cookies) is still inferred, untested; it would be critical if browsers let it through. README S5.
-- **Test:** 2 failing `[BUG] S5` tests in `packages/api/test/integration/auth/cors.test.ts` (2)
-- **Fix:** intended behaviour: a request with a foreign `Origin` does not get that origin back in `Access-Control-Allow-Origin` together with `Allow-Credentials: true`; only configured origins are reflected (plan §4.1).
-
 ### SEC-11 Anonymous filters on raw Prisma input
 - **Bug entry:** S6
 - **Attacker can:** without logging in, pass raw Prisma `where` to public list queries and filter on relations, e.g. `owner.email` (does this address have an account?) and `owner.password` with `startsWith` (bcrypt hash prefix).
@@ -399,7 +392,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.
 
 - **KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever:** files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
-- **KB-2 `privateJSONDataKeys` in `apps/api/culturemap.js` has no effect:** the exposed fields are creation and update times of records the caller may already read (anonymous callers only see published content), and `password` and `fullText` stay hidden through the built-in defaults. The owner decided that `createdAt`/`updatedAt` stay visible (plan round two §4.2, Q2). Related config defect: F36.
 - **KB-1 Login deletes old tokens without `await`, so about 1 in 10 logins loses its session:** the lost refresh token logs the user out (availability), but grants no access.
 - **KB-10408 Deleting the content-takeover user deletes all content it holds:** only an administrator (`userDelete`) can trigger it and nobody gains access; the impact is data loss, rated in **Severity**.
 - **KB-815 `frontendSettings` term counts include unpublished events and locations:** only the number of unpublished records per term is revealed, no content.

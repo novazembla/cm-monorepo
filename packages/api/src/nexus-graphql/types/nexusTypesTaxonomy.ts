@@ -17,9 +17,9 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser } from "../helpers";
+import { authorizeApiUser, requestedPageSize } from "../helpers";
 
-import { getApiConfig } from "../../config";
+import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import {
   daoTaxonomyQuery,
@@ -31,8 +31,6 @@ import {
   daoTaxonomyDelete,
   daoSharedMapTranslatedColumnsInRowToJson,
 } from "../../dao";
-
-const apiConfig = getApiConfig();
 
 export const Taxonomy = objectType({
   name: "Taxonomy",
@@ -93,7 +91,7 @@ export const TaxonomyQueries = extendType({
           default: 0,
         }),
         pageSize: intArg({
-          default: apiConfig.db.defaultPageSize,
+          default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
           type: GQLJson,
@@ -150,7 +148,7 @@ export const TaxonomyQueries = extendType({
             Object.keys(include).length > 0 ? include : undefined,
             args.orderBy,
             args.pageIndex as number,
-            args.pageSize as number
+            requestedPageSize(args, info) as number
           );
 
         return {

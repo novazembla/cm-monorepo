@@ -12,7 +12,6 @@ import {
 } from "./shared";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoTermFullTextKeys = ["name", "slug"];
 
@@ -36,7 +35,7 @@ export const daoTermsQuery = async (
   where: Prisma.TermWhereInput,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<Term[]> => {
   const terms: Term[] = await prisma.term.findMany({
     where: {
@@ -45,12 +44,12 @@ export const daoTermsQuery = async (
     },
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     terms,
-    apiConfig.db.privateJSONDataKeys.term
+    getApiConfig().db.privateJSONDataKeys.term
   );
 };
 
@@ -65,7 +64,10 @@ export const daoTermQuery = async (
     include,
   });
 
-  return filteredOutputByBlacklist(term, apiConfig.db.privateJSONDataKeys.term);
+  return filteredOutputByBlacklist(
+    term,
+    getApiConfig().db.privateJSONDataKeys.term
+  );
 };
 
 export const daoTermsQueryCount = async (
@@ -91,7 +93,7 @@ export const daoTermGetTermsByTaxonomyId = async (
 
   return filteredOutputByBlacklist(
     terms,
-    apiConfig.db.privateJSONDataKeys.term
+    getApiConfig().db.privateJSONDataKeys.term
   );
 };
 
@@ -114,7 +116,7 @@ export const daoTermGetById = async (id: number): Promise<Term> => {
 
   return filteredOutputByBlacklistOrNotFound(
     term,
-    apiConfig.db.privateJSONDataKeys.term
+    getApiConfig().db.privateJSONDataKeys.term
   );
 };
 
@@ -150,7 +152,7 @@ export const daoTermCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     term,
-    apiConfig.db.privateJSONDataKeys.term
+    getApiConfig().db.privateJSONDataKeys.term
   );
 };
 
@@ -192,7 +194,7 @@ export const daoTermUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     term,
-    apiConfig.db.privateJSONDataKeys.term
+    getApiConfig().db.privateJSONDataKeys.term
   );
 };
 
@@ -205,7 +207,7 @@ export const daoTermDelete = async (id: number): Promise<Term> => {
 
   return filteredOutputByBlacklistOrNotFound(
     term,
-    apiConfig.db.privateJSONDataKeys.term
+    getApiConfig().db.privateJSONDataKeys.term
   );
 };
 

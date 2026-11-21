@@ -15,7 +15,7 @@ import { startTestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
 
 describe("privateJSONDataKeys from the site config", () => {
-  it("[BUG] KB-2 the event test key from culturemap.js is stripped from event output", async () => {
+  it("the event test key from culturemap.js is stripped from event output", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ meta: { test3: "geheim", source: "test" } });
 
@@ -24,7 +24,7 @@ describe("privateJSONDataKeys from the site config", () => {
     expect(res.data?.event?.meta).toEqual({ source: "test" });
   });
 
-  it("[BUG] KB-2 the location test key from culturemap.js is stripped from location output", async () => {
+  it("the location test key from culturemap.js is stripped from location output", async () => {
     const api = await startTestApi();
     const loc = await getFactories().location();
     await testDb().location.update({ where: { id: loc.id }, data: { meta: { test2: "geheim", source: "test" } } });

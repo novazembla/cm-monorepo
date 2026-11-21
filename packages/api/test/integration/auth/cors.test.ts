@@ -12,6 +12,7 @@ import { TEST_ENV } from "../../support/env";
 
 const EVIL = "https://evil.example";
 const CONFIGURED = TEST_ENV.BASE_URL_BACKEND;
+const CONFIGURED_ORIGINS = TEST_ENV.CORS_ALLOWED_ORIGINS.split(",");
 
 const httpRequest = (url: string, method: string, headers: Record<string, string>, body?: string) =>
   new Promise<{ status: number; headers: Record<string, string | string[] | undefined> }>((ok, fail) => {
@@ -50,17 +51,59 @@ describe("CORS", () => {
     expect(res.headers["access-control-allow-credentials"]).toBe("true");
   });
 
-  it("[BUG] S5 a POST from a foreign origin does not get that origin back together with Allow-Credentials", async () => {
+  it("a POST from a foreign origin does not get that origin back together with Allow-Credentials", async () => {
     const res = await graphqlPost(EVIL);
     expect({ allowOrigin: res.headers["access-control-allow-origin"], reflectedWithCredentials: reflectsWithCredentials(res.headers, EVIL) }).toMatchObject({
       reflectedWithCredentials: false,
     });
   });
 
-  it("[BUG] S5 a preflight from a foreign origin does not get that origin back together with Allow-Credentials", async () => {
+  it("a preflight from a foreign origin does not get that origin back together with Allow-Credentials", async () => {
     const res = await graphqlPreflight(EVIL);
     expect({ allowOrigin: res.headers["access-control-allow-origin"], reflectedWithCredentials: reflectsWithCredentials(res.headers, EVIL) }).toMatchObject({
       reflectedWithCredentials: false,
     });
+  });
+
+  it("a POST to /graphql from each configured origin gets that origin back with credentials", async () => {
+    for (const origin of CONFIGURED_ORIGINS) {
+      const res = await graphqlPost(origin);
+      expect(res.status).toBe(200);
+      expect(reflectsWithCredentials(res.headers, origin)).toBe(true);
+    }
+  });
+
+  it("a preflight to /graphql from each configured origin gets that origin back with credentials", async () => {
+    for (const origin of CONFIGURED_ORIGINS) {
+      const res = await graphqlPreflight(origin);
+      expect(res.status).toBeLessThan(300);
+      expect(reflectsWithCredentials(res.headers, origin)).toBe(true);
+    }
+  });
+
+  it("POST /suggestionImage reflects a configured origin with credentials and not a foreign one", async () => {
+    const api = await startTestApi();
+    const post = (origin: string) => {
+      const body = "--x--\r\n";
+      return httpRequest(`${api.url}/suggestionImage`, "POST", {
+        origin,
+        "content-type": "multipart/form-data; boundary=x",
+        "content-length": String(Buffer.byteLength(body)),
+      }, body);
+    };
+    const ok = await post(CONFIGURED);
+    expect(reflectsWithCredentials(ok.headers, CONFIGURED)).toBe(true);
+    const foreign = await post(EVIL);
+    expect(foreign.headers["access-control-allow-origin"]).toBeUndefined();
+    expect(reflectsWithCredentials(foreign.headers, EVIL)).toBe(false);
+  });
+
+  it("GET /geojson reflects a configured origin with credentials and not a foreign one", async () => {
+    const api = await startTestApi();
+    const ok = await httpRequest(`${api.url}/geojson`, "GET", { origin: CONFIGURED });
+    expect(reflectsWithCredentials(ok.headers, CONFIGURED)).toBe(true);
+    const foreign = await httpRequest(`${api.url}/geojson`, "GET", { origin: EVIL });
+    expect(foreign.headers["access-control-allow-origin"]).toBeUndefined();
+    expect(reflectsWithCredentials(foreign.headers, EVIL)).toBe(false);
   });
 });

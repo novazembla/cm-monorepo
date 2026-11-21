@@ -1,6 +1,6 @@
 # Plan: API upgrade round (`api`)
 
-Status: **draft for owner approval**, 2026-11-21. §5 answered by the owner on 2026-11-21 (all defaults; Q7 → UG-D8). Plan review by a fresh Opus agent 2026-11-21: blocking findings resolved by API-D16–D18 and the amendments in Appendix A. Approved by the owner 2026-11-21. After approval: API-D19–D22 (small fixes, JSON-only POST, global omit, generic data layer) and the spike findings (§8) amend the steps. Round prefix `API` (decisions `API-D…` in `docs/upgrade/decisions/api.md`).
+Status: **draft for owner approval**, 2026-11-21. §5 answered by the owner on 2026-11-21 (all defaults; Q7 → UG-D8). Plan review by a fresh Opus agent 2026-11-21: blocking findings resolved by API-D16–D18 and the amendments in Appendix A. Approved by the owner 2026-11-21. After approval: API-D19–D22 (small fixes, JSON-only POST, global omit, generic data layer) and the spike findings (§8) amend the steps; API-D23 settles WP1 details, and F7 moved from WP1 to Deferred (Appendix A). Round prefix `API` (decisions `API-D…` in `docs/upgrade/decisions/api.md`).
 Design: `docs/api-upgrade.md`. Rules: `docs/upgrade/runbook.md`, `docs/testing/bug-policy.md`, repo `CLAUDE.md`.
 Read-in material (gitignored, regenerated on demand): `work/api/facts.md` (design fact check), `work/api/inventory.md` (bug list → modules), `work/api/harness.md` (harness, consumers, env, versions).
 

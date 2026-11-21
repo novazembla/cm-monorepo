@@ -27,7 +27,7 @@ Generated 2026-11-21 (read-only helper output; the plan is not edited). Sources:
 
 How to read: severity and SEC-n come from the entry (`SEC-n ref` = the entry only references SEC-n, the main entry is another one). **Owns** lists (a) production and test paths written from the plan text and harness inventory and (b) paths derived from the closed entries' **Where** and **Proven by** that the first list does not already name. Brace lists such as `dao/{event,tour}.ts` are shorthand. "Pattern closed" means every open entry naming the slug is in this step and every copy of the pattern row is fixed (runbook §7); the orchestrator's grep of the row's copies is the check. Judgement calls are in **Notes** with the reason.
 
-Counts (after the amendments): WP1 4, WP6 16, WP7 4, WP8 19, WP9 9, WP10 5, WP11 13, WP12 13, WP13 16, WP14 13, WP15 5, WP17 3; total closed in steps: 120 entries (the `Closes (n)` lines are authoritative; the inventory-based breakdown predates the amendments).
+Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4, WP8 19, WP9 9, WP10 5, WP11 13, WP12 13, WP13 16, WP14 13, WP15 5, WP17 3; total closed in steps: 119 entries (the `Closes (n)` lines are authoritative; the inventory-based breakdown predates the amendments).
 
 ## WP0a – Baseline and scopes
 
@@ -94,7 +94,7 @@ Counts (after the amendments): WP1 4, WP6 16, WP7 4, WP8 19, WP9 9, WP10 5, WP11
 
 ## WP1 – Config at call time, CORS allowlist, upload config
 
-- **Closes (4):** `S5` (high, SEC-10), `F36` (low), `KB-2` (low), `F7` (medium)
+- **Closes (3):** `S5` (high, SEC-10), `F36` (low), `KB-2` (low) – `F7` moved to Deferred by the orchestrator (2026-11-21, WP1 design note: per-script edits needed)
 - **Patterns:** `dao-module-level-config` – row closed here (members: `KB-2`, `F36`; every copy of the row)
 - **Security closed (main entries):** SEC-10
 - **Owns:**
@@ -1080,6 +1080,10 @@ Rules applied: M-cors + M-config -> WP1; M-auth + M-errors -> WP6; M-policy -> W
 Entries per M-policy row (by step): WP7: 3, WP8: 15, WP9: 10, WP14: 12; other buckets that land in WP7-WP9: WP7: EV-7(M-input); WP8: KB-10407(M-input), KB-306(M-input), KB-309(M-input), KB-312(M-input); WP9: none.
 
 ## Deferred (not closed in this round; stays open)
+
+### M-config (1)
+
+- `F7` (medium) – moved from WP1 before briefing (2026-11-21): no shared script bootstrap exists (`scripts/base.ts` is a standalone script); loading the site config in `config/index.ts` breaks the normal test `update-api-config.test.ts`, loading it per script breaks tests that force the geocoder – per-script work, so deferred per the WP1 note
 
 ### M-input (1)
 

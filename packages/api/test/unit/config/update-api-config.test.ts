@@ -32,9 +32,29 @@ describe("updateApiConfig", () => {
     expect(config.getApiConfig().geoCodingRegions).toEqual(["DEU", "GBR"]);
   });
 
-  it("[BUG] F36 the top-level defaultPageSize of the site config sets the list page size", async () => {
+  it("the top-level defaultPageSize of the site config sets the list page size", async () => {
     const config = await freshConfig();
     config.updateApiConfig({ defaultPageSize: 20 } as any);
     expect(config.getApiConfig().db.defaultPageSize).toBe(20);
+  });
+
+  it("top-level privateJSONDataKeys of the site config add to the built-in private keys (password and fullText stay)", async () => {
+    const config = await freshConfig();
+    config.updateApiConfig({ privateJSONDataKeys: { all: ["secretA"], event: ["secretB"], user: ["secretC"] } } as any);
+    const keys = config.getApiConfig().db.privateJSONDataKeys;
+    expect(keys.all).toEqual(["password", "secretA"]);
+    expect(keys.event).toEqual(["fullText", "secretB"]);
+    expect(keys.user).toEqual(["password", "fullText", "secretC"]);
+    expect(keys.location).toEqual(["fullText"]);
+  });
+
+  it("merging the same site config twice leaves each private key list without duplicates", async () => {
+    const config = await freshConfig();
+    const site = { privateJSONDataKeys: { all: ["password", "test1"], event: ["test3"] } } as any;
+    config.updateApiConfig(site);
+    config.updateApiConfig(site);
+    const keys = config.getApiConfig().db.privateJSONDataKeys;
+    expect(keys.all).toEqual(["password", "test1"]);
+    expect(keys.event).toEqual(["fullText", "test3"]);
   });
 });

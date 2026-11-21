@@ -36,8 +36,9 @@ import {
   authorizeApiUser,
   isCurrentApiUser,
   isNotCurrentApiUser,
+  requestedPageSize,
 } from "../helpers";
-import { getApiConfig } from "../../config";
+import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 import {
   daoUserQuery,
   daoUserQueryCount,
@@ -45,8 +46,6 @@ import {
   daoImageGetById,
   daoUserProfileImageDelete,
 } from "../../dao";
-
-const apiConfigOnBoot = getApiConfig();
 
 const UserBaseNode = interfaceType({
   name: "UserBaseNode",
@@ -126,7 +125,7 @@ export const UserQueries = extendType({
           default: 0,
         }),
         pageSize: intArg({
-          default: apiConfigOnBoot.db.defaultPageSize,
+          default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
           type: GQLJson,
@@ -140,7 +139,7 @@ export const UserQueries = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "userRead"),
 
-      async resolve(...[, args]) {
+      async resolve(...[, args, , info]) {
         const totalCount = await daoUserQueryCount(args.where);
         let users: PrismaTypeUser[] = [];
 
@@ -149,7 +148,7 @@ export const UserQueries = extendType({
             args.where,
             args.orderBy,
             args.pageIndex as number,
-            args.pageSize as number
+            requestedPageSize(args, info) as number
           );
 
         return {

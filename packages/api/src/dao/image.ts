@@ -7,24 +7,23 @@ import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoImageQuery = async (
   where: Prisma.ImageWhereInput,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<Image[]> => {
   const images: Image[] = await prisma.image.findMany({
     where,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     images,
-    apiConfig.db.privateJSONDataKeys.image
+    getApiConfig().db.privateJSONDataKeys.image
   );
 };
 
@@ -43,7 +42,7 @@ export const daoImageGetById = async (id: number): Promise<Image> => {
 
   return filteredOutputByBlacklistOrNotFound(
     image,
-    apiConfig.db.privateJSONDataKeys.image
+    getApiConfig().db.privateJSONDataKeys.image
   );
 };
 
@@ -59,7 +58,7 @@ export const daoImageGetStatusById = async (id: number): Promise<Image> => {
 
   return filteredOutputByBlacklistOrNotFound(
     image,
-    apiConfig.db.privateJSONDataKeys.image
+    getApiConfig().db.privateJSONDataKeys.image
   );
 };
 
@@ -72,7 +71,7 @@ export const daoImageCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     image,
-    apiConfig.db.privateJSONDataKeys.image
+    getApiConfig().db.privateJSONDataKeys.image
   );
 };
 
@@ -89,7 +88,7 @@ export const daoImageUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     image,
-    apiConfig.db.privateJSONDataKeys.image
+    getApiConfig().db.privateJSONDataKeys.image
   );
 };
 
@@ -102,7 +101,7 @@ export const daoImageDelete = async (id: number): Promise<Image> => {
 
   return filteredOutputByBlacklistOrNotFound(
     image,
-    apiConfig.db.privateJSONDataKeys.image
+    getApiConfig().db.privateJSONDataKeys.image
   );
 };
 
@@ -145,7 +144,7 @@ export const daoImageSetToDelete = async (id: number): Promise<Image> => {
 
   return filteredOutputByBlacklistOrNotFound(
     image,
-    apiConfig.db.privateJSONDataKeys.image
+    getApiConfig().db.privateJSONDataKeys.image
   );
 };
 

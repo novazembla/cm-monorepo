@@ -46,6 +46,8 @@ export const TEST_ENV: Record<string, string> = {
   APP_NAME: "CultureMap Test",
   BASE_URL_FRONTEND: BLACKHOLE,
   BASE_URL_BACKEND: BLACKHOLE,
+  // the blackhole base-URL origin (cors positive control) and the e2e SPA origin; literal because this file has no imports
+  CORS_ALLOWED_ORIGINS: "http://127.0.0.1:9,http://127.0.0.1:4498",
   // must contain "localhost": refresh cookie becomes non-secure + SameSite=Lax (01 §10.1 #7)
   BASE_URL_API: "http://localhost",
 

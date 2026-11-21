@@ -11,7 +11,6 @@ import {
 } from ".";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoTourStopFullTextKeys = [
   "title",
@@ -92,7 +91,7 @@ export const daoTourStopsQuery = async (
   where: Prisma.TourStopWhereInput,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<TourStop[]> => {
   const tourStops: TourStop[] = await prisma.tourStop.findMany({
     where: {
@@ -101,12 +100,12 @@ export const daoTourStopsQuery = async (
     },
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     tourStops,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -123,7 +122,7 @@ export const daoTourStopQuery = async (
 
   return filteredOutputByBlacklist(
     tourStop,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -158,7 +157,7 @@ export const daoTourStopGetTourStopsByTourId = async (
 
   return filteredOutputByBlacklist(
     tourStops,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -181,7 +180,7 @@ export const daoTourStopGetById = async (id: number): Promise<TourStop> => {
 
   return filteredOutputByBlacklistOrNotFound(
     tourStop,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -225,7 +224,7 @@ export const daoTourStopCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     tourStop,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -256,7 +255,7 @@ export const daoTourStopUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     tourStop,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -282,7 +281,7 @@ export const daoTourStopDelete = async (id: number): Promise<TourStop> => {
 
   return filteredOutputByBlacklistOrNotFound(
     tourStop,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 

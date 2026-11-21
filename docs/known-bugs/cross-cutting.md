@@ -696,33 +696,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Tooling and config
 
-### KB-2 `privateJSONDataKeys` in `apps/api/culturemap.js` has no effect
-- **Severity:** low
-- **What the code does:** the site config sets `privateJSONDataKeys` at the top level. The code reads only `apiConfig.db.privateJSONDataKeys`, so the block is merged into an unused key. Even under `db` it would not reach the DAOs, because they capture `getApiConfig()` at import time, before `updateApiConfig` runs. As a result `createdAt`/`updatedAt` of events, locations and tours are returned by the API, also to anonymous callers on public queries (checked over HTTP for `event(id)` on 2026-11-18). `password` and `fullText` stay hidden through the built-in defaults. Measured 2026-11-19: with the production load order (DAOs and GraphQL types imported before `culturemap.js` is merged), `event.meta.test3` still leaks even when the block is placed under `db`; it is stripped only when the DAOs load after the merge. A fix must therefore change when `privateJSONDataKeys` is read (at call time), not only where the key sits.
-- **What it should do:** (owner decision §4.2) `createdAt`/`updatedAt` stay visible, so they leave the block; the block itself takes effect: a key listed in `apps/api/culturemap.js` `privateJSONDataKeys` is stripped from the DAO output of that content type, including nested object keys (the test keys `test3` for events and `test2` for locations, inside `meta`). This holds with the production load order (DAOs imported before the site config is merged).
-- **Class:** OUTPUT, CONFIG
-- **Module:** events, locations, tours
-- **Pattern:** `dao-module-level-config`
-- **Where:** `apps/api/culturemap.js › settings.privateJSONDataKeys`; `packages/api/src/config/index.ts › updateApiConfig`; the DAOs' module-level `apiConfig` (`packages/api/src/dao/event.ts`, `location.ts`, `tour.ts`)
-- **Proven by:**
-  - `packages/api/test/integration/content/private-keys.test.ts › [BUG] KB-2 the event test key from culturemap.js is stripped from event output`
-  - `packages/api/test/integration/content/private-keys.test.ts › [BUG] KB-2 the location test key from culturemap.js is stripped from location output`
-- **Security:** judged not a security issue: the exposed fields are creation and update times of records the caller may already read (anonymous callers only see published content), and `password` and `fullText` stay hidden through the built-in defaults. The owner decided that `createdAt`/`updatedAt` stay visible (plan round two §4.2, Q2). Related config defect: F36.
-
-### F36 `updateApiConfig` duplicates arrays and ignores top-level `defaultPageSize`
-- **Severity:** low
-- **What the code does:** `deepmerge` concatenates arrays, so `geoCodingRegions` (and `privateJSONDataKeys.all` if set under `db`) get duplicates. The top-level `defaultPageSize` in `culturemap.js` has no effect.
-- **What it should do:** replace arrays on merge; read `defaultPageSize` where the site config puts it.
-- **Class:** CONFIG
-- **Module:** settings, pages, taxonomies, import-export, images-files
-- **Pattern:** `dao-module-level-config`
-- **Where:** `packages/api/src/config/index.ts › updateApiConfig`; `apps/api/culturemap.js › settings.defaultPageSize`
-- **Proven by:**
-  - `packages/api/test/unit/config/update-api-config.test.ts › [BUG] F36 the top-level defaultPageSize of the site config sets the list page size`
-  - `packages/api/test/integration/content/page-size-config.test.ts › [BUG] F36 events without pageSize returns as many events as the site config's defaultPageSize`
-- **Contract of the tests:** the merged config exposes the site config's top-level `defaultPageSize` as `db.defaultPageSize`, and a list query without `pageSize` uses it with the production load order (the GraphQL types and DAOs read the page size at import time, before the site config is merged).
-- **Note (round two, measured 2026-11-19):** the array part does not reproduce. With `isMergeableObject: isPlainObject`, `deepmerge` treats arrays as not mergeable and replaces them: `geoCodingRegions` is `["DEU", "GBR"]` after merging the real `culturemap.js` (pinned by the normal tests "an array from the site config replaces the default array (no duplicates)" and "the real site config yields geoCodingRegions without duplicates" in the same file). Only the `defaultPageSize` part is a bug; the title and `docs/project/01-api-server.md` §2.3 overstate it.
-
 ### F43 Stale scripts and dangling links
 - **Severity:** low
 - **Class:** TOOLING

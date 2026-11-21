@@ -8,7 +8,11 @@ import express, {
 import cors from "cors";
 import cookieParser from "cookie-parser";
 
-import { getApiConfig } from "./config";
+import {
+  getApiConfig,
+  getCorsAllowedOrigins,
+  assertUploadConfig,
+} from "./config";
 import {
   errorConvert404ToApiError,
   errorDisplayInResponse,
@@ -33,11 +37,13 @@ export const app: Application = express();
 export const initializeExpressApp = () => {
   const apiConfig = getApiConfig();
 
+  assertUploadConfig(apiConfig.uploads);
+
   app.use(cookieParser());
   app.use(urlencoded({ extended: false }));
 
   // eslint-disable-next-line import/no-named-as-default-member
-  app.use(cors(apiConfig.corsOptions));
+  app.use(cors({ ...apiConfig.corsOptions, origin: getCorsAllowedOrigins() }));
   app.use(express.static("public"));
   app.use(morganSuccessHandler);
   app.use(morganErrorHandler);

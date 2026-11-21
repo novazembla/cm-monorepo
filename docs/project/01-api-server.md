@@ -24,7 +24,7 @@ export * as nexusGraphql from "./nexus-graphql";
 export * from "./app";        // app, initializeExpressApp, addTerminatingErrorHandlingToApp
 export * from "./server";     // server (let), initializeApolloServer, mountGraphQL
 export * from "./startApi";   // startApi
-export * as config from "./config"; // updateApiConfig, getApiConfig, updateCors
+export * as config from "./config"; // updateApiConfig, getApiConfig, updateCors (an `origin` set there is ignored; the allowlist comes from `CORS_ALLOWED_ORIGINS`)
 export * as db from "./db";   // createPrismaClient, setPrismaClient, getPrismaClient, prismaDisconnect
 ```
 
@@ -70,12 +70,12 @@ Consequence: **`process.env.DATABASE_URL`, `JWT_SECRET`, `BASE_URL_*`, `MAIL_*` 
    - `unhandledRejection`: writes a message to stderr.
    - `exit`: logs the exit code.
    - `SIGTERM`, `SIGINT`: log and `process.exit(0)` **immediately**. This races with the `@ladjs/graceful` handlers registered later in `startApi`, so graceful shutdown probably never completes **(unverified at runtime)**.
-2. `start()`:
-   1. `config.updateApiConfig(CMSettings)`: deep-merges `apps/api/culturemap.js` into the config using `deepmerge` with `isMergeableObject: isPlainObject`, so **arrays are concatenated, not replaced**. Example: `privateJSONDataKeys.all` becomes `["password", "password", "test1"]` and `geoCodingRegions` becomes `["DEU", "DEU", "GBR"]` with the current `culturemap.js`. Current overrides: `enablePublicRegistration: true`, `defaultPageSize: 50` (a top-level key, not `db.defaultPageSize`, so it has no effect on `db`), `privateJSONDataKeys`, `geoCodingProvider: {autocomplete: "here", import: "here"}`, `geoCodingRegions: ["DEU","GBR"]`.
+2. `start()` calls `boot()` and, if it rejects, writes the error stack to stderr and exits with code 1. `boot()` does:
+   1. `config.updateApiConfig(CMSettings)`: deep-merges `apps/api/culturemap.js` into the config using `deepmerge` with `isMergeableObject: isPlainObject`, so **arrays are replaced, not concatenated** (`geoCodingRegions` is `["DEU", "GBR"]` with the current `culturemap.js`). The two exceptions are the top-level `defaultPageSize` and `privateJSONDataKeys` (section 2.5). Current overrides: `enablePublicRegistration: false`, `defaultPageSize: 50`, `privateJSONDataKeys` (test keys only), `geoCodingProvider: {autocomplete: "here", import: "here"}`, `geoCodingRegions: ["DEU","GBR"]`.
    2. `initializeExpressApp()` (section 3.1).
    3. `app.get("/", …)` returns the text `ok`. This is the health route.
    4. `await startApi()` (section 3.3), which mounts GraphQL through `mountGraphQL(app)`.
-3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors`, adding Express routes between `initializeExpressApp()` and `startApi()`, and (unused since the round `api` seam) passing a custom schema to `initializeApolloServer`; `mountGraphQL(app)` always uses the default schema. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, does not redirect the DAOs; see 7.1.)
+3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors` (an `origin` set there is ignored; the allowlist comes from `CORS_ALLOWED_ORIGINS`), adding Express routes between `initializeExpressApp()` and `startApi()`, and (unused since the round `api` seam) passing a custom schema to `initializeApolloServer`; `mountGraphQL(app)` always uses the default schema. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, does not redirect the DAOs; see 7.1.)
 
 ### 2.4 Environment variables
 
@@ -86,6 +86,7 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 | `DATABASE_URL` | `config/index.ts` (`db.url`); `schema.prisma` `env("DATABASE_URL")` | Prisma datasource. Fallback `""` with an error log. Spawned scripts and workers build their own client from `apiConfig.db.url` + `connection_limit=1`. |
 | `APP_NAME` | `config/index.ts` | `appName` (emails). |
 | `BASE_URL_FRONTEND`, `BASE_URL_BACKEND`, `BASE_URL_API` | `config/index.ts` (trailing slash trimmed) | Links in emails, file/image URLs (`originalFileUrl`). **`BASE_URL_API` containing `localhost` switches the refresh cookie to non-secure + `SameSite=Lax`** (section 4.3). |
+| `CORS_ALLOWED_ORIGINS` | `config/index.ts` (parsed once when the config loads) | Comma separated exact origins (`scheme://host[:port]`; no path, trailing slash or wildcard) that may call the API from a browser. Empty or unset: the origins of `BASE_URL_FRONTEND` and `BASE_URL_BACKEND`. **Once set, the list replaces that fallback, so it must name both the admin app and the public frontend** (the frontend's `/suggestionImage` upload and its browser calls come from its origin). An invalid entry throws while the config loads and stops the process with exit code 1. |
 | `MAIL_HOST`, `MAIL_PORT` (int), `MAIL_SECURE` (`"true"` → true), `MAIL_USERNAME`, `MAIL_PASSWORD` | `config/index.ts` → `serviceEmail.ts` transport | SMTP. |
 | `MAIL_EMAIL_SUBJECT_PREFIX`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `config/index.ts` | Email metadata. |
 | `JWT_SECRET` | `config/index.ts` | HS256 signing secret. If empty, `tokenVerify` throws "(VT 1)", so every token is invalid. |
@@ -107,7 +108,9 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 
 - `baseDir = resolve(dirname(""))` → **cwd**. `publicDir = "public"`, `importDir = "csv"`, `uploadDir = "img"`, `packageBaseDir = <cwd>/packages/api`.
 - `db.defaultPageSize = 50`, `db.maxPageSize = 500`, `db.privateJSONDataKeys` (keys stripped from DAO output: `all: [password]`, `user: [password, fullText]`, `fullText` for location/event/tour/taxonomy/term/page).
-- `corsOptions = { origin: true, credentials: true, methods: "GET,PUT,POST,OPTIONS", allowedHeaders: "Content-Type,Authorization" }`. `origin: true` reflects **any** origin with credentials.
+- `corsOptions = { credentials: true, methods: "GET,PUT,POST,OPTIONS", allowedHeaders: "Content-Type,Authorization" }`. It has no `origin`: `initializeExpressApp()` applies `cors({ ...corsOptions, origin: getCorsAllowedOrigins() })` once, to every route including `/graphql`; `mountGraphQL` passes `cors: false` to Apollo, so no second CORS layer exists. A foreign origin gets no `Access-Control-Allow-Origin`.
+- `uploads`: per kind (`images`, `documents`, `import`) a `maxFileSize` in bytes and the allowed `types`. Defaults: images 10 MiB `jpeg`/`png`/`webp`, documents 10 MiB `pdf`/`doc`/`docx`, import 50 MiB `csv`. A site config may change both per kind (`types` replaces). `initializeExpressApp()` validates it first (unknown type, a type the kind cannot take, an empty list or a `maxFileSize` that is not a positive integer throws, which stops `start()`). Nothing reads it yet.
+- The site config puts `defaultPageSize` and `privateJSONDataKeys` at the top level; `updateApiConfig` moves them under `db` (the top-level value wins if both are set). `privateJSONDataKeys` **adds** to the built-in lists per scope (no duplicates, safe to merge twice), so `password` and `fullText` always stay hidden. The DAOs read the config at call time, so the merged values apply whatever the import order. The GraphQL SDL shows the built-in `pageSize = 50`; an omitted `pageSize` uses `db.defaultPageSize`.
 - `imageFormats.normal` (480/720/1080/1700/2048/3000, `crop: false`) and `imageFormats.square` (480/720/1080/1700, `crop: true`), each with `asWebP`/`asJpg` flags.
 - `mapOuterBounds` (Berlin bounding box), `geoCodingProvider` (default `nominatim`/`nominatim`, overridden to `here` by `culturemap.js`), `geoCodingThrottle: 500`, `geoCodingRegions: ["DEU"]`.
 - `eventDataImportUrl = "https://www.berlin.de/land/kalender/json.php?c=5"`, `eventDataImportScriptName`.
@@ -124,7 +127,7 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 
 1. `cookieParser()`
 2. `urlencoded({ extended: false })`. There is **no `express.json()`**: JSON bodies are parsed only by Apollo on `/graphql`. Multipart is parsed by multer per route.
-3. `cors(apiConfig.corsOptions)`
+3. `cors({ ...apiConfig.corsOptions, origin: <allowlist> })` (the only CORS layer; section 2.5). Before it, `initializeExpressApp()` validates `uploads` (section 2.5).
 4. `express.static("public")`, relative to the cwd. It serves uploaded images and files (`/img/...`), export files (`/exports/...`) and sitemaps (`/sitemap/...`) **without auth**.
 5. `morganSuccessHandler` (logs requests with status < 400, skips the GraphQL path) and `morganErrorHandler` (status ≥ 400, adds `res.locals.lastErr` message and the stack in development) → winston.
 6. Routes: `GET /geojson`, `POST /profileImage`, `POST /image`, `POST /suggestionImage`, `POST /file`, `POST /import` (section 5).
@@ -139,7 +142,7 @@ The two error shapes differ: route errors give `{error:{…}}`, unmatched GETs g
 
 ### 3.2 `mountGraphQL(app)` and `initializeApolloServer(customSchema?)` (`packages/api/src/server.ts`)
 
-- `mountGraphQL(app)` (round `api`) creates the GraphQL server, starts it and attaches it to the Express app with the configured CORS options; it returns `{ path, stop }` (`stop` can be called more than once). `startApi()`, the test helpers and the e2e stack use it; a framework swap changes only its inside.
+- `mountGraphQL(app)` (round `api`) creates the GraphQL server, starts it and attaches it to the Express app without its own CORS layer (the Express app applies CORS to every route); it returns `{ path, stop }` (`stop` can be called more than once). `startApi()`, the test helpers and the e2e stack use it; a framework swap changes only its inside.
 
 - `server` is an exported **mutable `let`** (`ApolloServer | null`), re-created on each call.
 - `apollo-server-express@3.4.1` with `apollo-server-core@3.12.1` (mismatched minor versions), `graphql@15.7.2`, `nexus@1.1.0`.
@@ -159,7 +162,7 @@ The two error shapes differ: route errors give `{error:{…}}`, unmatched GETs g
 It does work only if `app` is set; it mounts GraphQL itself (`mountGraphQL`). All errors are caught and **only logged** (it never rejects). The function returns `undefined`, so **the `http.Server` is not exposed**.
 
 1. `getPrismaClient()`
-2. `await mountGraphQL(app)`: creates and starts the GraphQL server and mounts `/graphql` with `apiConfig.corsOptions`.
+2. `await mountGraphQL(app)`: creates and starts the GraphQL server and mounts `/graphql` (CORS comes from the Express app).
 3. `addTerminatingErrorHandlingToApp()`
 4. `app.listen({ port, host })` (section 2.4).
 5. Creates and **immediately starts** 5 `cron` (`cron@3.2.1`) `CronJob`s (section 6).
@@ -399,7 +402,6 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
   - `htmlToText` (`utils/htmlHelpers.ts`) replaces only the **first** `<br>` and `</p>` marker (the regex has no `g` flag).
   - `isParsableNumeric` (`utils/typeguards.ts`) has odd precedence: `Number.isNaN(parseInt(v) || Number.isNaN(parseFloat(v)))`.
   - `Asserts.createException` throws instead of returning (harmless).
-  - `updateApiConfig` concatenates arrays (section 2.3).
   - `authVerifyEmail` deletes all verifyEmail tokens (section 4.4).
   - `/geojson` AND mode drops `s` (section 5).
   - Upload 400s are masked as 500 (section 5).

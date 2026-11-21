@@ -12,7 +12,6 @@ import {
 } from ".";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoLocationFullTextKeys = [
   "title",
@@ -50,19 +49,19 @@ export const daoLocationQuery = async (
   include: Prisma.LocationInclude | undefined,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<Location[]> => {
   const locations: Location[] = await prisma.location.findMany({
     where,
     include,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     locations,
-    apiConfig.db.privateJSONDataKeys.location
+    getApiConfig().db.privateJSONDataKeys.location
   );
 };
 
@@ -71,19 +70,19 @@ export const daoLocationSelectQuery = async (
   select: Prisma.LocationSelect | undefined,
   orderBy?: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize * 3
+  pageSize: number = getApiConfig().db.defaultPageSize * 3
 ): Promise<Location[]> => {
   const locations = await prisma.location.findMany({
     where,
     select,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     locations,
-    apiConfig.db.privateJSONDataKeys.location
+    getApiConfig().db.privateJSONDataKeys.location
   );
 };
 
@@ -97,7 +96,7 @@ export const daoLocationQueryFirst = async (
   });
   return filteredOutputByBlacklistOrNotFound(
     location,
-    apiConfig.db.privateJSONDataKeys.location
+    getApiConfig().db.privateJSONDataKeys.location
   );
 };
 
@@ -141,7 +140,7 @@ export const daoLocationCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     location,
-    apiConfig.db.privateJSONDataKeys.location
+    getApiConfig().db.privateJSONDataKeys.location
   );
 };
 
@@ -156,7 +155,7 @@ export const daoLocationGetById = async (
 
   return filteredOutputByBlacklistOrNotFound(
     location,
-    apiConfig.db.privateJSONDataKeys.location
+    getApiConfig().db.privateJSONDataKeys.location
   );
 };
 
@@ -199,7 +198,7 @@ export const daoLocationUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     location,
-    apiConfig.db.privateJSONDataKeys.location
+    getApiConfig().db.privateJSONDataKeys.location
   );
 };
 
@@ -212,7 +211,7 @@ export const daoLocationDelete = async (id: number): Promise<Location> => {
 
   return filteredOutputByBlacklistOrNotFound(
     location,
-    apiConfig.db.privateJSONDataKeys.location
+    getApiConfig().db.privateJSONDataKeys.location
   );
 };
 
@@ -233,7 +232,7 @@ export const daoLocationGetBySlug = async (
 
   return filteredOutputByBlacklistOrNotFound(
     location,
-    apiConfig.db.privateJSONDataKeys.location
+    getApiConfig().db.privateJSONDataKeys.location
   );
 };
 

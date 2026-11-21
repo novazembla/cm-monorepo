@@ -16,7 +16,6 @@ import {
 } from "./shared";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoTaxonomyFullTextKeys = ["name", "slug"];
 
@@ -40,19 +39,19 @@ export const daoTaxonomyQuery = async (
   include: Prisma.TaxonomyInclude | undefined,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<Taxonomy[]> => {
   const taxonomies: Taxonomy[] = await prisma.taxonomy.findMany({
     where,
     include,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     taxonomies,
-    apiConfig.db.privateJSONDataKeys.taxonomy
+    getApiConfig().db.privateJSONDataKeys.taxonomy
   );
 };
 
@@ -61,19 +60,19 @@ export const daoTaxonomySelectQuery = async (
   select: Prisma.TaxonomySelect | undefined,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<Taxonomy[]> => {
   const taxonomies = await prisma.taxonomy.findMany({
     where,
     select,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     taxonomies,
-    apiConfig.db.privateJSONDataKeys.taxonomy
+    getApiConfig().db.privateJSONDataKeys.taxonomy
   );
 };
 
@@ -88,16 +87,16 @@ export const daoTaxonomyQueryFirst = async (
     where,
     include,
     orderBy,
-    skip: (pageIndex ?? 0) * (pageSize ?? apiConfig.db.defaultPageSize),
+    skip: (pageIndex ?? 0) * (pageSize ?? getApiConfig().db.defaultPageSize),
     take: Math.min(
-      pageSize ?? apiConfig.db.defaultPageSize,
-      apiConfig.db.maxPageSize
+      pageSize ?? getApiConfig().db.defaultPageSize,
+      getApiConfig().db.maxPageSize
     ),
   });
 
   return filteredOutputByBlacklistOrNotFound(
     taxonomy,
-    apiConfig.db.privateJSONDataKeys.taxonomy
+    getApiConfig().db.privateJSONDataKeys.taxonomy
   );
 };
 
@@ -120,7 +119,7 @@ export const daoTaxonomyGetById = async (id: number): Promise<Taxonomy> => {
 
   return filteredOutputByBlacklistOrNotFound(
     taxonomy,
-    apiConfig.db.privateJSONDataKeys.taxonomy
+    getApiConfig().db.privateJSONDataKeys.taxonomy
   );
 };
 
@@ -155,7 +154,7 @@ export const daoTaxonomyCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     taxonomy,
-    apiConfig.db.privateJSONDataKeys.taxonomy
+    getApiConfig().db.privateJSONDataKeys.taxonomy
   );
 };
 
@@ -197,7 +196,7 @@ export const daoTaxonomyUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     taxonomy,
-    apiConfig.db.privateJSONDataKeys.taxonomy
+    getApiConfig().db.privateJSONDataKeys.taxonomy
   );
 };
 
@@ -217,7 +216,7 @@ export const daoTaxonomyDelete = async (id: number): Promise<Taxonomy> => {
 
   return filteredOutputByBlacklistOrNotFound(
     taxonomy,
-    apiConfig.db.privateJSONDataKeys.taxonomy
+    getApiConfig().db.privateJSONDataKeys.taxonomy
   );
 };
 

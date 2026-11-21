@@ -17,9 +17,9 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan } from "../helpers";
+import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
 
-import { getApiConfig } from "../../config";
+import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import {
   daoDataExportGetById,
@@ -30,8 +30,6 @@ import {
 import { Prisma } from ".prisma/client";
 import { DataExportStatus } from "@culturemap/core";
 import { dataExportDelete } from "../../services/serviceDataExport";
-
-const apiConfig = getApiConfig();
 
 export const DataExport = objectType({
   name: "DataExport",
@@ -76,7 +74,7 @@ export const DataExportQueries = extendType({
           default: 0,
         }),
         pageSize: intArg({
-          default: apiConfig.db.defaultPageSize,
+          default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
           type: GQLJson,
@@ -134,7 +132,7 @@ export const DataExportQueries = extendType({
             Object.keys(include).length > 0 ? include : undefined,
             args.orderBy,
             args.pageIndex as number,
-            args.pageSize as number
+            requestedPageSize(args, info) as number
           );
 
         return {

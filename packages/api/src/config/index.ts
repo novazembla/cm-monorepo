@@ -14,15 +14,9 @@ import { logger } from "../services/serviceLogging";
 
 dotenv.config();
 
-// TODO: how to sensible harden cors ...
-// Would it be possible to catch Mutations and require a whitelist of origins?
-// Read CORS w/ Dynamic origins https://expressjs.com/en/resources/middleware/cors.html
-// https://www.npmjs.com/package/cors#enabling-cors-pre-flight
-// Are pre flights needed? https://www.npmjs.com/package/cors#enabling-cors-pre-flight
-
-// eslint-disable-next-line import/no-mutable-exports
+// The allowed origin is not part of these defaults: it always comes from the
+// CORS_ALLOWED_ORIGINS allowlist, parsed once below and applied by the app.
 const corsOptions: CorsOptions = {
-  origin: true, // TODO: you might want to have a more complex origin, true for but requests from the requests to the admin tool ...
   credentials: true,
   methods: "GET,PUT,POST,OPTIONS",
   allowedHeaders: "Content-Type,Authorization",
@@ -42,6 +36,33 @@ export type CulturemapScopes =
   | "term"
   | "image"
   | "page";
+
+export const DEFAULT_PAGE_SIZE = 50;
+
+export type ApiUploadKind = "images" | "documents" | "import";
+
+export type ApiUploadType =
+  | "jpeg"
+  | "png"
+  | "webp"
+  | "pdf"
+  | "doc"
+  | "docx"
+  | "csv";
+
+export interface ApiUploadRule {
+  /** in bytes */
+  maxFileSize: number;
+  types: ApiUploadType[];
+}
+
+export const apiUploadTypesByKind: Record<ApiUploadKind, ApiUploadType[]> = {
+  images: ["jpeg", "png", "webp"],
+  documents: ["pdf", "doc", "docx"],
+  import: ["csv"],
+};
+
+const MEBIBYTE = 1024 * 1024;
 
 export interface ApiConfigDB {
   url: string;
@@ -106,6 +127,7 @@ export interface ApiConfig {
   activeLanguages: string[];
   defaultLanguage: string;
   defaultPinColor: string;
+  uploads: Record<ApiUploadKind, ApiUploadRule>;
 }
 
 export interface ApiConfigOverwrite {
@@ -118,6 +140,13 @@ export interface ApiConfigOverwrite {
   appName?: string;
   baseUrl?: PartialRecord<AppScopes, Array<string>>;
   db?: Partial<ApiConfigDB>;
+  /**
+   * Site config files put these two at the top level. They are moved into
+   * `db`; when both places are set the top-level value wins.
+   */
+  defaultPageSize?: number;
+  privateJSONDataKeys?: PartialRecord<CulturemapScopes, Array<string>>;
+  uploads?: Partial<Record<ApiUploadKind, Partial<ApiUploadRule>>>;
   smtp?: Partial<ApiConfigSmtp>;
   email?: Partial<ApiConfigEmail>;
   imageFormats?: PartialRecord<ApiImageSizeInfoType, ApiImageFormatInfo[]>;
@@ -144,7 +173,7 @@ const db: ApiConfigDB = {
     "",
     "Error: missing/wrong .env config: DATABASE_URL"
   ),
-  defaultPageSize: 50,
+  defaultPageSize: DEFAULT_PAGE_SIZE,
   maxPageSize: 500,
   privateJSONDataKeys: {
     all: ["password"],
@@ -161,6 +190,111 @@ const db: ApiConfigDB = {
 
 const trimTrailingSlash = (str: string) =>
   str.endsWith("/") ? str.slice(0, -1) : str;
+
+const CORS_ENV_NAME = "CORS_ALLOWED_ORIGINS";
+const CORS_EXPECTED_FORM = "expected form: scheme://host[:port]";
+
+const corsOriginProblem = (entry: string): string | null => {
+  if (entry.includes("*")) return "wildcard";
+  let url: URL;
+  try {
+    url = new URL(entry);
+  } catch {
+    return "not an http(s) origin";
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    return "not an http(s) origin";
+  if (url.origin === entry) return null;
+  if (entry.endsWith("/") && url.origin === entry.slice(0, -1))
+    return "trailing slash";
+  if (url.pathname !== "/" || url.search || url.hash) return "path";
+  return `not in canonical form (write "${url.origin}")`;
+};
+
+/**
+ * Turns the comma separated CORS_ALLOWED_ORIGINS value into a list of exact
+ * origins. Without any entry the origins of the fallback URLs are used. An
+ * invalid entry throws.
+ */
+export const parseCorsAllowedOrigins = (
+  value: string | undefined,
+  fallbackUrls: string[]
+): string[] => {
+  const entries = (value ?? "")
+    .split(",")
+    .map((piece) => piece.trim())
+    .filter((piece) => piece !== "");
+
+  const origins: string[] = [];
+
+  if (entries.length === 0) {
+    fallbackUrls
+      .filter((u) => u !== "")
+      .forEach((u) => {
+        try {
+          origins.push(new URL(u).origin);
+        } catch {
+          logger.warn(`Cannot derive a CORS origin from the URL ${u}`);
+        }
+      });
+  } else {
+    entries.forEach((entry) => {
+      const problem = corsOriginProblem(entry);
+      if (problem)
+        throw new Error(
+          `Invalid ${CORS_ENV_NAME} entry "${entry}": ${problem} (${CORS_EXPECTED_FORM})`
+        );
+      origins.push(entry);
+    });
+  }
+
+  return [...new Set(origins)];
+};
+
+const corsAllowedOrigins = parseCorsAllowedOrigins(
+  process.env.CORS_ALLOWED_ORIGINS,
+  [process.env.BASE_URL_FRONTEND ?? "", process.env.BASE_URL_BACKEND ?? ""]
+);
+
+/** The allowlist parsed when the config was loaded. */
+export const getCorsAllowedOrigins = (): string[] => corsAllowedOrigins;
+
+export const assertUploadConfig = (
+  uploads: Record<ApiUploadKind, ApiUploadRule>
+): void => {
+  Object.keys(uploads ?? {}).forEach((key) => {
+    if (!(key in apiUploadTypesByKind))
+      throw new Error(
+        `uploads.${key} is not a known upload kind; known kinds: ${Object.keys(
+          apiUploadTypesByKind
+        ).join(", ")}`
+      );
+  });
+  (Object.keys(apiUploadTypesByKind) as ApiUploadKind[]).forEach((kind) => {
+    const allowed = apiUploadTypesByKind[kind];
+    const rule = uploads?.[kind];
+    if (!rule || typeof rule !== "object")
+      throw new Error(`uploads.${kind} is missing`);
+    if (!Number.isInteger(rule.maxFileSize) || rule.maxFileSize <= 0)
+      throw new Error(
+        `uploads.${kind}.maxFileSize must be a positive integer (bytes)`
+      );
+    if (!Array.isArray(rule.types) || rule.types.length === 0)
+      throw new Error(
+        `uploads.${kind}.types must be a non-empty array of: ${allowed.join(
+          ", "
+        )}`
+      );
+    rule.types.forEach((type) => {
+      if (!allowed.includes(type))
+        throw new Error(
+          `uploads.${kind}.types: "${type}" is not allowed for ${kind}; allowed: ${allowed.join(
+            ", "
+          )}`
+        );
+    });
+  });
+};
 
 let apiConfig = {
   enablePublicRegistration: true,
@@ -420,16 +554,65 @@ let apiConfig = {
   activeLanguages: ["de", "en"],
   defaultLanguage: "de",
   defaultPinColor: "#660D36",
+  uploads: {
+    images: {
+      maxFileSize: 10 * MEBIBYTE,
+      types: [...apiUploadTypesByKind.images],
+    },
+    documents: {
+      maxFileSize: 10 * MEBIBYTE,
+      types: [...apiUploadTypesByKind.documents],
+    },
+    import: {
+      maxFileSize: 50 * MEBIBYTE,
+      types: [...apiUploadTypesByKind.import],
+    },
+  },
 };
 
 export const updateApiConfig = (aCfg: ApiConfigOverwrite) => {
   if (typeof aCfg !== "object")
     throw Error("Plase just pass objects to the apiConfig.update function");
 
+  const {
+    defaultPageSize,
+    privateJSONDataKeys,
+    db: dbOverwrite,
+    ...rest
+  } = aCfg;
+
+  const normalisedDb: Partial<ApiConfigDB> = { ...dbOverwrite };
+  if (defaultPageSize !== undefined)
+    normalisedDb.defaultPageSize = defaultPageSize;
+
+  // private keys add to the current lists (per scope) and never replace the
+  // built-in ones; this keeps merging the same site config twice harmless
+  const incomingKeys = {
+    ...dbOverwrite?.privateJSONDataKeys,
+    ...privateJSONDataKeys,
+  };
+  const currentKeys = apiConfig.db.privateJSONDataKeys;
+  const unionKeys: PartialRecord<CulturemapScopes, string[]> = {};
+  (Object.keys(incomingKeys) as CulturemapScopes[]).forEach((scope) => {
+    unionKeys[scope] = [
+      ...new Set([
+        ...(currentKeys[scope] ?? []),
+        ...(incomingKeys[scope] ?? []),
+      ]),
+    ];
+  });
+  if (Object.keys(unionKeys).length > 0)
+    normalisedDb.privateJSONDataKeys = unionKeys;
+  else delete normalisedDb.privateJSONDataKeys;
+
   try {
-    apiConfig = merge(apiConfig, aCfg, {
-      isMergeableObject: isPlainObject,
-    });
+    apiConfig = merge(
+      apiConfig,
+      { ...rest, db: normalisedDb },
+      {
+        isMergeableObject: isPlainObject,
+      }
+    );
   } catch (Err) {
     // eslint-disable-next-line no-console
     console.error(Err);

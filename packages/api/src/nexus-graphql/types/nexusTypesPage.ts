@@ -19,9 +19,9 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan } from "../helpers";
+import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
 
-import { getApiConfig } from "../../config";
+import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 
 import {
   daoPageQuery,
@@ -33,8 +33,6 @@ import {
   daoSharedGetTranslatedSelectColumns,
   daoSharedMapTranslatedColumnsInRowToJson,
 } from "../../dao";
-
-const apiConfig = getApiConfig();
 
 export const Page = objectType({
   name: "Page",
@@ -98,7 +96,7 @@ export const PageQueries = extendType({
           default: 0,
         }),
         pageSize: intArg({
-          default: apiConfig.db.defaultPageSize,
+          default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
           type: GQLJson,
@@ -180,7 +178,7 @@ export const PageQueries = extendType({
             Object.keys(include).length > 0 ? include : undefined,
             args.orderBy,
             args.pageIndex as number,
-            args.pageSize as number
+            requestedPageSize(args, info) as number
           );
 
         return {

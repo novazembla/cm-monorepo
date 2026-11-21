@@ -22,6 +22,7 @@ export const API_ENV: Record<string, string> = {
   API_PORT: String(API_PORT),
   BASE_URL_API: `http://localhost:${API_PORT}`,
   BASE_URL_FRONTEND: FRONTEND_URL,
+  CORS_ALLOWED_ORIGINS: [FRONTEND_URL, SPA_URL].join(","),
 };
 
 export interface E2eState {

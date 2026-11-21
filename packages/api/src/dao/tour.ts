@@ -16,7 +16,6 @@ import {
 } from ".";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoTourFullTextKeys = [
   "title",
@@ -56,19 +55,19 @@ export const daoTourQuery = async (
   include: Prisma.TourInclude | undefined,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<Tour[]> => {
   const tours = await prisma.tour.findMany({
     where,
     include,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     tours,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -83,16 +82,16 @@ export const daoTourQueryFirst = async (
     where,
     include,
     orderBy,
-    skip: (pageIndex ?? 0) * (pageSize ?? apiConfig.db.defaultPageSize),
+    skip: (pageIndex ?? 0) * (pageSize ?? getApiConfig().db.defaultPageSize),
     take: Math.min(
-      pageSize ?? apiConfig.db.defaultPageSize,
-      apiConfig.db.maxPageSize
+      pageSize ?? getApiConfig().db.defaultPageSize,
+      getApiConfig().db.maxPageSize
     ),
   });
 
   return filteredOutputByBlacklistOrNotFound(
     tour,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -109,19 +108,19 @@ export const daoTourSelectQuery = async (
   select: Prisma.TourSelect,
   orderBy?: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize * 3
+  pageSize: number = getApiConfig().db.defaultPageSize * 3
 ): Promise<Event[]> => {
   const tours = await prisma.tour.findMany({
     where,
     select,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     tours,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -136,7 +135,7 @@ export const daoTourGetById = async (id: number): Promise<Tour> => {
 
   return filteredOutputByBlacklistOrNotFound(
     tour,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -172,7 +171,7 @@ export const daoTourCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     tour,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -214,7 +213,7 @@ export const daoTourUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     tour,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 
@@ -234,7 +233,7 @@ export const daoTourDelete = async (id: number): Promise<Tour> => {
 
   return filteredOutputByBlacklistOrNotFound(
     tour,
-    apiConfig.db.privateJSONDataKeys.tour
+    getApiConfig().db.privateJSONDataKeys.tour
   );
 };
 

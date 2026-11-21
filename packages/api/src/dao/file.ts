@@ -8,7 +8,6 @@ import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoFileTranslatedColumns = ["alt", "credits"];
 
@@ -23,7 +22,7 @@ export const daoFileGetById = async (
 
   return filteredOutputByBlacklistOrNotFound(
     file,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -36,7 +35,7 @@ export const daoFileCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     file,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -53,7 +52,7 @@ export const daoFileUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     file,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -66,7 +65,7 @@ export const daoFileDelete = async (id: number): Promise<File> => {
 
   return filteredOutputByBlacklistOrNotFound(
     file,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -86,7 +85,7 @@ export const daoFileSetToDelete = async (id: number): Promise<File> => {
 
   return filteredOutputByBlacklistOrNotFound(
     file,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -102,7 +101,7 @@ export const daoFileGetStatusById = async (id: number): Promise<File> => {
 
   return filteredOutputByBlacklistOrNotFound(
     file,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 

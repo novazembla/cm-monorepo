@@ -89,6 +89,10 @@ API_PORT=3002
 API_HOST=localhost
 BASE_URL_FRONTEND=http://localhost:3000
 BASE_URL_BACKEND=http://localhost:4001
+# comma separated exact origins allowed to call the API (no path, trailing slash or wildcard);
+# empty = origins of BASE_URL_FRONTEND and BASE_URL_BACKEND; once set it replaces that
+# fallback, so it must name both the admin app and the public frontend
+CORS_ALLOWED_ORIGINS=
 BASE_URL_API=http://localhost:4002
 
 DATABASE_URL="postgresql://culturemap:culturemap@localhost:5432/culturemap?schema=public&connection_limit=5"

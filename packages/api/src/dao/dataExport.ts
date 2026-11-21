@@ -6,26 +6,25 @@ import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoDataExportQuery = async (
   where: Prisma.DataExportWhereInput,
   include: Prisma.DataExportInclude | undefined,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<DataExport[]> => {
   const dataExports: DataExport[] = await prisma.dataExport.findMany({
     where,
     include,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     dataExports,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -40,7 +39,7 @@ export const daoDataExportQueryFirst = async (
 
   return filteredOutputByBlacklistOrNotFound(
     dataExportInDb,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -61,7 +60,7 @@ export const daoDataExportCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     dataExportInDb,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -76,7 +75,7 @@ export const daoDataExportGetById = async (
 
   return filteredOutputByBlacklistOrNotFound(
     dataExportInDb,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -93,7 +92,7 @@ export const daoDataExportUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     dataExportInDb,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -113,7 +112,7 @@ export const daoDataExportGetStatusById = async (
 
   return filteredOutputByBlacklistOrNotFound(
     dataExportInDb,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -126,7 +125,7 @@ export const daoDataExportDelete = async (id: number): Promise<DataExport> => {
 
   return filteredOutputByBlacklistOrNotFound(
     term,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 

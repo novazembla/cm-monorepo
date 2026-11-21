@@ -70,18 +70,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/auth/tokens.test.ts › [BUG] S4 a preview token used as Bearer access token does not read the user list`
   - `packages/api/test/integration/auth/tokens.test.ts › [BUG] S4 a refresh token used as Bearer access token cannot call authLogout`
 
-### S5 CORS reflects any origin with credentials
-- **Severity:** high
-- **Class:** ACCESS, CONFIG
-- **Module:** users
-- **Security:** SEC-10 – high – (inferred) host a page that calls `authRefresh` with the victim's refresh cookie (`SameSite=None`) and reads the new access token, if the browser sends third-party cookies: CORS uses `origin: true` with `credentials: true`.
-  - **Verified:** tested (2026-11-19) over real HTTP: a POST and an OPTIONS preflight with `Origin: https://evil.example` get `Access-Control-Allow-Origin: https://evil.example` with `Access-Control-Allow-Credentials: true`. Browser exploitability (third-party cookies) is still inferred, untested; it would be critical if browsers let it through. README S5.
-- **What it should do:** a request with a foreign `Origin` does not get that origin back in `Access-Control-Allow-Origin` together with `Allow-Credentials: true`; only configured origins are reflected (plan §4.1).
-- **Where:** `packages/api/src/config/index.ts › corsOptions`; `packages/api/src/services/serviceToken.ts › tokenProcessRefreshToken`, `tokenClearRefreshToken` (cookie)
-- **Proven by:**
-  - `packages/api/test/integration/auth/cors.test.ts › [BUG] S5 a POST from a foreign origin does not get that origin back together with Allow-Credentials`
-  - `packages/api/test/integration/auth/cors.test.ts › [BUG] S5 a preflight from a foreign origin does not get that origin back together with Allow-Credentials`
-
 ### S9 No brute-force protection on login
 - **Severity:** medium
 - **Class:** ACCESS

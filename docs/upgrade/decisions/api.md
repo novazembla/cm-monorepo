@@ -135,3 +135,13 @@ The owner answered on 2026-11-21.
 - **What:** the per-model DAO files (about 160 mostly pass-through functions) are replaced by one generic data-access factory: per model `query`, `count`, `getById`, `create`, `update`, `delete`, each taking the caller's ability (API-D18 helper: `accessibleBy` merged into `where`, deny-all short-circuit, `P2025` mapping), reading config at call time, and applying the shared steps once (translated columns, full text, slug uniqueness, output filtering, 404 mapping). Each model only declares its specifics (translated columns, full-text keys, slug rules, includes). Model-specific operations that do not fit (e.g. tour-stop ordering, token handling, settings upsert) stay as small named functions next to the model's declaration. It remains the only path to the database (lint rule of WP9). Built in WP7 (groundwork, events first); locations, tours, tour stops, pages and homepage move in WP8, the rest in WP9. No behaviour change.
 - **Alternative:** keep the per-model DAO files and only add the ability parameter; or remove the layer (rejected: policy would be scattered over resolvers, routes and scripts).
 - **Undo:** revert the WP7–WP9 data-layer commits.
+
+### API-D23 WP1 details: upload types per kind, empty CORS variable, page size default, MiB, start-up exit code (owner, 2026-11-21)
+- **What:**
+  - (a) Each upload kind lists only types of its own family: images only image types, documents only document types, import only CSV; any other entry stops the API at start-up.
+  - (b) An empty `CORS_ALLOWED_ORIGINS` counts as unset; the fallback (origins of `BASE_URL_FRONTEND` and `BASE_URL_BACKEND`) applies.
+  - (c) The schema keeps `pageSize: Int = 50` (contract C1 unchanged); a list query that omits `pageSize` uses the site config's `defaultPageSize`.
+  - (d) "10 MB" in API-D5 means 10 MiB (10 × 1024 × 1024 bytes); likewise 50 MB.
+  - (e) `apps/api/src/index.ts` exits with code 1 when `start()` fails (today a failed start-up can exit with 0).
+- **Alternative:** one global type list; empty variable = error; drop the SDL default (C1 change); decimal MB; leave the exit code.
+- **Undo:** per point, in the config module or `apps/api/src/index.ts`.

@@ -5,7 +5,6 @@ import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export type SettingUpdateData = {
   key: string;
@@ -24,7 +23,7 @@ export const daoSettingQuery = async (
   });
   return filteredOutputByBlacklist(
     settings,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -35,7 +34,7 @@ export const daoSettingGetById = async (id: number): Promise<Setting> => {
 
   return filteredOutputByBlacklistOrNotFound(
     setting,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -46,7 +45,7 @@ export const daoSettingGetByKey = async (key: string): Promise<Setting> => {
 
   return filteredOutputByBlacklistOrNotFound(
     setting,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
@@ -65,7 +64,7 @@ export const daoSettingUpsert = async (
 
   return filteredOutputByBlacklistOrNotFound(
     setting,
-    apiConfig.db.privateJSONDataKeys.all
+    getApiConfig().db.privateJSONDataKeys.all
   );
 };
 

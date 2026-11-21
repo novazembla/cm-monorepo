@@ -9,7 +9,7 @@ import { installProcessHandlers } from "./processHandlers";
 // @ts-ignore (CMSetting is JS file)
 import CMSettings from "../culturemap";
 
-const start = async () => {
+const boot = async () => {
   // #ENABLE FOR PLUGIN USE
   // you can register additional plugins that provide hooks that will be called at
   // appropriate places (aka "hooks") to extend the core functionality
@@ -32,11 +32,6 @@ const start = async () => {
   // This is all done by clalling config.update() and passing the imported settings
 
   config.updateApiConfig(CMSettings);
-
-  // cors settings do need to be set twice for the express app (serving everything)
-  // but ../graphql served by the apollo server. Apropriate defaults are in place but
-  // you can overwrite them using the following method.
-  // config.updateCors(cors);
 
   // as now evertying is configured initialize the express app.
   initializeExpressApp();
@@ -64,5 +59,12 @@ const start = async () => {
 };
 
 installProcessHandlers(process);
+
+// a start-up error ends the process with a non-zero exit code
+const start = () =>
+  boot().catch((err) => {
+    process.stderr.write(`The API failed to start: ${err?.stack ?? err}\n`);
+    process.exit(1);
+  });
 
 start();

@@ -19,9 +19,9 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan } from "../helpers";
+import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
 
-import { getApiConfig } from "../../config";
+import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 
 import {
   daoEventQuery,
@@ -37,8 +37,6 @@ import {
   eventSuggestionCreate,
   eventUpdate,
 } from "../../services/serviceEvent";
-
-const apiConfigOnBoot = getApiConfig();
 
 export const EventDate = objectType({
   name: "EventDate",
@@ -140,7 +138,7 @@ export const EventQueries = extendType({
           default: 0,
         }),
         pageSize: intArg({
-          default: apiConfigOnBoot.db.defaultPageSize,
+          default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
           type: GQLJson,
@@ -273,7 +271,7 @@ export const EventQueries = extendType({
             Object.keys(include).length > 0 ? include : undefined,
             args.orderBy,
             args.pageIndex as number,
-            args.pageSize as number
+            requestedPageSize(args, info) as number
           );
 
         return {

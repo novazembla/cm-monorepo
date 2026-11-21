@@ -10,7 +10,6 @@ import { daoImageSetToDelete } from "./image";
 import { daoSharedGenerateFullText } from "./shared";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoUserFullTextKeys = ["email", "firstName", "lastName"];
 
@@ -48,14 +47,17 @@ export const daoUserCreate = async (
   const user: User = await prisma.user.create({
     data: {
       ...data,
-      password: await bcrypt.hash(data.password, apiConfig.security.saltRounds),
+      password: await bcrypt.hash(
+        data.password,
+        getApiConfig().security.saltRounds
+      ),
       fullText: daoSharedGenerateFullText(data, daoUserFullTextKeys),
     },
   });
 
   return filteredOutputByBlacklistOrNotFound(
     user,
-    apiConfig.db.privateJSONDataKeys.user
+    getApiConfig().db.privateJSONDataKeys.user
   );
 };
 
@@ -63,18 +65,18 @@ export const daoUserQuery = async (
   where: Prisma.UserWhereInput,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<User[]> => {
   const users: User[] = await prisma.user.findMany({
     where,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     users,
-    apiConfig.db.privateJSONDataKeys.user
+    getApiConfig().db.privateJSONDataKeys.user
   );
 };
 
@@ -87,7 +89,10 @@ export const daoUserQueryFirst = async (
     include,
   });
 
-  return filteredOutputByBlacklist(user, apiConfig.db.privateJSONDataKeys.user);
+  return filteredOutputByBlacklist(
+    user,
+    getApiConfig().db.privateJSONDataKeys.user
+  );
 };
 
 export const daoUserQueryCount = async (
@@ -103,7 +108,7 @@ export const daoUserGetById = async (id: number): Promise<User> => {
 
   return filteredOutputByBlacklistOrNotFound(
     user,
-    apiConfig.db.privateJSONDataKeys.user
+    getApiConfig().db.privateJSONDataKeys.user
   );
 };
 
@@ -119,7 +124,7 @@ export const daoUserGetByEmail = async (email: string): Promise<User> => {
 
   return filteredOutputByBlacklistOrNotFound(
     user,
-    apiConfig.db.privateJSONDataKeys.user
+    getApiConfig().db.privateJSONDataKeys.user
   );
 };
 
@@ -138,7 +143,10 @@ export const daoUserGetByLogin = async (
 
   if (!user || !(await bcrypt.compare(password, user.password))) return null;
 
-  return filteredOutputByBlacklist(user, apiConfig.db.privateJSONDataKeys.user);
+  return filteredOutputByBlacklist(
+    user,
+    getApiConfig().db.privateJSONDataKeys.user
+  );
 };
 
 export const daoUserUpdate = async (
@@ -152,7 +160,7 @@ export const daoUserUpdate = async (
       ...data,
       password: await bcrypt.hash(
         data.password as string,
-        apiConfig.security.saltRounds
+        getApiConfig().security.saltRounds
       ),
     };
 
@@ -168,7 +176,7 @@ export const daoUserUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     user,
-    apiConfig.db.privateJSONDataKeys.user
+    getApiConfig().db.privateJSONDataKeys.user
   );
 };
 
@@ -181,7 +189,7 @@ export const daoUserDelete = async (id: number): Promise<User> => {
 
   return filteredOutputByBlacklistOrNotFound(
     user,
-    apiConfig.db.privateJSONDataKeys.user
+    getApiConfig().db.privateJSONDataKeys.user
   );
 };
 
@@ -205,7 +213,7 @@ export const daoUserProfileImageDelete = async (
 
   return filteredOutputByBlacklistOrNotFound(
     user,
-    apiConfig.db.privateJSONDataKeys.user
+    getApiConfig().db.privateJSONDataKeys.user
   );
 };
 

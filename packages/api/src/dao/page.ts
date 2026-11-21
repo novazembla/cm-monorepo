@@ -12,7 +12,6 @@ import {
 } from ".";
 
 const prisma = getPrismaClient();
-const apiConfig = getApiConfig();
 
 export const daoPageCheckSlugUnique = async (
   slug: Record<string, string>,
@@ -48,19 +47,19 @@ export const daoPageQuery = async (
   include: Prisma.PageInclude | undefined,
   orderBy: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize
+  pageSize: number = getApiConfig().db.defaultPageSize
 ): Promise<Page[]> => {
   const pages: Page[] = await prisma.page.findMany({
     where,
     include,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     pages,
-    apiConfig.db.privateJSONDataKeys.page
+    getApiConfig().db.privateJSONDataKeys.page
   );
 };
 
@@ -74,7 +73,7 @@ export const daoPageQueryFirst = async (
   });
   return filteredOutputByBlacklistOrNotFound(
     page,
-    apiConfig.db.privateJSONDataKeys.page
+    getApiConfig().db.privateJSONDataKeys.page
   );
 };
 
@@ -118,7 +117,7 @@ export const daoPageCreate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     page,
-    apiConfig.db.privateJSONDataKeys.page
+    getApiConfig().db.privateJSONDataKeys.page
   );
 };
 
@@ -133,7 +132,7 @@ export const daoPageGetById = async (
 
   return filteredOutputByBlacklistOrNotFound(
     page,
-    apiConfig.db.privateJSONDataKeys.page
+    getApiConfig().db.privateJSONDataKeys.page
   );
 };
 
@@ -142,19 +141,19 @@ export const daoPageSelectQuery = async (
   select: Prisma.PageSelect,
   orderBy?: any,
   pageIndex: number = 0,
-  pageSize: number = apiConfig.db.defaultPageSize * 3
+  pageSize: number = getApiConfig().db.defaultPageSize * 3
 ): Promise<Page[]> => {
   const pages = await prisma.page.findMany({
     where,
     select,
     orderBy,
     skip: pageIndex * pageSize,
-    take: Math.min(pageSize, apiConfig.db.maxPageSize),
+    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(
     pages,
-    apiConfig.db.privateJSONDataKeys.page
+    getApiConfig().db.privateJSONDataKeys.page
   );
 };
 
@@ -175,7 +174,7 @@ export const daoPageGetBySlug = async (
 
   return filteredOutputByBlacklistOrNotFound(
     page,
-    apiConfig.db.privateJSONDataKeys.page
+    getApiConfig().db.privateJSONDataKeys.page
   );
 };
 
@@ -217,7 +216,7 @@ export const daoPageUpdate = async (
 
   return filteredOutputByBlacklistOrNotFound(
     page,
-    apiConfig.db.privateJSONDataKeys.page
+    getApiConfig().db.privateJSONDataKeys.page
   );
 };
 
@@ -230,7 +229,7 @@ export const daoPageDelete = async (id: number): Promise<Page> => {
 
   return filteredOutputByBlacklistOrNotFound(
     page,
-    apiConfig.db.privateJSONDataKeys.page
+    getApiConfig().db.privateJSONDataKeys.page
   );
 };
 
