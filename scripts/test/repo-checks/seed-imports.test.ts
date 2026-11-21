@@ -23,7 +23,7 @@ describe("seed scripts", () => {
     expect(seedFiles).toContain("packages/api/prisma/manually.seed.ts");
   });
 
-  it("[BUG] F9 every import in the seed scripts resolves", () => {
+  it("every import in the seed scripts resolves", () => {
     const unresolved = seedFiles.flatMap((file) =>
       importSpecifiers(file)
         .filter((spec) => !specifierResolves(spec, file))

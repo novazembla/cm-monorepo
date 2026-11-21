@@ -1,5 +1,6 @@
 import { Box } from "@chakra-ui/react";
 
+/** @public */
 export const Map = ({ lat, lng }: { lat: number; lng: number }) => {
   return (
     <Box w="100%" height={200}>

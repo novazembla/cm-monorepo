@@ -12,6 +12,7 @@ export const htmlToString = (html: string): string | null => {
   }
 };
 
+/** @public */
 export const htmlToText = (str: string) => {
   let out = str.replace(/<br>/g, "BBBRRR<br>");
   out = out.replace(/<br\/>/g, "BBBRRR<br/>");
@@ -21,6 +22,7 @@ export const htmlToText = (str: string) => {
   return out.replace(/PPPPPP/, "\n\n").trim();
 };
 
+/** @public */
 export const convertToHtml = (str: string) => {
   let out = str.replace(/\r\n/g, "\n");
   out = out.replace(/\r/g, "\n");
@@ -51,6 +53,7 @@ export const isEmptyHtml = (html: string, fast?: boolean) => {
 };
 
 
+/** @public */
 export const htmlToTrimmedString = (val: any, length: number) => {
   if (typeof val !== "string") return val;
 

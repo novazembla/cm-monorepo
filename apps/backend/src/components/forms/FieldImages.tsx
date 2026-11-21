@@ -40,6 +40,7 @@ export interface FieldImagesSettings {
   sizes?: string;
 }
 
+/** @public */
 export interface FieldImagesOption {
   value: string;
   label: string;

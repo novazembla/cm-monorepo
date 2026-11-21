@@ -25,6 +25,7 @@ export interface FieldSingleImageSettings {
   sizes?: string;
 }
 
+/** @public */
 export interface FieldSingleImageOption {
   value: string;
   label: string;

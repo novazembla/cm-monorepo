@@ -1,4 +1,3 @@
-// fallow-ignore-file unused-file
 // /* eslint-disable no-console */
 
 import Prisma from "@prisma/client";

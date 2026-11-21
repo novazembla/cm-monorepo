@@ -95,7 +95,7 @@ describe("package.json dependencies", () => {
     expect(dangling).toEqual([]);
   });
 
-  it("[BUG] F43 every installed package imported by workspace source is declared in that workspace's or the root package.json", () => {
+  it("every installed package imported by workspace source is declared in that workspace's or the root package.json", () => {
     const rootDeclared = declared(pkg("package.json"));
     const undeclared = new Set<string>();
     for (const ws of WORKSPACES) {

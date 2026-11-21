@@ -12,10 +12,12 @@ export interface RouteParams {
   exact: boolean;
 }
 
+/** @public */
 export interface RoutePrivateUserCanParams extends RouteParams {
   userCan: PermissionNames | PermissionNames[];
 }
 
+/** @public */
 export interface RoutePrivateUserIsParams extends RouteParams {
   userIs: RoleNames | RoleNames[];
 }

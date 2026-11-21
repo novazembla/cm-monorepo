@@ -210,24 +210,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** every script in `packages/api/src/scripts/` (config from `packages/api/src/config/index.ts › getApiConfig` only); started by `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun` and the other crons
 - **Proven by:** `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] F7 the location import started by housekeeping geocodes with the provider of the site config (here)`
 
-### F9 Seed scripts import a package that does not exist
-- **Severity:** medium
-- **Class:** TOOLING
-- **Module:** scripts-jobs
-- **What the code does:** `import { slugify } from "utils"` is a bare specifier with no such package, so the seeds fail with `ERR_MODULE_NOT_FOUND` (not run). The re-run problem of `init.dev` is KB-701.
-- **What it should do:** import from the local utils module.
-- **Where:** `packages/api/src/db/seed/init.dev.ts › imports`, `packages/api/src/db/seed/accessibility.ts › imports`, `packages/api/prisma/manually.seed.ts › imports`
-- **Proven by:** `scripts/test/repo-checks/seed-imports.test.ts › [BUG] F9 every import in the seed scripts resolves`
-
-### KB-701 The dev seed `init.dev` cannot run twice
-- **Severity:** low
-- **Class:** TOOLING
-- **Module:** scripts-jobs
-- **What the code does:** users and modules are upserted, but the `taxMapping` setting is written with `prisma.setting.create` every run; `Setting.key` is unique, so a second run on a seeded database fails. Split from F9.
-- **What it should do:** `init.dev` is re-runnable: a second run on a seeded database completes and leaves one `taxMapping` setting.
-- **Where:** `packages/api/src/db/seed/init.dev.ts › main`
-- **Proven by:** exempt – the seed cannot load until F9 is fixed; the test (two runs of `init.dev` on the test database) is written together with the F9 fix (owner decision round-two owner question Q29, 2026-11-19)
-
 ### KB-702 `npm run verify` does not type-check any test code
 - **Severity:** low
 - **Class:** TOOLING

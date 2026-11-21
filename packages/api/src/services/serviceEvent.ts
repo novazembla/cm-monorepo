@@ -86,7 +86,7 @@ export const eventUpdate = async (id: number, data: any): Promise<Event> => {
   return event;
 };
 
-export const sendEmailSuggestionConfirmation = async (id: number | string) => {
+const sendEmailSuggestionConfirmation = async (id: number | string) => {
   const apiConfig = getApiConfig();
   const settings = await getSettings("settings");
 

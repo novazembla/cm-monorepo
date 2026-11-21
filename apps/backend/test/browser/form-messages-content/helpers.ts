@@ -6,13 +6,12 @@
 import { page } from "vitest/browser";
 
 export { BUG_ASSERT } from "../events/fixtures";
+export { button, textbox } from "../pages/helpers";
 
 /** Render option that makes LocationPicker return early (no Leaflet/maplibre map). */
 export const NO_MAP = { mapStyleUrl: "" };
 
-export const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
 export const spin = (name: "Latitude" | "Longitude") => page.getByRole("spinbutton", { name });
-export const button = (name: string) => page.getByRole("button", { name, exact: true });
 
 /** The form control (Chakra FormControl, `role="group"`) that holds the element of `locator`. */
 export const fieldOf = (locator: { element(): Element }) =>

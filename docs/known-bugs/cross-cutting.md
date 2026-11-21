@@ -738,16 +738,15 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Contract of the tests:** the merged config exposes the site config's top-level `defaultPageSize` as `db.defaultPageSize`, and a list query without `pageSize` uses it with the production load order (the GraphQL types and DAOs read the page size at import time, before the site config is merged).
 - **Note (round two, measured 2026-11-19):** the array part does not reproduce. With `isMergeableObject: isPlainObject`, `deepmerge` treats arrays as not mergeable and replaces them: `geoCodingRegions` is `["DEU", "GBR"]` after merging the real `culturemap.js` (pinned by the normal tests "an array from the site config replaces the default array (no duplicates)" and "the real site config yields geoCodingRegions without duplicates" in the same file). Only the `defaultPageSize` part is a bug; the title and `docs/project/01-api-server.md` §2.3 overstate it.
 
-### F43 Stale scripts, dangling links and undeclared dependencies
+### F43 Stale scripts and dangling links
 - **Severity:** low
 - **Class:** TOOLING
 - **Module:** scripts-jobs, admin-app
-- **What the code does:** the `app:api:import:dev:events` script uses `--experimental-specifier-resolution`, removed in Node 19: Node 24 accepts it silently and it has no effect (an extensionless relative import still fails with `ERR_MODULE_NOT_FOUND`). The `app:backend:translations` script points to `./app/backend` and `npm run i18n-extract`, neither of which exists (the backend script is `i18n:extract`). The `file:` links in `apps/api/package.json` (`@culturemap/api`, `@culturemap/core`) and `apps/backend/package.json` (`@culturemap/api`) resolve relative to their own folder and dangle. Packages imported by workspace source but declared neither in that workspace nor at the root: `deepmerge`, `@chakra-ui/theme-tools`, `react-router` and `@culturemap/core` in `apps/backend`, `express` in `apps/api`.
-- **What it should do:** fix the scripts, fix the `file:` links, declare the dependencies.
-- **Where:** `package.json › scripts.app:api:import:dev:events`, `scripts.app:backend:translations`; `apps/api/package.json › dependencies`; `apps/backend/package.json › dependencies`
+- **What the code does:** the `app:api:import:dev:events` script uses `--experimental-specifier-resolution`, removed in Node 19: Node 24 accepts it silently and it has no effect (an extensionless relative import still fails with `ERR_MODULE_NOT_FOUND`). The `app:backend:translations` script points to `./app/backend` and `npm run i18n-extract`, neither of which exists (the backend script is `i18n:extract`). The `file:` links in `apps/api/package.json` (`@culturemap/api`, `@culturemap/core`) resolve relative to their own folder and dangle.
+- **What it should do:** fix the scripts, fix the `file:` links.
+- **Where:** `package.json › scripts.app:api:import:dev:events`, `scripts.app:backend:translations`; `apps/api/package.json › dependencies`
 - **Proven by:**
   - `scripts/test/repo-checks/package-scripts-and-deps.test.ts › [BUG] F43 every file path named in a package.json script exists (build output checked against its source)`
   - `scripts/test/repo-checks/package-scripts-and-deps.test.ts › [BUG] F43 every npm run call in a package.json script names an existing script`
   - `scripts/test/repo-checks/package-scripts-and-deps.test.ts › [BUG] F43 every option passed to node in a package.json script is an option of the current Node`
   - `scripts/test/repo-checks/package-scripts-and-deps.test.ts › [BUG] F43 every file: dependency points to an existing directory relative to its package.json`
-  - `scripts/test/repo-checks/package-scripts-and-deps.test.ts › [BUG] F43 every installed package imported by workspace source is declared in that workspace's or the root package.json`

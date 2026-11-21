@@ -24,8 +24,6 @@ import {
   useTypedSelector,
 } from "~/hooks";
 
-import { Badge } from "@chakra-ui/react";
-
 import {
   AdminTable,
   AdminTableColumn,
@@ -33,67 +31,13 @@ import {
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
+  AdminTableDataImportStatusCell,
   AdminTableDateCell,
   AdminTableErrorsCountCell,
   AdminTableWarningsCountCell,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule, Cell } from "react-table";
-
-export const AdminTableDataImportStatusCell = (cell: Cell) => {
-  const { t } = useTranslation();
-  let color = "gray";
-  const variant = "subtle";
-  let label = t("publish.status.unknown", "Unknown");
-
-  if (cell.value === DataImportStatus.CREATED) {
-    color = "orange";
-    label = t("import.status.autodraft", "CSV DATA NEEDED");
-  }
-
-  if (cell.value === DataImportStatus.ASSIGN) {
-    color = "orange";
-    label = t("import.status.forreview", "Assign columns");
-  }
-
-  if (cell.value === DataImportStatus.PROCESS) {
-    color = "cyan";
-    label = t("import.status.scheduled", "Scheduled");
-  }
-
-  if (cell.value === DataImportStatus.PROCESSING) {
-    color = "cyan";
-    label = t("import.status.processing", "Processing");
-  }
-
-  if (cell.value === DataImportStatus.PROCESSED) {
-    color = "green";
-    label = t("import.status.published", "Processed");
-  }
-
-  if (cell.value === DataImportStatus.ERROR) {
-    color = "red";
-    label = t("import.status.error", "Error");
-  }
-
-  if (cell.value === DataImportStatus.DELETED) {
-    color = "red";
-    label = t("import.status.trashed", "Trashed");
-  }
-
-  return (
-    <Badge
-      minW="8rem"
-      variant={variant}
-      textAlign="center"
-      colorScheme={color}
-      p="2"
-      borderRadius="lg"
-    >
-      {label}
-    </Badge>
-  );
-};
+import { SortingRule } from "react-table";
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,

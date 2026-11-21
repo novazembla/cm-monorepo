@@ -97,6 +97,9 @@ Smoke tests show each one in use: `packages/api/test/integration/smoke/loc-helpe
 **Seam: homepage highlights clean-up script** (`settings.homepage.highlights.clear.ts`)
 - `runScript("settings.homepage.highlights.clear")` (no argv) runs one clean-up against the test DB; `run` is exported, the CLI block runs only when the file is executed, each run starts with empty log/warning/error lists. The exit code is unchanged: the script catches its own errors, so `run()` resolves (and the CLI exits 0) even when the DB cannot be read.
 
+**Seam: dev seed** (`src/db/seed/init.dev.ts`)
+- `runScript("init.dev")` (no argv) runs the dev seed once against the test DB (it reads the DB URL from the API config); `run` is exported, the CLI block runs only when the file is executed. The test DB already holds the baseline, so a run there is a run on a seeded database. Proven by `integration/seeds/init-dev.test.ts`.
+
 **Browser harness** (`apps/backend/test/support/`)
 - `renderWithProviders(ui, { config: { mapStyleUrl: "" } })`: shallow override of the app config through `ConfigContext` for this render. With `mapStyleUrl: ""` `LocationPicker` returns early: **no map is built, and the picker never writes lat/lng into the form** (the values from `reset()` stay; the number inputs still work). Only components that read the config through `useConfig()` see the override; modules importing `config` directly (e.g. `Locations/Index.tsx` page size, `fieldImagesHelpers`) do not. Without `config` the real `ConfigContextProvider` is used as before.
 - **Without the override the real map runs in Chromium** (measured): Leaflet + the maplibre canvas are built, the style request goes to the black-hole URL (a "Failed to fetch" line in the log, harmless), and choosing an address search result sets lat/lng (sent in `locationUpdate`). So map cases can stay in the browser project.

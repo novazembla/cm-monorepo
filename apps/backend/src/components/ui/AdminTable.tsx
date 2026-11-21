@@ -9,7 +9,7 @@ import React, {
 import "regenerator-runtime"
 // import 'regenerator-runtime/runtime';
 
-import { PublishStatus } from "@culturemap/core";
+import { DataImportStatus, PublishStatus } from "@culturemap/core";
 import { Link as RouterLink } from "react-router-dom";
 import {
   Box,
@@ -261,6 +261,61 @@ export const AdminTablePublishStatusCell = (cell: Cell) => {
   if (cell.value === PublishStatus.TRASHED) {
     color = "red";
     label = t("publish.status.trashed", "Trashed");
+  }
+
+  return (
+    <Badge
+      minW="8rem"
+      variant={variant}
+      textAlign="center"
+      colorScheme={color}
+      p="2"
+      borderRadius="lg"
+    >
+      {label}
+    </Badge>
+  );
+};
+
+export const AdminTableDataImportStatusCell = (cell: Cell) => {
+  const { t } = useTranslation();
+  let color = "gray";
+  const variant = "subtle";
+  let label = t("publish.status.unknown", "Unknown");
+
+  if (cell.value === DataImportStatus.CREATED) {
+    color = "orange";
+    label = t("import.status.autodraft", "CSV DATA NEEDED");
+  }
+
+  if (cell.value === DataImportStatus.ASSIGN) {
+    color = "orange";
+    label = t("import.status.forreview", "Assign columns");
+  }
+
+  if (cell.value === DataImportStatus.PROCESS) {
+    color = "cyan";
+    label = t("import.status.scheduled", "Scheduled");
+  }
+
+  if (cell.value === DataImportStatus.PROCESSING) {
+    color = "cyan";
+    label = t("import.status.processing", "Processing");
+  }
+
+  if (cell.value === DataImportStatus.PROCESSED) {
+    color = "green";
+    label = t("import.status.published", "Processed");
+  }
+
+  if (cell.value === DataImportStatus.ERROR) {
+    color = "red";
+    label = t("import.status.error", "Error");
+  }
+
+  if (cell.value === DataImportStatus.DELETED) {
+    color = "red";
+    label = t("import.status.trashed", "Trashed");
   }
 
   return (

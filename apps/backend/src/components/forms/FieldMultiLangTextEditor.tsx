@@ -15,6 +15,7 @@ export interface FieldMultiLangTextEditorSettings {
   maxLength?: number;
 }
 
+/** @public */
 export interface FieldMultiLangTextEditorFieldProps {
   required?: boolean;
   name?: string;

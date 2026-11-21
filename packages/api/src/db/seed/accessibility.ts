@@ -1,5 +1,5 @@
 import Prisma from "@prisma/client";
-import { slugify } from "utils";
+import { slugify } from "../../utils";
 
 const { PrismaClient } = Prisma;
 

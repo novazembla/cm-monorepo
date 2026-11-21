@@ -19,6 +19,7 @@ import {
 import winston from "winston";
 import { customAlphabet } from "nanoid";
 
+/** @public */
 export type LogMutateData = Record<string, string>;
 
 export interface LogOptions {

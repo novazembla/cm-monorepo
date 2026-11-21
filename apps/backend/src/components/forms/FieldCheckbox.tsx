@@ -4,6 +4,7 @@ import { useFormContext } from "react-hook-form";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 
+/** @public */
 export const FieldCheckbox = ({
   name,
   label,

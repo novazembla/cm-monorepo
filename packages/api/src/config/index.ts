@@ -3,7 +3,10 @@ import merge from "deepmerge";
 import { isPlainObject } from "is-plain-object";
 import { CorsOptions } from "cors";
 import { PartialRecord, AppScopes, safeGuardVariable } from "@culturemap/core";
-import type { ApiImageSizeInfoType } from "@culturemap/core";
+import type {
+  ApiImageFormatInfo,
+  ApiImageSizeInfoType,
+} from "@culturemap/core";
 import { join, resolve, dirname } from "path";
 import { GeoLocation } from "../types";
 
@@ -55,14 +58,6 @@ export interface ApiConfigSmtp {
   password: string;
 }
 
-export interface ApiImageSizeInfo {
-  width: number;
-  height: number;
-  crop: boolean;
-  asWebP: boolean;
-  asJpg: boolean;
-}
-
 export interface ApiConfigSecurity {
   saltRounds: number;
 }
@@ -100,7 +95,7 @@ export interface ApiConfig {
   corsOptions: CorsOptions;
   jwt: ApiConfigJwt;
   security: ApiConfigSecurity;
-  imageFormats: Record<ApiImageSizeInfoType, ApiImageSizeInfo[]>;
+  imageFormats: Record<ApiImageSizeInfoType, ApiImageFormatInfo[]>;
   mapOuterBounds: [GeoLocation, GeoLocation];
   geoCodingProvider: Record<CulturemapGeoCodingScopes, string>;
   geoCodingBaseUrls: Record<CulturemapGeoCodingProviders, string>;
@@ -125,7 +120,7 @@ export interface ApiConfigOverwrite {
   db?: Partial<ApiConfigDB>;
   smtp?: Partial<ApiConfigSmtp>;
   email?: Partial<ApiConfigEmail>;
-  imageFormats?: PartialRecord<ApiImageSizeInfoType, ApiImageSizeInfo[]>;
+  imageFormats?: PartialRecord<ApiImageSizeInfoType, ApiImageFormatInfo[]>;
   corsOptions: CorsOptions;
   security?: Partial<ApiConfigSecurity>;
   jwt: Partial<ApiConfigJwt>;

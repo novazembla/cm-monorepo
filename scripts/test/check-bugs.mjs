@@ -74,7 +74,7 @@ import { SCOPES, scopeMatcher, wpScope } from "./bug-scopes.mjs";
 import { generateSecurityList, securityProblems } from "./security-view.mjs";
 import { KNOWN_BUGS_DIR, loadKnownBugs, placementProblems } from "./known-bugs-files.mjs";
 
-export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const KNOWN_BUGS = KNOWN_BUGS_DIR;
 export const KNOWN_SEC = resolve(REPO_ROOT, "docs/known-security-issues.md");
 

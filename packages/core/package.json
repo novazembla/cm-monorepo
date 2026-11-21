@@ -14,7 +14,6 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "dotenv": "10.0.0",
     "graphql-tag": "2.12.6",
     "is-plain-object": "5.0.0"
   }

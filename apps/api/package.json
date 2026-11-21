@@ -13,6 +13,7 @@
   "license": "MIT",
   "dependencies": {
     "@culturemap/api": "file:packages/api",
-    "@culturemap/core": "file:packages/core"
+    "@culturemap/core": "file:packages/core",
+    "express": "4.21.2"
   }
 }

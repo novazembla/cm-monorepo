@@ -90,6 +90,7 @@ export const useTourStopUpdateMutation = () => {
 };
 
 
+/** @public */
 export const useTourStopDeleteMutation = () => {
   const [mutation, mutationResults] = useMutation(tourStopDeleteMutationGQL);
 

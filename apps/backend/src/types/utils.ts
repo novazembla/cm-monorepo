@@ -3,10 +3,12 @@ export type Complete<T> = {
   [P in keyof Required<T>]: Pick<T, P> extends Required<Pick<T, P>> ? T[P] : (T[P] | undefined);
 }
 
+/** @public */
 export type PartialRecord<K extends keyof any, T> = {
   [P in K]?: T;
 };
 
+/** @public */
 export type MutationProgressInfo = {
   total: number;
   loaded: number;

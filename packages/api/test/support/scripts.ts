@@ -14,6 +14,7 @@
  *   await runScript("generateSitemaps");      // N1 – writes <sandbox>/public/sitemap/
  *   await runScript("dbConvertImages");       // N3 – converts up to 10 UPLOADED images
  *   await runScript("settings.homepage.highlights.clear");   // homepage highlights clean-up (no argv)
+ *   await runScript("init.dev");              // dev seed src/db/seed/init.dev.ts (no argv)
  * generateSitemaps and dbConvertImages catch their own errors and resolve (like the CLI, exit 0).
  *
  * The promise settles like `run()`: it rejects when the CLI would exit 1
@@ -35,7 +36,8 @@ export type ScriptName =
   | "processLocationDataExportFile"
   | "generateSitemaps" // seam N1 (no argv)
   | "dbConvertImages" // seam N3 (no argv)
-  | "settings.homepage.highlights.clear"; // no argv
+  | "settings.homepage.highlights.clear" // no argv
+  | "init.dev"; // dev seed in src/db/seed, no argv
 
 const loaders: Record<ScriptName, () => Promise<{ run: (argv?: string[]) => Promise<unknown> }>> = {
   "import.berlin.de.calendar": () => import("../../src/scripts/import.berlin.de.calendar") as any,
@@ -46,6 +48,7 @@ const loaders: Record<ScriptName, () => Promise<{ run: (argv?: string[]) => Prom
   generateSitemaps: () => import("../../src/scripts/generateSitemaps") as any,
   dbConvertImages: () => import("../../src/scripts/dbConvertImages") as any,
   "settings.homepage.highlights.clear": () => import("../../src/scripts/settings.homepage.highlights.clear") as any,
+  "init.dev": () => import("../../src/db/seed/init.dev") as any,
 };
 
 export interface RunScriptOptions {
@@ -78,7 +81,8 @@ export async function runScript(name: ScriptName, argv: string[] = [], opts: Run
     return name === "import.berlin.de.calendar" ||
       name === "generateSitemaps" ||
       name === "dbConvertImages" ||
-      name === "settings.homepage.highlights.clear"
+      name === "settings.homepage.highlights.clear" ||
+      name === "init.dev"
       ? await mod.run()
       : await mod.run(argv);
   } finally {

@@ -4,11 +4,15 @@ import Prisma from "@prisma/client";
 import bcrypt from "bcrypt";
 
 import { LoremIpsum } from "lorem-ipsum";
-import { slugify } from "utils";
+import { slugify } from "../../utils";
+import { getApiConfig } from "../../config";
+import { isMainModule } from "../../utils/isMainModule";
 
 const { PrismaClient } = Prisma;
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  datasources: { db: { url: getApiConfig().db.url } },
+});
 
 const lorem = new LoremIpsum({
   sentencesPerParagraph: {
@@ -441,14 +445,17 @@ async function main() {
       if (taxEvent) taxMapping.eventType = taxEvent.id.toString();
     }
 
-    await prisma.setting.create({
-      data: {
+    // a re-run keeps an existing mapping (it may have been changed in the admin settings)
+    await prisma.setting.upsert({
+      where: { key: "taxMapping" },
+      create: {
         scope: "settings",
         key: "taxMapping",
         value: {
           json: taxMapping,
         },
       },
+      update: {},
     });
   }
 
@@ -505,19 +512,28 @@ async function main() {
       })
     );
   }
-
-  prisma.$disconnect();
 }
 
-main()
-  .then(async () => {
-    console.log("🎉  Seed successful");
-    prisma.$disconnect();
-    process.exit(0);
-  })
-  .catch((e) => {
-    console.error(e);
-    console.error("\n❌  Seed failed. See above.");
-    prisma.$disconnect();
-    process.exit(1);
-  });
+const run = async () => {
+  try {
+    await main();
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+// exported so one run can be called directly; the CLI block below runs only when the file is executed
+export { run };
+
+if (isMainModule(import.meta.url)) {
+  run()
+    .then(() => {
+      console.log("🎉  Seed successful");
+      process.exit(0);
+    })
+    .catch((e) => {
+      console.error(e);
+      console.error("\n❌  Seed failed. See above.");
+      process.exit(1);
+    });
+}

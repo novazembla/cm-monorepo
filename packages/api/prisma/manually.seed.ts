@@ -2,7 +2,7 @@
 import Prisma from "@prisma/client";
 import bcrypt from "bcrypt";
 
-import { slugify } from "utils";
+import { slugify } from "../src/utils";
 
 const { PrismaClient } = Prisma;
 

@@ -33,9 +33,12 @@
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { resolve, sep } from "node:path";
-import { BUG_IN_TITLE, REPO_ROOT, classifyFailure, readReport } from "./check-bugs.mjs";
+import { dirname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BUG_IN_TITLE, classifyFailure, readReport } from "./check-bugs.mjs";
 import { SCOPES, scopeTestPattern, wpScope } from "./bug-scopes.mjs";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const argv = process.argv.slice(2);
 const mode = argv.includes("--bugs") ? "bugs" : argv.includes("--all") ? "all" : null;

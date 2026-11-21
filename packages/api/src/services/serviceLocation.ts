@@ -13,7 +13,7 @@ import { getApiConfig } from "../config";
 import { sendEmail } from "./serviceEmail";
 import { getSettings } from "./serviceSetting";
 
-export const sendEmailSuggestionConfirmation = async (id: number | string) => {
+const sendEmailSuggestionConfirmation = async (id: number | string) => {
   const apiConfig = getApiConfig();
   const settings = await getSettings("settings");
 

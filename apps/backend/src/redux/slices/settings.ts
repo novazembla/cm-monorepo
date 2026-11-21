@@ -27,6 +27,7 @@ const settingSlice = createSlice({
 const { actions, reducer } = settingSlice;
 
 // Extract and export each action creator by name
+/** @public */
 export const { settingUpdate, settingsSet } = actions;
 
 // Export the reducer, either as a default or named export

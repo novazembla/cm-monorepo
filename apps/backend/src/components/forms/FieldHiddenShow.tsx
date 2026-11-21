@@ -4,6 +4,7 @@ import { FormControl, FormLabel, Text } from "@chakra-ui/react";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 
+/** @public */
 export const FieldHiddenShow = ({
   id,
   label,
