@@ -15,18 +15,16 @@ import { afterEach, beforeAll, beforeEach } from "vitest";
 import { userEvent } from "vitest/browser";
 import { cleanup } from "@testing-library/react";
 import { i18nReset, restoreWindowFetch } from "../support/render";
+import { firstLine, retryStartupOnce, type StartupRetry } from "./startupRetry";
 
 declare module "vitest" {
   interface TaskMeta {
     firstError?: string;
-    startupRetry?: { label: string; error: string };
+    startupRetry?: StartupRetry;
   }
 }
 
-const firstLine = (err: unknown) =>
-  (err instanceof Error ? err.message : String(err)).split("\n")[0].slice(0, 300);
-
-let startupRetry: { label: string; error: string } | undefined;
+let startupRetry: StartupRetry | undefined;
 
 // WORKAROUND for an issue in @vitest/browser-playwright (seen with 5.1.1, vitest 5.1.1,
 // playwright 1.65.1; documented in docs/testing/flaky-tests.md, "Browser test: first
@@ -39,11 +37,14 @@ let startupRetry: { label: string; error: string } | undefined;
 // same name. If Playwright has not yet processed that swap (its CDP event stream lags behind
 // Vitest's WebSocket under load, e.g. on a cold Vite cache or in a full run), the name lookup
 // returns the removed iframe and the file's first click/keyboard command fails with
-// "frame.evaluate: Frame was detached".
+// "frame.evaluate: Frame was detached". If the new iframe is not attached yet, the lookup waits
+// a fixed 1 s for it and then fails with `Cannot find "vitest-iframe" on the page`.
 //
 // This command (Shift pressed and released on the still empty page) takes that hit at file
-// start-up instead of in a test: on exactly that error it is retried once (by then the old
-// frame is gone) and the retry is logged. Test failures are never retried.
+// start-up instead of in a test: on either of these two errors it is retried once (by then the old
+// frame is gone or the new one is attached) and the retry is logged. Any other error is thrown, and
+// so is a second failure. Test failures are never retried. The retry logic is in
+// ./startupRetry (unit-tested); a frame that is still not attached on the second attempt fails.
 //
 // Reassess after upgrading vitest / @vitest/browser-playwright: if `frame()` no longer looks
 // the iframe up by name (e.g. it uses the current `[data-vitest="true"]` element), remove this
@@ -53,14 +54,11 @@ let startupRetry: { label: string; error: string } | undefined;
 // workaround this failed 8 of 8 times; the protocol logging slows the event stream enough to
 // show the race). `node scripts/test/flake-report.mjs` lists how often the retry fired.
 beforeAll(async () => {
-  try {
-    await userEvent.keyboard("{Shift}");
-  } catch (err) {
-    if (!/Frame was detached/.test(firstLine(err))) throw err;
-    startupRetry = { label: "browser test iframe (first command of the file)", error: firstLine(err) };
-    console.warn(`[startup-retry] ${startupRetry.label}: attempt 1 failed (${startupRetry.error}); retrying once`);
-    await userEvent.keyboard("{Shift}");
-  }
+  startupRetry = await retryStartupOnce(
+    () => userEvent.keyboard("{Shift}"),
+    "browser test iframe (first command of the file)",
+    (message) => console.warn(message),
+  );
 });
 
 localStorage.clear();
