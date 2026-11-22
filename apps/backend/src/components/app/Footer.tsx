@@ -17,9 +17,6 @@ export const Footer = ({ type = "full" }: { type?: string }) => {
       dangerouslySetInnerHTML={{
         __html: settings.contactInfo,
       }}
-      sx={{
-        a: {},
-      }}
     ></Box>
   );
 };

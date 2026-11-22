@@ -1,4 +1,5 @@
-import { Divider, chakra, Alert, AlertIcon, Box } from "@chakra-ui/react";
+import { chakra, Alert, Box, Separator } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -34,7 +35,6 @@ export const ModuleForm = ({
   setActiveUploadCounter?: Function;
   clearAlternatives?: () => void;
 }) => {
-
   const { t } = useTranslation();
   const { register } = useFormContext();
 
@@ -53,7 +53,7 @@ export const ModuleForm = ({
     if (data?.adminUsers) {
       updateActions = (
         <>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <TwoColFieldRow>
             <FieldRow>
               <FieldPublishStatusSelect
@@ -71,7 +71,7 @@ export const ModuleForm = ({
             </FieldRow>
           </TwoColFieldRow>
 
-          <Divider mt="10" />
+          <Separator mt="10" />
           <FieldSingleImage
             id="heroImage"
             name="heroImage"
@@ -103,13 +103,13 @@ export const ModuleForm = ({
     <>
       {action === "create" && (
         <>
-          <Alert borderRadius="lg">
-            <AlertIcon />
+          <Alert.Root borderRadius="lg">
+            <AlertIndicator />
             {t(
               "form.info.pleasesafedraft",
               "Please save a draft to unlock further functionality"
             )}
-          </Alert>
+          </Alert.Root>
         </>
       )}
 
@@ -142,9 +142,9 @@ export const ModuleForm = ({
         }}
       />
       {updateActions}
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldModuleTaxonomies data={data} />
-      <Divider mt="10" />
+      <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"
         borderColor="gray.400"
@@ -266,7 +266,7 @@ export const ModuleForm = ({
           </FieldRow>
         </TwoColFieldRow>
       </chakra.fieldset>
-      <Divider mt="10" />
+      <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"
         borderColor="gray.400"
@@ -359,7 +359,7 @@ export const ModuleForm = ({
           </FieldRow>
         </TwoColFieldRow>
       </chakra.fieldset>
-      <Divider mt="10" />
+      <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"
         borderColor="gray.400"
@@ -384,7 +384,7 @@ export const ModuleForm = ({
         />
       </chakra.fieldset>
 
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="description"
         id="description"
@@ -442,7 +442,7 @@ export const ModuleForm = ({
           ),
         }}
       />
-      <Divider mt="10" />
+      <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"
         borderColor="gray.400"
@@ -547,7 +547,7 @@ export const ModuleForm = ({
 
       {action === "update" && (
         <>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <FieldImages
             id="images"
             name="images"
@@ -570,7 +570,7 @@ export const ModuleForm = ({
         </>
       )}
 
-      <Divider mt="10" />
+      <Separator mt="10" />
 
       <chakra.fieldset
         border="1px solid"
@@ -711,7 +711,7 @@ export const ModuleForm = ({
           </FieldRow>
         )}
       </chakra.fieldset>
-      <Divider mt="10" />
+      <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"
         borderColor="gray.400"
@@ -721,10 +721,7 @@ export const ModuleForm = ({
       >
         <legend>
           <chakra.span px="2">
-            {t(
-              "module.locations.forms.fieldSet.label.seo",
-              "SEO"
-            )}
+            {t("module.locations.forms.fieldSet.label.seo", "SEO")}
           </chakra.span>
         </legend>
         <FieldMultiLangTextarea

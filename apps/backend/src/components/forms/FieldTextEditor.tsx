@@ -1,8 +1,13 @@
 import { useFormContext } from "react-hook-form";
 
-import { FormControl, FormLabel, Flex, Box } from "@chakra-ui/react";
+import { Flex, Box, Field } from "@chakra-ui/react";
 
-import { TextEditor, FieldErrorMessage, TextEditorTypes, flattenErrors } from ".";
+import {
+  TextEditor,
+  FieldErrorMessage,
+  TextEditorTypes,
+  flattenErrors,
+} from ".";
 
 export interface FieldTextEditorSettings {
   required?: boolean;
@@ -43,38 +48,49 @@ export const FieldTextEditor = ({
   const flattenedErrors = flattenErrors(errors);
 
   return (
-    <FormControl
+    <Field.Root
       id={id}
       className={settings?.className}
-      isInvalid={flattenedErrors[name]?.message}
-      {...{ isRequired, isDisabled }}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
+      disabled={!!isDisabled}
     >
       <Flex direction={{ base: "column", mw: "row", t: "column" }}>
-        <FormLabel
+        <Field.Label
           htmlFor={id}
           mb="0.5"
           w={{ base: "100%", mw: "30%", t: "100%" }}
         >
           {label}
-        </FormLabel>
+          <Field.RequiredIndicator />
+        </Field.Label>
 
-        {isDisabled && <Box opacity={0.4} dangerouslySetInnerHTML={{
-          __html: settings?.defaultValue
-        }}></Box>}
-        
-        {!isDisabled && <TextEditor
-          content={settings?.defaultValue ?? undefined}
-          placeholder={settings?.placeholder}
-          type={type}
-          size={size}
-          name={name}
-          onChange={(content) => {
-            setValue(name, content);
-          }}
-          isInvalid={flattenedErrors[name]?.message}
-          maxLength={settings?.maxLength}
-          ariaLabel={ariaLabel ?? (typeof label === "string" ? label : undefined)}
-        />}
+        {isDisabled && (
+          <Box
+            opacity={0.4}
+            dangerouslySetInnerHTML={{
+              __html: settings?.defaultValue,
+            }}
+          ></Box>
+        )}
+
+        {!isDisabled && (
+          <TextEditor
+            content={settings?.defaultValue ?? undefined}
+            placeholder={settings?.placeholder}
+            type={type}
+            size={size}
+            name={name}
+            onChange={(content) => {
+              setValue(name, content);
+            }}
+            isInvalid={flattenedErrors[name]?.message}
+            maxLength={settings?.maxLength}
+            ariaLabel={
+              ariaLabel ?? (typeof label === "string" ? label : undefined)
+            }
+          />
+        )}
         <input
           {...{ valid: !flattenedErrors[name]?.message ? "valid" : undefined }}
           type="hidden"
@@ -85,7 +101,7 @@ export const FieldTextEditor = ({
         />
       </Flex>
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };
 

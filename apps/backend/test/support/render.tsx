@@ -4,7 +4,7 @@
  * render library) directly; after the React 18 upgrade only this file changes.
  *
  * Providers (mirror src/app/AppProviders.tsx): ConfigContextProvider, ChakraProvider
- * (app theme), styled-components ThemeProvider, a FRESH Redux store per render
+ * (app system) with the Toaster, styled-components ThemeProvider, a FRESH Redux store per render
  * (same reducers, no localStorage persistence) preloaded with the user, modules
  * and settings, ApolloProvider with the recording client (support/apollo.ts),
  * MemoryRouter (react-router 5). i18n is initialised in setup/i18n.ts ("en").
@@ -45,7 +45,8 @@ import type { AuthenticatedAppUserData } from "@culturemap/core";
 import * as slices from "~/redux/slices";
 import { ConfigContext, ConfigContextProvider } from "~/provider/ConfigContextProvider";
 import { config as appConfig, type AppConfig } from "~/config";
-import { chakraTheme } from "~/theme/chakra";
+import { system } from "~/theme/system";
+import { Toaster } from "~/components/chakra/toaster";
 import { styledComponentsTheme } from "~/theme/styledComponents";
 
 import { createTestApollo, type GqlHandlers, type TestApollo } from "./apollo";
@@ -130,7 +131,7 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
 
   const result = render(
     withConfig(
-      <ChakraProvider theme={chakraTheme} environment={{ getDocument: () => document, getWindow: () => window }} disableEnvironment>
+      <ChakraProvider value={system}>
         <ThemeProvider theme={styledComponentsTheme}>
           <Provider store={store}>
             <ApolloProvider client={apollo.client}>
@@ -146,6 +147,7 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
             </ApolloProvider>
           </Provider>
         </ThemeProvider>
+        <Toaster />
       </ChakraProvider>
     )
   );

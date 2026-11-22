@@ -21,7 +21,7 @@ import {
 } from "~/hooks";
 import { userProfileUpdate } from "~/redux/slices/user";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 import { userReadQueryGQL, filteredOutputByWhitelist } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client";
@@ -115,7 +115,7 @@ const Update = () => {
             {},
             {
               keepDirty: false,
-              keepValues: true
+              keepValues: true,
             }
           );
         } else {
@@ -169,7 +169,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <UserForm

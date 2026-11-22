@@ -58,7 +58,7 @@ describe("WP0 smoke: Events form seams U1–U5", () => {
     await expect.element(page.getByRole("combobox", { name: "Tour author" })).toBeVisible();
 
     // U3 location autocomplete (downshift inputId + labelId -> Chakra FormLabel "locationId-label")
-    await expect.element(page.getByRole("textbox", { name: "Location", exact: true })).toBeVisible();
+    await expect.element(page.getByRole("combobox", { name: "Location", exact: true })).toBeVisible();
 
     // U4 tiptap editors (role textbox + aria-label)
     await expect.element(page.getByRole("textbox", { name: "Description (DE)", exact: true })).toBeVisible();

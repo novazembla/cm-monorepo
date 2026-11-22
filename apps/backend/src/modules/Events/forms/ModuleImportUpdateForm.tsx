@@ -1,21 +1,14 @@
 import { useState, useEffect } from "react";
 import {
   Alert,
-  AlertIcon,
   Box,
-  useClipboard,
-  ListItem,
-  OrderedList,
-  UnorderedList,
   IconButton,
   Table,
-  Thead,
-  Tbody,
-  Tr,
-  Td,
-  Th,
   chakra,
+  List,
+  useClipboard,
 } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 
 import {
   dataImportFileDeleteMutationGQL,
@@ -79,55 +72,58 @@ export const ModuleImportUpdateForm = ({
   let errorValue = "";
   if (parseResult && parseResult?.errors?.length > 0) {
     errorList = parseResult.errors.map((err: any, index: number) => (
-      <ListItem key={`error-${index}`}>{err}</ListItem>
+      <List.Item key={`error-${index}`}>{err}</List.Item>
     ));
     errorValue = parseResult.errors
       .map((e: string, index: number) => `${index + 1}. ${e}`)
       .join("\n");
   } else if (dataImportRead.errors.length > 0) {
     errorList = dataImportRead.errors.map((err: any, index: number) => (
-      <ListItem key={`error-${index}`}>{err}</ListItem>
+      <List.Item key={`error-${index}`}>{err}</List.Item>
     ));
     errorValue = dataImportRead.errors
       .map((e: string, index: number) => `${index + 1}. ${e}`)
       .join("\n");
   }
-  const clipboardErrors = useClipboard(errorValue);
+  const clipboardErrors = useClipboard({ value: errorValue, timeout: 1500 });
 
   let warningList = undefined;
   let warningValue = "";
   if (parseResult && parseResult?.warnings?.length > 0) {
     warningList = parseResult.warnings.map((err: any, index: number) => (
-      <ListItem key={`warning-${index}`}>{err}</ListItem>
+      <List.Item key={`warning-${index}`}>{err}</List.Item>
     ));
     warningValue = parseResult.warnings
       .map((w: string, index: number) => `${index + 1}. ${w}`)
       .join("\n");
   } else if (dataImportRead.warnings.length > 0) {
     warningList = dataImportRead.warnings.map((err: any, index: number) => (
-      <ListItem key={`warning-${index}`}>{err}</ListItem>
+      <List.Item key={`warning-${index}`}>{err}</List.Item>
     ));
     warningValue = dataImportRead.warnings
       .map((w: string, index: number) => `${index + 1}. ${w}`)
       .join("\n");
   }
 
-  const clipboardWarnings = useClipboard(warningValue);
+  const clipboardWarnings = useClipboard({
+    value: warningValue,
+    timeout: 1500,
+  });
 
   let logList = undefined;
   let logValue = "";
   if (parseResult && parseResult?.log?.length > 0) {
     logList = parseResult.log.map((err: any, index: number) => (
-      <ListItem key={`log-${index}`}>{err}</ListItem>
+      <List.Item key={`log-${index}`}>{err}</List.Item>
     ));
     logValue = parseResult.log.join("\n");
   } else if (dataImportRead.log.length > 0) {
     logList = dataImportRead.log.map((err: any, index: number) => (
-      <ListItem key={`log-${index}`}>{err}</ListItem>
+      <List.Item key={`log-${index}`}>{err}</List.Item>
     ));
     logValue = dataImportRead.log.join("\n");
   }
-  const clipboardLog = useClipboard(logValue);
+  const clipboardLog = useClipboard({ value: logValue, timeout: 1500 });
 
   const options = Object.keys(dataImportHeadersEvent).reduce(
     (agg: any, key: string) => {
@@ -158,13 +154,13 @@ export const ModuleImportUpdateForm = ({
     <>
       {action === "create" && (
         <>
-          <Alert borderRadius="lg">
-            <AlertIcon />
+          <Alert.Root borderRadius="lg">
+            <AlertIndicator />
             {t(
               "form.info.pleasesafedraft",
               "Please save a draft to unlock further functionality"
             )}
-          </Alert>
+          </Alert.Root>
         </>
       )}
       <FieldRow>
@@ -195,7 +191,12 @@ export const ModuleImportUpdateForm = ({
           DataImportStatus.PROCESSING,
           DataImportStatus.PROCESSED,
         ].includes(dataImportRead.status) && !dataImportRead?.file ? (
-          <Box>{t("module.locations.forms.import.nofile","This is the log of an automated import without an uploaded file")}</Box>
+          <Box>
+            {t(
+              "module.locations.forms.import.nofile",
+              "This is the log of an automated import without an uploaded file"
+            )}
+          </Box>
         ) : (
           <FieldFileUploader
             name="file"
@@ -277,10 +278,10 @@ export const ModuleImportUpdateForm = ({
                     "CSV column(s) to database columns mapping"
                   )}
                 </b>
-                <Table position="relative" mb="6" w="100%" mt="2">
-                  <Thead>
-                    <Tr>
-                      <Th
+                <Table.Root position="relative" mb="6" w="100%" mt="2">
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.ColumnHeader
                         pl="0"
                         borderColor="gray.300"
                         fontSize="md"
@@ -290,8 +291,8 @@ export const ModuleImportUpdateForm = ({
                           "module.locations.forms.import.mapping.columCSV",
                           "Header in CSV"
                         )}
-                      </Th>
-                      <Th
+                      </Table.ColumnHeader>
+                      <Table.ColumnHeader
                         pl="0"
                         borderColor="gray.300"
                         fontSize="md"
@@ -301,9 +302,9 @@ export const ModuleImportUpdateForm = ({
                           "module.locations.forms.import.mapping.firstRow",
                           "Example (1st row in CSV)"
                         )}
-                      </Th>
+                      </Table.ColumnHeader>
 
-                      <Th
+                      <Table.ColumnHeader
                         textAlign="center"
                         px="0"
                         borderColor="gray.300"
@@ -313,7 +314,7 @@ export const ModuleImportUpdateForm = ({
                           position: "sticky",
                           right: 0,
                           p: 0,
-                          "> div": {
+                          "& > div": {
                             p: 4,
                             h: "100%",
                             bg: "rgba(255,255,255,0.9)",
@@ -324,31 +325,31 @@ export const ModuleImportUpdateForm = ({
                           "module.locations.forms.import.mapping.columnInDb",
                           "Column in DB"
                         )}
-                      </Th>
-                    </Tr>
-                  </Thead>
-                  <Tbody>
+                      </Table.ColumnHeader>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
                     {mapping.map((col: any, index: number) => {
                       const isUndefined =
                         typeof getValues(`mapping-col-${index}`) ===
                         "undefined";
 
                       return (
-                        <Tr key={`col-${index}`}>
-                          <Td
+                        <Table.Row key={`col-${index}`}>
+                          <Table.Cell
                             pl="0"
                             w="10%"
                             whiteSpace="nowrap"
                             verticalAlign="top"
                           >
                             {col.header}
-                          </Td>
-                          <Td pl="0" verticalAlign="top">
+                          </Table.Cell>
+                          <Table.Cell pl="0" verticalAlign="top">
                             <chakra.pre fontSize="xs" whiteSpace="pre-wrap">
                               {col.row}
                             </chakra.pre>
-                          </Td>
-                          <Td px="0" w="33.33%" minW="250px">
+                          </Table.Cell>
+                          <Table.Cell px="0" w="33.33%" minW="250px">
                             {/* the awful isSubmitting hack forces a full rebuild of the select form field, it would alway jump back to the intitial defaultValue on form submit */}
                             {!isUndefined &&
                               data?.dataImportRead &&
@@ -394,12 +395,12 @@ export const ModuleImportUpdateForm = ({
                                 }}
                               />
                             )}
-                          </Td>
-                        </Tr>
+                          </Table.Cell>
+                        </Table.Row>
                       );
                     })}
-                  </Tbody>
-                </Table>
+                  </Table.Body>
+                </Table.Root>
               </Box>
             </Box>
           </FieldRow>
@@ -411,10 +412,9 @@ export const ModuleImportUpdateForm = ({
             <Box w="100%">
               <b>{t("module.locations.forms.import.errors", "Errors")}</b>
               <IconButton
-                onClick={clipboardErrors.onCopy}
+                onClick={clipboardErrors.copy}
                 ml={2}
                 mt={-1}
-                icon={<MdContentCopy />}
                 aria-label="copy"
                 border="none"
                 color="#000"
@@ -432,9 +432,7 @@ export const ModuleImportUpdateForm = ({
                 fontSize="md"
                 justifyContent="flex-start"
               >
-                {clipboardErrors.hasCopied
-                  ? t("copied", "Copied")
-                  : t("copy", "Copy")}
+                <MdContentCopy />
               </IconButton>
             </Box>
 
@@ -450,7 +448,7 @@ export const ModuleImportUpdateForm = ({
                 p="3"
                 px="6"
               >
-                <OrderedList>{errorList}</OrderedList>
+                <List.Root as="ol">{errorList}</List.Root>
               </Box>
             </Box>
           </Box>
@@ -463,10 +461,9 @@ export const ModuleImportUpdateForm = ({
             <Box w="100%">
               <b>{t("module.locations.forms.import.warnings", "Warnings")}</b>
               <IconButton
-                onClick={clipboardWarnings.onCopy}
+                onClick={clipboardWarnings.copy}
                 ml={2}
                 mt={-1}
-                icon={<MdContentCopy />}
                 aria-label="copy"
                 border="none"
                 color="#000"
@@ -484,9 +481,7 @@ export const ModuleImportUpdateForm = ({
                 fontSize="md"
                 justifyContent="flex-start"
               >
-                {clipboardWarnings.hasCopied
-                  ? t("copied", "Copied")
-                  : t("copy", "Copy")}
+                <MdContentCopy />
               </IconButton>
             </Box>
 
@@ -502,7 +497,7 @@ export const ModuleImportUpdateForm = ({
                 p="3"
                 px="6"
               >
-                <OrderedList>{warningList}</OrderedList>
+                <List.Root as="ol">{warningList}</List.Root>
               </Box>
             </Box>
           </Box>
@@ -515,10 +510,9 @@ export const ModuleImportUpdateForm = ({
             <Box w="100%">
               <b>{t("module.locations.forms.import.log", "Log")}</b>
               <IconButton
-                onClick={clipboardLog.onCopy}
+                onClick={clipboardLog.copy}
                 ml={2}
                 mt={-1}
-                icon={<MdContentCopy />}
                 aria-label="copy"
                 border="none"
                 color="#000"
@@ -536,10 +530,7 @@ export const ModuleImportUpdateForm = ({
                 fontSize="md"
                 justifyContent="flex-start"
               >
-                Parsed 10 rows
-                {clipboardLog.hasCopied
-                  ? t("copied", "Copied")
-                  : t("copy", "Copy")}
+                <MdContentCopy />
               </IconButton>
             </Box>
 
@@ -554,7 +545,7 @@ export const ModuleImportUpdateForm = ({
                 p="3"
                 px="4"
               >
-                <UnorderedList>{logList}</UnorderedList>
+                <List.Root as="ul">{logList}</List.Root>
               </Box>
             </Box>
           </Box>

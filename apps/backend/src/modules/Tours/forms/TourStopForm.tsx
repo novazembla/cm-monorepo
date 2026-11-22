@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Divider, Alert, AlertIcon, chakra } from "@chakra-ui/react";
+import { Alert, chakra, Separator } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { locationsSearchGQL } from "@culturemap/core";
 
 import {
@@ -33,13 +34,13 @@ export const TourStopForm = ({
     <>
       {action === "create" && (
         <>
-          <Alert borderRadius="lg">
-            <AlertIcon />
+          <Alert.Root borderRadius="lg">
+            <AlertIndicator />
             {t(
               "form.info.pleasesafedraft",
               "Please save a draft to unlock further functionality"
             )}
-          </Alert>
+          </Alert.Root>
         </>
       )}
       <FieldMultiLangInput
@@ -56,7 +57,7 @@ export const TourStopForm = ({
           ),
         }}
       />
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldRow>
         <FieldSingleSelectAutocomplete
           name="locationId"
@@ -81,7 +82,7 @@ export const TourStopForm = ({
           }}
         />
       </FieldRow>
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="teaser"
         id="teaser"
@@ -98,7 +99,7 @@ export const TourStopForm = ({
           ),
         }}
       />
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="description"
         id="description"
@@ -120,7 +121,7 @@ export const TourStopForm = ({
       />
       {action === "update" && (
         <>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <FieldSingleImage
             id="heroImage"
             name="heroImage"
@@ -142,7 +143,7 @@ export const TourStopForm = ({
           />
           {action === "update" && (
             <>
-              <Divider mt="10" />
+              <Separator mt="10" />
               <FieldImages
                 id="images"
                 name="images"
@@ -166,7 +167,7 @@ export const TourStopForm = ({
           )}
         </>
       )}
-      <Divider mt="10" />
+      <Separator mt="10" />
 
       <chakra.fieldset
         border="1px solid"

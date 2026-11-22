@@ -18,7 +18,7 @@ import {
   useRouter,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -120,7 +120,7 @@ const Create = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <UserForm

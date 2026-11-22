@@ -56,7 +56,7 @@ describe("Locations harness smoke: accessible names of the address search and th
   it("the address search input is named by its hidden label 'Search'", async () => {
     renderWithProviders(<Update />, { ...locationUpdateRoute(), handlers: locationHandlers(), config: NO_MAP });
 
-    const search = page.getByRole("textbox", { name: "Search", exact: true });
+    const search = page.getByRole("combobox", { name: "Search", exact: true });
     await expect.element(search).toBeVisible();
     expect(search.element().id).toBe("searchLocation");
   });
@@ -93,7 +93,7 @@ describe("Locations harness smoke: real map without the override", () => {
     // maplibre-gl-leaflet adds the maplibre canvas inside the Leaflet container
     await expect.poll(() => !!document.querySelector(".leaflet-container canvas"), { timeout: 5_000 }).toBe(true);
 
-    await userEvent.type(page.getByRole("textbox", { name: "Search", exact: true }), "Paris");
+    await userEvent.type(page.getByRole("combobox", { name: "Search", exact: true }), "Paris");
     await expect.poll(() => r.apollo.callsOf("geocode").length, { timeout: 5_000 }).toBe(1);
     expect(r.apollo.callsOf("geocode")[0].variables).toEqual({ q: "Paris" });
 

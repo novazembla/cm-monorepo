@@ -19,7 +19,7 @@ import {
 } from "~/hooks";
 import { settingsSet } from "~/redux/slices/settings";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 import { settingsQueryGQL } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client";
@@ -199,7 +199,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <UpdateForm data={data?.settings} />

@@ -21,7 +21,7 @@ import {
 } from "~/hooks";
 import { userProfileUpdate } from "~/redux/slices/user";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 import {
   userProfileReadQueryGQL,
   filteredOutputByWhitelist,
@@ -73,7 +73,6 @@ const Update = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  
   useEffect(() => {
     reset(
       filteredOutputByWhitelist(data?.userProfileRead, [
@@ -115,7 +114,7 @@ const Update = () => {
             {},
             {
               keepDirty: false,
-              keepValues: true
+              keepValues: true,
             }
           );
         } else {
@@ -173,7 +172,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <UpdateForm

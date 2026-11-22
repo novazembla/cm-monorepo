@@ -10,10 +10,9 @@ import {
   HStack,
   Portal,
   Badge,
-  FormControl,
   VisuallyHidden,
-  FormLabel,
   Input,
+  Field,
 } from "@chakra-ui/react";
 import { useEditor, EditorContent, Editor, Content } from "@tiptap/react";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -82,13 +81,12 @@ const EditorMenuBarButton = ({
     borderColor="gray.500"
     fontSize="xl"
     p="1"
-    icon={icon}
     aria-label={label}
     title={label}
     onClick={onClick}
-    isActive={isActive}
-    isDisabled={isDisabled}
-    sx={
+    data-active={isActive ? "" : undefined}
+    disabled={isDisabled}
+    css={
       isFlashing
         ? {
             bg: "var(--chakra-colors-red-500) !important",
@@ -96,7 +94,7 @@ const EditorMenuBarButton = ({
         : {}
     }
   >
-    {label}
+    {icon}
   </IconButton>
 );
 
@@ -161,22 +159,25 @@ const EditorMenuBar = ({
   return (
     <>
       {showLinkEditScreen && (
-        <HStack className="menu-bar" spacing="1" h="48px">
-          <FormControl id={linkFieldId} isRequired={true}>
+        <HStack className="menu-bar" gap="1" h="48px">
+          <Field.Root id={linkFieldId} required={true}>
             <VisuallyHidden>
-              <FormLabel htmlFor={linkFieldId} mb="0.5">
+              <Field.Label htmlFor={linkFieldId} mb="0.5">
                 {t("editor.link.label.url", "Url")}
-              </FormLabel>
+                <Field.RequiredIndicator />
+              </Field.Label>
             </VisuallyHidden>
             <Input
               defaultValue={linkValue}
-              variant="unstyled"
+              unstyled
               placeholder={t("editor.link.url", "https://...")}
               name={linkFieldId}
               id={linkFieldId}
               pl="1"
               ref={inputRef}
-              onChange={(event) => setLinkValue(event?.target?.value ?? "")}
+              onChange={(event) =>
+                setLinkValue(event?.target?.value ?? "")
+              }
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -184,7 +185,7 @@ const EditorMenuBar = ({
                 }
               }}
             />
-          </FormControl>
+          </Field.Root>
           <EditorMenuBarButton
             icon={<VscMultipleWindows />}
             label={newTab}
@@ -206,7 +207,7 @@ const EditorMenuBar = ({
         </HStack>
       )}
       {!showLinkEditScreen && (
-        <HStack className="menu-bar" spacing="1" h="48px">
+        <HStack className="menu-bar" gap="1" h="48px">
           {type === "full" && (
             <>
               <EditorMenuBarButton
@@ -309,15 +310,17 @@ const EditorMenuBar = ({
               editor.view.state.selection.empty && !editor.isActive("link")
             }
             label={t("editor.button.link", "Add link")}
-            onClick={(/* event */) => {
-              setLinkValue(editor.getAttributes("link")?.href ?? "");
+            onClick={
+              (/* event */) => {
+                setLinkValue(editor.getAttributes("link")?.href ?? "");
 
-              setNewTabActive(
-                editor.getAttributes("link")?.target === "_blank"
-              );
+                setNewTabActive(
+                  editor.getAttributes("link")?.target === "_blank"
+                );
 
-              setShowLinkEditScreen(true);
-            }}
+                setShowLinkEditScreen(true);
+              }
+            }
             isActive={editor.isActive("link")}
           />
 
@@ -424,7 +427,7 @@ export const TextEditor = ({
         <Box className="char-count">
           <Badge
             variant="subtle"
-            colorScheme={
+            colorPalette={
               editor.getCharacterCount() > maxLength ? "red" : "green"
             }
           >

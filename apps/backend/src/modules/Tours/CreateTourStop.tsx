@@ -6,10 +6,7 @@ import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useQuery } from "@apollo/client";
 import { BeatLoader } from "react-spinners";
-import {
-  filteredOutputByWhitelist,
-  tourQueryGQL,
-} from "@culturemap/core";
+import { filteredOutputByWhitelist, tourQueryGQL } from "@culturemap/core";
 
 import {
   TextErrorMessage,
@@ -26,7 +23,7 @@ import {
   useConfig,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -71,7 +68,9 @@ const CreateTourStop = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  const onSubmit = async (newData: yup.InferType<typeof ModuleTourStopCreateSchema>) => {
+  const onSubmit = async (
+    newData: yup.InferType<typeof ModuleTourStopCreateSchema>
+  ) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
@@ -93,7 +92,9 @@ const CreateTourStop = () => {
         if (!errors && data?.tourStopCreate?.id) {
           successToast();
           setIsNavigatingAway(true);
-          router.push(`${moduleRootPath}/${router.query.tourId}/update/${data?.tourStopCreate?.id}/`);
+          router.push(
+            `${moduleRootPath}/${router.query.tourId}/update/${data?.tourStopCreate?.id}/`
+          );
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError);
 
@@ -155,7 +156,7 @@ const CreateTourStop = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <TourStopForm

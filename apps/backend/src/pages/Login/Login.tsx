@@ -5,8 +5,8 @@ import {
   Button,
   Flex,
   Box,
-  Divider,
   Link,
+  Separator,
 } from "@chakra-ui/react";
 import type * as yup from "yup";
 import { Link as RouterLink } from "react-router-dom";
@@ -79,15 +79,17 @@ const Login = () => {
                   "page.login.no_account_prompt",
                   "Don't have an account?"
                 )}{" "}
-                <Link as={RouterLink} to="/register">
-                  {t("page.login.register_link", "Register as new user")}
-                  {/* (TODO TABINDEX?) */}
+                <Link asChild>
+                  <RouterLink to="/register">
+                    {t("page.login.register_link", "Register as new user")}
+                    {/* (TODO TABINDEX?) */}
+                  </RouterLink>
                 </Link>
               </>
             )}
           </Text>
         </Box>
-        <Divider />
+        <Separator />
         <FormProvider {...formMethods}>
           <FormScrollInvalidIntoView />
           <form noValidate onSubmit={handleSubmit(onSubmit)}>
@@ -135,19 +137,21 @@ const Login = () => {
                   }}
                 />
               </FieldRow>
-              <Divider />
+              <Separator />
               <FieldRow>
                 <Flex justify="space-between" alignItems="center" w="100%">
-                  <Link as={RouterLink} to="/forgot-password">
-                    {t(
-                      "page.login.forgot_your_password",
-                      "Forgot your password?"
-                    )}
+                  <Link asChild>
+                    <RouterLink to="/forgot-password">
+                      {t(
+                        "page.login.forgot_your_password",
+                        "Forgot your password?"
+                      )}
+                    </RouterLink>
                   </Link>
                   <Button
-                    isLoading={isSubmitting}
+                    loading={isSubmitting}
                     type="submit"
-                    colorScheme="wine"
+                    colorPalette="wine"
                   >
                     {t("page.login.form_button_login", "Login")}
                   </Button>

@@ -4,15 +4,31 @@ import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Link as RouterLink } from "react-router-dom";
 
-import { PasswordRequestValidationSchema, yupIsFieldRequired } from "~/validation";
+import {
+  PasswordRequestValidationSchema,
+  yupIsFieldRequired,
+} from "~/validation";
 
 import { useTranslation } from "react-i18next";
 
-import { TextErrorMessage, FieldInput, FieldRow, FormScrollInvalidIntoView } from "~/components/forms";
+import {
+  TextErrorMessage,
+  FieldInput,
+  FieldRow,
+  FormScrollInvalidIntoView,
+} from "~/components/forms";
 
 import { useAuthPasswordRequestMutation } from "~/hooks/mutations";
 
-import { Heading, Text, Button, Flex, Box, Divider, Link } from "@chakra-ui/react";
+import {
+  Heading,
+  Text,
+  Button,
+  Flex,
+  Box,
+  Link,
+  Separator,
+} from "@chakra-ui/react";
 
 import {
   AuthenticationPage,
@@ -20,14 +36,15 @@ import {
 } from "~/components/ui";
 
 const PasswordRequest = () => {
-  const [firstMutation, firstMutationResponse] = useAuthPasswordRequestMutation();
+  const [firstMutation, firstMutationResponse] =
+    useAuthPasswordRequestMutation();
   const [hasFormError, setHasFormError] = useState(false);
   const [isFormSubmitted, setIsFormSubmitted] = useState(false);
 
   const { t } = useTranslation();
 
   const formMethods = useForm<any>({
-    'mode':'onTouched',
+    mode: "onTouched",
     resolver: yupResolver(PasswordRequestValidationSchema as any),
   });
   const {
@@ -85,13 +102,10 @@ const PasswordRequest = () => {
             )}
           </Text>
         </Box>
-        <Divider/>
+        <Separator />
         <FormProvider {...formMethods}>
           <FormScrollInvalidIntoView />
-          <form
-            noValidate
-            onSubmit={handleSubmit(onSubmit)}
-          >
+          <form noValidate onSubmit={handleSubmit(onSubmit)}>
             <fieldset>
               {hasFormError && (
                 //  t("page.passwordrequest.error", "The reset request has failed. Please try again.")
@@ -107,7 +121,10 @@ const PasswordRequest = () => {
                     "page.passwordrequest.form_field_email_label",
                     "Email Address"
                   )}
-                  isRequired={yupIsFieldRequired("email",PasswordRequestValidationSchema)}
+                  isRequired={yupIsFieldRequired(
+                    "email",
+                    PasswordRequestValidationSchema
+                  )}
                   settings={{
                     placeholder: t(
                       "page.passwordrequest.form_field_email_placeholder",
@@ -116,16 +133,18 @@ const PasswordRequest = () => {
                   }}
                 />
               </FieldRow>
-              <Divider/>
+              <Separator />
               <FieldRow>
                 <Flex justify="space-between" alignItems="center" w="100%">
-                  <Link as={RouterLink} to="/login">
-                    {t("page.passwordrequest.back_to_login", "Back to login")}
+                  <Link asChild>
+                    <RouterLink to="/login">
+                      {t("page.passwordrequest.back_to_login", "Back to login")}
+                    </RouterLink>
                   </Link>
                   <Button
-                    isLoading={isSubmitting}
+                    loading={isSubmitting}
                     type="submit"
-                    colorScheme="wine"
+                    colorPalette="wine"
                   >
                     {t(
                       "page.passwordrequest.form_button_submit",

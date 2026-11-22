@@ -129,7 +129,7 @@ describe("Events Update: location autocomplete", () => {
     });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
-    const input = page.getByRole("textbox", { name: "Location", exact: true });
+    const input = page.getByRole("combobox", { name: "Location", exact: true });
     await userEvent.type(input, "Cul");
     await expect.poll(() => r.apollo.lastCall("locations")?.variables).toEqual({
       where: { fullText: { contains: "Cul", mode: "insensitive" } },

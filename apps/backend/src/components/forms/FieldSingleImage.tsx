@@ -2,7 +2,7 @@ import React from "react";
 import { ImageCropPosition, imageDeleteMutationGQL } from "@culturemap/core";
 
 import { DocumentNode } from "@apollo/client";
-import { Box, chakra, Grid } from "@chakra-ui/react";
+import { Box, chakra, Grid, Fieldset } from "@chakra-ui/react";
 import {
   FieldMultiLangInput,
   FieldRow,
@@ -90,16 +90,17 @@ export const FieldSingleImage = ({
   }
 
   return (
-    <chakra.fieldset
+    <Fieldset.Root
+      unstyled
       border="1px solid"
       borderColor="gray.400"
       p="4"
       borderRadius="md"
       w="100%"
     >
-      <legend>
+      <Fieldset.Legend unstyled>
         <chakra.span px="2">{label}</chakra.span>
-      </legend>
+      </Fieldset.Legend>
       <Grid
         templateColumns={{ base: "100%", t: "max(20%,320px) 1fr" }}
         templateRows={{ base: "auto 1fr", t: "auto" }}
@@ -188,7 +189,7 @@ export const FieldSingleImage = ({
           )}
         </Box>
       </Grid>
-    </chakra.fieldset>
+    </Fieldset.Root>
   );
 };
 

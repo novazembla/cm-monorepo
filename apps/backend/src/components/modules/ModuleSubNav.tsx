@@ -1,5 +1,13 @@
 import React, { MouseEventHandler } from "react";
-import { Box, Flex, Heading, Link, HStack, Button, Icon } from "@chakra-ui/react";
+import {
+  Box,
+  Flex,
+  Heading,
+  Link,
+  HStack,
+  Button,
+  Icon,
+} from "@chakra-ui/react";
 import { NavLink } from "react-router-dom";
 import { MdChevronRight } from "react-icons/md";
 import type { ModuleAccessRules } from "~/types";
@@ -42,21 +50,6 @@ export interface ButtonListElementButton extends ModuleAccessRules {
   type: "button";
 }
 
-export interface ButtonListRenderElement extends ModuleAccessRules {
-  key?: string;
-  to?: string | undefined;
-  href?: string | undefined;
-  targetBlank?: boolean;
-  as?: any;
-  onClick?: MouseEventHandler | undefined;
-  isLoading?: boolean | undefined;
-  isDisabled?: boolean | undefined;
-  colorScheme?: string | undefined;
-  type?: "submit";
-  target?: string;
-  rel?: string;
-}
-
 export type ButtonListElement =
   | ButtonListElementHtmlLink
   | ButtonListElementLink
@@ -91,64 +84,72 @@ export const ModuleSubNav = ({
       if (button.userMay && !abilityAllows(ability, button.userMay))
         return pButtonList;
 
-      let buttonProps: ButtonListRenderElement = {
-        key: `bl-${index}`,
-      };
+      const key = `bl-${index}`;
+      let b: React.ReactNode = null;
 
       switch (button.type) {
         case "link":
-          buttonProps = {
-            ...buttonProps,
-            href: (button as any).href,
-            as: Link,
-            target: button.targetBlank ? "_blank" : undefined,
-            rel: button.targetBlank ? "no-referrer" : undefined,
-            isDisabled: button.isDisabled,
-            color: "white !important",
-            textDecoration: "none !important",
-            pointerEvents: button.isDisabled ? "none" : undefined,
-          } as any;
+          b = (
+            <Button
+              key={key}
+              asChild
+              disabled={button.isDisabled}
+              color="white !important"
+              textDecoration="none !important"
+              pointerEvents={button.isDisabled ? "none" : undefined}
+            >
+              <a
+                href={(button as any).href}
+                target={button.targetBlank ? "_blank" : undefined}
+                rel={button.targetBlank ? "no-referrer" : undefined}
+              >
+                {button?.label}
+              </a>
+            </Button>
+          );
           break;
 
         case "navigation":
-          buttonProps = {
-            ...buttonProps,
-            to: button.to,
-            as: NavLink,
-            isDisabled: button.isDisabled,
-          };
-          break;
-
         case "back":
-          buttonProps = {
-            ...buttonProps,
-            to: button.to,
-            as: NavLink,
-            colorScheme: "gray",
-            isDisabled: button.isDisabled,
-          };
+          b = (
+            <Button
+              key={key}
+              asChild
+              colorPalette={button.type === "back" ? "gray" : undefined}
+              disabled={button.isDisabled}
+            >
+              <NavLink to={button.to ?? ""}>{button?.label}</NavLink>
+            </Button>
+          );
           break;
 
         case "submit":
-          buttonProps = {
-            ...buttonProps,
-            type: "submit",
-            isLoading: button.isLoading,
-            isDisabled: button.isDisabled,
-          };
+          b = (
+            <Button
+              key={key}
+              type="submit"
+              loading={button.isLoading}
+              disabled={button.isDisabled}
+            >
+              {button?.label}
+            </Button>
+          );
           break;
 
         case "button":
-          buttonProps = {
-            ...buttonProps,
-            onClick: button.onClick,
-            isLoading: button.isLoading,
-            isDisabled: button.isDisabled,
-          };
+          b = (
+            <Button
+              key={key}
+              onClick={button.onClick}
+              loading={button.isLoading}
+              disabled={button.isDisabled}
+            >
+              {button?.label}
+            </Button>
+          );
           break;
       }
 
-      const b = <Button {...buttonProps}>{button?.label}</Button>;
       pButtonList.push(b);
       return pButtonList;
     },
@@ -176,18 +177,19 @@ export const ModuleSubNav = ({
                   <span key={`${index}-s`}>
                     {element?.path ? (
                       <Link
-                        as={NavLink}
-                        to={element?.path}
                         color="var(--chakra-colors-gray-600) !important"
                         _hover={{ color: "#000 !important" }}
+                        asChild
                       >
-                        {element?.title}
+                        <NavLink to={element?.path}>{element?.title}</NavLink>
                       </Link>
                     ) : (
                       <>{element?.title}</>
                     )}
 
-                    <Icon as={MdChevronRight} fontSize="1.2em" mt="-0.1em" />
+                    <Icon fontSize="1.2em" mt="-0.1em" asChild>
+                      <MdChevronRight />
+                    </Icon>
                   </span>
                 );
               }
@@ -197,7 +199,7 @@ export const ModuleSubNav = ({
           <Box>
             {permissisionedButtonList &&
               permissisionedButtonList.length > 0 && (
-                <HStack spacing="2">{permissisionedButtonList}</HStack>
+                <HStack gap="2">{permissisionedButtonList}</HStack>
               )}
 
             {children}

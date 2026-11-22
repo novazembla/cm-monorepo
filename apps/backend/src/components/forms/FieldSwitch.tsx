@@ -1,5 +1,5 @@
 import React from "react";
-import { Switch, FormControl, Flex, chakra } from "@chakra-ui/react";
+import { Switch, Flex, chakra, Field } from "@chakra-ui/react";
 import { useFormContext, Controller } from "react-hook-form";
 
 import { FieldErrorMessage, flattenErrors } from ".";
@@ -31,10 +31,12 @@ export const FieldSwitch = ({
   const flattenedErrors = flattenErrors(errors);
 
   return (
-    <FormControl
+    <Field.Root
       mt="1"
-      {...{ isRequired, isDisabled, isReadOnly }}
-      isInvalid={!!flattenedErrors[name]?.message}
+      required={isRequired}
+      disabled={isDisabled}
+      readOnly={isReadOnly}
+      invalid={!!flattenedErrors[name]?.message}
     >
       <Flex alignItems="center">
         <Controller
@@ -45,25 +47,33 @@ export const FieldSwitch = ({
           }
           render={({ field: { onChange, onBlur, value } }) => {
             return (
-            <Switch
-              display="flex"
-              alignItems="center"
-              mt="1"
-              onChange={onChange}
-              onBlur={onBlur}
-              isDisabled={isDisabled}
-              isChecked={typeof isChecked !== "undefined" ? !!isChecked : value}
-              isInvalid={!!flattenedErrors[name]?.message}
-              colorScheme={colorScheme}
-              isRequired={isRequired}
-              isReadOnly={isReadOnly}
-            >
-              <chakra.span fontSize="sm">{label}</chakra.span>
-            </Switch>
-          )}}
+              <Switch.Root
+                display="flex"
+                alignItems="center"
+                mt="1"
+                disabled={isDisabled}
+                checked={
+                  typeof isChecked !== "undefined" ? !!isChecked : !!value
+                }
+                onCheckedChange={(event) => onChange(event.checked)}
+                invalid={!!flattenedErrors[name]?.message}
+                colorPalette={colorScheme}
+                required={isRequired}
+                readOnly={isReadOnly}
+              >
+                <Switch.HiddenInput onBlur={onBlur} />
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                <Switch.Label>
+                  <chakra.span fontSize="sm">{label}</chakra.span>
+                </Switch.Label>
+              </Switch.Root>
+            );
+          }}
         />
       </Flex>
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };

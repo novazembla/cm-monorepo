@@ -7,9 +7,10 @@
  * custom messages as a plain key; the tests use the same shapes.
  */
 import { describe, expect, it } from "vitest";
-import { FormControl } from "@chakra-ui/react";
+import { ChakraProvider, Field } from "@chakra-ui/react";
 import i18n from "i18next";
 import FieldErrorMessage from "~/components/forms/FieldErrorMessage";
+import { system } from "~/theme/system";
 import { renderWithProviders } from "../../support/render";
 
 type Message = string | { key: string; values: Record<string, unknown> };
@@ -17,18 +18,21 @@ type Message = string | { key: string; values: Record<string, unknown> };
 /** The text the user sees for `error` in `language` ("" when nothing is rendered). */
 const shown = async (error: Message, language: "en" | "de") => {
   const r = renderWithProviders(
-    <FormControl isInvalid>
+    <Field.Root invalid>
       <FieldErrorMessage error={error} />
-    </FormControl>,
+    </Field.Root>,
     { language }
   );
   await expect.poll(() => i18n.language).toBe(language);
   // the message follows the language change with the next render
   await expect.poll(() => r.container.querySelector('[role="group"]') !== null).toBe(true);
+  // rerender replaces the whole tree, so the Chakra provider that Field needs comes along
   r.rerender(
-    <FormControl isInvalid>
-      <FieldErrorMessage error={error} />
-    </FormControl>
+    <ChakraProvider value={system}>
+      <Field.Root invalid>
+        <FieldErrorMessage error={error} />
+      </Field.Root>
+    </ChakraProvider>
   );
   return r.container.textContent ?? "";
 };

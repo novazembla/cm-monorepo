@@ -3,13 +3,11 @@ import {
   Box,
   Alert,
   Icon,
-  AlertTitle,
-  AlertDescription,
   CloseButton,
   useMediaQuery,
   Grid,
 } from "@chakra-ui/react";
-import { AiOutlineAlert,AiOutlineInfoCircle } from "react-icons/ai";
+import { AiOutlineAlert, AiOutlineInfoCircle } from "react-icons/ai";
 import { HiOutlineCheck } from "react-icons/hi";
 
 export const AlertBox = ({
@@ -28,49 +26,56 @@ export const AlertBox = ({
   twoCol?: boolean;
 }) => {
   const [isOpen, setIsOpen] = useState(true);
-  const [tw] = useMediaQuery("(min-width: 55em)");
+  const [tw] = useMediaQuery(["(min-width: 55em)"]);
 
-  if (!isOpen)
-    return <></>;
+  if (!isOpen) return <></>;
 
   let icon = AiOutlineAlert;
-  
-  if (status === "success")
-    icon = HiOutlineCheck
 
-  if (status === "info")
-    icon = AiOutlineInfoCircle;
+  if (status === "success") icon = HiOutlineCheck;
 
-  
-    
+  if (status === "info") icon = AiOutlineInfoCircle;
+
   return (
-    <Alert
-      bg={status === "info"? "gray.200":undefined}
+    <Alert.Root
+      bg={status === "info" ? "gray.200" : undefined}
       variant="subtle"
       status={status}
       mb={{ base: 3, tw: 4 }}
       borderRadius="lg"
-      shadow="md"      
+      shadow="md"
     >
-      <Grid templateColumns={hasClose? "32px 1fr 32px":"32px 1fr"}  alignItems={(!tw || (tw && !twoCol))?"start":"center"} gap="2" w="100%">
-        <Icon fontSize="2xl" as={icon} transform={(!tw || (tw && !twoCol))?"translateY(20%)" : undefined} >
+      <Grid
+        templateColumns={hasClose ? "32px 1fr 32px" : "32px 1fr"}
+        alignItems={!tw || (tw && !twoCol) ? "start" : "center"}
+        gap="2"
+        w="100%"
+      >
+        <Icon
+          fontSize="2xl"
+          as={icon}
+          transform={!tw || (tw && !twoCol) ? "translateY(20%)" : undefined}
+        >
           Your browser is outdated!
         </Icon>
-        <Box display="flex" flexDirection={tw && twoCol?"row":"column"} alignItems={tw && twoCol?"center":"flex-start"}>
-          {title && <AlertTitle mr={2}>{title}</AlertTitle>}
-          {description && <AlertDescription>
-            {description}
-          </AlertDescription>}
+        <Box
+          display="flex"
+          flexDirection={tw && twoCol ? "row" : "column"}
+          alignItems={tw && twoCol ? "center" : "flex-start"}
+        >
+          {title && <Alert.Title mr={2}>{title}</Alert.Title>}
+          {description && <Alert.Description>{description}</Alert.Description>}
 
           {children}
         </Box>
         {hasClose && (
-          <CloseButton fontSize="md"
+          <CloseButton
+            fontSize="md"
             transform="translateX(20%)"
             onClick={() => setIsOpen(false)}
           />
         )}
       </Grid>
-      
-    </Alert>)
+    </Alert.Root>
+  );
 };

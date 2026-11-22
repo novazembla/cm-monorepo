@@ -122,7 +122,7 @@ test.describe("Locations create and edit @locations", () => {
     await loginAs(page, "editor");
     await openLocationForEdit(page, "Ort ohne Pin", loc.id);
 
-    await page.getByRole("textbox", { name: "Search", exact: true }).fill("Pariser Platz");
+    await page.getByRole("combobox", { name: "Search", exact: true }).fill("Pariser Platz");
     await page.getByRole("option", { name: "Pariser Platz 1, Berlin" }).click();
     await expect(spin(page, "Latitude")).toHaveValue(/^52\.5163/);
     await expect(spin(page, "Longitude")).toHaveValue(/^13\.3777/);

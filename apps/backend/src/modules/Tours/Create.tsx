@@ -21,7 +21,7 @@ import {
   useConfig,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -79,7 +79,7 @@ const Create = () => {
             [],
             multiLangFieldsTour
           ),
-          path: {}          
+          path: {},
         });
 
         if (!errors && data?.tourCreate?.id) {
@@ -124,8 +124,6 @@ const Create = () => {
     },
   ];
 
-
-
   return (
     <>
       <FormNavigationBlock
@@ -140,7 +138,7 @@ const Create = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <TourForm

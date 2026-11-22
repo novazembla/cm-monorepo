@@ -7,7 +7,7 @@ export const InlineLanguageButtons = () => {
   const config = useConfig();
   const { i18n } = useTranslation();
   return (
-    <HStack spacing="2">
+    <HStack gap="2">
       {config.activeLanguages &&
         config.activeLanguages.map((lang) => (
           <Button

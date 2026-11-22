@@ -14,7 +14,7 @@ import { PasswordResetValidationSchema } from "~/validation";
 import { useUserProfilePasswordUpdateMutation } from "./hooks";
 import { useAuthentication } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -108,7 +108,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <PasswordUpdateForm />

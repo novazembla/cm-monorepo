@@ -6,17 +6,19 @@ import { store } from "~/redux/store";
 
 import { ConfigContextProvider, AppApolloProvider } from "~/provider";
 
-import { chakraTheme, styledComponentsTheme } from "~/theme";
+import { system, styledComponentsTheme } from "~/theme";
+import { Toaster } from "~/components/chakra/toaster";
 
 const WrapWithProviders = ({ children }: { children: React.ReactNode }) => {
   return (
     <ConfigContextProvider>
-      <ChakraProvider theme={chakraTheme}>
+      <ChakraProvider value={system}>
         <ThemeProvider theme={styledComponentsTheme}>
           <Provider store={store}>
             <AppApolloProvider>{children}</AppApolloProvider>
           </Provider>
         </ThemeProvider>
+        <Toaster />
       </ChakraProvider>
     </ConfigContextProvider>
   );

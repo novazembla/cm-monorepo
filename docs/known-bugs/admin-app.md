@@ -143,18 +143,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/tours/index.browser.test.tsx › [BUG] A8 after a delete the tours list is refetched with the list query's variables only (T-UI3)`
 - **Note:** e2e P15 used to click the "disabled" View link; it now opens the export by URL. `AdminTableActionButtonEdit` renders a disabled Edit action the same way (a router link with `disabled`); the owner's answer covers only View, so the Edit case is not listed as a bug.
 
-### A9 Toast status ignored, dialog buttons hard-coded in English
-- **Severity:** low
-- **What the code does:** `useAppToast` ignores its `status` argument and always shows "success". The danger-zone dialog buttons "Cancel" and "Delete" are hard-coded in English.
-- **What it should do:** use the passed status; translate the dialog buttons.
-- **Class:** I18N, FORM-UI
-- **Module:** admin-app
-- **Where:** `apps/backend/src/hooks/useSuccessToast.ts › useAppToast`; `apps/backend/src/components/ui/DangerZoneAlertDialog.tsx › DangerZoneAlertDialog`
-- **Proven by:**
-  - `apps/backend/test/browser/admin/toast-dialog.browser.test.tsx › [BUG] A9 an error toast uses the error colour, not the success colour`
-  - `apps/backend/test/browser/admin/toast-dialog.browser.test.tsx › [BUG] A9 the dialog's buttons are translated in the German UI`
-- **Note:** no screen passes a status other than "success" today, so the toast test calls `useAppToast(…, "error")` from a harness component. The dialog test expects "Abbrechen" (the existing German `module.button.cancel`) and "Löschen".
-
 ### A10 Chosen UI language is not persisted
 - **Severity:** low
 - **What the code does:** the language is not stored. After every reload the admin starts in the default language (German).
@@ -164,18 +152,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/config/internationalization.ts › defaultLanguage`; `apps/backend/src/i18n.ts › init`; `apps/backend/src/components/ui/InlineLanguageButtons.tsx › InlineLanguageButtons`
 - **Proven by:** `e2e/tests/admin/language.spec.ts › [BUG] A10 the chosen UI language is kept after a reload`
 - **Note:** tested on the login page (it has the DE/EN buttons too), so the reload needs no session; the e2e SPA's default language is English.
-
-### A11 Chakra theme keys at the wrong level
-- **Severity:** low
-- **What the code does:** the colour-mode keys sit at the wrong theme level (probably ignored), and the `Textarea` style override is probably a no-op.
-- **What it should do:** put `config.initialColorMode`/`useSystemColorMode` where Chakra reads them; check the override visually.
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **Where:** `apps/backend/src/theme/chakra.ts › themeConfig` (`initialColorMode`, `useSystemColorMode`, `colorMode` at the top level); `apps/backend/src/theme/chakra.components.ts › components.Textarea` (styles under `variants.outline.field`)
-- **Proven by:**
-  - `apps/backend/test/unit/theme/chakra-theme.test.ts › [BUG] A11 the Textarea outline variant resolves the app's background and border`
-  - `apps/backend/test/unit/theme/chakra-theme.test.ts › [BUG] A11 the colour-mode settings sit under config, where Chakra reads them`
-- **Note:** measured: the resolved Textarea `outline` variant has `bg: "inherit"` (Chakra's default), not the app's `#fff`/`gray.400` that Input gets; Textarea is a single-part component, so the `field` key is ignored. The misplaced colour-mode value is `"dark"`, while the app is designed light; moving it under `config` unchanged would switch the app to dark mode. The test asserts only where the keys sit, not the value.
 
 ### KB-5 Keyword search loses its accessible name once text is typed
 - **Severity:** low
@@ -252,17 +228,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** say that no locations matched and no file was created (same rule as UI-7, owner answer Q11; wording not fixed).
 - **Where:** `apps/backend/src/modules/Locations/Export.tsx › Export` (PROCESSED alert)
 - **Proven by:** `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] KB-9504 PROCESSED without a file says that no locations matched and no file was created (L-UI31)`
-
-### KB-9505 Address search sends one `geocode` query per keystroke
-- **Severity:** low
-- **Class:** ASYNC, FORM-UI
-- **Module:** admin-app
-- **Pattern:** `autocomplete-debounce-per-render`
-- **What the code does:** `FieldAutocomplete` creates its debounced search (`findItemsButChill = debounce(…)`) in the render body. Every keystroke renders the component again, so each keystroke gets its own debounce timer and no earlier timer is cancelled; the `lastSearch` guard reads the state of the render that created the timer. Once 5 characters are typed, every further keystroke sends its own `geocode` query 1 s later: typing "Pariser Pl" sends 6 queries ("Paris", "Parise", …, "Pariser Pl"). Each one is a Nominatim request through the API.
-- **What it should do:** one `geocode` query, for the text in the box, once typing stops (a debounce that survives renders).
-- **Where:** `apps/backend/src/components/forms/FieldAutocomplete.tsx › FieldAutocomplete` (`findItemsButChill`); its only user is `apps/backend/src/components/forms/LocationPicker.tsx › LocationPicker`
-- **Proven by:** `apps/backend/test/browser/locations/address-search.browser.test.tsx › [BUG] KB-9505 the address search sends one geocode query, for the full text, once typing stops`
-- **Note:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` builds its debounce the same way (350 ms); its bug is KB-10403 (proven through the tour stop form).
 
 ### KB-9506 Saved location import does not list unassigned required columns after loading
 - **Severity:** low
@@ -394,16 +359,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** when the tour was published before the save or is published after it, the frontend URLs are requested after a successful save (same rule as UI-2 and KB-9503).
 - **Where:** `apps/backend/src/modules/Tours/Update.tsx › Update` (`onSubmit`, `pullAfterUpdate`)
 - **Proven by:** `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] KB-10402 changing a published tour to Draft and saving also requests the frontend URLs (T-UI9)`
-
-### KB-10403 Single-select autocomplete sends one search per keystroke
-- **Severity:** low
-- **Class:** ASYNC, FORM-UI
-- **Module:** admin-app
-- **Pattern:** `autocomplete-debounce-per-render`
-- **What the code does:** `FieldSingleSelectAutocomplete` creates its debounced search (`findItemsButChill = debounce(…, 350)`) in the render body. Every keystroke renders the component again, so each keystroke gets its own timer, no earlier timer is cancelled and the `lastSearch` guard reads the state of the render that created the timer. From the third character on, every keystroke sends its own search query: typing "Ort Mitte" into the tour stop's location field sends 7 `locations` queries ("Ort", "Ort ", "Ort M", …, "Ort Mitte"). The component is shared: the event form's location field, the tour stop form's location field and the dashboard use it.
-- **What it should do:** one search, for the text in the box, once typing stops (a debounce that survives renders; same rule as KB-9505).
-- **Where:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` (`findItemsButChill`); users `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (location field), `apps/backend/src/modules/Tours/forms/TourStopForm.tsx › TourStopForm` (location field), `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (two fields)
-- **Proven by:** `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10403 typing into the stop's location search sends one search, for the full text, once typing stops (T-UI15)`
 
 ## Form error messages – content forms (2026-11-20)
 

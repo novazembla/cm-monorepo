@@ -1,11 +1,7 @@
 import React, { ChangeEventHandler } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 
-import {
-  FormControl,
-  FormLabel,
-  VisuallyHidden,
-} from "@chakra-ui/react";
+import { VisuallyHidden, Field } from "@chakra-ui/react";
 import Select from "react-select";
 
 import { FieldErrorMessage, flattenErrors } from ".";
@@ -67,21 +63,24 @@ export const FieldSelect = ({
   if (flattenedErrors[name]?.message) fieldProps.valid = undefined;
 
   return (
-    <FormControl
+    <Field.Root
       id={id}
-      isInvalid={flattenedErrors[name]?.message}
-      {...{ isRequired, isDisabled }}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
+      disabled={!!isDisabled}
     >
       {settings?.hideLabel ? (
         <VisuallyHidden>
-          <FormLabel htmlFor={id} mb="0.5">
+          <Field.Label htmlFor={id} mb="0.5">
             {label}
-          </FormLabel>
+            <Field.RequiredIndicator />
+          </Field.Label>
         </VisuallyHidden>
       ) : (
-        <FormLabel htmlFor={id} mb="0.5">
+        <Field.Label htmlFor={id} mb="0.5">
           {label}
-        </FormLabel>
+          <Field.RequiredIndicator />
+        </Field.Label>
       )}
 
       <Controller
@@ -93,7 +92,7 @@ export const FieldSelect = ({
             styles={{
               control: (styles: any /*, state: any */) => ({
                 ...styles,
-                borderColor:  "var(--chakra-colors-gray-400)",
+                borderColor: "var(--chakra-colors-gray-400)",
               }),
               // react-select hides the input while disabled, which also removes the combobox
               // (and its name) from the accessibility tree: keep it there
@@ -121,7 +120,7 @@ export const FieldSelect = ({
       />
 
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };
 

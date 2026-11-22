@@ -25,7 +25,7 @@ import {
   useRouter,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 import {
   filteredOutputByWhitelist,
   tourStopReadQueryGQL,
@@ -237,7 +237,7 @@ const UpdateTourStop = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <TourStopForm

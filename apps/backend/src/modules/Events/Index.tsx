@@ -38,7 +38,7 @@ import {
 } from "~/components/ui";
 import { config } from "~/config";
 import { SortingRule } from "react-table";
-import { Divider, chakra, Button, Box, Flex } from "@chakra-ui/react";
+import { chakra, Button, Box, Flex, Separator } from "@chakra-ui/react";
 
 const eventsQueryGQL = gql`
   query events($where: JSON, $orderBy: JSON, $pageIndex: Int, $pageSize: Int) {
@@ -117,7 +117,7 @@ const Index = () => {
   const [appUser] = useAuthentication();
   const [hasFormError, setHasFormError] = useState(false);
   const successToast = useSuccessfullySavedToast();
-  
+
   const [tableState, setTableState] = useLocalStorage(
     `${moduleRootPath}/Index`,
     intitalTableState
@@ -130,7 +130,7 @@ const Index = () => {
   const previousRoute = useTypedSelector(
     ({ router }) => router.router.previous
   );
-    
+
   const formMethods = useForm<any>({
     mode: "onTouched",
     defaultValues: {
@@ -155,15 +155,12 @@ const Index = () => {
 
   const resetFilter = useCallback(() => {
     reset({
-      ...statusFilter.reduce(
-        (acc: any, s: PublishStatus) => {
-          return {
-            ...acc,
-            [`filter_status_${s}`]: intitalTableState.statusFilter.includes(s),
-          };
-        },
-        {}
-      ),
+      ...statusFilter.reduce((acc: any, s: PublishStatus) => {
+        return {
+          ...acc,
+          [`filter_status_${s}`]: intitalTableState.statusFilter.includes(s),
+        };
+      }, {}),
       ...intitalTableState.taxFilter.reduce((acc: any, t: number) => {
         return {
           ...acc,
@@ -179,7 +176,7 @@ const Index = () => {
     if (previousRoute?.indexOf(moduleRootPath) === -1 && !isTableStateReset) {
       setTableState(intitalTableState);
       resetFilter();
-      
+
       setIsTableStateReset(true);
     }
   }, [
@@ -190,21 +187,24 @@ const Index = () => {
     resetFilter,
   ]);
 
-  const { loading, error, data, previousData, refetch } = useQuery(eventsQueryGQL, {
-    onCompleted: () => {
-      setIsRefetching(false);
-    },
-    onError: () => {
-      setIsRefetching(false);
-    },
-    notifyOnNetworkStatusChange: true,
-    variables: adminTableCreateQueryVariables(
-      tableState,
-      multiLangFields,
-      i18n.language,
-      config.activeLanguages
-    ),
-  });
+  const { loading, error, data, previousData, refetch } = useQuery(
+    eventsQueryGQL,
+    {
+      onCompleted: () => {
+        setIsRefetching(false);
+      },
+      onError: () => {
+        setIsRefetching(false);
+      },
+      notifyOnNetworkStatusChange: true,
+      variables: adminTableCreateQueryVariables(
+        tableState,
+        multiLangFields,
+        i18n.language,
+        config.activeLanguages
+      ),
+    }
+  );
 
   const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(
@@ -388,10 +388,10 @@ const Index = () => {
       >
         <FormProvider {...formMethods}>
           <form noValidate onSubmit={handleSubmit(onSubmit)}>
-          {hasFormError && (
+            {hasFormError && (
               <>
                 <TextErrorMessage error="general.writeerror.desc" />
-                <Divider />
+                <Separator />
               </>
             )}
             <AdminTable
@@ -408,13 +408,13 @@ const Index = () => {
                 refetchPageIndex,
               }}
               data={
-                isRefetching ? refetchDataCache : data?.events?.events ?? []
+                isRefetching ? refetchDataCache : (data?.events?.events ?? [])
               }
               statusFilter={statusFilter}
               taxonomies={data}
               intitalTableState={tableState}
             />
-            <Divider mt="3" />
+            <Separator mt="3" />
             <chakra.fieldset
               border="1px solid"
               borderColor="gray.400"
@@ -459,7 +459,7 @@ const Index = () => {
                 </FieldRow>
                 <FieldRow>
                   <Flex w="100%" justifyContent="flex-end">
-                    <Button type="submit" isDisabled={tableTotalCount === 0}>
+                    <Button type="submit" disabled={tableTotalCount === 0}>
                       {t(
                         "module.locations.export.button.label.scheduleExport",
                         "Schedule export"

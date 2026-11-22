@@ -1,4 +1,5 @@
-import { Box, Divider, Alert, AlertIcon, chakra } from "@chakra-ui/react";
+import { Box, Alert, chakra, Separator } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -35,7 +36,7 @@ export const PageForm = ({
     if (data?.adminUsers) {
       updateActions = (
         <>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <TwoColFieldRow>
             <FieldRow>
               <FieldPublishStatusSelect
@@ -52,7 +53,7 @@ export const PageForm = ({
               />
             </FieldRow>
           </TwoColFieldRow>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <FieldSingleImage
             id="heroImage"
             name="heroImage"
@@ -85,13 +86,13 @@ export const PageForm = ({
     <Box w="100%">
       {action === "create" && (
         <>
-          <Alert borderRadius="lg">
-            <AlertIcon />
+          <Alert.Root borderRadius="lg">
+            <AlertIndicator />
             {t(
               "form.info.pleasesafedraft",
               "Please save a draft to unlock further functionality"
             )}
-          </Alert>
+          </Alert.Root>
         </>
       )}
 
@@ -124,7 +125,7 @@ export const PageForm = ({
         }}
       />
       {updateActions}
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="intro"
         id="intro"
@@ -140,7 +141,7 @@ export const PageForm = ({
           ),
         }}
       />
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="content"
         id="content"
@@ -158,7 +159,7 @@ export const PageForm = ({
         }}
       />
 
-      <Divider mt="10" />
+      <Separator mt="10" />
 
       <chakra.fieldset
         border="1px solid"

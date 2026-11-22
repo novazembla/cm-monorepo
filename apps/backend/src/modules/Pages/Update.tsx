@@ -23,7 +23,7 @@ import {
   useRouter,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
 import { useQuery, gql } from "@apollo/client";
@@ -165,24 +165,27 @@ const Update = () => {
 
     try {
       if (appUser) {
-        const { data: saved, errors } = await firstMutation(parseInt(router.query.id, 10), {
-          status: newData.status,
-          ...filteredOutputByWhitelist(
-            multiLangRHFormDataToJson(
-              newData,
-              multiLangFields,
-              config.activeLanguages
+        const { data: saved, errors } = await firstMutation(
+          parseInt(router.query.id, 10),
+          {
+            status: newData.status,
+            ...filteredOutputByWhitelist(
+              multiLangRHFormDataToJson(
+                newData,
+                multiLangFields,
+                config.activeLanguages
+              ),
+              [],
+              multiLangFields
             ),
-            [],
-            multiLangFields
-          ),
-          ...heroImage,
-          owner: {
-            connect: {
-              id: newData.ownerId,
+            ...heroImage,
+            owner: {
+              connect: {
+                id: newData.ownerId,
+              },
             },
-          },
-        });
+          }
+        );
 
         if (!errors) {
           successToast();
@@ -212,11 +215,13 @@ const Update = () => {
                 `${config.frontendUrl}/en/seite/${newData.slug_de}`,
                 `${config.frontendUrl}/page/${newData.slug_en}`,
               ];
-              await Promise.all(urls.map((url: string) => {
-                return fetch(url, {
-                  method: "GET"
-                });
-              }));
+              await Promise.all(
+                urls.map((url: string) => {
+                  return fetch(url, {
+                    method: "GET",
+                  });
+                })
+              );
             } catch (err: any) {
               console.error(err);
             }
@@ -259,10 +264,9 @@ const Update = () => {
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||
-        [
-          PublishStatus.TRASHED,
-          PublishStatus.DELETED,
-        ].includes(parseInt(watch("status") ?? "0")),
+        [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
+          parseInt(watch("status") ?? "0")
+        ),
     },
     {
       type: "submit",
@@ -290,7 +294,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <PageForm

@@ -1,21 +1,18 @@
 import { useState } from "react";
 import {
-  Divider,
   Box,
   IconButton,
   Input,
   Heading,
   Table,
-  Td,
-  Th,
-  Thead,
   HStack,
   VisuallyHidden,
   Flex,
   Alert,
-  AlertIcon,
   chakra,
+  Separator,
 } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { useFormContext, useFieldArray, Controller } from "react-hook-form";
 import { DateSingleInput } from "@datepicker-react/styled";
 import { useTranslation } from "react-i18next";
@@ -109,7 +106,7 @@ export const ModuleForm = ({
     if (data?.adminUsers) {
       updateActions = (
         <>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <TwoColFieldRow>
             <FieldRow>
               <FieldPublishStatusSelect
@@ -126,7 +123,7 @@ export const ModuleForm = ({
               />
             </FieldRow>
           </TwoColFieldRow>
-          <Divider mt="10" />
+          <Separator mt="10" />
 
           <FieldSingleImage
             id="heroImage"
@@ -158,18 +155,18 @@ export const ModuleForm = ({
   }
 
   const isFree = !!watch(`isFree`);
-  
+
   // TODO: allow taxonomies to be required (And validated accordingly)
   return (
     <>
       {action === "create" && (
-        <Alert borderRadius="lg">
-          <AlertIcon />
+        <Alert.Root borderRadius="lg">
+          <AlertIndicator />
           {t(
             "form.info.pleasesafedraft",
             "Please save a draft to unlock further functionality"
           )}
-        </Alert> 
+        </Alert.Root>
       )}
       <FieldMultiLangInput
         name="title"
@@ -201,7 +198,7 @@ export const ModuleForm = ({
         }}
         activeLanguages={["de"]}
       />
-      <Divider mt="10" />
+      <Separator mt="10" />
       <TwoColFieldRow>
         <FieldRow>
           <FieldSwitch
@@ -242,7 +239,7 @@ export const ModuleForm = ({
           </FieldRow>
         )}
       </TwoColFieldRow>
-      {!isFree &&
+      {!isFree && (
         <FieldRow>
           <FieldInput
             id="ticketFee"
@@ -257,15 +254,16 @@ export const ModuleForm = ({
               ),
             }}
           />
-        </FieldRow>}
+        </FieldRow>
+      )}
       {updateActions}
       {data && data?.moduleTaxonomies && (
         <>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <FieldModuleTaxonomies data={data} />
         </>
       )}
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldRow>
         <FieldSingleSelectAutocomplete
           name="locationId"
@@ -290,7 +288,7 @@ export const ModuleForm = ({
           }}
         />
       </FieldRow>
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="description"
         id="description"
@@ -307,11 +305,11 @@ export const ModuleForm = ({
             "module.events.forms.event.field.placeholder.description",
             "Event description"
           ),
-          maxLength: 2000
+          maxLength: 2000,
         }}
         activeLanguages={["de"]}
       />
-      <Divider mt="10" />
+      <Separator mt="10" />
       <TwoColFieldRow>
         <FieldRow>
           <FieldTextEditor
@@ -336,7 +334,7 @@ export const ModuleForm = ({
           />
         </FieldRow>
       </TwoColFieldRow>
-      <Divider mt="10" />
+      <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"
         borderColor="gray.400"
@@ -406,7 +404,7 @@ export const ModuleForm = ({
           </FieldRow>
         </TwoColFieldRow>
       </chakra.fieldset>
-      <Divider mt="10" />
+      <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"
         borderColor="gray.400"
@@ -436,10 +434,9 @@ export const ModuleForm = ({
           activeLanguages={["de"]}
         />
       </chakra.fieldset>
-      <Divider mt="10" />
+      <Separator mt="10" />
       {data?.event?.meta?.isSuggestion && (
         <>
-        
           <chakra.fieldset
             border="1px solid"
             borderColor="gray.400"
@@ -557,32 +554,47 @@ export const ModuleForm = ({
               </FieldRow>
             )}
           </chakra.fieldset>
-          <Divider mt="10" />
+          <Separator mt="10" />
         </>
       )}
       <Box>
         <Heading as="h2" mb="3">
           {t("module.events.forms.eventdates.heading", "Event date(s)")}
         </Heading>
-        <Table position="relative" mb="400px" w="100%">
-          <Thead>
+        <Table.Root position="relative" mb="400px" w="100%">
+          <Table.Header>
             <tr>
-              <Th pl="0" borderColor="gray.300" fontSize="md" color="gray.800">
+              <Table.ColumnHeader
+                pl="0"
+                borderColor="gray.300"
+                fontSize="md"
+                color="gray.800"
+              >
                 {t(
                   "module.events.forms.eventdates.table.column.date.label",
                   "Date"
                 )}
-              </Th>
-              <Th pl="0" borderColor="gray.300" fontSize="md" color="gray.800">
+              </Table.ColumnHeader>
+              <Table.ColumnHeader
+                pl="0"
+                borderColor="gray.300"
+                fontSize="md"
+                color="gray.800"
+              >
                 {t(
                   "module.events.forms.event.table.column.begin.label",
                   "Begin"
                 )}
-              </Th>
-              <Th pl="0" borderColor="gray.300" fontSize="md" color="gray.800">
+              </Table.ColumnHeader>
+              <Table.ColumnHeader
+                pl="0"
+                borderColor="gray.300"
+                fontSize="md"
+                color="gray.800"
+              >
                 {t("module.events.forms.event.table.column.end.label", "End")}
-              </Th>
-              <Th
+              </Table.ColumnHeader>
+              <Table.ColumnHeader
                 textAlign="center"
                 px="0"
                 borderColor="gray.300"
@@ -592,7 +604,7 @@ export const ModuleForm = ({
                   position: "sticky",
                   right: 0,
                   p: 0,
-                  "> div": {
+                  "& > div": {
                     p: 4,
                     h: "100%",
                     bg: "rgba(255,255,255,0.9)",
@@ -600,15 +612,15 @@ export const ModuleForm = ({
                 }}
               >
                 {t("table.label.actions", "Actions")}
-              </Th>
+              </Table.ColumnHeader>
             </tr>
-          </Thead>
+          </Table.Header>
           <tbody>
             {fields.map((f, index) => {
               const field = f as any;
               return (
                 <tr key={f.fieldId}>
-                  <Td pl="0" borderColor="gray.300">
+                  <Table.Cell pl="0" borderColor="gray.300">
                     <Controller
                       control={control}
                       name={`dates[${index}].date`}
@@ -675,8 +687,8 @@ export const ModuleForm = ({
                         );
                       }}
                     />
-                  </Td>
-                  <Td pl="0" borderColor="gray.300">
+                  </Table.Cell>
+                  <Table.Cell pl="0" borderColor="gray.300">
                     <label htmlFor={`dates${index}begin`}>
                       <VisuallyHidden>
                         {t(
@@ -730,8 +742,8 @@ export const ModuleForm = ({
                         }}
                       />
                     </label>
-                  </Td>
-                  <Td pl="0" borderColor="gray.300">
+                  </Table.Cell>
+                  <Table.Cell pl="0" borderColor="gray.300">
                     <label htmlFor={`dates${index}end`}>
                       <VisuallyHidden>
                         {t("module.events.forms.event.field.end.label", "End")}
@@ -782,15 +794,15 @@ export const ModuleForm = ({
                         }}
                       />
                     </label>
-                  </Td>
-                  <Td
+                  </Table.Cell>
+                  <Table.Cell
                     px="0"
                     borderColor="gray.300"
                     _last={{
                       position: "sticky",
                       right: 0,
                       p: 0,
-                      "> div": {
+                      "& > div": {
                         p: 4,
                         h: "100%",
                         bg: "rgba(255,255,255,0.9)",
@@ -805,12 +817,13 @@ export const ModuleForm = ({
                             "Remove"
                           )}
                           fontSize="xl"
-                          colorScheme="red"
+                          colorPalette="red"
                           variant="outline"
-                          icon={<HiOutlineTrash />}
                           onClick={() => remove(index)}
-                          isDisabled={fields.length === 1}
-                        />
+                          disabled={fields.length === 1}
+                        >
+                          <HiOutlineTrash />
+                        </IconButton>
 
                         <IconButton
                           aria-label={t(
@@ -818,7 +831,6 @@ export const ModuleForm = ({
                             "Clone current line"
                           )}
                           variant="outline"
-                          icon={<MdPlusOne />}
                           fontSize="xl"
                           onClick={() => {
                             const values = getValues(`dates[${index}]`);
@@ -836,15 +848,17 @@ export const ModuleForm = ({
                                 : new Date(new Date().setHours(18, 0, 0)),
                             });
                           }}
-                        />
+                        >
+                          <MdPlusOne />
+                        </IconButton>
                       </HStack>
                     </Flex>
-                  </Td>
+                  </Table.Cell>
                 </tr>
               );
             })}
           </tbody>
-        </Table>
+        </Table.Root>
       </Box>
     </>
   );

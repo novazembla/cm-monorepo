@@ -2,15 +2,7 @@ import React, { useState, useMemo, ChangeEventHandler, useEffect } from "react";
 import axios from "axios";
 import { DocumentNode } from "@apollo/client";
 import { useDropzone } from "react-dropzone";
-import {
-  Box,
-  Flex,
-  FormControl,
-  FormLabel,
-  chakra,
-  IconButton,
-  Text,
-} from "@chakra-ui/react";
+import { Box, Flex, chakra, IconButton, Text, Field } from "@chakra-ui/react";
 
 import { HiOutlineTrash } from "react-icons/hi";
 import { ImCancelCircle } from "react-icons/im";
@@ -29,10 +21,7 @@ import { ApiImage, ApiImageProps } from "~/components/ui";
 
 import { authentication } from "~/services";
 
-const humanFileSize = (
-  size: number | undefined,
-  decimalPlaces = 0
-): string => {
+const humanFileSize = (size: number | undefined, decimalPlaces = 0): string => {
   if (!size || size === 0) return "0";
   const i: number = Math.floor(Math.log(size) / Math.log(1024));
   return `${(size / Math.pow(1024, i)).toFixed(decimalPlaces)} ${
@@ -226,7 +215,9 @@ export const FieldImageUploader = ({
                   setProgressInfo({
                     loaded: ev.loaded,
                     total: ev.total ?? 0,
-                    percent:  ev.total ? Math.round((ev.loaded / ev.total) * 100) : 0,
+                    percent: ev.total
+                      ? Math.round((ev.loaded / ev.total) * 100)
+                      : 0,
                   });
               },
             })
@@ -372,14 +363,16 @@ export const FieldImageUploader = ({
 
   return (
     <>
-      <FormControl
+      <Field.Root
         id={id}
-        isInvalid={flattenedErrors[name]?.message}
-        {...{ isRequired, isDisabled }}
+        invalid={!!flattenedErrors[name]?.message}
+        required={!!isRequired}
+        disabled={!!isDisabled}
       >
-        <FormLabel htmlFor={id} mb="0.5">
+        <Field.Label htmlFor={id} mb="0.5">
           {label}
-        </FormLabel>
+          <Field.RequiredIndicator />
+        </Field.Label>
 
         {showImage && (
           <Box position="relative">
@@ -400,7 +393,6 @@ export const FieldImageUploader = ({
                 top="3"
                 right="3"
                 fontSize="xl"
-                icon={<HiOutlineTrash />}
                 onClick={() => {
                   deleteButtonOnClick(uploadedImgId ?? currentImage?.id);
                 }}
@@ -408,11 +400,10 @@ export const FieldImageUploader = ({
                   "imageuploader.button.deleteimage",
                   "Delete image"
                 )}
-                title={t(
-                  "imageuploader.button.deleteimage",
-                  "Delete image"
-                )}
-              />
+                title={t("imageuploader.button.deleteimage", "Delete image")}
+              >
+                <HiOutlineTrash />
+              </IconButton>
             )}
           </Box>
         )}
@@ -442,7 +433,7 @@ export const FieldImageUploader = ({
                 textAlign="center"
                 alignItems="center"
                 flexDirection="column"
-                sx={style}
+                css={style}
               >
                 {(!isUploading || progressInfo.total < 0.01) && (
                   <>
@@ -482,7 +473,6 @@ export const FieldImageUploader = ({
                       top="3"
                       right="3"
                       fontSize="2xl"
-                      icon={<ImCancelCircle />}
                       color="red.600"
                       bg="white"
                       borderColor="gray.600"
@@ -501,7 +491,9 @@ export const FieldImageUploader = ({
                         "Cancel upload"
                       )}
                       title={t("imageuploader.cancelupload", "Cancel upload")}
-                    />
+                    >
+                      <ImCancelCircle />
+                    </IconButton>
                   </>
                 )}
               </Flex>
@@ -527,7 +519,7 @@ export const FieldImageUploader = ({
         />
 
         <FieldErrorMessage error={flattenedErrors[name]?.message} />
-      </FormControl>
+      </Field.Root>
     </>
   );
 };

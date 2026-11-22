@@ -3,19 +3,12 @@ import React, {
   ChangeEvent,
   MouseEventHandler,
   useRef,
+  useState,
   useEffect,
 } from "react";
 import { useFormContext } from "react-hook-form";
 
-import {
-  FormControl,
-  FormLabel,
-  Input,
-  InputGroup,
-  InputRightElement,
-  IconButton,
-  useBoolean,
-} from "@chakra-ui/react";
+import { Input, InputGroup, IconButton, Field } from "@chakra-ui/react";
 
 import { useTranslation } from "react-i18next";
 import { HiOutlineEyeOff, HiOutlineEye } from "react-icons/hi";
@@ -58,7 +51,7 @@ export const FieldInput = ({
   type: string;
 }) => {
   const fieldRef = useRef<HTMLInputElement | null>(null);
-  const [revealFlag, setRevealFlag] = useBoolean();
+  const [revealFlag, setRevealFlag] = useState(false);
   const { t } = useTranslation();
 
   const {
@@ -107,12 +100,12 @@ export const FieldInput = ({
 
   fieldProps.type = revealFlag ? "text" : fieldProps.type;
 
-  const visibilityClickEvent: MouseEventHandler<HTMLButtonElement> = (
+  const visibilityClickEvent: MouseEventHandler<HTMLButtonElement> = () =>
     // event: MouseEvent
-  ) => {
-    setRevealFlag.toggle();
-    fieldRef?.current?.focus();
-  };
+    {
+      setRevealFlag((flag) => !flag);
+      fieldRef?.current?.focus();
+    };
 
   const { ref, onBlur, onChange } = register(id, { required: isRequired });
 
@@ -160,13 +153,12 @@ export const FieldInput = ({
 
   if (type === "password") {
     input = (
-      <InputGroup size="md">
-        {input}
-        <InputRightElement width="2.5rem">
+      <InputGroup
+        endElement={
           <IconButton
-            border="1px"
+            border="1px solid"
             borderColor="gray.300"
-            colorScheme="gray"
+            colorPalette="gray"
             color="gray.800"
             aria-label={
               revealFlag
@@ -180,25 +172,31 @@ export const FieldInput = ({
             lineHeight="1.75rem"
             fontSize="1.25rem"
             minW="1.75rem"
-            icon={revealFlag ? <HiOutlineEyeOff /> : <HiOutlineEye />}
-          />
-        </InputRightElement>
+          >
+            {revealFlag ? <HiOutlineEyeOff /> : <HiOutlineEye />}
+          </IconButton>
+        }
+        endElementProps={{ w: "2.5rem", pe: "1.5" }}
+      >
+        {input}
       </InputGroup>
     );
   }
 
   return (
-    <FormControl
+    <Field.Root
       id={id}
-      isInvalid={flattenedErrors[name]?.message}
-      {...{ isRequired, isDisabled }}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
+      disabled={!!isDisabled}
     >
-      <FormLabel htmlFor={id} mb="0.5">
+      <Field.Label htmlFor={id} mb="0.5">
         {label}
-      </FormLabel>
+        <Field.RequiredIndicator />
+      </Field.Label>
       {input}
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };
 

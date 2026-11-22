@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { LoadingIcon } from "~/components/ui";
 
-import { decodeJwt, JWTPayload} from "jose";
+import { decodeJwt, JWTPayload } from "jose";
 
 import {
   useAuthVerifyEmailMutation,
@@ -28,12 +28,11 @@ export interface TokenPayload extends JWTPayload {
   user?: AuthenticatedApiUserData;
 }
 
-
 const EmailConfirmation = () => {
   const router = useRouter();
 
   const [appUser, { isLoggedIn }] = useAuthentication();
-  
+
   const token = router.query.token ?? "";
 
   const [verificationMutation, verificationMutationResults] =
@@ -50,7 +49,7 @@ const EmailConfirmation = () => {
 
   const confirmingToken = verificationMutationResults.loading;
   const confirmationError = verificationMutationResults.error;
-  
+
   // The token is single-use: in development React runs mount effects twice,
   // and a second verify call would fail after the first one succeeded.
   const hasStartedVerification = useRef(false);
@@ -63,9 +62,11 @@ const EmailConfirmation = () => {
       try {
         const payload = decodeJwt<TokenPayload>(token);
 
-        if (!payload || 
-            (payload.exp && payload.exp * 1000 < Date.now()) ||
-            (!payload?.user?.id))
+        if (
+          !payload ||
+          (payload.exp && payload.exp * 1000 < Date.now()) ||
+          !payload?.user?.id
+        )
           throw Error("Incorrect token provided");
 
         if (decodeJwt(token)) {
@@ -103,105 +104,118 @@ const EmailConfirmation = () => {
     }
   };
 
-  let content = (<Flex height="220" alignItems="center" justify="center" position="relative"><LoadingIcon type="inline" size={90} /></Flex>);
-  
-  const buttonDashboardLogin = (<Text>
-    <Button as={RouterLink} to={isLoggedIn() ? "/locations" : "/login"} textDecoration="none">
-      {isLoggedIn()
-        ? t(
-            "page.emailconfirmation.button_goto_backend",
-            "Goto backend"
-          )
-        : t("page.emailconfirmation.button_goto_login", "Goto login")}
-    </Button>
-  </Text>);
+  let content = (
+    <Flex height="220" alignItems="center" justify="center" position="relative">
+      <LoadingIcon type="inline" size={90} />
+    </Flex>
+  );
 
-  if (hasRequestedEmail) 
+  const buttonDashboardLogin = (
+    <Text>
+      <Button textDecoration="none" asChild>
+        <RouterLink to={isLoggedIn() ? "/locations" : "/login"}>
+          {isLoggedIn()
+            ? t("page.emailconfirmation.button_goto_backend", "Goto backend")
+            : t("page.emailconfirmation.button_goto_login", "Goto login")}
+        </RouterLink>
+      </Button>
+    </Text>
+  );
+
+  if (hasRequestedEmail)
     content = (
       <>
         <Box mb="6">
           <Heading as="h2" mb="2">
-            {(isRequestingError || requestMutationResults.error) && t("general.error.title", "We are sorry")}
-            {(!isRequestingError && !requestMutationResults.error) && t("page.emailconfirmation.requestsuccesstitles", "Thanky you")}
+            {(isRequestingError || requestMutationResults.error) &&
+              t("general.error.title", "We are sorry")}
+            {!isRequestingError &&
+              !requestMutationResults.error &&
+              t("page.emailconfirmation.requestsuccesstitles", "Thanky you")}
           </Heading>
         </Box>
         <Text>
-          {(isRequestingError || requestMutationResults.error) && t(
-            "page.emailconfirmation.errorExplanation",
-            "We could not verify your email address based on the information provided."
-          )}
-          {(!isRequestingError && !requestMutationResults.error) && t("page.emailconfirmation.requestsuccessexplanation", "We've send you another email. Please check your inbox.")}
+          {(isRequestingError || requestMutationResults.error) &&
+            t(
+              "page.emailconfirmation.errorExplanation",
+              "We could not verify your email address based on the information provided."
+            )}
+          {!isRequestingError &&
+            !requestMutationResults.error &&
+            t(
+              "page.emailconfirmation.requestsuccessexplanation",
+              "We've send you another email. Please check your inbox."
+            )}
         </Text>
         <>{buttonDashboardLogin}</>
       </>
     );
-  
-  if (!confirmingToken && (isTokenError || confirmationError) && !hasRequestedEmail) 
+
+  if (
+    !confirmingToken &&
+    (isTokenError || confirmationError) &&
+    !hasRequestedEmail
+  )
     content = (
       <>
-          <Box mb="6">
-            <Heading as="h2" mb="2">
-              {t("general.error.title", "We are sorry")}
-            </Heading>
-          </Box>
-          <Text>
-            {t(
-              "page.emailconfirmation.errorExplanation",
-              "We could not verify your email address based on the information provided."
-            )}{" "}
-            {(!isLoggedIn() &&
-                t(
-                  "page.emailconfirmation.logintoproceed",
-                  "Please login to request another verification email."
-                ))}
-          </Text>
+        <Box mb="6">
+          <Heading as="h2" mb="2">
+            {t("general.error.title", "We are sorry")}
+          </Heading>
+        </Box>
+        <Text>
+          {t(
+            "page.emailconfirmation.errorExplanation",
+            "We could not verify your email address based on the information provided."
+          )}{" "}
+          {!isLoggedIn() &&
+            t(
+              "page.emailconfirmation.logintoproceed",
+              "Please login to request another verification email."
+            )}
+        </Text>
 
-          {isLoggedIn() && (
-            <>
-              <Text>
-                <Button
-                  onClick={requestAnotherEmail}
-                  isLoading={requestMutationResults.loading}
-                >
-                  {t(
-                    "page.emailconfirmation.requestanotheremail",
-                    "Request a new verification email."
-                  )}
-                </Button>
-              </Text>
-            </>
-          )}
-          {(!isLoggedIn()) && (
-            <>{buttonDashboardLogin}</>
-          )}
+        {isLoggedIn() && (
+          <>
+            <Text>
+              <Button
+                onClick={requestAnotherEmail}
+                loading={requestMutationResults.loading}
+              >
+                {t(
+                  "page.emailconfirmation.requestanotheremail",
+                  "Request a new verification email."
+                )}
+              </Button>
+            </Text>
+          </>
+        )}
+        {!isLoggedIn() && <>{buttonDashboardLogin}</>}
       </>
     );
-  
 
   if (!confirmingToken && isTokenConfirmed)
     content = (
       <>
-          <Box mb="6">
-            <Heading as="h2" mb="2">
-              {t("general.success.title", "Thank you!")}
-            </Heading>
-          </Box>
-          <Text>
-            {t(
-              "page.emailconfirmation.youCanNowLogin",
-              "Your email has been confirmed."
-            )}
-          </Text>
+        <Box mb="6">
+          <Heading as="h2" mb="2">
+            {t("general.success.title", "Thank you!")}
+          </Heading>
+        </Box>
+        <Text>
+          {t(
+            "page.emailconfirmation.youCanNowLogin",
+            "Your email has been confirmed."
+          )}
+        </Text>
 
-          <>{buttonDashboardLogin}</>
-        </>
+        <>{buttonDashboardLogin}</>
+      </>
     );
 
   return (
     <AuthenticationPage>
-      <AuthenticationFormContainer>
-        {content}
-      </AuthenticationFormContainer>
+      <AuthenticationFormContainer>{content}</AuthenticationFormContainer>
     </AuthenticationPage>
   );
 };

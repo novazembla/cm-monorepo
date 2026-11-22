@@ -20,7 +20,7 @@ import {
   useRouter,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, termQueryGQL } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client";
@@ -121,7 +121,7 @@ const UpdateTerm = () => {
             {},
             {
               keepDirty: false,
-              keepValues: true
+              keepValues: true,
             }
           );
         } else {
@@ -186,7 +186,7 @@ const UpdateTerm = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <TaxonomyForm

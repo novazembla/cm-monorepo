@@ -1,16 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { MdContentCopy } from "react-icons/md";
 import { useRouter } from "~/hooks";
-import {
-  Alert,
-  AlertIcon,
-  Box,
-  useClipboard,
-  ListItem,
-  OrderedList,
-  UnorderedList,
-  IconButton,
-} from "@chakra-ui/react";
+import { Alert, Box, IconButton, List, useClipboard } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { dataExportReadQueryGQL, DataExportStatus } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client";
@@ -63,26 +55,24 @@ const Export = () => {
   let errorList = undefined;
   let errorValue = "";
   if (data?.dataExportRead.errors.length > 0) {
-    errorList = data?.dataExportRead.errors.map(
-      (err: any, index: number) => (
-        <ListItem key={`error-${index}`}>{err}</ListItem>
-      )
-    );
+    errorList = data?.dataExportRead.errors.map((err: any, index: number) => (
+      <List.Item key={`error-${index}`}>{err}</List.Item>
+    ));
     errorValue = data?.dataExportRead.errors
       .map((e: string, index: number) => `${index + 1}. ${e}`)
       .join("\n");
   }
-  const clipboardErrors = useClipboard(errorValue);
+  const clipboardErrors = useClipboard({ value: errorValue, timeout: 1500 });
 
   let logList = undefined;
   let logValue = "";
   if (data?.dataExportRead.log.length > 0) {
     logList = data?.dataExportRead.log.map((err: any, index: number) => (
-      <ListItem key={`log-${index}`}>{err}</ListItem>
+      <List.Item key={`log-${index}`}>{err}</List.Item>
     ));
     logValue = data?.dataExportRead.log.join("\n");
   }
-  const clipboardLog = useClipboard(logValue);
+  const clipboardLog = useClipboard({ value: logValue, timeout: 1500 });
 
   return (
     <>
@@ -91,24 +81,24 @@ const Export = () => {
         {[DataExportStatus.PROCESS, DataExportStatus.PROCESSING].includes(
           data?.dataExportRead?.status
         ) && (
-          <Alert borderRadius="lg">
-            <AlertIcon />
+          <Alert.Root borderRadius="lg">
+            <AlertIndicator />
             {t(
               "module.locations.export.exportIsProcessing",
               "Your export is being processed on the server."
             )}
-          </Alert>
+          </Alert.Root>
         )}
         {[DataExportStatus.PROCESSED].includes(
           data?.dataExportRead?.status
         ) && (
-          <Alert borderRadius="lg" colorScheme="green">
-            <AlertIcon />
+          <Alert.Root borderRadius="lg" colorPalette="green">
+            <AlertIndicator />
             {t(
               "module.locations.export.exportProcessed",
               "Your export has been processed."
             )}
-          </Alert>
+          </Alert.Root>
         )}
         <FieldRow>
           <b>
@@ -133,10 +123,9 @@ const Export = () => {
               <Box w="100%">
                 <b>{t("module.locations.forms.import.errors", "Errors")}</b>
                 <IconButton
-                  onClick={clipboardErrors.onCopy}
+                  onClick={clipboardErrors.copy}
                   ml={2}
                   mt={-1}
-                  icon={<MdContentCopy />}
                   aria-label="copy"
                   border="none"
                   color="#000"
@@ -154,9 +143,7 @@ const Export = () => {
                   fontSize="md"
                   justifyContent="flex-start"
                 >
-                  {clipboardErrors.hasCopied
-                    ? t("copied", "Copied")
-                    : t("copy", "Copy")}
+                  <MdContentCopy />
                 </IconButton>
               </Box>
 
@@ -172,7 +159,7 @@ const Export = () => {
                   p="3"
                   px="6"
                 >
-                  <OrderedList>{errorList}</OrderedList>
+                  <List.Root as="ol">{errorList}</List.Root>
                 </Box>
               </Box>
             </Box>
@@ -185,10 +172,9 @@ const Export = () => {
               <Box w="100%">
                 <b>{t("module.locations.forms.import.log", "Log")}</b>
                 <IconButton
-                  onClick={clipboardLog.onCopy}
+                  onClick={clipboardLog.copy}
                   ml={2}
                   mt={-1}
-                  icon={<MdContentCopy />}
                   aria-label="copy"
                   border="none"
                   color="#000"
@@ -206,10 +192,7 @@ const Export = () => {
                   fontSize="md"
                   justifyContent="flex-start"
                 >
-                  Parsed 10 rows
-                  {clipboardLog.hasCopied
-                    ? t("copied", "Copied")
-                    : t("copy", "Copy")}
+                  <MdContentCopy />
                 </IconButton>
               </Box>
 
@@ -224,7 +207,7 @@ const Export = () => {
                   p="3"
                   px="4"
                 >
-                  <UnorderedList>{logList}</UnorderedList>
+                  <List.Root as="ul">{logList}</List.Root>
                 </Box>
               </Box>
             </Box>

@@ -1,7 +1,7 @@
 import React, { ChangeEventHandler, ChangeEvent } from "react";
 import { useFormContext } from "react-hook-form";
 
-import { FormControl, FormLabel, chakra, Flex, Textarea } from "@chakra-ui/react";
+import { chakra, Flex, Textarea, Field } from "@chakra-ui/react";
 
 import FieldErrorMessage from "./FieldErrorMessage";
 import TwoColFieldRow from "./TwoColFieldRow";
@@ -66,7 +66,7 @@ export const FieldMultiLangTextarea = ({
   };
 
   if (settings?.autoComplete) fieldProps.autoComplete = settings?.autoComplete;
-  
+
   if (settings?.maxLength) fieldProps.maxLength = settings?.maxLength;
 
   fieldProps.className = settings?.className ?? undefined;
@@ -80,7 +80,7 @@ export const FieldMultiLangTextarea = ({
   };
 
   const flattenedErrors = flattenErrors(errors);
-  
+
   return (
     <TwoColFieldRow type="multilang">
       {(activeLanguages ?? config.activeLanguages) &&
@@ -98,24 +98,27 @@ export const FieldMultiLangTextarea = ({
           if (settings?.defaultValues && settings.defaultValues[lang])
             fieldProps.defaultValue = settings.defaultValues[lang];
 
-          if (flattenedErrors[field_name]?.message) fieldProps.valid = undefined;
+          if (flattenedErrors[field_name]?.message)
+            fieldProps.valid = undefined;
 
           return (
             <FieldRow key={field_id}>
-              <FormControl
+              <Field.Root
                 id={field_id}
-                isInvalid={flattenedErrors[field_name]?.message}
-                {...{ isRequired: field_required, isDisabled }}
+                invalid={!!flattenedErrors[field_name]?.message}
+                required={!!field_required}
+                disabled={!!isDisabled}
               >
                 <Flex direction={{ base: "column", mw: "row", t: "column" }}>
-                  <FormLabel
+                  <Field.Label
                     htmlFor={field_id}
                     mb="0.5"
                     w={{ base: "100%", mw: "30%", t: "100%" }}
                   >
                     {label} (
                     <chakra.span textTransform="uppercase">{lang}</chakra.span>)
-                  </FormLabel>
+                    <Field.RequiredIndicator />
+                  </Field.Label>
                   <Textarea
                     name={field_name}
                     onBlur={(event) => {
@@ -129,9 +132,11 @@ export const FieldMultiLangTextarea = ({
                     {...fieldProps}
                     ref={ref}
                   />
-                  <FieldErrorMessage error={flattenedErrors[field_name]?.message} />
+                  <FieldErrorMessage
+                    error={flattenedErrors[field_name]?.message}
+                  />
                 </Flex>
-              </FormControl>
+              </Field.Root>
             </FieldRow>
           );
         })}

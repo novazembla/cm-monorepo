@@ -1,9 +1,9 @@
 // fallow-ignore-file unused-file
 import React, { useState } from "react";
 import { DateSingleInput } from "@datepicker-react/styled";
-import { FormControl, FormLabel } from "@chakra-ui/react";
+import { Field } from "@chakra-ui/react";
 import { useFormContext, Controller } from "react-hook-form";
-import i18n from 'i18next';
+import i18n from "i18next";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 import { useTranslation } from "react-i18next";
@@ -32,7 +32,7 @@ export const FieldSingleDate = ({
   defaultValue?: Date | undefined;
   displayFormat?: string;
 }) => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const {
     formState: { errors },
@@ -41,15 +41,16 @@ export const FieldSingleDate = ({
 
   const flattenedErrors = flattenErrors(errors);
 
-  return (  
-    <FormControl
+  return (
+    <Field.Root
       id={id}
-      isInvalid={flattenedErrors[name]?.message}
-      {...{ isRequired }}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
     >
-      <FormLabel htmlFor={id} mb="0.5">
+      <Field.Label htmlFor={id} mb="0.5">
         {label}
-      </FormLabel>
+        <Field.RequiredIndicator />
+      </Field.Label>
 
       <Controller
         control={control}
@@ -82,22 +83,22 @@ export const FieldSingleDate = ({
                 datepickerEndDatePlaceholder: "",
                 resetDates: "",
                 close: t("form.datepicker.close", "close"),
-                
               }}
               date={date}
               /* ayLabelFormat={(date: Date) => date.toLocaleString(i18n.language, {day: 'numeric'})} */
-              
-              weekdayLabelFormat={(date: Date) => date.toLocaleString(i18n.language, {weekday: 'short'})}
-              monthLabelFormat={(date: Date) => date.toLocaleString(i18n.language, {month: 'long'})}
+
+              weekdayLabelFormat={(date: Date) =>
+                date.toLocaleString(i18n.language, { weekday: "short" })
+              }
+              monthLabelFormat={(date: Date) =>
+                date.toLocaleString(i18n.language, { month: "long" })
+              }
             />
           );
         }}
       />
-          
 
-      
-        
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };

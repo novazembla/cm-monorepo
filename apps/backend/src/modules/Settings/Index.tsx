@@ -2,7 +2,7 @@ import React from "react";
 import { settingsQueryGQL } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client";
-import { Stat, StatLabel, StatNumber, Text } from "@chakra-ui/react";
+import { Stat, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -35,7 +35,7 @@ const Setting = ({
   let value = valueInDb ?? settingsFieldDefinitions[setting]?.defaultValue;
 
   let print;
-  
+
   if (settingsFieldDefinitions[setting]?.printComponent) {
     let props = value;
     if (typeof value !== "object") props = { value };
@@ -73,14 +73,16 @@ const Setting = ({
   }
 
   return (
-    <Stat mb="4">
-      <StatLabel fontSize="lg" fontWeight="bold">
+    <Stat.Root mb="4">
+      <Stat.Label fontSize="lg" fontWeight="bold">
         {settingsFieldDefinitions[setting]?.label
           ? t(`${settingsFieldDefinitions[setting]?.label}`)
           : t("settings.error.label")}
-      </StatLabel>
-      <StatNumber mt="-1" fontSize="md" fontWeight="normal">{print}</StatNumber>
-    </Stat>
+      </Stat.Label>
+      <Stat.ValueText mt="-1" fontSize="md" fontWeight="normal">
+        {print}
+      </Stat.ValueText>
+    </Stat.Root>
   );
 };
 

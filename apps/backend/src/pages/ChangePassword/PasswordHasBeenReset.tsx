@@ -8,7 +8,6 @@ import {
 } from "~/components/ui";
 import { useTranslation } from "react-i18next";
 
-
 const PasswordReset = () => {
   const { t } = useTranslation();
 
@@ -17,21 +16,25 @@ const PasswordReset = () => {
       <AuthenticationFormContainer>
         <Box mb="6">
           <Heading as="h2" mb="2">
-          {t("general.success.title", "Thank you!")}
+            {t("general.success.title", "Thank you!")}
           </Heading>
         </Box>
         <Text>
-          {t("page.passwordreset.youPasswordHasBeenResetPleaseReauthenticate", "Your password has been changed. Please login again.")}
+          {t(
+            "page.passwordreset.youPasswordHasBeenResetPleaseReauthenticate",
+            "Your password has been changed. Please login again."
+          )}
         </Text>
 
         <Text>
-        <Button as={RouterLink} to="/login">
-          {t("page.passwordreset.button_goto_login", "Goto login")}
-        </Button>
+          <Button asChild>
+            <RouterLink to="/login">
+              {t("page.passwordreset.button_goto_login", "Goto login")}
+            </RouterLink>
+          </Button>
         </Text>
       </AuthenticationFormContainer>
     </AuthenticationPage>
   );
-
 };
 export default PasswordReset;

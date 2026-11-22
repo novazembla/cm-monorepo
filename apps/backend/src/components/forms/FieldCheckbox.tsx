@@ -1,6 +1,7 @@
 import React from "react";
-import { Checkbox, FormControl, Flex } from "@chakra-ui/react";
-import { useFormContext } from "react-hook-form";
+import { Checkbox, Flex, Field } from "@chakra-ui/react";
+import { CheckboxMark } from "~/components/chakra/CheckboxMark";
+import { useFormContext, Controller } from "react-hook-form";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 
@@ -19,33 +20,46 @@ export const FieldCheckbox = ({
   defaultChecked?: boolean;
 }) => {
   const {
-    register,
+    control,
     formState: { errors },
   } = useFormContext();
 
   const flattenedErrors = flattenErrors(errors);
 
-
   return (
-    <FormControl
+    <Field.Root
       mt="1"
-      {...{ isRequired, isDisabled }}
-      isInvalid={!!flattenedErrors[name]?.message}
+      required={isRequired}
+      disabled={isDisabled}
+      invalid={!!flattenedErrors[name]?.message}
     >
       <Flex alignItems="center">
-        <Checkbox
-          id={name}
-          mt="1"
-          key={`key-${name}`}
-          isInvalid={!!flattenedErrors[name]?.message}
-          {...{ isRequired, isDisabled, defaultChecked }}
-          {...register(name, { required: isRequired })}
-          display="flex"
-        >
-          {label}
-        </Checkbox>
+        <Controller
+          control={control}
+          name={name}
+          defaultValue={defaultChecked}
+          rules={{ required: isRequired }}
+          render={({ field: { onChange, onBlur, value } }) => (
+            <Checkbox.Root
+              mt="1"
+              ids={{ hiddenInput: name, label: `${name}_label` }}
+              invalid={!!flattenedErrors[name]?.message}
+              required={isRequired}
+              disabled={isDisabled}
+              checked={!!value}
+              onCheckedChange={(event) => onChange(!!event.checked)}
+              display="flex"
+            >
+              <Checkbox.HiddenInput onBlur={onBlur} />
+              <Checkbox.Control>
+                <CheckboxMark />
+              </Checkbox.Control>
+              <Checkbox.Label>{label}</Checkbox.Label>
+            </Checkbox.Root>
+          )}
+        />
       </Flex>
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };

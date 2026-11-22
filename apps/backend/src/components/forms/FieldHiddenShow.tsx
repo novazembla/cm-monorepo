@@ -1,6 +1,6 @@
 import { useFormContext } from "react-hook-form";
 
-import { FormControl, FormLabel, Text } from "@chakra-ui/react";
+import { Text, Field } from "@chakra-ui/react";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 
@@ -30,14 +30,16 @@ export const FieldHiddenShow = ({
   const flattenedErrors = flattenErrors(errors);
 
   return (
-    <FormControl
+    <Field.Root
       id={id}
-      isInvalid={flattenedErrors[name]?.message}
-      {...{ isRequired, isDisabled }}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
+      disabled={!!isDisabled}
     >
-      <FormLabel htmlFor={id} mb="0.5">
+      <Field.Label htmlFor={id} mb="0.5">
         {label}
-      </FormLabel>
+        <Field.RequiredIndicator />
+      </Field.Label>
 
       <input
         {...{ id, defaultValue, required: isRequired ?? undefined }}
@@ -48,7 +50,7 @@ export const FieldHiddenShow = ({
       />
       <Text opacity={isDisabled ? 0.4 : 1}>{showValue}</Text>
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };
 

@@ -53,6 +53,9 @@
   "copied": "Copied",
   "copy": "Copy",
   "dangerzonealertdialog": {
+    "button": {
+      "delete": "Delete"
+    },
     "placeholder": "{{token}}",
     "writedeletelabel": "Written delete confirmation.",
     "writedeletetask": "Please enter \"{{token}}\" into the field below to unlock the action",

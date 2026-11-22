@@ -40,7 +40,7 @@ test.describe("WP0 smoke", () => {
 
     await expect(page.getByRole("combobox", { name: "Publish status" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Tour author" })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Location", exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Location", exact: true })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Description (DE)", exact: true })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Address", exact: true })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Organiser", exact: true })).toBeVisible();

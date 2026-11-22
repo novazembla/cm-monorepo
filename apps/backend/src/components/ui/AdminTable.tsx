@@ -6,7 +6,7 @@ import React, {
   ChangeEventHandler,
   useRef,
 } from "react";
-import "regenerator-runtime"
+import "regenerator-runtime";
 // import 'regenerator-runtime/runtime';
 
 import { DataImportStatus, PublishStatus } from "@culturemap/core";
@@ -14,17 +14,10 @@ import { Link as RouterLink } from "react-router-dom";
 import {
   Box,
   Table,
-  Thead,
-  Tr,
-  Th,
-  Td,
   chakra,
-  FormLabel,
-  Tbody,
   Flex,
   Button,
-  Tfoot,
-  Select,
+  NativeSelect,
   HStack,
   VisuallyHidden,
   Icon,
@@ -70,7 +63,9 @@ import {
 import type { AdminTableColumn, AdminTableState } from "./admin-table-utils";
 
 // react-table puts `key` into its prop getters; React wants it passed directly, not spread.
-const withoutKey = <P extends { key?: React.Key }>(props: P): Omit<P, "key"> => {
+const withoutKey = <P extends { key?: React.Key }>(
+  props: P
+): Omit<P, "key"> => {
   const rest = { ...props };
   delete rest.key;
   return rest;
@@ -90,7 +85,7 @@ export const AdminTableErrorsCountCell = (cell: Cell) => {
       minW="8rem"
       variant="subtle"
       textAlign="center"
-      colorScheme={color}
+      colorPalette={color}
       p="2"
       borderRadius="lg"
     >
@@ -113,7 +108,7 @@ export const AdminTableWarningsCountCell = (cell: Cell) => {
       minW="8rem"
       variant="subtle"
       textAlign="center"
-      colorScheme={color}
+      colorPalette={color}
       p="2"
       borderRadius="lg"
     >
@@ -134,14 +129,16 @@ export const AdminTableActionButtonEdit = (cell: Cell) => {
   return (
     <IconButton
       variant="outline"
-      as={RouterLink}
-      to={`${column.editPath}`.replace(":id", cell.row.values.id)}
-      icon={<FiEdit />}
       fontSize="lg"
       aria-label={column.editButtonLabel}
       title={column.editButtonLabel}
       disabled={!hasAccess}
-    />
+      asChild
+    >
+      <RouterLink to={`${column.editPath}`.replace(":id", cell.row.values.id)}>
+        <FiEdit />
+      </RouterLink>
+    </IconButton>
   );
 };
 
@@ -157,14 +154,16 @@ export const AdminTableActionButtonView = (cell: Cell) => {
   return (
     <IconButton
       variant="outline"
-      as={RouterLink}
-      to={`${column.viewPath}`.replace(":id", cell.row.values.id)}
-      icon={<BsEye />}
       fontSize="lg"
       aria-label={column.viewButtonLabel}
       title={column.viewButtonLabel}
       disabled={!hasAccess}
-    />
+      asChild
+    >
+      <RouterLink to={`${column.viewPath}`.replace(":id", cell.row.values.id)}>
+        <BsEye />
+      </RouterLink>
+    </IconButton>
   );
 };
 
@@ -180,16 +179,17 @@ export const AdminTableActionButtonDelete = (cell: Cell) => {
   return (
     <IconButton
       variant="outline"
-      colorScheme="red"
+      colorPalette="red"
       onClick={() => {
         column.deleteButtonOnClick.call(null, cell);
       }}
-      icon={<HiOutlineTrash />}
       fontSize="xl"
       aria-label={column.deleteButtonLabel}
       title={column.deleteButtonLabel}
       disabled={!hasAccess}
-    />
+    >
+      <HiOutlineTrash />
+    </IconButton>
   );
 };
 
@@ -275,7 +275,7 @@ export const AdminTablePublishStatusCell = (cell: Cell) => {
       minW="8rem"
       variant={variant}
       textAlign="center"
-      colorScheme={color}
+      colorPalette={color}
       p="2"
       borderRadius="lg"
     >
@@ -330,7 +330,7 @@ export const AdminTableDataImportStatusCell = (cell: Cell) => {
       minW="8rem"
       variant={variant}
       textAlign="center"
-      colorScheme={color}
+      colorPalette={color}
       p="2"
       borderRadius="lg"
     >
@@ -525,7 +525,12 @@ export const AdminTable = ({
               )}
             </Box>
             <Box w="20%">
-              <FormLabel position="relative" htmlFor="filter" m="0">
+              <chakra.label
+                position="relative"
+                htmlFor="filter"
+                m="0"
+                display="block"
+              >
                 <VisuallyHidden>
                   {t("admintable.search", "Keyword search")}
                 </VisuallyHidden>
@@ -545,7 +550,6 @@ export const AdminTable = ({
                     right="5px"
                     top="5px"
                     variant="outline"
-                    icon={<RiCloseFill />}
                     zIndex="10"
                     onClick={() => {
                       setFilterKeyword("");
@@ -564,9 +568,11 @@ export const AdminTable = ({
                       "forms.select.autocomplete.clearselection",
                       "Clear selected element"
                     )}
-                  />
+                  >
+                    <RiCloseFill />
+                  </IconButton>
                 )}
-              </FormLabel>
+              </chakra.label>
             </Box>
           </Flex>
           {showFilter && (taxonomies || statusFilter) && (
@@ -575,12 +581,11 @@ export const AdminTable = ({
               overflowY="hidden"
               transition="height 0.5s"
               w="100%"
-              sx={{
-                h:
-                  filterIsOpen && filterContent.current
-                    ? filterContent.current.offsetHeight + 1
-                    : 0,
-              }}
+              h={
+                filterIsOpen && filterContent.current
+                  ? filterContent.current.offsetHeight + 1
+                  : 0
+              }
             >
               <Box
                 ref={filterContent}
@@ -737,7 +742,7 @@ export const AdminTable = ({
 
                     <HStack>
                       <Button
-                        colorScheme="gray"
+                        colorPalette="gray"
                         onClick={() => {
                           setFilterKeyword("");
 
@@ -781,7 +786,7 @@ export const AdminTable = ({
         </Box>
       )}
       <Box className="admin-table-wrapper" w="100%" overflowX="auto">
-        <Table
+        <Table.Root
           {...getTableProps()}
           className={
             isLoading || triggeredRefetch
@@ -790,7 +795,7 @@ export const AdminTable = ({
           }
           opacity="1"
           transition="all 0.3s"
-          sx={{
+          css={{
             "&.loading": {
               opacity: 0.5,
               pointerEvents: "none",
@@ -798,27 +803,30 @@ export const AdminTable = ({
           }}
           w="100%"
         >
-          <Thead>
+          <Table.Header>
             {headerGroups.map((headerGroup) => (
-              <Tr
+              <Table.Row
                 key={headerGroup.getHeaderGroupProps().key}
                 {...withoutKey(headerGroup.getHeaderGroupProps())}
               >
                 {headerGroup.headers.map((column) => (
-                  <Th
-                    key={column.getHeaderProps(column.getSortByToggleProps()).key}
-                    {...withoutKey(column.getHeaderProps(column.getSortByToggleProps()))}
+                  <Table.ColumnHeader
+                    key={
+                      column.getHeaderProps(column.getSortByToggleProps()).key
+                    }
+                    {...withoutKey(
+                      column.getHeaderProps(column.getSortByToggleProps())
+                    )}
                     fontSize="md"
                     color="gray.800"
                     borderColor="gray.300"
-                    isNumeric={(column as any).isNumeric}
                     _last={
                       (column as any).isStickyToTheRight
                         ? {
                             position: "sticky",
                             right: 0,
                             p: 0,
-                            "> div": {
+                            "& > div": {
                               p: 4,
                               h: "100%",
                               bg: "rgba(255,255,255,0.9)",
@@ -826,6 +834,7 @@ export const AdminTable = ({
                           }
                         : undefined
                     }
+                    textAlign={(column as any).isNumeric ? "end" : undefined}
                   >
                     <Flex
                       justifyContent={
@@ -841,53 +850,61 @@ export const AdminTable = ({
                         {column.isSorted ? (
                           column.isSortedDesc ? (
                             <Icon
-                              as={HiChevronDown}
                               aria-label={t(
                                 "admintable.sorted.desc",
                                 "Sorted descending"
                               )}
                               fontSize="lg"
                               transform="translateY(-3px)"
-                            />
+                              asChild
+                            >
+                              <HiChevronDown />
+                            </Icon>
                           ) : (
                             <Icon
-                              as={HiChevronUp}
                               aria-label={t(
                                 "admintable.sorted.asc",
                                 "Sorted ascending"
                               )}
                               fontSize="lg"
                               transform="translateY(-3px)"
-                            />
+                              asChild
+                            >
+                              <HiChevronUp />
+                            </Icon>
                           )
                         ) : null}
                       </chakra.span>
                     </Flex>
-                  </Th>
+                  </Table.ColumnHeader>
                 ))}
-              </Tr>
+              </Table.Row>
             ))}
-          </Thead>
-          <Tbody {...getTableBodyProps()} position="relative">
+          </Table.Header>
+          <Table.Body {...getTableBodyProps()} position="relative">
             {(!data || data.length === 0) && (
-              <Tr>
-                <Td borderColor="gray.300" colSpan={20} textAlign="center">
+              <Table.Row>
+                <Table.Cell
+                  borderColor="gray.300"
+                  colSpan={20}
+                  textAlign="center"
+                >
                   {t("admintable.nodata", "No items found")}
-                </Td>
-              </Tr>
+                </Table.Cell>
+              </Table.Row>
             )}
             {rows.map((row) => {
               prepareRow(row);
               return (
-                <Tr
+                <Table.Row
                   key={row.getRowProps().key}
                   {...withoutKey(row.getRowProps())}
-                  sx={{
+                  css={{
                     _hover: {
-                      td: {
+                      "& td": {
                         bg: "gray.50",
 
-                        "> div": {
+                        "& > div": {
                           bg: "transparent",
                         },
                       },
@@ -895,11 +912,10 @@ export const AdminTable = ({
                   }}
                 >
                   {row.cells.map((cell) => (
-                    <Td
+                    <Table.Cell
                       key={cell.getCellProps().key}
                       {...withoutKey(cell.getCellProps())}
                       borderColor="gray.300"
-                      isNumeric={(cell.column as any).isNumeric}
                       transition="background-color 0.3s"
                       _last={
                         (cell.column as any).isStickyToTheRight
@@ -910,17 +926,25 @@ export const AdminTable = ({
                             }
                           : undefined
                       }
+                      textAlign={
+                        (cell.column as any).isNumeric ? "end" : undefined
+                      }
                     >
                       {cell.render("Cell")}
-                    </Td>
+                    </Table.Cell>
                   ))}
-                </Tr>
+                </Table.Row>
               );
             })}
-          </Tbody>
-          <Tfoot>
-            <Tr>
-              <Td id="pagination" colSpan={20} borderBottom="none" px="0">
+          </Table.Body>
+          <Table.Footer>
+            <Table.Row>
+              <Table.Cell
+                id="pagination"
+                colSpan={20}
+                borderBottom="none"
+                px="0"
+              >
                 <Flex
                   justifyContent={{ base: "flex-start", d: "center" }}
                   mt="7"
@@ -931,7 +955,6 @@ export const AdminTable = ({
                       {t("admintable.total", "Total count")}: {tableTotalCount}
                     </Box>
                     <IconButton
-                      icon={<HiChevronDoubleLeft />}
                       onClick={() => gotoPage(0)}
                       disabled={!canPreviousPage}
                       aria-label={t(
@@ -939,10 +962,9 @@ export const AdminTable = ({
                         "goto first page"
                       )}
                     >
-                      {"<<"}
+                      <HiChevronDoubleLeft />
                     </IconButton>
                     <IconButton
-                      icon={<HiChevronLeft />}
                       onClick={() => previousPage()}
                       disabled={!canPreviousPage}
                       aria-label={t(
@@ -950,13 +972,13 @@ export const AdminTable = ({
                         "goto previous page"
                       )}
                     >
-                      {"<"}
+                      <HiChevronLeft />
                     </IconButton>
                     {pageButtonIndexes.map((index) => (
                       <Button
                         key={`b-${index}`}
                         onClick={() => gotoPage(index)}
-                        isActive={pageIndex === index}
+                        data-active={pageIndex === index ? "" : undefined}
                         // disabled={!canNextPage}
                         aria-label={t(
                           "admintable.pagination.gotopage",
@@ -968,7 +990,6 @@ export const AdminTable = ({
                       </Button>
                     ))}
                     <IconButton
-                      icon={<HiChevronRight />}
                       onClick={() => nextPage()}
                       disabled={!canNextPage}
                       aria-label={t(
@@ -976,10 +997,9 @@ export const AdminTable = ({
                         "goto next page"
                       )}
                     >
-                      {">"}
+                      <HiChevronRight />
                     </IconButton>
                     <IconButton
-                      icon={<HiChevronDoubleRight />}
                       onClick={() => gotoPage(pageCount - 1)}
                       disabled={!canNextPage}
                       aria-label={t(
@@ -987,35 +1007,38 @@ export const AdminTable = ({
                         "goto last page"
                       )}
                     >
-                      {">>"}
+                      <HiChevronDoubleRight />
                     </IconButton>
-                    <Select
-                      value={pageSize}
-                      onChange={(e) => {
-                        setPageSize(Number(e.target.value));
-                      }}
-                      onBlur={(e) => {
-                        setPageSize(Number(e.target.value));
-                      }}
-                    >
-                      {[10, 20, 30, 50, 100].map((pageSize) => (
-                        <option key={pageSize} value={pageSize}>
-                          {t(
-                            "admintable.changepagesize",
-                            "{{pageSize}} per page",
-                            {
-                              pageSize,
-                            }
-                          )}
-                        </option>
-                      ))}
-                    </Select>
+                    <NativeSelect.Root w="auto">
+                      <NativeSelect.Field
+                        value={pageSize}
+                        onChange={(e) => {
+                          setPageSize(Number(e.target.value));
+                        }}
+                        onBlur={(e) => {
+                          setPageSize(Number(e.target.value));
+                        }}
+                      >
+                        {[10, 20, 30, 50, 100].map((pageSize) => (
+                          <option key={pageSize} value={pageSize}>
+                            {t(
+                              "admintable.changepagesize",
+                              "{{pageSize}} per page",
+                              {
+                                pageSize,
+                              }
+                            )}
+                          </option>
+                        ))}
+                      </NativeSelect.Field>
+                      <NativeSelect.Indicator />
+                    </NativeSelect.Root>
                   </HStack>
                 </Flex>
-              </Td>
-            </Tr>
-          </Tfoot>
-        </Table>
+              </Table.Cell>
+            </Table.Row>
+          </Table.Footer>
+        </Table.Root>
       </Box>
     </>
   );

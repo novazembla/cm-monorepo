@@ -6,11 +6,14 @@
  * app's line height instead of Chakra 2's "normal".
  */
 import { describe, expect, it } from "vitest";
-import { FormControl, FormErrorMessage, Switch, useBreakpointValue } from "@chakra-ui/react";
+import { Field, Switch, useBreakpointValue } from "@chakra-ui/react";
 import { TwoColFieldRow } from "~/components/forms/TwoColFieldRow";
 import { renderWithProviders } from "../../support/render";
 
-const BreakpointProbe = () => <span data-testid="bp">{String(useBreakpointValue({ base: "base", t: "tablet" }))}</span>;
+// Chakra types the keys of an inline breakpoint object by its default names, so the app's `t` goes through a constant.
+const PROBE_VALUES = { base: "base", t: "tablet" };
+
+const BreakpointProbe = () => <span data-testid="bp">{String(useBreakpointValue(PROBE_VALUES))}</span>;
 
 describe("form layout under the app theme", () => {
   it("useBreakpointValue resolves the tablet value at a 1280 px viewport", () => {
@@ -32,16 +35,22 @@ describe("form layout under the app theme", () => {
   });
 
   it("the switch root has a normal line height, so its label is not squashed", () => {
-    const r = renderWithProviders(<Switch data-testid="sw">Label</Switch>);
+    const r = renderWithProviders(<Switch.Root data-testid="sw">
+        <Switch.HiddenInput />
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Switch.Label>Label</Switch.Label>
+      </Switch.Root>);
     expect(getComputedStyle(r.getByTestId("sw")).lineHeight).not.toBe("0px");
     expect(r.getByText("Label").getBoundingClientRect().height).toBeGreaterThan(10);
   });
 
   it("a field error text inherits the line height of its form control", () => {
     const r = renderWithProviders(
-      <FormControl isInvalid data-testid="fc">
-        <FormErrorMessage>Required</FormErrorMessage>
-      </FormControl>,
+      <Field.Root invalid data-testid="fc">
+        <Field.ErrorText>Required</Field.ErrorText>
+      </Field.Root>,
     );
     // the app's line height is unitless ("tall", 1.625), so compare line height per font size
     const ratio = (el: HTMLElement) => parseFloat(getComputedStyle(el).lineHeight) / parseFloat(getComputedStyle(el).fontSize);

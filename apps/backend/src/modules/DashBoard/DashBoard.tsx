@@ -36,13 +36,13 @@ import {
 import { MdPlusOne } from "react-icons/md";
 
 import {
-  Divider,
   Box,
   chakra,
   HStack,
   IconButton,
   Button,
   Flex,
+  Separator,
 } from "@chakra-ui/react";
 import { settingsQueryGQL } from "@culturemap/core";
 
@@ -268,7 +268,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <chakra.fieldset
@@ -396,11 +396,10 @@ const Update = () => {
                                     "Delete highlight"
                                   )}
                                   fontSize="xl"
-                                  colorScheme="red"
+                                  colorPalette="red"
                                   variant="outline"
                                   h="50px"
                                   w="50px"
-                                  icon={<HiOutlineTrash />}
                                   onClick={() => {
                                     setValue(
                                       `highlights[${index}].id`,
@@ -413,7 +412,9 @@ const Update = () => {
 
                                     remove(index);
                                   }}
-                                />
+                                >
+                                  <HiOutlineTrash />
+                                </IconButton>
 
                                 <IconButton
                                   aria-label={t(
@@ -424,10 +425,11 @@ const Update = () => {
                                   variant="outline"
                                   h="50px"
                                   w="50px"
-                                  icon={<HiArrowNarrowUp />}
                                   onClick={() => swap(index - 1, index)}
-                                  isDisabled={index === 0}
-                                />
+                                  disabled={index === 0}
+                                >
+                                  <HiArrowNarrowUp />
+                                </IconButton>
 
                                 <IconButton
                                   aria-label={t(
@@ -438,10 +440,11 @@ const Update = () => {
                                   variant="outline"
                                   h="50px"
                                   w="50px"
-                                  icon={<HiArrowNarrowDown />}
                                   onClick={() => swap(index, index + 1)}
-                                  isDisabled={index === fields.length - 1}
-                                />
+                                  disabled={index === fields.length - 1}
+                                >
+                                  <HiArrowNarrowDown />
+                                </IconButton>
 
                                 <IconButton
                                   aria-label={t(
@@ -451,7 +454,6 @@ const Update = () => {
                                   variant="outline"
                                   h="50px"
                                   w="50px"
-                                  icon={<MdPlusOne />}
                                   fontSize="xl"
                                   onClick={() => {
                                     insert(index + 1, {
@@ -460,7 +462,9 @@ const Update = () => {
                                       type: defaultType,
                                     });
                                   }}
-                                />
+                                >
+                                  <MdPlusOne />
+                                </IconButton>
                               </HStack>
                             </Box>
                           </Flex>
@@ -501,7 +505,7 @@ const Update = () => {
                   </Flex>
                 </Box>
               </chakra.fieldset>
-              <Divider mt="10" />
+              <Separator mt="10" />
               <FieldMultiLangTextEditor
                 name="missionStatement"
                 id="missionStatement"
@@ -524,7 +528,7 @@ const Update = () => {
                   ),
                 }}
               />
-              <Divider mt="10" />
+              <Separator mt="10" />
               <FieldRow>
                 <FieldSingleSelectAutocomplete
                   name={`missionStatementPage`}
@@ -557,7 +561,7 @@ const Update = () => {
                 />
               </FieldRow>
 
-              <Divider mt="10" />
+              <Separator mt="10" />
 
               <chakra.fieldset
                 border="1px solid"

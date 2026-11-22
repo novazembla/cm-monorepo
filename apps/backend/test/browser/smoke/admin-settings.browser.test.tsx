@@ -89,7 +89,7 @@ describe("admin smoke: DashBoard", () => {
 
     // a new row (type Event) searches with the events query
     await page.getByRole("button", { name: "Add highlight" }).click();
-    await userEvent.type(page.getByRole("textbox", { name: "Search item" }).nth(3), "park");
+    await userEvent.type(page.getByRole("combobox", { name: "Search item" }).nth(3), "park");
     // the search is debounced per pause in typing: under load a prefix ("par") may be sent first
     await expect.poll(() => r.apollo.lastCall("events")?.variables).toEqual({ where: { fullText: { contains: "park", mode: "insensitive" } } });
     await expect.element(page.getByRole("option", { name: "Reading in the park" })).toBeVisible();

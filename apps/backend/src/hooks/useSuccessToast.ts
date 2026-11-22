@@ -1,27 +1,25 @@
 import { useTranslation } from "react-i18next";
-import { useToast, UseToastOptions } from "@chakra-ui/react";
+import { toaster } from "~/components/chakra/toasterInstance";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const useAppToast = (defaultTitle: string, defaultMsg: string, status: UseToastOptions["status"]) => {
-  const toast = useToast();
+export type AppToastStatus = "success" | "error" | "warning" | "info";
 
-  const trigger = (
-    title: string = defaultTitle,
-    msg: string = defaultMsg
-  ) => {
-    toast({
+export const useAppToast = (
+  defaultTitle: string,
+  defaultMsg: string,
+  status: AppToastStatus
+) => {
+  const trigger = (title: string = defaultTitle, msg: string = defaultMsg) => {
+    toaster.create({
+      type: status,
       title: title,
       description: msg,
-      status: "success",
       duration: 6000,
-      isClosable: true,
-      variant: "subtle",
-      position: "bottom-right",
+      closable: true,
     });
   };
 
   return trigger;
-}
+};
 
 export const useSuccessfullySavedToast = () => {
   const { t } = useTranslation();
@@ -31,16 +29,12 @@ export const useSuccessfullySavedToast = () => {
 
   const toast = useAppToast(defaultTitle, defaultTitle, "success");
 
-  const trigger = (
-    title: string = defaultTitle,
-    msg: string = defaultMsg
-  ) => {
+  const trigger = (title: string = defaultTitle, msg: string = defaultMsg) => {
     toast(title, msg);
   };
 
   return trigger;
 };
-
 
 export const useSuccessfullyDeletedToast = () => {
   const { t } = useTranslation();
@@ -50,10 +44,7 @@ export const useSuccessfullyDeletedToast = () => {
 
   const toast = useAppToast(defaultTitle, defaultTitle, "success");
 
-  const trigger = (
-    title: string = defaultTitle,
-    msg: string = defaultMsg
-  ) => {
+  const trigger = (title: string = defaultTitle, msg: string = defaultMsg) => {
     toast(title, msg);
   };
 

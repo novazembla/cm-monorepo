@@ -412,89 +412,95 @@ export const LocationPicker = ({
               onClick={() => {
                 if (initialState) setNewPoint(initialState);
               }}
-              isDisabled={isButtonDisabled}
-              colorScheme={!isButtonDisabled ? "wine" : "gray"}
+              disabled={isButtonDisabled}
+              colorPalette={!isButtonDisabled ? "wine" : "gray"}
             >
               {t("form.geolocation.button.reset", "Reset")}
             </Button>
           </FieldRow>
         </Box>
       </Grid>
-      {Array.isArray(alternativeLocations) && alternativeLocations.length > 1 && !hideAlternatives && (
-        <FieldRow>
-          <Box w="100%">
-            <Box maxW="900px">
-              {t(
-                "form.geolocation.alternatives.info",
-                "During import the geocoding retrieved more than one location candidate. While the closest to the configured 'center of gravity' has been used. You can select an alternative here."
+      {Array.isArray(alternativeLocations) &&
+        alternativeLocations.length > 1 &&
+        !hideAlternatives && (
+          <FieldRow>
+            <Box w="100%">
+              <Box maxW="900px">
+                {t(
+                  "form.geolocation.alternatives.info",
+                  "During import the geocoding retrieved more than one location candidate. While the closest to the configured 'center of gravity' has been used. You can select an alternative here."
+                )}
+              </Box>
+
+              <Box mt="4" borderTop="1px solid" borderColor="gray.200" w="100%">
+                {alternativeLocations.map((feature, index) => {
+                  return (
+                    <Box key={`alternative-${index}`} w="100%">
+                      {feature?.geometry?.type === "Point" &&
+                        feature?.properties?.distance && (
+                          <Flex
+                            borderBottom="1px solid"
+                            borderColor="gray.200"
+                            pb="2"
+                            pt="2"
+                            w="100%"
+                            justifyContent="space-between"
+                            alignItems="center"
+                          >
+                            <Box pr="2">
+                              {feature?.properties?.title}
+                              <br />
+                              {t(
+                                "form.geolocation.alternatives.distance",
+                                "Distance"
+                              )}
+                              : {feature?.properties?.distance.toFixed(2)}
+                              km
+                            </Box>
+                            <Button
+                              onClick={() =>
+                                setNewPoint({
+                                  lng: feature?.geometry?.coordinates[0],
+                                  lat: feature?.geometry?.coordinates[1],
+                                })
+                              }
+                              disabled={
+                                point.lng ===
+                                  feature?.geometry?.coordinates[0] &&
+                                point.lat === feature?.geometry?.coordinates[1]
+                              }
+                              px="2"
+                            >
+                              {t(
+                                "form.geolocation.alternatives.useAddress",
+                                "Use address"
+                              )}
+                            </Button>
+                          </Flex>
+                        )}
+                    </Box>
+                  );
+                })}
+              </Box>
+              {clearAlternatives && (
+                <Box mt="4">
+                  <Button
+                    onClick={() => {
+                      setHideAlternatives(true);
+                      clearAlternatives();
+                    }}
+                    px="2"
+                  >
+                    {t(
+                      "form.geolocation.alternatives.clearAlternatives",
+                      "Accept choice and remove alternatives"
+                    )}
+                  </Button>
+                </Box>
               )}
             </Box>
-
-            <Box mt="4" borderTop="1px solid" borderColor="gray.200" w="100%">
-              {alternativeLocations.map((feature, index) => {
-                return (
-                  <Box key={`alternative-${index}`} w="100%">
-                    {feature?.geometry?.type === "Point" &&
-                      feature?.properties?.distance && (
-                        <Flex
-                          borderBottom="1px solid"
-                          borderColor="gray.200"
-                          pb="2"
-                          pt="2"
-                          w="100%"
-                          justifyContent="space-between"
-                          alignItems="center"
-                        >
-                          <Box pr="2">
-                            {feature?.properties?.title}
-                            <br />
-                            {t(
-                              "form.geolocation.alternatives.distance",
-                              "Distance"
-                            )}
-                            : {feature?.properties?.distance.toFixed(2)}
-                            km
-                          </Box>
-                          <Button
-                            onClick={() =>
-                              setNewPoint({
-                                lng: feature?.geometry?.coordinates[0],
-                                lat: feature?.geometry?.coordinates[1],
-                              })
-                            }
-                            isDisabled={
-                              point.lng === feature?.geometry?.coordinates[0] &&
-                              point.lat === feature?.geometry?.coordinates[1]
-                            }
-                            px="2"
-                          >
-                            {t(
-                              "form.geolocation.alternatives.useAddress",
-                              "Use address"
-                            )}
-                          </Button>
-                        </Flex>
-                      )}
-                  </Box>
-                );
-              })}
-            </Box>
-            {clearAlternatives && (
-              <Box mt="4">
-                <Button onClick={() => {
-                  setHideAlternatives(true);
-                  clearAlternatives();
-                }} px="2">
-                  {t(
-                    "form.geolocation.alternatives.clearAlternatives",
-                    "Accept choice and remove alternatives"
-                  )}
-                </Button>
-              </Box>
-            )}
-          </Box>
-        </FieldRow>
-      )}
+          </FieldRow>
+        )}
     </Box>
   );
 };

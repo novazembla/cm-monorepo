@@ -42,7 +42,7 @@ import {
 } from "~/components/ui";
 import { config } from "~/config";
 import { SortingRule } from "react-table";
-import { Divider, chakra, Button, Box, Flex } from "@chakra-ui/react";
+import { chakra, Button, Box, Flex, Separator } from "@chakra-ui/react";
 
 const locationsQueryGQL = gql`
   query locations(
@@ -188,21 +188,24 @@ const Index = () => {
 
   const [isRefetching, setIsRefetching] = useState(false);
 
-  const { loading, error, data, previousData, refetch } = useQuery(locationsQueryGQL, {
-    onCompleted: () => {
-      setIsRefetching(false);
-    },
-    onError: () => {
-      setIsRefetching(false);
-    },
-    notifyOnNetworkStatusChange: true,
-    variables: adminTableCreateQueryVariables(
-      tableState,
-      multiLangFields,
-      i18n.language,
-      config.activeLanguages
-    ),
-  });
+  const { loading, error, data, previousData, refetch } = useQuery(
+    locationsQueryGQL,
+    {
+      onCompleted: () => {
+        setIsRefetching(false);
+      },
+      onError: () => {
+        setIsRefetching(false);
+      },
+      notifyOnNetworkStatusChange: true,
+      variables: adminTableCreateQueryVariables(
+        tableState,
+        multiLangFields,
+        i18n.language,
+        config.activeLanguages
+      ),
+    }
+  );
 
   const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(
@@ -394,7 +397,7 @@ const Index = () => {
             {hasFormError && (
               <>
                 <TextErrorMessage error="general.writeerror.desc" />
-                <Divider />
+                <Separator />
               </>
             )}
             <AdminTable
@@ -414,12 +417,12 @@ const Index = () => {
               data={
                 isRefetching
                   ? refetchDataCache
-                  : data?.locations?.locations ?? []
+                  : (data?.locations?.locations ?? [])
               }
               taxonomies={data}
               intitalTableState={tableState}
             />
-            <Divider mt="3" />
+            <Separator mt="3" />
             <chakra.fieldset
               border="1px solid"
               borderColor="gray.400"
@@ -464,7 +467,7 @@ const Index = () => {
                 </FieldRow>
                 <FieldRow>
                   <Flex w="100%" justifyContent="flex-end">
-                    <Button type="submit" isDisabled={tableTotalCount === 0}>
+                    <Button type="submit" disabled={tableTotalCount === 0}>
                       {t(
                         "module.locations.export.button.label.scheduleExport",
                         "Schedule export"

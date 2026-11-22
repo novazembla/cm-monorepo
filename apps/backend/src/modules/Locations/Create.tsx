@@ -24,7 +24,7 @@ import {
   useConfig,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -39,7 +39,7 @@ import {
   multiLangRHFormDataToJson,
   multiLangSlugUniqueError,
   mapGroupOptionsToData,
-  mapPrimaryTermsToData
+  mapPrimaryTermsToData,
 } from "~/utils";
 
 const locationGetTaxonomies = gql`
@@ -285,7 +285,7 @@ const Create = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <ModuleForm

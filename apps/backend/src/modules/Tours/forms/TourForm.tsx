@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-import { Divider, Alert, AlertIcon, chakra } from "@chakra-ui/react";
+import { Alert, chakra, Separator } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import {
   FieldMultiLangInput,
   FieldOwnerSelect,
@@ -34,13 +35,13 @@ export const TourForm = ({
     <>
       {action === "create" && (
         <>
-          <Alert borderRadius="lg">
-            <AlertIcon />
+          <Alert.Root borderRadius="lg">
+            <AlertIndicator />
             {t(
               "form.info.pleasesafedraft",
               "Please save a draft to unlock further functionality"
             )}
-          </Alert>
+          </Alert.Root>
         </>
       )}
       <FieldHidden id="path" name="path" defaultValue="{}" />
@@ -89,7 +90,7 @@ export const TourForm = ({
       </FieldRow>
       {action === "update" && (
         <>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <TwoColFieldRow>
             <FieldRow>
               <FieldPublishStatusSelect
@@ -106,7 +107,7 @@ export const TourForm = ({
               />
             </FieldRow>
           </TwoColFieldRow>
-          <Divider mt="10" />
+          <Separator mt="10" />
           <FieldSingleImage
             id="heroImage"
             name="heroImage"
@@ -128,7 +129,7 @@ export const TourForm = ({
           />
         </>
       )}
-      <Divider mt="10" />
+      <Separator mt="10" />
 
       <FieldMultiLangInput
         name="duration"
@@ -160,7 +161,7 @@ export const TourForm = ({
         }}
       />
 
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="teaser"
         id="teaser"
@@ -177,7 +178,7 @@ export const TourForm = ({
           ),
         }}
       />
-      <Divider mt="10" />
+      <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="description"
         id="description"
@@ -197,7 +198,7 @@ export const TourForm = ({
           ),
         }}
       />
-      <Divider mt="10" />
+      <Separator mt="10" />
 
       <chakra.fieldset
         border="1px solid"

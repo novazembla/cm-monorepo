@@ -10,6 +10,7 @@ import {
   Grid,
   Button,
   Flex,
+  Fieldset,
 } from "@chakra-ui/react";
 import { FieldMultiLangInput, FieldRow, FieldImageUploader } from ".";
 import { useTranslation } from "react-i18next";
@@ -22,9 +23,7 @@ import {
 } from "react-icons/hi";
 import { MdPlusOne } from "react-icons/md";
 
-import {
-  TextErrorMessage,
-} from "~/components/forms";
+import { TextErrorMessage } from "~/components/forms";
 
 import { useDeleteByIdButton, useConfig } from "~/hooks";
 
@@ -81,34 +80,39 @@ export const FieldImages = ({
   const config = useConfig();
 
   const [deleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
-    useDeleteByIdButton(deleteButtonGQL, () => {
-      // do nothing
-    }, {
-      requireTextualConfirmation: false,
-    });
+    useDeleteByIdButton(
+      deleteButtonGQL,
+      () => {
+        // do nothing
+      },
+      {
+        requireTextualConfirmation: false,
+      }
+    );
 
   // t("validation.image.required", "Please upload an image")
 
   return (
-    <chakra.fieldset
+    <Fieldset.Root
+      unstyled
       border="1px solid"
       borderColor="gray.400"
       p="4"
       borderRadius="md"
       w="100%"
     >
-      <legend>
+      <Fieldset.Legend unstyled>
         <chakra.span px="2">{label}</chakra.span>
-      </legend>
+      </Fieldset.Legend>
 
       <Box>
         {fields && fields.length > 0 && (
           <Box borderTop="1px solid" borderColor="gray.300" pt="2">
             {isDeleteError && (
-                <>
-                  <TextErrorMessage error="general.writeerror.desc" />                  
-                </>
-              )}
+              <>
+                <TextErrorMessage error="general.writeerror.desc" />
+              </>
+            )}
 
             {fields.map((f: any, index) => {
               return (
@@ -137,7 +141,6 @@ export const FieldImages = ({
                           canDelete={false}
                           deleteButtonGQL={deleteButtonGQL}
                           connectWith={connectWith}
-                          
                           setActiveUploadCounter={setActiveUploadCounter}
                           settings={{
                             minFileSize:
@@ -176,9 +179,8 @@ export const FieldImages = ({
                               "Delete image"
                             )}
                             fontSize="xl"
-                            colorScheme="red"
+                            colorPalette="red"
                             variant="outline"
-                            icon={<HiOutlineTrash />}
                             onClick={() => {
                               const id = getValues(`${name}[${index}].id`);
 
@@ -210,7 +212,9 @@ export const FieldImages = ({
                                 remove(index);
                               }
                             }}
-                          />
+                          >
+                            <HiOutlineTrash />
+                          </IconButton>
 
                           <IconButton
                             aria-label={t(
@@ -219,10 +223,11 @@ export const FieldImages = ({
                             )}
                             fontSize="xl"
                             variant="outline"
-                            icon={<HiArrowNarrowUp />}
                             onClick={() => swap(index - 1, index)}
-                            isDisabled={index === 0}
-                          />
+                            disabled={index === 0}
+                          >
+                            <HiArrowNarrowUp />
+                          </IconButton>
 
                           <IconButton
                             aria-label={t(
@@ -231,10 +236,11 @@ export const FieldImages = ({
                             )}
                             fontSize="xl"
                             variant="outline"
-                            icon={<HiArrowNarrowDown />}
                             onClick={() => swap(index, index + 1)}
-                            isDisabled={index === fields.length - 1}
-                          />
+                            disabled={index === fields.length - 1}
+                          >
+                            <HiArrowNarrowDown />
+                          </IconButton>
 
                           <IconButton
                             aria-label={t(
@@ -242,14 +248,15 @@ export const FieldImages = ({
                               "Add a new image below the current one"
                             )}
                             variant="outline"
-                            icon={<MdPlusOne />}
                             fontSize="xl"
                             onClick={() => {
                               insert(index + 1, {
                                 id: undefined,
                               });
                             }}
-                          />
+                          >
+                            <MdPlusOne />
+                          </IconButton>
                         </HStack>
                       </Flex>
 
@@ -308,7 +315,7 @@ export const FieldImages = ({
         <Flex justifyContent="flex-end">
           <Button
             onClick={() => {
-              append({ id: undefined});
+              append({ id: undefined });
             }}
           >
             {t("form.field.images.addimage", "Add Image")}
@@ -316,7 +323,7 @@ export const FieldImages = ({
         </Flex>
       </Box>
       {DeleteAlertDialog}
-    </chakra.fieldset>
+    </Fieldset.Root>
   );
 };
 

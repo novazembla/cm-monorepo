@@ -19,7 +19,7 @@ import {
   useRouter,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -27,7 +27,7 @@ import {
   ButtonListElement,
 } from "~/components/modules";
 
-import { moduleRootPath, dataImportExportType} from "./moduleConfig";
+import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 
 import { ModuleImportCreateForm } from "./forms";
 
@@ -126,7 +126,7 @@ const Create = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <ModuleImportCreateForm

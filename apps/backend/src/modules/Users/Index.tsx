@@ -58,7 +58,9 @@ const Index = () => {
 
   const [isRefetching, setIsRefetching] = useState(false);
 
-  const previousRoute = useTypedSelector(({router}) => router.router.previous);
+  const previousRoute = useTypedSelector(
+    ({ router }) => router.router.previous
+  );
 
   const [isTableStateReset, setIsTableStateReset] = useState(false);
   useEffect(() => {
@@ -68,16 +70,19 @@ const Index = () => {
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
 
-  const { loading, error, data, previousData, refetch } = useQuery(usersQueryGQL, {
-    onCompleted: () => {
-      setIsRefetching(false);
-    },
-    onError: () => {
-      setIsRefetching(false);
-    },
-    notifyOnNetworkStatusChange: true,
-    variables: adminTableCreateQueryVariables(tableState),
-  });
+  const { loading, error, data, previousData, refetch } = useQuery(
+    usersQueryGQL,
+    {
+      onCompleted: () => {
+        setIsRefetching(false);
+      },
+      onError: () => {
+        setIsRefetching(false);
+      },
+      notifyOnNetworkStatusChange: true,
+      variables: adminTableCreateQueryVariables(tableState),
+    }
+  );
 
   const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(
@@ -137,7 +142,7 @@ const Index = () => {
             minW="8rem"
             variant="subtle"
             textAlign="center"
-            colorScheme={color}
+            colorPalette={color}
             p="2"
             borderRadius="lg"
           >
@@ -175,7 +180,7 @@ const Index = () => {
             minW="8rem"
             variant={variant}
             textAlign="center"
-            colorScheme={color}
+            colorPalette={color}
             p="2"
             borderRadius="lg"
           >
@@ -275,7 +280,7 @@ const Index = () => {
             onFetchData,
             refetchPageIndex,
           }}
-          data={isRefetching ? refetchDataCache : data?.users?.users ?? []}
+          data={isRefetching ? refetchDataCache : (data?.users?.users ?? [])}
           intitalTableState={tableState}
         />
       </ModulePage>

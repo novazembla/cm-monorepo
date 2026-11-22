@@ -3,7 +3,7 @@ import { PublishStatus, PermissionNames } from "@culturemap/core";
 import type { AppSubjectName } from "@culturemap/core";
 import { useTranslation } from "react-i18next";
 
-import { FormControl, FormLabel } from "@chakra-ui/react";
+import { Field } from "@chakra-ui/react";
 
 import Select from "react-select";
 
@@ -115,10 +115,11 @@ export const FieldPublishStatusSelect = ({
       ? PublishStatus.DRAFT
       : formStatusNumber;
   return (
-    <FormControl id={id} isInvalid={flattenedErrors[name]?.message} isRequired>
-      <FormLabel htmlFor={id} mb="0.5">
+    <Field.Root id={id} invalid={!!flattenedErrors[name]?.message} required>
+      <Field.Label htmlFor={id} mb="0.5">
         {label}
-      </FormLabel>
+        <Field.RequiredIndicator />
+      </Field.Label>
       <Controller
         name={`${name}_select`}
         control={control}
@@ -149,7 +150,7 @@ export const FieldPublishStatusSelect = ({
       <input type="hidden" defaultValue={defaultStatus} {...register(name)} />
 
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };
 

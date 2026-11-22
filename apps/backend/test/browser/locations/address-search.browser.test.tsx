@@ -18,7 +18,7 @@ const PARISER_PLATZ = { lat: 52.5163, lng: 13.3777, title: "Pariser Platz 1, Ber
 // outside the default mapOuterBounds (Berlin)
 const PARIS_FRANCE = { lat: 48.8566, lng: 2.3522, title: "Paris, Île-de-France, France" };
 
-const search = () => page.getByRole("textbox", { name: "Search", exact: true });
+const search = () => page.getByRole("combobox", { name: "Search", exact: true });
 const titleDe = () => page.getByRole("textbox", { name: "Title (de)", exact: true });
 const mapBuilt = () => !!document.querySelector(".leaflet-container canvas");
 
@@ -96,7 +96,7 @@ describe("Locations address search", () => {
     await expect.poll(leaveGuardArmed, BUG_ASSERT).toBe(true);
   });
 
-  it("[BUG] KB-9505 the address search sends one geocode query, for the full text, once typing stops", async () => {
+  it("the address search sends one geocode query, for the full text, once typing stops", async () => {
     const r = renderWithProviders(<Update />, { ...locationUpdateRoute(), handlers: locationHandlers(), config: NO_MAP });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 

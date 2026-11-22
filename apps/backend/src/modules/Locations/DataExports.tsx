@@ -76,7 +76,7 @@ export const AdminTableDataExportStatusCell = (cell: Cell) => {
       minW="8rem"
       variant={variant}
       textAlign="center"
-      colorScheme={color}
+      colorPalette={color}
       p="2"
       borderRadius="lg"
     >
@@ -125,24 +125,27 @@ const DataExports = () => {
       setIsTableStateReset(true);
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
-  const { loading, error, data, previousData, refetch } = useQuery(dataExportsQueryGQL, {
-    onCompleted: () => {
-      setIsRefetching(false);
-    },
-    onError: () => {
-      setIsRefetching(false);
-    },
-    notifyOnNetworkStatusChange: true,
-    variables: adminTableCreateQueryVariables(
-      tableState,
-      [],
-      i18n.language,
-      config.activeLanguages,
-      {
-        type: dataImportExportType
-      }
-    ),
-  });
+  const { loading, error, data, previousData, refetch } = useQuery(
+    dataExportsQueryGQL,
+    {
+      onCompleted: () => {
+        setIsRefetching(false);
+      },
+      onError: () => {
+        setIsRefetching(false);
+      },
+      notifyOnNetworkStatusChange: true,
+      variables: adminTableCreateQueryVariables(
+        tableState,
+        [],
+        i18n.language,
+        config.activeLanguages,
+        {
+          type: dataImportExportType,
+        }
+      ),
+    }
+  );
 
   const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(
@@ -174,7 +177,7 @@ const DataExports = () => {
       to: moduleRootPath,
       label: t("module.button.back", "Go back"),
       userCan: "locationRead",
-    }
+    },
   ];
 
   // columns need to be a ref!
@@ -206,12 +209,13 @@ const DataExports = () => {
       appUser,
 
       showView: true,
-      canView: (cell, appUser) => (appUser?.can("locationUpdate") ||
-      (appUser.can("locationUpdateOwn") &&
-        appUser.id === (cell?.row?.original as any)?.ownerId)),
+      canView: (cell, appUser) =>
+        appUser?.can("locationUpdate") ||
+        (appUser.can("locationUpdateOwn") &&
+          appUser.id === (cell?.row?.original as any)?.ownerId),
       viewPath: `${moduleRootPath}/export/:id`,
       viewButtonLabel: t("module.locations.exports.button.view", "View import"),
-      
+
       showDelete: true,
       canDelete: (cell, appUser) => {
         return (
@@ -265,7 +269,7 @@ const DataExports = () => {
           i18n.language,
           config.activeLanguages,
           {
-            type: dataImportExportType
+            type: dataImportExportType,
           }
         )
       );
@@ -281,7 +285,8 @@ const DataExports = () => {
   const tablePageCount =
     tableTotalCount > 0
       ? Math.ceil(
-          (data?.dataExports?.totalCount ?? refetchTotalCount) / tableState.pageSize
+          (data?.dataExports?.totalCount ?? refetchTotalCount) /
+            tableState.pageSize
         )
       : 0;
 
@@ -304,7 +309,11 @@ const DataExports = () => {
             onFetchData,
             refetchPageIndex,
           }}
-          data={isRefetching ? refetchDataCache : data?.dataExports?.dataExports ?? []}
+          data={
+            isRefetching
+              ? refetchDataCache
+              : (data?.dataExports?.dataExports ?? [])
+          }
           intitalTableState={tableState}
         />
       </ModulePage>

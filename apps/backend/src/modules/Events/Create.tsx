@@ -24,7 +24,7 @@ import {
   useConfig,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -191,11 +191,7 @@ const Create = () => {
           terms: {
             connect: terms,
           },
-          socialMedia: pick(newData, [
-            "facebook",
-            "instagram",
-            "website",
-          ]),
+          socialMedia: pick(newData, ["facebook", "instagram", "website"]),
           ...filteredOutputByWhitelist(
             multiLangRHFormDataToJson(
               newData,
@@ -206,7 +202,7 @@ const Create = () => {
             multiLangFields
           ),
         };
-        
+
         postData.slug.en = `${postData.slug.de}-en`;
 
         const mutationResults = await firstMutation(postData);
@@ -274,7 +270,7 @@ const Create = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <ModuleForm

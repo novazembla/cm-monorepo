@@ -24,8 +24,8 @@ import {
   Button,
   Flex,
   Box,
-  Divider,
   Link,
+  Separator,
 } from "@chakra-ui/react";
 
 import {
@@ -89,14 +89,16 @@ const Signup = () => {
               )}
             </Text>
           </Box>
-          <Divider />
+          <Separator />
 
           <FormProvider {...formMethods}>
-            <FormScrollInvalidIntoView/>
+            <FormScrollInvalidIntoView />
             <form noValidate onSubmit={handleSubmit(onSubmit)}>
               <fieldset disabled={disableForm}>
                 {hasFormError && (
-                  <TextErrorMessage error={`page.register.${isFormEmailError ? "emailtaken":"error"}`} />
+                  <TextErrorMessage
+                    error={`page.register.${isFormEmailError ? "emailtaken" : "error"}`}
+                  />
                 )}
 
                 <TwoColFieldRow>
@@ -225,16 +227,18 @@ const Signup = () => {
                     )}
                   />
                 </FieldRow>
-                <Divider />
+                <Separator />
                 <FieldRow>
                   <Flex justify="space-between" alignItems="center" w="100%">
-                    <Link as={RouterLink} to="/login">
-                      {t("page.signup.back_to_login", "Back to login")}
+                    <Link asChild>
+                      <RouterLink to="/login">
+                        {t("page.signup.back_to_login", "Back to login")}
+                      </RouterLink>
                     </Link>
                     <Button
-                      isLoading={isSubmitting}
+                      loading={isSubmitting}
                       type="submit"
-                      colorScheme="wine"
+                      colorPalette="wine"
                     >
                       {t("page.register.form_button_submit", "Register")}
                     </Button>

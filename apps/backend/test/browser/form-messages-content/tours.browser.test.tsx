@@ -221,7 +221,7 @@ describe("Tour stops: location and gallery images", () => {
 
     await button("Save").click();
 
-    const location = textbox("Location");
+    const location = page.getByRole("combobox", { name: "Location", exact: true });
     await expect.poll(() => messageAt(location)).not.toBe("");
     await expect.poll(() => messageAt(location), BUG_ASSERT).toBe("Please choose a location");
   });

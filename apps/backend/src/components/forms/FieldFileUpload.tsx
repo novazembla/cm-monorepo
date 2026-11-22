@@ -2,15 +2,7 @@ import React, { useState, useMemo, ChangeEventHandler, useEffect } from "react";
 import axios from "axios";
 import { DocumentNode } from "@apollo/client";
 import { useDropzone } from "react-dropzone";
-import {
-  Box,
-  Flex,
-  FormControl,
-  FormLabel,
-  chakra,
-  IconButton,
-  Text,
-} from "@chakra-ui/react";
+import { Box, Flex, chakra, IconButton, Text, Field } from "@chakra-ui/react";
 
 import { HiOutlineTrash } from "react-icons/hi";
 import { ImCancelCircle } from "react-icons/im";
@@ -30,10 +22,7 @@ import { FieldErrorMessage, flattenErrors } from ".";
 
 import { authentication } from "~/services";
 
-const humanFileSize = (
-  size: number | undefined,
-  decimalPlaces = 0
-): string => {
+const humanFileSize = (size: number | undefined, decimalPlaces = 0): string => {
   if (!size || size === 0) return "0";
   const i: number = Math.floor(Math.log(size) / Math.log(1024));
   return `${(size / Math.pow(1024, i)).toFixed(decimalPlaces)} ${
@@ -217,7 +206,7 @@ export const FieldFileUploader = ({
               if (d?.name && typeof d?.value !== undefined)
                 formData.append(d.name, d.value);
             });
-            
+
           const cancelToken = createNewCancelToken();
 
           if (setActiveUploadCounter)
@@ -245,7 +234,9 @@ export const FieldFileUploader = ({
                   setProgressInfo({
                     loaded: ev.loaded,
                     total: ev.total ?? 0,
-                    percent: ev.total ? Math.round((ev.loaded / ev.total) * 100) : 0,
+                    percent: ev.total
+                      ? Math.round((ev.loaded / ev.total) * 100)
+                      : 0,
                   });
               },
             })
@@ -315,7 +306,7 @@ export const FieldFileUploader = ({
       },
       {
         requireTextualConfirmation: false,
-        additionalDeleteData
+        additionalDeleteData,
       }
     );
 
@@ -398,14 +389,16 @@ export const FieldFileUploader = ({
 
   return (
     <>
-      <FormControl
+      <Field.Root
         id={id}
-        isInvalid={flattenedErrors[name]?.message}
-        {...{ isRequired, isDisabled }}
+        invalid={!!flattenedErrors[name]?.message}
+        required={!!isRequired}
+        disabled={!!isDisabled}
       >
-        <FormLabel htmlFor={id} mb="0.5">
+        <Field.Label htmlFor={id} mb="0.5">
           {label}
-        </FormLabel>
+          <Field.RequiredIndicator />
+        </Field.Label>
 
         {showFile && (
           <Box position="relative" h="80px">
@@ -421,13 +414,14 @@ export const FieldFileUploader = ({
                 top="3"
                 right="3"
                 fontSize="xl"
-                icon={<HiOutlineTrash />}
                 onClick={() => {
                   deleteButtonOnClick(uploadedFileId ?? currentFile?.id);
                 }}
                 aria-label={t("fileuploader.button.deletefile", "Delete file")}
                 title={t("fileuploader.button.deletefile", "Delete file")}
-              />
+              >
+                <HiOutlineTrash />
+              </IconButton>
             )}
           </Box>
         )}
@@ -451,8 +445,8 @@ export const FieldFileUploader = ({
               textAlign="center"
               alignItems="center"
               flexDirection="column"
-              sx={style}
-              h="100"
+              css={style}
+              h="100%"
             >
               {(!isUploading || progressInfo.total < 0.01) && (
                 <>
@@ -492,7 +486,6 @@ export const FieldFileUploader = ({
                     top="3"
                     right="3"
                     fontSize="2xl"
-                    icon={<ImCancelCircle />}
                     color="red.600"
                     bg="white"
                     borderColor="gray.600"
@@ -508,7 +501,9 @@ export const FieldFileUploader = ({
                     }}
                     aria-label={t("fileuploader.cancelupload", "Cancel upload")}
                     title={t("fileuploader.cancelupload", "Cancel upload")}
-                  />
+                  >
+                    <ImCancelCircle />
+                  </IconButton>
                 </>
               )}
             </Flex>
@@ -533,7 +528,7 @@ export const FieldFileUploader = ({
         />
 
         <FieldErrorMessage error={flattenedErrors[name]?.message} />
-      </FormControl>
+      </Field.Root>
     </>
   );
 };

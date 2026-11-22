@@ -22,11 +22,8 @@ import {
   useModules,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
-import {
-  filteredOutputByWhitelist,
-  taxonomyQueryGQL,
-} from "@culturemap/core";
+import { Separator } from "@chakra-ui/react";
+import { filteredOutputByWhitelist, taxonomyQueryGQL } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client";
 
@@ -97,7 +94,7 @@ const Update = () => {
         ModuleTaxonomySchema.concat(
           object().shape({
             // t("validation.array.minOneItem", "Please select at least one item")
-  
+
             ...moduleKeys.reduce(
               (acc: any, m: any) => ({
                 ...acc,
@@ -105,7 +102,7 @@ const Update = () => {
               }),
               {}
             ),
-  
+
             modules: mixed().when(moduleKeys, {
               is: (...args: any[]) => {
                 return !!args.find((a) => a);
@@ -117,9 +114,9 @@ const Update = () => {
             }),
           })
         )
-      );  
+      );
     }
-    
+
     reset({
       ...multiLangJsonToRHFormData(
         filteredOutputByWhitelist(data.taxonomy, [], multiLangFields),
@@ -186,7 +183,7 @@ const Update = () => {
             {},
             {
               keepDirty: false,
-              keepValues: true
+              keepValues: true,
             }
           );
         } else {
@@ -245,7 +242,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <TaxonomyForm

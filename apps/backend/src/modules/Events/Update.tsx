@@ -25,7 +25,7 @@ import {
   useRouter,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
 import { useQuery, gql } from "@apollo/client";
@@ -135,7 +135,7 @@ const Update = () => {
       id: parseInt(router.query.id, 10),
     },
   });
-  
+
   const [firstMutation, firstMutationResults] = useEventUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
@@ -186,32 +186,35 @@ const Update = () => {
     let moduleTerms = {};
 
     if (data?.moduleTaxonomies) {
-      const requiredModules = data.moduleTaxonomies.reduce((acc: any, m: any) => {
-        if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
-          return acc;
+      const requiredModules = data.moduleTaxonomies.reduce(
+        (acc: any, m: any) => {
+          if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
+            return acc;
 
-        const keys = m.terms.map((t: any) => `tax_${m.id}_${t.id}`);
+          const keys = m.terms.map((t: any) => `tax_${m.id}_${t.id}`);
 
-        return {
-          ...acc,
-          ...keys.reduce(
-            (acc: any, m: any) => ({
-              ...acc,
-              [m]: boolean(),
+          return {
+            ...acc,
+            ...keys.reduce(
+              (acc: any, m: any) => ({
+                ...acc,
+                [m]: boolean(),
+              }),
+              {}
+            ),
+            [`tax_${m.id}`]: mixed().when(keys, {
+              is: (...args: any[]) => {
+                return !!args.find((a) => a);
+              },
+              then: boolean(),
+              otherwise: number()
+                .typeError("validation.array.minOneItem")
+                .required(),
             }),
-            {}
-          ),
-          [`tax_${m.id}`]: mixed().when(keys, {
-            is: (...args: any[]) => {
-              return !!args.find((a) => a);
-            },
-            then: boolean(),
-            otherwise: number()
-              .typeError("validation.array.minOneItem")
-              .required(),
-          }),
-        };
-      }, {});
+          };
+        },
+        {}
+      );
 
       if (Object.keys(requiredModules).length > 0) {
         setExtendedValidationSchema(
@@ -319,51 +322,50 @@ const Update = () => {
           }, []);
         }
 
-        const { data: saved, errors } = await firstMutation(parseInt(router.query.id, 10), {
-          owner: {
-            connect: {
-              id: newData.ownerId,
+        const { data: saved, errors } = await firstMutation(
+          parseInt(router.query.id, 10),
+          {
+            owner: {
+              connect: {
+                id: newData.ownerId,
+              },
             },
-          },
-          ...(newData.locationId
-            ? {
-                locations: {
-                  set: {
-                    id: newData.locationId,
+            ...(newData.locationId
+              ? {
+                  locations: {
+                    set: {
+                      id: newData.locationId,
+                    },
                   },
-                },
-              }
-            : {
-                locations: {
-                  set: [],
-                },
-              }),
-          address: newData?.address ?? "",
-          organiser: newData?.organiser ?? "",
-          isFree: !!newData.isFree,
-          ticketFee: newData?.ticketFee ?? "",
-          isImported: !!newData.isImported,
-          dates: newData.dates,
-          status: newData.status,
-          socialMedia: pick(newData, [
-            "facebook",
-            "instagram",
-            "website",
-          ]),
-          terms: {
-            set: terms,
-          },
-          ...heroImage,
-          ...filteredOutputByWhitelist(
-            multiLangRHFormDataToJson(
-              newData,
-              multiLangFields,
-              config.activeLanguages ?? ["en"]
+                }
+              : {
+                  locations: {
+                    set: [],
+                  },
+                }),
+            address: newData?.address ?? "",
+            organiser: newData?.organiser ?? "",
+            isFree: !!newData.isFree,
+            ticketFee: newData?.ticketFee ?? "",
+            isImported: !!newData.isImported,
+            dates: newData.dates,
+            status: newData.status,
+            socialMedia: pick(newData, ["facebook", "instagram", "website"]),
+            terms: {
+              set: terms,
+            },
+            ...heroImage,
+            ...filteredOutputByWhitelist(
+              multiLangRHFormDataToJson(
+                newData,
+                multiLangFields,
+                config.activeLanguages ?? ["en"]
+              ),
+              [],
+              multiLangFields
             ),
-            [],
-            multiLangFields
-          ),
-        });
+          }
+        );
 
         if (!errors) {
           successToast();
@@ -397,11 +399,13 @@ const Update = () => {
                 `${config.frontendUrl}`,
                 `${config.frontendUrl}/en`,
               ];
-              await Promise.all(urls.map((url: string) => {
-                return fetch(url, {
-                  method: "GET"
-                });
-              }));
+              await Promise.all(
+                urls.map((url: string) => {
+                  return fetch(url, {
+                    method: "GET",
+                  });
+                })
+              );
             } catch (err: any) {
               console.error(err);
             }
@@ -444,10 +448,9 @@ const Update = () => {
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||
-        [
-          PublishStatus.TRASHED,
-          PublishStatus.DELETED,
-        ].includes(parseInt(watch("status") ?? "0")),
+        [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
+          parseInt(watch("status") ?? "0")
+        ),
     },
     {
       type: "submit",
@@ -475,7 +478,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <ModuleForm

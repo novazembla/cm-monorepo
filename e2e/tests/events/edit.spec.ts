@@ -114,7 +114,7 @@ test.describe("Events create and edit @events", () => {
     const ev = await f.event({ title: "Lesung", description: DESC, status: PublishStatus.DRAFT });
     await openEventForEdit(page, "Lesung", ev.id);
 
-    await page.getByRole("textbox", { name: "Location", exact: true }).fill("Kultur");
+    await page.getByRole("combobox", { name: "Location", exact: true }).fill("Kultur");
     await page.getByRole("option", { name: "Kulturhaus Mitte" }).click();
     await expect(page.getByRole("button", { name: "Clear selected element" })).toBeVisible();
     await page.getByRole("button", { name: "Update", exact: true }).click();

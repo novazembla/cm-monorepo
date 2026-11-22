@@ -36,7 +36,7 @@ test.describe("Locations WP0 smoke", () => {
     await page.getByRole("row", { name: /Smoke Location E2E/ }).getByRole("link", { name: "Edit location" }).click();
     await expect(page).toHaveURL(new RegExp(`/locations/update/${loc.id}$`));
 
-    await page.getByRole("textbox", { name: "Search", exact: true }).fill("Paris");
+    await page.getByRole("combobox", { name: "Search", exact: true }).fill("Paris");
     await page.getByRole("option", { name: "Pariser Platz 1, Berlin" }).click();
     await expect(page.getByRole("spinbutton", { name: "Latitude" })).toHaveValue(/^52\.5163/);
     await expect(page.getByRole("spinbutton", { name: "Longitude" })).toHaveValue(/^13\.3777/);

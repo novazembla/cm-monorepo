@@ -27,7 +27,7 @@ const renderHomepage = () =>
   renderWithProviders(<DashBoard />, { ...HOMEPAGE_ROUTE, user: "administrator", handlers: homepageHandlers() });
 
 const saveButton = () => page.getByRole("button", { name: "Save", exact: true });
-const searchItem = (row: number) => page.getByRole("textbox", { name: "Search item" }).nth(row);
+const searchItem = (row: number) => page.getByRole("combobox", { name: "Search item" }).nth(row);
 const typeSelect = (row: number) => page.getByRole("combobox", { name: "Type" }).nth(row);
 const leaveGuardArmed = () => typeof window.onbeforeunload === "function";
 const searchFor = (text: string) => ({ where: { fullText: { contains: text, mode: "insensitive" } } });
@@ -142,7 +142,7 @@ it("[BUG] KB-11602 a highlight row without an item is refused on save, with a me
 
 it("choosing another mission statement page sends that page's id AG-DB6", async () => {
   const r = await renderLoaded();
-  const missionPageInput = page.getByRole("textbox", { name: "Mission Statement Page" });
+  const missionPageInput = page.getByRole("combobox", { name: "Mission Statement Page" });
   const missionPage = groupOf(missionPageInput);
   // the mission statement page comes after the highlight rows, so its clear button is the last one
   const clearMissionPage = page.getByRole("button", { name: "Clear selected element" }).last();

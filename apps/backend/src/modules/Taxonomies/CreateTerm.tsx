@@ -5,10 +5,7 @@ import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useQuery } from "@apollo/client";
 import { BeatLoader } from "react-spinners";
-import {
-  filteredOutputByWhitelist,
-  taxonomyQueryGQL,
-} from "@culturemap/core";
+import { filteredOutputByWhitelist, taxonomyQueryGQL } from "@culturemap/core";
 
 import {
   TextErrorMessage,
@@ -25,7 +22,7 @@ import {
   useConfig,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -158,7 +155,7 @@ const CreateTerm = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <TaxonomyForm

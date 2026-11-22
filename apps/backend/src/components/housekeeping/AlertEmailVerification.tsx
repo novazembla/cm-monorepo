@@ -3,16 +3,15 @@ import { useTranslation } from "react-i18next";
 import { gql, useQuery } from "@apollo/client";
 
 import { AlertBox } from "~/components/ui";
-import { useTypedDispatch, useAuthentication, useTypedSelector, useConfig } from "~/hooks";
+import {
+  useTypedDispatch,
+  useAuthentication,
+  useTypedSelector,
+  useConfig,
+} from "~/hooks";
 
 import { userEmailVerificationState } from "~/redux/slices/user";
-import {
-  AlertDescription,
-  AlertTitle,
-  Box,
-  Grid,
-  Button,
-} from "@chakra-ui/react";
+import { Box, Grid, Button, Alert } from "@chakra-ui/react";
 import { useAuthRequestEmailVerificationEmail } from "~/hooks/mutations";
 
 const GET_EMAIL_VERIFICATION_STATUS = gql`
@@ -41,8 +40,8 @@ export const AlertEmailVerification = () => {
 
   const { t } = useTranslation();
 
-  const [appUser, {isLoggedIn}] = useAuthentication();
-  
+  const [appUser, { isLoggedIn }] = useAuthentication();
+
   const { data, error } = useQuery(GET_EMAIL_VERIFICATION_STATUS, {
     skip: !isLoggedIn() || emailVerified === "yes",
     variables: {
@@ -60,15 +59,14 @@ export const AlertEmailVerification = () => {
 
   useEffect(() => {
     let mounted = true;
-    
+
     if (localEmailVerified !== emailVerified) {
-      if (mounted)
-        wrappedDispatch(localEmailVerified);
+      if (mounted) wrappedDispatch(localEmailVerified);
     }
 
     return () => {
-      mounted = false
-    }
+      mounted = false;
+    };
   }, [wrappedDispatch, emailVerified, localEmailVerified]);
 
   const requestAnotherEmail = async () => {
@@ -112,38 +110,40 @@ export const AlertEmailVerification = () => {
 
   return (
     <>
-      {!error && localEmailVerified === "no" && !requestMutationResults.loading && (
-        <AlertBox status="warning" hasClose>
-          <Grid
-            w="100%"
-            templateColumns={{ base: "1fr", tw: "66% 34%" }}
-            gap="4"
-            alignItems={{ base: "start", tw: "center" }}
-          >
-            <Box>
-              <AlertTitle>{title}</AlertTitle>
-              <AlertDescription>{desc}</AlertDescription>
-            </Box>
-            <Box textAlign="center">
-              {!requestMutationResults.error &&
-                !isRequestingError &&
-                !requestMutationResults.called && (
-                  <Button
-                    colorScheme="orange"
-                    isLoading={!!requestMutationResults.loading}
-                    variant="outline"
-                    onClick={requestAnotherEmail}
-                  >
-                    {t(
-                      "alert.emailnotverfied.button",
-                      "Request verification email"
-                    )}
-                  </Button>
-                )}
-            </Box>
-          </Grid>
-        </AlertBox>
-      )}
+      {!error &&
+        localEmailVerified === "no" &&
+        !requestMutationResults.loading && (
+          <AlertBox status="warning" hasClose>
+            <Grid
+              w="100%"
+              templateColumns={{ base: "1fr", tw: "66% 34%" }}
+              gap="4"
+              alignItems={{ base: "start", tw: "center" }}
+            >
+              <Box>
+                <Alert.Title>{title}</Alert.Title>
+                <Alert.Description>{desc}</Alert.Description>
+              </Box>
+              <Box textAlign="center">
+                {!requestMutationResults.error &&
+                  !isRequestingError &&
+                  !requestMutationResults.called && (
+                    <Button
+                      colorPalette="orange"
+                      loading={!!requestMutationResults.loading}
+                      variant="outline"
+                      onClick={requestAnotherEmail}
+                    >
+                      {t(
+                        "alert.emailnotverfied.button",
+                        "Request verification email"
+                      )}
+                    </Button>
+                  )}
+              </Box>
+            </Grid>
+          </AlertBox>
+        )}
     </>
   );
 };

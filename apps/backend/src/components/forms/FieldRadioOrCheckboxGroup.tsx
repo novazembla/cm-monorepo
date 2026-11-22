@@ -1,12 +1,6 @@
 import React from "react";
-import {
-  Checkbox,
-  Box,
-  Flex,
-  FormControl,
-  RequiredIndicator,
-  chakra,
-} from "@chakra-ui/react";
+import { Checkbox, Box, Flex, chakra, Field, Fieldset } from "@chakra-ui/react";
+import { CheckboxMark } from "~/components/chakra/CheckboxMark";
 import { useFormContext, Controller } from "react-hook-form";
 import { MultiLangValue } from "~/components/ui";
 import { FieldErrorMessage, flattenErrors } from ".";
@@ -45,23 +39,25 @@ export const FieldRadioOrCheckboxGroup = ({
   const flattenedErrors = flattenErrors(errors);
 
   return (
-    <FormControl
+    <Field.Root
       id={id}
-      isInvalid={flattenedErrors[name]?.message}
-      {...{ isRequired, isDisabled }}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
+      disabled={!!isDisabled}
     >
-      <chakra.fieldset
+      <Fieldset.Root
+        unstyled
         border="1px solid"
         borderColor="gray.400"
         p="2"
         borderRadius="md"
       >
-        <legend>
+        <Fieldset.Legend unstyled>
           <chakra.span px="2">
             {label}
-            {isRequired && <RequiredIndicator />}
+            {isRequired && <Field.RequiredIndicator />}
           </chakra.span>
-        </legend>
+        </Fieldset.Legend>
 
         <Flex flexWrap="wrap">
           {options.map((option /*, index */) => (
@@ -74,20 +70,32 @@ export const FieldRadioOrCheckboxGroup = ({
               }
               render={({ field: { onChange, onBlur, value /*, ref */ } }) => {
                 return (
-                  <Checkbox
-                    value={option.id}
-                    onChange={onChange}
-                    onBlur={onBlur}
-                    isDisabled={isDisabled}
-                    isChecked={value}
-                    isInvalid={flattenedErrors[name]?.message}
+                  <Checkbox.Root
+                    value={String(option.id)}
+                    checked={!!value}
+                    onCheckedChange={(event) => onChange(!!event.checked)}
+                    disabled={!!isDisabled}
+                    invalid={!!flattenedErrors[name]?.message}
+                    required={!!isRequired}
+                    // each checkbox needs its own ids, else all of them share the field's
+                    ids={{
+                      root: `${id}_${option.id}`,
+                      hiddenInput: `${id}_${option.id}_input`,
+                      control: `${id}_${option.id}_control`,
+                      label: `${id}_${option.id}_label`,
+                    }}
                     pr="6"
-                    isRequired={isRequired}
                     mb="2"
                     maxW={{ base: "50%", t: "33.33%", d: "25%" }}
                   >
-                    <MultiLangValue json={option.label} />
-                  </Checkbox>
+                    <Checkbox.HiddenInput onBlur={onBlur} />
+                    <Checkbox.Control>
+                      <CheckboxMark />
+                    </Checkbox.Control>
+                    <Checkbox.Label>
+                      <MultiLangValue json={option.label} />
+                    </Checkbox.Label>
+                  </Checkbox.Root>
                 );
               }}
             />
@@ -96,7 +104,7 @@ export const FieldRadioOrCheckboxGroup = ({
         <Box transform="translateY(-10px)">
           <FieldErrorMessage error={flattenedErrors[name]?.message} />
         </Box>
-      </chakra.fieldset>
-    </FormControl>
+      </Fieldset.Root>
+    </Field.Root>
   );
 };

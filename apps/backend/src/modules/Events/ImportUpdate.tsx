@@ -17,7 +17,8 @@ import {
   useSuccessfullySavedToast,
   useRouter,
 } from "~/hooks";
-import { Divider, Alert, AlertIcon } from "@chakra-ui/react";
+import { Alert, Separator } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import {
   dataImportReadQueryGQL,
   dataImportHeadersEvent,
@@ -241,7 +242,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
 
@@ -249,38 +250,38 @@ const Update = () => {
                 <>
                   {data?.dataImportRead?.status === DataImportStatus.ASSIGN &&
                     allRequiredErrors.length > 0 && (
-                      <Alert borderRadius="lg" status="error" mb="4">
-                        <AlertIcon />
+                      <Alert.Root borderRadius="lg" status="error" mb="4">
+                        <AlertIndicator status="error" />
                         {t(
                           "module.locations.imports.requiredMissing",
                           "The following required columns are not assigned: "
                         )}
                         {allRequiredErrors.join(", ")}
-                      </Alert>
+                      </Alert.Root>
                     )}
 
                   {data?.dataImportRead?.status === DataImportStatus.ASSIGN &&
                     (!canProcess || isDirty) && (
-                      <Alert borderRadius="lg" status="warning" mb="4">
-                        <AlertIcon />
+                      <Alert.Root borderRadius="lg" status="warning" mb="4">
+                        <AlertIndicator status="warning" />
                         {t(
                           "module.locations.imports.assignColumnsToTriggerImport",
                           "To be able to schedule the import you need to assign all (required) columns"
                         )}
-                      </Alert>
+                      </Alert.Root>
                     )}
 
                   {[
                     DataImportStatus.PROCESS,
                     DataImportStatus.PROCESSING,
                   ].includes(data?.dataImportRead?.status) && (
-                    <Alert borderRadius="lg">
-                      <AlertIcon />
+                    <Alert.Root borderRadius="lg">
+                      <AlertIndicator />
                       {t(
                         "module.locations.imports.importIsProcessing",
                         "Your import is being processed on the server."
                       )}
-                    </Alert>
+                    </Alert.Root>
                   )}
                 </>
               )}

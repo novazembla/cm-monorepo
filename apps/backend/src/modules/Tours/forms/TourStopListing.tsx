@@ -6,11 +6,6 @@ import {
   chakra,
   Flex,
   Table,
-  Thead,
-  Tr,
-  Td,
-  Th,
-  Tbody,
   HStack,
   Button,
 } from "@chakra-ui/react";
@@ -51,7 +46,9 @@ export const TourStopListing = ({
               bg="white"
             >
               <chakra.span w="60px" pl="0">
-                <Icon as={GrDrag} w="5" height="5" mr="1" />
+                <Icon w="5" height="5" mr="1" asChild>
+                  <GrDrag />
+                </Icon>
               </chakra.span>
               <chakra.span w="120px" pl="0" className="number">
                 {index + 1}
@@ -68,13 +65,14 @@ export const TourStopListing = ({
                         "Delete tour stop"
                       )}
                       fontSize="xl"
-                      colorScheme="red"
+                      colorPalette="red"
                       variant="outline"
-                      icon={<HiOutlineTrash />}
                       onClick={() => {
                         onStopDelete(stop.id);
                       }}
-                    />
+                    >
+                      <HiOutlineTrash />
+                    </IconButton>
 
                     <IconButton
                       aria-label={t(
@@ -82,14 +80,15 @@ export const TourStopListing = ({
                         "Update tour stop"
                       )}
                       variant="outline"
-                      icon={<FiEdit />}
                       fontSize="xl"
                       onClick={() => {
                         router.push(
                           `${moduleRootPath}/${router.query.tourId}/update/${stop.id}/`
                         );
                       }}
-                    />
+                    >
+                      <FiEdit />
+                    </IconButton>
                   </HStack>
                 </Flex>
               </Box>
@@ -99,7 +98,6 @@ export const TourStopListing = ({
       })
     : [];
 
-    
   stops = stops.sort((a: any, b: any) => {
     if (a.currentNumber > b.currentNumber) return 1;
     if (a.currentNumber < b.currentNumber) return -1;
@@ -112,12 +110,12 @@ export const TourStopListing = ({
       <Heading as="h2" mb="3" mt="10">
         {t("module.tour.heading.tourStops", "Tour stops")}
       </Heading>
-      <Table position="relative" w="100%">
-        <Thead>
-          <Tr>
-            <Th w="30px"></Th>
+      <Table.Root position="relative" w="100%">
+        <Table.Header>
+          <Table.Row>
+            <Table.ColumnHeader w="30px"></Table.ColumnHeader>
 
-            <Th
+            <Table.ColumnHeader
               w="120px"
               pl="0"
               borderColor="gray.300"
@@ -125,11 +123,16 @@ export const TourStopListing = ({
               color="gray.800"
             >
               {t("module.tour.table.tourstops.number", "Number")}
-            </Th>
-            <Th pl="0" borderColor="gray.300" fontSize="md" color="gray.800">
+            </Table.ColumnHeader>
+            <Table.ColumnHeader
+              pl="0"
+              borderColor="gray.300"
+              fontSize="md"
+              color="gray.800"
+            >
               {t("module.tour.table.tourstops.title", "Title")}
-            </Th>
-            <Th
+            </Table.ColumnHeader>
+            <Table.ColumnHeader
               w="150px"
               textAlign="center"
               px="0"
@@ -140,7 +143,7 @@ export const TourStopListing = ({
                 position: "sticky",
                 right: 0,
                 p: 0,
-                "> div": {
+                "& > div": {
                   p: 4,
                   h: "100%",
                   bg: "rgba(255,255,255,0.9)",
@@ -148,23 +151,23 @@ export const TourStopListing = ({
               }}
             >
               {t("table.label.actions", "Actions")}
-            </Th>
-          </Tr>
-        </Thead>
-      </Table>
+            </Table.ColumnHeader>
+          </Table.Row>
+        </Table.Header>
+      </Table.Root>
       {stops.length === 0 && (
-        <Table>
-          <Tbody>
-            <Tr>
-              <Td pl="0" colSpan={4}>
+        <Table.Root>
+          <Table.Body>
+            <Table.Row>
+              <Table.Cell pl="0" colSpan={4}>
                 {t(
                   "module.tour.table.tourstops.empty",
                   "This tour has currently no stops."
                 )}
-              </Td>
-            </Tr>
-          </Tbody>
-        </Table>
+              </Table.Cell>
+            </Table.Row>
+          </Table.Body>
+        </Table.Root>
       )}
 
       {stops.length > 0 && (

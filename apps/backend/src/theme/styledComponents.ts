@@ -21,17 +21,17 @@ export const styledComponentsTheme = {
 
     datepickerBoxShadow: "var(--chakra-shadows-lg)",
     datepickerBorderRadius: "var(--chakra-radii-lg)",
-    datepickerPadding: "var(--chakra-space-4)",
+    datepickerPadding: "var(--chakra-spacing-4)",
     
     inputLabelBorderRadius: "var(--chakra-radii-md)",
     inputLabelBorder: "1px solid var(--chakra-colors-gray-400)",
     inputFontWeight: "normal",
-    inputFontSize: "var(--chakra-fontSizes-md)",
+    inputFontSize: "var(--chakra-font-sizes-md)",
     inputMinHeight: "38px",
     inputLineHeight: "38px",
     inputBorderRadius: "var(--chakra-radii-lg)",
 
-    dayLabelFontSize: "var(--chakra-fontSizes-sm)",
+    dayLabelFontSize: "var(--chakra-font-sizes-sm)",
     dayLabelColor: "#000",
     
     dayColor: "#000",
@@ -39,7 +39,7 @@ export const styledComponentsTheme = {
     daySize: [36, 40],
     
 
-    monthLabelFontSize: "var(--chakra-fontSizes-md)",
+    monthLabelFontSize: "var(--chakra-font-sizes-md)",
     monthLabelMargin: "15px",
     
     navButtonBorder: "none",

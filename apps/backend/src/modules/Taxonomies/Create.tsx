@@ -22,7 +22,7 @@ import {
   useModules,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -33,7 +33,11 @@ import {
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
 import { TaxonomyForm } from "./forms";
-import { multiLangRHFormDataToJson, multiLangSlugUniqueError, mapGroupOptionsToData } from "~/utils";
+import {
+  multiLangRHFormDataToJson,
+  multiLangSlugUniqueError,
+  mapGroupOptionsToData,
+} from "~/utils";
 
 const Create = () => {
   const config = useConfig();
@@ -45,7 +49,7 @@ const Create = () => {
 
   const [firstMutation, firstMutationResults] = useTaxonomyCreateMutation();
   const [hasFormError, setHasFormError] = useState(false);
-  
+
   const modules = useModules();
 
   const disableForm = firstMutationResults.loading;
@@ -74,7 +78,9 @@ const Create = () => {
           return !!args.find((a) => a);
         },
         then: boolean(),
-        otherwise: number().typeError("validation.array.minOneItem").required("validation.array.minOneItem"),
+        otherwise: number()
+          .typeError("validation.array.minOneItem")
+          .required("validation.array.minOneItem"),
       }),
     })
   );
@@ -179,7 +185,7 @@ const Create = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <TaxonomyForm

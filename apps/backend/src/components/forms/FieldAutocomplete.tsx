@@ -1,20 +1,16 @@
-import { useState } from "react";
-import { useCombobox } from "downshift";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLazyQuery, DocumentNode } from "@apollo/client";
-import debounce from "lodash.debounce";
-
-import Highlighter from "react-highlight-words";
 import {
-  FormLabel,
-  FormControl,
   Box,
-  Input,
-  chakra,
-  useToken,
-  usePopper,
+  Combobox,
+  Highlight,
+  createListCollection,
   VisuallyHidden,
+  Field,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+
+import { useDebouncedCallback } from "~/hooks/useDebouncedCallback";
 
 export interface FieldAutocompleteItem {
   title: string;
@@ -50,13 +46,9 @@ export const FieldAutocomplete = ({
   searchQueryGQL: DocumentNode;
 }) => {
   const { t } = useTranslation();
-  const { popperRef, referenceRef } = usePopper({
-    matchWidth: true,
-  });
 
-  const [wine100] = useToken("colors", ["wine.100"]);
-
-  const [lastSearch, setLastSearch] = useState("");
+  const [inputValue, setInputValue] = useState("");
+  const lastSearch = useRef("");
 
   const [findItems, { loading, data, error }] = useLazyQuery(searchQueryGQL, {
     fetchPolicy: "no-cache",
@@ -64,181 +56,137 @@ export const FieldAutocomplete = ({
 
   const minLength = settings?.minimumLength ? settings?.minimumLength - 1 : 2;
 
-  const findItemsButChill = debounce((inputValue: string) => {
-    if (lastSearch !== inputValue) {
-      setLastSearch(inputValue);
-      findItems({
-        variables: createSearchVariables(inputValue),
-      });
-    }
+  const findItemsButChill = useDebouncedCallback((text: string) => {
+    if (lastSearch.current === text) return;
+    lastSearch.current = text;
+    findItems({
+      variables: createSearchVariables(text),
+    });
   }, settings?.debounceInterval ?? 350);
 
-  let searchResult = [];
-  if (data) searchResult = processSearchResult(data);
-
-  const {
-    isOpen,
-    inputValue,
-    getMenuProps,
-    getInputProps,
-    getComboboxProps,
-    getItemProps,
-    highlightedIndex,
-    reset,
-  } = useCombobox({
-    inputId: id,
-    labelId: `${id}-label`,
-    initialSelectedItem: undefined,
-    items: searchResult,
-    onStateChange: ({ inputValue, type, selectedItem /*, isOpen */ }) => {
-      switch (type) {
-        case useCombobox.stateChangeTypes.InputChange:
-          if (typeof inputValue === "string" && inputValue.length > minLength)
-            findItemsButChill(inputValue);
-
-          break;
-        case useCombobox.stateChangeTypes.InputKeyDownEnter:
-        case useCombobox.stateChangeTypes.ItemClick:
-          if (!selectedItem) return;
-
-          if (typeof onItemSelect === "function")
-            onItemSelect.call(null, selectedItem);
-
-          reset();
-          break;
-
-        default:
-          break;
-      }
-    },
-    itemToString: resultItemToString,
+  // The query result is turned into a collection once per result, not once per render.
+  const latest = useRef({ processSearchResult, resultItemToString });
+  useLayoutEffect(() => {
+    latest.current = { processSearchResult, resultItemToString };
   });
 
+  const collection = useMemo(
+    () =>
+      createListCollection({
+        items: data ? (latest.current.processSearchResult(data) as any[]) : [],
+        itemToString: (item: any) => latest.current.resultItemToString(item),
+        itemToValue: (item: any) => `${item.title}|${item.lat}|${item.lng}`,
+      }),
+    [data]
+  );
+
+  const showList =
+    inputValue.length > minLength && !!(loading || error || data);
+
   return (
-    <FormControl id={id}>
+    <Field.Root id={id}>
       <VisuallyHidden>
-        <FormLabel htmlFor={id} mb="0.5">
+        <Field.Label htmlFor={id} mb="0.5">
           {label}
-        </FormLabel>
+        </Field.Label>
       </VisuallyHidden>
 
-      <Box {...getComboboxProps()}>
-        <Box ref={referenceRef}>
-          <Input
-            {...getInputProps()}
-            placeholder={settings?.placeholder ?? ""}
-          />
-        </Box>
-        <Box ref={popperRef} zIndex={1001}>
-          <chakra.ul
-            {...getMenuProps()}
-            border={
-              isOpen &&
-              inputValue &&
-              inputValue.length > minLength &&
-              (loading || data || error)
-                ? "1px solid"
-                : "none"
-            }
-            borderRadius="md"
-            bg="#fff"
-            borderColor="gray.400"
+      <Combobox.Root
+        collection={collection}
+        inputValue={inputValue}
+        value={[]}
+        selectionBehavior="clear"
+        openOnClick={false}
+        positioning={{ sameWidth: true, gutter: 8 }}
+        onInputValueChange={(details) => {
+          setInputValue(details.inputValue);
+          if (details.reason !== "input-change") return;
+          if (details.inputValue.length > minLength)
+            findItemsButChill(details.inputValue);
+          else findItemsButChill.cancel();
+        }}
+        onValueChange={(details) => {
+          const selected = details.items[0];
+          if (!selected) return;
+          if (typeof onItemSelect === "function")
+            onItemSelect.call(null, selected);
+          setInputValue("");
+        }}
+      >
+        <Combobox.Control>
+          <Combobox.Input placeholder={settings?.placeholder ?? ""} />
+        </Combobox.Control>
+        <Combobox.Positioner zIndex={1001}>
+          <Combobox.Content
+            display="block"
             p="0"
             m="0"
+            bg="#fff"
+            borderRadius="md"
+            borderColor="gray.400"
+            borderWidth={showList ? "1px" : 0}
+            boxShadow="none"
             maxH="310px"
             overflowY="auto"
+            css={{ "&[data-empty]": { opacity: 1 } }}
           >
-            {isOpen &&
-              inputValue &&
-              inputValue.length > minLength &&
-              (loading || error || data) && (
-                <>
-                  {data &&
-                    searchResult &&
-                    !loading &&
-                    searchResult.map((item: any, index: number) => {
-                      return (
-                        <chakra.li
-                          listStyleType="none"
-                          m="1"
-                          px="2"
-                          borderColor="gray.400"
-                          cursor="pointer"
-                          h="42px"
-                          borderRadius="md"
-                          lineHeight="42px"
-                          bg={
-                            highlightedIndex === index
-                              ? "gray.200"
-                              : "transparent"
-                          }
-                          key={`${item}${index}`}
-                          {...getItemProps({ item, index })}
-                        >
-                          <chakra.span
-                            display="block"
-                            overflow="hidden"
-                            textOverflow="ellipsis"
-                            w="100%"
-                            whiteSpace="nowrap"
-                          >
-                            <Highlighter
-                              highlightStyle={{
-                                background: wine100,
-                              }}
-                              searchWords={[inputValue]}
-                              autoEscape={true}
-                              textToHighlight={item.title}
-                            />
-                          </chakra.span>
-                        </chakra.li>
-                      );
-                    })}
-
-                  {((data && searchResult.length === 0) || error) &&
-                    !loading &&
-                    inputValue.length > 2 && (
-                      <chakra.li
-                        listStyleType="none"
-                        m="1"
-                        px="2"
-                        borderColor="gray.400"
-                        cursor="pointer"
-                        h="42px"
-                        borderRadius="md"
-                        lineHeight="42px"
-                        key={`not-found`}
-                      >
-                        {t(
-                          "forms.select.autocomplete.search.notfound",
-                          "Nothing found"
-                        )}
-                      </chakra.li>
-                    )}
-
-                  {loading && (
-                    <chakra.li
-                      listStyleType="none"
-                      m="1"
-                      px="2"
-                      borderColor="gray.400"
-                      cursor="pointer"
-                      h="42px"
-                      borderRadius="md"
-                      lineHeight="42px"
-                      key={`not-found`}
+            {showList &&
+              !loading &&
+              data &&
+              collection.items.map((item: any) => (
+                <Combobox.Item
+                  key={`${item.title}|${item.lat}|${item.lng}`}
+                  item={item}
+                  m="1"
+                  px="2"
+                  py="0"
+                  h="42px"
+                  lineHeight="42px"
+                  borderRadius="md"
+                  _highlighted={{ bg: "gray.200" }}
+                >
+                  <Combobox.ItemText
+                    display="block"
+                    overflow="hidden"
+                    textOverflow="ellipsis"
+                    w="100%"
+                    whiteSpace="nowrap"
+                  >
+                    <Highlight
+                      query={inputValue}
+                      ignoreCase
+                      matchAll
+                      styles={{ bg: "wine.100" }}
                     >
-                      {t(
-                        "forms.select.autocomplete.search.loading",
-                        "Serching the database"
-                      )}
-                    </chakra.li>
+                      {item.title}
+                    </Highlight>
+                  </Combobox.ItemText>
+                </Combobox.Item>
+              ))}
+
+            {showList &&
+              ((data && collection.items.length === 0) || error) &&
+              !loading &&
+              inputValue.length > 2 && (
+                <Box m="1" px="2" h="42px" lineHeight="42px">
+                  {t(
+                    "forms.select.autocomplete.search.notfound",
+                    "Nothing found"
                   )}
-                </>
+                </Box>
               )}
-          </chakra.ul>
-        </Box>
-      </Box>
-    </FormControl>
+
+            {showList && loading && (
+              <Box m="1" px="2" h="42px" lineHeight="42px">
+                {t(
+                  "forms.select.autocomplete.search.loading",
+                  "Serching the database"
+                )}
+              </Box>
+            )}
+          </Combobox.Content>
+        </Combobox.Positioner>
+      </Combobox.Root>
+    </Field.Root>
   );
 };

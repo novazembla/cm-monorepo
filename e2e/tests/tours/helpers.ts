@@ -103,7 +103,7 @@ export async function fillIntroAndDescription(page: Page, o: { introDe: string; 
 
 /** Stop form: search the location by text and choose the option. */
 export async function chooseLocation(page: Page, search: string, option: string) {
-  await textbox(page, "Location").fill(search);
+  await page.getByRole("combobox", { name: "Location", exact: true }).fill(search);
   await page.getByRole("option", { name: option, exact: true }).click();
   await expect(page.getByRole("button", { name: "Clear selected element" })).toBeVisible();
 }

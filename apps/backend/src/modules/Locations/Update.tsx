@@ -23,17 +23,14 @@ import {
 } from "~/hooks";
 import { BsEye } from "react-icons/bs";
 import {
-  Divider,
   Heading,
   Table,
-  Thead,
-  Th,
   Box,
-  Td,
   IconButton,
   Flex,
   HStack,
   chakra,
+  Separator,
 } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
@@ -182,32 +179,35 @@ const Update = () => {
     let moduleTerms = {};
 
     if (data?.moduleTaxonomies) {
-      const requiredModules = data.moduleTaxonomies.reduce((acc: any, m: any) => {
-        if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
-          return acc;
+      const requiredModules = data.moduleTaxonomies.reduce(
+        (acc: any, m: any) => {
+          if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
+            return acc;
 
-        const keys = m.terms.map((t: any) => `tax_${m.id}_${t.id}`);
+          const keys = m.terms.map((t: any) => `tax_${m.id}_${t.id}`);
 
-        return {
-          ...acc,
-          ...keys.reduce(
-            (acc: any, m: any) => ({
-              ...acc,
-              [m]: boolean(),
+          return {
+            ...acc,
+            ...keys.reduce(
+              (acc: any, m: any) => ({
+                ...acc,
+                [m]: boolean(),
+              }),
+              {}
+            ),
+            [`tax_${m.id}`]: mixed().when(keys, {
+              is: (...args: any[]) => {
+                return !!args.find((a) => a);
+              },
+              then: boolean(),
+              otherwise: number()
+                .typeError("validation.array.minOneItem")
+                .required(),
             }),
-            {}
-          ),
-          [`tax_${m.id}`]: mixed().when(keys, {
-            is: (...args: any[]) => {
-              return !!args.find((a) => a);
-            },
-            then: boolean(),
-            otherwise: number()
-              .typeError("validation.array.minOneItem")
-              .required(),
-          }),
-        };
-      }, {});
+          };
+        },
+        {}
+      );
 
       if (Object.keys(requiredModules).length > 0) {
         setExtendedValidationSchema(
@@ -353,52 +353,60 @@ const Update = () => {
           );
         }
 
-        const { data: saved, errors } = await firstMutation(parseInt(router.query.id, 10), {
-          owner: {
-            connect: {
-              id: newData.ownerId,
+        const { data: saved, errors } = await firstMutation(
+          parseInt(router.query.id, 10),
+          {
+            owner: {
+              connect: {
+                id: newData.ownerId,
+              },
             },
-          },
-          status: newData.status,
-          lat: newData.lat,
-          lng: newData.lng,
-          eventLocationId: newData.eventLocationId
-            ? parseInt(newData.eventLocationId)
-            : undefined,
-          agency: newData.agency,
-          geoCodingInfo: newData.geoCodingInfo,
-          terms: {
-            set: terms,
-          },
-          ...primaryTerms,
-          address: pick(newData, [
-            "co",
-            "street1",
-            "street2",
-            "houseNumber",
-            "city",
-            "postCode",
-          ]),
-          contactInfo: pick(newData, ["email1", "email2", "phone1", "phone2"]),
-          socialMedia: pick(newData, [
-            "facebook",
-            "twitter",
-            "instagram",
-            "youtube",
-            "website",
-          ]),
-          ...heroImage,
-          ...fieldImagesRFHFormDataToData(newData),
-          ...filteredOutputByWhitelist(
-            multiLangRHFormDataToJson(
-              newData,
-              multiLangFields,
-              config.activeLanguages
+            status: newData.status,
+            lat: newData.lat,
+            lng: newData.lng,
+            eventLocationId: newData.eventLocationId
+              ? parseInt(newData.eventLocationId)
+              : undefined,
+            agency: newData.agency,
+            geoCodingInfo: newData.geoCodingInfo,
+            terms: {
+              set: terms,
+            },
+            ...primaryTerms,
+            address: pick(newData, [
+              "co",
+              "street1",
+              "street2",
+              "houseNumber",
+              "city",
+              "postCode",
+            ]),
+            contactInfo: pick(newData, [
+              "email1",
+              "email2",
+              "phone1",
+              "phone2",
+            ]),
+            socialMedia: pick(newData, [
+              "facebook",
+              "twitter",
+              "instagram",
+              "youtube",
+              "website",
+            ]),
+            ...heroImage,
+            ...fieldImagesRFHFormDataToData(newData),
+            ...filteredOutputByWhitelist(
+              multiLangRHFormDataToJson(
+                newData,
+                multiLangFields,
+                config.activeLanguages
+              ),
+              [],
+              multiLangFields
             ),
-            [],
-            multiLangFields
-          ),
-        });
+          }
+        );
 
         if (!errors) {
           successToast();
@@ -425,11 +433,13 @@ const Update = () => {
                 `${config.frontendUrl}`,
                 `${config.frontendUrl}/en`,
               ];
-              await Promise.all(urls.map((url: string) => {
-                return fetch(url, {
-                  method: "GET"
-                });
-              }));
+              await Promise.all(
+                urls.map((url: string) => {
+                  return fetch(url, {
+                    method: "GET",
+                  });
+                })
+              );
             } catch (err: any) {
               console.error(err);
             }
@@ -481,10 +491,9 @@ const Update = () => {
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||
-        [
-          PublishStatus.TRASHED,
-          PublishStatus.DELETED,
-        ].includes(parseInt(watch("status") ?? "0")),
+        [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
+          parseInt(watch("status") ?? "0")
+        ),
     },
     {
       type: "submit",
@@ -512,7 +521,7 @@ const Update = () => {
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <ModuleForm
@@ -529,25 +538,25 @@ const Update = () => {
 
               {data && Array.isArray(data?.location?.events) && (
                 <Box mt="6">
-                  <Divider mt="10" />
+                  <Separator mt="10" />
                   <Heading as="h2" mb="3">
                     {t(
                       "module.locations.associatedevents.title",
                       "Associated events"
                     )}
                   </Heading>
-                  <Table position="relative" mb="400px" w="100%">
-                    <Thead>
+                  <Table.Root position="relative" mb="400px" w="100%">
+                    <Table.Header>
                       <tr>
-                        <Th
+                        <Table.ColumnHeader
                           pl="0"
                           borderColor="gray.300"
                           fontSize="md"
                           color="gray.800"
                         >
                           {t("module.locations.events.title", "Title")}
-                        </Th>
-                        <Th
+                        </Table.ColumnHeader>
+                        <Table.ColumnHeader
                           textAlign="center"
                           px="0"
                           borderColor="gray.300"
@@ -557,7 +566,7 @@ const Update = () => {
                             position: "sticky",
                             right: 0,
                             p: 0,
-                            "> div": {
+                            "& > div": {
                               p: 4,
                               h: "100%",
                               bg: "rgba(255,255,255,0.9)",
@@ -568,13 +577,19 @@ const Update = () => {
                             "module.locations.fields.label.actions",
                             "Actions"
                           )}
-                        </Th>
+                        </Table.ColumnHeader>
                       </tr>
-                    </Thead>
+                    </Table.Header>
                     <tbody>
                       {data.location.events.length === 0 && (
                         <tr key={`event-no-event`}>
-                          <chakra.td pl="0" borderColor="gray.300" colSpan={2}>
+                          <chakra.td
+                            py="1px"
+                            pr="1px"
+                            pl="0"
+                            borderColor="gray.300"
+                            colSpan={2}
+                          >
                             {t(
                               "module.locations.noasscoiatedevents",
                               "No associated events"
@@ -586,18 +601,18 @@ const Update = () => {
                         <>
                           {data.location.events.map((event: any) => (
                             <tr key={`event-${event.id}`}>
-                              <Td pl="0" borderColor="gray.300">
+                              <Table.Cell pl="0" borderColor="gray.300">
                                 <MultiLangValue json={event.title} />
-                              </Td>
+                              </Table.Cell>
 
-                              <Td
+                              <Table.Cell
                                 px="0"
                                 borderColor="gray.300"
                                 _last={{
                                   position: "sticky",
                                   right: 0,
                                   p: 0,
-                                  "> div": {
+                                  "& > div": {
                                     p: 4,
                                     h: "100%",
                                     bg: "rgba(255,255,255,0.9)",
@@ -608,9 +623,6 @@ const Update = () => {
                                   <HStack mx="auto">
                                     <IconButton
                                       variant="outline"
-                                      as={RouterLink}
-                                      to={`/events/update/${event.id}`}
-                                      icon={<BsEye />}
                                       fontSize="lg"
                                       aria-label={t(
                                         "module.locations.fields.label.viewevent",
@@ -623,16 +635,23 @@ const Update = () => {
                                       disabled={
                                         !(appUser && appUser.can("eventUpdate"))
                                       }
-                                    />
+                                      asChild
+                                    >
+                                      <RouterLink
+                                        to={`/events/update/${event.id}`}
+                                      >
+                                        <BsEye />
+                                      </RouterLink>
+                                    </IconButton>
                                   </HStack>
                                 </Flex>
-                              </Td>
+                              </Table.Cell>
                             </tr>
                           ))}
                         </>
                       )}
                     </tbody>
-                  </Table>
+                  </Table.Root>
                 </Box>
               )}
             </ModulePage>

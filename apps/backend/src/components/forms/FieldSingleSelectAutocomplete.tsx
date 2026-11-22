@@ -1,24 +1,20 @@
-import { useState, useEffect, useRef } from "react";
-import { useCombobox } from "downshift";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLazyQuery, DocumentNode } from "@apollo/client";
-import debounce from "lodash.debounce";
 import { useFormContext } from "react-hook-form";
 
-import Highlighter from "react-highlight-words";
 import {
-  FormLabel,
-  FormControl,
   Box,
+  Combobox,
+  Highlight,
   IconButton,
-  Input,
-  chakra,
-  useToken,
-  usePopper,
+  createListCollection,
   VisuallyHidden,
+  Field,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { RiCloseFill } from "react-icons/ri";
 
+import { useDebouncedCallback } from "~/hooks/useDebouncedCallback";
 import { getMultilangValue } from "~/utils";
 import { FieldErrorMessage, flattenErrors } from ".";
 
@@ -58,13 +54,9 @@ export const FieldSingleSelectAutocomplete = ({
   searchQueryDataKey: string;
 }) => {
   const { t } = useTranslation();
-  const { popperRef, referenceRef } = usePopper({
-    matchWidth: true,
-  });
 
-  const [wine100] = useToken("colors", ["wine.100"]);
-
-  const [lastSearch, setLastSearch] = useState("");
+  const [inputValue, setInputValue] = useState("");
+  const lastSearch = useRef("");
   const [currentItem, setCurrentItem] = useState<any>();
 
   const [findItems, { loading, data, error }] = useLazyQuery(searchQueryGQL, {
@@ -78,102 +70,70 @@ export const FieldSingleSelectAutocomplete = ({
     setValue,
   } = useFormContext();
 
-  const findItemsButChill = debounce((inputValue: string) => {
-    if (lastSearch !== inputValue) {
-      setLastSearch(inputValue);
-      findItems({
-        variables: {
-          where: {
-            fullText: {
-              contains: inputValue,
-              mode: "insensitive",
-            },
+  const findItemsButChill = useDebouncedCallback((text: string) => {
+    if (lastSearch.current === text) return;
+    lastSearch.current = text;
+    findItems({
+      variables: {
+        where: {
+          fullText: {
+            contains: text,
+            mode: "insensitive",
           },
         },
-      });
-    }
+      },
+    });
   }, 350);
 
-  let searchResult = [];
-  if (
-    data &&
-    searchQueryDataKey in data &&
-    searchQueryDataKey in data[searchQueryDataKey] &&
-    data[searchQueryDataKey]?.totalCount > 0
-  ) {
-    searchResult = data[searchQueryDataKey][searchQueryDataKey].map(
-      (item: any /*, index: number */) => ({
-        id: item.id,
-        label: getMultilangValue(item.title),
-      })
-    );
+  const searchResult = useMemo(() => {
+    let result: FieldSingleSelectAutocompleteItem[] = [];
+    if (
+      data &&
+      searchQueryDataKey in data &&
+      searchQueryDataKey in data[searchQueryDataKey] &&
+      data[searchQueryDataKey]?.totalCount > 0
+    ) {
+      result = data[searchQueryDataKey][searchQueryDataKey].map(
+        (item: any /*, index: number */) => ({
+          id: item.id,
+          label: getMultilangValue(item.title),
+        })
+      );
 
-    searchResult.sort(
-      (
-        item: FieldSingleSelectAutocompleteItem,
-        item2: FieldSingleSelectAutocompleteItem
-      ) => {
-        if (item.label < item2.label) {
-          return -1;
-        }
-        if (item2.label > item.label) {
-          return 1;
-        }
-        return 0;
-      }
-    );
-  }
-
-  const {
-    isOpen,
-    inputValue,
-    getMenuProps,
-    getInputProps,
-    getComboboxProps,
-    getItemProps,
-    highlightedIndex,
-    reset,
-  } = useCombobox({
-    inputId: id,
-    labelId: `${id}-label`,
-    initialSelectedItem: currentItem,
-    items: searchResult,
-    onStateChange: ({ inputValue, type, selectedItem, isOpen }) => {
-      switch (type) {
-        case useCombobox.stateChangeTypes.ToggleButtonClick:
-          if (
-            isOpen &&
-            typeof currentItem?.label === "string" &&
-            currentItem?.label.length > 2
-          ) {
-            findItemsButChill(currentItem?.label);
+      result.sort(
+        (
+          item: FieldSingleSelectAutocompleteItem,
+          item2: FieldSingleSelectAutocompleteItem
+        ) => {
+          if (item.label < item2.label) {
+            return -1;
           }
+          if (item2.label > item.label) {
+            return 1;
+          }
+          return 0;
+        }
+      );
+    }
+    return result;
+  }, [data, searchQueryDataKey]);
 
-          break;
-
-        case useCombobox.stateChangeTypes.InputChange:
-          if (typeof inputValue === "string" && inputValue.length > 2)
-            findItemsButChill(inputValue);
-
-          break;
-        case useCombobox.stateChangeTypes.InputKeyDownEnter:
-        case useCombobox.stateChangeTypes.ItemClick:
-          if (!selectedItem) return;
-
-          setCurrentItem(selectedItem);
-          setValue(name, selectedItem.id, { shouldDirty: true });
-
-          if (typeof settings?.onItemChange === "function")
-            settings?.onItemChange.call(null, selectedItem);
-
-          break;
-
-        default:
-          break;
-      }
-    },
-    itemToString: resultItemToString,
+  const latestItemToString = useRef(resultItemToString);
+  useEffect(() => {
+    latestItemToString.current = resultItemToString;
   });
+
+  const collection = useMemo(
+    () =>
+      createListCollection({
+        items: searchResult,
+        itemToString: (item: any) => latestItemToString.current(item),
+        itemToValue: (item: any) => String(item.id),
+      }),
+    [searchResult]
+  );
+
+  const showList = inputValue.length > 2 && !!(loading || error || data);
 
   // Takes the initial item once: in development React runs mount effects
   // twice, and a second run would overwrite the value the form was reset to.
@@ -193,28 +153,31 @@ export const FieldSingleSelectAutocomplete = ({
   useEffect(() => {
     if (!currentValue && currentItem) {
       setCurrentItem(undefined);
-      reset();
+      setInputValue("");
     }
-  }, [currentValue, reset, currentItem]);
+  }, [currentValue, currentItem]);
 
   const flattenedErrors = flattenErrors(errors);
 
   return (
-    <FormControl
+    <Field.Root
       id={id}
-      isInvalid={flattenedErrors[name]?.message}
-      {...{ isRequired, isDisabled }}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
+      disabled={!!isDisabled}
     >
       {settings?.hideLabel ? (
         <VisuallyHidden>
-          <FormLabel htmlFor={id} mb="0.5">
+          <Field.Label htmlFor={id} mb="0.5">
             {label}
-          </FormLabel>
+            <Field.RequiredIndicator />
+          </Field.Label>
         </VisuallyHidden>
       ) : (
-        <FormLabel htmlFor={id} mb="0.5">
+        <Field.Label htmlFor={id} mb="0.5">
           {label}
-        </FormLabel>
+          <Field.RequiredIndicator />
+        </Field.Label>
       )}
 
       {currentItem?.id && (
@@ -242,13 +205,12 @@ export const FieldSingleSelectAutocomplete = ({
               right="1"
               top="1"
               variant="outline"
-              icon={<RiCloseFill />}
               onClick={() => {
                 setCurrentItem(undefined);
                 setValue(name, undefined, { shouldDirty: true });
                 if (typeof settings?.onItemChange === "function")
                   settings?.onItemChange.call(null, undefined);
-                reset();
+                setInputValue("");
               }}
               borderColor="gray.400"
               color="gray.800"
@@ -261,7 +223,9 @@ export const FieldSingleSelectAutocomplete = ({
                 "forms.select.autocomplete.clearselection",
                 "Clear selected element"
               )}
-            ></IconButton>
+            >
+              <RiCloseFill />
+            </IconButton>
           </Box>
         </Box>
       )}
@@ -270,124 +234,104 @@ export const FieldSingleSelectAutocomplete = ({
         h={currentItem?.id ? 0 : undefined}
         overflow={currentItem?.id ? "hidden" : undefined}
       >
-        <Box {...getComboboxProps()}>
-          <Box ref={referenceRef}>
-            <Input
-              {...getInputProps()}
+        <Combobox.Root
+          collection={collection}
+          inputValue={inputValue}
+          value={currentItem?.id ? [String(currentItem.id)] : []}
+          openOnClick={false}
+          selectionBehavior="clear"
+          positioning={{ sameWidth: true, gutter: 8 }}
+          onInputValueChange={(details) => {
+            setInputValue(details.inputValue);
+            if (details.reason !== "input-change") return;
+            if (details.inputValue.length > 2)
+              findItemsButChill(details.inputValue);
+            else findItemsButChill.cancel();
+          }}
+          onValueChange={(details) => {
+            const selected = details.items[0];
+            if (!selected) return;
+            setCurrentItem(selected);
+            setValue(name, selected.id, { shouldDirty: true });
+
+            if (typeof settings?.onItemChange === "function")
+              settings?.onItemChange.call(null, selected);
+          }}
+        >
+          <Combobox.Control>
+            <Combobox.Input
               placeholder={settings?.placeholder ?? ""}
               h="50px"
             />
-          </Box>
-          <Box ref={popperRef} zIndex={1000}>
-            <chakra.ul
-              {...getMenuProps()}
-              border={
-                isOpen &&
-                inputValue &&
-                inputValue.length > 2 &&
-                (loading || data || error)
-                  ? "1px solid"
-                  : "none"
-              }
-              borderRadius="md"
-              bg="#fff"
-              borderColor="gray.400"
+          </Combobox.Control>
+          <Combobox.Positioner zIndex={1000}>
+            <Combobox.Content
+              display="block"
               p="0"
               m="0"
+              bg="#fff"
+              borderRadius="md"
+              borderColor="gray.400"
+              borderWidth={showList ? "1px" : 0}
+              boxShadow="none"
               maxH="310px"
               overflowY="auto"
+              css={{ "&[data-empty]": { opacity: 1 } }}
             >
-              {isOpen &&
-                inputValue &&
-                inputValue.length > 2 &&
-                (loading || error || data) && (
-                  <>
-                    {data &&
-                      searchResult &&
-                      !loading &&
-                      searchResult.map((item: any, index: number) => {
-                        return (
-                          <chakra.li
-                            listStyleType="none"
-                            m="1"
-                            px="2"
-                            borderColor="gray.400"
-                            cursor="pointer"
-                            h="42px"
-                            borderRadius="md"
-                            lineHeight="42px"
-                            bg={
-                              highlightedIndex === index
-                                ? "gray.200"
-                                : "transparent"
-                            }
-                            key={`${item}${index}`}
-                            {...getItemProps({ item, index })}
-                          >
-                            <chakra.span
-                              display="block"
-                              overflow="hidden"
-                              textOverflow="ellipsis"
-                              w="100%"
-                              whiteSpace="nowrap"
-                            >
-                              <Highlighter
-                                highlightStyle={{
-                                  background: wine100,
-                                }}
-                                searchWords={[inputValue]}
-                                autoEscape={true}
-                                textToHighlight={item.label}
-                              />
-                            </chakra.span>
-                          </chakra.li>
-                        );
-                      })}
-
-                    {(searchResult?.length === 0 || error) &&
-                      !loading &&
-                      inputValue.length > 2 && (
-                        <chakra.li
-                          listStyleType="none"
-                          m="1"
-                          px="2"
-                          borderColor="gray.400"
-                          cursor="default"
-                          h="42px"
-                          borderRadius="md"
-                          lineHeight="42px"
-                          key={`not-found`}
-                        >
-                          {t(
-                            "forms.select.autocomplete.search.notfound",
-                            "Nothing found"
-                          )}
-                        </chakra.li>
-                      )}
-
-                    {loading && (
-                      <chakra.li
-                        listStyleType="none"
-                        m="1"
-                        px="2"
-                        borderColor="gray.400"
-                        cursor="pointer"
-                        h="42px"
-                        borderRadius="md"
-                        lineHeight="42px"
-                        key={`not-found`}
+              {showList &&
+                !loading &&
+                data &&
+                collection.items.map((item: any) => (
+                  <Combobox.Item
+                    key={item.id}
+                    item={item}
+                    m="1"
+                    px="2"
+                    py="0"
+                    h="42px"
+                    lineHeight="42px"
+                    borderRadius="md"
+                    _highlighted={{ bg: "gray.200" }}
+                  >
+                    <Combobox.ItemText
+                      display="block"
+                      overflow="hidden"
+                      textOverflow="ellipsis"
+                      w="100%"
+                      whiteSpace="nowrap"
+                    >
+                      <Highlight
+                        query={inputValue}
+                        ignoreCase
+                        matchAll
+                        styles={{ bg: "wine.100" }}
                       >
-                        {t(
-                          "forms.select.autocomplete.search.loading",
-                          "Serching the database"
-                        )}
-                      </chakra.li>
-                    )}
-                  </>
-                )}
-            </chakra.ul>
-          </Box>
-        </Box>
+                        {item.label}
+                      </Highlight>
+                    </Combobox.ItemText>
+                  </Combobox.Item>
+                ))}
+
+              {showList && !loading && (searchResult.length === 0 || error) && (
+                <Box m="1" px="2" h="42px" lineHeight="42px">
+                  {t(
+                    "forms.select.autocomplete.search.notfound",
+                    "Nothing found"
+                  )}
+                </Box>
+              )}
+
+              {showList && loading && (
+                <Box m="1" px="2" h="42px" lineHeight="42px">
+                  {t(
+                    "forms.select.autocomplete.search.loading",
+                    "Serching the database"
+                  )}
+                </Box>
+              )}
+            </Combobox.Content>
+          </Combobox.Positioner>
+        </Combobox.Root>
       </Box>
 
       <input
@@ -399,6 +343,6 @@ export const FieldSingleSelectAutocomplete = ({
         })}
       />
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };

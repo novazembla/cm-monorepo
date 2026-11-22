@@ -1,4 +1,5 @@
-import { Alert, AlertIcon } from "@chakra-ui/react";
+import { Alert } from "@chakra-ui/react";
+import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { useTranslation } from "react-i18next";
 import { FieldInput, FieldRow } from "~/components/forms";
 
@@ -22,13 +23,13 @@ export const ModuleImportCreateForm = ({
     <>
       {action === "create" && (
         <>
-          <Alert borderRadius="lg">
-            <AlertIcon />
+          <Alert.Root borderRadius="lg">
+            <AlertIndicator />
             {t(
               "form.info.pleasesafedraft",
               "Please save a draft to unlock further functionality"
             )}
-          </Alert>
+          </Alert.Root>
         </>
       )}
       <FieldRow>

@@ -32,7 +32,7 @@ const renderUpdateStop = (opts: { user?: Role; tourStop?: Record<string, unknown
     handlers: tourHandlers({ tourStop: opts.tourStop ?? tourStopFixture() }),
   });
 
-const locationSearch = () => textbox("Location");
+const locationSearch = () => page.getByRole("combobox", { name: "Location", exact: true });
 /** The form control (Chakra `role="group"`) around an element. */
 const groupOf = (el: Element) => page.elementLocator(el.closest('[role="group"]') as HTMLElement);
 const searchedTexts = (r: { apollo: { callsOf(n: string): { variables: Record<string, any> }[] } }) =>
@@ -70,7 +70,7 @@ describe("CreateTourStop: location search and validation", () => {
     expect(r.apollo.callsOf("tourStopCreate")).toHaveLength(0);
   });
 
-  it("[BUG] KB-10403 typing into the stop's location search sends one search, for the full text, once typing stops (T-UI15)", async () => {
+  it("typing into the stop's location search sends one search, for the full text, once typing stops (T-UI15)", async () => {
     const r = renderCreateStop();
     await expect.element(locationSearch()).toBeVisible();
 

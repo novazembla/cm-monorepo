@@ -117,7 +117,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
     const r = renderWithProviders(<CreateTourStop />, { ...tourStopCreateRoute(), handlers });
     await userEvent.type(page.getByRole("textbox", { name: "Title (de)" }), "Halt");
     await userEvent.type(page.getByRole("textbox", { name: "Title (en)" }), "Stop");
-    await userEvent.type(page.getByRole("textbox", { name: "Location", exact: true }), "Ort");
+    await userEvent.type(page.getByRole("combobox", { name: "Location", exact: true }), "Ort");
     await page.getByRole("option", { name: "Place 2" }).click();
     await fillTexts();
     await page.getByRole("button", { name: "Save" }).first().click();

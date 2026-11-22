@@ -47,7 +47,8 @@ import { initializeClient } from "~/services/apollo";
 import { authentication, user } from "~/services";
 import { ConfigContextProvider } from "~/provider/ConfigContextProvider";
 import { getAppConfig } from "~/config";
-import { chakraTheme } from "~/theme/chakra";
+import { system } from "~/theme/system";
+import { Toaster } from "~/components/chakra/toaster";
 import { styledComponentsTheme } from "~/theme/styledComponents";
 import { STORAGE_ITEM_NAME } from "~/hooks/useAuthTabWideLogInOutReload";
 
@@ -239,7 +240,7 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
       const historyRef: { current: any } = { current: null };
       const result = render(
         <ConfigContextProvider>
-          <ChakraProvider theme={chakraTheme}>
+          <ChakraProvider value={system}>
             <ThemeProvider theme={styledComponentsTheme}>
               <Provider store={store}>
                 <ApolloProvider client={client}>
@@ -255,6 +256,7 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
                 </ApolloProvider>
               </Provider>
             </ThemeProvider>
+            <Toaster />
           </ChakraProvider>
         </ConfigContextProvider>
       );

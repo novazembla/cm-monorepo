@@ -52,10 +52,6 @@ const NavItem = ({
   return (
     <Box>
       <Link
-        as={NavLink}
-        exact={exact}
-        to={path}
-        key={path}
         display="flex"
         alignItems="center"
         fontSize="lg"
@@ -64,12 +60,11 @@ const NavItem = ({
         pl="1"
         py="1"
         transition="all 0.3s"
-        activeClassName="active"
         _hover={{
           textDecoration: "none",
           color: "var(--chakra-colors-wine-600) !important",
         }}
-        sx={{
+        css={{
           "&.active": {
             color: "var(--chakra-colors-wine-600) !important",
           },
@@ -77,10 +72,18 @@ const NavItem = ({
             color: "var(--chakra-colors-wine-600) !important",
           },
         }}
-        onClick={onClick}
+        asChild
       >
-        <Icon as={icon} mr="2" />
-        {title}
+        <NavLink
+          exact={exact}
+          activeClassName="active"
+          to={path}
+          key={path}
+          onClick={onClick}
+        >
+          <Icon as={icon} mr="2" />
+          {title}
+        </NavLink>
       </Link>
     </Box>
   );
@@ -90,13 +93,13 @@ export const Sidebar = () => {
   const [appUser] = useAuthentication();
   const { t } = useTranslation();
 
-  const [tw] = useMediaQuery("(min-width: 55em)");
+  const [tw] = useMediaQuery(["(min-width: 55em)"]);
 
   const [isMobile, setIsMobile] = useState(false);
 
   const menuState = tw ? false : true;
 
-  const { isOpen, onToggle, onClose } = useDisclosure();
+  const { open: isOpen, onToggle, onClose } = useDisclosure();
 
   useEffect(() => {
     if (!tw) {
@@ -187,7 +190,6 @@ export const Sidebar = () => {
           h="40px"
           zIndex="toast"
           onClick={onToggle}
-          icon={isOpen ? <MdClose /> : <HiMenu />}
           fontSize="30px"
           aria-label={
             isOpen ? t("menu.close", "Close menu") : t("menu.open", "Open menu")
@@ -195,7 +197,9 @@ export const Sidebar = () => {
           _hover={{
             bg: "white",
           }}
-        />
+        >
+          {isOpen ? <MdClose /> : <HiMenu />}
+        </IconButton>
       )}
       <Box
         w="100%"
@@ -209,7 +213,7 @@ export const Sidebar = () => {
         pb={{ base: 3, tw: 4 }}
         position="sticky"
         top={{ base: "3rem", tw: "4.5rem" }}
-        sx={{
+        css={{
           "&.active": {
             position: "fixed",
             transform: "translateX(-100%)",

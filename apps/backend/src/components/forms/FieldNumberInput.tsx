@@ -1,12 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 
-import {
-  FormControl,
-  FormLabel,
-  NumberInput,
-  NumberInputField,
-} from "@chakra-ui/react";
+import { NumberInput, Field } from "@chakra-ui/react";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 
@@ -50,16 +45,16 @@ const format = (val: any, precision: number | undefined) => {
 };
 
 const formatDefaultValue = (val: any, settings: number | undefined) => {
-  let defaultValue = format(
-    val,
-    settings
-  );
+  let defaultValue = format(val, settings);
 
-  if (typeof defaultValue !== "undefined" && defaultValue !== null && typeof defaultValue !== "string")
+  if (
+    typeof defaultValue !== "undefined" &&
+    defaultValue !== null &&
+    typeof defaultValue !== "string"
+  )
     defaultValue = defaultValue.toString();
-  
-  if (!defaultValue)
-    return "";
+
+  if (!defaultValue) return "";
 
   return defaultValue;
 };
@@ -123,43 +118,24 @@ export const FieldNumberInput = ({
   const flattenedErrors = flattenErrors(errors);
 
   return (
-    <FormControl
+    <Field.Root
       id={id}
-      isInvalid={flattenedErrors[name]?.message}
-      {...{ isRequired, isDisabled }}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
+      disabled={!!isDisabled}
     >
-      <FormLabel htmlFor={id} mb="0.5">
+      <Field.Label htmlFor={id} mb="0.5">
         {label}
-      </FormLabel>
+        <Field.RequiredIndicator />
+      </Field.Label>
       <Controller
         control={control}
         name={name}
         // render={({ field: { onChange, onBlur, value, ref } }) => {
         render={({ field: { ref, ...restField } }) => {
           return (
-            <NumberInput
-              {...{
-                ...restField,
-                onBlur: (/* event */) => {
-                  // weirdly restField.onBlur()
-                  // sets the field value to undefined
-                  // and then the validation fails.
-                  // so we have to store it for the moment
-                  const v = getValues(restField.name);
-                  restField.onBlur();
-
-                  // and reset the value and retrigger the validation again.
-                  setValue(restField.name, v);
-                  trigger(restField.name);
-
-                  onChangeHandler(v);
-                },
-                onChange: (valueAsString, valueAsNumber) => {
-                  setFieldValue(valueAsString);
-                  restField.onChange(valueAsNumber);
-                  onChangeHandler(valueAsNumber);
-                },
-              }}
+            <NumberInput.Root
+              name={restField.name}
               value={
                 typeof settings?.value !== "undefined"
                   ? format(fieldValue, settings?.precision)
@@ -172,33 +148,57 @@ export const FieldNumberInput = ({
               min={
                 typeof settings?.min !== "undefined" ? settings.min : undefined
               }
-              precision={
-                typeof settings?.precision !== "undefined"
-                  ? settings.precision
-                  : undefined
-              }
               step={
                 typeof settings?.step !== "undefined"
                   ? settings.step
                   : undefined
               }
-              keepWithinRange={!!(settings?.min || settings?.max)}
+              // the decimal separator is always a point, whatever the UI language
+              locale="en-US"
+              formatOptions={{
+                useGrouping: false,
+                ...(typeof settings?.precision !== "undefined"
+                  ? {
+                      minimumFractionDigits: settings.precision,
+                      maximumFractionDigits: settings.precision,
+                    }
+                  : {}),
+              }}
+              allowOverflow={!(settings?.min || settings?.max)}
               clampValueOnBlur={!!(settings?.min || settings?.max)}
+              onValueChange={({ value, valueAsNumber }) => {
+                setFieldValue(value);
+                restField.onChange(valueAsNumber);
+                onChangeHandler(valueAsNumber);
+              }}
             >
-              <NumberInputField
+              <NumberInput.Input
                 ref={(e: HTMLInputElement) => {
                   ref(e);
                   fieldRef.current = e; // you can still assign to ref
                 }}
-                name={restField.name}
                 placeholder={settings?.placeholder}
+                onBlur={() => {
+                  // weirdly restField.onBlur()
+                  // sets the field value to undefined
+                  // and then the validation fails.
+                  // so we have to store it for the moment
+                  const v = getValues(restField.name);
+                  restField.onBlur();
+
+                  // and reset the value and retrigger the validation again.
+                  setValue(restField.name, v);
+                  trigger(restField.name);
+
+                  onChangeHandler(v);
+                }}
               />
-            </NumberInput>
+            </NumberInput.Root>
           );
         }}
       />
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
-    </FormControl>
+    </Field.Root>
   );
 };
 

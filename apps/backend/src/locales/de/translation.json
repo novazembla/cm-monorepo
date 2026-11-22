@@ -53,6 +53,9 @@
   "copied": "Kopiert",
   "copy": "Kopieren",
   "dangerzonealertdialog": {
+    "button": {
+      "delete": "Löschen"
+    },
     "placeholder": "{{token}}",
     "writedeletelabel": "Schriftliche Löschbestätigung.",
     "writedeletetask": "Bitte geben Sie \"{{token}}\" in das Feld unten ein, um die Aktion zu bestätigen",

@@ -1,7 +1,7 @@
 import React from "react";
 import { ImageStatus } from "@culturemap/core";
 import type { ApiImageMetaInformation } from "@culturemap/core";
-import { Box, Flex, Text, Img } from "@chakra-ui/react";
+import { Box, Flex, Text, Image } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { BeatLoader } from "react-spinners";
 
@@ -51,9 +51,7 @@ export const ApiImage = ({
       const originalHeight = aSizes.original?.height ?? 0;
 
       if (useImageAspectRatioPB && originalWidth > 0)
-        imageAspectRatioPB = Math.floor(
-          (originalHeight / originalWidth) * 100
-        );
+        imageAspectRatioPB = Math.floor((originalHeight / originalWidth) * 100);
 
       const sourceWebp = Object.keys(aSizes).reduce((acc: any, key: any) => {
         const size = aSizes[key];
@@ -88,7 +86,7 @@ export const ApiImage = ({
                 type="image/jpeg"
               />
             )}
-            <Img
+            <Image
               src={originalUrl}
               alt={alt}
               width={originalWidth}

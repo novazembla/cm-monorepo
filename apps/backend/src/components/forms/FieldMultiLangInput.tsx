@@ -1,7 +1,7 @@
 import React, { ChangeEventHandler, ChangeEvent } from "react";
 import { useFormContext } from "react-hook-form";
 
-import { FormControl, FormLabel, Input, chakra, Flex } from "@chakra-ui/react";
+import { Input, chakra, Flex, Field } from "@chakra-ui/react";
 
 import FieldErrorMessage from "./FieldErrorMessage";
 import TwoColFieldRow from "./TwoColFieldRow";
@@ -75,63 +75,67 @@ export const FieldMultiLangInput = ({
   };
 
   const flattenedErrors = flattenErrors(errors);
-  const content = (activeLanguages ?? config.activeLanguages) &&
-        (activeLanguages ?? config.activeLanguages).map((lang:any) => {
-          const field_id = `${id}_${lang}`;
-          const field_name = `${name}_${lang}`;
-          const field_required =
-            isRequired ||
-            (lang === config.defaultLanguage &&
-              settings?.defaultRequired === true);
-          const { ref, onBlur, onChange } = register(field_id, {
-            required: field_required,
-          });
+  const content =
+    (activeLanguages ?? config.activeLanguages) &&
+    (activeLanguages ?? config.activeLanguages).map((lang: any) => {
+      const field_id = `${id}_${lang}`;
+      const field_name = `${name}_${lang}`;
+      const field_required =
+        isRequired ||
+        (lang === config.defaultLanguage && settings?.defaultRequired === true);
+      const { ref, onBlur, onChange } = register(field_id, {
+        required: field_required,
+      });
 
-          if (settings?.defaultValues && settings.defaultValues[lang])
-            fieldProps.defaultValue = settings.defaultValues[lang];
+      if (settings?.defaultValues && settings.defaultValues[lang])
+        fieldProps.defaultValue = settings.defaultValues[lang];
 
-          if (flattenedErrors[field_name]?.message) fieldProps.valid = undefined;
+      if (flattenedErrors[field_name]?.message) fieldProps.valid = undefined;
 
-          return (
-            <FieldRow key={field_id}>
-              <FormControl
-                id={field_id}
-                isInvalid={flattenedErrors[field_name]?.message}
-                {...{ isRequired: field_required, isDisabled }}
+      return (
+        <FieldRow key={field_id}>
+          <Field.Root
+            id={field_id}
+            invalid={!!flattenedErrors[field_name]?.message}
+            required={!!field_required}
+            disabled={!!isDisabled}
+          >
+            <Flex direction={{ base: "column", mw: "row", t: "column" }}>
+              <Field.Label
+                htmlFor={field_id}
+                mb="0.5"
+                w={{ base: "100%", mw: "30%", t: "100%" }}
               >
-                <Flex direction={{ base: "column", mw: "row", t: "column" }}>
-                  <FormLabel
-                    htmlFor={field_id}
-                    mb="0.5"
-                    w={{ base: "100%", mw: "30%", t: "100%" }}
-                  >
-                    {label} (
-                    <chakra.span textTransform="uppercase">{lang}</chakra.span>)
-                  </FormLabel>
-                  <Input
-                    name={field_name}
-                    onBlur={(event) => {
-                      onBlur(event);
-                      onChangeHandler(event);
-                    }}
-                    onChange={(event) => {
-                      onChange(event);
-                      onChangeHandler(event);
-                    }}
-                    {...fieldProps}
-                    ref={ref}
-                  />
-                  <FieldErrorMessage error={flattenedErrors[field_name]?.message} />
-                </Flex>
-              </FormControl>
-            </FieldRow>
-          );
-        });
+                {label} (
+                <chakra.span textTransform="uppercase">{lang}</chakra.span>)
+                <Field.RequiredIndicator />
+              </Field.Label>
+              <Input
+                name={field_name}
+                onBlur={(event) => {
+                  onBlur(event);
+                  onChangeHandler(event);
+                }}
+                onChange={(event) => {
+                  onChange(event);
+                  onChangeHandler(event);
+                }}
+                {...fieldProps}
+                ref={ref}
+              />
+              <FieldErrorMessage error={flattenedErrors[field_name]?.message} />
+            </Flex>
+          </Field.Root>
+        </FieldRow>
+      );
+    });
 
-  const out = activeLanguages?.length === 1 ? <FieldRow>{content}</FieldRow> :
-    <TwoColFieldRow type="multilang">
-      {content}
-    </TwoColFieldRow>;
+  const out =
+    activeLanguages?.length === 1 ? (
+      <FieldRow>{content}</FieldRow>
+    ) : (
+      <TwoColFieldRow type="multilang">{content}</TwoColFieldRow>
+    );
 
   return out;
 };

@@ -18,7 +18,7 @@ import {
 import { ModuleTourSchemaUpdate, TourStopListing } from "./forms";
 import {
   useTourUpdateMutation,
-  useTourReorderTourStopsMutation,  
+  useTourReorderTourStopsMutation,
 } from "./hooks";
 import {
   useAuthentication,
@@ -29,7 +29,7 @@ import {
   useDeleteByIdButton,
 } from "~/hooks";
 
-import { Divider } from "@chakra-ui/react";
+import { Separator } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
 import { useQuery, gql } from "@apollo/client";
@@ -118,7 +118,7 @@ const Update = () => {
 
   const [firstMutation, firstMutationResults] = useTourUpdateMutation();
   const [reorderMutation] = useTourReorderTourStopsMutation();
-  
+
   const [hasFormError, setHasFormError] = useState(false);
 
   const disableForm = firstMutationResults.loading;
@@ -257,7 +257,8 @@ const Update = () => {
           successToast();
           // the API decides the stored status (an owner's save of a published tour goes back to review):
           // the form holds it before it takes the saved values as its defaults
-          const savedStatus = saved?.tourUpdate?.status ?? parseInt(newData.status);
+          const savedStatus =
+            saved?.tourUpdate?.status ?? parseInt(newData.status);
           if (savedStatus !== Number(newData.status))
             setValue("status", savedStatus);
 
@@ -285,11 +286,13 @@ const Update = () => {
                 `${config.frontendUrl}`,
                 `${config.frontendUrl}/en`,
               ];
-              await Promise.all(urls.map((url: string) => {
-                return fetch(url, {
-                  method: "GET"
-                });
-              }));
+              await Promise.all(
+                urls.map((url: string) => {
+                  return fetch(url, {
+                    method: "GET",
+                  });
+                })
+              );
             } catch (err: any) {
               console.error(err);
             }
@@ -332,10 +335,9 @@ const Update = () => {
       userCan: "pageReadOwn",
       isDisabled:
         !!error ||
-        [
-          PublishStatus.TRASHED,
-          PublishStatus.DELETED,
-        ].includes(parseInt(watch("status") ?? "0")),
+        [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
+          parseInt(watch("status") ?? "0")
+        ),
     },
     {
       type: "submit",
@@ -363,7 +365,7 @@ const Update = () => {
               {(hasFormError || isDeleteError) && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
-                  <Divider />
+                  <Separator />
                 </>
               )}
               <TourForm
