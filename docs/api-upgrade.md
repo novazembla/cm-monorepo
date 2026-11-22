@@ -1,6 +1,6 @@
 # API upgrade: target stack and design
 
-Status: research result and proposal, 2026-11-20. Owner decisions recorded 2026-11-21 (§12, `docs/upgrade/decisions/api.md`). The stack choice is final once the spike (§11) has run.
+Status: research result and proposal, 2026-11-20. Owner decisions recorded 2026-11-21 (§12, `docs/upgrade/decisions/api.md`). The stack choice is final once the spike (§11) has run. Round `api` is done (2026-11-22): GraphQL Yoga 6, Express 5, Pothos, Prisma 7, graphql 16, and the admin app on React 18 and Chakra UI 2; 127 bugs closed; the printed schema is unchanged except the `EmailAddress` text. See `docs/upgrade/api-handover.md`.
 Scope: `packages/api` and `apps/api`; the admin app (`apps/backend`) and `@culturemap/core` only where they share code or contract with the API.
 
 ## 1. Goal
