@@ -82,7 +82,7 @@ export const FieldTextEditor = ({
             size={size}
             name={name}
             onChange={(content) => {
-              setValue(name, content);
+              setValue(name, content, { shouldDirty: true });
             }}
             isInvalid={flattenedErrors[name]?.message}
             maxLength={settings?.maxLength}

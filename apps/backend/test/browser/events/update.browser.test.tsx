@@ -44,9 +44,9 @@ describe("Events Update: load and submit", () => {
     await expect.element(page.getByRole("checkbox", { name: "Theatre" })).not.toBeChecked();
     await expect.element(getSwitch("This event is free")).not.toBeChecked();
 
-    // select values: react-select shows the chosen option's label next to the combobox
-    await expect.element(page.getByText("Published", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("Editor Test", { exact: true })).toBeVisible();
+    // select values: the combobox shows the chosen option's label
+    await expect.element(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("Published");
+    await expect.element(page.getByRole("combobox", { name: "Tour author" })).toHaveValue("Editor Test");
 
     // dates table: one row, 2030-05-01 10:00–18:00 Berlin
     await expect.element(page.getByRole("textbox", { name: "Date", exact: true })).toHaveValue("01/05/30");
@@ -116,9 +116,8 @@ describe("Events Update: status options and owner by role", () => {
     for (const name of ALL_STATUS_OPTIONS) await expect.element(option(name)).toBeEnabled();
   });
 
-  // UI-c9: written as a normal test, fails on current code (react-select 5 reads `isDisabled`,
-  // FieldPublishStatusSelect sets `disabled`) -> [BUG] UI-11.
-  it("[BUG] UI-11 a contributor cannot choose Published or Rejected", async () => {
+  // UI-c9: the options Published and Rejected are disabled items of the status combobox for a contributor.
+  it("a contributor cannot choose Published or Rejected", async () => {
     renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
@@ -138,8 +137,7 @@ describe("Events Update: status options and owner by role", () => {
       await expect.element(option(name), BUG_ASSERT).toBeDisabled();
   });
 
-  // UI-c10: written as a normal test, fails on current code (FieldSelect passes isDisabled to the
-  // FormControl only, not to react-select).
+  // UI-c10: the owner combobox is disabled when the user may not change the owner.
   it("the owner select is disabled for a contributor on another user's event", async () => {
     renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 2 }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
@@ -233,6 +231,6 @@ describe("Events Update: the status after a save", () => {
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
 
-    await expect.element(page.getByText("For review", { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("For review");
   });
 });

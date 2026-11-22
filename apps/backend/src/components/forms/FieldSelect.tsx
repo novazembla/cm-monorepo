@@ -2,10 +2,9 @@ import React, { ChangeEventHandler } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 
 import { VisuallyHidden, Field } from "@chakra-ui/react";
-import Select from "react-select";
 
 import { FieldErrorMessage, flattenErrors } from ".";
-import { reactSelectTheme } from "~/theme";
+import { SelectCombobox } from "./SelectCombobox";
 
 export interface FieldSelectSettings {
   onChange?: ChangeEventHandler;
@@ -49,18 +48,7 @@ export const FieldSelect = ({
     register,
   } = useFormContext();
 
-  const fieldProps: FieldSelectSettings = {
-    key: `key-${id}`,
-    name: name,
-  };
-
-  fieldProps.className = settings?.className ?? undefined;
-
-  fieldProps.placeholder = settings?.placeholder ?? undefined;
-
   const flattenedErrors = flattenErrors(errors);
-
-  if (flattenedErrors[name]?.message) fieldProps.valid = undefined;
 
   return (
     <Field.Root
@@ -87,28 +75,17 @@ export const FieldSelect = ({
         name={`${name}_select`}
         control={control}
         render={({ field }) => (
-          <Select
-            inputId={id}
-            styles={{
-              control: (styles: any /*, state: any */) => ({
-                ...styles,
-                borderColor: "var(--chakra-colors-gray-400)",
-              }),
-              // react-select hides the input while disabled, which also removes the combobox
-              // (and its name) from the accessibility tree: keep it there
-              input: (styles: any) => ({ ...styles, visibility: "visible" }),
-            }}
-            defaultValue={options.find(
-              (v) => v.value === settings?.defaultValue
-            )}
-            {...field}
-            {...fieldProps}
+          <SelectCombobox
+            id={id}
             options={options}
-            isDisabled={isDisabled}
-            onChange={(value: any) => {
-              setValue(name, value.value);
+            defaultValue={settings?.defaultValue}
+            // shown when nothing is chosen and the caller gives no text
+            placeholder={settings?.placeholder ?? "Select..."}
+            disabled={isDisabled}
+            onBlur={field.onBlur}
+            onChange={(value) => {
+              setValue(name, value, { shouldDirty: true });
             }}
-            theme={reactSelectTheme}
           />
         )}
       />

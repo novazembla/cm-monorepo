@@ -3,10 +3,9 @@ import { ImageCropPosition } from "@culturemap/core";
 import { useTranslation } from "react-i18next";
 
 import { Field } from "@chakra-ui/react";
-import Select from "react-select";
 import { FieldErrorMessage, flattenErrors } from ".";
 
-import { reactSelectTheme } from "~/theme";
+import { SelectCombobox } from "./SelectCombobox";
 
 export const FieldImageCropPositionSelect = ({
   cropPosition,
@@ -64,27 +63,18 @@ export const FieldImageCropPositionSelect = ({
         name={`${name}_select`}
         control={control}
         render={({ field }) => (
-          <Select
-            styles={{
-              control: (styles: any /*, state: any */) => ({
-                ...styles,
-                borderColor: "var(--chakra-colors-gray-400)",
-              }),
-            }}
-            defaultValue={
-              options.find((v) => v.value === cropPosition) ??
-              ImageCropPosition.CENTER
-            }
-            {...field}
+          <SelectCombobox
+            id={id}
             options={options}
-            onChange={(value: any) => {
-              setValue(name, value.value);
-            }}
+            defaultValue={cropPosition}
             placeholder={t(
               "image.cropPosition.select.placeholder",
               "Please choose a crop position"
             )}
-            theme={reactSelectTheme}
+            onBlur={field.onBlur}
+            onChange={(value) => {
+              setValue(name, value, { shouldDirty: true });
+            }}
           />
         )}
       />

@@ -53,7 +53,7 @@ describe("WP0 smoke: Events form seams U1–U5", () => {
       handlers: { event: eventResponse },
     });
 
-    // U2 status select, U1 owner select (react-select inputId -> <label for>)
+    // U2 status select, U1 owner select (the combobox input carries the field id -> <label for>)
     await expect.element(page.getByRole("combobox", { name: "Publish status" })).toBeVisible();
     await expect.element(page.getByRole("combobox", { name: "Tour author" })).toBeVisible();
 

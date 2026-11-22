@@ -105,12 +105,13 @@ test.describe("Locations export and import @locations", () => {
 
     // mapping: "Beschreibung" is unknown, so the required description group is missing
     await expect(page.getByText("CSV column(s) to database columns mapping")).toBeVisible();
-    await expect(page.getByRole("row", { name: /^Beschreibung / })).toContainText("Select...");
+    await expect(page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")).toHaveValue("");
+    await expect(page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")).toHaveAttribute("placeholder", "Select...");
     await expect(page.getByText(/Unknown column header "Beschreibung"/)).toBeVisible();
     const schedule = page.getByRole("button", { name: "Schedule import" });
     await expect(schedule).toBeDisabled();
     await chooseInSelect(page, `CSV ${CSV_HEADER.length}`, "Description (DE)");
-    await expect(page.getByRole("row", { name: /^Beschreibung / })).toContainText("Description (DE)");
+    await expect(page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")).toHaveValue("Description (DE)");
     await page.getByRole("button", { name: "Update", exact: true }).click();
     // (the "Save draft" toast may still be on screen, so wait for the saved mapping itself)
     await expect

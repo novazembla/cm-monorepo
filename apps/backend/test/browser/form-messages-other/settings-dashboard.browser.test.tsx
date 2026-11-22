@@ -70,13 +70,22 @@ const isSeen = (el: Element, stop: Element) => {
 
 const contactEmail = () => textbox("Contact email address (receives location suggestion notifications)");
 
+// what each taxonomy select shows: the chosen option, or its placeholder while nothing is chosen
+const shownTexts = () =>
+  taxonomySelects()
+    .all()
+    .map((box) => {
+      const input = box.element() as HTMLInputElement;
+      return input.value || input.placeholder;
+    });
+
 describe("Settings: mapped taxonomies", () => {
   it("[BUG] KB-15803 a mapped taxonomy without a saved choice shows 'Please choose a taxonomy', not the library's 'Select...'", async () => {
     renderSettings({ targetAudience: "", eventType: "", accessibility: "" });
     await expect.poll(() => taxonomySelects().all().length).toBe(5);
 
-    await expect.poll(() => page.getByText("Select...").all().length, BUG_ASSERT).toBe(0);
-    await expect.poll(() => page.getByText("Please choose a taxonomy").all().length, BUG_ASSERT).toBe(5);
+    await expect.poll(() => shownTexts().filter((text) => text === "Select...").length, BUG_ASSERT).toBe(0);
+    await expect.poll(() => shownTexts().filter((text) => text === "Please choose a taxonomy").length, BUG_ASSERT).toBe(5);
   });
 
   it("[BUG] KB-15804 a mapped taxonomy that shows the required message also shows a visible required star", async () => {

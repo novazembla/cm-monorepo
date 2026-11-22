@@ -5,11 +5,9 @@ import { useTranslation } from "react-i18next";
 
 import { Field } from "@chakra-ui/react";
 
-import Select from "react-select";
-
 import { FieldErrorMessage, flattenErrors } from ".";
 import { useAbility, abilityAllows, useAuthentication } from "~/hooks";
-import { reactSelectTheme } from "~/theme";
+import { SelectCombobox } from "./SelectCombobox";
 
 const SUBJECT_OF_MODULE: Record<string, AppSubjectName> = {
   event: "Event",
@@ -55,17 +53,17 @@ export const FieldPublishStatusSelect = ({
   const options = [
     {
       value: PublishStatus.SUGGESTION,
-      isDisabled: !mayChoose(PublishStatus.SUGGESTION),
+      disabled: !mayChoose(PublishStatus.SUGGESTION),
       label: t("publish.status.suggestion", "Suggestion"),
     },
     {
       value: PublishStatus.IMPORTED,
-      isDisabled: !mayChoose(PublishStatus.IMPORTED),
+      disabled: !mayChoose(PublishStatus.IMPORTED),
       label: t("publish.status.imported", "Imported"),
     },
     {
       value: PublishStatus.IMPORTEDWARNINGS,
-      isDisabled: !mayChoose(PublishStatus.IMPORTEDWARNINGS),
+      disabled: !mayChoose(PublishStatus.IMPORTEDWARNINGS),
       label: t("publish.status.importedwarning", "Imported with warning(s)"),
     },
     {
@@ -124,25 +122,18 @@ export const FieldPublishStatusSelect = ({
         name={`${name}_select`}
         control={control}
         render={({ field }) => (
-          <Select
-            inputId={id}
-            styles={{
-              control: (styles: any /*, state: any */) => ({
-                ...styles,
-                borderColor: "var(--chakra-colors-gray-400)",
-              }),
-            }}
-            {...field}
-            value={options.find((v) => v.value === shownStatus)}
+          <SelectCombobox
+            id={id}
+            options={options}
+            value={shownStatus}
             placeholder={t(
               "PublishStatus.select.placeholder",
               "Please choose a publish status"
             )}
-            options={options}
-            onChange={(value: any) => {
-              setValue(name, value.value);
+            onBlur={field.onBlur}
+            onChange={(value) => {
+              setValue(name, value, { shouldDirty: true });
             }}
-            theme={reactSelectTheme}
           />
         )}
       />

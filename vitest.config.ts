@@ -110,7 +110,6 @@ export default defineConfig({
             "@testing-library/react",
             "@datepicker-react/styled",
             "styled-components",
-            "react-select",
             "@tiptap/react",
             "react-redux",
             "@reduxjs/toolkit",

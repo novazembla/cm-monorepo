@@ -38,14 +38,14 @@ const SCREENS = [
     Update: EventImportUpdate,
     // the only column of a required group in `importMapping("event")`: CSV 5 = "dates"
     soleRequiredColumn: "CSV 5",
-    bugTitle: "[BUG] KB-11901 setting a mapped column to 'Select target column' disables Schedule import, so no mapping that fails the required-column check is sent AG-IE1",
+    bugTitle: "setting a mapped column to 'Select target column' disables Schedule import, so no mapping that fails the required-column check is sent AG-IE1",
   },
   {
     type: "location" as const,
     Update: LocationImportUpdate,
     // the only column of a required group in `importMapping("location")`: CSV 7 = "city"
     soleRequiredColumn: "CSV 7",
-    bugTitle: "[BUG] KB-11902 setting a mapped column to 'Select target column' disables Schedule import, so no mapping that fails the required-column check is sent AG-IE1",
+    bugTitle: "setting a mapped column to 'Select target column' disables Schedule import, so no mapping that fails the required-column check is sent AG-IE1",
   },
 ];
 
@@ -64,7 +64,7 @@ describe.each(SCREENS)("import screen ($type)", ({ type, Update, soleRequiredCol
 
     await page.getByRole("combobox", { name: soleRequiredColumn }).click();
     await page.getByRole("option", { name: SELECT_NONE, exact: true }).click();
-    await expect.element(page.getByText(SELECT_NONE, { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("combobox", { name: soleRequiredColumn })).toHaveValue(SELECT_NONE);
 
     await expect.element(scheduleButton(), BUG_ASSERT).toBeDisabled();
     expect(r.apollo.callsOf("dataImportUpdate")).toHaveLength(0);

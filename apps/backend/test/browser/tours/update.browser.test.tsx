@@ -188,7 +188,7 @@ describe("Tours Update: contributor on an own tour", () => {
     await expect.element(ownerSelect(), BUG_ASSERT).toBeDisabled();
   });
 
-  it("[BUG] UI-11 a contributor cannot choose Published or Rejected on an own tour (T-UI11)", async () => {
+  it("a contributor cannot choose Published or Rejected on an own tour (T-UI11)", async () => {
     renderUpdate({ user: "contributor", tour: ownTour() });
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
 
@@ -204,7 +204,6 @@ describe("Tours Update: status select", () => {
     renderUpdate({ tour: tourFixture({ status: PublishStatus.AUTODRAFT }) });
     await expect.element(titleDe()).toHaveValue(tourFixture().title.de);
 
-    await expect.element(page.getByText("Draft", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("Please choose a publish status")).not.toBeInTheDocument();
+    await expect.element(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("Draft");
   });
 });

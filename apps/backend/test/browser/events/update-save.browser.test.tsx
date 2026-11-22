@@ -161,7 +161,7 @@ describe("Events Update: unsaved-changes guard", () => {
     expect((window.onbeforeunload as any)()).toBe("It looks like you've unsaved changes. Leave without saving?");
   });
 
-  it("[BUG] UI-4 changing only the description arms the leave-page confirmation", async () => {
+  it("changing only the description arms the leave-page confirmation", async () => {
     renderUpdate(eventFixture());
     const description = page.getByRole("textbox", { name: "Description (DE)", exact: true });
     await expect.element(description).toMatchTextContent("Beschreibung");
@@ -174,14 +174,14 @@ describe("Events Update: unsaved-changes guard", () => {
     await expect.poll(guardArmed, BUG_ASSERT).toBe(true);
   });
 
-  it("[BUG] UI-4 changing only the owner select arms the leave-page confirmation", async () => {
+  it("changing only the owner select arms the leave-page confirmation", async () => {
     renderUpdate(eventFixture());
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     expect(guardArmed()).toBe(false);
 
     await page.getByRole("combobox", { name: "Tour author" }).click();
     await page.getByRole("option", { name: "Contributor Test", exact: true }).click();
-    await expect.element(page.getByText("Contributor Test", { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("combobox", { name: "Tour author" })).toHaveValue("Contributor Test");
 
     await expect.poll(guardArmed, BUG_ASSERT).toBe(true);
   });

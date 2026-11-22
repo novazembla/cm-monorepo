@@ -56,7 +56,7 @@ export async function openEventForEdit(page: Page, title: string, id?: number) {
   await openEventFromList(page, title, id);
 }
 
-/** react-select: type the option label into the combobox and confirm with Enter. */
+/** Select field: type the option label into the combobox and confirm with Enter. */
 export async function chooseInSelect(page: Page, comboboxName: string, optionLabel: string) {
   const box = page.getByRole("combobox", { name: comboboxName });
   await box.click();

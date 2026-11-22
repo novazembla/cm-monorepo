@@ -203,7 +203,7 @@ describe("Locations Update: hero image delete", () => {
 describe("Locations Update: hero image crop position", () => {
   it("a stored crop position 1 shows Top and is saved as 1; choosing Left saves 4 (AG-UP7)", async () => {
     const r = renderUpdate(locationFixture({ heroImage: locationImage(301, { cropPosition: 1 }) }));
-    await expect.element(hero().getByText("Top", { exact: true })).toBeVisible();
+    await expect.element(hero().getByRole("combobox")).toHaveValue("Top");
 
     await updateButton().click();
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(1);
@@ -212,7 +212,7 @@ describe("Locations Update: hero image crop position", () => {
     // the crop position select is the only combobox in the hero image fieldset
     await hero().getByRole("combobox").click();
     await page.getByRole("option", { name: "Left", exact: true }).click();
-    await expect.element(hero().getByText("Left", { exact: true })).toBeVisible();
+    await expect.element(hero().getByRole("combobox")).toHaveValue("Left");
     await updateButton().click();
 
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(2);

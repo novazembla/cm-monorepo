@@ -41,12 +41,6 @@ None.
 - **Test:** 2 failing `[BUG] CSV-6` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (1), `packages/api/test/integration/import-export-r2/csv-import.test.ts` (1)
 - **Fix:** intended behaviour: keep slugs and status of existing events; only new events start as IMPORTED/IMPORTEDWARNINGS (Q8). Title and other content are updated. Terms an editor added by hand are kept (owner default Q9, plan round two §4.3); today `terms: { set: … }` replaces them with the row's event types.
 
-### SEC-5 Status options marked disabled are selectable
-- **Bug entry:** UI-11
-- **Attacker can:** a contributor can choose Published or Rejected in the status select; the API refuses such a save, so the effect is a refused request and a misleading screen.
-- **Test:** 3 failing `[BUG] UI-11` tests in `apps/backend/test/browser/events/update.browser.test.tsx` (1), `apps/backend/test/browser/locations/update.browser.test.tsx` (1), `apps/backend/test/browser/tours/update.browser.test.tsx` (1)
-- **Fix:** intended behaviour: for a contributor, Published and Rejected are disabled (plan UI-c9, Q18).
-
 ### SEC-12902 An unexpected server error reaches the client with its own text
 - **Bug entry:** KB-12902
 - **Attacker can:** a caller who can make a resolver fail (for example while the database is unreachable) reads the internal error's class and message, which can name hosts, tables or library internals.

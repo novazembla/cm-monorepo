@@ -25,19 +25,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/modules/Events/Update.tsx › Update` (`onSubmit`, taxonomy mapping); compare `apps/backend/src/modules/Locations/Update.tsx › Update` (`onSubmit`, `mapPrimaryTermsToData`)
 - **Proven by:** `apps/backend/test/browser/events/update-save.browser.test.tsx › [BUG] UI-3 the primary term chosen for a taxonomy with collectPrimaryTerm is saved as primaryTerms`
 
-### UI-4 Editor and select changes do not make the form dirty (no unsaved-changes guard)
-- **Also:** README A7
-- **Severity:** low
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **What the code does:** `FieldTextEditor`/`FieldMultiLangTextEditor` and `FieldSelect` call `setValue(name, value)` without `shouldDirty`. When only the description (or address, organiser) or only the owner select changes, `isDirty` stays false, so neither the in-app prompt nor `window.onbeforeunload` is armed. The user can leave and lose the change without a warning.
-- **What it should do:** any field change marks the form dirty, so leaving the page asks for confirmation.
-- **Where:** `apps/backend/src/components/forms/FieldTextEditor.tsx › FieldTextEditor` (`setValue`), `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`setValue`); guard `apps/backend/src/modules/Events/Update.tsx › Update` (`shouldBlock`)
-- **Proven by:**
-  - `apps/backend/test/browser/events/update-save.browser.test.tsx › [BUG] UI-4 changing only the description arms the leave-page confirmation`
-  - `apps/backend/test/browser/events/update-save.browser.test.tsx › [BUG] UI-4 changing only the owner select arms the leave-page confirmation`
-  - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-4 changing only the description arms the leave-page confirmation (L-UI16)`
-
 ### UI-5 No validation that the end time is after the begin time
 - **Also:** README A5 (validation part; rest see A5 below)
 - **Severity:** medium (findings: medium; README A5: Low; higher taken)
@@ -71,19 +58,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** say that no events matched and no file was created (Q11; wording not fixed).
 - **Where:** `apps/backend/src/modules/Events/Export.tsx › Export` (PROCESSED alert)
 - **Proven by:** `apps/backend/test/browser/events/import-export.browser.test.tsx › [BUG] UI-7 PROCESSED without a file says that no events matched and no file was created`
-
-### UI-11 Status options marked disabled are selectable
-- **Severity:** medium
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **What the code does:** the options Rejected, Published and Trashed get `disabled: !appUser.has("editor")`. react-select 5 reads `isDisabled`, so the flag has no effect: a contributor can choose Published and Rejected. Affects every module using `FieldPublishStatusSelect`.
-- **Security:** SEC-5 – low – a contributor can choose Published or Rejected in the status select; the API refuses such a save, so the effect is a refused request and a misleading screen.
-- **What it should do:** for a contributor, Published and Rejected are disabled (plan UI-c9, Q18).
-- **Where:** `apps/backend/src/components/forms/FieldPublishStatusSelect.tsx › FieldPublishStatusSelect` (`disabled` on the Rejected, Published and Trashed options)
-- **Proven by:**
-  - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected`
-  - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected on an own location (L-UI9)`
-  - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected on an own tour (T-UI11)`
 
 ### UI-13 Saved import does not list unassigned required columns after loading
 - **Also:** README A3 (same root cause as UI-6)
@@ -203,7 +177,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FORM-UI
 - **Module:** admin-app
 - **What the code does:** `LocationPicker` writes lat/lng into the form with `shouldDirty: shouldSetIsDirty`. Only a map click, a pin drag and the number inputs set `shouldSetIsDirty`; choosing an address search result (`onItemSelect`) and "Use address" on a geocoding alternative call `setNewPoint` without it. The new coordinates are in the form, but `isDirty` stays false, so leaving the page loses them without a warning.
-- **What it should do:** choosing a search result or an alternative marks the form dirty, so leaving asks for confirmation (same rule as UI-4: any field change marks the form dirty).
+- **What it should do:** choosing a search result or an alternative marks the form dirty, so leaving asks for confirmation (any field change marks the form dirty).
 - **Where:** `apps/backend/src/components/forms/LocationPicker.tsx › LocationPicker` (`onItemSelect` of the address search, `onClick` of "Use address", the effect's `setValue(fieldNameLat/Lng, …, { shouldDirty: shouldSetIsDirty })`)
 - **Proven by:**
   - `apps/backend/test/browser/locations/address-search.browser.test.tsx › [BUG] KB-9502 choosing an address search result marks the form dirty, so leaving asks for confirmation (L-UI15)`
@@ -899,26 +873,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** an unmapped `taxMapping` entry shows "Empty! Please update the settings" (owner, AG-D5 Q10).
 - **Where:** `apps/backend/src/components/ui/MappedTaxonomies.tsx › MappedTaxonomies`
 - **Proven by:** `apps/backend/test/browser/settings/index.browser.test.tsx › [BUG] KB-11503 an unmapped taxonomy shows 'Empty! Please update the settings', not 'Trans. not found' AG-ST9`
-
-### KB-11901 Event import: "Schedule import" sends a column mapping that fails the required-column check
-- **Severity:** medium
-- **Class:** FORM-UI, JOB-STATUS
-- **Module:** admin-app
-- **Pattern:** `import-schedule-stale-mapping`
-- **What the code does:** on a fully mapped event import (ASSIGN), setting a column back to "Select target column" leaves "Schedule import" enabled. `canProcess` checks the mapping loaded with the import (`watch("mapping")`), not the column selects, and the `isDirty` guard does not apply because a `FieldSelect` change does not make the form dirty (UI-4). Measured: after CSV 5 (the only `dates` column) is set to "Select target column", "Schedule import" stays enabled. By reading, a click then sends status PROCESS with the current selects (`getValues("mapping-col-n")`), so the sent mapping has an unassigned column and misses a required group. Also by reading, neither `dataImportUpdate` nor the import script checks the mapping (the script counts the CSV columns only), so the import runs without that column.
-- **What it should do:** the mapping sent with "Schedule import" always passes the required-column check: either Schedule checks the current selects, or it is disabled while they differ from the saved mapping (owner answer Q13, decision AG-D5). The location import screen has the same rule (KB-11902).
-- **Where:** `apps/backend/src/modules/Events/ImportUpdate.tsx › Update` (`canProcess` from `watch("mapping")`, `onSubmit` with `getValues`, the "Schedule import" button's `isDisabled`); `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`setValue` without `shouldDirty`)
-- **Proven by:** `apps/backend/test/browser/import-export/import-update.browser.test.tsx › [BUG] KB-11901 setting a mapped column to 'Select target column' disables Schedule import, so no mapping that fails the required-column check is sent AG-IE1`
-
-### KB-11902 Location import: "Schedule import" sends a column mapping that fails the required-column check
-- **Severity:** medium
-- **Class:** FORM-UI, JOB-STATUS
-- **Module:** admin-app
-- **Pattern:** `import-schedule-stale-mapping`
-- **What the code does:** the Locations copy of KB-11901: on a fully mapped location import (ASSIGN), setting a column back to "Select target column" leaves "Schedule import" enabled, because `canProcess` checks the loaded mapping (`watch("mapping")`) and the select change does not make the form dirty (UI-4). Measured: after CSV 7 (the only `city` column) is set to "Select target column", "Schedule import" stays enabled. By reading, a click then sends status PROCESS with the current selects (`getValues("mapping-col-n")`), so the sent mapping misses a required group, and neither `dataImportUpdate` nor the import script checks the mapping.
-- **What it should do:** the mapping sent with "Schedule import" always passes the required-column check: either Schedule checks the current selects, or it is disabled while they differ from the saved mapping (same rule as KB-11901, owner answer Q13, decision AG-D5).
-- **Where:** `apps/backend/src/modules/Locations/ImportUpdate.tsx › Update` (`canProcess` from `watch("mapping")`, `onSubmit` with `getValues`, the "Schedule import" button's `isDisabled`); `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`setValue` without `shouldDirty`)
-- **Proven by:** `apps/backend/test/browser/import-export/import-update.browser.test.tsx › [BUG] KB-11902 setting a mapped column to 'Select target column' disables Schedule import, so no mapping that fails the required-column check is sent AG-IE1`
 
 ### KB-11903 Picking a new day for an event date row leaves begin and end on the old day
 - **Severity:** medium

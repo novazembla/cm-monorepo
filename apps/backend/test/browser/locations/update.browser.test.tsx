@@ -72,12 +72,10 @@ describe("Locations Update: load and submit", () => {
     await expect.element(page.getByRole("checkbox", { name: "Museum" })).toBeChecked();
     await expect.element(page.getByRole("checkbox", { name: "Children" })).toBeChecked();
     await expect.element(page.getByRole("checkbox", { name: "Gallery" })).not.toBeChecked();
-    // react-select shows the chosen primary term next to its combobox, inside the field's group
+    // the combobox shows the chosen primary term
     const primary = page.getByRole("combobox", { name: "Type of institution (primary term)" });
     await expect.element(primary).toBeVisible();
-    const primaryField = page.elementLocator(primary.element().closest('[role="group"]') as HTMLElement);
-    await expect.element(primaryField.getByText("Museum", { exact: true })).toBeVisible();
-    await expect.element(primaryField.getByText("Please choose the primary term")).not.toBeInTheDocument();
+    await expect.element(primary).toHaveValue("Museum");
 
     await expect.element(page.getByRole("spinbutton", { name: "Latitude" })).toHaveValue("52.52000000");
     await expect.element(page.getByRole("spinbutton", { name: "Longitude" })).toHaveValue("13.40500000");
@@ -175,7 +173,7 @@ describe("Locations Update: status options, owner select and buttons by role", (
       await expect.element(option(name)).toBeEnabled();
   });
 
-  it("[BUG] UI-11 a contributor cannot choose Published or Rejected on an own location (L-UI9)", async () => {
+  it("a contributor cannot choose Published or Rejected on an own location (L-UI9)", async () => {
     renderUpdate({ user: "contributor", location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
@@ -239,7 +237,7 @@ describe("Locations Update: dirty state", () => {
     await expect.poll(leaveGuardArmed).toBe(true);
   });
 
-  it("[BUG] UI-4 changing only the description arms the leave-page confirmation (L-UI16)", async () => {
+  it("changing only the description arms the leave-page confirmation (L-UI16)", async () => {
     renderUpdate();
     const description = page.getByRole("textbox", { name: "Description (DE)", exact: true });
     await expect.element(description).toMatchTextContent("Beschreibung");
