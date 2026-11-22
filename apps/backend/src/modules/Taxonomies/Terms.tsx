@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { termsQueryGQL, termDeleteMutationGQL } from "@culturemap/core";
 import { useQuery } from "@apollo/client";
-import { BeatLoader } from "react-spinners";
+import { Spinner } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -109,7 +109,7 @@ const Terms = () => {
         data && data.taxonomy ? (
           <MultiLangValue json={data.taxonomy.name} />
         ) : (
-          <BeatLoader size="10px" color="#666" />
+          <Spinner size="xs" color="gray.600" />
         ),
     },
   ];

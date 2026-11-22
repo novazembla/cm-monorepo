@@ -3,7 +3,6 @@ import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { BeatLoader } from "react-spinners";
 
 import {
   TextErrorMessage,
@@ -20,7 +19,7 @@ import {
   useRouter,
 } from "~/hooks";
 
-import { Separator } from "@chakra-ui/react";
+import { Separator, Spinner } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, termQueryGQL } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client";
@@ -148,7 +147,7 @@ const UpdateTerm = () => {
         data && data?.term?.taxonomy ? (
           <MultiLangValue json={data?.term?.taxonomy.name} />
         ) : (
-          <BeatLoader size="10px" color="#666" />
+          <Spinner size="xs" color="gray.600" />
         ),
     },
     {

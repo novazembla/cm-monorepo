@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useQuery } from "@apollo/client";
-import { BeatLoader } from "react-spinners";
 import { filteredOutputByWhitelist, tourQueryGQL } from "@culturemap/core";
 
 import {
@@ -23,7 +22,7 @@ import {
   useConfig,
 } from "~/hooks";
 
-import { Separator } from "@chakra-ui/react";
+import { Separator, Spinner } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -119,7 +118,7 @@ const CreateTourStop = () => {
         data && data.tour ? (
           <MultiLangValue json={data.tour.title} />
         ) : (
-          <BeatLoader size="10px" color="#666" />
+          <Spinner size="xs" color="gray.600" />
         ),
     },
     {

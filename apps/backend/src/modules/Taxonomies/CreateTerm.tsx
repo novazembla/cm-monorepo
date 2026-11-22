@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useQuery } from "@apollo/client";
-import { BeatLoader } from "react-spinners";
 import { filteredOutputByWhitelist, taxonomyQueryGQL } from "@culturemap/core";
 
 import {
@@ -22,7 +21,7 @@ import {
   useConfig,
 } from "~/hooks";
 
-import { Separator } from "@chakra-ui/react";
+import { Separator, Spinner } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
@@ -118,7 +117,7 @@ const CreateTerm = () => {
         data && data.taxonomy ? (
           <MultiLangValue json={data.taxonomy.name} />
         ) : (
-          <BeatLoader size="10px" color="#666" />
+          <Spinner size="xs" color="gray.600" />
         ),
     },
     {

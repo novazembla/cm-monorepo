@@ -1,7 +1,5 @@
 import React from "react";
-import { useToken, Flex } from "@chakra-ui/react";
-
-import BounceLoader from "react-spinners/BounceLoader";
+import { Flex, Spinner } from "@chakra-ui/react";
 
 export const LoadingIcon = ({
   size = 90,
@@ -10,7 +8,6 @@ export const LoadingIcon = ({
   size?: number;
   type: "full" | "light" | "inline";
 }) => {
-  const [wine400] = useToken("colors", ["wine.400"]);
   const h =
     type === "full"
       ? {
@@ -37,7 +34,11 @@ export const LoadingIcon = ({
       alignItems="center"
       {...inlineProps}
     >
-      <BounceLoader color={wine400} size={size} />
+      <Spinner
+        color="wine.400"
+        borderWidth={`${Math.max(2, Math.round(size / 15))}px`}
+        css={{ "--spinner-size": `${size}px` }}
+      />
     </Flex>
   );
 };

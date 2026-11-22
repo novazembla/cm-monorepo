@@ -1,9 +1,8 @@
 import React from "react";
 import { ImageStatus } from "@culturemap/core";
 import type { ApiImageMetaInformation } from "@culturemap/core";
-import { Box, Flex, Text, Image } from "@chakra-ui/react";
+import { Box, Flex, Text, Image, Spinner } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { BeatLoader } from "react-spinners";
 
 import { useImageStatusPoll } from "~/hooks";
 
@@ -149,7 +148,7 @@ export const ApiImage = ({
           )}
         </Text>
 
-        <BeatLoader color="#fff" />
+        <Spinner size="sm" color="white" />
       </Flex>
     );
 
