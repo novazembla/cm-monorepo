@@ -41,6 +41,25 @@ export const daoTokenCreate = async (
   return tokenInDB;
 };
 
+/**
+ * What decides whether an access token of this user still counts: the ban flag,
+ * the user's token version and whether this very token was revoked (one query).
+ * Null when the user does not exist.
+ */
+export const daoTokenAccessState = async (userId: number, token: string) =>
+  prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      userBanned: true,
+      tokenVersion: true,
+      tokens: {
+        where: { type: TokenTypes.REVOKED_ACCESS, token },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  });
+
 export const daoTokenFindByUserId = async (
   userId: number
 ): Promise<Token[]> => {

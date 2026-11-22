@@ -81,13 +81,15 @@ describe("events: visibility by role", () => {
     expect(res.data?.events?.totalCount).toBe(3);
   });
 
-  it("E4 a user-role token is rejected with FORBIDDEN", async () => {
+  it("E4 a user-role token gets the published events like an anonymous caller", async () => {
     const api = await startTestApi();
-    await getFactories().event({ status: PublishStatus.PUBLISHED });
+    const f = getFactories();
+    await f.event({ status: PublishStatus.DRAFT });
+    const pub = (await f.event({ status: PublishStatus.PUBLISHED })).id;
     const user = await api.loginAs("user");
     const res = await api.gql(LIST, {}, { as: user });
-    expect(res.errors?.[0]?.extensions?.code).toBe("FORBIDDEN");
-    expect(res.data?.events ?? null).toBeNull();
+    expect(res.errors).toBeUndefined();
+    expect(idsOf(res.data?.events?.events)).toEqual([pub]);
   });
 
   it("E5 an anonymous `where: { status: 1 }` still returns only PUBLISHED events", async () => {

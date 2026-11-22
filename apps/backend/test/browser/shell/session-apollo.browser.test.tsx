@@ -125,7 +125,7 @@ describe("Apollo link chain", () => {
     expect(session.store.getState().user.authenticated).toBe(true);
   });
 
-  it("[BUG] KB-11002 one operation answered FORBIDDEN shows an error and keeps the session (U-UI34)", async () => {
+  it("one operation answered FORBIDDEN shows an error and keeps the session (U-UI34)", async () => {
     session.setHandlers({ users: [forbidden({ users: null })] });
     await session.loginAs("administrator");
     const r = session.render({ route: "/users" });

@@ -7,16 +7,16 @@ import type {
   AuthenticatedApiUser,
 } from "@culturemap/core";
 import { createAuthenticatedApiUser } from "@culturemap/core";
-import { AuthenticationError } from "apollo-server-express";
 
 import { AuthPayload } from "../types/auth";
-import { daoTokenDeleteMany } from "../dao/token";
+import { apiGraphQLError } from "../errors";
 
 import {
   daoUserGetByLogin,
   daoUserGetById,
   daoUserUpdate,
   daoUserGetByEmail,
+  daoUserBumpTokenVersion,
 } from "../dao/user";
 import { ApiError, TokenTypes } from "../utils";
 import {
@@ -25,8 +25,13 @@ import {
   tokenVerifyInDB,
   tokenGenerateAuthTokens,
   tokenGenerateVerifyEmailToken,
+  tokenEndSession,
+  tokenEndUserTokens,
+  tokenPruneExpired,
+  tokenRevokeAccess,
 } from "./serviceToken";
 
+import { tokenVersionOf } from "../auth/authenticateRequest";
 import { logger } from "./serviceLogging";
 
 import {
@@ -48,33 +53,43 @@ export const authSendEmailConfirmationEmail = async (
   return true;
 };
 
+/** The api user of a verified token payload, or null when the payload lacks a claim. */
+export const authApiUserFromPayload = (
+  tokenPayload: JwtPayload
+): AuthenticatedApiUser | null => {
+  if (
+    !("user" in tokenPayload) ||
+    typeof tokenPayload.user !== "object" ||
+    tokenPayload.user === null
+  )
+    return null;
+
+  if (
+    !(
+      "id" in tokenPayload.user &&
+      "roles" in tokenPayload.user &&
+      "permissions" in tokenPayload.user &&
+      "scope" in tokenPayload.user
+    )
+  )
+    return null;
+
+  return createAuthenticatedApiUser(
+    tokenPayload.user.id,
+    tokenPayload.user.role,
+    tokenPayload.user.roles,
+    tokenPayload.user.permissions,
+    tokenPayload.user.scope
+  );
+};
+
 export const authAuthenticateUserByToken = (
   token: string
 ): AuthenticatedApiUser | null => {
   try {
     const tokenPayload = tokenVerify(token);
 
-    if (tokenPayload) {
-      if ("user" in (tokenPayload as JwtPayload)) {
-        if (
-          !(
-            "id" in (tokenPayload as JwtPayload).user &&
-            "roles" in (tokenPayload as JwtPayload).user &&
-            "permissions" in (tokenPayload as JwtPayload).user &&
-            "scope" in (tokenPayload as JwtPayload).user
-          )
-        )
-          return null;
-
-        return createAuthenticatedApiUser(
-          (tokenPayload as JwtPayload).user.id,
-          (tokenPayload as JwtPayload).user.role,
-          (tokenPayload as JwtPayload).user.roles,
-          (tokenPayload as JwtPayload).user.permissions,
-          (tokenPayload as JwtPayload).user.scope
-        );
-      }
-    }
+    if (tokenPayload) return authApiUserFromPayload(tokenPayload);
   } catch (err: any) {
     logger.debug(`[auth.authenticateUserByToken]: ${err.name}: ${err.message}`);
   }
@@ -90,18 +105,14 @@ export const authLoginUserWithEmailAndPassword = async (
   const user = await daoUserGetByLogin(email, password);
 
   if (!user) {
-    throw new AuthenticationError("Incorrect email or password");
+    throw apiGraphQLError("Incorrect email or password", "UNAUTHENTICATED");
   }
 
   if (user.userBanned)
     throw new ApiError(httpStatus.UNAUTHORIZED, "[auth] Access denied");
 
-  daoTokenDeleteMany({
-    userId: user.id,
-    type: {
-      in: [TokenTypes.REFRESH, TokenTypes.ACCESS],
-    },
-  });
+  // other sessions of the user stay; only what has expired goes
+  await tokenPruneExpired(user.id);
 
   const authPayload: AuthPayload = await tokenGenerateAuthTokens(
     scope,
@@ -110,7 +121,8 @@ export const authLoginUserWithEmailAndPassword = async (
       firstName: user.firstName,
       lastName: user.lastName,
     },
-    user.role as RoleNames
+    user.role as RoleNames,
+    user.tokenVersion
   );
 
   authPayload.user = user;
@@ -118,13 +130,22 @@ export const authLoginUserWithEmailAndPassword = async (
   return authPayload;
 };
 
-export const authLogout = async (userId: number): Promise<boolean> => {
-  daoTokenDeleteMany({
-    userId,
-    type: {
-      in: [TokenTypes.REFRESH, TokenTypes.ACCESS],
-    },
-  });
+export const authLogout = async (
+  userId: number,
+  {
+    refreshToken,
+    accessToken,
+  }: {
+    refreshToken?: string;
+    accessToken?: { token: string; expires: Date };
+  } = {}
+): Promise<boolean> => {
+  // ends the session of the presented refresh cookie, not the user's other sessions
+  if (refreshToken) await tokenEndSession(userId, refreshToken);
+
+  // and the access token the call came with
+  if (accessToken)
+    await tokenRevokeAccess(userId, accessToken.token, accessToken.expires);
 
   return true;
 };
@@ -149,10 +170,15 @@ export const authRefresh = async (scope: string, refreshToken: string) => {
     if (user.userBanned)
       throw new ApiError(httpStatus.FORBIDDEN, "[auth] Access denied");
 
-    await daoTokenDeleteMany({
-      userId: user.id,
-      type: TokenTypes.REFRESH,
-    });
+    // a refresh token issued before the sessions of the user were ended
+    if (tokenVersionOf(tokenPayload as JwtPayload) !== user.tokenVersion)
+      throw new ApiError(
+        httpStatus.FORBIDDEN,
+        "[auth.authRefresh] Please authenticate (2)"
+      );
+
+    // replaces this session's refresh token only
+    await tokenEndSession(user.id, refreshToken);
 
     return await tokenGenerateAuthTokens(
       scope,
@@ -161,7 +187,8 @@ export const authRefresh = async (scope: string, refreshToken: string) => {
         firstName: user.firstName,
         lastName: user.lastName,
       },
-      user.role as RoleNames
+      user.role as RoleNames,
+      user.tokenVersion
     );
   } catch (error) {
     throw new ApiError(
@@ -238,16 +265,12 @@ export const authResetPassword = async (
 
       await daoUserUpdate(user.id, { password });
 
-      daoTokenDeleteMany({
-        userId: user.id,
-        type: {
-          in: [
-            TokenTypes.RESET_PASSWORD,
-            TokenTypes.ACCESS,
-            TokenTypes.REFRESH,
-          ],
-        },
-      });
+      // the sessions of the user end: tokens issued so far stop counting
+      await daoUserBumpTokenVersion(user.id);
+      await tokenEndUserTokens(user.id, [
+        TokenTypes.RESET_PASSWORD,
+        TokenTypes.REFRESH,
+      ]);
 
       return true;
     }
@@ -273,10 +296,9 @@ export const authVerifyEmail = async (token: string) => {
       "user" in (tokenPayload as JwtPayload) &&
       "id" in (tokenPayload as JwtPayload).user
     ) {
-      daoTokenDeleteMany({
-        userId: (tokenPayload as JwtPayload).id,
-        type: TokenTypes.VERIFY_EMAIL,
-      });
+      await tokenEndUserTokens((tokenPayload as JwtPayload).user.id, [
+        TokenTypes.VERIFY_EMAIL,
+      ]);
       await daoUserUpdate((tokenPayload as JwtPayload).user.id, {
         emailVerified: true,
       });

@@ -167,7 +167,7 @@ describe("userDelete: the deleted user and the refusals", () => {
     expect(await testDb().user.count()).toBe(before);
   });
 
-  it("[BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not Bad request without a code (U-B27)", async () => {
+  it("an unknown id is answered with code NOT_FOUND, not Bad request without a code (U-B27)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const res = await api.gql(USER_DELETE, { scope: SCOPE, id: 99999 }, { as: admin });
@@ -204,7 +204,7 @@ describe("userProfileImageDelete", () => {
     expect(await testDb().event.findUnique({ where: { id: event.id } })).toMatchObject({ heroImageId: hero });
   });
 
-  it("[BUG] KB-11302 a logged-in editor is refused with Access Denied / FORBIDDEN, not the not-logged-in code UNAUTHENTICATED (U-B30)", async () => {
+  it("a logged-in editor is refused with Access Denied / FORBIDDEN, not the not-logged-in code UNAUTHENTICATED (U-B30)", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const event = await getFactories().event({ heroImage: true, ownerId: editor.user.id });

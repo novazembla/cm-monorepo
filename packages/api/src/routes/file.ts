@@ -8,6 +8,7 @@ import { logger } from "../services/serviceLogging";
 import { fileCreate, fileGetUploadInfo } from "../services/serviceFile";
 
 import { ApiError } from "../utils";
+import { authenticateRequest } from "../auth/authenticateRequest";
 import { createFileMetaInfo } from ".";
 // import { authAuthenticateUserByToken } from "../services/serviceAuth";
 
@@ -46,6 +47,9 @@ export const postFile = async (
   next: NextFunction
 ) => {
   try {
+    // identifies the caller for the handler; refusing is not done here
+    res.locals.auth = await authenticateRequest(req, { previewAllowed: false });
+
     // TODO: enable access restrictions
     // const refreshToken = req?.cookies?.refreshToken ?? "";
     // if (refreshToken) {

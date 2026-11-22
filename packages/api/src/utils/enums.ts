@@ -5,6 +5,8 @@ export enum TokenTypes {
   RESET_PASSWORD = "resetPassword",
   VERIFY_EMAIL = "verifyEmail",
   PREVIEW = "preview",
+  // an access token that was ended before it expired (logout)
+  REVOKED_ACCESS = "revokedAccess",
 }
 
 export default TokenTypes;

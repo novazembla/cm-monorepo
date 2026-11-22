@@ -4,15 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Other API areas
 
-### F31 `term(id)` not found gives a non-null violation instead of 404
-- **Severity:** low
-- **What the code does:** a missing term returns null to a non-null field.
-- **What it should do:** answer 404.
-- **Class:** QUERY
-- **Module:** taxonomies
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTerm.ts › TermQueries` (`term` resolver); `packages/api/src/dao/term.ts › daoTermQuery`
-- **Proven by:** `packages/api/test/integration/content/single-queries.test.ts › [BUG] F31 term(id) of a missing term answers Not found`
-
 ### KB-804 `taxonomyCreate` and `taxonomyUpdate` pass the `modules` JSON to Prisma
 - **Severity:** low
 - **Class:** ACCESS, RAW-INPUT

@@ -42,15 +42,9 @@ const retryWithRefreshTokenLink = onError(
       const observables: Observable<any>[] = graphQLErrors.reduce(
         (observables, graphQLError) => {
           const { message, extensions } = graphQLError;
-          if (message === "Access Denied" && extensions?.code === "FORBIDDEN") {
-            const observableForbidden = new Observable((observer) => {
-              new Promise((/* resolve */) => {
-                user.logout();
-                observer.error(new Error("Access Denied - FORBIDDEN "));
-              });
-            });
-            observables.push(observableForbidden);
-          } else if (
+          // an "Access Denied" (FORBIDDEN) answer reaches the screen that asked:
+          // the session is kept, only a failed refresh ends it
+          if (
             message === "Authentication failed (maybe refresh)" &&
             extensions?.code === "UNAUTHENTICATED"
           ) {

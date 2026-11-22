@@ -29,11 +29,11 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## ACCESS
 
-- events – checked: bug (EV-5, EV-6, EV-7, EV-8, S6, F34, KB-802) | not checked (single-record reads of related content by anonymous callers) – from KB-10201 | suspected (`eventUpdate`, `eventDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
-- locations – checked: bug (KB-306, KB-307, KB-308, S6, F34, KB-802, KB-9102, KB-9301, KB-9302, XLS-6) | suspected (`locationUpdate`, `locationDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
-- tours – checked: bug (S10, S6, F34, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201) | suspected (`tourUpdate`, `tourDelete`, `tourReorderTourStops`, `tourStopCreate`, `tourStopUpdate`, `tourStopDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
-- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34, KB-802, KB-10405, KB-10406, KB-10407) | suspected (`pageUpdate`, `pageDelete` refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
-- users – checked: bug (F42, S4, S5 closed, S9, S17, KB-10702, KB-10703, KB-10705, KB-10802, KB-10805, KB-10806, KB-11302, KB-11304, KB-11305) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
+- events – checked: bug (EV-5, EV-6, EV-7, EV-8, S6, F34 closed, KB-802) | not checked (single-record reads of related content by anonymous callers) – from KB-10201 | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- locations – checked: bug (KB-306, KB-307, KB-308, S6, F34 closed, KB-802, KB-9102, KB-9301, KB-9302, XLS-6) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- tours – checked: bug (S10, S6, F34 closed, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34 closed, KB-802, KB-10405, KB-10406, KB-10407) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- users – checked: bug (KB-12901, KB-12903, F42 closed, S4 closed, S5 closed, S9, S17 closed, KB-10702, KB-10703 closed, KB-10705 closed, KB-10802, KB-10805, KB-10806, KB-11302 closed, KB-11304 closed, KB-11305) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
 - homepage – checked: bug (KB-10305) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
@@ -42,7 +42,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (S11, KB-801)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson: published content only › an unpublished location matching the search word appears in neither quickSearch nor /geojson?s=)
 - scripts-jobs – checked: bug (KB-202, KB-9102)
-- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605, KB-9501, KB-10401, KB-11002, KB-11006, KB-11802)
+- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605, KB-9501, KB-10401, KB-11002 closed, KB-11006, KB-11802)
 
 ## RAW-INPUT
 
@@ -101,7 +101,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (KB-806)
 - tours – checked: bug (KB-10204, KB-10209) | checked: correct (packages/api/test/integration/regression/async/tour-reorder.test.ts › tourReorderTourStops › swaps the numbers of two stops of the same tour)
 - pages – checked: correct (packages/api/test/integration/regression/async/page-delete.test.ts › pageDelete › answers only after the page row is gone)
-- users – checked: bug (KB-1, F39, D11, KB-103, KB-10807)
+- users – checked: bug (KB-1 closed, F39 closed, D11, KB-103 closed, KB-10807 closed)
 - taxonomies – checked: bug (CSV-3)
 - settings – checked: bug (F30)
 - homepage – checked: correct (packages/api/test/integration/regression/async/homepage-highlights-cleanup.test.ts › cronDbClearItems: homepage highlights (process time zone Europe/Berlin) › keeps the highlights of events that end tomorrow or later, in their order)
@@ -165,12 +165,12 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## QUERY
 
-- events – checked: bug (EV-3, F28, S6, F33, F34, KB-305, KB-10305) | not checked – from KB-9103
-- locations – checked: bug (F21, S6, F34, F33, KB-302, KB-9103)
-- tours – checked: bug (IO-9, F29, S6, F34, F33, KB-813, KB-10104, KB-10105, KB-10304)
-- pages – checked: bug (S6, F34, F33, KB-303)
-- users – checked: bug (IO-9, F39, F33, KB-10408, KB-10801, KB-10803, KB-10806)
-- taxonomies – checked: bug (BD-4, F31, S6, KB-304 closed, F33)
+- events – checked: bug (EV-3, F28, S6, F33, F34 closed, KB-305, KB-10305) | not checked – from KB-9103
+- locations – checked: bug (F21, S6, F34 closed, F33, KB-302, KB-9103)
+- tours – checked: bug (IO-9, F29, S6, F34 closed, F33, KB-813, KB-10104, KB-10105, KB-10304)
+- pages – checked: bug (S6, F34 closed, F33, KB-303)
+- users – checked: bug (IO-9, F39 closed, F33, KB-10408, KB-10801, KB-10803, KB-10806)
+- taxonomies – checked: bug (BD-4, F31 closed, S6, KB-304 closed, F33)
 - settings – checked: bug (F30, KB-815)
 - homepage – checked: bug (F8, KB-813, KB-10305) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
 - import-export – checked: bug (KB-816, IO-2, F24, IO-9, F33)
@@ -186,7 +186,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (F22, KB-2 closed, KB-406, KB-808, KB-809, KB-810, KB-9306) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301 | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
 - tours – checked: bug (KB-2 closed, KB-10103, KB-10202, KB-10207, KB-10208, KB-10303, KB-10304) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - pages – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous pages returns fullText: null) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
-- users – checked: bug (S18, S16, KB-102, KB-11301)
+- users – checked: bug (S18, S16, KB-102, KB-11301 closed, KB-12902)
 - taxonomies – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous terms return none of the stored fullText)
 - settings – checked: bug (KB-102, KB-815)
 - homepage – checked: bug (KB-805, KB-10303)
@@ -350,10 +350,7 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-606 – DATETIME, FORM-UI – module: admin-app
 - IO-9 – QUERY, TOOLING – module: import-export, tours, users, images-files
 - F41 – RAW-INPUT – module: search-geojson
-- F42 – ACCESS – module: users
 - S18 – OUTPUT – module: users
-- KB-1 – ASYNC – module: users
-- S4 – ACCESS – module: users
 - S6 – RAW-INPUT, ACCESS, QUERY – module: events, locations, tours, pages, images-files, taxonomies
 - S7 – ACCESS – module: images-files
 - S9 – ACCESS – module: users
@@ -361,11 +358,8 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - S11 – ACCESS, RAW-INPUT – module: suggestions, images-files
 - S13 – OUTPUT, RAW-INPUT – module: images-files
 - S16 – OUTPUT – module: users
-- S17 – ACCESS – module: users
-- F39 – ASYNC, QUERY – module: users
 - KB-101 – OUTPUT – module: events, suggestions
 - KB-102 – OUTPUT – module: users, settings
-- KB-103 – ASYNC – module: users
 - D2 – FILES, DERIVED-DATA – module: images-files
 - D11 – ASYNC – module: users
 - D13 – DERIVED-DATA – module: users
@@ -373,9 +367,7 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - F10 – ASYNC, JOB-STATUS – module: scripts-jobs
 - F29 – QUERY – module: tours
 - F30 – ASYNC – module: settings
-- F31 – QUERY – module: taxonomies
 - F33 – QUERY – module: events, locations, pages
-- F34 – ACCESS, QUERY – module: events, locations, pages, tours
 - F35 – RAW-INPUT, QUERY – module: search-geojson
 - F38 – QUERY, RAW-INPUT – module: search-geojson
 - F40 – OUTPUT – module: scripts-jobs
@@ -477,20 +469,19 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-10404 – FORM-UI – module: admin-app
 - KB-10701 – RAW-INPUT – module: users
 - KB-10702 – ACCESS – module: users
-- KB-10703 – ACCESS – module: users
+- KB-12901 – ACCESS – module: users
+- KB-12902 – OUTPUT – module: users
+- KB-12903 – ACCESS – module: users
 - KB-10704 – RAW-INPUT – module: users
-- KB-10705 – ACCESS – module: users
 - KB-10801 – QUERY, RAW-INPUT – module: users
 - KB-10802 – ACCESS – module: users
 - KB-10803 – QUERY – module: users
 - KB-10804 – RAW-INPUT – module: users
 - KB-10805 – ACCESS – module: users
 - KB-10806 – ACCESS, QUERY – module: users
-- KB-10807 – ASYNC – module: users
 - KB-10901 – ASYNC, JOB-STATUS – module: scripts-jobs
 - KB-11001 – ASYNC – module: admin-app
 - KB-15601 – ASYNC – module: admin-app
-- KB-11002 – ACCESS – module: admin-app
 - KB-11003 – ASYNC – module: admin-app
 - KB-11004 – ASYNC – module: admin-app
 - KB-11005 – FORM-UI – module: admin-app
@@ -500,10 +491,7 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-11010 – I18N – module: admin-app
 - KB-11101 – FORM-UI – module: admin-app
 - KB-11102 – DERIVED-DATA – module: admin-app
-- KB-11301 – OUTPUT – module: users
-- KB-11302 – ACCESS – module: users
 - KB-11303 – OUTPUT – module: admin-app
-- KB-11304 – ACCESS – module: users
 - KB-11305 – ACCESS – module: users
 - KB-11501 – FORM-UI – module: admin-app
 - KB-11502 – FORM-UI – module: admin-app

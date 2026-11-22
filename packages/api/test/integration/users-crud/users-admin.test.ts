@@ -20,7 +20,9 @@ import { startMailCapture, type MailCapture } from "../../support/mail";
 import { refreshWithCookie } from "../auth/documents";
 import {
   USER_CREATE,
+  USER_PROFILE_READ,
   USER_UPDATE,
+  accessFor,
   createInput,
   firstError,
   isDenied,
@@ -234,6 +236,20 @@ describe("userUpdate", () => {
     expect(session.user.id).toBe(target.id);
   });
 
+  it("after a ban through userUpdate the banned user's access token is refused", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const target = await getFactories().user({ role: "contributor" });
+    const token = (await accessFor(target.id)).token;
+    const read = () => api.gql(USER_PROFILE_READ, { scope: SCOPE, id: target.id }, { token });
+    expect((await read()).data?.userProfileRead?.id).toBe(target.id); // premise: the token works before the ban
+
+    const ban = await api.gql(USER_UPDATE, { scope: SCOPE, id: target.id, data: updateInput({ email: target.email, userBanned: true }) }, { as: admin });
+    expect(ban.errors).toBeUndefined();
+
+    expect((await read()).data?.userProfileRead ?? null).toBeNull();
+  });
+
   it("a new e-mail address makes the user unverified and sends a mail; a case-only change does neither; a taken address is refused (U-B25)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
@@ -307,7 +323,7 @@ describe("userUpdate", () => {
     expect(res.errors?.[0]).toMatchObject({ message: "Not found", path: ["userUpdate"] });
   });
 
-  it("[BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B27)", async () => {
+  it("an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B27)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const res = await api.gql(USER_UPDATE, { scope: SCOPE, id: 99999, data: updateInput() }, { as: admin });

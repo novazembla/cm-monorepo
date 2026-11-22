@@ -180,6 +180,17 @@ export const daoUserUpdate = async (
   );
 };
 
+/** Ends every access and refresh token of the user that was issued before now. */
+export const daoUserBumpTokenVersion = async (id: number): Promise<number> => {
+  const { tokenVersion } = await prisma.user.update({
+    where: { id },
+    data: { tokenVersion: { increment: 1 } },
+    select: { tokenVersion: true },
+  });
+
+  return tokenVersion;
+};
+
 export const daoUserDelete = async (id: number): Promise<User> => {
   const user: User = await prisma.user.delete({
     where: {
@@ -225,6 +236,7 @@ const defaults = {
   daoUserGetByLogin,
   daoUserGetByEmail,
   daoUserUpdate,
+  daoUserBumpTokenVersion,
   daoUserDelete,
   daoUserQueryFirst,
   daoUserProfileImageDelete,

@@ -4,15 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Contract / core
 
-### F42 Role permission dedupe uses `in` on arrays
-- **Severity:** low
-- **What the code does:** the dedupe in `extend` and `addPermissions` tests array indexes, not values, so a repeated call stores the role or permission again. The permission lookups hide this because they go through a `Set`; `getExtendedRoles` has no `Set` and lists a role extended twice twice (measured on a fresh registry).
-- **What it should do:** each extended role and permission is stored once (use `includes`); `getExtendedRoles` lists each role once.
-- **Class:** ACCESS
-- **Module:** users
-- **Where:** `packages/core/src/roles/index.ts › roles.extend`, `› roles.addPermissions`
-- **Proven by:** `packages/core/test/unit/utils/roles-dedupe.test.ts › [BUG] F42 extending a role twice with the same role lists it once`
-
 ### S18 Output blacklist does not recurse into nested arrays
 - **Severity:** low
 - **Class:** OUTPUT
@@ -28,47 +19,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/unit/auth/filtered-output.test.ts › [BUG] S18 removes a blacklisted key inside an array nested two objects deep`
 
 ## Other API areas
-
-### KB-1 Login deletes old tokens without `await`, so about 1 in 10 logins loses its session
-- **Severity:** medium
-- **What the code does:** `authLoginUserWithEmailAndPassword` calls `daoTokenDeleteMany({ userId, type in [REFRESH, ACCESS] })` without `await`, then `tokenGenerateAuthTokens` writes the new refresh token. If the delete runs after the insert, the new refresh-token row is gone. After such a login, every reload, every new tab and the silent refresh at access-token expiry log the user out. `authLogout` has the same un-awaited delete.
-- **Measured:**
-  - WP0: in the e2e smoke a full page load right after login once ended on `/login` (1 of 2 runs).
-  - WP7: a probe of 20 e2e logins (2026-11-18) found no refresh-token row right after login in 2 of 20 runs. In exactly those runs `page.reload()` got `authRefresh` → "Please authenticate (2)" and ended on `/login`.
-- **What it should do:** await the delete before writing the new tokens, so a successful login always leaves a valid refresh token; logout answers only after the tokens are deleted.
-- **Security:** judged not a security issue: the lost refresh token logs the user out (availability), but grants no access.
-- **Class:** ASYNC
-- **Module:** users
-- **Pattern:** `auth-token-delete-await`
-- **Where:** `packages/api/src/services/serviceAuth.ts › authLoginUserWithEmailAndPassword`, `packages/api/src/services/serviceAuth.ts › authLogout`
-- **Note:** the tests are deterministic: the interleaving helper holds `daoTokenDeleteMany`. The e2e journeys still avoid full reloads after login because of this bug.
-- **Proven by:**
-  - `packages/api/test/integration/auth/sessions.test.ts › [BUG] KB-1 login leaves a usable session even when its old-token delete runs after the new token is written`
-  - `packages/api/test/integration/auth/sessions.test.ts › [BUG] KB-1 two logins in a row: the second login's session survives the first login's delayed token delete`
-  - `packages/api/test/integration/auth/sessions.test.ts › [BUG] KB-1 logout has deleted the refresh token by the time it answers`
-
-### KB-103 Password reset answers before the old sessions are ended
-- **Severity:** low
-- **Class:** ASYNC
-- **Module:** users
-- **Pattern:** `auth-token-delete-await`
-- **Security:** SEC-103 – low – for a short window after a password reset answers, a refresh token stolen before the reset still issues new access tokens (and the reset token itself still verifies), because the delete of the user's tokens runs after the answer.
-- **What the code does:** `authResetPassword` updates the password, then calls `daoTokenDeleteMany` for the user's reset, access and refresh tokens without `await` and answers `true`. Same pattern as KB-1 (login, logout) and F39 (verify).
-- **What it should do:** await the delete, so that when the reset answers, the old refresh tokens and the reset token no longer work.
-- **Where:** `packages/api/src/services/serviceAuth.ts › authResetPassword`
-- **Proven by:** `packages/api/test/integration/auth/sessions.test.ts › [BUG] KB-103 password reset has ended the old sessions by the time it answers`
-
-### S4 Any token type works as an access token
-- **Severity:** high
-- **Class:** ACCESS
-- **Module:** users
-- **Security:** SEC-9 – high – use a preview token (placed in preview URLs sent to the public frontend) or a refresh token as Bearer access token; a preview token carries the role's `*Read` permissions for 40 minutes. `tokenVerify` checks only signature and expiry.
-  - **Verified:** tested (2026-11-19): an administrator's preview token sent as Bearer reads `users` (emails of all users); a refresh token sent as Bearer is accepted by `authLogout`. README S4.
-- **What it should do:** only an access token authorises a request. A refresh token sent as Bearer is always rejected. A preview token sent as Bearer is accepted only on operations whose root fields all belong to the frontend's preview documents (the `preview` documents in `packages/api/test/fixtures/frontend/documents.json`: `homepage`, `frontendSettings`, `event`, `location`, `page`, `tour`). There it only lifts the published-only filter; an expired preview token there runs the operation anonymously. Everywhere else it is rejected (owner decisions API-D6, API-D16).
-- **Where:** `packages/api/src/services/serviceToken.ts › tokenVerify`; `packages/api/src/services/serviceAuth.ts › authAuthenticateUserByToken`; `packages/api/src/nexus-graphql/context.ts › context`
-- **Proven by:**
-  - `packages/api/test/integration/auth/tokens.test.ts › [BUG] S4 a preview token used as Bearer access token does not read the user list`
-  - `packages/api/test/integration/auth/tokens.test.ts › [BUG] S4 a refresh token used as Bearer access token cannot call authLogout`
 
 ### S9 No brute-force protection on login
 - **Severity:** medium
@@ -90,30 +40,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** identical response for a registered and an unregistered email; the mail goes only to the registered address (plan §4.1; the mail part holds today and is pinned by a normal test).
 - **Where:** `packages/api/src/services/serviceAuth.ts › authRequestPasswordResetEmail`; `packages/api/src/services/serviceToken.ts › tokenGenerateResetPasswordToken`
 - **Proven by:** `packages/api/test/integration/auth/password-reset-mail.test.ts › [BUG] S16 a reset request gets the identical response for a registered and an unregistered email`
-
-### S17 Access tokens cannot be revoked
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **Security:** SEC-21 – low – keep using a stolen or banned user's access token until it expires (10 minutes): access tokens are stateless JWTs.
-  - **Verified:** tested (2026-11-19): after `authLogout` the access token issued before still reads the user's profile; after the user is banned, the administrator's access token still reads `users`. README S17.
-- **What it should do:** after logout (and after a ban) the access token issued before is rejected immediately, by a server-side check (plan §4.1).
-- **Where:** `packages/api/src/services/serviceAuth.ts › authAuthenticateUserByToken`; `packages/api/src/services/serviceToken.ts › tokenVerify`; `packages/api/src/nexus-graphql/context.ts › context`
-- **Proven by:**
-  - `packages/api/test/integration/auth/tokens.test.ts › [BUG] S17 the access token issued before logout is rejected after logout`
-  - `packages/api/test/integration/auth/tokens.test.ts › [BUG] S17 the access token of a user who has since been banned is rejected`
-
-### F39 `authVerifyEmail` deletes the verification tokens of all users
-- **Severity:** medium
-- **Class:** ASYNC, QUERY
-- **Module:** users
-- **Pattern:** `auth-token-delete-await`
-- **What the code does:** the delete uses `userId: tokenPayload.id`, but the payload carries the id in `tokenPayload.user.id`. `userId` is `undefined`, so Prisma drops the condition and every user's `verifyEmail` tokens are deleted. Other pending verifications become invalid. The call is also not awaited, so the used token still verifies until the delete has run.
-- **What it should do:** delete only the verifying user's tokens, and await the delete.
-- **Where:** `packages/api/src/services/serviceAuth.ts › authVerifyEmail`
-- **Proven by:**
-  - `packages/api/test/integration/auth/verify-email-mail.test.ts › [BUG] F39 when one user verifies, another user's pending verification token still works`
-  - `packages/api/test/integration/auth/verify-email-mail.test.ts › [BUG] F39 the verification token is deleted by the time the verification answers (it cannot be used twice)`
 
 ### D11 User delete changes nine owners without a transaction
 - **Severity:** low
@@ -175,15 +101,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten verification requests for one user the eleventh within a minute is refused (U-A46)`
   - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten signups from one client the eleventh within a minute is refused (U-A46)`
 
-### KB-10703 A refused foreign `authLogout` clears the caller's cookie
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **What the code does:** the `authLogout` resolver calls `tokenClearRefreshToken(res)` before it checks that the caller is the user to be logged out. A call with another user's id (or without a login) is refused with "Logout Failed (1)", but the response still carries `Set-Cookie: refreshToken=; Max-Age=0`, so the caller's own browser loses its refresh cookie.
-- **What it should do:** a refused logout changes nothing: no cookie-clearing `Set-Cookie`, and the other user's session stays (the session part holds today and is pinned by a normal test).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations` (`authLogout`)
-- **Proven by:** `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10703 a refused logout of a foreign user id sends no cookie-clearing Set-Cookie (U-A18)`
-
 ### KB-10704 An unknown `scope` gives mail links that start with `undefined`
 - **Severity:** low
 - **Class:** RAW-INPUT
@@ -195,18 +112,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a password request with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
   - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a verification request with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
   - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a signup with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
-
-### KB-10705 A login, a refresh or a logout ends the user's other sessions
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **What the code does:** `authLoginUserWithEmailAndPassword` and `authLogout` delete every refresh and access token row of the user, and `authRefresh` deletes every refresh token row of the user. A second browser or device that logs in, refreshes or logs out therefore ends the session of the first one at its next refresh; the first one ends up on the login screen.
-- **What it should do:** several sessions per user are intended (owner decisions U-D3, U-D7): a login, refresh or logout touches only the session it belongs to (the refresh token that was presented), and the other sessions' refresh cookies keep working. A logout without a refresh cookie ends only the presented access token. A password reset, a password change, a ban and a deletion still end all of the user's sessions.
-- **Where:** `packages/api/src/services/serviceAuth.ts › authLoginUserWithEmailAndPassword`, `authRefresh`, `authLogout`
-- **Proven by:**
-  - `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10705 after a second login of the same user the first login's refresh cookie still refreshes (U-A6)`
-  - `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10705 when one session of a user refreshes, the user's other session still refreshes (U-A6)`
-  - `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-10705 when one session of a user logs out, the user's other session still refreshes (U-A6)`
 
 ### KB-10801 E-mail addresses that differ only in letter case are separate accounts
 - **Severity:** medium
@@ -276,52 +181,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10806 an administrator's filter on the stored token text gives the same answer for a matching and a non-matching prefix (U-B8)`
   - `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10806 an administrator's filter on the stored password hash gives the same answer for a matching and a non-matching prefix (U-B8)`
 
-### KB-10807 `userProfilePasswordUpdate` answers before the old sessions end
-- **Severity:** low
-- **Class:** ASYNC
-- **Module:** users
-- **Pattern:** `auth-token-delete-await`
-- **Security:** SEC-10807 – low – a stolen refresh cookie still works for a moment after the user has changed the password because of a theft; the user is not safe when the answer arrives.
-- **What the code does:** `userProfilePasswordUpdate` calls `daoTokenDeleteMany` for the access, refresh and reset tokens without `await`. The answer (and the cleared cookie) can leave before the delete has run.
-- **What it should do:** same rule as KB-103: the old refresh cookie no longer refreshes by the time the password change answers; await the delete.
-- **Where:** `packages/api/src/services/serviceUser.ts › userProfilePasswordUpdate`
-- **Proven by:** `packages/api/test/integration/users-crud/profile.test.ts › [BUG] KB-10807 the old refresh cookie no longer refreshes by the time the password change answers (U-B19)`
-
-### KB-11301 API errors with a 404 or 422 status reach the client as `INTERNAL_SERVER_ERROR`
-- **Severity:** low
-- **Class:** OUTPUT
-- **Module:** users
-- **What the code does:** `formatError` gives an `ApiError` a code only for the statuses 400, 401 and 403; every other status (404 "Not found", 422 "Please accept our terms and conditions") becomes `INTERNAL_SERVER_ERROR`. A Prisma "record not found" (`userDelete` with an unknown id) takes the Prisma branch and comes back as "Bad request" without any code. The same mapping answers every module's resolvers (events, locations, tours, pages and the others throw the same `ApiError(404, "Not found")`); only the users operations are proven here.
-- **What it should do:** an `ApiError` status reaches the client as its own code (owner answer 2.1, decision U-D7): 404 → `NOT_FOUND`, 422 → `BAD_USER_INPUT`; an unknown id in a delete is `NOT_FOUND` too.
-- **Where:** `packages/api/src/server.ts › server` (`formatError`: the `ApiError` status map and the Prisma branch)
-- **Proven by:**
-  - `packages/api/test/integration/users-crud/users-read.test.ts › [BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B10)`
-  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B27)`
-  - `packages/api/test/integration/users-crud/users-delete.test.ts › [BUG] KB-11301 an unknown id is answered with code NOT_FOUND, not Bad request without a code (U-B27)`
-  - `packages/api/test/integration/users-auth/signup.test.ts › [BUG] KB-11301 refused terms are answered with code BAD_USER_INPUT, not INTERNAL_SERVER_ERROR (U-A40)`
-
-### KB-11302 A logged-in caller refused by an `authorize` that returns `false` gets the not-logged-in code
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **Pattern:** `authorize-false-unauthenticated`
-- **What the code does:** `userProfileImageDelete` refuses an image that is nobody's profile image (an event's hero image) by returning `false` from `authorize`. nexus turns that into "Not authorized", and `formatError` maps it to `AuthenticationError`: a logged-in editor gets "Not authorized" with code `UNAUTHENTICATED`. The admin app treats `UNAUTHENTICATED` as "refresh the token", so a plain refusal starts a token refresh.
-- **What it should do:** a logged-in caller who is refused gets "Access Denied" with code `FORBIDDEN` (owner answer 2.2, decision U-D7); `UNAUTHENTICATED` is only for callers without a valid login.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations` (`userProfileImageDelete`, `authorize`); `packages/api/src/server.ts › server` (`formatError`, "Not authorized" branch)
-- **Proven by:** `packages/api/test/integration/users-crud/users-delete.test.ts › [BUG] KB-11302 a logged-in editor is refused with Access Denied / FORBIDDEN, not the not-logged-in code UNAUTHENTICATED (U-B30)`
-
-### KB-11304 `isCurrentApiUser` and `isNotCurrentApiUser` return an `Error` instead of throwing it
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **Security:** SEC-11304 – low – no attack today: every caller hands the result straight to nexus, which throws a returned `Error`; a future caller that tests the result for truth (`if (isCurrentApiUser(…))`, or `isCurrentApiUser(…) && other`) would let a request with only a valid refresh token through.
-- **What the code does:** when only the refresh token is valid, both helpers `return Error("Authentication failed (maybe refresh)")`. An `Error` object is truthy, so the result reads as "allowed" to any code that does not check its type; every other refusal in the helpers throws.
-- **What it should do:** both helpers throw "Authentication failed (maybe refresh)" in that case, like `authorizeApiUser` does (owner answer 3.1, decision U-D7).
-- **Where:** `packages/api/src/nexus-graphql/helpers/isCurrentApiUser.ts › isCurrentApiUser`; `packages/api/src/nexus-graphql/helpers/isNotCurrentApiUser.ts › isNotCurrentApiUser`
-- **Proven by:**
-  - `packages/api/test/unit/users/authorize-helpers.test.ts › [BUG] KB-11304 isCurrentApiUser throws Authentication failed (maybe refresh) when only the refresh token is valid, instead of returning an Error (U-UN2)`
-  - `packages/api/test/unit/users/authorize-helpers.test.ts › [BUG] KB-11304 isNotCurrentApiUser throws Authentication failed (maybe refresh) when only the refresh token is valid, instead of returning an Error (U-UN2)`
-
 ### KB-11305 A contributor gets the whole staff list from `adminUsers`
 - **Severity:** low
 - **Class:** ACCESS
@@ -331,3 +190,32 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** for a contributor, `adminUsers` returns only the contributor's own row, whatever roles are asked for (owner answer 2.3 B, decisions U-D7, U-D8). The Author field then shows only the contributor; the forms keep their publish-status field because the list still loads. Editors and administrators keep the full list. (Role `user`: KB-10802.)
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`adminUsers`, `resolve`)
 - **Proven by:** `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-11305 a contributor gets only their own row (id and names), whatever roles are asked for (U-B5)`
+
+### KB-12901 A refused logout by a logged-in caller gets the not-logged-in code
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **What the code does:** `authLogout` refuses a call whose `userId` is not the caller's own with "Logout Failed (1)" and code `UNAUTHENTICATED`, also when the caller is logged in with a valid access token. The admin app treats `UNAUTHENTICATED` as "refresh the token", so a plain refusal starts a token refresh.
+- **What it should do:** a logged-in caller who is refused gets "Access Denied" with code `FORBIDDEN`; `UNAUTHENTICATED` is only for callers without a valid login (owner answer 2.2, decision U-D7). A caller without a valid login keeps "Logout Failed (1)".
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations` (`authLogout`)
+- **Proven by:** `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-12901 a refused logout of a foreign user id by a logged-in caller answers Access Denied / FORBIDDEN (U-A17)`
+
+### KB-12902 An unexpected server error reaches the client with its own text
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** users
+- **Security:** SEC-12902 – low – a caller who can make a resolver fail (for example while the database is unreachable) reads the internal error's class and message, which can name hosts, tables or library internals.
+- **What the code does:** the last branch of `formatClientError` answers any error it does not recognise as `<error name> <error message>`, in every environment. A failing database call whose message does not contain "prisma" reaches the client word for word.
+- **What it should do:** an error that is not an API, authentication, validation or Prisma error is answered with a generic message and code `INTERNAL_SERVER_ERROR`; the text goes to the log only. (A query that does not parse keeps its syntax message.)
+- **Where:** `packages/api/src/errors/index.ts › formatClientError` (final fallback branch)
+- **Proven by:** `packages/api/test/integration/auth/error-leaks.test.ts › internal failures [BUG] KB-12902 a failing resolver answers a generic message, not the text of the internal error`
+
+### KB-12903 An error inside an `authorize` callback is answered as UNAUTHENTICATED with its raw text
+- **Severity:** low
+- **Class:** ACCESS
+- **Module:** users
+- **Security:** SEC-12903 – low – the raw text of a failing authorization check (for example a database failure) reaches the client; the code `UNAUTHENTICATED` also makes the admin app start a token refresh for a server fault.
+- **What the code does:** `authorizeRefusal` turns every error thrown inside an `authorize` callback that is not one of the known refusals into `UNAUTHENTICATED` with the error's own message. A failing `daoEventQueryCount` in the `eventUpdate` callback is answered as `UNAUTHENTICATED` with the database error's text.
+- **What it should do:** only the known refusals (refresh hint, rejected, `false`) are answered as authentication errors; any other error is answered as an internal error with a generic message and no authentication code.
+- **Where:** `packages/api/src/errors/index.ts › authorizeRefusal` (last return)
+- **Proven by:** `packages/api/test/integration/auth/error-leaks.test.ts › internal failures [BUG] KB-12903 a failing authorize callback answers a generic internal error, not UNAUTHENTICATED with the text of the failure`

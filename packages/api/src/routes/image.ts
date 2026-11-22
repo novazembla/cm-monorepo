@@ -15,6 +15,7 @@ import {
 
 import { getApiConfig } from "../config";
 import { ApiError } from "../utils";
+import { authenticateRequest } from "../auth/authenticateRequest";
 // import { authAuthenticateUserByToken } from "../services/serviceAuth";
 
 const storage = multer.diskStorage({
@@ -83,6 +84,9 @@ export const postImage = async (
   next: NextFunction
 ) => {
   try {
+    // identifies the caller for the handler; refusing is not done here
+    res.locals.auth = await authenticateRequest(req, { previewAllowed: false });
+
     // TODO: enable access restrictions
     // const refreshToken = req?.cookies?.refreshToken ?? "";
     // if (refreshToken) {
@@ -150,6 +154,9 @@ export const postProfileImage = async (
   next: NextFunction
 ) => {
   try {
+    // identifies the caller for the handler; refusing is not done here
+    res.locals.auth = await authenticateRequest(req, { previewAllowed: false });
+
     // TODO: enable access restrictions
     // const refreshToken = req?.cookies?.refreshToken ?? "";
     // if (refreshToken) {

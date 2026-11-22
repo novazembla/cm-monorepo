@@ -148,7 +148,11 @@ export const TermQueries = extendType({
           };
         }
 
-        return daoTermQuery({ id: args.id }, include);
+        const term = await daoTermQuery({ id: args.id }, include);
+
+        if (!term) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+
+        return term;
       },
     });
   },

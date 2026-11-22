@@ -187,5 +187,7 @@ The owner answered on 2026-11-21.
   - WP6 E4 (`events-list.test.ts`): reworded to "a user-role token gets the published events like an anonymous caller", as F34's intended behaviour implies.
   - WP6 revocation: per-session revocation plus a per-user `tokenVersion` (plan §2 item 10) – column with migration, `tv` claim in tokens (missing claim = 0).
   - WP6: a refused logout by a logged-in caller answering `UNAUTHENTICATED` (against U-D7) is recorded as a new bug, not fixed in WP6.
+  - WP6: `smoke/interleave.test.ts` (KB-1 call site) awaited the login while the token delete was held, i.e. it pinned the un-awaited delete; it now releases the hold first and asserts the login waits for it (test purpose unchanged: the call site can be held).
+  - WP6: two older production leaks found by the review (the error fallback echoes `name message`; an error thrown inside an authorize callback reaches the client as UNAUTHENTICATED with its raw message) are recorded as bugs, not fixed in WP6.
 - **Alternative:** ask the owner first (blocked the round).
 - **Undo:** per point; the spinner and i18n changes are one line per screen / config.

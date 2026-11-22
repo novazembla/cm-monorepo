@@ -1,9 +1,15 @@
 import { Request, Response } from "express";
 import { AuthenticatedApiUser } from "@culturemap/core";
 
-import { logger } from "../services/serviceLogging";
+import { parse } from "graphql";
 
-import { authAuthenticateUserByToken } from "../services/serviceAuth";
+import { logger } from "../services/serviceLogging";
+import { authenticateRequest } from "../auth/authenticateRequest";
+import type { RequestAuth } from "../auth/authenticateRequest";
+import {
+  isPreviewOperation,
+  readGraphQLRequest,
+} from "../auth/previewOperations";
 
 export interface NexusResolverContext {
   req: Request;
@@ -16,21 +22,17 @@ export interface NexusResolverContext {
     validAccessTokenProvided: boolean;
     validRefreshTokenProvided: boolean;
   };
+  /** what the request's credentials amount to (see `authenticateRequest`) */
+  auth: RequestAuth;
 }
 
-export const context = ({
+export const context = async ({
   req,
   res,
 }: {
   req: Request;
   res: Response;
-}): NexusResolverContext => {
-  let apiUser: AuthenticatedApiUser | null = null;
-  let accessTokenProvided = false;
-  let refreshTokenProvided = false;
-  let validAccessTokenProvided = false;
-  let validRefreshTokenProvided = false;
-
+}): Promise<NexusResolverContext> => {
   const queryStartsWith = req?.body?.query
     ? req.body.query
         .replace("\t", "")
@@ -39,52 +41,35 @@ export const context = ({
         .substring(0, 40)
     : "no query passed in the body";
 
-  let accessToken = req?.headers?.authorization ?? "";
-  if (accessToken) {
-    accessTokenProvided = true;
-
-    try {
-      if (accessToken.indexOf("Bearer") > -1)
-        accessToken = accessToken.replace(/(Bearer:? )/g, "");
-
-      apiUser = authAuthenticateUserByToken(accessToken);
-
-      if (apiUser) {
-        validAccessTokenProvided = true;
-      } else {
-        logger.warn("Authentication token invalid in context (1)");
-      }
-    } catch (Err) {
-      logger.warn("Authentication token invalid in context (2)");
-    }
+  // a preview token counts only on the read queries the public frontend sends
+  let previewAllowed = false;
+  try {
+    const { query, operationName } = readGraphQLRequest(req);
+    if (query) previewAllowed = isPreviewOperation(parse(query), operationName);
+  } catch (Err) {
+    previewAllowed = false;
   }
 
-  const refreshToken = req?.cookies?.refreshToken ?? "";
+  const auth = await authenticateRequest(req, { previewAllowed });
 
-  if (refreshToken) {
-    refreshTokenProvided = true;
+  const accessTokenProvided = auth.bearer.provided;
+  const validAccessTokenProvided = auth.bearer.outcome === "accepted";
+  const refreshTokenProvided = auth.refresh.provided;
+  const validRefreshTokenProvided = auth.refresh.valid;
 
-    try {
-      const apiUserInRefreshToken = authAuthenticateUserByToken(refreshToken);
+  if (accessTokenProvided && !validAccessTokenProvided)
+    logger.warn(
+      `Authentication token not accepted in context (${auth.bearer.outcome})`
+    );
+  if (refreshTokenProvided && !validRefreshTokenProvided)
+    logger.warn("Refresh token invalid in context");
 
-      if (apiUserInRefreshToken) {
-        validRefreshTokenProvided = true;
+  // without an accepted access token the refresh user is the very basic user of the request
+  const apiUser =
+    auth.apiUser ?? (auth.refresh.valid ? auth.refresh.apiUser : null);
 
-        if (!apiUser && !validAccessTokenProvided) {
-          // seems like the request has no (valid) auth token
-          // let us try to set at least the very basic reresh user from the refresh token
-          apiUser = apiUserInRefreshToken;
-          logger.info(
-            "Auth token potentially invalid. But refresh token valid."
-          );
-        }
-      } else {
-        logger.warn("Refresh token invalid in context (1)");
-      }
-    } catch (Err) {
-      logger.warn("Refresh token invalid in context (2)");
-    }
-  }
+  if (!validAccessTokenProvided && apiUser)
+    logger.info("Auth token potentially invalid. But refresh token valid.");
 
   if (accessTokenProvided || refreshTokenProvided)
     logger.debug(
@@ -96,6 +81,7 @@ export const context = ({
     res,
     queryStartsWith,
     apiUser,
+    auth,
     tokenInfo: {
       accessTokenProvided,
       refreshTokenProvided,

@@ -111,12 +111,19 @@ describe("term(id)", () => {
     expect(res.data?.term).toEqual({ id: konzert.id, name: { de: konzert.name_de, en: konzert.name_en } });
   });
 
-  it("[BUG] F31 term(id) of a missing term answers Not found", async () => {
+  it("term(id) of a missing term answers Not found", async () => {
     const api = await startTestApi();
 
     const res = await api.gql("query { term(id: 999999) { id taxonomy { id } } }");
     expect(res.data?.term ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");
+  });
+
+  it("term(id) of a missing term carries the code NOT_FOUND", async () => {
+    const api = await startTestApi();
+
+    const res = await api.gql("query { term(id: 999999) { id } }");
+    expect(res.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
   });
 });
 

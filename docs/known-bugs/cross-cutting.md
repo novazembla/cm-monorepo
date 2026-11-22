@@ -327,22 +327,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the locations after the first 500 (locations)`
   - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the pages after the first 500 (pages)`
 
-### F34 Public queries fail for some logged-in callers
-- **Severity:** low
-- **Class:** ACCESS, QUERY
-- **Module:** events, locations, pages, tours
-- **What the code does:** a logged-in account with role `user` is rejected on public `events`, `locations`, `pages`, `event`, `location`, `page` and `tour` (`tours` has no authorisation hook and works).
-- **What it should do:** serve public data to an account with role `user` like to an anonymous caller.
-- **Where:** `packages/api/src/nexus-graphql/helpers/authorizeApiUser.ts › authorizeApiUser` (the pass-through branch)
-- **Proven by:**
-  - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public events like an anonymous caller`
-  - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public locations like an anonymous caller`
-  - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public pages like an anonymous caller`
-  - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public event(id) like an anonymous caller`
-  - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public location(id) like an anonymous caller`
-  - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public page(id) like an anonymous caller`
-  - `packages/api/test/integration/auth/public-access.test.ts › [BUG] F34 an account with role "user" gets the public tour(id) like an anonymous caller`
-
 ### KB-802 Relation JSON inputs of content mutations pass nested writes to Prisma (`heroImage`, `images`, `terms`, `primaryTerms`, `locations`)
 - **Severity:** critical
 - **Class:** ACCESS, RAW-INPUT

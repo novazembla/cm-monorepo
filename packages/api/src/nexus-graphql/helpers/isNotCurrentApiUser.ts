@@ -1,4 +1,5 @@
 import type { NexusResolverContext } from "../context";
+import { authorizationRejected, refreshRequired } from "../../errors";
 
 export const isNotCurrentApiUser = (
   ctx: NexusResolverContext,
@@ -8,10 +9,9 @@ export const isNotCurrentApiUser = (
     !ctx.tokenInfo.validAccessTokenProvided &&
     ctx.tokenInfo.validRefreshTokenProvided
   )
-    return Error("Authentication failed (maybe refresh)");
+    throw refreshRequired();
 
-  if (!ctx.apiUser || ctx.apiUser.id === userId)
-    throw Error("GQL authorization rejected");
+  if (!ctx.apiUser || ctx.apiUser.id === userId) throw authorizationRejected();
 
   return true;
 };

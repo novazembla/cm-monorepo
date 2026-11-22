@@ -6,6 +6,7 @@ import type { core } from "nexus";
 import { join } from "path";
 
 import { getApiConfig } from "../config";
+import { authorizeRefusal } from "../errors";
 
 import * as types from "./types";
 
@@ -18,7 +19,7 @@ const apiConfigOnBoot = getApiConfig();
 
 let schemaConfig: core.SchemaConfig = {
   types,
-  plugins: [fieldAuthorizePlugin()],
+  plugins: [fieldAuthorizePlugin({ formatError: authorizeRefusal })],
 };
 
 // in production we don't need to generate typings or the schema file

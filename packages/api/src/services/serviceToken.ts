@@ -10,7 +10,11 @@ import { Response } from "express";
 
 import { getApiConfig } from "../config";
 import { AuthPayload } from "../types/auth";
-import { daoTokenCreate, daoTokenQueryFirst } from "../dao/token";
+import {
+  daoTokenCreate,
+  daoTokenDeleteMany,
+  daoTokenQueryFirst,
+} from "../dao/token";
 import { daoUserGetByEmail } from "../dao/user";
 
 import { ApiError, TokenTypes } from "../utils";
@@ -23,7 +27,8 @@ export const generateToken = (
   role: RoleNames | null,
   expires: Date,
   type: string,
-  secret?: string
+  secret?: string,
+  tokenVersion?: number
 ) => {
   const apiConfig = getApiConfig();
 
@@ -83,6 +88,8 @@ export const generateToken = (
     iat: new Date().getTime() / 1000,
     exp: expires.getTime() / 1000,
     type,
+    // the user's token version when the token was issued
+    ...(tokenVersion === undefined ? {} : { tv: tokenVersion }),
   };
 
   return jwt.sign(payload, secret ?? apiConfig.jwt.secret);
@@ -164,7 +171,8 @@ export const tokenVerifyInDB = async (
 export const tokenGenerateAuthTokens = async (
   scope: string,
   user: JwtPayloadAuthenticatedApiUser,
-  role: RoleNames
+  role: RoleNames,
+  tokenVersion: number = 0
 ): Promise<AuthPayload> => {
   const apiConfig = getApiConfig();
 
@@ -183,7 +191,9 @@ export const tokenGenerateAuthTokens = async (
     user,
     role,
     accessTokenExpires,
-    TokenTypes.ACCESS
+    TokenTypes.ACCESS,
+    undefined,
+    tokenVersion
   );
 
   const previewToken = generateToken(
@@ -191,7 +201,9 @@ export const tokenGenerateAuthTokens = async (
     user,
     role,
     previewTokenExpires,
-    TokenTypes.PREVIEW
+    TokenTypes.PREVIEW,
+    undefined,
+    tokenVersion
   );
 
   const refreshTokenExpires = addDays(
@@ -206,7 +218,9 @@ export const tokenGenerateAuthTokens = async (
     },
     role,
     refreshTokenExpires,
-    TokenTypes.REFRESH
+    TokenTypes.REFRESH,
+    undefined,
+    tokenVersion
   );
 
   await daoTokenCreate(
@@ -296,6 +310,42 @@ export const tokenGenerateVerifyEmailToken = async (
   );
   return verifyEmailToken;
 };
+
+/** Ends all tokens of the given types of a user (awaited by every caller). */
+export const tokenEndUserTokens = (
+  userId: number,
+  types: TokenTypes[]
+): Promise<number> =>
+  daoTokenDeleteMany({
+    userId,
+    type: { in: types },
+  });
+
+/** Ends one session: the refresh token row of the presented cookie only. */
+export const tokenEndSession = (
+  userId: number,
+  refreshToken: string
+): Promise<number> =>
+  daoTokenDeleteMany({
+    userId,
+    type: TokenTypes.REFRESH,
+    token: refreshToken,
+  });
+
+/** Ends one access token before it expires (logout). */
+export const tokenRevokeAccess = (
+  userId: number,
+  token: string,
+  expires: Date
+) => daoTokenCreate(token, userId, expires, TokenTypes.REVOKED_ACCESS);
+
+/** Removes the expired refresh and revoked-access rows of a user. */
+export const tokenPruneExpired = (userId: number): Promise<number> =>
+  daoTokenDeleteMany({
+    userId,
+    type: { in: [TokenTypes.REFRESH, TokenTypes.REVOKED_ACCESS] },
+    expires: { lt: new Date() },
+  });
 
 export const tokenProcessRefreshToken = (
   res: any, // TODO: this should be properly typed

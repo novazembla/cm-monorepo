@@ -10,10 +10,10 @@
  * the outcome.
  */
 import { describe, expect, it } from "vitest";
-import { getBaseline, testDb } from "../../support/db";
+import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi, type Session, type TestApi } from "../../support/api";
 import { apiModule, holdCall } from "../../support/interleave";
-import { AUTH_LOGOUT, AUTH_PASSWORD_REQUEST, AUTH_PASSWORD_RESET, refreshWithCookie, settlesWithin } from "./documents";
+import { AUTH_LOGOUT, AUTH_PASSWORD_REQUEST, AUTH_PASSWORD_RESET, PROFILE_READ, jwtOfCookie, refreshWithCookie, settlesWithin } from "./documents";
 
 type TokenDao = typeof import("../../../src/dao/token");
 
@@ -49,7 +49,7 @@ describe("login token delete", () => {
     expect(await refreshWithCookie(api, s.refreshCookie)).toBeTruthy();
   });
 
-  it("[BUG] KB-1 login leaves a usable session even when its old-token delete runs after the new token is written", async () => {
+  it("login leaves a usable session even when its old-token delete runs after the new token is written", async () => {
     const api = await startTestApi();
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
     const login = api.loginAs("editor");
@@ -61,7 +61,7 @@ describe("login token delete", () => {
     expect(await refreshWithCookie(api, s.refreshCookie)).toBeTruthy();
   });
 
-  it("[BUG] KB-1 two logins in a row: the second login's session survives the first login's delayed token delete", async () => {
+  it("two logins in a row: the second login's session survives the first login's delayed token delete", async () => {
     const api = await startTestApi();
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany"); // the first login's delete
     const first = api.loginAs("editor");
@@ -72,6 +72,21 @@ describe("login token delete", () => {
     hold.release();
     await hold.settled;
     expect(await refreshWithCookie(api, second.refreshCookie)).toBeTruthy();
+  });
+});
+
+describe("login and the user's other sessions", () => {
+  it("a login removes the user's expired refresh rows and keeps the live ones", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const f = getFactories();
+    const expired = await f.token({ userId: editor.id, type: "refresh", expires: new Date(Date.now() - 60_000) });
+    const live = await f.token({ userId: editor.id, type: "refresh", expires: new Date(Date.now() + 3_600_000) });
+    const s = await orderedLogin(api, "editor");
+    const tokens = (await testDb().token.findMany({ where: { userId: editor.id, type: "refresh" } })).map((row) => row.token);
+    expect(tokens).not.toContain(expired.token);
+    expect(tokens).toContain(live.token);
+    expect(tokens).toContain(jwtOfCookie(s.refreshCookie));
   });
 });
 
@@ -87,7 +102,7 @@ describe("logout and password reset token delete", () => {
     expect(await refreshWithCookie(api, s.refreshCookie)).toBeUndefined();
   });
 
-  it("[BUG] KB-1 logout has deleted the refresh token by the time it answers", async () => {
+  it("logout has deleted the refresh token by the time it answers", async () => {
     const api = await startTestApi();
     const s = await orderedLogin(api, "editor");
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
@@ -104,7 +119,7 @@ describe("logout and password reset token delete", () => {
     expect(stillRefreshes).toBeUndefined();
   });
 
-  it("[BUG] KB-103 password reset has ended the old sessions by the time it answers", async () => {
+  it("password reset has ended the old sessions by the time it answers", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const s = await orderedLogin(api, "editor");
@@ -125,5 +140,22 @@ describe("logout and password reset token delete", () => {
     hold.release();
     await hold.settled;
     expect(oldSessionRefreshes).toBeUndefined();
+  });
+});
+
+describe("password reset and tokens issued before", () => {
+  it("after a password reset an access token issued before is refused", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const s = await orderedLogin(api, "editor");
+    const read = () => api.gql(PROFILE_READ, { scope: "backend", id: editor.id }, { token: s.accessToken });
+    expect((await read()).data?.userProfileRead?.id).toBe(editor.id); // premise: the token works before the reset
+
+    await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
+    const row = await testDb().token.findFirst({ where: { userId: editor.id, type: "resetPassword" } });
+    const reset = await api.gql(AUTH_PASSWORD_RESET, { password: "a-new-password-1", token: row!.token });
+    expect(reset.data?.authPasswordReset?.result).toBe(true);
+
+    expect((await read()).data?.userProfileRead ?? null).toBeNull();
   });
 });

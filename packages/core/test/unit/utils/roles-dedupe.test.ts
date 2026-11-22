@@ -17,7 +17,7 @@ describe("role registry dedupe", () => {
     expect(r.getExtendedRoles("editor")).toEqual(["editor", "contributor"]);
   });
 
-  it("[BUG] F42 extending a role twice with the same role lists it once", () => {
+  it("extending a role twice with the same role lists it once", () => {
     const r = freshRegistry();
     r.add("editor", ["eventRead"]);
     r.add("contributor", ["eventCreate"]);
@@ -32,5 +32,13 @@ describe("role registry dedupe", () => {
     r.addPermissions("editor", "eventRead");
     expect(r.getOwnPermissions("editor")).toEqual(["eventRead"]);
     expect(r.getExtendedPermissions("editor")).toEqual(["eventRead"]);
+  });
+
+  it("adding a permission twice stores it once on the role itself", () => {
+    const r = freshRegistry();
+    r.add("editor", ["eventRead"]);
+    r.addPermissions("editor", "eventRead");
+    r.addPermissions("editor", ["eventRead", "eventRead"]);
+    expect(r.roles.editor?.permissions).toEqual(["eventRead"]);
   });
 });

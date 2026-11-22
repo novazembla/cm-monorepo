@@ -998,17 +998,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11001 two parallel queries answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-UI33)`
   - `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11001 two queries of one screen answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-P12)`
 
-### KB-11002 Any "Access Denied" answer logs the user out
-- **Severity:** medium
-- **Class:** ACCESS
-- **Module:** admin-app
-- **What the code does:** the link treats every answer "Access Denied" with code FORBIDDEN as a lost session: it calls `user.logout()` and fails the operation. One operation the user may not run (a refused `users` query) ends the session and sends the user to `/login`.
-- **What it should do:** one "Access Denied" shows an error on that screen and keeps the session (owner decision U-D3).
-- **Where:** `apps/backend/src/services/apollo.ts › retryWithRefreshTokenLink` (FORBIDDEN branch)
-- **Proven by:**
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11002 one operation answered FORBIDDEN shows an error and keeps the session (U-UI34)`
-  - `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11002 one query answered FORBIDDEN shows an error and keeps the session (U-P13)`
-
 ### KB-11003 The RetryLink retries failed mutations and non-transient query failures
 - **Severity:** medium
 - **Class:** ASYNC

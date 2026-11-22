@@ -1,7 +1,7 @@
 /**
  * Users round smoke: session mode (support/session.tsx) – the app's real store and Apollo client with a stubbed
  * `window.fetch`. Shows the three mechanisms the session cases need: a login through the Login page, the token
- * refresh after an UNAUTHENTICATED answer, and the FORBIDDEN branch of the error link.
+ * refresh after an UNAUTHENTICATED answer, and the FORBIDDEN answer that keeps the session.
  *
  * Targets:
  * - apps/backend/src/hooks/mutations/useAuthLoginMutation.ts › useAuthLoginMutation
@@ -53,17 +53,19 @@ describe("session mode", () => {
     expect(session.store.getState().user.authenticated).toBe(true);
   });
 
-  it("today a FORBIDDEN Access Denied answer reaches the error link's logout branch (session ended, /login)", async () => {
+  it("a FORBIDDEN Access Denied answer keeps the session and does not refresh", async () => {
     session.setFallback(userHandlers());
     session.setHandlers({ users: [forbidden({ users: null })] });
     await session.loginAs("administrator");
     const r = session.render({ route: "/users" });
 
-    await expect.poll(() => r.history.location.pathname).toBe("/login");
+    await expect
+      .element(page.getByText("Something went wrong and the needed information could not be loaded.", { exact: false }))
+      .toBeVisible();
     expect(session.callsOf("users")[0].n).toBe(1);
-    expect(session.store.getState().user.authenticated).toBe(false);
-    expect(authentication.getAuthToken()).toBeNull();
-    expect(localStorage.getItem("loginStatus")).toBe("logged-out");
+    expect(r.history.location.pathname).toBe("/users");
+    expect(session.store.getState().user.authenticated).toBe(true);
+    expect(authentication.getAuthToken()).not.toBeNull();
     expect(session.callsOf("authRefresh")).toHaveLength(0);
   });
 });

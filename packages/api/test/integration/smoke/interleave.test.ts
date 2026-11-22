@@ -22,9 +22,11 @@ describe("R2 WP0 smoke: interleaving on real call sites", () => {
     });
     const [where] = await hold.reached;
     expect(where).toMatchObject({ userId: getBaseline().users.editor.id });
-    await login; // the login does not wait for the held delete (it is not awaited at the call site)
-    expect(loggedIn).toBe(true);
+    // the login awaits the delete: while it is held, the login has not answered
+    expect(loggedIn).toBe(false);
     hold.release();
+    await login;
+    expect(loggedIn).toBe(true);
     await hold.settled;
     expect(hold.calls).toBe(1);
   });

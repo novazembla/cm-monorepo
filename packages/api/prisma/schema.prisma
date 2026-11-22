@@ -24,6 +24,8 @@ model User {
   ownsContentOnDelete Boolean  @default(false)
   ownsSubmittedSuggestions Boolean  @default(false)
   password           String
+  // raised when every session of the user must end (password change, ban)
+  tokenVersion       Int      @default(0)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @default(now()) @updatedAt
 

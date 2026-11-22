@@ -70,7 +70,7 @@ describe("public queries for logged-in callers", () => {
   });
 
   for (const c of PUBLIC_QUERIES) {
-    it(`[BUG] F34 an account with role "user" gets the public ${c.name} like an anonymous caller`, async () => {
+    it(`an account with role "user" gets the public ${c.name} like an anonymous caller`, async () => {
       const api = await startTestApi();
       const ids = await seed();
       const user = await api.loginAs("user");

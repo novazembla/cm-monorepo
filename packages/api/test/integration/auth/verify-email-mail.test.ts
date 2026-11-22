@@ -60,7 +60,7 @@ describe("email verification", () => {
     expect((await testDb().user.findUnique({ where: { id: a.id } }))?.emailVerified).toBe(true);
   });
 
-  it("[BUG] F39 when one user verifies, another user's pending verification token still works", async () => {
+  it("when one user verifies, another user's pending verification token still works", async () => {
     await mail.clear();
     const a = await pendingVerification();
     const b = await pendingVerification();
@@ -73,7 +73,7 @@ describe("email verification", () => {
     expect((await testDb().user.findUnique({ where: { id: b.id } }))?.emailVerified).toBe(true);
   });
 
-  it("[BUG] F39 the verification token is deleted by the time the verification answers (it cannot be used twice)", async () => {
+  it("the verification token is deleted by the time the verification answers (it cannot be used twice)", async () => {
     await mail.clear();
     const api = await startTestApi();
     const a = await pendingVerification();

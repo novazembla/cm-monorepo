@@ -109,13 +109,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 9 failing `[BUG] S3` tests in `packages/api/test/integration/uploads/upload-input.test.ts` (8), `packages/api/test/integration/uploads/upload-rate-limit.test.ts` (1)
 - **Fix:** intended behaviour: a 50 MB upload to `/image` or `/suggestionImage` is rejected, and so is one to `/file` or `/import` (50 MB there is the test's pick of an abusive size, not an owner decision); an HTML or SVG file posted as an image is rejected; nothing is stored; 11 `/suggestionImage` requests from one client within one minute get at least one 429 (plan round two §4.1). Intended (owner, q12): `/suggestionImage` stays public (needed to suggest events and locations), with a size limit, an image-only filter, a rate limit and a server-set owner. The owner is already server-set today (`packages/api/src/services/serviceImage.ts › suggestionImageCreate`).
 
-### SEC-9 Any token type works as an access token
-- **Bug entry:** S4
-- **Attacker can:** use a preview token (placed in preview URLs sent to the public frontend) or a refresh token as Bearer access token; a preview token carries the role's `*Read` permissions for 40 minutes. `tokenVerify` checks only signature and expiry.
-- **Verified:** tested (2026-11-19): an administrator's preview token sent as Bearer reads `users` (emails of all users); a refresh token sent as Bearer is accepted by `authLogout`. README S4.
-- **Test:** 2 failing `[BUG] S4` tests in `packages/api/test/integration/auth/tokens.test.ts` (2)
-- **Fix:** intended behaviour: only an access token authorises a request. A refresh token sent as Bearer is always rejected. A preview token sent as Bearer is accepted only on operations whose root fields all belong to the frontend's preview documents (the `preview` documents in `packages/api/test/fixtures/frontend/documents.json`: `homepage`, `frontendSettings`, `event`, `location`, `page`, `tour`). There it only lifts the published-only filter; an expired preview token there runs the operation anonymously. Everywhere else it is rejected (owner decisions API-D6, API-D16).
-
 ### SEC-11 Anonymous filters on raw Prisma input
 - **Bug entry:** S6
 - **Attacker can:** without logging in, pass raw Prisma `where` to public list queries and filter on relations, e.g. `owner.email` (does this address have an account?) and `owner.password` with `startsWith` (bcrypt hash prefix).
@@ -279,13 +272,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 1 failing `[BUG] S16` test in `packages/api/test/integration/auth/password-reset-mail.test.ts` (1)
 - **Fix:** intended behaviour: identical response for a registered and an unregistered email; the mail goes only to the registered address (plan §4.1; the mail part holds today and is pinned by a normal test).
 
-### SEC-21 Access tokens cannot be revoked
-- **Bug entry:** S17
-- **Attacker can:** keep using a stolen or banned user's access token until it expires (10 minutes): access tokens are stateless JWTs.
-- **Verified:** tested (2026-11-19): after `authLogout` the access token issued before still reads the user's profile; after the user is banned, the administrator's access token still reads `users`. README S17.
-- **Test:** 2 failing `[BUG] S17` tests in `packages/api/test/integration/auth/tokens.test.ts` (2)
-- **Fix:** intended behaviour: after logout (and after a ban) the access token issued before is rejected immediately, by a server-side check (plan §4.1).
-
 ### SEC-22 Output blacklist does not recurse into nested arrays
 - **Bug entry:** S18
 - **Attacker can:** nothing today (latent): a future `include` that puts users in an array inside an object would leak `password`.
@@ -298,12 +284,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** latent: nothing today; a whitelisted key that holds an array of objects passes every key of those objects (e.g. `password` of users in such an array) to the caller.
 - **Test:** 1 failing `[BUG] KB-102` test in `packages/api/test/unit/auth/filtered-output.test.ts` (1)
 - **Fix:** intended behaviour: apply the whitelist at any depth, including objects inside arrays nested in objects.
-
-### SEC-103 Password reset answers before the old sessions are ended
-- **Bug entry:** KB-103
-- **Attacker can:** for a short window after a password reset answers, a refresh token stolen before the reset still issues new access tokens (and the reset token itself still verifies), because the delete of the user's tokens runs after the answer.
-- **Test:** 1 failing `[BUG] KB-103` test in `packages/api/test/integration/auth/sessions.test.ts` (1)
-- **Fix:** intended behaviour: await the delete, so that when the reset answers, the old refresh tokens and the reset token no longer work.
 
 ### SEC-803 `tourReorderTourStops` renumbers the stops of any tour
 - **Bug entry:** KB-803
@@ -367,23 +347,23 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 2 failing `[BUG] KB-10806` tests in `packages/api/test/integration/users-crud/users-query.test.ts` (2)
 - **Fix:** intended behaviour: same rule as S6: the filter is refused or ignored, so a matching and a non-matching prefix give the same answer.
 
-### SEC-10807 `userProfilePasswordUpdate` answers before the old sessions end
-- **Bug entry:** KB-10807
-- **Attacker can:** a stolen refresh cookie still works for a moment after the user has changed the password because of a theft; the user is not safe when the answer arrives.
-- **Test:** 1 failing `[BUG] KB-10807` test in `packages/api/test/integration/users-crud/profile.test.ts` (1)
-- **Fix:** intended behaviour: same rule as KB-103: the old refresh cookie no longer refreshes by the time the password change answers; await the delete.
-
-### SEC-11304 `isCurrentApiUser` and `isNotCurrentApiUser` return an `Error` instead of throwing it
-- **Bug entry:** KB-11304
-- **Attacker can:** no attack today: every caller hands the result straight to nexus, which throws a returned `Error`; a future caller that tests the result for truth (`if (isCurrentApiUser(…))`, or `isCurrentApiUser(…) && other`) would let a request with only a valid refresh token through.
-- **Test:** 2 failing `[BUG] KB-11304` tests in `packages/api/test/unit/users/authorize-helpers.test.ts` (2)
-- **Fix:** intended behaviour: both helpers throw "Authentication failed (maybe refresh)" in that case, like `authorizeApiUser` does (owner answer 3.1, decision U-D7).
-
 ### SEC-11305 A contributor gets the whole staff list from `adminUsers`
 - **Bug entry:** KB-11305
 - **Attacker can:** a contributor reads the names of all administrators, editors and contributors (id, first and last name).
 - **Test:** 1 failing `[BUG] KB-11305` test in `packages/api/test/integration/users-crud/users-query.test.ts` (1)
 - **Fix:** intended behaviour: for a contributor, `adminUsers` returns only the contributor's own row, whatever roles are asked for (owner answer 2.3 B, decisions U-D7, U-D8). The Author field then shows only the contributor; the forms keep their publish-status field because the list still loads. Editors and administrators keep the full list. (Role `user`: KB-10802.)
+
+### SEC-12902 An unexpected server error reaches the client with its own text
+- **Bug entry:** KB-12902
+- **Attacker can:** a caller who can make a resolver fail (for example while the database is unreachable) reads the internal error's class and message, which can name hosts, tables or library internals.
+- **Test:** 1 failing `[BUG] KB-12902` test in `packages/api/test/integration/auth/error-leaks.test.ts` (1)
+- **Fix:** intended behaviour: an error that is not an API, authentication, validation or Prisma error is answered with a generic message and code `INTERNAL_SERVER_ERROR`; the text goes to the log only. (A query that does not parse keeps its syntax message.)
+
+### SEC-12903 An error inside an `authorize` callback is answered as UNAUTHENTICATED with its raw text
+- **Bug entry:** KB-12903
+- **Attacker can:** the raw text of a failing authorization check (for example a database failure) reaches the client; the code `UNAUTHENTICATED` also makes the admin app start a token refresh for a server fault.
+- **Test:** 1 failing `[BUG] KB-12903` test in `packages/api/test/integration/auth/error-leaks.test.ts` (1)
+- **Fix:** intended behaviour: only the known refusals (refresh hint, rejected, `false`) are answered as authentication errors; any other error is answered as an internal error with a generic message and no authentication code.
 
 ---
 
@@ -392,7 +372,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.
 
 - **KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever:** files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
-- **KB-1 Login deletes old tokens without `await`, so about 1 in 10 logins loses its session:** the lost refresh token logs the user out (availability), but grants no access.
 - **KB-10408 Deleting the content-takeover user deletes all content it holds:** only an administrator (`userDelete`) can trigger it and nobody gains access; the impact is data loss, rated in **Severity**.
 - **KB-815 `frontendSettings` term counts include unpublished events and locations:** only the number of unpublished records per term is revealed, no content.
 - **KB-819 Event suggestions accept dates that end before they start:** an anonymous caller can store an inconsistent suggestion, which an editor reviews before publishing.

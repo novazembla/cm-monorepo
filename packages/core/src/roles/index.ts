@@ -129,7 +129,7 @@ export const roles: Roles = {
       ).forEach((role) => {
         if (
           role in this.roles &&
-          !(role in (this.roles[roleName] as Role).extends)
+          !(this.roles[roleName] as Role).extends.includes(role)
         )
           (this.roles[roleName] as Role).extends.push(role);
       });
@@ -150,7 +150,7 @@ export const roles: Roles = {
         ? permissions
         : ([permissions] as PermissionNames[])
       ).forEach((perm) => {
-        if (!(perm in (this.roles[roleName] as Role).permissions))
+        if (!(this.roles[roleName] as Role).permissions.includes(perm))
           (this.roles[roleName] as Role).permissions.push(perm);
       });
     }

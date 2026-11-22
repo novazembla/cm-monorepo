@@ -21,6 +21,7 @@ import { refreshWithCookie, settlesWithin } from "../auth/documents";
 import {
   USERS_LIST,
   USER_PROFILE_PASSWORD_UPDATE,
+  USER_PROFILE_READ,
   USER_PROFILE_UPDATE,
   accessFor,
   firstError,
@@ -207,7 +208,7 @@ describe("userProfilePasswordUpdate", () => {
     expect(await refreshWithCookie(api, stale)).toBeUndefined();
   });
 
-  it("[BUG] KB-10807 the old refresh cookie no longer refreshes by the time the password change answers (U-B19)", async () => {
+  it("the old refresh cookie no longer refreshes by the time the password change answers (U-B19)", async () => {
     const api = await startTestApi();
     const u = await getFactories().user({ role: "contributor" });
     const old = await refreshCookieFor(u.id);
@@ -224,6 +225,22 @@ describe("userProfilePasswordUpdate", () => {
     hold.release();
     await hold.settled;
     expect(oldSessionRefreshes).toBeUndefined();
+  });
+
+  it("after a password change the access token of the user's other session is refused", async () => {
+    const api = await startTestApi();
+    const u = await getFactories().user({ role: "contributor" });
+    const changing = await accessFor(u.id);
+    const other = await accessFor(u.id);
+    const read = (token: string) => api.gql(USER_PROFILE_READ, { scope: SCOPE, id: u.id }, { token });
+    expect((await read(other.token)).data?.userProfileRead?.id).toBe(u.id); // premise: the token works before the change
+
+    const change = await api.gql(USER_PROFILE_PASSWORD_UPDATE, { scope: SCOPE, id: u.id, password: "new-password-456" }, changing);
+    expect(change.errors).toBeUndefined();
+
+    expect((await read(other.token)).data?.userProfileRead ?? null).toBeNull();
+    const fresh = await api.login(u.email, "new-password-456");
+    expect((await read(fresh.accessToken)).data?.userProfileRead?.id).toBe(u.id);
   });
 
   it("[BUG] KB-10701 a password of 9 characters is refused (U-B20)", async () => {

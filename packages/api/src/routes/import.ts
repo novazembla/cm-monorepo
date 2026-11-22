@@ -10,6 +10,7 @@ import { fileCreate, fileGetUploadInfo } from "../services/serviceFile";
 import { createFileMetaInfo } from ".";
 
 import { ApiError } from "../utils";
+import { authenticateRequest } from "../auth/authenticateRequest";
 // import { authAuthenticateUserByToken } from "../services/serviceAuth";
 import { dataImportParseInitialCsv } from "../services/serviceDataImport";
 import {
@@ -54,6 +55,9 @@ export const postDataImportFile = async (
   next: NextFunction
 ) => {
   try {
+    // identifies the caller for the handler; refusing is not done here
+    res.locals.auth = await authenticateRequest(req, { previewAllowed: false });
+
     // const refreshToken = req?.cookies?.refreshToken ?? "";
     // TODO: enable access restrictions
     // TODO: bring to openar ...

@@ -101,7 +101,7 @@ describe("authLogin", () => {
     expect(refreshCookieHeader(res)).toBeTruthy();
   });
 
-  it("[BUG] KB-10705 after a second login of the same user the first login's refresh cookie still refreshes (U-A6)", async () => {
+  it("after a second login of the same user the first login's refresh cookie still refreshes (U-A6)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const first = await orderedLogin(api, editor.email, editor.password);
@@ -192,7 +192,7 @@ describe("authRefresh", () => {
     expect(res.setCookie).toEqual([]);
   });
 
-  it("[BUG] KB-10705 when one session of a user refreshes, the user's other session still refreshes (U-A6)", async () => {
+  it("when one session of a user refreshes, the user's other session still refreshes (U-A6)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const a = cookieOf(await makeToken({ userId: editor.id, type: "refresh", row: true, expiresInMs: 29 * 24 * 3600 * 1000 }));
@@ -226,7 +226,7 @@ describe("authLogout", () => {
     expect(await refreshWithCookie(api, other)).toBeTruthy();
   });
 
-  it("[BUG] KB-10705 when one session of a user logs out, the user's other session still refreshes (U-A6)", async () => {
+  it("when one session of a user logs out, the user's other session still refreshes (U-A6)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const leaving = cookieOf(await makeToken({ userId: editor.id, type: "refresh", row: true, expiresInMs: 29 * 24 * 3600 * 1000 }));
@@ -249,7 +249,26 @@ describe("authLogout", () => {
     expect(await refreshWithCookie(api, victim)).toBeTruthy();
   });
 
-  it("[BUG] KB-10703 a refused logout of a foreign user id sends no cookie-clearing Set-Cookie (U-A18)", async () => {
+  it("[BUG] KB-12901 a refused logout of a foreign user id by a logged-in caller answers Access Denied / FORBIDDEN (U-A17)", async () => {
+    const api = await startTestApi();
+    const { editor, administrator } = getBaseline().users;
+    const token = await makeToken({ userId: editor.id, type: "access" });
+    const res = await settleTokenDeletes(() => api.gql(AUTH_LOGOUT, { userId: administrator.id }, { token }));
+    expect(bodyOf(res)).toEqual(ACCESS_DENIED);
+  });
+
+  it("the logout of one session leaves the access token of the user's other session working", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const leaving = await makeToken({ userId: editor.id, type: "access" });
+    const staying = await makeToken({ userId: editor.id, type: "access" });
+    const out = await settleTokenDeletes(() => api.gql(AUTH_LOGOUT, { userId: editor.id }, { token: leaving }));
+    expect(out.data.authLogout.result).toBe(true);
+    const read = await api.gql(`query ($id: Int!) { userProfileRead(scope: "backend", id: $id) { id } }`, { id: editor.id }, { token: staying });
+    expect(read.data?.userProfileRead?.id).toBe(editor.id);
+  });
+
+  it("a refused logout of a foreign user id sends no cookie-clearing Set-Cookie (U-A18)", async () => {
     const api = await startTestApi();
     const { editor, administrator } = getBaseline().users;
     const token = await makeToken({ userId: editor.id, type: "access" });

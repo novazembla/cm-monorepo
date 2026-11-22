@@ -74,7 +74,7 @@ test.describe("Users session @users", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("[BUG] KB-11002 one query answered FORBIDDEN shows an error and keeps the session (U-P13)", async ({ page, network }) => {
+  test("one query answered FORBIDDEN shows an error and keeps the session (U-P13)", async ({ page, network }) => {
     await resetAndSeed();
     await loginWithSession(page, "administrator");
     await routeGraphql(page, [{ operation: "users", on: [1], body: forbidden({ users: null }) }]);

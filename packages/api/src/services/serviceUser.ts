@@ -6,6 +6,7 @@ import {
   daoUserCreate,
   daoUserDelete,
   daoUserUpdate,
+  daoUserBumpTokenVersion,
   daoUserGetById,
   daoUserCheckIsEmailTaken,
   daoUserQueryFirst,
@@ -20,11 +21,9 @@ import {
   daoFileChangeOwner,
 } from "../dao";
 
-import { daoTokenDeleteMany } from "../dao/token";
-
 import { AuthPayload } from "../types/auth";
 
-import { tokenGenerateAuthTokens } from "./serviceToken";
+import { tokenGenerateAuthTokens, tokenEndUserTokens } from "./serviceToken";
 import { authSendEmailConfirmationEmail } from "./serviceAuth";
 import { ApiError, TokenTypes } from "../utils";
 import { getApiConfig } from "../config";
@@ -112,10 +111,18 @@ export const userUpdate = async (
 
   const user: User = await daoUserUpdate(id, dbData);
 
-  if (user.userBanned)
-    await daoTokenDeleteMany({
-      userId: id,
-    });
+  // a banned user loses every token, a new password ends the sessions:
+  // tokens issued so far stop counting, then the stored ones go
+  if (user.userBanned) {
+    await daoUserBumpTokenVersion(id);
+    await tokenEndUserTokens(id, Object.values(TokenTypes));
+  } else if (data.password) {
+    await daoUserBumpTokenVersion(id);
+    await tokenEndUserTokens(id, [
+      TokenTypes.RESET_PASSWORD,
+      TokenTypes.REFRESH,
+    ]);
+  }
 
   if (newEmailAddress)
     await authSendEmailConfirmationEmail(
@@ -169,9 +176,7 @@ export const userDelete = async (
   await daoDataExportChangeOwner(userId, contentOwnerId);
   await daoFileChangeOwner(userId, contentOwnerId);
 
-  await daoTokenDeleteMany({
-    userId,
-  });
+  await tokenEndUserTokens(userId, Object.values(TokenTypes));
 
   return daoUserDelete(userId);
 };
@@ -187,17 +192,8 @@ export const userProfilePasswordUpdate = async (
   id: number,
   password: string
 ): Promise<User> => {
-  const user = await userUpdate(scope, id, { password });
-
-  if (user && user.id)
-    daoTokenDeleteMany({
-      userId: id,
-      type: {
-        in: [TokenTypes.RESET_PASSWORD, TokenTypes.ACCESS, TokenTypes.REFRESH],
-      },
-    });
-
-  return user;
+  // userUpdate ends the user's sessions when a password is set
+  return userUpdate(scope, id, { password });
 };
 
 const defaults = {

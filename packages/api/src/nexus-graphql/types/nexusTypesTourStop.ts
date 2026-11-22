@@ -183,10 +183,14 @@ export const TourStopQueries = extendType({
           };
         }
 
-        return daoTourStopQuery(
+        const tourStop = await daoTourStopQuery(
           where,
           Object.keys(include).length > 0 ? include : undefined
         );
+
+        if (!tourStop) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+
+        return tourStop;
       },
     });
   },

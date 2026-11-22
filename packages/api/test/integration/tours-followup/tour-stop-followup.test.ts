@@ -38,7 +38,7 @@ describe("tour stop create input", () => {
 });
 
 describe("tourStopRead of a missing stop", () => {
-  it("[BUG] KB-10455 tourStopRead of an id that does not exist answers Not found", async () => {
+  it("tourStopRead of an id that does not exist answers Not found", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
@@ -46,5 +46,14 @@ describe("tourStopRead of a missing stop", () => {
 
     expect(res.data?.tourStopRead ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");
+  });
+
+  it("tourStopRead of an id that does not exist carries the code NOT_FOUND", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+
+    const res = await api.gql("query ($id: Int!) { tourStopRead(id: $id) { id } }", { id: 999999 }, { as: editor });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
   });
 });

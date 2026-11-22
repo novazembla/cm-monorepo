@@ -1,7 +1,7 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 
 import { objectType, extendType, nonNull, intArg, stringArg, arg } from "nexus";
-import { AuthenticationError } from "apollo-server-express";
+import { apiGraphQLError } from "../../errors";
 import { AppScopes } from "@culturemap/core";
 
 import {
@@ -95,7 +95,7 @@ export const AuthMutations = extendType({
           );
           return tokenProcessRefreshToken(res, authPayload);
         } catch (Err) {
-          throw new AuthenticationError("Login Failed");
+          throw apiGraphQLError("Login Failed", "UNAUTHENTICATED");
         }
       },
     });
@@ -111,18 +111,18 @@ export const AuthMutations = extendType({
         authorizeApiUser(ctx, "canRefreshAccessToken", false, true),
 
       async resolve(...[, args, { res, req }]) {
-        // throw new AuthenticationError("Access Denied"); TODO: REmove
+        // throw apiGraphQLError("Access Denied", "UNAUTHENTICATED"); TODO: REmove
         logger.debug("Auth refresh #1");
         const token = req?.cookies?.refreshToken;
 
-        if (!token) throw new AuthenticationError("Access Denied");
+        if (!token) throw apiGraphQLError("Access Denied", "UNAUTHENTICATED");
 
         logger.debug("Auth refresh #2");
         const authPayload = await authRefresh(args.scope, token);
 
         logger.debug("Auth refresh #3");
         if (!authPayload || !authPayload?.tokens?.refresh?.token)
-          throw new AuthenticationError("Access Denied");
+          throw apiGraphQLError("Access Denied", "UNAUTHENTICATED");
 
         logger.debug("Auth refresh #4");
         logger.debug(
@@ -138,20 +138,29 @@ export const AuthMutations = extendType({
         userId: nonNull(intArg()),
       },
 
-      async resolve(...[, args, { res, apiUser }]) {
-        // in any case we want to remove the refresh token for the submitting user
+      async resolve(...[, args, { res, req, apiUser, auth }]) {
+        // only the user who logs out ends the session, and a refused call
+        // leaves the cookie alone
+        if (!apiUser || apiUser.id !== args.userId)
+          throw apiGraphQLError("Logout Failed (1)", "UNAUTHENTICATED");
+
+        // okay then log the user out: end this session, then clear the cookie
+        const result = await authLogout(args.userId, {
+          refreshToken: req?.cookies?.refreshToken,
+          accessToken:
+            auth.bearer.outcome === "accepted" &&
+            auth.bearer.tokenType === "access" &&
+            auth.bearer.token &&
+            auth.bearer.expires
+              ? { token: auth.bearer.token, expires: auth.bearer.expires }
+              : undefined,
+        });
 
         logger.debug(`authLogout calling tokenClearRefreshToken`);
         tokenClearRefreshToken(res);
 
-        // then test if the submitting user is the user to be logged out
-        if (!apiUser || apiUser.id !== args.userId)
-          throw new AuthenticationError("Logout Failed (1)");
-
-        // okay then log the user out
-        const result = await authLogout(args.userId);
-
-        if (!result) throw new AuthenticationError("Logout Failed (2)");
+        if (!result)
+          throw apiGraphQLError("Logout Failed (2)", "UNAUTHENTICATED");
 
         return { result };
       },
