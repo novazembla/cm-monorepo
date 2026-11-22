@@ -277,7 +277,7 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
   - Inventory bucket M-auth also holds XLS-6 (SEC-13); it is closed in WP12 with the signed export URL (API-D7) because the fix is in `app.ts`/export scripts, not in `authenticateRequest`.
   - KB-10703 (cookie not cleared on a refused logout): the resolver-order part is closed here; the `Set-Cookie` path is re-proven in WP17 (Yoga `res.cookie` through the server context). Inventory confidence L.
   - S17/KB-10705: per-session revocation (token row) plus a per-user version only for "end all sessions" (plan §2.10); the inventory flags that a pure per-user version would contradict KB-10705.
-  - KB-10455 and F31 touch `nexusTypesTourStop.ts` / `nexusTypesTerm.ts`; both files are ported in WP21/WP24 later, no conflict because steps are sequential.
+  - KB-10455 and F31 touch `nexusTypesTourStop.ts` / `nexusTypesTerm.ts`; both files are ported in WP21/WP22 later (API-D30), no conflict because steps are sequential.
   - KB-11302 makes a refused logged-in action answer `FORBIDDEN` + `Access Denied`; today the admin app logs out on that answer. Under API-D14 this step therefore also closes **KB-11002** (admin-app, medium; owner decision U-D3: one "Access Denied" shows an error on that screen and keeps the session). Its `[BUG]` tests (`apps/backend/test/browser/shell/session-apollo.browser.test.tsx › … KB-11002 …`, and the e2e `e2e/tests/users/session.spec.ts › … KB-11002 …`) are the red-first proof; the fix is in `apps/backend/src/services/apollo.ts › retryWithRefreshTokenLink` (FORBIDDEN branch). Owns add those three files and `docs/known-bugs/admin-app.md` (KB-11002 only). (Orchestrator decision 2026-11-21.)
   - Pattern `authorize-false-unauthenticated`: every copy of the row (the `formatError` branch plus the authorize callbacks that return `false`) must be covered by the one change; the test for each callback is the KB-11302 test plus variants (one per module: events, locations, pages, tours, tour stops, data imports/exports).
 
@@ -895,7 +895,7 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
   - test import paths only (assertions untouched): `authorize-helpers.test.ts`, `page-size-config.test.ts`, `infrastructure.test.ts`, ~25 doc comments naming `nexusTypes*.ts`
 - **Contract impact:** none (C1 byte-identical)
 
-## WP22 – Pothos port: events
+## WP22 – Pothos port: events, locations, tours, tour stops (API-D30: old WP22, WP23 and WP24 merged)
 
 - **Closes:** no bug entries.
 - **Patterns:** none
@@ -903,45 +903,21 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
 - **Owns:**
   - Production: 
     - packages/api/src/nexus-graphql/types/nexusTypesEvent.ts (replaced by Pothos types; path from the WP21 note)
+    - packages/api/src/nexus-graphql/types/nexusTypesLocation.ts
+    - packages/api/src/nexus-graphql/types/{nexusTypesTour,nexusTypesTourStop}.ts
     - packages/api/src/nexus-graphql/types/index.ts
   - Tests / harness:
     - packages/api/test/integration/content/page-size-config.test.ts (imports `nexusTypesEvent`)
 - **Keeps** (stay green, unchanged): 
   - `packages/api/test/integration/events/**`, `content/event-api.test.ts`, contract tests (C1 byte-identical)
+  - `packages/api/test/integration/locations/**`, `location-import*/**`
+  - `packages/api/test/integration/tours-api/**`, `tour-stops/**`, `tours-followup/**`, `tours-housekeeping/**`
   - session tests the admin app relies on: `packages/api/test/integration/auth/{sessions,tokens}.test.ts`, `packages/api/test/integration/users-auth/login-refresh-logout.test.ts`, `packages/api/test/integration/users-auth/context-format-error.test.ts`, `apps/backend/test/browser/shell/{session-apollo,session-gate,session-user}.browser.test.tsx`, `e2e/tests/users/session.spec.ts`
 - **Test changes expected:**
   - import path in `page-size-config.test.ts` only
 - **Contract impact:** none (C1 byte-identical)
 
-## WP23 – Pothos port: locations
-
-- **Closes:** no bug entries.
-- **Patterns:** none
-- **Security closed (main entries):** none
-- **Owns:**
-  - Production: 
-    - packages/api/src/nexus-graphql/types/nexusTypesLocation.ts
-- **Keeps** (stay green, unchanged): 
-  - `packages/api/test/integration/locations/**`, `location-import*/**`, contract tests
-- **Test changes expected:**
-  - none expected
-- **Contract impact:** none (C1 byte-identical)
-
-## WP24 – Pothos port: tours and tour stops
-
-- **Closes:** no bug entries.
-- **Patterns:** none
-- **Security closed (main entries):** none
-- **Owns:**
-  - Production: 
-    - packages/api/src/nexus-graphql/types/{nexusTypesTour,nexusTypesTourStop}.ts
-- **Keeps** (stay green, unchanged): 
-  - `packages/api/test/integration/tours-api/**`, `tour-stops/**`, `tours-followup/**`, `tours-housekeeping/**`, contract tests
-- **Test changes expected:**
-  - none expected
-- **Contract impact:** none (C1 byte-identical)
-
-## WP25 – Pothos port: pages, homepage, settings, modules, search, map
+## WP23 – Pothos port: pages, homepage, settings, modules, search, map (API-D30: old WP25 merged here)
 
 - **Closes:** no bug entries.
 - **Patterns:** none
@@ -955,7 +931,7 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
   - none expected
 - **Contract impact:** none (C1 byte-identical)
 
-## WP26 – Pothos port: users, auth, images, files, imports/exports
+## WP24 – Pothos port: users, auth, images, files, imports/exports (API-D30: old WP26)
 
 - **Closes:** no bug entries.
 - **Patterns:** none
@@ -973,6 +949,10 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
 - **Test changes expected:**
   - import paths only
 - **Contract impact:** none (C1 byte-identical)
+
+## WP25 – merged into WP23 by API-D30
+
+## WP26 – merged into WP24 by API-D30
 
 ## WP27 – Remove Nexus
 
@@ -1412,5 +1392,5 @@ WP14 beside an API-only step is therefore path-safe for WP9-WP12 and WP15 (not W
 16. **S3 and M-limits.** Inventory marks S3 +M-limits; plan §2.12 gives the upload routes their route limiter in WP12, so only S9 and KB-10702 close in WP17.
 17. **KB-11302 changes what the admin app does.** Resolved: WP6 also closes KB-11002 (admin keeps the session on one "Access Denied", owner decision U-D3), proven by its existing `[BUG]` tests (API-D14).
 18. **API-D4 admin effect.** A contributor save of an own PUBLISHED record now returns FORREVIEW; the plan gives WP7/WP8 no API-D14 check. Added to both steps (red-first browser test if the Update screens keep showing the submitted status).
-19. **Pothos ports leave three type files without a step.** `nexusTypesShared.ts`, `nexusTypesSearch.ts`, `nexusTypesMap.ts` are not named in WP21-WP26; assigned to WP21 (shared) and WP25 (search, map).
+19. **Pothos ports leave three type files without a step.** `nexusTypesShared.ts`, `nexusTypesSearch.ts`, `nexusTypesMap.ts` are not named in WP21-WP26; assigned to WP21 (shared) and WP25 (search, map); WP25 is merged into WP23 by API-D30.
 20. **Plan §3 WP1 `Closes: M-cors (S5), M-config`** does not name F7; see above. The plan's "six (actually: §2.6) direct Prisma users" in WP9 is a list the WP9 brief must fix from a grep; this appendix does not enumerate the scripts.

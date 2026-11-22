@@ -1,35 +1,42 @@
-import type { ApiFileMetaInformation } from "@culturemap/core";
+import type {
+  ApiFileMetaInformation,
+  ApiImageMetaInformation,
+} from "@culturemap/core";
 import { getApiConfig } from "../config";
-import path from "path";
+import type { StoredUpload } from "../uploads/createUploadRoute";
 
-export const createFileMetaInfo = (
-  file: Express.Multer.File,
-  isPrivate: boolean
-): {
-  fileNanoId: string;
-  metainfo: ApiFileMetaInformation;
-} => {
+/** the folder of a stored upload as the URLs and the meta carry it: below the public or the import folder, with a leading slash */
+const uploadFolderOf = (file: StoredUpload, isPrivate: boolean): string => {
   const apiConfig = getApiConfig();
-
-  const extension = path.extname(file.originalname);
-
-  const uploadFolder = file.destination.replace(
+  return file.dir.replace(
     `${apiConfig.baseDir}/${
       isPrivate ? apiConfig.importDir : apiConfig.publicDir
     }`,
     ""
   );
+};
 
-  const fileNanoId = file.filename.replace(extension, "");
+export const createFileMetaInfo = (
+  file: StoredUpload,
+  isPrivate: boolean
+): ApiFileMetaInformation => {
+  const apiConfig = getApiConfig();
+  const uploadFolder = uploadFolderOf(file, isPrivate);
 
-  const metainfo: ApiFileMetaInformation = {
+  return {
     uploadFolder,
-    originalFileName: file.filename,
-    originalFileUrl: `${apiConfig.baseUrl.api}${uploadFolder}/${file.filename}`,
+    originalFileName: file.fileName,
+    originalFileUrl: `${apiConfig.baseUrl.api}${uploadFolder}/${file.fileName}`,
     originalFilePath: file.path,
-    mimeType: file.mimetype,
+    mimeType: file.mimeType,
     size: file.size,
   };
-
-  return { fileNanoId, metainfo };
 };
+
+export const createImageMetaInfo = (
+  file: StoredUpload,
+  imageType: "normal" | "square"
+): ApiImageMetaInformation => ({
+  ...createFileMetaInfo(file, false),
+  imageType,
+});

@@ -146,7 +146,7 @@ describe("location XLSX export: lifecycle and filters", () => {
     expect(read.errors).toBeUndefined();
     expect(read.data.dataExportRead.status).toBe(DataExportStatus.PROCESSED);
     expect(read.data.dataExportRead.file.meta.originalFileName).toBe(fileName);
-    expect(read.data.dataExportRead.file.meta.originalFileUrl.endsWith(`/exports/${fileName}`)).toBe(true);
+    expect(new URL(read.data.dataExportRead.file.meta.originalFileUrl).pathname.endsWith(`/exports/${fileName}`)).toBe(true);
   });
 
   it("exports in German: the German header row and German status labels (L-XLS2)", async () => {

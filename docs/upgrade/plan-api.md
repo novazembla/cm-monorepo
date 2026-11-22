@@ -161,6 +161,10 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 **WP15 – One-off API fixes in scope** · Sonnet · implementing · content per §5 Q1
 - Default: the critical/high and security entries of bucket ONEOFF-API; exact list in Appendix A (security entries of ONEOFF-JOB, e.g. CSV-1/SEC-18, only if §5 Q1 says so).
 
+**WP31 – Visual review of the admin app** · owner + orchestrator · alone · runs after WP15, before WP16 (API-D31, moved from Phase E; number kept)
+- One `test:e2e:visual` run on the code after WP15; every differing shot collected since WP13a-2 (`work/api/<step>-visual.md`) is shown to the owner picture by picture; only approved baselines are updated (`-u` only for the approved specs), anything else is a bug record.
+- Steps after it (WP16–WP30) list any new differing shot in `work/api/<step>-visual.md`; WP30 shows those to the owner.
+
 ### Phase D – stack
 
 **WP16 – graphql 16 line** · Sonnet · alone · dependency
@@ -190,8 +194,9 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 - `@pothos/core` 4.18.1, `plugin-scope-auth` 4.5.0, `plugin-validation` 4.3.6, `plugin-complexity` 4.2.3, `plugin-add-graphql` 4.3.4; builder with `defaultFieldNullability: true`; Nexus schema absorbed; `translatedField` helper; port taxonomy + term; `authScopes` from the ability, `validate` with the WP10/11 Zod schemas; contract tests read the Pothos schema.
 - Gate: C1 printed schema byte-identical.
 
-**WP22–WP26 – Pothos ports** · Sonnet · implementing · one per commit, after WP21, sequential (shared builder file)
-- WP22 events · WP23 locations · WP24 tours + tour stops · WP25 pages + homepage + settings + modules · WP26 users + auth + images + files + imports/exports.
+**WP22–WP24 – Pothos ports** · Sonnet · implementing · one per commit, after WP21, sequential (shared builder file) · three steps instead of five (API-D30)
+- WP22 events + locations + tours + tour stops · WP23 pages + homepage + settings + modules + search + map · WP24 users + auth + images + files + imports/exports.
+- WP25 and WP26: merged into WP23/WP24 by API-D30 (numbers not reused; WP27–WP31 keep their numbers).
 
 **WP27 – Remove Nexus** · Sonnet · alone · dependency
 - `nexus`, typegen, `test/setup/nexus.ts` and its `setupFiles`, `verify:typegen` Nexus part, `--ignore-pattern nexus-typegen.ts` (lint test adjusted under API-D13), coverage exclude; the typegen guard test is deleted with its subject.
@@ -203,7 +208,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 
 - **WP29 – Bug-list step** · Sonnet: cross-references, pattern rows, register lines, security view, `check-bugs --final`.
 - **WP30 – Verification** · Sonnet · alone, checks only (runbook §3 step 7).
-- **WP31 – Visual review** · owner + orchestrator · alone (API-D28): one `test:e2e:visual` run on the final code; every differing shot collected since WP13a-2 (`work/api/<step>-visual.md`) is shown to the owner picture by picture; only approved baselines are updated (`-u` only for the approved specs), anything else is a bug record.
+- **WP31 – Visual review**: moved to the end of Phase C, after WP15 (API-D31).
 - **Open points → owner**, follow-up steps if any.
 - **Handover** `docs/upgrade/api-handover.md` (orchestrator); design doc status line updated.
 

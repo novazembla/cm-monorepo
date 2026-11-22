@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fetchWithDeadline, startChildApi, withDeadline, type ChildApi } from "../../support/child-api";
-import { getBaseline, getFactories } from "../../support/db";
+import { getBaseline, getFactories, testDb } from "../../support/db";
 import { DataImportStatus } from "../../support/factories";
 
 const FIFTY_MB = 50 * 1024 * 1024;
@@ -50,7 +50,7 @@ const uploadForm = (field: string, content: Buffer, filename: string, type: stri
 const pause = (ms: number) => withDeadline(new Promise<never>(() => undefined), ms);
 
 describe("uploads that hang or block the API (child process)", () => {
-  it("[BUG] KB-203 an /image upload whose upload folder cannot be created answers with an error within 5 s and leaves no unhandled rejection", async () => {
+  it("an /image upload whose upload folder cannot be created answers with an error within 5 s and leaves no unhandled rejection", async () => {
     const child = await startChildApi();
     const token = await editorToken(child);
     // the upload folder is public/img/<UTC year>/<UTC month>: a plain file where the year folder belongs makes mkdir fail
@@ -76,7 +76,7 @@ describe("uploads that hang or block the API (child process)", () => {
     expect(unhandled).toBe(false);
   }, 90_000);
 
-  it("[BUG] KB-204 a 50 MB CSV without line breaks posted to /import is answered within 15 s, and a GraphQL query sent meanwhile within 5 s", async () => {
+  it("a 50 MB CSV without line breaks posted to /import is answered within 15 s, and a GraphQL query sent meanwhile within 5 s", async () => {
     const child = await startChildApi();
     const token = await editorToken(child);
     const { editor } = getBaseline().users;
@@ -116,3 +116,35 @@ describe("uploads that hang or block the API (child process)", () => {
     expect(upload.timedOut).toBe(false);
   }, 90_000);
 });
+
+describe("a CSV whose first row has no end (child process)", () => {
+  it("a valid header followed by 2 MiB without a line break is answered within 5 s with errors, no file and no File row", async () => {
+    const child = await startChildApi();
+    const token = await editorToken(child);
+    const { editor } = getBaseline().users;
+    const imp = await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.id, lang: "en" });
+
+    const res = await fetchWithDeadline(
+      `${child.url}/import`,
+      {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: uploadForm("file", Buffer.from("Event ID;Title (EN);Description (EN);Dates (ISO);Organiser;Event type\n" + "a".repeat(2 * 1024 * 1024)), "long.csv", "text/csv", {
+          ownerId: String(editor.id),
+          connectWith: JSON.stringify({ dataImports: { connect: { id: imp.id } } }),
+        }),
+      },
+      5_000
+    );
+    await child.stop();
+
+    expect(res.timedOut).toBe(false);
+    expect(res.response?.status).toBe(200);
+    const body = JSON.parse(res.body ?? "{}");
+    expect(body.file).toBeNull();
+    expect(body.initialParseResult.errors.length).toBeGreaterThan(0);
+    expect(await testDbFileCount()).toBe(0);
+  }, 90_000);
+});
+
+const testDbFileCount = () => testDb().file.count();

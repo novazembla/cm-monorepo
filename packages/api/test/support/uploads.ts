@@ -12,6 +12,8 @@
  *   const stored = await storedUploads();   // { files: ["public/img/2026/11/abc.jpg", "public/img/2026/11/def.pdf", …], images: Image[], fileRows: File[] }
  *   bigFile(50 * 1024 * 1024)                // Buffer of that size (for size-limit tests)
  *
+ *   await upload(api, "/image", { file, fields, as: editor, order: "file-first" });   // the admin app's part order (default: "fields-first")
+ *
  * The form field name follows the route: "image" for /image, /profileImage and /suggestionImage,
  * "file" for /file and /import. `fields` values that are not strings are JSON-encoded
  * (connectWith), numbers become strings. Without `as`/`token` the request is anonymous.
@@ -22,7 +24,7 @@
  */
 import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { RequestOptions, RestResult, TestApi, UploadFile } from "./api";
+import type { RequestOptions, RestResult, TestApi, UploadFile, UploadOrder } from "./api";
 import { testDb } from "./db";
 import { sandboxDir } from "./sandbox";
 
@@ -39,7 +41,7 @@ export const UPLOAD_FIELD: Record<UploadRoute, string> = {
 export function upload(
   api: TestApi,
   route: UploadRoute,
-  o: { file: UploadFile; fields?: Record<string, unknown>; field?: string } & RequestOptions
+  o: { file: UploadFile; fields?: Record<string, unknown>; field?: string; order?: UploadOrder } & RequestOptions
 ): Promise<RestResult> {
   return api.rest.upload(route, { ...o, field: o.field ?? UPLOAD_FIELD[route] });
 }

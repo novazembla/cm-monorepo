@@ -43,24 +43,25 @@ export const fileGetUploadInfo = async (
   return { path, nanoid: nanoid(), baseUrl, uploadFolder };
 };
 
+/**
+ * A new file row. `connectWith` is what the client asked for (checked by the
+ * caller of this function); the owner, the name, the meta and the status are
+ * set by the server and win over it.
+ */
 export const fileCreate = async (
   ability: AppAbility,
   ownerId: number,
   fileNanoId: string,
   meta: ApiFileMetaInformation,
-  connectWith?: any
+  connectWith?: Record<string, unknown>
 ): Promise<File> => {
-  const file: File = await daoFile.create(ability, {
-    owner: {
-      connect: {
-        id: ownerId,
-      },
+  const file: File = await daoFile.create(ability, connectWith ?? {}, {
+    server: {
+      owner: { connect: { id: ownerId } },
+      nanoid: fileNanoId,
+      meta,
+      status: FileStatus.UPLOADED,
     },
-
-    nanoid: fileNanoId,
-    meta,
-    status: FileStatus.UPLOADED,
-    ...connectWith,
   });
 
   if (!file)

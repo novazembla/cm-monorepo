@@ -14,63 +14,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataExport.ts › DataExportQueries` (`dataExports` resolver, `totalCount`)
 - **Proven by:** `packages/api/test/integration/data-import-export/data-export-api.test.ts › [BUG] IO-2 dataExports totalCount counts only the rows matching the filter (D16)`
 
-### IO-3 `POST /import` without `connectWith` answers 500 instead of 400
-- **Also:** README F37 (first part "upload 400s masked as 500", for `/import`; rest see F37 below)
-- **Severity:** low
-- **Class:** RAW-INPUT
-- **Module:** import-export
-- **Pattern:** `upload-error-to-500`
-- **What the code does:** the route throws `ApiError(400, "DataImport file upload failed #1")` when no import is referenced. The surrounding `catch` replaces every error with `ApiError(500, "… #3")`. The uploaded file also stays in `csv/`.
-- **What it should do:** answer HTTP 400 for a request without a valid `connectWith.dataImports.connect.id`.
-- **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (the 400 for a missing import id; the outer `catch` re-throws it as 500)
-- **Proven by:** `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-3 POST /import without connectWith answers HTTP 400, not 500 (D9)`
-
-### IO-5 `POST /import` works without login, including attaching to a foreign import
-- **Also:** README S1 (`/import` part; the other upload routes see S1 below)
-- **Severity:** critical
-- **Class:** ACCESS, FILES
-- **Module:** import-export
-- **Pattern:** `upload-route-auth`
-- **Security:** SEC-3 – critical – without logging in, upload a CSV with any `ownerId` to `POST /import`: the API creates a File row and stores the CSV. With `connectWith.dataImports.connect.id` set to any import id (ids are sequential) the route links the file to that import, overwrites its mapping, log and warnings, and sets it to ASSIGN. Nothing runs until a logged-in user schedules the import, but that user then processes the attacker's CSV (what a CSV can do: SEC-4, SEC-18). Logged-in callers can do the same to imports they do not own: a contributor session (no role check, IO-6) and a second editor (`connectWith` not limited to own records, IO-8); an editor can also set another user, e.g. the administrator, as File owner via `ownerId` (IO-7).
-  - **Verified:** tested (2026-11-19): the anonymous upload and the anonymous attach to an editor's import both answer HTTP 200. Rated critical (was high): anonymous, and the test confirmed the overwrite of a foreign import. Tests: this entry, IO-6, IO-7, IO-8; README S1, S2.
-- **What it should do:** login required; imports only for editors and above; the File owner comes from the session, not from the form `ownerId`; `connectWith` may only reference the caller's own imports (owner, Q12, Q14, Q24).
-- **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (authentication commented out; attach to the referenced import and overwrite it); `packages/api/src/app.ts › initializeExpressApp` (`POST /import` without auth middleware)
-- **Proven by:**
-  - `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-5 an anonymous upload with a valid CSV and ownerId is rejected with 401/403; no File row, nothing in csv/ (D20)`
-  - `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-5 an anonymous upload cannot attach a CSV to an editor's import in ASSIGN; mapping, log, status and file stay unchanged (D21)`
-
-### IO-6 `POST /import` has no role check
-- **Severity:** high
-- **Class:** ACCESS
-- **Module:** import-export
-- **Pattern:** `upload-route-auth`
-- **Security:** see SEC-3 (main entry IO-5) and SEC-4 (main entry CSV-6): a contributor session uploads into an editor's import (HTTP 200; the import is overwritten and set to ASSIGN).
-- **What it should do:** imports are for editors and above (owner, Q14): a contributor session cannot upload into an editor's import, and the import stays unchanged.
-- **Where:** `packages/api/src/routes/import.ts › postDataImportFile`
-- **Proven by:** `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-6 a contributor session cannot upload into an editor's import; the import stays unchanged (D22)`
-
-### IO-7 `POST /import` takes the File owner from the form, not from the session
-- **Also:** README S2 (`ownerId` part for `/import`)
-- **Severity:** medium (findings: medium. README S2 is High for the whole row, mainly because of the anonymous `/profileImage` case. This part keeps the findings rating.)
-- **Class:** ACCESS
-- **Module:** import-export
-- **Pattern:** `upload-owner-from-form`
-- **Security:** see SEC-3 (main entry IO-5) and SEC-2 (main entry S2): an editor uploading with `ownerId` set to the administrator's id creates a File owned by the administrator (Q24).
-- **What it should do:** the File owner comes from the session, not from the form `ownerId` (owner, Q24).
-- **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (`ownerId` from the form, passed to `fileCreate`); `packages/api/src/services/serviceFile.ts › fileCreate`
-- **Proven by:** `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-7 the File owner comes from the session, not from the form ownerId (D24)`
-
-### IO-8 `POST /import` `connectWith` is not limited to the caller's own records
-- **Also:** README S2 (`connectWith` part for `/import`)
-- **Severity:** high
-- **Class:** ACCESS, RAW-INPUT
-- **Module:** import-export
-- **Pattern:** `upload-connect-with`
-- **Security:** see SEC-3 (main entry IO-5): a second editor attaches a CSV to the first editor's import in ASSIGN; mapping, log and file are replaced (Q24).
-- **What it should do:** `connectWith` may only reference the caller's own imports (owner, Q24); another editor's import stays unchanged.
-- **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (`connectWith` parsing; attach and overwrite); `packages/api/src/services/serviceFile.ts › fileCreate`
-- **Proven by:** `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-8 a second editor cannot attach a CSV to the first editor's import via connectWith; the import stays unchanged (D25)`
-
 ### D12 Import/export delete does not await the file delete
 - **Severity:** low
 - **Class:** ASYNC, FILES
@@ -91,16 +34,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** refuse deletion for the whole run (for example, write PROCESSED only once at the end).
 - **Where:** `packages/api/src/services/serviceDataImport.ts › dataImportDelete`; `packages/api/src/scripts/processEventDataImportFile.ts › doChores (processPMappedRow)`
 - **Proven by:** `packages/api/test/integration/import-export-r2/delete-races.test.ts › [BUG] D14 dataImportDelete is refused while the import script is between two rows; the import stays`
-
-### KB-204 A large CSV upload without line breaks is never answered and keeps a CPU core busy
-- **Severity:** medium
-- **Class:** FILES, RAW-INPUT
-- **Module:** import-export
-- **Security:** SEC-202 – medium – anyone who can reach `POST /import` (today anonymous, IO-5) sends one 50 MB file without line breaks; the initial CSV parse keeps a CPU core of the API process busy for minutes and the request is never answered. A few such uploads exhaust the CPU. Tested (2026-11-19) against the API in a child process: no answer within 15 s at about 110 % CPU; other requests are still answered meanwhile (the event loop is not fully blocked).
-- **What the code does:** `POST /import` stores the file without a size limit (S3) and runs `dataImportParseInitialCsv` over the stream. With 50 MB of zero bytes (one "line") the parse did not finish within 60 s in the child-process API, and not within 3 minutes in an earlier in-process run (which had to be killed). The same size with line breaks is answered in well under a second.
-- **What it should do:** the upload is answered (refused or parsed) within seconds: the initial parse reads only the first rows and gives up on an over-long line (together with the size limit of S3), and other requests stay answered meanwhile.
-- **Where:** `packages/api/src/services/serviceDataImport.ts › dataImportParseInitialCsv`; `packages/api/src/routes/import.ts › postDataImportFile`
-- **Proven by:** `packages/api/test/integration/uploads/upload-hang.test.ts › [BUG] KB-204 a 50 MB CSV without line breaks posted to /import is answered within 15 s, and a GraphQL query sent meanwhile within 5 s`
 
 ## CSV event import
 
@@ -217,7 +150,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:** `packages/api/test/integration/import-export-r2/csv-import.test.ts › [BUG] KB-405 a run refused because the import is not in PROCESS leaves its log, warnings and errors untouched`
 
 ## XLSX export
-
 
 ### KB-13401 The filter stored with an export runs as raw Prisma input
 - **Severity:** high

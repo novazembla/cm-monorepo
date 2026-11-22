@@ -23,6 +23,15 @@ const settings = {
     documents: { maxFileSize: 10 * 1024 * 1024, types: ["pdf", "doc", "docx"] },
     import: { maxFileSize: 50 * 1024 * 1024, types: ["csv"] },
   },
+  // Rate limit of the upload routes per client address (each route has its own
+  // count): `public` for the anonymous /suggestionImage, `session` for each of
+  // the logged-in routes. Behind a reverse proxy without "trust proxy" all
+  // visitors share the proxy's address, so they share one public bucket.
+  uploadRateLimit: { windowSeconds: 60, public: 10, session: 60 },
+  // How long the signed download link of an export file works, in hours. Export
+  // files are removed 24 hours after their last update by the housekeeping job.
+  // Links are signed with JWT_SECRET.
+  exportDownloadHours: 25,
 };
 
 export default settings;

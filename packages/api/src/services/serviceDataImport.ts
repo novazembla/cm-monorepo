@@ -1,7 +1,7 @@
 import type { DataImport } from "@prisma/client";
 import { parse } from "@fast-csv/parse";
 import httpStatus from "http-status";
-import { access } from "fs/promises";
+import { access, open } from "fs/promises";
 import { createReadStream } from "fs";
 import {
   dataImportHeadersLocation,
@@ -20,6 +20,36 @@ import { daoDataImport, daoFileSetToDelete } from "../dao";
 
 const trimString = (str: string, length: number) =>
   str.length > length ? str.substring(0, length - 3) + "..." : str;
+
+/** the initial parse reads at most this many bytes of the file */
+const PARSE_WINDOW_BYTES = 1024 * 1024;
+
+/**
+ * The part of the file the initial parse reads: all of it when it fits the
+ * window, else everything up to the last line break inside the window. `null`
+ * when a larger file has no line break in the window.
+ */
+const parseWindowEnd = async (
+  file: string
+): Promise<{ end?: number } | null> => {
+  const handle = await open(file, "r");
+  try {
+    const { size } = await handle.stat();
+    if (size <= PARSE_WINDOW_BYTES) return {};
+
+    const buffer = Buffer.alloc(PARSE_WINDOW_BYTES);
+    const { bytesRead } = await handle.read(buffer, 0, PARSE_WINDOW_BYTES, 0);
+    const window = buffer.subarray(0, bytesRead);
+    // a line ends with LF, CRLF or a lone CR
+    const lastBreak = Math.max(
+      window.lastIndexOf(0x0a),
+      window.lastIndexOf(0x0d)
+    );
+    return lastBreak < 0 ? null : { end: lastBreak };
+  } finally {
+    await handle.close();
+  }
+};
 
 export const dataImportParseInitialCsv = async (
   type: string,
@@ -58,8 +88,25 @@ export const dataImportParseInitialCsv = async (
 
     await access(file);
 
+    const window = await parseWindowEnd(file);
+    if (window === null) {
+      const message =
+        lang === "de"
+          ? "Die Datei enthält eine Zeile, die zu lang ist, oder keine Zeilenumbrüche"
+          : "The uploaded file contains a line that is too long, or no line breaks";
+      logger.info(`dataImportParseInitialCsv() ${message}`);
+      return {
+        missingRequiredHeadersCounter,
+        unknownHeadersCounter,
+        log,
+        warnings,
+        errors: [message],
+        mapping,
+      };
+    }
+
     await new Promise((resolve, reject) => {
-      createReadStream(file)
+      createReadStream(file, window)
         .pipe(
           parse({
             strictColumnHandling: true,

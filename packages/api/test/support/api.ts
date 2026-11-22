@@ -60,6 +60,8 @@ export interface RestResult {
   json<T = any>(): T;
 }
 
+export type UploadOrder = "fields-first" | "file-first";
+
 export interface UploadFile {
   /** Read from disk … */
   path?: string;
@@ -77,9 +79,10 @@ export interface TestApi {
   rest: {
     get(path: string, opts?: RequestOptions): Promise<RestResult>;
     post(path: string, body: { form?: Record<string, string>; json?: unknown } & RequestOptions): Promise<RestResult>;
-    upload(path: string, o: { field?: string; file: UploadFile; fields?: Record<string, unknown> } & RequestOptions): Promise<RestResult>;
+    /** `order`: "fields-first" (default, the helper's own order) or "file-first" (the admin app's order: the file part, then the fields). */
+    upload(path: string, o: { field?: string; file: UploadFile; fields?: Record<string, unknown>; order?: UploadOrder } & RequestOptions): Promise<RestResult>;
     /** POST /import the way the SPA does it (file, ownerId, connectWith.dataImports.connect.id). */
-    importCsv(o: { importId: number; ownerId?: number; csvPath?: string; content?: string; filename?: string } & RequestOptions): Promise<RestResult>;
+    importCsv(o: { importId: number; ownerId?: number; csvPath?: string; content?: string; filename?: string; order?: UploadOrder } & RequestOptions): Promise<RestResult>;
   };
   close(): Promise<void>;
 }
@@ -181,13 +184,23 @@ async function boot(opts: { config?: Record<string, unknown>; culturemapConfig?:
 
   const upload: TestApi["rest"]["upload"] = async (path, o) => {
     const form = new FormData();
-    for (const [k, v] of Object.entries(o.fields ?? {})) {
-      if (v === undefined) continue;
-      form.append(k, typeof v === "string" ? v : typeof v === "number" ? String(v) : JSON.stringify(v));
-    }
+    const appendFields = () => {
+      for (const [k, v] of Object.entries(o.fields ?? {})) {
+        if (v === undefined) continue;
+        form.append(k, typeof v === "string" ? v : typeof v === "number" ? String(v) : JSON.stringify(v));
+      }
+    };
     const content = o.file.path ? await readFile(o.file.path) : o.file.content ?? "";
     const filename = o.file.filename ?? (o.file.path ? basename(o.file.path) : "upload.bin");
-    form.append(o.field ?? "file", new Blob([content as any], { type: o.file.type ?? "application/octet-stream" }), filename);
+    const appendFile = () =>
+      form.append(o.field ?? "file", new Blob([content as any], { type: o.file.type ?? "application/octet-stream" }), filename);
+    if (o.order === "file-first") {
+      appendFile();
+      appendFields();
+    } else {
+      appendFields();
+      appendFile();
+    }
     return toRest(await fetch(`${url}${path}`, { method: "POST", headers: buildHeaders(o), body: form }));
   };
 

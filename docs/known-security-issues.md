@@ -11,37 +11,11 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 
 ## Critical
 
-### SEC-1 Anonymous uploads to `/image`, `/profileImage`, `/file`
-- **Bug entry:** S1
-- **Attacker can:** without logging in, upload any file of any size and type through `POST /image`, `/profileImage` or `/file`. The file keeps the client's extension and is served from `public/img` on the API origin; an HTML or SVG file there would run script on the API origin (inferred). The `/import` part is IO-5 (SEC-3).
-- **Verified:** tested (2026-11-19): anonymous `/image`, `/profileImage` and `/file` with an `ownerId` answer 200 and store the file and the row. An `.html` file uploaded to `/image` is served back from the API origin as `text/html` (tested under S3; script execution in a browser not run). README S1.
-- **Test:** 3 failing `[BUG] S1` tests in `packages/api/test/integration/uploads/upload-access.test.ts` (3)
-- **Fix:** intended behaviour: anonymous `/image`, `/profileImage` and `/file` are rejected with 401/403; nothing is stored on disk or in the database (owner, Q12; plan round two §4.1).
-
-### SEC-3 `POST /import` works without login, including attaching to a foreign import
-- **Bug entry:** IO-5 (also: IO-6, IO-7, IO-8)
-- **Attacker can:** without logging in, upload a CSV with any `ownerId` to `POST /import`: the API creates a File row and stores the CSV. With `connectWith.dataImports.connect.id` set to any import id (ids are sequential) the route links the file to that import, overwrites its mapping, log and warnings, and sets it to ASSIGN. Nothing runs until a logged-in user schedules the import, but that user then processes the attacker's CSV (what a CSV can do: SEC-4, SEC-18). Logged-in callers can do the same to imports they do not own: a contributor session (no role check, IO-6) and a second editor (`connectWith` not limited to own records, IO-8); an editor can also set another user, e.g. the administrator, as File owner via `ownerId` (IO-7).
-- **Verified:** tested (2026-11-19): the anonymous upload and the anonymous attach to an editor's import both answer HTTP 200. Rated critical (was high): anonymous, and the test confirmed the overwrite of a foreign import. Tests: this entry, IO-6, IO-7, IO-8; README S1, S2.
-- **Test:** 2 failing `[BUG] IO-5` tests in `packages/api/test/integration/data-import-export/data-import-upload.test.ts` (2)
-- **Fix:** intended behaviour: login required; imports only for editors and above; the File owner comes from the session, not from the form `ownerId`; `connectWith` may only reference the caller's own imports (owner, Q12, Q14, Q24).
+None.
 
 ---
 
 ## High
-
-### SEC-2 Uploads take owner and relations from the request
-- **Bug entry:** S2 (also: IO-7)
-- **Attacker can:** pass `ownerId` and a `connectWith` JSON in the upload form data. The data layer accepts only `connect` by id in `connectWith` (no nested create, update or delete, so no new or changed user records), but it does not check that the caller may use the targets: the upload routes run with the system ability. With a session: set another user's profile image (`/profileImage` with that user's `ownerId`), create an image owned by the administrator (`ownerId`, or `connectWith.owner.connect`), attach an image as hero image of a foreign event or location, or a file to a foreign import. Without logging in (S1) the same works anonymously; the anonymous creation of an administrator account through a nested create (`profileImageUsers.create`) is no longer possible.
-- **Verified:** tested (2026-11-19) for the `ownerId`, `owner.connect` and `connectWith` attach cases. Rated critical until 2026-11-22 because of the anonymous administrator account creation, which the relation allowlist now rejects (tested through the `owner` and image-update paths; the upload-route nested create was not run as its own test). The `/import` parts are IO-7 and IO-8. README S1, S2.
-- **Test:** 5 failing `[BUG] S2` tests in `packages/api/test/integration/uploads/upload-access.test.ts` (5)
-- **Fix:** intended behaviour: the owner comes from the session; a form `ownerId` is ignored or rejected; `connectWith` cannot replace the owner, create records, or attach the upload to another user's records (owner, Q12, Q24; plan round two §4.1).
-
-### SEC-8 No size, type or rate limits on uploads
-- **Bug entry:** S3
-- **Attacker can:** upload files of any size and type, as often as wanted, to every upload route, including the public `/suggestionImage`: this can fill the disk and feeds untrusted input to `sharp`. multer runs without `limits` or `fileFilter`, and the rate limiter is unused.
-- **Verified:** tested (2026-11-19): 50 MB uploads to `/image` and `/suggestionImage`, an HTML file named `.jpg`, an SVG with a script and an `.html` file are accepted (200) and stored; an uploaded `.html` file is served from the API origin as `text/html`; 11 anonymous `/suggestionImage` uploads in a row all answer 200. A 50 MB CSV without line breaks is never answered (KB-204). README S3.
-- **Test:** 9 failing `[BUG] S3` tests in `packages/api/test/integration/uploads/upload-input.test.ts` (8), `packages/api/test/integration/uploads/upload-rate-limit.test.ts` (1)
-- **Fix:** intended behaviour: a 50 MB upload to `/image` or `/suggestionImage` is rejected, and so is one to `/file` or `/import` (50 MB there is the test's pick of an abusive size, not an owner decision); an HTML or SVG file posted as an image is rejected; nothing is stored; 11 `/suggestionImage` requests from one client within one minute get at least one 429 (plan round two §4.1). Intended (owner, q12): `/suggestionImage` stays public (needed to suggest events and locations), with a size limit, an image-only filter, a rate limit and a server-set owner. The owner is already server-set today (`packages/api/src/services/serviceImage.ts › suggestionImageCreate`).
 
 ### SEC-18 Rows without Event ID are not rejected (they overwrite one shared event)
 - **Bug entry:** CSV-1
@@ -49,13 +23,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Verified:** tested (2026-11-19): an older PUBLISHED event of another owner carrying the empty-ID hash was overwritten (title, dates, status → IMPORTED); within one file, later empty-ID rows overwrote the earlier one without a warning. Rated high (was medium): another owner's published event is overwritten and unpublished, i.e. data loss in normal use. README D8.
 - **Test:** 2 failing `[BUG] CSV-1` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (2)
 - **Fix:** intended behaviour: reject such rows with a warning; no event is created or changed (owner, Q9).
-
-### SEC-13302 An upload's `connectWith` can overwrite the status, type, meta and nanoid that the server sets
-- **Bug entry:** KB-13302
-- **Attacker can:** send `connectWith: { status: 6 }`, `{ type: "suggestion" }` or `{ meta: { originalFilePath: "<any path>" } }` in the upload form of `/image` or `/file` (anonymously while S1 is open, else with any upload right): the key is spread over the values the server sets and the layer accepts every column. Inferred, not tested: a status of DELETED lets the housekeeping run delete the image without disconnecting it, which deletes the content it is the hero image of (D2); a rewritten `meta.originalFilePath` is unlinked by that run (`imageUpdate` refuses a client `meta`, but this upload key still writes it); `type: "suggestion"` makes the image a takeover target for public suggestions (KB-13301).
-- **Verified:** tested (2026-11-22) for `/image` with `status`, `type` and `meta`: the stored row has the client's values. The consequences are inferred from D2 and KB-13301 and from the housekeeping run unlinking `meta.originalFilePath`.
-- **Test:** 1 failing `[BUG] KB-13302` test in `packages/api/test/integration/uploads/upload-access.test.ts` (1)
-- **Fix:** intended behaviour: `connectWith` carries only the relation keys of the upload (by `connect`); the server-set columns cannot be overwritten.
 
 ### SEC-13401 The filter stored with an export runs as raw Prisma input
 - **Bug entry:** KB-13401
@@ -88,12 +55,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 2 failing `[BUG] KB-101` tests in `packages/api/test/integration/auth/public-output.test.ts` (2)
 - **Fix:** intended behaviour: anonymous public event output does not contain the suggestion submitter's personal data (like `Location.meta`); callers with `eventReadOwn` still see it.
 
-### SEC-202 A large CSV upload without line breaks is never answered and keeps a CPU core busy
-- **Bug entry:** KB-204
-- **Attacker can:** anyone who can reach `POST /import` (today anonymous, IO-5) sends one 50 MB file without line breaks; the initial CSV parse keeps a CPU core of the API process busy for minutes and the request is never answered. A few such uploads exhaust the CPU. Tested (2026-11-19) against the API in a child process: no answer within 15 s at about 110 % CPU; other requests are still answered meanwhile (the event loop is not fully blocked).
-- **Test:** 1 failing `[BUG] KB-204` test in `packages/api/test/integration/uploads/upload-hang.test.ts` (1)
-- **Fix:** intended behaviour: the upload is answered (refused or parsed) within seconds: the initial parse reads only the first rows and gives up on an over-long line (together with the size limit of S3), and other requests stay answered meanwhile.
-
 ### SEC-805 Homepage highlights return the raw image `meta` with server paths
 - **Bug entry:** KB-805
 - **Attacker can:** without logging in, read `homepage { highlights }` and get, for every highlighted event, location and tour with a ready hero image, the stored image `meta` including `originalFilePath` (absolute server path) and `uploadFolder`; the same disclosure as S13 (SEC-17) for `imageStatus`.
@@ -106,7 +67,7 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 ## Low
 
 ### SEC-4 Re-import resets slugs and status of an existing event
-- **Bug entry:** CSV-6 (also: IO-6, UI-8, KB-9501)
+- **Bug entry:** CSV-6 (also: UI-8, KB-9501)
 - **Attacker can:** an editor's CSV re-import of an existing Event ID regenerates the event's slugs (its public URLs change) and sets its status back to IMPORTED, which unpublishes an event that another editor had PUBLISHED. A contributor can no longer run an import: imports need the right to update every record of the type, and the import script runs under the rights of the import's owner, so it changes no record that owner may not update.
 - **Verified:** read (2026-11-22): the update branch of `processDataImportedRow` writes the new slugs and the IMPORTED status; the access rule is checked in `doChores` and per row.
 - **Test:** 2 failing `[BUG] CSV-6` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (1), `packages/api/test/integration/import-export-r2/csv-import.test.ts` (1)
@@ -117,13 +78,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** a contributor can choose Published or Rejected in the status select (and the related controls of KB-3, UI-9, UI-10); the API refuses such a save, so the effect is a refused request and a misleading screen until the admin screens use the shared ability.
 - **Test:** 3 failing `[BUG] UI-11` tests in `apps/backend/test/browser/events/update.browser.test.tsx` (1), `apps/backend/test/browser/locations/update.browser.test.tsx` (1), `apps/backend/test/browser/tours/update.browser.test.tsx` (1)
 - **Fix:** intended behaviour: for a contributor, Published and Rejected are disabled (plan UI-c9, Q18).
-
-### SEC-13 Export files are downloadable without login
-- **Bug entry:** XLS-6
-- **Attacker can:** without logging in, download an XLSX export (it may contain unpublished events or locations) if its URL is known or guessed. The name is a 24-character nanoid, so it is not guessable in practice; files are kept 24 h.
-- **Verified:** tested (2026-11-19) for event and location exports: an anonymous `GET /exports/<file>` (no token, no cookie) answers 200 with the xlsx. Rated low (moved from medium on 2026-11-18, owner Q23) because the file names are not guessable. README S8.
-- **Test:** 2 failing `[BUG] XLS-6` tests in `packages/api/test/integration/xlsx-export/export-download.test.ts` (1), `packages/api/test/integration/location-export/export-download.test.ts` (1)
-- **Fix:** intended behaviour: export downloads require login (owner, Q23).
 
 ### SEC-20 Password reset reveals registered emails
 - **Bug entry:** S16

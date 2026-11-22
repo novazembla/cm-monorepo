@@ -17,7 +17,7 @@ describe("location XLSX export: download", () => {
   beforeEach(() => clearExportsDir());
   afterAll(() => clearExportsDir());
 
-  it("[BUG] XLS-6 anonymous GET /exports/<location export file> (no token, no cookie) is refused with 401/403 and no xlsx body (L-XLS17)", async () => {
+  it("anonymous GET /exports/<location export file> (no token, no cookie) is refused with 401/403 and no xlsx body (L-XLS17)", async () => {
     const api = await startTestApi();
     await getFactories().location({ title: "Unpublished place" });
     const id = await createLocationExport({ as: "editor" });

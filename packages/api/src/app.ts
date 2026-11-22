@@ -5,6 +5,7 @@ import express, {
   Response,
   urlencoded,
 } from "express";
+import { join } from "path";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 
@@ -22,16 +23,18 @@ import {
 import { morganErrorHandler, morganSuccessHandler } from "./middlewares/morgan";
 import { ApiError } from "./utils";
 import {
-  postImage,
-  postProfileImage,
-  postImageUpload,
-  postFile,
-  postFileUpload,
-  postDataImportFile,
-  postDataImportFileUpload,
-  postSuggestionImage,
+  imageUploadSpec,
+  profileImageUploadSpec,
+  suggestionImageUploadSpec,
+  fileUploadSpec,
+  importUploadSpec,
   getGeoJson,
 } from "./routes";
+import { createUploadRoute } from "./uploads/createUploadRoute";
+import {
+  getExportDownload,
+  guardExportsFromStatic,
+} from "./uploads/exportDownload";
 export const app: Application = express();
 
 export const initializeExpressApp = () => {
@@ -44,25 +47,28 @@ export const initializeExpressApp = () => {
 
   // eslint-disable-next-line import/no-named-as-default-member
   app.use(cors({ ...apiConfig.corsOptions, origin: getCorsAllowedOrigins() }));
-  app.use(express.static("public"));
+  // exports are downloaded through their signed link only; static never reaches them
+  app.get("/exports/:fileName", getExportDownload);
+  app.use(guardExportsFromStatic);
+  app.use(
+    express.static(join(apiConfig.baseDir, apiConfig.publicDir), {
+      setHeaders: (res) => {
+        // an uploaded file is only ever shown as the type it really is
+        res.setHeader("X-Content-Type-Options", "nosniff");
+      },
+    })
+  );
   app.use(morganSuccessHandler);
   app.use(morganErrorHandler);
 
   app.get("/geojson", getGeoJson);
 
-  app.post("/profileImage", postImageUpload.single("image"), postProfileImage);
-  app.post("/image", postImageUpload.single("image"), postImage);
-  app.post(
-    "/suggestionImage",
-    postImageUpload.single("image"),
-    postSuggestionImage
-  );
-  app.post("/file", postFileUpload.single("file"), postFile);
-  app.post(
-    "/import",
-    postDataImportFileUpload.single("file"),
-    postDataImportFile
-  );
+  // the upload limiters read the window from the config: made here, once per app
+  app.post("/profileImage", ...createUploadRoute(profileImageUploadSpec));
+  app.post("/image", ...createUploadRoute(imageUploadSpec));
+  app.post("/suggestionImage", ...createUploadRoute(suggestionImageUploadSpec));
+  app.post("/file", ...createUploadRoute(fileUploadSpec));
+  app.post("/import", ...createUploadRoute(importUploadSpec));
 
   // TODO: openar
   app.use(

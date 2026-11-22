@@ -72,54 +72,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/auth/public-output.test.ts › [BUG] KB-101 anonymous events do not return the suggestion submitter's name, email and phone from meta`
   - `packages/api/test/integration/auth/public-output.test.ts › [BUG] KB-101 anonymous event(id) does not return the suggestion submitter's name, email and phone from meta`
 
-## dataImport / dataExport API and REST upload
-
-### S3 No size, type or rate limits on uploads
-- **Severity:** high
-- **Class:** FILES, RAW-INPUT
-- **Module:** images-files, suggestions, import-export
-- **Pattern:** `upload-multer-storage`
-- **Security:** SEC-8 – high – upload files of any size and type, as often as wanted, to every upload route, including the public `/suggestionImage`: this can fill the disk and feeds untrusted input to `sharp`. multer runs without `limits` or `fileFilter`, and the rate limiter is unused.
-  - **Verified:** tested (2026-11-19): 50 MB uploads to `/image` and `/suggestionImage`, an HTML file named `.jpg`, an SVG with a script and an `.html` file are accepted (200) and stored; an uploaded `.html` file is served from the API origin as `text/html`; 11 anonymous `/suggestionImage` uploads in a row all answer 200. A 50 MB CSV without line breaks is never answered (KB-204). README S3.
-- **What it should do:** a 50 MB upload to `/image` or `/suggestionImage` is rejected, and so is one to `/file` or `/import` (50 MB there is the test's pick of an abusive size, not an owner decision); an HTML or SVG file posted as an image is rejected; nothing is stored; 11 `/suggestionImage` requests from one client within one minute get at least one 429 (plan round two §4.1).
-- **Intended (owner, Q12):** `/suggestionImage` stays public (needed to suggest events and locations), with a size limit, an image-only filter, a rate limit and a server-set owner. The owner is already server-set today (`packages/api/src/services/serviceImage.ts › suggestionImageCreate`).
-- **Where:** `packages/api/src/routes/image.ts › postImageUpload`; `packages/api/src/routes/file.ts › postFileUpload`; `packages/api/src/routes/import.ts › postDataImportFileUpload`; `packages/api/src/middlewares/rateLimiter.js › authLimiter` (unused)
-- **Proven by:**
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] S3 a 50 MB upload to /image is rejected with a 4xx; no file on disk, no Image row`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] S3 a 50 MB upload to the public /suggestionImage is rejected with a 4xx; no file on disk, no Image row`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] S3 a 50 MB upload to /file is rejected with a 4xx; no file on disk, no File row`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] S3 a 50 MB upload to /import is rejected with a 4xx; no file in csv/, no File row, the import stays CREATED`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] S3 an HTML document named .jpg posted to /image is rejected; nothing is stored`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] S3 an SVG with a script posted to /image is rejected; nothing is stored`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] S3 an .html file posted to /image is rejected and never served from the API origin`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] S3 an HTML document posted to the public /suggestionImage is rejected; nothing is stored`
-  - `packages/api/test/integration/uploads/upload-rate-limit.test.ts › [BUG] S3 eleven /suggestionImage uploads from one client within a minute get at least one 429`
-
-### F37 REST upload input handling (rest)
-- **Severity:** low
-- **Class:** RAW-INPUT, FILES
-- **Module:** images-files, import-export
-- **Pattern:** `upload-error-to-500`
-- **What the code does:** `ownerId` is checked with `Number.isNaN` on a string, which is always false; a non-numeric `ownerId` ends in a Prisma error and HTTP 500. The 400-masked-as-500 pattern of IO-3 also exists in `routes/image.ts` (`/image`, `/profileImage`, `/suggestionImage`) and `routes/file.ts`: a request without a file answers 500. The `/import` 400/500 part is IO-3. The async `destination` part was split off as KB-203.
-- **What it should do:** parse and validate `ownerId` as a number (or take the owner from the session, S2); return 400 for client errors on every upload route.
-- **Where:** `packages/api/src/routes/image.ts › postImage`, `postProfileImage`, `postSuggestionImage`; `packages/api/src/routes/file.ts › postFile`; `packages/api/src/routes/import.ts › postDataImportFile`
-- **Proven by:**
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] F37 POST /image without a file answers 400, not 500`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] F37 POST /profileImage without a file answers 400, not 500`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] F37 POST /file without a file answers 400, not 500`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] F37 POST /suggestionImage without a file answers 400, not 500`
-  - `packages/api/test/integration/uploads/upload-input.test.ts › [BUG] F37 POST /image with a non-numeric ownerId never answers 500: either 4xx or the owner is taken from the session`
-
-### KB-203 An upload whose destination fails hangs and raises an unhandled rejection
-- **Severity:** low
-- **Class:** ASYNC, FILES
-- **Module:** images-files, import-export
-- **Pattern:** `upload-multer-storage`
-- **What the code does:** the multer `destination` callbacks are `async` and `throw` when the upload folder cannot be prepared, instead of calling `cb(err)`. Split from F37. Measured with a failing `imageGetUploadInfo` (in-process) and with a plain file where the year folder of `public/img` belongs (child-process API): the `/image` request gets no answer within 5 s and the process sees an unhandled rejection `ApiError: [image] upload failed #1`.
-- **What it should do:** report destination errors through the callback, so the request ends with an error response and no rejection is left unhandled.
-- **Where:** `packages/api/src/routes/image.ts › storage.destination`; `packages/api/src/routes/file.ts › storage.destination`; `packages/api/src/routes/import.ts › storage.destination`
-- **Proven by:** `packages/api/test/integration/uploads/upload-hang.test.ts › [BUG] KB-203 an /image upload whose upload folder cannot be created answers with an error within 5 s and leaves no unhandled rejection`
-
 ## berlin.de sync
 
 ### BD-4 Category term lookup is not scoped to the eventType taxonomy
@@ -154,20 +106,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** export the same audience columns the import reads.
 - **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (header row), `› locationToArray` (row columns)
 - **Proven by:** `packages/api/test/integration/import-export-r2/location-export.test.ts › [BUG] KB-406 the location export writes the audience columns 1–8 the location import reads, with all of a location's audiences`
-
-### XLS-6 Export files are downloadable without login
-- **Also:** README S8
-- **Severity:** low (Q23: low priority, file names are not guessable)
-- **Class:** FILES, ACCESS
-- **Module:** import-export, locations
-- **Security:** SEC-13 – low – without logging in, download an XLSX export (it may contain unpublished events or locations) if its URL is known or guessed. The name is a 24-character nanoid, so it is not guessable in practice; files are kept 24 h.
-  - **Verified:** tested (2026-11-19) for event and location exports: an anonymous `GET /exports/<file>` (no token, no cookie) answers 200 with the xlsx. Rated low (moved from medium on 2026-11-18, owner Q23) because the file names are not guessable. README S8.
-- **What the code does:** `public/exports` is served by `express.static` without authentication; event and location exports are written there.
-- **What it should do:** export downloads require login (owner, Q23).
-- **Where:** `packages/api/src/app.ts › initializeExpressApp` (`express.static("public")`); `packages/api/src/scripts/processEventDataExportFile.ts › doChores` (file written to `public/exports`; `originalFileUrl`); `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (file written to `public/exports`; `originalFileUrl`)
-- **Proven by:**
-  - `packages/api/test/integration/xlsx-export/export-download.test.ts › [BUG] XLS-6 anonymous GET /exports/<file> (no token, no cookie) is refused with 401/403 and no xlsx body`
-  - `packages/api/test/integration/location-export/export-download.test.ts › [BUG] XLS-6 anonymous GET /exports/<location export file> (no token, no cookie) is refused with 401/403 and no xlsx body (L-XLS17)`
 
 ## Admin SPA
 

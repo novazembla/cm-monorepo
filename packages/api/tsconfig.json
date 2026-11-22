@@ -5,7 +5,8 @@
     "paths": {
       "*": ["dist/*"],
       "@casl/ability": ["../../node_modules/@casl/ability/dist/types/index.d.ts"],
-      "@casl/prisma/runtime": ["../../node_modules/@casl/prisma/dist/types/runtime.d.ts"]
+      "@casl/prisma/runtime": ["../../node_modules/@casl/prisma/dist/types/runtime.d.ts"],
+      "file-type": ["../../node_modules/file-type/source/index.d.ts"]
     }
   },
   "exclude": [

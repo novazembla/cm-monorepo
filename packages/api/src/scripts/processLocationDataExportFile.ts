@@ -19,6 +19,7 @@ import { customAlphabet } from "nanoid";
 
 import logger from "../services/serviceLogging";
 import { isMainModule } from "../utils/isMainModule";
+import { signExportUrlForNewFile } from "../uploads/exportDownload";
 import { createApiUserFromUser, htmlToString, parseSettings } from "../utils";
 
 const customNanoId = customAlphabet(
@@ -542,7 +543,7 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
                 meta: {
                   uploadFolder: "exports/",
                   originalFileName: fileName,
-                  originalFileUrl: `${apiConfig.baseUrl.api}/exports/${fileName}`,
+                  originalFileUrl: signExportUrlForNewFile(fileName),
                   originalFilePath: `${filePath}/${fileName}`,
                   mimeType:
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

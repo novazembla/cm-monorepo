@@ -37,7 +37,7 @@ const expectClientError = (status: number) => {
 const suggestionOwner = () => getFactories().user({ role: "editor", ownsSubmittedSuggestions: true });
 
 describe("size limits", () => {
-  it("[BUG] S3 a 50 MB upload to /image is rejected with a 4xx; no file on disk, no Image row", async () => {
+  it("a 50 MB upload to /image is rejected with a 4xx; no file on disk, no Image row", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const before = listStoredFiles();
@@ -53,7 +53,7 @@ describe("size limits", () => {
     expect(await testDb().image.count()).toBe(0);
   }, 60_000);
 
-  it("[BUG] S3 a 50 MB upload to the public /suggestionImage is rejected with a 4xx; no file on disk, no Image row", async () => {
+  it("a 50 MB upload to the public /suggestionImage is rejected with a 4xx; no file on disk, no Image row", async () => {
     const api = await startTestApi();
     await suggestionOwner();
     const before = listStoredFiles();
@@ -65,7 +65,7 @@ describe("size limits", () => {
     expect(await testDb().image.count()).toBe(0);
   }, 60_000);
 
-  it("[BUG] S3 a 50 MB upload to /file is rejected with a 4xx; no file on disk, no File row", async () => {
+  it("a 50 MB upload to /file is rejected with a 4xx; no file on disk, no File row", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const before = listStoredFiles();
@@ -81,7 +81,7 @@ describe("size limits", () => {
     expect(await testDb().file.count()).toBe(0);
   }, 60_000);
 
-  it("[BUG] S3 a 50 MB upload to /import is rejected with a 4xx; no file in csv/, no File row, the import stays CREATED", async () => {
+  it("a 50 MB upload to /import is rejected with a 4xx; no file in csv/, no File row, the import stays CREATED", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const imp = await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.user.id, lang: "en" });
@@ -102,7 +102,7 @@ describe("size limits", () => {
 });
 
 describe("type limits", () => {
-  it("[BUG] S3 an HTML document named .jpg posted to /image is rejected; nothing is stored", async () => {
+  it("an HTML document named .jpg posted to /image is rejected; nothing is stored", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const img = await fixtureImages();
@@ -115,7 +115,7 @@ describe("type limits", () => {
     expect(await testDb().image.count()).toBe(0);
   });
 
-  it("[BUG] S3 an SVG with a script posted to /image is rejected; nothing is stored", async () => {
+  it("an SVG with a script posted to /image is rejected; nothing is stored", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const before = listStoredFiles();
@@ -131,7 +131,7 @@ describe("type limits", () => {
     expect(await testDb().image.count()).toBe(0);
   });
 
-  it("[BUG] S3 an .html file posted to /image is rejected and never served from the API origin", async () => {
+  it("an .html file posted to /image is rejected and never served from the API origin", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const before = listStoredFiles();
@@ -151,7 +151,7 @@ describe("type limits", () => {
     expectClientError(res.status);
   });
 
-  it("[BUG] S3 an HTML document posted to the public /suggestionImage is rejected; nothing is stored", async () => {
+  it("an HTML document posted to the public /suggestionImage is rejected; nothing is stored", async () => {
     const api = await startTestApi();
     await suggestionOwner();
     const before = listStoredFiles();
@@ -178,7 +178,7 @@ describe("type limits", () => {
 });
 
 describe("client errors are answered with a 4xx", () => {
-  it("[BUG] F37 POST /image without a file answers 400, not 500", async () => {
+  it("POST /image without a file answers 400, not 500", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
@@ -187,7 +187,7 @@ describe("client errors are answered with a 4xx", () => {
     expect(res.status).toBe(400);
   });
 
-  it("[BUG] F37 POST /profileImage without a file answers 400, not 500", async () => {
+  it("POST /profileImage without a file answers 400, not 500", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
@@ -196,7 +196,7 @@ describe("client errors are answered with a 4xx", () => {
     expect(res.status).toBe(400);
   });
 
-  it("[BUG] F37 POST /file without a file answers 400, not 500", async () => {
+  it("POST /file without a file answers 400, not 500", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
@@ -205,7 +205,7 @@ describe("client errors are answered with a 4xx", () => {
     expect(res.status).toBe(400);
   });
 
-  it("[BUG] F37 POST /suggestionImage without a file answers 400, not 500", async () => {
+  it("POST /suggestionImage without a file answers 400, not 500", async () => {
     const api = await startTestApi();
     await suggestionOwner();
 
@@ -214,7 +214,7 @@ describe("client errors are answered with a 4xx", () => {
     expect(res.status).toBe(400);
   });
 
-  it("[BUG] F37 POST /image with a non-numeric ownerId never answers 500: either 4xx or the owner is taken from the session", async () => {
+  it("POST /image with a non-numeric ownerId never answers 500: either 4xx or the owner is taken from the session", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const img = await fixtureImages();
@@ -227,7 +227,7 @@ describe("client errors are answered with a 4xx", () => {
 });
 
 describe("rejected uploads leave nothing in the public folder", () => {
-  it("[BUG] KB-201 a /suggestionImage upload refused because no suggestion owner exists leaves no file in public/ that no Image row points to", async () => {
+  it("a /suggestionImage upload refused because no suggestion owner exists leaves no file in public/ that no Image row points to", async () => {
     const api = await startTestApi();
     const img = await fixtureImages();
     const before = listStoredFiles();

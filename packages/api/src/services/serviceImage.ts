@@ -42,35 +42,30 @@ export const imageGetUploadInfo = async (): Promise<{
   return { path, nanoid: nanoid(), baseUrl, uploadFolder };
 };
 
+/**
+ * A new image row. `connectWith` is what the client asked for (checked by the
+ * caller of this function); the owner, the file's name, its meta, the type,
+ * the status and the profile link are set by the server and win over it.
+ */
 export const imageCreate = async (
   ability: AppAbility,
   ownerId: number,
   imageNanoId: string,
   meta: ApiImageMetaInformation,
   type: "image" | "profile" | "suggestion" = "image",
-  connectWith?: any
+  connectWith?: Record<string, unknown>
 ): Promise<Image> => {
-  const image: Image = await daoImage.create(ability, {
-    owner: {
-      connect: {
-        id: ownerId,
-      },
+  const image: Image = await daoImage.create(ability, connectWith ?? {}, {
+    server: {
+      owner: { connect: { id: ownerId } },
+      nanoid: imageNanoId,
+      meta,
+      type,
+      status: ImageStatus.UPLOADED,
+      ...(type === "profile"
+        ? { profileImageUsers: { connect: { id: ownerId } } }
+        : {}),
     },
-
-    nanoid: imageNanoId,
-    meta,
-    type,
-    status: ImageStatus.UPLOADED,
-    ...connectWith,
-    ...(type === "profile"
-      ? {
-          profileImageUsers: {
-            connect: {
-              id: ownerId,
-            },
-          },
-        }
-      : {}),
   });
 
   if (!image)

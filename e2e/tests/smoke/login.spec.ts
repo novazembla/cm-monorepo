@@ -57,11 +57,12 @@ test.describe("WP0 smoke", () => {
     await runExportJob(exp.id);
     const row = await e2eDb().dataExport.findUnique({ where: { id: exp.id }, include: { file: true } });
     expect(row?.status).toBe(DataExportStatus.PROCESSED);
-    // the job gets the API's BASE_URL_API, so the download link points at the e2e API and resolves
+    // the job gets the API's BASE_URL_API, so the download link points at the e2e API; it is signed, the plain path is refused
     const fileUrl = (row?.file?.meta as any)?.originalFileUrl as string;
-    expect(fileUrl).toMatch(/^http:\/\/localhost:4499\/exports\/.+\.xlsx$/);
+    expect(new URL(fileUrl).origin + new URL(fileUrl).pathname).toMatch(/^http:\/\/localhost:4499\/exports\/.+\.xlsx$/);
     const dl = await request.get(fileUrl);
     expect(dl.status()).toBe(200);
+    expect((await request.get(new URL(fileUrl).origin + new URL(fileUrl).pathname)).status()).toBe(403);
     expect((await dl.body()).subarray(0, 2).toString()).toBe("PK"); // xlsx = zip
     expect((await runJob("processEventDataExportFile", ["--exportId=999"])).code).toBe(1);
   });

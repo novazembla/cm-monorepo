@@ -477,11 +477,22 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       return outputOrNotFound(row);
     },
 
-    async create(ability: AppAbility, data: Row): Promise<R> {
+    /**
+     * `server` holds values the calling service sets itself: they are merged
+     * after the client's data and may set `serverWritten` columns. The caller's
+     * rights are checked on the merged row; a `serverWritten` column inside
+     * `clientData` is refused as before.
+     */
+    async create(
+      ability: AppAbility,
+      clientData: Row,
+      options: { server?: Row } = {}
+    ): Promise<R> {
+      const data: Row = { ...clientData, ...options.server };
       const ownerId = d.owner ? ownerIdOf(data[d.owner.relation]) : undefined;
 
       guardInput(data, "create");
-      guardFixedColumns(ability, data, null);
+      guardFixedColumns(ability, clientData, null);
 
       let before = { ...d.createDefaults } as Row;
       let after: Row = {

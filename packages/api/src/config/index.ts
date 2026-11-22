@@ -64,6 +64,13 @@ export const apiUploadTypesByKind: Record<ApiUploadKind, ApiUploadType[]> = {
 
 const MEBIBYTE = 1024 * 1024;
 
+/** requests per window and client address on the upload routes: `public` for the anonymous route, `session` for each logged-in route */
+export interface ApiUploadRateLimit {
+  windowSeconds: number;
+  public: number;
+  session: number;
+}
+
 export interface ApiConfigDB {
   url: string;
   defaultPageSize: number;
@@ -128,6 +135,9 @@ export interface ApiConfig {
   defaultLanguage: string;
   defaultPinColor: string;
   uploads: Record<ApiUploadKind, ApiUploadRule>;
+  uploadRateLimit: ApiUploadRateLimit;
+  /** how long a signed export download link works, in hours */
+  exportDownloadHours: number;
 }
 
 export interface ApiConfigOverwrite {
@@ -147,6 +157,8 @@ export interface ApiConfigOverwrite {
   defaultPageSize?: number;
   privateJSONDataKeys?: PartialRecord<CulturemapScopes, Array<string>>;
   uploads?: Partial<Record<ApiUploadKind, Partial<ApiUploadRule>>>;
+  uploadRateLimit?: Partial<ApiUploadRateLimit>;
+  exportDownloadHours?: number;
   smtp?: Partial<ApiConfigSmtp>;
   email?: Partial<ApiConfigEmail>;
   imageFormats?: PartialRecord<ApiImageSizeInfoType, ApiImageFormatInfo[]>;
@@ -554,6 +566,8 @@ let apiConfig = {
   activeLanguages: ["de", "en"],
   defaultLanguage: "de",
   defaultPinColor: "#660D36",
+  uploadRateLimit: { windowSeconds: 60, public: 10, session: 60 },
+  exportDownloadHours: 25,
   uploads: {
     images: {
       maxFileSize: 10 * MEBIBYTE,

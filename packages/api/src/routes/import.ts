@@ -1,184 +1,108 @@
-import { Request, Response, NextFunction } from "express";
 import httpStatus from "http-status";
-import path from "path";
-import multer from "multer";
-import { nanoid } from "nanoid";
-import { unlink } from "fs/promises";
-import { logger } from "../services/serviceLogging";
+import { DataImportStatus } from "@culturemap/core";
+import type { DataImport, File } from "@prisma/client";
+
+import { daoDataImport } from "../dao";
 import { fileCreate, fileGetUploadInfo } from "../services/serviceFile";
-
-import { createFileMetaInfo } from ".";
-
-import { ApiError } from "../utils";
-import { authenticateRequest } from "../auth/authenticateRequest";
-// import { authAuthenticateUserByToken } from "../services/serviceAuth";
 import { dataImportParseInitialCsv } from "../services/serviceDataImport";
-import { daoFile, daoDataImport } from "../dao";
-import { DataImportStatus, defineSystemAbility } from "@culturemap/core";
+import type {
+  UploadContext,
+  UploadRouteSpec,
+} from "../uploads/createUploadRoute";
+import { ApiError } from "../utils/ApiError";
+import { createFileMetaInfo } from "./shared";
 
-const storagePrivate = multer.diskStorage({
-  destination: async (_req: Request, _file, cb) => {
-    let uploadInfo: any;
-    try {
-      uploadInfo = await fileGetUploadInfo(true);
-    } catch (e) {
-      logger.error(e);
-      throw new ApiError(
-        httpStatus.INTERNAL_SERVER_ERROR,
-        "[file] upload failed #1"
-      );
-    }
+/** the answer when the CSV cannot be used: no file, the reasons as the import screen lists them */
+interface ImportAnswer {
+  file: File | null;
+  initialParseResult: {
+    errors: string[];
+    log: string[];
+    warnings: string[];
+    mapping: unknown[];
+  };
+}
 
-    if (!uploadInfo?.path)
-      throw new ApiError(
-        httpStatus.INTERNAL_SERVER_ERROR,
-        "[file] upload failed #2"
-      );
-
-    cb(null, uploadInfo.path);
-  },
-  filename: (_req, file, cb) => {
-    const extension = path.extname(file.originalname);
-    cb(null, `${nanoid()}${extension}`);
-  },
+const refusedCsv = (errors: string[]): ImportAnswer => ({
+  file: null,
+  initialParseResult: { errors, log: [], warnings: [], mapping: [] },
 });
 
-export const postDataImportFileUpload = multer({ storage: storagePrivate });
+const notACsvMessage = (lang: string) =>
+  lang === "de"
+    ? "Die hochgeladene Datei ist keine gültige CSV-Datei (UTF-8-Text mit Trennzeichen)"
+    : "The uploaded file is not a valid CSV file (UTF-8 text with a delimiter)";
 
-export const postDataImportFile = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  try {
-    // identifies the caller for the handler; refusing is not done here
-    res.locals.auth = await authenticateRequest(req, { previewAllowed: false });
-
-    // const refreshToken = req?.cookies?.refreshToken ?? "";
-    // TODO: enable access restrictions
-    // TODO: bring to openar ...
-    // logger.info(`RT 1 ${JSON.stringify(refreshToken)}`);
-    // logger.info(`RT 1.1 ${JSON.stringify(req?.cookies)}`);
-    // logger.info(`RT 1.2 ${JSON.stringify(req?.headers)}`);
-
-    // if (refreshToken) {
-    //   logger.info(`RT 2 ${refreshToken}`);
-    //   try {
-    //     const apiUserInRefreshToken = authAuthenticateUserByToken(refreshToken);
-    //     logger.info(`RT 3 ${JSON.stringify(apiUserInRefreshToken)}`);
-    //     if (apiUserInRefreshToken) {
-    //       if (apiUserInRefreshToken.id !== parseInt(req.body.ownerId)) {
-    //         throw new ApiError(httpStatus.FORBIDDEN, "Access denied");
-    //       }
-    //     }
-    //   } catch (Err) {
-    //     throw new ApiError(httpStatus.FORBIDDEN, "Access denied");
-    //   }
-    // } else {
-    //   throw new ApiError(httpStatus.FORBIDDEN, "Access denied");
-    // }
-
-    try {
-      if (req.body.ownerId && !Number.isNaN(req.body.ownerId)) {
-        if (req.file) {
-          let connectWith;
-          try {
-            connectWith = req?.body?.connectWith
-              ? JSON.parse(req?.body?.connectWith)
-              : {};
-          } catch (err) {
-            // nothing to be done ...
-          }
-
-          const importId = connectWith?.dataImports?.connect?.id;
-          let importInDb;
-          if (importId)
-            importInDb = await daoDataImport.getById(
-              defineSystemAbility(),
-              importId
-            );
-
-          if (!importInDb)
-            throw new ApiError(
-              httpStatus.BAD_REQUEST,
-              "DataImport file upload failed #1"
-            );
-
-          const { fileNanoId, metainfo } = createFileMetaInfo(req.file, true);
-          const initialParseResult = await dataImportParseInitialCsv(
-            importInDb?.type ?? "none",
-            metainfo.originalFilePath,
-            5,
-            importInDb?.lang ?? "en"
-          );
-
-          if (initialParseResult.errors.length === 0) {
-            const file = await fileCreate(
-              defineSystemAbility(),
-              parseInt(req.body.ownerId, 10),
-              fileNanoId,
-              metainfo,
-              connectWith
-            );
-
-            if (file) {
-              const fileInDb: any = await daoFile.getById(
-                defineSystemAbility(),
-                file.id,
-                { include: { dataImports: true } }
-              );
-
-              if (
-                fileInDb &&
-                Array.isArray(fileInDb?.dataImports) &&
-                fileInDb?.dataImports.length > 0
-              ) {
-                const ids = fileInDb?.dataImports.map((imp: any) => imp.id);
-
-                if (ids && ids.length > 0)
-                  await daoDataImport.update(defineSystemAbility(), ids[0], {
-                    log: initialParseResult.log,
-                    errors: initialParseResult.errors,
-                    warnings: initialParseResult.warnings,
-                    mapping: initialParseResult.mapping,
-                    status: DataImportStatus.ASSIGN,
-                  });
-              }
-            }
-
-            res.json({
-              file,
-              initialParseResult,
-            });
-          } else {
-            await unlink(metainfo.originalFilePath);
-            res.json({
-              file: null,
-              initialParseResult,
-            });
-          }
-        } else {
-          throw new ApiError(
-            httpStatus.BAD_REQUEST,
-            "DataImport file upload failed #1"
-          );
-        }
-      } else {
-        throw new ApiError(
-          httpStatus.BAD_REQUEST,
-          "DataImport file upload failed #2"
-        );
-      }
-    } catch (err) {
-      logger.error(err);
-      throw new ApiError(
-        httpStatus.INTERNAL_SERVER_ERROR,
-        "DataImport file upload failed #3"
-      );
-    }
-  } catch (err: any) {
-    next(err);
-  }
+const importIdOf = (connectWith: Record<string, unknown>): number => {
+  const id = (connectWith.dataImports as any)?.connect?.id;
+  if (!Number.isInteger(id))
+    throw new ApiError(httpStatus.BAD_REQUEST, "DataImport file upload failed");
+  return id as number;
 };
 
-export default postDataImportFile;
+/** the import of the form; it must be the caller's own */
+const ownImport = async (ctx: UploadContext): Promise<DataImport> => {
+  const id = importIdOf(ctx.connectWith);
+
+  let found: DataImport;
+  try {
+    found = await daoDataImport.getById(ctx.caller.ability, id);
+  } catch (err: any) {
+    if (err?.statusCode === httpStatus.NOT_FOUND)
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        "DataImport file upload failed"
+      );
+    throw err;
+  }
+
+  if (found.ownerId !== ctx.caller.apiUser!.id)
+    throw new ApiError(httpStatus.FORBIDDEN, "Access Denied");
+
+  return found;
+};
+
+export const importUploadSpec: UploadRouteSpec<ImportAnswer> = {
+  kind: "import",
+  field: "file",
+  access: "session",
+  mayUpload: (ability) => ability.can("update", "DataImport"),
+  destination: async () => (await fileGetUploadInfo(true)).path,
+  connectWith: { model: "File", keys: ["dataImports"] },
+  prepare: async (ctx) => ({ dataImport: await ownImport(ctx) }),
+  onContentRefused: async ({ prepared }) =>
+    refusedCsv([
+      notACsvMessage((prepared.dataImport as DataImport).lang ?? "en"),
+    ]),
+  handle: async ({ caller, file, connectWith, prepared, keep }) => {
+    const dataImport = prepared.dataImport as DataImport;
+
+    const initialParseResult = await dataImportParseInitialCsv(
+      dataImport.type ?? "none",
+      file.path,
+      5,
+      dataImport.lang ?? "en"
+    );
+    if (initialParseResult.errors.length > 0)
+      return { file: null, initialParseResult };
+
+    const created = await fileCreate(
+      caller.ability,
+      caller.apiUser!.id,
+      file.nanoid,
+      createFileMetaInfo(file, true),
+      connectWith
+    );
+    keep();
+
+    await daoDataImport.update(caller.ability, dataImport.id, {
+      log: initialParseResult.log,
+      errors: initialParseResult.errors,
+      warnings: initialParseResult.warnings,
+      mapping: initialParseResult.mapping,
+      status: DataImportStatus.ASSIGN,
+    });
+
+    return { file: created, initialParseResult };
+  },
+};

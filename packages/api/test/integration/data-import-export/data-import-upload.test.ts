@@ -100,7 +100,7 @@ describe("POST /import with the editor's session", () => {
     expect(await importState(imp.id)).toMatchObject({ status: DataImportStatus.CREATED, fileId: null, mapping: [] });
   });
 
-  it("[BUG] IO-3 POST /import without connectWith answers HTTP 400, not 500 (D9)", async () => {
+  it("POST /import without connectWith answers HTTP 400, not 500 (D9)", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
@@ -114,7 +114,7 @@ describe("POST /import with the editor's session", () => {
     expect(await testDb().file.count()).toBe(0);
   });
 
-  it("[BUG] IO-7 the File owner comes from the session, not from the form ownerId (D24)", async () => {
+  it("the File owner comes from the session, not from the form ownerId (D24)", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const { administrator } = getBaseline().users;
@@ -130,7 +130,7 @@ describe("POST /import with the editor's session", () => {
 });
 
 describe("POST /import access control (SEC-3, Q12, Q14, Q24)", () => {
-  it("[BUG] IO-5 an anonymous upload with a valid CSV and ownerId is rejected with 401/403; no File row, nothing in csv/ (D20)", async () => {
+  it("an anonymous upload with a valid CSV and ownerId is rejected with 401/403; no File row, nothing in csv/ (D20)", async () => {
     const api = await startTestApi();
     const { editor } = getBaseline().users;
     const imp = await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.id, lang: "de" });
@@ -144,7 +144,7 @@ describe("POST /import access control (SEC-3, Q12, Q14, Q24)", () => {
     expect(await importState(imp.id)).toMatchObject({ status: DataImportStatus.CREATED, fileId: null });
   });
 
-  it("[BUG] IO-5 an anonymous upload cannot attach a CSV to an editor's import in ASSIGN; mapping, log, status and file stay unchanged (D21)", async () => {
+  it("an anonymous upload cannot attach a CSV to an editor's import in ASSIGN; mapping, log, status and file stay unchanged (D21)", async () => {
     const api = await startTestApi();
     const { editor } = getBaseline().users;
     const target = await editorsAssignedImport();
@@ -157,7 +157,7 @@ describe("POST /import access control (SEC-3, Q12, Q14, Q24)", () => {
     expect(await testDb().file.count()).toBe(1);
   });
 
-  it("[BUG] IO-6 a contributor session cannot upload into an editor's import; the import stays unchanged (D22)", async () => {
+  it("a contributor session cannot upload into an editor's import; the import stays unchanged (D22)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     const target = await editorsAssignedImport();
@@ -171,7 +171,7 @@ describe("POST /import access control (SEC-3, Q12, Q14, Q24)", () => {
     expect(await testDb().file.count()).toBe(1);
   });
 
-  it("[BUG] IO-8 a second editor cannot attach a CSV to the first editor's import via connectWith; the import stays unchanged (D25)", async () => {
+  it("a second editor cannot attach a CSV to the first editor's import via connectWith; the import stays unchanged (D25)", async () => {
     const api = await startTestApi();
     const second = await getFactories().user({ role: "editor" });
     const session = await api.login(second.email, second.password);
@@ -184,5 +184,22 @@ describe("POST /import access control (SEC-3, Q12, Q14, Q24)", () => {
     expect(res.status).toBeLessThan(500);
     expect(await importState(target.importId)).toEqual(before);
     expect(await testDb().file.count()).toBe(1);
+  });
+});
+
+describe("POST /import with a large CSV", () => {
+  it("a valid CSV of about 1.1 MiB with CR-only line ends is stored", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+    const imp = await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.user.id, lang: "en" });
+    const header = "Event ID;Title (EN);Description (EN);Dates (ISO);Organiser;Event type";
+    const row = "e-1;Title;" + "d".repeat(100) + ";2030-01-01;Org;Concert";
+    const content = [header, ...Array.from({ length: 10_000 }, () => row)].join("\r");
+    expect(content.length).toBeGreaterThan(1024 * 1024);
+
+    const res = await api.rest.importCsv({ importId: imp.id, content, filename: "cr.csv", as: editor });
+
+    expect(res.status).toBe(200);
+    expect(res.json().file).not.toBeNull();
   });
 });

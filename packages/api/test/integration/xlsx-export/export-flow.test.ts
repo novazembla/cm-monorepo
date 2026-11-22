@@ -93,7 +93,7 @@ describe("XLSX event export: lifecycle and filters", () => {
     expect(read.errors).toBeUndefined();
     expect(read.data.dataExportRead.status).toBe(DataExportStatus.PROCESSED);
     expect(read.data.dataExportRead.file.meta.originalFileName).toBe(fileName);
-    expect(read.data.dataExportRead.file.meta.originalFileUrl.endsWith(`/${fileName}`)).toBe(true);
+    expect(new URL(read.data.dataExportRead.file.meta.originalFileUrl).pathname.endsWith(`/${fileName}`)).toBe(true);
   });
 
   it("XLS-c2 exports in German: DE header row, Ja/Nein, German status labels", async () => {

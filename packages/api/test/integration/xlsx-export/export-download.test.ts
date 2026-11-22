@@ -12,7 +12,7 @@ describe("XLSX event export: download", () => {
   beforeEach(() => clearExportsDir());
   afterAll(() => clearExportsDir());
 
-  it("[BUG] XLS-6 anonymous GET /exports/<file> (no token, no cookie) is refused with 401/403 and no xlsx body", async () => {
+  it("anonymous GET /exports/<file> (no token, no cookie) is refused with 401/403 and no xlsx body", async () => {
     const api = await startTestApi();
     await getFactories().event({ title: "Secret" });
     const id = await createExport({ as: "editor" });
