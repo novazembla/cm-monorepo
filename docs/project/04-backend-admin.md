@@ -136,7 +136,7 @@ Files: `src/services/authentication.ts`, `src/services/user.ts`, `src/services/a
 
 Token storage:
 - **Access token and preview token: module-level variables in memory only** (`authToken`, `previewToken` in `services/authentication.ts`). Lost on reload.
-- **Refresh token: an API-set cookie named `refreshToken`** (read by the API in `packages/api/src/nexus-graphql/context.ts`; the browser sends it because `HttpLink` uses `credentials: "include"`). Whether it is httpOnly is decided by the API (unverified here).
+- **Refresh token: an API-set cookie named `refreshToken`** (read by the API in `packages/api/src/schema/context.ts`; the browser sends it because `HttpLink` uses `credentials: "include"`). Whether it is httpOnly is decided by the API (unverified here).
 - **Client-readable marker cookie `authRefresh`** (`HAS_REFRESH_COOKIE_NAME`), value = refresh-token expiry ISO string, `sameSite=lax`, `secure` in PROD, `path=/`. `isLocalSessionValid()` = cookie exists and its date is in the future.
 - **Redux `user` slice** (`authenticated`, `appUserData`, `emailVerified`, `refreshing`, `allowRefresh`, `expires`) – and **the whole Redux store is persisted to `localStorage`** by `redux-localstorage-simple` `save({debounce: 500})` / `load()` (default namespace, all slices; exact key name unverified).
 - `localStorage.loginStatus` = `"logged-in"|"logged-out"` (tab sync; a `storage` event with `logged-out` reloads other tabs, `logged-in` pushes them to `/locations`).
@@ -550,6 +550,8 @@ Providers a test wrapper needs (mirror `AppProviders`):
 - The Apollo `RetryLink` retries failed requests up to 3× with backoff up to 20 s – a stubbed 500 will make tests slow; stub with 400/403/404 or GraphQL errors.
 
 ### 6.4 Obstacles
+
+**Status (after the api round):** the admin app now runs React 18.3.1 and Chakra UI 2.10.10 (react-router stays 5.3.4, Vite 7.1.12). The React 17 / Chakra 1 bullets below are the record of the stack this section was written against; the role and timing notes above still hold.
 
 - **React 17**: `@testing-library/react` must be **v12.x** (v13+ requires React 18 `createRoot`); `@testing-library/react-hooks` for `renderHook` on v12. `vitest-browser-react` renders with `react-dom/client` (React 18+) – for React 17 either use RTL 12 inside browser mode or a small custom `render` using `ReactDOM.render` (verify current `vitest-browser-react` requirements before choosing). Plan to switch helpers when React 18/19 lands.
 - **Heavy barrel imports**: `~/config` (barrel) → `config/settings.ts` → imports `~/components/ui` (`MapLocation`) and `~/components/forms` (`LocationPicker`, `MappedTaxonomiesPicker`) → **leaflet, maplibre-gl, tiptap, react-select, downshift, react-dropzone, axios …** at module load. `leaflet` touches `window` at import and `LocationPicker`/`MapLocation` call `L.icon(...)`/patch `L.Marker` at module scope; `maplibre-gl` needs WebGL to render. So even "pure" files that import `~/config` or the `~/utils` barrel (`translationHelper`, `fieldImagesHelpers` import `~/config`) pull the whole UI stack. Mitigations: import leaf files directly (`~/utils/formDataHelper`, `~/utils/checkboxArrayHelper`, `~/utils/taxonomyHelper`, `~/components/ui/admin-table-utils`), `vi.mock("leaflet")`/`vi.mock("maplibre-gl")`, run such tests in browser mode, or refactor `config/settings.ts` to lazy-load components. Note that the yup custom methods (`nonEmptyHtml` used by `ModuleEventCreateSchema`) are only registered when `~/config` is imported.

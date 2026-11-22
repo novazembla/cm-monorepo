@@ -1,7 +1,7 @@
 # 01 — API server core (`apps/api` + `packages/api`)
 
 Scope: process entry, config/env, Express + GraphQL Yoga wiring, auth, REST routes, cron jobs/workers, Prisma client and schema, seeds, build/runtime specifics, testability.
-Out of scope (covered by sibling docs): GraphQL type/resolver modules (`packages/api/src/nexus-graphql/types/*`), DAOs (`src/dao`), services (`src/services`) and the scripts in `src/scripts`. They show up here only where the core calls them.
+Out of scope (covered by sibling docs): GraphQL type/resolver modules (Pothos types and resolvers in `packages/api/src/schema/*`), DAOs (`src/dao`), services (`src/services`) and the scripts in `src/scripts`. They show up here only where the core calls them.
 
 All paths are relative to the repo root. "Verified" means read in code. Anything not confirmed in code is marked **(unverified)**.
 
@@ -20,7 +20,6 @@ All paths are relative to the repo root. "Verified" means read in code. Anything
 `packages/api/src/index.ts` is the public surface:
 
 ```ts
-export * as nexusGraphql from "./nexus-graphql";
 export * from "./app";        // app, initializeExpressApp, addTerminatingErrorHandlingToApp
 export * from "./server";     // createGraphQLServer, mountGraphQL
 export * from "./startApi";   // startApi
@@ -52,9 +51,9 @@ Importing `@culturemap/api` (i.e. `packages/api/dist/index.js`) evaluates, in ef
 
 1. **`config/index.ts`**: `dotenv.config()` runs at import. It loads `./.env` from the **cwd** into `process.env` and does not override vars that are already set. Then the default `apiConfig` object is built **once, at import**, from `process.env` through `safeGuardVariable(logger, type, value, fallback, msg)` (`packages/api/src/utils/asserts.ts` / core). If a var is missing or invalid it logs an error and uses the fallback. It never throws.
 2. **`services/serviceLogging.ts`**: creates the winston logger. Transports: Console, File `./logs/error.log` (error, `handleExceptions: true`), File `./logs/info.log` (info, `handleExceptions: true`), and when `NODE_ENV` is set and not `production`, File `./logs/debug.log`. All paths are relative to the cwd. Level is `debug` in development, else `info`. `exitOnError: false`.
-3. **`nexus-graphql/schema.ts`**: `makeSchema()` runs at import. When `NODE_ENV !== "production"` it sets `outputs.typegen = <packageBaseDir>/src/types/nexus-typegen.ts` and `outputs.schema = <packageBaseDir>/graphql/schema.graphql`. Nexus 1.1.0's default is `shouldGenerateArtifacts = NODE_ENV !== 'production'` (verified in `node_modules/nexus/dist/typegenUtils.js`), so **under `NODE_ENV=test` or `development`, importing the package writes those two files.** `packageBaseDir` is `join(cwd, "packages/api")`.
+3. **`schema/schema.ts`**: `builder.toSchema()` (Pothos, `schema/builder.ts`) runs at import and builds the schema in memory. **Importing the package writes no file**: `packages/api/graphql/schema.graphql` is written only by `npm run generate:schema` (`scripts/generateSchema.ts`, printed sorted; `npm run verify:schema` regenerates it and fails when the committed file differs). `packageBaseDir` is `join(cwd, "packages/api")`.
 4. **`db/client.ts`** captures `const apiConfig = getApiConfig()` at import. `createPrismaClient()` later uses `apiConfig.db.url`.
-5. **All DAOs (`src/dao/*.ts`, 15 files) and `cron-jobs/cronDbClearItems.ts`, `cron-jobs/cronDbHouseKeeping.ts`** run `const prisma = getPrismaClient()` at module top level. **So the PrismaClient singleton is created during import**, with whatever `DATABASE_URL` was in `process.env` (or `.env`) at that moment. Prisma connects lazily on the first query.
+5. **`dao/token.ts`** runs `const prisma = getPrismaClient()` at module top level, so the PrismaClient singleton is created during import, with whatever `DATABASE_URL` was in `process.env` (or `.env`) at that moment. The other DAOs (`dao/model.ts`, `dao/event.ts`, …) and the cron jobs call `getPrismaClient()` inside their functions, when they run. Prisma connects lazily on the first query.
 6. **`services/serviceEmail.ts`**: the nodemailer transport is created at import from `apiConfigOnBoot.smtp`. If `NODE_ENV !== "test"` it calls `transport.verify()` (an SMTP connection attempt that logs a warning on failure).
 7. **`utils/geocoding/{here,komoot,nominatim}.ts`**: `axiosRetry(axios, …)` patches the **global** axios default instance at import.
 8. **`routes/geojson.ts`**: a module-level `NodeCache` (TTL 600 s) stays alive for the life of the process.
@@ -75,7 +74,7 @@ Consequence: **`process.env.DATABASE_URL`, `JWT_SECRET`, `BASE_URL_*`, `MAIL_*` 
    2. `initializeExpressApp()` (section 3.1).
    3. `app.get("/", …)` returns the text `ok`. This is the health route.
    4. `await startApi()` (section 3.3), which mounts GraphQL through `mountGraphQL(app)`.
-3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors` (an `origin` set there is ignored; the allowlist comes from `CORS_ALLOWED_ORIGINS`), adding Express routes between `initializeExpressApp()` and `startApi()`, and passing a custom schema to `createGraphQLServer(schema)`; `mountGraphQL(app)` always uses the default schema. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, does not redirect the DAOs; see 7.1.)
+3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors` (an `origin` set there is ignored; the allowlist comes from `CORS_ALLOWED_ORIGINS`), adding Express routes between `initializeExpressApp()` and `startApi()`, and passing a custom schema to `createGraphQLServer(schema)`; `mountGraphQL(app)` always uses the default schema. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, redirects most DAOs only before the first client exists and never `dao/token.ts`; see 7.1.)
 
 ### 2.4 Environment variables
 
@@ -96,7 +95,7 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 | `JWT_VERIFY_EMAIL_EXPIRATION_DAYS` | `config/index.ts` | default 480 (used as days in `tokenGenerateVerifyEmailToken`). |
 | `API_PORT` → `DEV_API_PORT` → `PORT` | `startApi.ts` | listen port, first one set wins. **If none is set, `port` is `undefined` and Node picks a random free port** (`app.listen({port: undefined, host})`). |
 | `DEV_HOST` → `DEV_DEV_HOST` → `"127.0.0.1"` | `startApi.ts` | listen host. |
-| `NODE_ENV` | `server.ts`, `startApi.ts`, `schema.ts`, `db/client.ts` (via `apiConfig.env`), `middlewares/error.ts`, `middlewares/morgan.ts`, `serviceLogging.ts`, `serviceEmail.ts`, `yoga/plugins.ts`, `cronDbHouseKeeping.ts` | `production`: introspection off, no Nexus artifacts, cron intervals of 1 min, prod error masking. `development`: Prisma query logging, stack traces in responses, debug log level. `test`: only `serviceEmail` treats it specially (skips `verify()`). |
+| `NODE_ENV` | `server.ts`, `startApi.ts`, `schema.ts`, `db/client.ts` (via `apiConfig.env`), `middlewares/error.ts`, `middlewares/morgan.ts`, `serviceLogging.ts`, `serviceEmail.ts`, `yoga/plugins.ts`, `cronDbHouseKeeping.ts` | `production`: introspection off, cron intervals of 1 min, prod error masking. `development`: Prisma query logging, stack traces in responses, debug log level. `test`: only `serviceEmail` treats it specially (skips `verify()`). |
 | `HERE_API_KEY` | `utils/geocoding/here.ts` (read per query) | HERE geocoder. |
 | `CALENDAR_UPDATE_ALL` | `scripts/import.berlin.de.calendar.ts` (other doc) | |
 | `TEST_DATABASE_URL` | only in `.env.example`; **not read by any code** | |
@@ -134,16 +133,16 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 7. An inline error handler. For `ApiError` it responds `res.status(err.statusCode ?? 500).json({ error: { name, message, statusCode, isOperational } })`. Otherwise it sends 500 `{ error: { name, message } }`.
 
 `addTerminatingErrorHandlingToApp()` (called from `startApi` **after** the GraphQL middleware) adds:
-- `app.get("*", errorConvert404ToApiError)`. **GET only**: unknown non-GET routes fall through to Express's default HTML 404.
+- `app.use(errorConvert404ToApiError)`: any method on a path no route answered becomes a JSON 404 `ApiError` (Express 5 has no `"*"` route pattern; this handler is a plain `use`).
 - `errorProcessErrors` (wraps non-ApiErrors into `ApiError(statusCode||500, message, isOperational=false, stack)`).
 - `errorDisplayInResponse`. It sends `{ code, message, stack? }`. In production, non-operational errors are masked to 500 "Internal Server Error". The stack is included when `NODE_ENV === "development"`.
 
-The two error shapes differ: route errors give `{error:{…}}`, unmatched GETs give `{code, message}`.
+The two error shapes differ: route errors give `{error:{…}}`, unmatched requests give `{code, message}`.
 
 ### 3.2 `mountGraphQL(app)` and `createGraphQLServer(customSchema?)` (`packages/api/src/server.ts`)
 
 - `mountGraphQL(app)` creates the GraphQL server (GraphQL Yoga 6) and attaches it to the Express app without its own CORS layer (the Express app applies CORS to every route); it returns `{ path, stop }` (`stop` disposes the server and can be called more than once). `startApi()`, the test helpers and the e2e stack use it. `createGraphQLServer(customSchema?)` builds the Yoga instance without attaching it; there is no module-level server variable.
-- Versions: `graphql-yoga@6.1.0`, `@envelop/rate-limiter@11.0.1`, `graphql@16.15.0`, `nexus@1.3.0`.
+- Versions: `graphql-yoga@6.1.0`, `@envelop/rate-limiter@11.0.1`, `graphql@16.15.0`, `@pothos/core@4.18.1`, `@pothos/plugin-scope-auth@4.5.0`.
 - Options: `cors: false`, GraphiQL, landing page, multipart and batching off, `requestId: false`, `maxRequestBodySize` 100 KiB (413 above), `logging: false`, introspection off when `NODE_ENV === "production"`. The context is built from Yoga's `{ req, res, params }` (section 4.2): the operation text and name come from `params`, never from `req.body`.
 - Plugins, in order (`packages/api/src/yoga/`): `authBeforeExecutionPlugin` (a Bearer token that is not accepted is answered `UNAUTHENTICATED` "Authentication failed (maybe refresh)" with `data: null` before anything runs, on every operation; exceptions: a mutation that selects only `authRefresh`, and an expired preview token on the preview reads, which runs as an anonymous caller), `fieldRateLimitsPlugin` (below), `introspectionOffPlugin`, `httpStatusPlugin` (an answer with errors and no data is HTTP 400; validation errors are 400 for every `Accept` header), `requestLogPlugin` (info line per operation, warn line per error).
 - `POST /graphql` accepts only `application/json` (`middlewares/requireJsonPost.ts`, mounted before Yoga, otherwise 415): a cross-site form post never reaches the server. `GET` answers queries only (a mutation is 405).
@@ -151,7 +150,7 @@ The two error shapes differ: route errors give `{error:{…}}`, unmatched GETs g
 - Error answers: `maskedErrors.maskError` (`yoga/maskError.ts`) hands every error to `formatClientError` (`errors/index.ts`), which keeps the mapping of codes and messages (order matters):
   1. a variable value that does not fit its type → `BAD_USER_INPUT` (HTTP 400); a refusal of the server itself (batching, unknown body parameter, GET mutation, rate limit) → its own `BAD_REQUEST` / `TOO_MANY_REQUESTS` code and HTTP status.
   2. an error whose message contains `"prisma"` (or a Prisma error code) → `Bad request`; `P2025` → `Not found` / `NOT_FOUND`.
-  3. `FORBIDDEN` / `UNAUTHENTICATED` (own or of the original error) pass; "GQL authorization rejected" is shown as `Access Denied`. The `"Not authorized"` error of Nexus' `fieldAuthorizePlugin` becomes `Access Denied` / `FORBIDDEN` or the original message / `UNAUTHENTICATED`. **The backend relies on `"Authentication failed (maybe refresh)"` → `UNAUTHENTICATED` to refresh the session.**
+  3. `FORBIDDEN` / `UNAUTHENTICATED` (own or of the original error) pass; "GQL authorization rejected" is shown as `Access Denied`. The `"Not authorized"` error of a refused Pothos scope check (`authScopes`, `schema/builder.ts`) becomes `Access Denied` / `FORBIDDEN` or the original message / `UNAUTHENTICATED`. **The backend relies on `"Authentication failed (maybe refresh)"` → `UNAUTHENTICATED` to refresh the session.**
   4. `GRAPHQL_VALIDATION_FAILED` keeps message and code.
   5. A wrapped `ApiError` keeps its message and gets `extensions.code` from its status; in development `extensions.exception.stacktrace` is added (the server's development switch is fixed when it is built and `NODE_ENV` must say development when the error is raised).
   6. Anything else (parse errors as `SyntaxError <message>`, a failure while building the context as HTTP 500) → `console.error("ERROR ERROR ERROR !!!! …")` and the message `<name> <message>`.
@@ -207,21 +206,21 @@ There is **no flag to disable cron jobs**. Calling `startApi()` in a test starts
 
 ### 4.3 Request flow
 
-- **Context** (`nexus-graphql/context.ts`, runs per GraphQL request):
+- **Context** (`schema/context.ts`, runs per GraphQL request):
   - `Authorization` header: `Bearer ` (or `Bearer: `) is stripped, then `authAuthenticateUserByToken` runs. Success → `apiUser`, `validAccessTokenProvided = true`.
   - Cookie `refreshToken`: verified **by signature only (no DB lookup)**. If valid and there is no valid access token, `apiUser` becomes the refresh user (permissions `canRefreshAccessToken`, `canConfirmToken`).
   - Returns `{ req, res, apiUser, queryStartsWith, tokenInfo: { accessTokenProvided, refreshTokenProvided, validAccessTokenProvided, validRefreshTokenProvided } }`.
-- **`authorizeApiUser(ctx, permissions, allowPassThrough = false, doingRefresh?)`** (`nexus-graphql/helpers/authorizeApiUser.ts`), used in Nexus `authorize:` (Nexus `fieldAuthorizePlugin`):
+- **`authorizeApiUser(ctx, permissions, allowPassThrough = false, doingRefresh?)`** (`schema/helpers/authorizeApiUser.ts`), used by the Pothos scope-auth checks `permission` and `permissionOrPublic` (`authScopes` of a field, evaluated by `builder.ts`):
   1. Not refreshing, `allowPassThrough`, and neither token valid → `true` (anonymous public read; the resolver then restricts the data).
   2. `doingRefresh` without a valid refresh token → throws `"GQL authorization rejected"` (→ FORBIDDEN).
   3. Not refreshing, no valid access token but a valid refresh token → throws `"Authentication failed (maybe refresh)"` (→ UNAUTHENTICATED, which tells the client to refresh).
   4. No `apiUser`, or `!apiUser.can(permissions)` → `"GQL authorization rejected"`.
   - Note: an **expired or invalid access token with no refresh cookie is treated as anonymous** when `allowPassThrough` is true.
 - **`apiUserCan(ctx, perms)`**: boolean. Requires a valid **access** token. Used inside resolvers to widen or narrow queries (e.g. `eventReadOwn` vs `eventRead`, `canAccessTrash`).
-- **`isCurrentApiUser(ctx, userId)` / `isNotCurrentApiUser`**: in the refresh-only case they **return** (not throw) an `Error`. Nexus treats a returned Error as a failure. Otherwise they throw `"GQL authorization rejected"` when the id does not match (or does match, for `isNot…`).
-- Usage overview (counts from `nexus-graphql/types`): most mutations use `authorizeApiUser("<x>Create" | "<x>UpdateOwn" | "<x>DeleteOwn")`. Public list and read queries use `authorizeApiUser("<x>ReadOwn", true)` (pass-through). User admin uses `userRead/Create/Update/Delete`. Settings use `settingRead/Update`. Profile uses `profileRead/Update` + `isCurrentApiUser`. Ownership enforcement for `*Own` permissions happens inside resolvers and DAOs (other docs).
+- **`isCurrentApiUser(ctx, userId)` / `isNotCurrentApiUser`**: in the refresh-only case they **throw** the refresh-required error (`UNAUTHENTICATED`; `treatErrorsAsUnauthorized` makes a thrown error a refusal with that error). Otherwise they throw `"GQL authorization rejected"` when the id does not match (or does match, for `isNot…`).
+- Usage overview (from the field definitions in `schema/*.ts`): most mutations carry `authScopes: { permission: "<x>Create" }`, `{ ability: { action, subject } }` or a `rule` that calls these helpers. Public list and read queries use `permissionOrPublic` (pass-through). User admin uses `userRead/Create/Update/Delete`. Settings use `settingRead/Update`. Profile uses `profileRead/Update` + `isCurrentApiUser`. Ownership enforcement for `*Own` permissions happens inside resolvers and DAOs (other docs).
 
-### 4.4 Auth mutations (`nexus-graphql/types/nexusTypesAuth.ts` → `services/serviceAuth.ts`)
+### 4.4 Auth mutations (`schema/auth.ts` → `services/serviceAuth.ts`)
 
 | Mutation | Auth | Behaviour |
 |---|---|---|
@@ -298,16 +297,16 @@ All cron jobs are created in `startApi.ts` with the `cron` package (`new CronJob
 
 ### 7.1 Prisma client (`packages/api/src/db/client.ts`)
 
-- `@prisma/client` / `prisma` **3.15.2** (root deps). Generator `prisma-client-js` with `previewFeatures = ["filterJson"]`. The client is generated into root `node_modules/.prisma/client`. The schema location is set in root `package.json` `"prisma": {"schema": "./packages/api/prisma/schema.prisma"}`.
-- Import style: `import Prisma from "@prisma/client"; const { PrismaClient } = Prisma;` (CJS default-import interop).
-- `createPrismaClient()` uses `apiConfig.db.url`, captured from the config object **at module import**. In development it logs `query/error/info/warn`.
+- `@prisma/client` / `prisma` **7.10.1** with `@prisma/adapter-pg` (node-postgres). Generator `prisma-client` (ESM, TypeScript output) into `packages/api/src/generated/prisma` (git-ignored; generated by `npm run package:api:db:generate`, which the build and the test setup run). The schema and migrations location is set in `packages/api/prisma.config.ts`, which every root `package:api:db:*` script passes with `--config`.
+- Import style: `import * as Prisma from "../generated/prisma/client"; const { PrismaClient } = Prisma;`. The client is built with `omit: { user: { password: true } }` (the password hash is left out of every read unless a query asks for it).
+- `createPrismaClient()` uses `apiConfig.db.url`, captured from the config object **at module import**, through `PrismaPg` with the pool settings of `db/pool.ts`. In development it logs `query/error/info/warn`.
 - `getPrismaClient()`: `instance = instance || global.prisma || createPrismaClient()`. In development it also stores the client on `global.prisma`.
-- `setPrismaClient(c)`: in production it sets `instance`; **otherwise it sets only `global.prisma`, which is ignored once `instance` exists**. And since every DAO calls `getPrismaClient()` at import, `setPrismaClient` after import has **no effect on DAOs** in any environment.
+- `setPrismaClient(c)`: in production it sets `instance`; **otherwise it sets only `global.prisma`, which is ignored once `instance` exists**. Most DAOs and the cron jobs ask for the client when they run, so a client set before the first call is used by them; `dao/token.ts` captured its client at import and keeps it.
 - `prismaDisconnect()` disconnects and clears `instance` and `global.prisma`. The DAOs keep their captured reference, which can reconnect lazily.
 
 ### 7.2 Migrations
 
-`packages/api/prisma/migrations/` has 18 migrations, from `20211018082608_initial_db_setup` to `20251108152232_add_ticket_fee_to_event`. `migration_lock.toml` provider = postgresql. Applied in production with `prisma migrate deploy`. Whether the schema and migrations are in sync was **not verified** (that needs `prisma migrate diff` with a shadow DB, which was not run).
+`packages/api/prisma/migrations/` has 21 migrations, from `20211018082608_initial_db_setup` to `20261122030000_implicit_many_to_many_primary_key`. `migration_lock.toml` provider = postgresql. Applied in production with `prisma migrate deploy`. Whether the schema and migrations are in sync was **not verified** (that needs `prisma migrate diff` with a shadow DB, which was not run).
 
 ### 7.3 Data model (`packages/api/prisma/schema.prisma`)
 
@@ -370,15 +369,14 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
 
 ## 9. Build and runtime specifics that matter for tests
 
-- **ESM everywhere**: root, `apps/api`, `packages/api` and `packages/core` all have `"type": "module"`. TS sources use **extensionless relative imports and directory imports** (`"./nexus-graphql"`, `"../config"`). `babel-plugin-add-import-extension` (root `babel.config.json`, `replace: true`) rewrites them to `.js` / `/index.js` in `dist`. Vitest/Vite resolves extensionless TS imports natively. Plain Node ESM on `src` does not (ts-node is only used with `--experimental-specifier-resolution=node`, which Node ≥ 19 has removed).
+- **ESM everywhere**: root, `apps/api`, `packages/api` and `packages/core` all have `"type": "module"`. TS sources use **extensionless relative imports and directory imports** (`"./schema"`, `"../config"`). `babel-plugin-add-import-extension` (root `babel.config.json`, `replace: true`) rewrites them to `.js` / `/index.js` in `dist`. Vitest/Vite resolves extensionless TS imports natively. Plain Node ESM on `src` does not (ts-node is only used with `--experimental-specifier-resolution=node`, which Node ≥ 19 has removed).
 - Babel: `@babel/preset-typescript` + `@babel/preset-env` (`modules: false`, `useBuiltIns: "usage"`, core-js 3, target current node). The output injects `import "core-js/modules/…"` lines. **Types are not checked at build time.** `tsc` emits declarations only, for `src/*.ts`.
 - tsconfig (`tsconfig.eslint.json`): `module esnext`, `moduleResolution node`, `strict`, `noEmit`, `paths: {"*": ["dist/*"]}` with `baseUrl "./"`. That `paths` mapping is why `import … from "utils"` type-checks but fails at runtime.
-- CJS interop patterns that need to keep working: `import Prisma from "@prisma/client"`, `import pkg from "lodash"`, `import Graceful from "@ladjs/graceful"`, `import multer from "multer"`. `nanoid@5` is ESM-only.
-- `/// <reference path="../types/nexus-typegen.ts" />` in schema and type files: the generated typegen file is committed under `src/types/nexus-typegen.ts` and regenerated on import outside production (section 2.2).
+- CJS interop patterns that need to keep working: `import pkg from "lodash"`, `import Graceful from "@ladjs/graceful"`, `import multer from "multer"`. `nanoid@5` is ESM-only.
 - **Singletons and global state**:
   - `app` (Express)
   - `apiConfig` (module `let`, replaced by `updateApiConfig`, with stale copies held in `db/client.ts`, `serviceEmail.ts` and `schema.ts`)
-  - the Prisma `instance` / `global.prisma`, and the per-DAO captured `prisma`
+  - the Prisma `instance` / `global.prisma`, and the `prisma` captured by `dao/token.ts`
   - the `roles` and `plugins` registries in core
   - the geojson `NodeCache`
   - the global axios retry interceptors
@@ -394,7 +392,7 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
   - Nominatim autocomplete hard-codes `"<street> berlin germany"`. The map bounds and default geocoding region are Berlin/DEU.
   - `slugify` (`utils/tools.ts`) handles German umlauts and ß.
 - **Network calls**: geocoding (`photon.komoot.io`, `nominatim.openstreetmap.org`, `geocode.search.hereapi.com`), SMTP (`serviceEmail` transport and `verify()` at import), the berlin.de calendar (script).
-- **File system**: writes under `<cwd>/public/img`, `<cwd>/public/exports`, `<cwd>/public/sitemap`, `<cwd>/csv`, `<cwd>/logs`, and `<cwd>/packages/api/{src/types/nexus-typegen.ts, graphql/schema.graphql}`.
+- **File system**: writes under `<cwd>/public/img`, `<cwd>/public/exports`, `<cwd>/public/sitemap`, `<cwd>/csv`, `<cwd>/logs`, and (only `npm run generate:schema`) `<cwd>/packages/api/graphql/schema.graphql`.
 - **Known code bugs worth pinning with tests before the upgrade** (all verified by reading the code):
   - `geocodingGetAddressCandidates` (`utils/geocoding/import.ts`) chooses the provider from `geoCodingProvider.autocomplete`, not `.import`. Its sort comparator never returns `1` (the second condition repeats the first), so the distance ordering is unreliable.
   - `GeoCoderHere.query` returns `{geojson, count}` on error but a FeatureCollection on success. komoot/here read `err.response.stauts` (typo).
@@ -412,10 +410,10 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
 
 ### 10.1 Obstacles
 
-1. **Import-time env capture.** `DATABASE_URL`, `JWT_SECRET`, `BASE_URL_*`, `MAIL_*` and `NODE_ENV` are read when `config/index.ts` is first imported. The Prisma client, captured by every DAO, is created during import. **Set `process.env` before the first import** of any `packages/api/src` module: in a Vitest `globalSetup` that starts the Testcontainers Postgres and writes `process.env.DATABASE_URL`, or in `setupFiles` that run before test-file imports. `db.setPrismaClient()` does **not** work as a seam (section 7.1).
+1. **Import-time env capture.** `DATABASE_URL`, `JWT_SECRET`, `BASE_URL_*`, `MAIL_*` and `NODE_ENV` are read when `config/index.ts` is first imported. The Prisma client is created when the first DAO call (or the import of `dao/token.ts`) asks for it. **Set `process.env` before the first import** of any `packages/api/src` module: in a Vitest `globalSetup` that starts the Testcontainers Postgres and writes `process.env.DATABASE_URL`, or in `setupFiles` that run before test-file imports. `db.setPrismaClient()` is not a reliable seam (section 7.1).
 2. **`dotenv.config()` silently fills gaps from the developer's real `./.env`** (cwd). If a test forgets a var, it gets the dev value, including the dev `DATABASE_URL`. Mitigation: run tests with a cwd that has no `.env`, or set **every** var explicitly, or set `DOTENV_CONFIG_PATH` to a test env file (dotenv honours it **(unverified for dotenv 17's `config()` without options)**). Safest is to set every var listed in 2.4 explicitly.
 3. **cwd-relative paths**: `public/`, `csv/`, `logs/`, `packages/api/...` all derive from `process.cwd()`. Tests must run with cwd = repo root, or override `baseDir`/`packageBaseDir`/`publicDir`/`importDir` through `config.updateApiConfig({...})` to a tmp dir **before** the routes run (those values are read per request through `getApiConfig()`, so overriding them works). Winston's `./logs` path and `express.static("public")` are fixed at import and app-init time and cannot be configured.
-4. **Nexus writes artifacts on import** unless `NODE_ENV === "production"`. Under `NODE_ENV=test` it rewrites `packages/api/src/types/nexus-typegen.ts` and `packages/api/graphql/schema.graphql`. Options: accept it (deterministic, but it touches the git tree during the upgrade), run integration tests with `NODE_ENV=production` (which also changes error masking and the landing page), or patch `schema.ts` to honour `shouldGenerateArtifacts: process.env.NODE_ENV === "development"`. The last option is the cleanest small seam.
+4. **The schema file is not written on import.** `packages/api/graphql/schema.graphql` is only written by `npm run generate:schema`; a test that needs it compares against the committed file (`npm run verify:schema`).
 5. **`startApi()` is not test-friendly.** It always starts 5 cron jobs (housekeeping spawns `node dist/scripts/*.js` against the same DB and deletes rows; image-resize spawns sharp jobs), registers Graceful signal handlers, does not return the `http.Server`, and swallows errors. **Do not call `startApi()` in integration tests.** Assemble the app manually instead:
    ```ts
    initializeExpressApp();
@@ -423,7 +421,7 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
    addTerminatingErrorHandlingToApp();
    // supertest(app)  or  const http = app.listen(0)
    ```
-   `app` and `server` are module singletons, so do this once per Vitest worker/file (Vitest isolates modules per test file by default). Teardown: `server.stop()`, `http.close()`, `prismaDisconnect()`, plus `$disconnect` for the DAO-captured client (the same object unless `instance` was reset). A small refactor to `startApi({ cron: false, port: 0 })` that returns the `http.Server` would be the clean seam.
+   `app` and `server` are module singletons, so do this once per Vitest worker/file (Vitest isolates modules per test file by default). Teardown: `server.stop()`, `http.close()`, `prismaDisconnect()`, plus `$disconnect` for the client captured by `dao/token.ts` (the same object unless `instance` was reset). A small refactor to `startApi({ cron: false, port: 0 })` that returns the `http.Server` would be the clean seam.
 6. **The CLI entry has side effects.** `apps/api/src/index.ts` calls `start()` at import and installs process handlers that swallow `uncaughtException` and `exit(0)` on SIGTERM/SIGINT. Do not import it in tests. For e2e (Playwright), run the built app as a child process: `node apps/api/build/index.js` with cwd = repo root and env from the test container, `API_PORT` set (or unset for a random port, which then has to be parsed from the "Attempting to run app.listen" log line; better to set it explicitly).
 7. **Cookie `secure` flag**: unless `BASE_URL_API` contains `localhost`, the refresh cookie is `Secure; SameSite=None`, and supertest agents and Playwright on plain `http://127.0.0.1` will not send it back. **Use `BASE_URL_API=http://localhost:<port>` in tests.**
 8. **Mail**: the transport is created at import from `MAIL_*`. `NODE_ENV=test` skips `verify()`, other values attempt an SMTP connection. Options: point `MAIL_HOST`/`MAIL_PORT` at a Mailpit container (docker-compose already uses `axllent/mailpit`, SMTP 1025, HTTP API 8025, so the content of reset/verify emails can be asserted), or `vi.mock("nodemailer")` (createTransport → `{ sendMail: vi.fn().mockResolvedValue({}), verify: vi.fn().mockResolvedValue(true) }`). `sendEmail` errors are caught and logged. Several callers do not await the send.
@@ -433,7 +431,7 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
 12. **Time-dependent logic**: cron cut-offs (24 h, 7 d, 60 d), JWT `iat/exp`, cookie `maxAge` and upload folder names all use `new Date()`. Use `vi.useFakeTimers({ toFake: ["Date"] })` or `vi.setSystemTime`. Faking `setTimeout` interferes with Prisma and pg, so fake only `Date`.
 13. **REST routes are unauthenticated** and trust `ownerId`/`connectWith`. Tests should pin the current behaviour (characterization), and the security gap should be logged separately rather than "fixed" during the upgrade.
 14. **Seeds call `process.exit`, are partly broken (`"utils"` import) and are destructive.** Do not reuse them. Write a test fixture module that, through Prisma, creates the 6 Modules, the 4 role users (plus users with `ownsSubmittedSuggestions` / `ownsEventImports` / `ownsContentOnDelete`), the taxonomies and terms, and the `taxMapping`/`highlights`/`centerOfGravity` settings. Truncate between tests with `TRUNCATE … RESTART IDENTITY CASCADE`.
-15. **Schema setup in Testcontainers**: `npx prisma migrate deploy` (root `package.json` points Prisma at `packages/api/prisma/schema.prisma`) with `DATABASE_URL` set to the container URL. Use `postgres:13` to match docker-compose. The Prisma client must be generated (`npx prisma generate`) for the same schema. Prisma 3.15 engines on the target Node version are part of the upgrade risk.
+15. **Schema setup in Testcontainers**: `npx prisma migrate deploy` (pass `--config ./packages/api/prisma.config.ts`; `npm run package:api:db:migrate` does) with `DATABASE_URL` set to the container URL. Use `postgres:13` to match docker-compose. The Prisma client must be generated (`npm run package:api:db:generate`) for the same schema; the test setup does this. Prisma 7 has no Rust engine: the client talks to Postgres through `@prisma/adapter-pg`.
 16. **`@culturemap/api` resolves to `dist`**: tests that import the package name get the built code. Import from `packages/api/src/...` paths (Vitest compiles TS), or alias `@culturemap/api` → `packages/api/src/index.ts` and `@culturemap/core` → `packages/core/src/index.ts` in `vitest.config`. That avoids depending on a prior build, though the cron spawns still need `dist`.
 17. **Logging noise and files**: winston writes `./logs/*.log` during tests and registers `handleExceptions` handlers. Consider `vi.mock("…/services/serviceLogging")` for unit tests, or set the cwd to a tmp dir.
 
@@ -449,7 +447,7 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
   - `utils/geocoding/shared.ts` `geocodingGetBestMatchingLocation` (pure) and `geocodingGetCenterOfGravity` (stub `prisma.setting.findFirst`)
   - `config/index.ts` `updateApiConfig` merge semantics
   - core `roles.getExtendedPermissions` for each role, `createAuthenticatedApiUser().can/has/is`
-  - `nexus-graphql/helpers/*` with hand-built `ctx.tokenInfo` (the full truth table of `authorizeApiUser`)
+  - `schema/helpers/*` with hand-built `ctx.tokenInfo` (the full truth table of `authorizeApiUser`)
   - `serviceToken.generateToken` / `tokenVerify` (needs only `JWT_SECRET`): payload shape per type, preview permission filter, expiry, and that the type is not checked
   - `serviceAuth.authAuthenticateUserByToken`
   - `middlewares/error.ts` handlers with mock req/res
@@ -465,4 +463,4 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
   - `cronDbClearItems` and `cronDbHouseKeeping` against seeded rows (with `child_process` mocked and fake Date).
   - The hero-image cascade (deleting an Image row deletes the Event) and the `daoImageSetToDelete` disconnect protection.
   - `GET /` → `ok`. Unknown GET → 404 `{code:404,message:"Not found"}`.
-- **E2E (Playwright)**: the built API (`node apps/api/build/index.js`) plus the backend against a Testcontainers DB. Set `NODE_ENV=production` to avoid Nexus writes, and accept that the crons then run every minute: point `packageBaseDir` at a real build, or expect background spawns. `BASE_URL_API` must contain `localhost` for the refresh cookie to work over http.
+- **E2E (Playwright)**: the built API (`node apps/api/build/index.js`) plus the backend against a Testcontainers DB. Set `NODE_ENV=production` (the usual state of a built API), and accept that the crons then run every minute: point `packageBaseDir` at a real build, or expect background spawns. `BASE_URL_API` must contain `localhost` for the refresh cookie to work over http.

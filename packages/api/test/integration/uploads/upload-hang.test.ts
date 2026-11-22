@@ -118,7 +118,7 @@ describe("uploads that hang or block the API (child process)", () => {
 });
 
 describe("a CSV whose first row has no end (child process)", () => {
-  it("a valid header followed by 2 MiB without a line break is answered within 5 s with errors, no file and no File row", async () => {
+  it("a valid header followed by 2 MiB without a line break is answered within 5 s with errors, no file and no File row, and the long row is not parsed", async () => {
     const child = await startChildApi();
     const token = await editorToken(child);
     const { editor } = getBaseline().users;
@@ -143,6 +143,10 @@ describe("a CSV whose first row has no end (child process)", () => {
     const body = JSON.parse(res.body ?? "{}");
     expect(body.file).toBeNull();
     expect(body.initialParseResult.errors.length).toBeGreaterThan(0);
+    // the parse reads only the first MiB up to its last line break, here the header: the 2 MiB row
+    // is never read (without that cap it would be parsed and quoted in an "Invalid row" error)
+    expect(body.initialParseResult.errors).toEqual(["No data row(s) found"]);
+    expect(body.initialParseResult.log).toEqual(["Parsed first 0 rows"]);
     expect(await testDbFileCount()).toBe(0);
   }, 90_000);
 });

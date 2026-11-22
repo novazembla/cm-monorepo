@@ -406,5 +406,3 @@ Must NOT run concurrently with anything else:
 - `npm install` and `npx playwright install`.
 
 Neither the Prisma CLI nor the client reads `.env`; `prisma.config.ts` loads `.env` from the cwd (never overriding variables that are set), which is `os.tmpdir()` for test CLI calls, and `TEST_ENV` sets `DATABASE_URL` and `SHADOW_DATABASE_URL` explicitly. Never print `process.env` in a test.
-
-Known noise: the Vite warning about `??` in `processEventDataExportFile.ts:193` is a real operator-precedence quirk (06 §7.5 #17), not a harness problem.

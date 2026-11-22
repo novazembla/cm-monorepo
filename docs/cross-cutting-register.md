@@ -57,7 +57,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - import-export – checked: bug (IO-3 closed, IO-8 closed, S3 closed, F37 closed, CSV-1, CSV-5, F18, F20, KB-401 closed, KB-9306, KB-9401, KB-12702 closed, KB-13401 closed)
 - images-files – checked: bug (S2 closed, S3 closed, F37 closed, S11 closed, S13 closed, S6 closed, KB-13302 closed)
 - suggestions – checked: bug (KB-819, S3 closed, S11 closed, KB-801 closed)
-- search-geojson – checked: bug (F41, F35 closed, F38)
+- search-geojson – checked: bug (F41 closed, F35 closed, F38)
 - scripts-jobs – checked: bug (BD-1, BD-7, BD-8, BD-9, BD-10, BD-12)
 - admin-app – not applicable (client; raw input is checked in the API module cells)
 
@@ -155,7 +155,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - users – checked: bug (D13 closed)
 - taxonomies – checked: bug (KB-305 closed)
 - settings – not applicable (no derived fields)
-- homepage – checked: bug (KB-9702, KB-9703) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title) | checked: correct (packages/api/src/schema/homepage.ts › Query filters PUBLISHED; no test) – from KB-9702
+- homepage – checked: bug (KB-9702, KB-9703) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title) | checked: correct (packages/api/src/schema/homepage.ts › builder.queryFields filters PUBLISHED; no test) – from KB-9702
 - import-export – checked: bug (CSV-6, CSV-8, KB-9301, KB-9304, KB-9305, KB-9306)
 - images-files – checked: bug (D2 closed)
 - suggestions – checked: bug (KB-305 closed)
@@ -251,7 +251,7 @@ Some entries fit none of the eleven classes, so two classes were added (plan §3
 - images-files – checked: bug (IO-9)
 - suggestions – checked: correct (packages/api/test/contract/__snapshots__/schema.graphql, sweep)
 - search-geojson – checked: correct (packages/api/test/contract/core-documents.test.ts, sweep)
-- scripts-jobs – checked: bug (F9, F43, F44, KB-701, KB-702)
+- scripts-jobs – checked: bug (F9 closed, F43, F44, KB-701 closed, KB-702)
 - admin-app – checked: bug (F43)
 
 ## ID → classes and module (for the bug-list step)
@@ -317,7 +317,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-602 – I18N – module: admin-app
 - KB-606 – DATETIME, FORM-UI – module: admin-app
 - IO-9 – QUERY, TOOLING – module: import-export, tours, users, images-files
-- F41 – RAW-INPUT – module: search-geojson
 - D11 – ASYNC – module: users
 - F8 – QUERY – module: homepage
 - F10 – ASYNC, JOB-STATUS – module: scripts-jobs
@@ -330,8 +329,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - F5 – OUTPUT – module: scripts-jobs
 - F6 – CONFIG – module: scripts-jobs, locations
 - F7 – CONFIG – module: scripts-jobs
-- F9 – TOOLING – module: scripts-jobs
-- KB-701 – TOOLING – module: scripts-jobs
 - KB-702 – TOOLING – module: scripts-jobs
 - F20 – RAW-INPUT – module: locations, import-export
 - F21 – QUERY – module: locations

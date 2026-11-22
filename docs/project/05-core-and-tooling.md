@@ -9,15 +9,15 @@ Status: written 2026-11-18 against branch `chore/upgrade` (HEAD `339ddc0`). All 
 ```
 /                       root package "culturemap", "type": "module", npm workspaces ["packages/*", "apps/*"]
 ├── packages/core       "@culturemap/core"  shared TS: GraphQL documents, roles, enums, utils, types
-├── packages/api        "@culturemap/api"   GraphQL server library (Express + Apollo Server 3 + nexus + Prisma 3)
+├── packages/api        "@culturemap/api"   GraphQL server library (Express 5 + GraphQL Yoga 6 + Pothos + Prisma 7)
 ├── apps/api            "api"               1-file entry point that wires @culturemap/api + apps/api/culturemap.js
-├── apps/backend        "backend"           React 17 admin SPA (Vite 7)
+├── apps/backend        "backend"           React 18 admin SPA (Vite 7)
 ├── scripts/            3 bash deploy scripts (api, backend, frontend)
 ├── public/ data/ csv/ logs/   runtime directories (see §6.5)
 └── docs/               this documentation
 ```
 
-Installed tool versions (from `node_modules/*/package.json`): TypeScript 4.9.5, @babel/core 7.23.3, Vite 7.1.12, graphql 15.7.2 (one hoisted copy), graphql-tag 2.12.6, prisma / @prisma/client 3.15.2, local Node v24.22.1. Root `engines.node` is `>=24.0.0`.
+Installed tool versions (from `node_modules/*/package.json`): TypeScript 5.9.3, @babel/core 7.23.3, Vite 7.1.12, graphql 16.15.0 (one hoisted copy), graphql-tag 2.12.6, prisma / @prisma/client 7.10.1, local Node v24.22.1. Root `engines.node` is `>=24.0.0`.
 
 **No test tooling is installed**: no vitest, jest, playwright, testcontainers, supertest or msw in `node_modules`, no `test` script, no `*.test.*` file. (`tsconfig.eslint.json` already lists `packages/*/tests/**/*` and `apps/*/prisma/seed.test.ts` in `include`, so these are placeholder paths someone once planned.)
 
@@ -98,7 +98,7 @@ Consumer counts are number of import statements naming the symbol (api = `packag
 #### `src/plugins/index.ts` (37 LOC)
 
 - `PluginScopes`, `enum PluginHooksEnum { GQLSCHEMA="graphql:schema", CRONDAILY="cron:daily", EDITFIELDS="edit:fields" }`, `Plugin`, `Plugins`, `plugins` singleton (`register`, `apply(scope): number` — `apply` only counts plugins with that scope, it calls no hooks). Default export `plugins`.
-- Consumers: none at runtime. `packages/api/src` does not import `plugins` from core (the `plugins` keys in `server.ts` and `schema.ts` are Apollo/nexus plugin arrays); `apps/api/src/index.ts` has the import commented out. Effectively a stub. (Corrected in the consistency pass.)
+- Consumers: none at runtime. `packages/api/src` does not import `plugins` from core (the `plugins` keys in `server.ts` and `schema/builder.ts` are Yoga/Pothos plugin arrays); `apps/api/src/index.ts` has the import commented out. Effectively a stub. (Corrected in the consistency pass.)
 
 #### `src/types/index.ts` (54 LOC)
 
@@ -193,7 +193,7 @@ All are `graphql-tag` (`gql`) `DocumentNode` constants used by Apollo Client in 
 
 Several operation names repeat across documents (`query events` in both `eventsQueryGQL` and `eventsSearchGQL`; same for `locations`, `pages`, `tours`). Harmless for graphql-tag but relevant if a test tool keys snapshots by operation name.
 
-**Contract test opportunity (very cheap, high value for the graphql 15→16 / Apollo / nexus upgrade):** validate every exported `DocumentNode` against the SDL that nexus writes to `packages/api/graphql/schema.graphql` using `graphql`'s `buildSchema` + `validate`. This catches API changes that break the admin UI without starting a server or browser. The backend's local query definitions (e.g. in `Events/Index.tsx`, `Locations/Index.tsx`) are outside core and would need a separate collector.
+**Contract test opportunity (very cheap, high value):** validate every exported `DocumentNode` against the SDL that `npm run generate:schema` writes to `packages/api/graphql/schema.graphql` using `graphql`'s `buildSchema` + `validate`. This catches API changes that break the admin UI without starting a server or browser. The backend's local query definitions (e.g. in `Events/Index.tsx`, `Locations/Index.tsx`) are outside core and would need a separate collector.
 
 ---
 
@@ -205,7 +205,7 @@ Several operation names repeat across documents (`query events` in both `eventsQ
 | --- | --- | --- | --- | --- | --- |
 | root | `culturemap` (private) | `module` | — | all build/dev/lint scripts (§5) | devDeps: @babel/cli 7.23.0, @babel/core 7.23.3, preset-env/typescript 7.23.3, babel-plugin-add-import-extension 1.6.0, typescript 4.9.5, ts-node 10.9.1, eslint 7.32.0, @typescript-eslint/eslint-plugin 4.29.3, eslint-config-airbnb(-typescript), prettier 2.4.1, husky 7.0.4, lint-staged 11.2.6, nodemon 3.0.1, concurrently 6.3.0, env-cmd 10.1.0, dotenv-cli 4.1.0, rimraf 3.0.2, prisma-repl. deps: prisma + @prisma/client 3.15.2, @babel/runtime 7.26.10 (not used by any Babel plugin), axios 1.12.2, dotenv 17.2.3, @swc/core, `from`, `tmp`. `"prisma": {"schema": "./packages/api/prisma/schema.prisma"}` so `npx prisma …` works from the root. |
 | packages/core | `@culturemap/core` | `module` | `dist/index.js` | none | see §2.1 |
-| packages/api | `@culturemap/api` | `module` | `dist/index.js`, typings `dist/index.d.ts` | none | apollo-server-express 3.4.1 / -core 3.12.1, graphql 15.7.2, nexus 1.1.0 (installed version confirmed 1.1.0), express 4.21.2, multer 1.4.5-lts.1, sharp 0.33.5, bcrypt 5.1.1, nodemailer 7.0.11, winston 3.17.0, cron 3.2.1, bree 9.2.4 (only in commented code), jsdom 18, exceljs 4.4, nanoid 5.1.6 (ESM-only, nested copy in `packages/api/node_modules`), core-js 3.33.2, passport/passport-jwt (unused). `peerDependencies: @culturemap/core ^0.0.1`. Own `"prisma": {"schema": "./prisma/schema.prisma"}`. |
+| packages/api | `@culturemap/api` | `module` | `dist/index.js`, typings `dist/index.d.ts` | none | graphql-yoga 6.1.0, @envelop/rate-limiter 11.0.1, graphql 16.15.0, @pothos/core 4.18.1, @pothos/plugin-scope-auth 4.5.0, graphql-scalars 1.26.0, express 5.3.0, @casl/ability 7.1.3, @casl/prisma 2.2.0, zod 4.6.7, file-type 22.3.0, multer 2.5.0, @prisma/client + @prisma/adapter-pg 7.10.1, sharp 0.33.5, bcrypt 5.1.1, nodemailer 7.0.11, winston 3.17.0, cron 3.2.1, jsdom 18, exceljs 4.4, nanoid 5.1.6 (ESM-only, nested copy in `packages/api/node_modules`), core-js 3.33.2, `peerDependencies: @culturemap/core ^0.0.1`. Prisma settings (schema, migrations) are in `packages/api/prisma.config.ts`. |
 | apps/api | `api` (private) | `module` | `src/index.ts` (not meaningful; runtime entry is `apps/api/build/index.js`) | none | `@culturemap/api`, `@culturemap/core` via broken `file:` links (§2.3) |
 | apps/backend | `backend` (private) | **none → CommonJS default** (irrelevant for Vite-processed code; matters for config files and test configs placed here) | — | `build: tsc && vite build`, `serve: vite preview`, `start: vite`, `i18n:status`, `i18n:extract` | react 17.0.2, @chakra-ui/react 1.6.9, @apollo/client 3.4.16, react-router-dom 5.3.0, react-hook-form 7.19, yup 0.32.9, i18next 21, tiptap 2.26.2, maplibre-gl 1.15.2, leaflet 1.7.1; dev: vite 7.1.12, @vitejs/plugin-react-swc 4.1.0, vite-plugin-svgr 4.5.0 and vite-tsconfig-paths 5.1.4 (both installed but **not used** in `vite.config.ts`), sass 1.93.2, esbuild 0.25.10 |
 
@@ -249,12 +249,12 @@ The build scripts for core and api call `tsc` with explicit file lists, so none 
 6. **JSON imports:** only backend (`~/locales/{en,de}/translation.json` in `apps/backend/src/config/internationalization.ts`) — Vite handles them. No JSON imports in core/api.
 7. **`__dirname` / `import.meta` / `require`:** none in core, packages/api or apps/api source. `apps/backend/vite.config.ts` uses `__dirname` (Vite shims it when bundling the config). A root-level `vitest.config.ts` (root is `type: module`) must use `import.meta.dirname` / `fileURLToPath` instead.
 8. **`process.cwd()` is the API's base path.** `packages/api/src/config/index.ts`: `baseDir: resolve(dirname(""))` (= cwd), `packageBaseDir: join(cwd, "packages/api")`, `publicDir: "public"`, `importDir: "csv"`, `uploadDir: "img"`. Winston writes `./logs/*.log` relative to cwd at import time. `dotenv.config()` loads `./.env` from cwd at import time. **API tests must run with cwd = repo root** (or override config via `config.updateApiConfig` before use) and must expect side effects on `logs/`, `public/`, `csv/`.
-9. **Import-time side effects in api** relevant to tests: `config` reads env + `.env`; `serviceLogging` opens log files; `nexus-graphql/schema.ts` calls `makeSchema` and, when `NODE_ENV !== "production"`, **writes** `packages/api/graphql/schema.graphql` and `packages/api/src/types/nexus-typegen.ts`; `startApi.ts` imports `sharp` and starts 5 `cron` jobs (only when `startApi()` is called). Integration tests should build the app via `initializeExpressApp()` / `initializeApolloServer()` without `startApi()`, or set config so crons don't fire.
+9. **Import-time side effects in api** relevant to tests: `config` reads env + `.env`; `serviceLogging` opens log files; `schema/schema.ts` builds the Pothos schema in memory (nothing is written; `npm run generate:schema` writes `packages/api/graphql/schema.graphql`); `startApi.ts` imports `sharp` and starts 5 `cron` jobs (only when `startApi()` is called). Integration tests should build the app via `initializeExpressApp()` / `mountGraphQL(app)` without `startApi()`, or set config so crons don't fire.
 10. **CJS-only dependencies imported from ESM:** `@prisma/client` is imported as a default import and destructured (`import Prisma from "@prisma/client"; const { PrismaClient } = Prisma;` — `packages/api/src/db/client.ts`, seeds), but **type-only** named imports (`import { Location, Prisma } from "@prisma/client"`) are used in ~49 places; those are erased by Babel. Other CJS packages imported via default import: `express`, `lodash`, `bcrypt`, `multer`, `jsonwebtoken`, `http-status`, `dedent`, `deepmerge`, `cors`, `morgan`, `winston`, `object-hash`, `exceljs` (all work under Node ESM interop). Vitest's SSR transform uses the same Node interop, so this should carry over; Vitest's `server.deps.inline` may be needed only if a CJS package's named exports misbehave (unverified).
 11. **ESM-only dependencies:** `nanoid` 5, `p-map` 5, `xast-util-*`, `is-plain-object` 5 (dual). Fine under ESM; would break if anyone tries Jest in CJS mode — another reason to avoid Jest.
 12. **Native modules:** `sharp` 0.33.5, `bcrypt` 5.1.1, Prisma query engine (`node_modules/.prisma/client/libquery_engine-darwin-arm64.dylib.node`). Vitest pools: prefer `pool: "forks"` for api tests (native addons + Prisma are safer in child processes than in `worker_threads`; sharp is explicitly imported in the main thread for worker safety per a comment in `startApi.ts`).
 13. **Generated Prisma client** lives in root `node_modules/.prisma/client` (default output). Must exist before api code is imported: `npm run package:api:db:generate` (`npx prisma generate`). `npm ci` usually generates it via @prisma/client's postinstall (unverified for 3.15).
-14. **One `graphql` copy** (15.7.2) is hoisted at the root and shared by core (graphql-tag), api (nexus, apollo-server) and backend (@apollo/client). Keeping a single copy matters for `instanceof` checks in graphql-js; keep it that way when adding test deps (e.g. `@graphql-tools/*`, `graphql-request`).
+14. **One `graphql` copy** (16.15.0) is hoisted at the root and shared by core (graphql-tag), api (Pothos, graphql-yoga) and backend (@apollo/client). Keeping a single copy matters for `instanceof` checks in graphql-js; keep it that way when adding test deps (e.g. `@graphql-tools/*`, `graphql-request`).
 
 ---
 
@@ -390,11 +390,11 @@ Missing and worth adding: `test`, `test:unit`, `test:api`, `test:admin`, per-wor
 1. **`dist` dependency chain:** consumers import core/api from `dist`; a fresh checkout or a stale `dist` silently tests old code. Alias to `src` in Vitest; build fresh for e2e.
 2. **Broken `file:` links** in `apps/api` and `apps/backend` (`node_modules/@culturemap/*` dangling). Works by fallback to root; a test runner with `preserveSymlinks` or strict resolution could trip. Fix before or during Phase 0.
 3. **cwd-dependent API config** (`baseDir`, `packageBaseDir`, `.env`, `logs/`). Run api tests from repo root; set env explicitly in `globalSetup`/`setupFiles` (`DATABASE_URL`, `JWT_*`, `MAIL_*`, `BASE_URL_*`) so the developer's `.env` is not used (note `dotenv.config()` does not override already-set vars, so setting them first wins).
-4. **Import-time side effects:** log files, nexus writing `graphql/schema.graphql` + `nexus-typegen.ts` when `NODE_ENV !== "production"` (useful for the schema snapshot, but it dirties the git tree during tests), `roles`/`plugins` singletons, `startApi()` cron jobs.
+4. **Import-time side effects:** log files, `roles`/`plugins` singletons, `startApi()` cron jobs.
 5. **Child-process jobs** (imports, exports, image resize, sitemaps) run `node packages/api/dist/scripts/*.js` — integration tests that cover them need a built `packages/api/dist` and a `DATABASE_URL` the child can see (the children call `dotenv.config()` themselves).
-6. **Native modules** (sharp, bcrypt, Prisma engine) → use `pool: "forks"`; Prisma 3.15 on Node 24 works locally (engine present) but is outside Prisma 3's support matrix.
+6. **Native modules** (sharp, bcrypt, Prisma's `@prisma/adapter-pg` has no native engine) → use `pool: "forks"`; Prisma 7.10.1 supports Node 24.
 7. **Seeds**: `init.dev.js`/`accessibility.js` import the non-existent bare module `utils`; a test-owned seed (Prisma client calls in `globalSetup`, or a SQL fixture) is more reliable.
-8. **Outdated tooling**: TypeScript 4.9.5 — current Vitest/Playwright type definitions may expect TS ≥5 (unverified); `skipLibCheck: true` limits the impact. ESLint 7 / airbnb-typescript will not understand new config syntaxes.
+8. **Tooling**: TypeScript is 5.9.3 (the admin app too); `skipLibCheck: true` limits the impact of library typings. ESLint 7 / airbnb-typescript will not understand new config syntaxes.
 9. **No git hooks / CI**: husky is inert, so nothing runs tests automatically; the deploy scripts are the only enforcement point.
 10. **Prettier config not applied** (`prettierrc.json` without dot) — new test files formatted by an editor that reads `.prettierrc` conventions will differ from what the repo actually gets; decide before mass-generating tests.
 11. **Port 4001 is hard-coded** in `apps/backend/vite.config.ts`; parallel e2e runs against a dev server need `--port` overrides.

@@ -32,5 +32,5 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Pattern:** `missing-coords-zero-point`
 - **What the code does:** the location part of `quickSearch` maps every PUBLISHED hit to `geopoint: { lng: loc.lng ?? 0, lat: loc.lat ?? 0 }`, so a location without coordinates comes back with a point at 0,0 in the Gulf of Guinea (measured: both locations returned, the one without coordinates at 0,0).
 - **What it should do:** same rule as KB-9104 (owner answer L-D11): a location without coordinates is left out of the quickSearch results; a location with coordinates keeps its point.
-- **Where:** `packages/api/src/schema/search.ts › Query` (`quickSearch`, location items)
+- **Where:** `packages/api/src/schema/search.ts › builder.queryFields` (`quickSearch`, location items)
 - **Proven by:** `packages/api/test/integration/locations/location-quicksearch.test.ts › [BUG] KB-9105 quickSearch leaves out a published location without coordinates and lists one with coordinates (L-A49)`

@@ -34,7 +34,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours
 - **What the code does:** for callers without `tourReadOwn` the `Tour.tourStopCount` resolver counts only the loaded `tourStops` array (stops at published locations). The `tours` resolver loads that array only when `tourStops` is selected; with `tourStopCount` alone it includes just `_count`, which the anonymous branch ignores, so every tour reports 0 stops.
 - **What it should do:** `tourStopCount` for an anonymous caller is the number of the tour's stops at published locations, whether or not `tourStops` is selected.
-- **Where:** `packages/api/src/schema/tour.ts › Tour` (`tourStopCount`), `› Query` (`tours` include)
+- **Where:** `packages/api/src/schema/tour.ts › Tour` (`tourStopCount`), `› builder.queryFields` (`tours` include)
 - **Proven by:** `packages/api/test/integration/tours-api/tours-list.test.ts › [BUG] KB-10104 an anonymous tours query selecting tourStopCount without tourStops returns the number of stops at published locations (T-A7)`
 
 ### KB-10202 `TourStop.locationId` is always null
@@ -54,7 +54,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours
 - **What the code does:** `TourStopCreateInput` declares an untyped JSON field `images`, but the `tourStopCreate` resolver passes only `title`, `teaser`, `description` and `metaDesc` (`pick`) plus the tour, location and owner connects to `daoTourStop.create`, so images sent on create are dropped without an error. The admin adds gallery images only on the stop's update screen.
 - **What it should do:** the create input has no `images` field (owner, 2026-11-20, T-D7).
-- **Where:** `packages/api/src/schema/tourStop.ts › TourStopCreateInput` (`images`), `› Mutation` (`tourStopCreate`)
+- **Where:** `packages/api/src/schema/tourStop.ts › TourStopCreateInput` (`images`), `› builder.mutationFields` (`tourStopCreate`)
 - **Proven by:** `packages/api/test/integration/tours-followup/tour-stop-followup.test.ts › [BUG] KB-10203 the tour stop create input has no images field`
 
 ### KB-10204 Concurrent stop creates can put a new stop first and shift the existing stops
@@ -83,7 +83,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours
 - **What the code does:** `tourReorderTourStops` throws a 500 "Update failed" when `data` holds fewer than two items, so the reorder of a tour with exactly one stop fails.
 - **What it should do:** a reorder of a one-stop tour succeeds and leaves the stop at number 1 (owner, 2026-11-20, T-D7).
-- **Where:** `packages/api/src/schema/tour.ts › Mutation` (`tourReorderTourStops`)
+- **Where:** `packages/api/src/schema/tour.ts › builder.mutationFields` (`tourReorderTourStops`)
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-10207 reordering a tour with exactly one stop succeeds and keeps number 1 (T-S16)`
 
 ### KB-10208 `tourReorderTourStops` answers the tour as it was before the reorder, without stops
@@ -92,7 +92,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours
 - **What the code does:** the resolver reads the tour with `daoTourGetForStopWork` before the reorder and returns that row, which has no `tourStops` include, so a client selecting `tourStops` gets `null` (and any other field shows the pre-reorder state).
 - **What it should do:** the answer is the tour after the reorder; selected `tourStops` come in the new order (owner, 2026-11-20, T-D7).
-- **Where:** `packages/api/src/schema/tour.ts › Mutation` (`tourReorderTourStops`)
+- **Where:** `packages/api/src/schema/tour.ts › builder.mutationFields` (`tourReorderTourStops`)
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-10208 tourReorderTourStops answers the tour with its stops in the new order (T-S17)`
 
 ### KB-10209 A stop create running alongside a reorder silently undoes the reorder

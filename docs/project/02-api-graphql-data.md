@@ -1,10 +1,10 @@
 # 02 – API: GraphQL schema, resolvers, services, DAO layer
 
-Scope: `packages/api/src/nexus-graphql/`, `packages/api/src/dao/`, `packages/api/src/services/` (plus the helpers they import from `packages/api/src/utils/` and `packages/core/src/{roles,apiuser,utils}`).
-Server boot, Apollo setup, Express routes, config loading, the Prisma schema overview, cron jobs and `src/scripts/` are covered in sibling documents in `docs/project/`. This document only points at them.
+Scope: `packages/api/src/schema/`, `packages/api/src/dao/`, `packages/api/src/services/` (plus the helpers they import from `packages/api/src/utils/` and `packages/core/src/{roles,apiuser,utils}`).
+Server boot, GraphQL Yoga setup, Express routes, config loading, the Prisma schema overview, cron jobs and `src/scripts/` are covered in sibling documents in `docs/project/`. This document only points at them.
 
 All paths below are relative to `packages/api/src/` unless they start with `packages/` or `apps/`.
-Versions in use (root `package.json` / `packages/api/package.json`): `nexus 1.1.0`, `graphql 15.7.2`, `graphql-scalars 1.12.0`, `graphql-parse-resolve-info 4.12.0`, `apollo-server-express 3.4.1`, `@prisma/client`/`prisma 3.15.2`.
+Versions in use (root `package.json` / `packages/api/package.json`): `@pothos/core 4.18.1`, `@pothos/plugin-scope-auth 4.5.0`, `graphql 16.15.0`, `graphql-yoga 6.1.0`, `graphql-scalars 1.26.0`, `graphql-parse-resolve-info 4.14.1`, `@prisma/client`/`prisma 7.10.1` (with `@prisma/adapter-pg`), `express 5.3.0`.
 
 "Unverified" marks claims I could not confirm from code alone.
 
@@ -12,42 +12,32 @@ Versions in use (root `package.json` / `packages/api/package.json`): `nexus 1.1.
 
 ## 1. Schema assembly
 
-### 1.1 `nexus-graphql/schema.ts`
+### 1.1 `schema/schema.ts` and `schema/builder.ts`
 
 ```ts
-let schemaConfig: core.SchemaConfig = { types, plugins: [fieldAuthorizePlugin()] };
-if (process.env.NODE_ENV !== "production") {
-  schemaConfig = { ...schemaConfig,
-    outputs: {
-      typegen: join(apiConfigOnBoot.packageBaseDir, "src/types/nexus-typegen.ts"),
-      schema:  join(apiConfigOnBoot.packageBaseDir, "graphql/schema.graphql"),
-    },
-    contextType: { module: join(packageBaseDir, "src/nexus-graphql/context.ts"), export: "NexusResolverContext" },
-  };
-}
-export const schema = makeSchema(schemaConfig);
+import { builder } from "./builder";
+import "./shared"; import "./taxonomy"; /* … one import per module file … */ import "./user";
+export const schema = builder.toSchema({ sortSchema: false });
 ```
 
-- `types` = everything re-exported by `nexus-graphql/types/index.ts` (19 modules: Shared, Auth, User, Module, Setting, Taxonomy, Term, Page, Location, Image, Search, Event, Tour, File, TourStop, Map, DataImport, DataExport, Homepage).
-- Only plugin: nexus' built-in `fieldAuthorizePlugin()`. No connection plugin, no nexus-prisma, no query complexity. Pagination/filtering is hand-rolled (see 2.3).
-- **Generation happens at import time.** `makeSchema()` runs when `schema.ts` is first imported. When `NODE_ENV !== "production"` it has `outputs`, and nexus 1.1's default `shouldGenerateArtifacts = !NODE_ENV || NODE_ENV !== 'production'` (`node_modules/nexus/dist/typegenUtils.js:9`), so **under `NODE_ENV=test` (Vitest default) importing the schema rewrites** `packages/api/src/types/nexus-typegen.ts` and `packages/api/graphql/schema.graphql`. The write is async, fire-and-forget.
-- `apiConfig.packageBaseDir` = `join(resolve(dirname("")), "packages/api")` (`config/index.ts:172`), i.e. **relative to `process.cwd()`**. If tests run with cwd = `packages/api`, the artifacts are written to `packages/api/packages/api/...`. Tests should run from the repo root, or should pass `shouldGenerateArtifacts: false` (this needs a code change or `NODE_ENV=production`).
-- Committed artifacts: `packages/api/graphql/schema.graphql` (current SDL, 33 queries + 47 mutations, matches the code) and `packages/api/src/types/nexus-typegen.ts`. `packages/api/nexus/schema.graphql` is a stale 2021 leftover. **The committed SDL is a ready-made baseline for a schema-snapshot test** (`printSchema(schema)` vs file) during the graphql 15→16 / nexus upgrade.
-- Every type file has `/// <reference path="../../types/nexus-typegen.ts" />`. Resolver arg/return types come from the generated typegen, so a stale typegen shows up as tsc errors only. Babel does not type-check the build.
+- The schema is built with Pothos (`@pothos/core`) and one plugin, `@pothos/plugin-scope-auth` (`schema/builder.ts`). The builder defines the context type (`ResolverContext`), the scalars and the auth scopes `permission`, `permissionOrPublic`, `ability` and `rule` (section 2.2). No connection plugin, no Prisma plugin, no query complexity. Pagination/filtering is hand-rolled (see 2.3).
+- `schema/schema.ts` imports every module file for its definitions (19 modules: Shared, Auth, User, Module, Setting, Taxonomy, Term, Page, Location, Image, Search, Event, Tour, File, TourStop, Map, DataImport, DataExport, Homepage; each in `schema/<name>.ts`, shared object and input types in `schema/shared.ts` and `schema/fields.ts`). `sortSchema: false` keeps the order of definition, so argument and input-object keys reach the resolvers in that order.
+- **Nothing is generated at import.** `schema` is built in memory. The generated file `packages/api/graphql/schema.graphql` (33 queries + 47 mutations) is written only by `npm run generate:schema` (`scripts/generateSchema.ts`, via `schema/printSchema.ts`: the schema printed sorted by name, with a header). `npm run verify:schema` regenerates it and fails when it differs from the committed file, so the file is the baseline of the served schema. There is no typegen: Pothos types come from the TypeScript definitions, and a wrong resolver type shows up as a `tsc` error only (Babel does not type-check the build).
+- `apiConfig.packageBaseDir` = `join(resolve(dirname("")), "packages/api")` (`config/index.ts`), i.e. **relative to `process.cwd()`**. `generate:schema` must run from the repo root.
 
-### 1.2 Scalars (`types/nexusTypesShared.ts`)
+### 1.2 Scalars (`schema/builder.ts`, `schema/shared.ts`)
 
-`asNexusMethod` registers graphql-scalars as `t.date` (`DateTime`), `t.json` (`JSON`), `t.jwt` (`JWT`), `t.email` (`EmailAddress`). It also defines the shared object types `BooleanResult { result: Boolean! }` and `GeoPoint { lat, lng }`.
+`schema/builder.ts` registers the graphql-scalars `DateTime`, `JSON`, `JWT` and `EmailAddress` (loose input types, so resolver code takes the values as before). `schema/shared.ts` also defines the shared object types `BooleanResult { result: Boolean! }` and `GeoPoint { lat, lng }`.
 
-**JSON literals (graphql-scalars 1.12, `index.js:2154`):** JSON values written *inline* in a query document are parsed with `Object.create(null)`; values passed as *variables* are ordinary objects. `utils/tools.ts#isObject` accepts both (any non-array object), so inline literals map like variables.
+**JSON literals (graphql-scalars):** JSON values written *inline* in a query document are parsed with `Object.create(null)`; values passed as *variables* are ordinary objects. `utils/tools.ts › isObject` accepts both (any non-array object), so inline literals map like variables.
 
-### 1.3 Context (`nexus-graphql/context.ts`)
+### 1.3 Context (`schema/context.ts`)
 
-`context({ req, res })` returns `NexusResolverContext { req, res, apiUser, queryStartsWith, tokenInfo }`:
+`context({ req, res })` returns `ResolverContext { req, res, apiUser, ability, queryStartsWith, tokenInfo, auth }` (`ability` = what the caller may do, from the rules of an accepted access token or those of a guest; `auth` = what the request's credentials amount to, from `auth/authenticateRequest.ts`). The numbered facts below describe the token handling it wraps:
 
-1. `Authorization` header: strips `Bearer:? `, then `authAuthenticateUserByToken(token)` (`services/serviceAuth.ts:51`). This is a **pure JWT verify, no DB lookup**. The user's roles and permissions come **from the JWT payload**. It returns `null` unless the payload has `user.{id,roles,permissions,scope}`. Success sets `tokenInfo.validAccessTokenProvided = true`.
+1. `Authorization` header: strips `Bearer:? `, then `authAuthenticateUserByToken(token)` (`services/serviceAuth.ts › authAuthenticateUserByToken`). This is a **pure JWT verify, no DB lookup**. The user's roles and permissions come **from the JWT payload**. It returns `null` unless the payload has `user.{id,roles,permissions,scope}`. Success sets `tokenInfo.validAccessTokenProvided = true`.
 2. `refreshToken` cookie: verified the same way. Success sets `validRefreshTokenProvided = true`. If no valid access token was given, `apiUser` falls back to the refresh-token user. That user only has the permissions `canRefreshAccessToken` and `canConfirmToken`.
-3. The token `type` claim is **not checked**. A *preview* token (permissions = all `*Read`/`*ReadOwn` of the role, see `serviceToken.ts#generateToken`) is accepted as an access token. Reset-password and verify-email tokens carry no roles, so they yield `null`.
+3. The token `type` claim is **not checked**. A *preview* token (permissions = all `*Read`/`*ReadOwn` of the role, see `serviceToken.ts › generateToken`) is accepted as an access token. Reset-password and verify-email tokens carry no roles, so they yield `null`.
 4. Access tokens are not stored in the DB. Banning a user or logging out does not revoke an already issued access token before it expires.
 
 **Testing hook:** authenticated GraphQL calls only need a JWT signed with `apiConfig.jwt.secret`. `generateToken(scope, {id}, role, expires, "access")` in `services/serviceToken.ts` produces one with no DB write. `tokenGenerateAuthTokens` writes a refresh token row.
@@ -57,8 +47,8 @@ export const schema = makeSchema(schemaConfig);
 ## 2. Layering and conventions
 
 ```
-nexus resolver (types/nexusTypes*.ts)
-   ├── authorize: (root,args,ctx) => authorizeApiUser / apiUserCan / ownership count via dao
+Pothos field (schema/<module>.ts)
+   ├── authScopes: { permission | permissionOrPublic | ability | rule } (schema/builder.ts)
    ├── resolve:   builds Prisma where/include from args + ctx + parseResolveInfo(info)
    │      └── service (services/service*.ts)   [only for: event update/suggestion, location suggestion,
    │                                            dataImport/dataExport delete, user, auth, settings]
@@ -67,43 +57,31 @@ nexus resolver (types/nexusTypes*.ts)
 ```
 
 - Most resolvers call the dao directly. Services exist where there are side effects (mail, token handling, multi-step logic).
-- Every dao module does `const prisma = getPrismaClient(); const apiConfig = getApiConfig();` **at module load**. `getPrismaClient()` (`db/client.ts`) returns `instance || global.prisma || createPrismaClient()`. `setPrismaClient(client)` (non-production: sets `global.prisma`) only takes effect if it runs **before any dao module is evaluated**, which is possible only by importing `packages/api/src/db/client.ts` directly and loading everything else afterwards. Through the package barrel (`import { db } from "@culturemap/api"`) it is too late: the barrel imports `nexus-graphql` → types → `dao`, so every dao has already captured its client, and later calls change nothing (see `01-api-server.md` §7.1; corrected in the consistency pass). The reliable seam is to set `DATABASE_URL` before the first import, because `apiConfig.db.url` is read once.
+- The dao functions call `getPrismaClient()` when they run (only `dao/token.ts` captures it at module load) and read `getApiConfig()` at call time. `getPrismaClient()` (`db/client.ts`) returns `instance || global.prisma || createPrismaClient()`. `setPrismaClient(client)` (non-production: sets `global.prisma`) is used by the daos only while no `instance` exists yet, and never by `dao/token.ts` (see `01-api-server.md` §7.1). The reliable seam is to set `DATABASE_URL` before the first import, because `apiConfig.db.url` is read once.
 - Resolvers use `parseResolveInfo(info)` (graphql-parse-resolve-info) to decide which relations to `include`, and whether to run `count()` and/or `findMany()`. **What the result contains depends on the selection set.** Tests must select the fields whose loading they want to check.
 
 ### 2.1 Errors
 
-- `utils/ApiError.ts`: `class ApiError extends Error { statusCode; isOperational }`, thrown with `http-status` codes. In GraphQL these become ordinary errors. Whether `statusCode` reaches the response depends on Apollo `formatError` (see the server doc; unverified here).
-- `utils/filteredOutput.ts#filteredOutputByBlacklistOrNotFound(obj, keys)` throws `ApiError(404, "Not found")` when `obj` is falsy. **This is the de-facto "rejectOnNotFound"**: almost every `dao*GetById`/`QueryFirst`/`Create`/`Update`/`Delete` passes its result through it. `filteredOutputByBlacklist` (core, `packages/core/src/utils/filteredOutput.ts`) returns `null`/`undefined` unchanged. It recursively removes blacklisted keys from plain objects (not from nested arrays). Blacklists are `apiConfig.db.privateJSONDataKeys` (`config/index.ts:150`): `all:["password"]`, `event/location/tour/taxonomy/term/page:["fullText"]`, `user:["password","fullText"]`, `image:[]`.
-- Prisma errors (P2025 record not found on update/delete, P2002 unique) are **not caught anywhere** in dao/services. They reach Apollo as raw errors; Apollo `formatError` (`server.ts:41`) then replaces any error whose message contains the lower-case string `prisma` (Prisma's "Invalid `prisma.x.y()` invocation" messages do) with `400 "Bad request"`, so clients see "Bad request" rather than the Prisma text (see `01-api-server.md` §3.2; added in the consistency pass). No code inspects Prisma error codes.
-- Authorization failures: `authorizeApiUser` **throws** `Error("GQL authorization rejected")` or `Error("Authentication failed (maybe refresh)")`. It never returns false. If an `authorize` callback returns `false`, nexus throws its own "Not authorized" error.
-- `auth*` mutations wrap failures in Apollo `AuthenticationError`.
+- `utils/ApiError.ts`: `class ApiError extends Error { statusCode; isOperational }`, thrown with `http-status` codes. In GraphQL these become ordinary errors. The GraphQL server's `maskError` (`yoga/maskError.ts` → `errors/index.ts › formatClientError`) decides what the client sees (see `01-api-server.md` §3.2).
+- `utils/filteredOutput.ts › filteredOutputByBlacklistOrNotFound(obj, keys)` throws `ApiError(404, "Not found")` when `obj` is falsy. **This is the de-facto "rejectOnNotFound"**: almost every `dao*GetById`/`QueryFirst`/`Create`/`Update`/`Delete` passes its result through it. `filteredOutputByBlacklist` (core, `packages/core/src/utils/filteredOutput.ts`) returns `null`/`undefined` unchanged. It recursively removes blacklisted keys from plain objects (not from nested arrays). Blacklists are `apiConfig.db.privateJSONDataKeys` (`config/index.ts › privateJSONDataKeys`): `all:["password"]`, `event/location/tour/taxonomy/term/page:["fullText"]`, `user:["password","fullText"]`, `image:[]`.
+- Prisma errors (P2025 record not found on update/delete, P2002 unique) are **not caught anywhere** in dao/services. They reach the GraphQL server as raw errors; its `maskError` (`formatClientError`) then replaces any error whose message contains the lower-case string `prisma` (Prisma's "Invalid `prisma.x.y()` invocation" messages do) with `400 "Bad request"`, so clients see "Bad request" rather than the Prisma text (see `01-api-server.md` §3.2; added in the consistency pass). No code inspects Prisma error codes.
+- Authorization failures: `authorizeApiUser` **throws** a `GraphQLError` "GQL authorization rejected" (`FORBIDDEN`) or "Authentication failed (maybe refresh)" (`UNAUTHENTICATED`) (`errors/index.ts › authorizationRejected`, `refreshRequired`). It never returns false. The scope-auth plugin treats a thrown error as the refusal and `authorizeRefusal` (set as `unauthorizedError` in `schema/builder.ts`) hands it on; a check that returns `false` gives "Not authorized", which `authorizeRefusal` turns into `Access Denied` / `FORBIDDEN` for a caller with an accepted access token and `UNAUTHENTICATED` otherwise.
+- `auth*` mutations wrap failures in `GraphQLError`s with an `extensions.code` (`services/serviceAuth.ts`, `schema/auth.ts`).
 
-### 2.2 Authorization helpers (`nexus-graphql/helpers/`)
+### 2.2 Authorization helpers (`schema/helpers/`)
 
 | helper | behaviour |
 |---|---|
 | `authorizeApiUser(ctx, perms, allowPassThrough=false, doingRefresh?)` | (a) `allowPassThrough && !doingRefresh && no valid access && no valid refresh` → `true` (anonymous public access). (b) `doingRefresh && !validRefresh` → throw. (c) `!doingRefresh && !validAccess && validRefresh` → throw `"Authentication failed (maybe refresh)"`. **Note: even on public pass-through queries, a browser with a valid refresh cookie but an expired or absent access token gets an error, not public data.** (d) no `apiUser` → throw. (e) `!apiUser.can(perms)` → throw. Else `true`. |
 | `apiUserCan(ctx, perms)` | non-throwing boolean. `false` unless a valid **access** token was supplied and `apiUser.can(perms)`. |
-| `isCurrentApiUser(ctx, userId)` | refresh-only → **returns** an `Error` (nexus treats a returned Error as a failure). `apiUser.id !== userId` → throw. |
+| `isCurrentApiUser(ctx, userId)` | refresh-only → throws the refresh-required error. `apiUser.id !== userId` → throw. |
 | `isNotCurrentApiUser(ctx, userId)` | mirror image. Used to stop users deleting themselves. |
 
 `can(perms)` with an array means **any of** (`packages/core/src/apiuser/index.ts`).
 
-**Ownership pattern** (update/delete of events, locations, pages, tours, dataImports, dataExports):
-```ts
-authorize: async (_, args, ctx) => {
-  if (!authorizeApiUser(ctx, "<x>UpdateOwn")) return false;  // throws if missing
-  if (apiUserCan(ctx, "<x>Update")) return true;              // editor+ : any record
-  const count = await dao<X>QueryCount({ id: args.id, owner: { id: ctx.apiUser?.id ?? 0 } });
-  return count === 1;                                          // contributor: own records only
-}
-```
+**Ownership pattern** (update/delete of events, locations, pages, tours, dataImports, dataExports): the field only checks the permission scope (`authScopes: { permission: "<x>UpdateOwn" }`); the data layer decides per record. Every resolver passes `ctx.ability` (CASL rules built from the caller's role, `packages/core/src/ability`) to the model DAO (`dao/model.ts › defineModelDao`), which restricts the `where` of a read, update or delete with `dao/ability.ts › abilityWhere` (editor and above: any record; contributor: own records only) and refuses a write that the rules do not allow. Linking another record (`connect`, `set`) needs the caller's right on it too (`dao/link.ts › assertCanLink`). An unknown or foreign record answers like a missing one.
 
-**Read visibility pattern** (`events`, `event`, `locations`, `locationIds`, `location`, `pages`, `page`, `tours`, `tour`):
-- `!apiUserCan(ctx,"<x>ReadOwn")` (anonymous) → force `status = PUBLISHED (4)`.
-- else `!canAccessTrash` → `status NOT IN [TRASHED(5), DELETED(6)]`. All roles ≥ contributor have `canAccessTrash`, so this branch is effectively dead for real roles.
-- else `!<x>Read` (contributor) → `owner.id = apiUser.id`.
-- These keys are **spread over the client-supplied `where`**, so they overwrite any client `status`/`owner` key at the top level. Client `AND`/`OR` clauses are kept, and Prisma ANDs them with the forced keys, so public callers can only narrow.
+**Read visibility pattern** (`events`, `event`, `locations`, `locationIds`, `location`, `pages`, `page`, `tours`, `tour`): the ability decides which rows a caller reads (anonymous: only `PUBLISHED (4)` records; a caller without the `<x>Read` permission: own records; trashed and deleted records need `canAccessTrash`). The rules are ANDed with the client's `where`, so a client can only narrow what the ability allows (`dao/ability.ts › andWhere`).
 
 ### 2.3 Roles and permissions (`packages/core/src/roles/index.ts`)
 
@@ -118,13 +96,13 @@ authorize: async (_, args, ctx) => {
 | api | canConfirmToken | – |
 | test | (declared in the type, never added) | – |
 
-`getExtendedPermissions` is **one level** (role + its direct `extends`), but every role lists its whole chain explicitly. Permissions are baked into the access JWT at login/refresh (`serviceToken.ts#generateToken`), so a role change only takes effect after re-login or refresh.
+`getExtendedPermissions` is **one level** (role + its direct `extends`), but every role lists its whole chain explicitly. Permissions are baked into the access JWT at login/refresh (`serviceToken.ts › generateToken`), so a role change only takes effect after re-login or refresh.
 
 Consequence: a logged-in `user`-role account (no `eventReadOwn`) calling the "public" `events` query **with** its access token gets "GQL authorization rejected". Pass-through only applies when no token is sent at all.
 
 ### 2.4 Multilingual columns, slugs, full text (`dao/shared.ts`)
 
-Multilingual fields are stored as one column per language (`title_de`, `title_en`, …, see the Prisma schema). In GraphQL they appear as `JSON` `{de: "...", en: "..."}`. `apiConfig.activeLanguages` defaults to `["de","en"]` (`config/index.ts:416`).
+Multilingual fields are stored as one column per language (`title_de`, `title_en`, …, see the Prisma schema). In GraphQL they appear as `JSON` `{de: "...", en: "..."}`. `apiConfig.activeLanguages` defaults to `["de","en"]` (`config/index.ts › activeLanguages`).
 
 | function | behaviour / edge cases |
 |---|---|
@@ -134,7 +112,7 @@ Multilingual fields are stored as one column per language (`title_de`, `title_en
 | `daoSharedGenerateFullText(data, keys, translatedCols?)` | Concatenates `" " + value` for each key present in `data` (translated keys: each `key_lang` present; object values: values joined with `\n`). **Only keys present in `data` are used.** Partial updates overwrite `fullText` with a partial string (e.g. `userProfilePasswordUpdate` → `daoUserUpdate(id,{password})` sets the user's `fullText` to `""`). |
 | `daoSharedCheckSlugUnique(findMany, slug, uniqueInObject=true, id?)` | `slug` is the `{lang: value}` object. (1) If `uniqueInObject`, two languages with the same value → error `"You can't use the same slug in the same object"` (**this includes two empty strings**). (2) `findMany({where:{OR:[{slug_de},{slug_en}], NOT:{id}}})`: any hit → `"This slug is already in use"`. Returns `{ok, errors}`. Callers throw `ApiError(400, "Slug is not unique in [de,en]")`. Edge cases: an empty-string slug collides with every other record that has an empty slug in that language; `slug` undefined → `Object.keys(undefined)` TypeError (all upsert inputs make slug `nonNull`, but internal callers do not); **the delegate is passed unbound** (`prisma.event.findMany` as a bare function), which is a Prisma-upgrade risk (see §6). |
 
-Slugs are **not generated server-side**. `utils/tools.ts#slugify` exists but is not used by the GraphQL layer (the admin and the import scripts build slugs). The admin "create event" form sets `slug.en = slug.de + "-en"` (`apps/backend/src/modules/Events/Create.tsx`).
+Slugs are **not generated server-side**. `utils/tools.ts › slugify` exists but is not used by the GraphQL layer (the admin and the import scripts build slugs). The admin "create event" form sets `slug.en = slug.de + "-en"` (`apps/backend/src/modules/Events/Create.tsx`).
 
 ### 2.5 Pagination, filtering, sorting
 
@@ -156,7 +134,7 @@ The API enforces **no status-transition rules**. `status` is a plain `Int!` in e
 
 ## 3. EVENT module (full depth)
 
-Files: `nexus-graphql/types/nexusTypesEvent.ts`, `services/serviceEvent.ts`, `dao/event.ts`, `dao/shared.ts`. Prisma models: `Event`, `EventDate` (`packages/api/prisma/schema.prisma`).
+Files: `schema/event.ts`, `services/serviceEvent.ts`, `dao/event.ts`, `dao/shared.ts`. Prisma models: `Event`, `EventDate` (`packages/api/prisma/schema.prisma`).
 
 ### 3.1 Data model (relevant parts)
 
@@ -211,7 +189,7 @@ The relation fields (`dates`, `terms`, `locations`, `heroImage`) have **no field
   - `dates` selected → `dates {id,date,begin,end} orderBy date asc`.
   - `locations` selected → `locations {id, title_*, description_*, lat, lng}`, with `where: {status: PUBLISHED}` for anonymous callers. Location `slug` is **not** selected here, so `events{locations{slug}}` returns `{de:null,en:null}`.
   - `heroImage` is **never** included in `events`, so it is always `null` in lists.
-- `daoEventQuery` (`dao/event.ts:46`): `findMany({where, include, orderBy, skip, take})` → strips `fullText`.
+- `daoEventQuery` (`dao/event.ts › daoEvent.query`): `findMany({where, include, orderBy, skip, take})` → strips `fullText`.
 - `where = args.where` may be `undefined`. Spreading `undefined` is fine.
 
 #### `event` details
@@ -222,9 +200,9 @@ The relation fields (`dates`, `terms`, `locations`, `heroImage`) have **no field
   - **Anonymous with no id/slug** → `where=[{status:4}]` → returns **the first published event** (arbitrary order). Same for a contributor (owner filter).
   - Not found → `daoEventQueryFirst` → `filteredOutputByBlacklistOrNotFound` → 404 error. The field is non-null, so `data` is `null`.
 - `daoEventQueryFirst` passes `take: 1000` to `findFirst`. That is harmless, but Prisma upgrades may validate it differently.
-- `dao/event.ts#daoEventGetBySlug` is an alternative slug lookup that is **not used** by GraphQL (unverified whether routes use it).
+- `dao/event.ts › daoEventGetBySlug` is an alternative slug lookup that is **not used** by GraphQL (unverified whether routes use it).
 
-#### `eventCreate` → `daoEventCreate(data)` (`dao/event.ts:135`)
+#### `eventCreate` → `daoEventCreate(data)` (`dao/event.ts › daoEvent.create`)
 1. `daoSharedCheckSlugUnique(prisma.event.findMany, data.slug)` (uniqueInObject=true, no id) → on failure `ApiError(400,"Slug is not unique in [..]")`.
 2. `createData = daoSharedMapJsonToTranslatedColumns(data, ["title","slug","description","metaDesc"])`.
 3. `prisma.event.create({data: {...createData, fullText: daoSharedGenerateFullText(createData, [title,slug,description,metaDesc], same)}})`. **All other keys of the input are passed to Prisma verbatim**: `owner`, `terms`, `primaryTerms`, `locations`, `heroImage`, `dates` must be valid Prisma nested writes, and `status/isFree/ticketFee/address/organiser/isImported/socialMedia` are scalars.
@@ -240,7 +218,7 @@ Payload the admin sends (`apps/backend/src/modules/Events/Create.tsx`):
 ```
 Ownership is **not enforced on create**: a contributor can set `owner.connect.id` to any user.
 
-#### `eventUpdate` → `serviceEvent.eventUpdate(id, data)` (`services/serviceEvent.ts:17`)
+#### `eventUpdate` → `serviceEvent.eventUpdate(id, data)` (`services/serviceEvent.ts › eventUpdate`)
 Date reconciliation, where `data.dates` is an **array of `{id?, date, begin, end}`** (not a Prisma nested write):
 1. `currentEventDates = daoEventGetDatesById(id)` (all dates of the event; `[]` is truthy, so no 404).
 2. `updateArgs.dates = {update:[], create:[], deleteMany:[]}`.
@@ -248,13 +226,13 @@ Date reconciliation, where `data.dates` is an **array of `{id?, date, begin, end
 4. If `data.dates` is truthy, for each incoming date: if its id matches a current date → push `{data:{date,begin,end}, where:{id}}` to `update`. The "changed?" test is `dateInDb.date !== date.date || dateInDb.begin || dateInDb.end !== date.end`. Since `dateInDb.begin` is always a truthy Date (and Date !== string), **every matched date is always updated**. Otherwise → push `{date,begin,end}` to `create` (a foreign or unknown id is ignored and a new row is created).
 5. `daoEventUpdate(id, {...data, ...updateArgs})`, so `updateArgs.dates` overrides the raw array.
 
-`daoEventUpdate` (`dao/event.ts:188`): slug check with `uniqueInObject=true` and `NOT {id}` → map translated columns → `prisma.event.update({data:{...updateData, fullText}, where:{id}})` → `daoEventUpdateBeginAndEnd(id)`. Edge cases:
+`daoEvent.update` (`dao/event.ts`, with `daoEventUpdateBeginAndEnd`): slug check with `uniqueInObject=true` and `NOT {id}` → map translated columns → `prisma.event.update({data:{...updateData, fullText}, where:{id}})` → `daoEventUpdateBeginAndEnd(id)`. Edge cases:
 - `fullText` is rebuilt from the fields present in the update only (title/slug always present; description/metaDesc only if sent).
 - **If all dates are removed, `firstEventDate`/`lastEventDate` are not reset** (`if (eventDates?.length > 0)`). The event keeps stale dates and still appears in "upcoming" filters (`Location.events`, `quickSearch`).
 - Empty-string translations do not overwrite old values (2.4).
 - Non-existent `id`: the ownership count fails for contributors ("Not authorized"). For editors, `daoEventGetDatesById` returns `[]` and then `prisma.event.update` throws P2025 (raw Prisma error).
 
-Payload the admin sends (`apps/backend/src/modules/Events/Update.tsx:321`):
+Payload the admin sends (`apps/backend/src/modules/Events/Update.tsx › Update`, `onSubmit`):
 ```js
 { owner:{connect:{id:ownerId}},
   locations: locationId ? {set:{id:locationId}} : {set:[]},      // set with a single object, or clear
@@ -268,7 +246,7 @@ Consequences: the **hero image cannot be removed via update** (no `disconnect` p
 #### `eventDelete` → `daoEventDelete(id)`
 `eventDate.deleteMany({where:{event:{id}}})` then `event.delete({where:{id}})`. Not wrapped in a transaction. The explicit date delete is redundant with the FK cascade. A non-existent id raises Prisma P2025 (editor path). It is a **hard delete**: the `TRASHED`/`DELETED` statuses are only set via `eventUpdate`. m:n join rows (terms, locations) are removed by Prisma implicitly. The hero image is untouched.
 
-#### `eventSuggestion` → `eventSuggestionCreate(data)` (`services/serviceEvent.ts:133`)
+#### `eventSuggestion` → `eventSuggestionCreate(data)` (`services/serviceEvent.ts › eventSuggestionCreate`)
 1. `daoUserQueryFirst({ownsSubmittedSuggestions:true})`. If none → `ApiError(500,"Suggestion could not be stored in the database")`.
 2. `daoEventCreate({...data, socialMedia:{website,instagram,facebook} from data.meta, isImported:false, heroImage: data.heroImage?.connect?.id ? {connect:{id}} : undefined, status: SUGGESTION(9), owner:{connect:{id: suggestionOwner.id}}})`. `data.socialMedia` is overwritten. `data.meta` is stored in `Event.meta`. `data.terms`/`data.dates` go to Prisma verbatim, so they must be nested writes (e.g. `dates:{create:[...]}`). The frontend payload is not in this repo (unverified).
 3. If a hero image was connected: `daoImageUpdate(heroImageId, {...data.heroImage.update, type:"image"})`. Any keys in `heroImage.update` are written to the image (public caller!).
@@ -290,7 +268,7 @@ Consequences: the **hero image cannot be removed via update** (no `disconnect` p
 
 ## 4. DATAIMPORT and DATAEXPORT modules (full depth)
 
-Files: `types/nexusTypesDataImport.ts`, `types/nexusTypesDataExport.ts`, `services/serviceDataImport.ts`, `services/serviceDataExport.ts`, `dao/dataImport.ts`, `dao/dataExport.ts`, `dao/file.ts`, `services/serviceFile.ts`. Related outside scope: upload route `routes/import.ts` (`postDataImportFile`), worker scripts `scripts/process{Event,Location}Data{Import,Export}File.ts`, scheduler `cron-jobs/cronDbHouseKeeping.ts` (see the routes, cron and scripts docs).
+Files: `schema/dataImport.ts`, `schema/dataExport.ts`, `services/serviceDataImport.ts`, `services/serviceDataExport.ts`, `dao/dataImport.ts`, `dao/dataExport.ts`, `dao/file.ts`, `services/serviceFile.ts`. Related outside scope: upload route `routes/import.ts` (`postDataImportFile`), worker scripts `scripts/process{Event,Location}Data{Import,Export}File.ts`, scheduler `cron-jobs/cronDbHouseKeeping.ts` (see the routes, cron and scripts docs).
 
 ### 4.1 Models
 - `DataImport`: `title String`, `lang "en"`, `type "location"` (free string; `"event"`/`"location"` are meaningful), `log/errors/mapping/warnings Json? []`, `status Int 0`, `fileId?` → `File` ("dataImportFiles"), `ownerId` → User (cascade).
@@ -329,12 +307,12 @@ There is no `dataExportUpdate` mutation.
 
 ### 4.5 Import lifecycle (end to end)
 1. **Create** (`dataImportCreate`, status CREATED 0, `type` = "event"/"location", `lang`).
-2. **Upload** (REST, not GraphQL; `routes/import.ts#importUploadSpec` via `createUploadRoute`, multer to `apiConfig.importDir/YYYY/M`). The body has `connectWith` (JSON; the owner comes from the session, e.g. `{"dataImports":{"connect":{"id":<importId>}}}`). The import must exist. `dataImportParseInitialCsv(type, path, 5, lang)` parses the first 5 rows. On **zero errors**: `fileCreate(ownerId, nanoid, meta, connectWith)` (`services/serviceFile.ts`) creates the File, connected to the import, and the import is updated with the parse result and **status ASSIGN (1)**. On errors the uploaded file is unlinked and `{file:null, initialParseResult}` is returned. The route has **no auth check** (commented out).
+2. **Upload** (REST, not GraphQL; `routes/import.ts › importUploadSpec` via `createUploadRoute`, multer to `apiConfig.importDir/YYYY/M`). The body has `connectWith` (JSON; the owner comes from the session, e.g. `{"dataImports":{"connect":{"id":<importId>}}}`). The import must exist. `dataImportParseInitialCsv(type, path, 5, lang)` parses the first 5 rows. On **zero errors**: `fileCreate(ownerId, nanoid, meta, connectWith)` (`services/serviceFile.ts`) creates the File, connected to the import, and the import is updated with the parse result and **status ASSIGN (1)**. On errors the uploaded file is unlinked and `{file:null, initialParseResult}` is returned. The route has **no auth check** (commented out).
 3. **Assign mapping** in the admin, then `dataImportUpdate` with `mapping` and `status: PROCESS (2)`.
 4. **Processing**: `cronDbHouseKeeping` picks the oldest `status=PROCESS` import (by `updatedAt`) and `spawn("node", [packageBaseDir/dist/scripts/process{Location|Event}DataImportFile.js, --importId=N], {detached:true})`. The script refuses unless status is PROCESS, sets PROCESSING, and ends in PROCESSED or ERROR (see the scripts doc). Housekeeping also hard-deletes imports older than 60 days (by `updatedAt`).
 5. **Re-upload**: `dataImportFileDelete` resets the import to CREATED and soft-deletes the file (cron removes the files later; see the cron doc).
 
-`dataImportParseInitialCsv(type, file, numRows, lang)` (`services/serviceDataImport.ts:26`, almost pure: fs + `@fast-csv/parse`, no DB):
+`dataImportParseInitialCsv(type, file, numRows, lang)` (`services/serviceDataImport.ts › dataImportParseInitialCsv`, almost pure: fs + `@fast-csv/parse`, no DB):
 - Header definitions come from `@culturemap/core` (`dataImportHeadersLocation|Event`, `dataImportRequired…`). An unknown type → error `"Import header definitions not found for type X"`.
 - Delimiter `;`, `strictColumnHandling`, `ignoreEmpty`, `maxRows = numRows` (NaN → 0, which means unlimited).
 - Header mapping: trimmed header, case-insensitively matched against any language label → canonical key. Empty → `unkown-N` (sic). `###` → kept and excluded from `mapping`. Unknown → `unkown-N` plus a warning (de/en text).
@@ -352,7 +330,7 @@ There is no `dataExportUpdate` mutation.
 
 "public" = no `authorize`. "pass-through" = `authorizeApiUser(...,true)`: anonymous callers are allowed and get published-only data.
 
-### 5.1 Auth (`types/nexusTypesAuth.ts`, `services/serviceAuth.ts`, `services/serviceToken.ts`)
+### 5.1 Auth (`schema/auth.ts`, `services/serviceAuth.ts`, `services/serviceToken.ts`)
 | op | args | auth | does |
 |---|---|---|---|
 | `authLogin` M | `scope!, email: EmailAddress!, password!` | public | `authLoginUserWithEmailAndPassword` (`daoUserGetByLogin`, banned check, deletes old ACCESS/REFRESH token rows (not awaited), `tokenGenerateAuthTokens` writes a REFRESH token row) → `tokenProcessRefreshToken(res, payload)` sets the refresh cookie (see the server doc). Any error → `AuthenticationError("Login Failed")`. |
@@ -363,14 +341,14 @@ There is no `dataExportUpdate` mutation.
 | `authPasswordReset` M | `password!, token!` | public | `tokenVerifyInDB(token,"resetPassword")` → `daoUserUpdate(id,{password})` (bcrypt) → deletes RESET/ACCESS/REFRESH rows; clears the cookie. |
 | `authVerifyEmail` M | `token!` | public | `tokenVerifyInDB(token,"verifyEmail")` → **`daoTokenDeleteMany({userId: tokenPayload.id /* undefined! */, type:"verifyEmail"})` deletes the VERIFY_EMAIL tokens of all users** (Prisma ignores `undefined`) → `daoUserUpdate(id,{emailVerified:true})` (also blanks `fullText`). |
 
-### 5.2 User (`types/nexusTypesUser.ts`, `services/serviceUser.ts`, `dao/user.ts`)
+### 5.2 User (`schema/user.ts`, `services/serviceUser.ts`, `dao/user.ts`)
 | op | args | auth | does |
 |---|---|---|---|
 | `users` Q | page/orderBy/where | `userRead` | `daoUserQueryCount(where)`; if >0, `daoUserQuery` (strips password, fullText) |
 | `adminUsers` Q (deprecated) | `roles: [String]!` | `accessAsAuthenticatedUser` | users with `role in roles`, take 10000 (clamped to 500), whitelist `id, firstName, lastName` |
 | `userRead` Q | `scope!, id!` | `userRead` | `userRead(id)` → `daoUserGetById` (404) |
 | `userProfileRead` Q | `scope!, id!` | `profileRead` && self | same; type `ProfileUser` (`profileImage` resolver → `daoImageGetById`) |
-| `userSignup` M | `scope!, data: UserSignupInput!` | `apiConfig.enablePublicRegistration` (default **true** in `config/index.ts:167`; env override unverified) | `userRegister`: `acceptedTerms` required, `daoUserCreate` (email unique check, bcrypt, fullText), confirmation mail, tokens, cookie. The role is the DB default (unverified which). |
+| `userSignup` M | `scope!, data: UserSignupInput!` | `apiConfig.enablePublicRegistration` (default **true** in `config/index.ts › enablePublicRegistration`; env override unverified) | `userRegister`: `acceptedTerms` required, `daoUserCreate` (email unique check, bcrypt, fullText), confirmation mail, tokens, cookie. The role is the DB default (unverified which). |
 | `userProfileUpdate` M | `scope!, id!, data{firstName,lastName,email}` | `profileUpdate` && self | `userUpdate`: on email change → `emailVerified=false`, uniqueness check, confirmation mail; banned → delete tokens |
 | `userProfilePasswordUpdate` M | `scope!, id!, password!` | `profileUpdate` && self | `userUpdate(id,{password})` (**fullText blanked**), token cleanup (not awaited), cookie cleared |
 | `userCreate` M | `scope!, data: UserCreateInput!` | `userCreate` | `userCreate` (`acceptedTerms` required) + confirmation mail |
@@ -380,7 +358,7 @@ There is no `dataExportUpdate` mutation.
 
 ### 5.3 Event, DataImport, DataExport → see §3 and §4.
 
-### 5.4 Location (`types/nexusTypesLocation.ts`, `services/serviceLocation.ts`, `dao/location.ts`)
+### 5.4 Location (`schema/location.ts`, `services/serviceLocation.ts`, `dao/location.ts`)
 | op | args | auth | does |
 |---|---|---|---|
 | `locations` Q | page/orderBy/where | pass-through `locationReadOwn` | visibility pattern; include `terms` / `primaryTerms` / `heroImage` on selection (independently, unlike events); `daoLocationQueryCount` / `daoLocationQuery` |
@@ -409,7 +387,7 @@ The `Location.meta` field resolver returns `null` unless `apiUserCan(ctx,"locati
 | `modules` Q | – | public | `daoModuleQueryAll`, whitelisted `id,key,withTaxonomies,...` + `name` |
 | `moduleTaxonomies` Q | `key!` | public | module by key with taxonomies (ordered by fullText) and their terms. Missing module → `filteredOutputByBlacklist(null)` → returns `null` |
 
-### 5.6 Page (`types/nexusTypesPage.ts`, `dao/page.ts`)
+### 5.6 Page (`schema/page.ts`, `dao/page.ts`)
 | op | auth | does |
 |---|---|---|
 | `pages` Q | pass-through `pageReadOwn` | visibility pattern, optional heroImage include |
@@ -418,7 +396,7 @@ The `Location.meta` field resolver returns `null` unless `apiUserCan(ctx,"locati
 | `pageUpdate` M | ownership pattern (`pageUpdateOwn`/`pageUpdate`) | `daoPageUpdate` |
 | `pageDelete` M | `pageDeleteOwn`, bypass checks **`pageUpdate`** (not `pageDelete`; same set of roles in practice) | `daoPageDelete` |
 
-### 5.7 Tour / TourStop (`types/nexusTypesTour.ts`, `types/nexusTypesTourStop.ts`, `dao/tour.ts`, `dao/tourStop.ts`)
+### 5.7 Tour / TourStop (`schema/tour.ts`, `schema/tourStop.ts`, `dao/tour.ts`, `dao/tourStop.ts`)
 | op | auth | does / notes |
 |---|---|---|
 | `tours` Q | **no authorize** (commented out). `apiUserCan` still applies the visibility filters | list with includes based on selection |
@@ -450,7 +428,7 @@ Image and File **uploads** are REST routes (see the routes doc). `services/servi
 |---|---|---|
 | `settings(scope!)` Q | **public** | every Setting row of a scope (whitelisted keys). It is public for scope `"settings"`, which includes `contactEmail` etc. |
 | `setting(id!)` Q | `settingRead` | **bug:** `daoSettingGetById` is not awaited, so the Promise is passed to `filteredOutputByWhitelist`. Declared as a list type. Behaviour unverified (probably returns garbage or an error). |
-| `frontendSettings` Q | public | parses scope `"settings"` (`utils/settings.ts#parseSettings`: `{key: value.json}`), loads the taxonomies listed in `taxMapping` with terms and their full `events`/`locations` lists (to compute `_count`, **unbounded**), returns `mapJsonUrl` from the `frontendMapStyeJsonUrl` (sic) setting |
+| `frontendSettings` Q | public | parses scope `"settings"` (`utils/settings.ts › parseSettings`: `{key: value.json}`), loads the taxonomies listed in `taxMapping` with terms and their full `events`/`locations` lists (to compute `_count`, **unbounded**), returns `mapJsonUrl` from the `frontendMapStyeJsonUrl` (sic) setting |
 | `settingsUpdate(data:[{key,scope,value}])` M | `settingUpdate` | `settingUpsertSettings`: `Promise.all(upsert by key with value:{json: value})`, no transaction |
 | `homepage` Q | public | reads settings `"homepage"` + `"settings"`; resolves `highlights[]` (`{type: location/tour/event, id, item:{id}}`) to published records, keeping configured order (via insertion-ordered keys `${type}_${id}`; missing or unpublished ones are dropped); hero image only if READY; `missionStatementPage` via `daoPageGetById` (**a missing page throws 404 and fails the whole query**); `missionStatement`/`metaDesc` HTML → text via JSDOM. Bugs: `loc?.term` typo, so location highlights always have `terms: []`; with empty homepage settings it returns the key `missionStatment` (typo) |
 | `quickSearch(search!, lang!, termIds, modules)` Q | public | for each of `location`, `event`, `page`, `tour` in `modules`: `fullText contains` (each space-separated word ORed), PUBLISHED (events: `lastEventDate > today`), `orderBy title_${lang}` (an **invalid `lang` causes a Prisma validation error**; tours order by `orderNumber`), max 25 each; `termIds` unused; `console.log` noise. Excerpts use `htmlToTrimmedString(…,300,fast)` |
@@ -458,27 +436,27 @@ Image and File **uploads** are REST routes (see the routes doc). `services/servi
 
 ---
 
-## 6. Prisma 3-specific usage and upgrade risks (pin with tests)
+## 6. Prisma usage notes (pin with tests)
 
-| item | where | risk on Prisma 4–7 |
+| item | where | note (Prisma 7.10.1) |
 |---|---|---|
-| `previewFeatures = ["filterJson"]` | `prisma/schema.prisma:12` | GA since Prisma 4. The flag becomes a warning or error. **No active code uses JSON path filters** (only commented-out code in `db/seed/manually.full.ts`). |
-| `new PrismaClient({ datasources: { db: { url } }, log })` and `import Prisma from "@prisma/client"` (default import), `global.prisma` singleton | `db/client.ts` | Prisma 7 removes `datasources` in favour of driver adapters / `prisma.config.ts`, and the new `prisma-client` generator changes the import path. The default-import style may break under ESM. |
-| `import { Prisma } from ".prisma/client"` | `types/nexusTypesDataImport.ts:33`, `types/nexusTypesDataExport.ts:30` | `.prisma/client` does not exist with Prisma 7's custom output. Type-only use, but it breaks compilation. |
-| **Unbound delegate methods** `prisma.event.findMany` passed as a callback | `dao/*.ts → daoSharedCheckSlugUnique` (event, location, page, tour, taxonomy, term) | Prisma 5+ model delegates are extension proxies. Calling them detached from `this` is unverified to work. Test: slug-collision create must return the "Slug is not unique" error. |
-| `findUnique` + `filteredOutputByBlacklistOrNotFound` instead of `rejectOnNotFound` | every `dao*GetById` | `rejectOnNotFound` is **not used** anywhere, so its removal in Prisma 5 does not matter. Pin the 404 behaviour. |
+| JSON path filters | – | **No active code uses JSON path filters** (only commented-out code in `db/seed/manually.full.ts`); the generator has no preview features. |
+| `new PrismaClient({ adapter: new PrismaPg(pool), log, omit: { user: { password: true } } })`, `import * as Prisma from "../generated/prisma/client"`, `global.prisma` singleton | `db/client.ts` | Driver adapter from `@prisma/adapter-pg`; the URL, `schema` and pool settings come from `apiConfig.db.url` through `db/pool.ts`. The client is generated by the `prisma-client` generator into `src/generated/prisma` (`prisma.config.ts` holds schema and migrations paths). |
+| Prisma types imported from the generated client | `schema/dataImport.ts`, `schema/dataExport.ts` (`../generated/prisma/client`) | Type-only use; the generated folder is git-ignored and must exist before `tsc` or the tests run (the test setup and the build generate it). |
+| **Unbound delegate methods** `prisma.event.findMany` passed as a callback | `dao/*.ts › daoSharedCheckSlugUnique` (event, location, page, tour, taxonomy, term) | Model delegates are extension proxies. Test: slug-collision create must return the "Slug is not unique" error. |
+| `findUnique` + `filteredOutputByBlacklistOrNotFound` instead of `rejectOnNotFound` | every `dao*GetById` | `rejectOnNotFound` is **not used** anywhere (it no longer exists in Prisma). Pin the 404 behaviour. |
 | `findFirst({ take: 1000 })` | `daoEventQueryFirst` | harmless today; validation may tighten. |
 | Array `$transaction([...])` | `dao/tourStop.ts` (`daoTourStopReorder`, `daoTourStopForceReorder`) | still supported; pin behaviour. |
-| `_count` in `include`/`select` (`selectRelationCount`, GA in 3.0) | `nexusTypesTaxonomy.ts` | stable. |
+| `_count` in `include`/`select` | `schema/taxonomy.ts` | stable. |
 | `mode: "insensitive"` | `dao/user.ts` (email login), search, admin `where` | stable (Postgres). |
-| Nested relation writes passed through from clients: `{connect}`, `{set: {id}}` (single object), `{set: []}`, `{connect:{id}, update:{...}}` on a to-one relation, `dates:{update:[],create:[],deleteMany:[{id}]}` | event/location/page/tour create/update | Validation of mixed checked/unchecked inputs and of `set` on a to-one relation has changed between majors. Pin with integration tests that use the **admin payload shapes** above. |
+| Nested relation writes passed through from clients: `{connect}`, `{set: {id}}` (single object), `{set: []}`, `{connect:{id}, update:{...}}` on a to-one relation, `dates:{update:[],create:[],deleteMany:[{id}]}` | event/location/page/tour create/update | The data layer allowlists these inputs (`dao/allowlist.ts`, Zod) before Prisma sees them. Pin with integration tests that use the **admin payload shapes** above. |
 | Writes with `undefined` values (e.g. `lang: undefined`, `heroImage: undefined`, `deleteMany({where:{userId: undefined}})`) | dataImportUpdate, suggestions, `authVerifyEmail` | Prisma ignores `undefined`. Keep the test that shows `authVerifyEmail` deletes other users' verify tokens. |
-| Implicit m:n tables (Event↔Location, Event↔Term, primaryTerms, Taxonomy↔Module …) | schema | Prisma 4+ migration of implicit m:n relation tables (unverified whether one is needed). |
-| JSON columns written with `[]` / `{}` / arbitrary client JSON; Settings `value: { json: value }` | dataImport/export, settings | Prisma 4 requires `Prisma.JsonNull`/`DbNull` to write null into a JSON column. Writing `null` from a client (e.g. `mapping: null` via `dataImportUpdate`) will start to fail. |
-| Raw SQL, `$use` middleware, `$on`, `$extends` | – | **None** in dao/services/nexus. `$transaction` only in tourStop. |
-| `onDelete: Cascade` on hero-image FKs | schema | referential actions (Prisma ≥3 semantics). Keep a DB test that `imageDelete` (soft) does not remove events. |
+| Implicit m:n tables (Event↔Location, Event↔Term, primaryTerms, Taxonomy↔Module …) | schema | The implicit join tables have primary keys since the migration `20261122030000_implicit_many_to_many_primary_key`. |
+| JSON columns written with `[]` / `{}` / arbitrary client JSON; Settings `value: { json: value }` | dataImport/export, settings | Prisma requires `Prisma.JsonNull`/`DbNull` to write null into a JSON column; the data layer maps a client `null` to it. |
+| Raw SQL, `$use` middleware, `$on`, `$extends` | – | **None** in dao/services/schema. `$transaction` only in tourStop. |
+| `onDelete: Cascade` on hero-image FKs | schema | referential actions. Keep a DB test that `imageDelete` (soft) does not remove events. |
 
-GraphQL / nexus / Apollo risks inside this layer: `AuthenticationError` imported from `apollo-server-express` in `types/nexusTypesAuth.ts` and `services/serviceAuth.ts` (gone in Apollo 4/5; use `GraphQLError` with `extensions.code`). `fieldAuthorizePlugin` semantics: a `false` return gives "Not authorized", a thrown error passes through. graphql 16 changes error formatting and `GraphQLError` constructor arguments. `graphql-scalars` JSON literal parsing (§1.2) may change with an upgrade.
+GraphQL notes for this layer: errors are `GraphQLError`s with an `extensions.code` (no `apollo-server-express` types remain). Scope-auth semantics (`schema/builder.ts`): a check that returns `false` gives "Not authorized", a thrown error is the refusal that is handed on. `graphql-scalars` JSON literal parsing (§1.2) is pinned by tests.
 
 ---
 
@@ -487,17 +465,17 @@ GraphQL / nexus / Apollo risks inside this layer: `AuthenticationError` imported
 ### 7.1 Pure or nearly pure (unit tests, no DB)
 They import `getApiConfig()`, so config must load (env vars present), but they do not touch Prisma at call time. Importing `dao/shared.ts` does not create a client. Importing `dao/index.ts` does create one, lazily and without connecting.
 - `dao/shared.ts`: `daoSharedMapJsonToTranslatedColumns`, `daoSharedMapTranslatedColumnsInRowToJson`, `daoSharedGetTranslatedSelectColumns`, `daoSharedGenerateFullText`, `daoSharedCheckSlugUnique` (inject a fake `findMany`).
-- `nexus-graphql/helpers/*`: `authorizeApiUser`, `apiUserCan`, `isCurrentApiUser`, `isNotCurrentApiUser`. They only need a fake `ctx` (`createAuthenticatedApiUser` from `@culturemap/core`).
-- `nexus-graphql/context.ts#context` (needs a JWT secret; build tokens with `serviceToken.generateToken`).
-- `services/serviceToken.ts#generateToken`, `tokenVerify` (no DB). `services/serviceAuth.ts#authAuthenticateUserByToken`.
-- `services/serviceEvent.ts#eventUpdate`: the date-diff logic is **not exported separately**. Unit-test it by mocking `daoEventGetDatesById` / `daoEventUpdate` (vi.mock `../dao`), or extract the function (`currentDates, incomingDates → {update, create, deleteMany}`).
-- `services/serviceDataImport.ts#dataImportParseInitialCsv` (filesystem only; use fixture CSVs).
-- `utils/filteredOutput.ts`, `utils/tools.ts#slugify`, `isObject`, `utils/htmlHelpers.ts` (`htmlToString`, `htmlToText`, `convertToHtml`, `htmlToTrimmedString`), `utils/settings.ts#parseSettings`, `utils/apiUser.ts#createApiUserFromUser`, `utils/asserts.ts`, `utils/string-convert.ts`, `utils/typeguards.ts`.
+- `schema/helpers/*`: `authorizeApiUser`, `apiUserCan`, `isCurrentApiUser`, `isNotCurrentApiUser`. They only need a fake `ctx` (`createAuthenticatedApiUser` from `@culturemap/core`).
+- `schema/context.ts › context` (needs a JWT secret; build tokens with `serviceToken.generateToken`).
+- `services/serviceToken.ts › generateToken`, `tokenVerify` (no DB). `services/serviceAuth.ts › authAuthenticateUserByToken`.
+- `services/serviceEvent.ts › eventUpdate`: the date-diff logic is **not exported separately**. Unit-test it by mocking `daoEventGetDatesById` / `daoEventUpdate` (vi.mock `../dao`), or extract the function (`currentDates, incomingDates → {update, create, deleteMany}`).
+- `services/serviceDataImport.ts › dataImportParseInitialCsv` (filesystem only; use fixture CSVs).
+- `utils/filteredOutput.ts`, `utils/tools.ts › slugify`, `isObject`, `utils/htmlHelpers.ts` (`htmlToString`, `htmlToText`, `convertToHtml`, `htmlToTrimmedString`), `utils/settings.ts › parseSettings`, `utils/apiUser.ts › createApiUserFromUser`, `utils/asserts.ts`, `utils/string-convert.ts`, `utils/typeguards.ts`.
 - `packages/core/src/roles/index.ts` (permission matrix snapshot), `packages/core/src/apiuser/index.ts`.
-- Schema construction: `printSchema(schema)` compared with `packages/api/graphql/schema.graphql` (beware of the artifact writes at import, §1.1).
+- Schema construction: `npm run verify:schema` compares the printed schema with `packages/api/graphql/schema.graphql` (nothing is written at import, §1.1).
 
 ### 7.2 Needs a real Postgres (Testcontainers)
-Everything in `dao/*`, and every resolver test through Apollo `executeOperation` or HTTP. Specifically for events:
+Everything in `dao/*`, and every resolver test through the GraphQL server (`mountGraphQL` and HTTP) or `graphql()` with a built context. Specifically for events:
 - slug uniqueness across languages and records, including the empty-string case;
 - translated column mapping and `fullText` contents after create and partial update;
 - `firstEventDate`/`lastEventDate` after create, update, and removal of all dates (stale values);
@@ -521,22 +499,23 @@ Seed requirements: users per role, an `ownsSubmittedSuggestions` user, a `ownsCo
 | External HTTP geocoding | `suggestion` (location), `geocode` | `utils/geocoding` (`geocodingGetAddressCandidates`, `GeoCoderNominatim`) |
 | Child-process workers | indirectly: `dataImportUpdate(status: PROCESS)` and `dataExportCreate` only set a status; the **cron** spawns `node dist/scripts/...` | none in the resolver; disable cron in tests (see the cron doc) |
 | File system | `dataImportParseInitialCsv` (reads), upload routes (write), file/image soft delete → cron unlink (not resolvers) | temp dirs |
-| Cookies on `res` | `authLogin`, `authRefresh`, `userSignup` (`tokenProcessRefreshToken`), `authLogout`, `authPasswordReset`, `userProfilePasswordUpdate` (`tokenClearRefreshToken`) | provide a fake `res` with `cookie`/`clearCookie` when calling `executeOperation` |
-| Schema artifact writes | importing `nexus-graphql/schema.ts` with `NODE_ENV !== "production"` | see §1.1 |
+| Cookies on `res` | `authLogin`, `authRefresh`, `userSignup` (`tokenProcessRefreshToken`), `authLogout`, `authPasswordReset`, `userProfilePasswordUpdate` (`tokenClearRefreshToken`) | provide a fake `res` with `cookie`/`clearCookie` when executing an operation without HTTP |
 | Fire-and-forget promises (un-awaited dao calls) | `dataImportDelete`/`dataExportDelete` (`daoFileSetToDelete`), `authLogin`/`authLogout`/`userProfilePasswordUpdate`/`authPasswordReset`/`authVerifyEmail` (token deletes), mail sends | tests may need to flush or await, or assert eventually; possible unhandled rejections after test teardown |
 
-### 7.4 Bugs and oddities found (pin current behaviour or fix deliberately)
-1. `eventSuggestion` is declared to return `Location!` but returns an Event row (`types/nexusTypesEvent.ts:481`).
-2. `eventUpdate` without `dates` deletes all dates. The change detection always updates every date (`services/serviceEvent.ts:54`).
-3. `firstEventDate`/`lastEventDate` are never cleared when the last date is removed (`dao/event.ts:122`).
-4. Empty-string translations cannot overwrite existing values. Inline JSON literals drop multilingual fields (`dao/shared.ts:21`, `utils/tools.ts:43`).
+### 7.4 Bugs and oddities found in the first analysis (historical)
+
+This list is the state of the first analysis. Open bugs live in `docs/known-bugs/`; items that were fixed since are deleted there, so check an item against that list before relying on it. Locations are named `file › function`.
+1. `eventSuggestion` is declared to return `Location!` but returns an Event row (`schema/event.ts › builder.mutationFields`, `eventSuggestion`).
+2. `eventUpdate` without `dates` deletes all dates. The change detection always updates every date (`services/serviceEvent.ts › eventUpdate`).
+3. `firstEventDate`/`lastEventDate` are never cleared when the last date is removed (`dao/event.ts › daoEventUpdateBeginAndEnd`).
+4. Empty-string translations cannot overwrite existing values. Inline JSON literals drop multilingual fields (`translations/index.ts › mapJsonToTranslatedColumns`, `utils/tools.ts › isObject`).
 5. Partial updates rebuild `fullText` from partial data (users: password/emailVerified updates blank it).
-6. `dataImportFileDelete` ownership check uses a File id as a DataImport id (`types/nexusTypesDataImport.ts:286`).
-7. `dataExports.totalCount` ignores filters (`types/nexusTypesDataExport.ts:122`).
+6. `dataImportFileDelete` ownership check uses a File id as a DataImport id (`schema/dataImport.ts › builder.mutationFields`, `dataImportFileDelete`).
+7. `dataExports.totalCount` ignores filters (`schema/dataExport.ts › builder.queryFields`, `dataExports`).
 8. `daoFileSetToDelete` is not awaited in the import/export delete services.
-9. `authVerifyEmail` deletes VERIFY_EMAIL tokens of all users (`services/serviceAuth.ts:277`).
-10. `setting(id)` filters an un-awaited Promise (`types/nexusTypesSetting.ts:89`).
-11. Tour-stop mutations' ownership check ignores the target (`types/nexusTypesTourStop.ts:238,297,346`).
+9. `authVerifyEmail` deletes VERIFY_EMAIL tokens of all users (`services/serviceAuth.ts › authVerifyEmail`).
+10. `setting(id)` filters an un-awaited Promise (`schema/setting.ts › builder.queryFields`, `setting`).
+11. Tour-stop mutations' ownership check ignores the target (`schema/tourStop.ts › builder.mutationFields`).
 12. `imageUpdate`/`imageDelete` have no ownership checks. `images`, `imageStatus`, `settings`, `tours` are public.
 13. `term(id)` not found → non-null violation instead of 404.
 14. Homepage `loc?.term` typo; `missionStatment` key typo; a missing mission page fails the whole query.

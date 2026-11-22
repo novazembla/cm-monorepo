@@ -2,7 +2,9 @@
 
 Date: 2026-11-18. Machine: darwin arm64, Node 24.22.1, npm 11.19.1, Docker 29.9.2.
 
-The goal is a test stack that runs against the **current** dependencies (Prisma 3.15.2, Apollo Server 3, nexus 1.1, React 17, Chakra 1, Apollo Client 3.4, Vite 7.1.12, graphql 15.7.2, TypeScript 4.9.5) and keeps working through the big upgrade.
+**Status (after the api round):** this spike is the record of what was measured on 2026-11-18, against the stack of that day (Prisma 3.15.2, Apollo Server 3, nexus 1.1, graphql 15.7.2, Express 4, TypeScript 4.9.5, React 17). The API has since moved to Express 5.3.0, GraphQL Yoga 6.1 with graphql 16.15.0, Pothos (`packages/api/src/schema/`, no Nexus) and Prisma 7.10.1 with the `prisma-client` generator and `@prisma/adapter-pg`; the admin app is on React 18 and TypeScript 5.9.3. Findings about Nexus (the typegen side effect), Apollo Server and Prisma 3 are kept below as history and marked as such. The test stack that exists now, its helpers and its commands are in `packages/api/test/support/README.md`.
+
+The goal was a test stack that runs against the dependencies **of the day** (Prisma 3.15.2, Apollo Server 3, nexus 1.1, React 17, Chakra 1, Apollo Client 3.4, Vite 7.1.12, graphql 15.7.2, TypeScript 4.9.5) and keeps working through the big upgrade.
 
 Method: all tools were installed in a scratch directory (`/tmp/cm-spike`). Configs there pointed at the repo source by absolute path, and the repo's `node_modules` (Prisma client, nexus, React, Chakra …) was used read-only. Nothing in the repo was changed except this file. Every database was a Testcontainers Postgres; the developer DB was never touched. The scratch files are still in `/tmp/cm-spike` for reference.
 
@@ -36,13 +38,13 @@ Compatibility notes:
 
 ## 2. Running the API TypeScript source under Vitest — **works [V]**
 
-A node-environment Vitest project imported `packages/core/src`, `packages/api/src/config`, the nexus schema and the whole `@culturemap/api` barrel (`src/index.ts`). It started the Express app and Apollo Server 3 in-process and ran a real `authLogin` mutation over HTTP against the test DB. No Babel is needed:
+A node-environment Vitest project imported `packages/core/src`, `packages/api/src/config`, the Nexus schema and the whole `@culturemap/api` barrel (`src/index.ts`). It started the Express app and Apollo Server 3 in-process and ran a real `authLogin` mutation over HTTP against the test DB. No Babel is needed:
 
 - **Extensionless relative imports and ESM**: Vite's resolver handles them. `babel-plugin-add-import-extension` exists only for the Babel → `dist` build and plays no role here. The `core-js` `useBuiltIns` polyfills are irrelevant on Node 24.
 - **`@culturemap/core` / `@culturemap/api`** must be aliased to `src`. Without the aliases they resolve through the workspace symlink to the (possibly stale) `dist` build. Once aliased, the source files are outside `node_modules`, so Vite inlines (transforms) them automatically. **`server.deps.inline` is not needed.**
 - **Prisma client** (`import Prisma from "@prisma/client"`, CJS, generated into `node_modules/.prisma`) is externalized and loaded by Node natively. That works **[V]**. `@prisma/client` 3.15.2 runs on Node 24 with the darwin-arm64 Node-API engine.
 - **graphql**: the test files must import the same CJS `graphql` instance that `apollo-server-express` and `nexus` use (graphql 15 resolves to `index.js` when externalized). This is fine when the tests live in the repo. The spike needed an alias only because of its scratch layout.
-- **nexus typegen side effect (important)**: `src/nexus-graphql/schema.ts` calls `makeSchema()` with `outputs` whenever `NODE_ENV !== "production"`. nexus 1.1.0 defaults `shouldGenerateArtifacts` to `NODE_ENV !== 'production'` **[R]** (`nexus/dist/typegenUtils.js`) and has no env override. Under Vitest (`NODE_ENV=test`) it therefore tries to write `<cwd>/packages/api/src/types/nexus-typegen.ts` and `<cwd>/packages/api/graphql/schema.graphql` **[V]**. Run from the repo root, this would rewrite the checked-in files, with several workers racing each other. Fix **[V]**: a setup file that mocks nexus:
+- **Nexus typegen side effect (historical: Nexus is gone; the schema is built in memory and `npm run generate:schema` is the only writer of `graphql/schema.graphql`)**: `src/nexus-graphql/schema.ts` called `makeSchema()` with `outputs` whenever `NODE_ENV !== "production"`. nexus 1.1.0 defaults `shouldGenerateArtifacts` to `NODE_ENV !== 'production'` **[R]** (`nexus/dist/typegenUtils.js`) and has no env override. Under Vitest (`NODE_ENV=test`) it therefore tries to write `<cwd>/packages/api/src/types/nexus-typegen.ts` and `<cwd>/packages/api/graphql/schema.graphql` **[V]**. Run from the repo root, this would rewrite the checked-in files, with several workers racing each other. Fix **[V]**: a setup file that mocks nexus:
   ```ts
   // packages/api/test/setup/nexus.ts
   import { vi } from "vitest";
@@ -58,7 +60,7 @@ A node-environment Vitest project imported `packages/core/src`, `packages/api/sr
 
 ---
 
-## 3. Prisma 3.15.2 + Testcontainers Postgres 13 — **works [V]**
+## 3. Prisma 3.15.2 + Testcontainers Postgres 13 — **works [V]** (spike on Prisma 3.15.2; the API is on Prisma 7.10.1 now)
 
 Image `postgres:13.13-alpine` (the one in `docker-compose.yml`), data dir on tmpfs, `fsync=off`, `synchronous_commit=off`, `full_page_writes=off`.
 
@@ -164,7 +166,7 @@ After the upgrade (React 18/19, graphql 16): swap RTL 12 → `vitest-browser-rea
 ```
 vitest.config.ts                      # root: test.projects = [unit, integration, browser] + coverage
 packages/api/test/
-  setup/nexus.ts                      # vi.mock("nexus") – no typegen writes
+  setup/nexus.ts                      # (spike layout; not part of the repo: Nexus is gone)
   setup/db.worker.ts                  # per-worker DB from template, DATABASE_URL, TRUNCATE
   global/db.global-setup.ts           # container + migrate deploy + template
   factories/                          # user(), location(), event() … via DAOs / prisma
@@ -214,12 +216,12 @@ export default defineConfig({
       { resolve: { alias: apiAliases }, test: {
           name: "unit", environment: "node", env: testEnv,
           include: ["packages/*/test/unit/**/*.test.ts", "packages/core/src/**/*.test.ts"],
-          setupFiles: ["packages/api/test/setup/nexus.ts"] } },
+          setupFiles: [] } },
       { resolve: { alias: apiAliases }, test: {
           name: "integration", environment: "node", env: testEnv,
           include: ["packages/api/test/integration/**/*.test.ts"],
           globalSetup: ["packages/api/test/global/db.global-setup.ts"],
-          setupFiles: ["packages/api/test/setup/nexus.ts", "packages/api/test/setup/db.worker.ts"],
+          setupFiles: ["packages/api/test/setup/db.worker.ts"],
           testTimeout: 20_000, hookTimeout: 120_000 } },
       { plugins: [react()],
         resolve: { alias: { "~": r("apps/backend/src") } },
@@ -232,7 +234,7 @@ export default defineConfig({
     ],
     coverage: { provider: "v8",
       include: ["packages/api/src/**/*.ts", "packages/core/src/**/*.ts", "apps/backend/src/**/*.{ts,tsx}"],
-      exclude: ["**/nexus-typegen.ts", "packages/api/src/scripts/**"] },
+      exclude: ["packages/api/src/scripts/**"] },
   },
 });
 ```
@@ -336,7 +338,7 @@ Measured end to end: integration project (4 files, 8 tests, including container)
 
 ### 7.5 Known pitfalls and workarounds
 
-1. **nexus writes typegen/schema files under `NODE_ENV=test`** → `vi.mock("nexus")` setup file (§2). [V]
+1. **nexus wrote typegen/schema files under `NODE_ENV=test`** → `vi.mock("nexus")` setup file (§2). [V] (Historical: no longer applies; nothing is written at import.)
 2. **`DATABASE_URL` is read at import time** (config + 45 module-level `getPrismaClient()`/`getApiConfig()` calls) → set it in `test.env` or `setupFiles`, never in `beforeAll`. [V]
 3. **dotenv loads `<cwd>/.env`** → set every relevant variable in the test env, use a dummy DATABASE_URL in unit tests, and run the e2e API from a throwaway cwd. [V/R]
 4. **`packageBaseDir`/`baseDir` depend on `process.cwd()`** → run Vitest from the repo root. The e2e API uses its own cwd, so uploads, logs and `public/` land there. [V]
@@ -352,5 +354,5 @@ Measured end to end: integration project (4 files, 8 tests, including container)
 14. **msw 3 ERESOLVE with graphql 15** → use `MockedProvider` now, msw 3 after graphql 16. [V]
 15. **Coverage `include` globs must be limited to `.ts/.tsx`** (otherwise the v8 remap tries to parse `.scss`). [V]
 16. **npm 11 blocks install scripts** of new deps → Playwright browsers via `npx playwright install`; Testcontainers' native extras are optional. [V]
-17. **Side finding**: `packages/api/src/scripts/processLocationDataExportFile.ts:192`, `DataExportStatus.PROCESS !== exportInDb.status ?? -1`, triggers esbuild's "`??` always returns the left operand" warning. This is an operator-precedence bug worth a test. [V]
+17. **Side finding** (fixed since): `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` compared `DataExportStatus.PROCESS !== exportInDb.status ?? -1`, which triggered esbuild's "`??` always returns the left operand" warning. [V]
 18. **Vitest 5.1.1 was published on the day of this spike** → pin it exactly; if regressions appear, 5.0.5 or 4.1.12 are drop-in fallbacks for this setup (the APIs used here — `projects`, `provide/inject`, `@vitest/browser-playwright`, `vitest/browser` — exist since 4.0 **[D]**).
