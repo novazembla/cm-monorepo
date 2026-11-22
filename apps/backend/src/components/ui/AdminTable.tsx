@@ -32,7 +32,7 @@ import {
   Input,
   Badge,
 } from "@chakra-ui/react";
-import { RiCloseFill } from "@hacknug/react-icons/ri";
+import { RiCloseFill } from "react-icons/ri";
 
 import {
   usePagination,

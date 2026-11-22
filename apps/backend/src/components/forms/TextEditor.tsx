@@ -44,7 +44,7 @@ import {
   RiH3,
   RiListOrdered,
   RiListUnordered,
-} from "@hacknug/react-icons/ri";
+} from "react-icons/ri";
 
 import { VscMultipleWindows } from "react-icons/vsc";
 

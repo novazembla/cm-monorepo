@@ -17,7 +17,7 @@ import {
   VisuallyHidden,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { RiCloseFill } from "@hacknug/react-icons/ri";
+import { RiCloseFill } from "react-icons/ri";
 
 import { getMultilangValue } from "~/utils";
 import { FieldErrorMessage, flattenErrors } from ".";

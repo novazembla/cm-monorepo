@@ -1,7 +1,7 @@
 import React, { MouseEventHandler } from "react";
-import { Box, Flex, Heading, Link, HStack, Button } from "@chakra-ui/react";
+import { Box, Flex, Heading, Link, HStack, Button, Icon } from "@chakra-ui/react";
 import { NavLink } from "react-router-dom";
-import { ChevronRightIcon } from "@chakra-ui/icons";
+import { MdChevronRight } from "react-icons/md";
 import type { ModuleAccessRules } from "~/types";
 import { useAbility, abilityAllows, useAuthentication } from "~/hooks";
 interface BreadcrumbElement {
@@ -187,7 +187,7 @@ export const ModuleSubNav = ({
                       <>{element?.title}</>
                     )}
 
-                    <ChevronRightIcon fontSize="1.2em" mt="-0.1em" />
+                    <Icon as={MdChevronRight} fontSize="1.2em" mt="-0.1em" />
                   </span>
                 );
               }
