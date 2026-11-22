@@ -74,21 +74,6 @@ export interface NexusGenInputs {
     meta: NexusGenScalars['JSON']; // JSON!
     ownerId: number; // Int!
   }
-  PageUpsertInput: { // input type
-    content: NexusGenScalars['JSON']; // JSON!
-    heroImage?: NexusGenScalars['JSON'] | null; // JSON
-    intro: NexusGenScalars['JSON']; // JSON!
-    metaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    owner: NexusGenScalars['JSON']; // JSON!
-    slug: NexusGenScalars['JSON']; // JSON!
-    status: number; // Int!
-    title: NexusGenScalars['JSON']; // JSON!
-  }
-  SettingsUpdateInput: { // input type
-    key: string; // String!
-    scope: string; // String!
-    value: NexusGenScalars['JSON']; // JSON!
-  }
   UserCreateInput: { // input type
     acceptedTerms: boolean; // Boolean!
     email: string; // String!
@@ -201,9 +186,6 @@ export interface NexusGenObjects {
     dataImports?: Array<NexusGenRootTypes['DataImport'] | null> | null; // [DataImport]
     totalCount?: number | null; // Int
   }
-  EventDate: { // root type
-    id: number; // Int!
-  }
   File: { // root type
     createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
     id: number; // Int!
@@ -212,32 +194,6 @@ export interface NexusGenObjects {
     ownerId: number; // Int!
     status?: number | null; // Int
     updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  FrontendSettings: { // root type
-    centerOfGravity?: NexusGenScalars['JSON'] | null; // JSON
-    defaultMetaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    mapJsonUrl?: string | null; // String
-    quickSearchInfo?: NexusGenScalars['JSON'] | null; // JSON
-    suggestionsIntro?: NexusGenScalars['JSON'] | null; // JSON
-    suggestionsIntroEvent?: NexusGenScalars['JSON'] | null; // JSON
-    suggestionsMetaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    suggestionsTandCInfo?: NexusGenScalars['JSON'] | null; // JSON
-    taxMapping?: NexusGenScalars['JSON'] | null; // JSON
-    taxonomies?: Array<NexusGenRootTypes['Taxonomy'] | null> | null; // [Taxonomy]
-  }
-  GeoCodeResult: { // root type
-    count: number; // Int!
-    geojson: NexusGenScalars['JSON']; // JSON!
-  }
-  GeoPoint: { // root type
-    lat?: number | null; // Float
-    lng?: number | null; // Float
-  }
-  Homepage: { // root type
-    highlights?: NexusGenScalars['JSON'] | null; // JSON
-    metaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    missionStatement?: NexusGenScalars['JSON'] | null; // JSON
-    missionStatementPage?: NexusGenScalars['JSON'] | null; // JSON
   }
   Image: { // root type
     createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
@@ -258,29 +214,7 @@ export interface NexusGenObjects {
     meta?: NexusGenScalars['JSON'] | null; // JSON
     status: number; // Int!
   }
-  Location: { // root type
-    id: number; // Int!
-  }
-  Module: { // root type
-    id: number; // Int!
-    key?: string | null; // String
-    name?: NexusGenScalars['JSON'] | null; // JSON
-    withTaxonomies?: boolean | null; // Boolean
-  }
   Mutation: {};
-  Page: { // root type
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    fullText?: string | null; // String
-    heroImage?: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    ownerId: number; // Int!
-    status: number; // Int!
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  PageQueryResult: { // root type
-    pages?: Array<NexusGenRootTypes['Page'] | null> | null; // [Page]
-    totalCount?: number | null; // Int
-  }
   ProfileUser: { // root type
     email?: NexusGenScalars['EmailAddress'] | null; // EmailAddress
     emailVerified?: boolean | null; // Boolean
@@ -290,39 +224,6 @@ export interface NexusGenObjects {
     profileImageId?: number | null; // Int
   }
   Query: {};
-  SearchResult: { // root type
-    items?: Array<NexusGenRootTypes['SearchResultItem'] | null> | null; // [SearchResultItem]
-    module: string; // String!
-    totalCount: number; // Int!
-  }
-  SearchResultItem: { // root type
-    countTourStops?: number | null; // Int
-    dates?: Array<NexusGenRootTypes['EventDate'] | null> | null; // [EventDate]
-    excerpt?: NexusGenScalars['JSON'] | null; // JSON
-    geopoint?: NexusGenRootTypes['GeoPoint'] | null; // GeoPoint
-    heroImage?: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    locations?: Array<NexusGenRootTypes['Location'] | null> | null; // [Location]
-    primaryTerms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    slug: NexusGenScalars['JSON']; // JSON!
-    terms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    title: NexusGenScalars['JSON']; // JSON!
-    type: string; // String!
-  }
-  Setting: { // root type
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    id: number; // Int!
-    key?: string | null; // String
-    scope?: string | null; // String
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    value?: NexusGenScalars['JSON'] | null; // JSON
-  }
-  Taxonomy: { // root type
-    id: number; // Int!
-  }
-  Term: { // root type
-    id: number; // Int!
-  }
   User: { // root type
     createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
     email?: NexusGenScalars['EmailAddress'] | null; // EmailAddress
@@ -416,9 +317,6 @@ export interface NexusGenFieldTypes {
     dataImports: Array<NexusGenRootTypes['DataImport'] | null> | null; // [DataImport]
     totalCount: number | null; // Int
   }
-  EventDate: { // field return type
-    id: number; // Int!
-  }
   File: { // field return type
     createdAt: NexusGenScalars['DateTime'] | null; // DateTime
     credits: NexusGenScalars['JSON'] | null; // JSON
@@ -430,32 +328,6 @@ export interface NexusGenFieldTypes {
     status: number | null; // Int
     title: NexusGenScalars['JSON'] | null; // JSON
     updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  FrontendSettings: { // field return type
-    centerOfGravity: NexusGenScalars['JSON'] | null; // JSON
-    defaultMetaDesc: NexusGenScalars['JSON'] | null; // JSON
-    mapJsonUrl: string | null; // String
-    quickSearchInfo: NexusGenScalars['JSON'] | null; // JSON
-    suggestionsIntro: NexusGenScalars['JSON'] | null; // JSON
-    suggestionsIntroEvent: NexusGenScalars['JSON'] | null; // JSON
-    suggestionsMetaDesc: NexusGenScalars['JSON'] | null; // JSON
-    suggestionsTandCInfo: NexusGenScalars['JSON'] | null; // JSON
-    taxMapping: NexusGenScalars['JSON'] | null; // JSON
-    taxonomies: Array<NexusGenRootTypes['Taxonomy'] | null> | null; // [Taxonomy]
-  }
-  GeoCodeResult: { // field return type
-    count: number; // Int!
-    geojson: NexusGenScalars['JSON']; // JSON!
-  }
-  GeoPoint: { // field return type
-    lat: number | null; // Float
-    lng: number | null; // Float
-  }
-  Homepage: { // field return type
-    highlights: NexusGenScalars['JSON'] | null; // JSON
-    metaDesc: NexusGenScalars['JSON'] | null; // JSON
-    missionStatement: NexusGenScalars['JSON'] | null; // JSON
-    missionStatementPage: NexusGenScalars['JSON'] | null; // JSON
   }
   Image: { // field return type
     alt: NexusGenScalars['JSON'] | null; // JSON
@@ -479,15 +351,6 @@ export interface NexusGenFieldTypes {
     meta: NexusGenScalars['JSON'] | null; // JSON
     status: number; // Int!
   }
-  Location: { // field return type
-    id: number; // Int!
-  }
-  Module: { // field return type
-    id: number; // Int!
-    key: string | null; // String
-    name: NexusGenScalars['JSON'] | null; // JSON
-    withTaxonomies: boolean | null; // Boolean
-  }
   Mutation: { // field return type
     authLogin: NexusGenRootTypes['AuthPayload']; // AuthPayload!
     authLogout: NexusGenRootTypes['BooleanResult']; // BooleanResult!
@@ -504,10 +367,6 @@ export interface NexusGenFieldTypes {
     dataImportUpdate: NexusGenRootTypes['DataImport']; // DataImport!
     imageDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     imageUpdate: NexusGenRootTypes['Image']; // Image!
-    pageCreate: NexusGenRootTypes['Page']; // Page!
-    pageDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-    pageUpdate: NexusGenRootTypes['Page']; // Page!
-    settingsUpdate: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     userCreate: NexusGenRootTypes['User']; // User!
     userDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     userProfileImageDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
@@ -515,24 +374,6 @@ export interface NexusGenFieldTypes {
     userProfileUpdate: NexusGenRootTypes['User']; // User!
     userSignup: NexusGenRootTypes['AuthPayload']; // AuthPayload!
     userUpdate: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-  }
-  Page: { // field return type
-    content: NexusGenScalars['JSON'] | null; // JSON
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    fullText: string | null; // String
-    heroImage: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    intro: NexusGenScalars['JSON'] | null; // JSON
-    metaDesc: NexusGenScalars['JSON'] | null; // JSON
-    ownerId: number; // Int!
-    slug: NexusGenScalars['JSON'] | null; // JSON
-    status: number; // Int!
-    title: NexusGenScalars['JSON'] | null; // JSON
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  PageQueryResult: { // field return type
-    pages: Array<NexusGenRootTypes['Page'] | null> | null; // [Page]
-    totalCount: number | null; // Int
   }
   ProfileUser: { // field return type
     email: NexusGenScalars['EmailAddress'] | null; // EmailAddress
@@ -549,55 +390,12 @@ export interface NexusGenFieldTypes {
     dataExports: NexusGenRootTypes['DataExportQueryResult'] | null; // DataExportQueryResult
     dataImportRead: NexusGenRootTypes['DataImport']; // DataImport!
     dataImports: NexusGenRootTypes['DataImportQueryResult'] | null; // DataImportQueryResult
-    frontendSettings: NexusGenRootTypes['FrontendSettings'] | null; // FrontendSettings
-    geocode: NexusGenRootTypes['GeoCodeResult'] | null; // GeoCodeResult
-    homepage: NexusGenRootTypes['Homepage'] | null; // Homepage
     imageRead: NexusGenRootTypes['Image']; // Image!
     imageStatus: NexusGenRootTypes['ImageStatus']; // ImageStatus!
     images: NexusGenRootTypes['ImageQueryResult'] | null; // ImageQueryResult
-    moduleTaxonomies: Array<NexusGenRootTypes['Taxonomy'] | null> | null; // [Taxonomy]
-    modules: Array<NexusGenRootTypes['Module'] | null> | null; // [Module]
-    page: NexusGenRootTypes['Page']; // Page!
-    pages: NexusGenRootTypes['PageQueryResult'] | null; // PageQueryResult
-    quickSearch: Array<NexusGenRootTypes['SearchResult'] | null> | null; // [SearchResult]
-    setting: Array<NexusGenRootTypes['Setting'] | null> | null; // [Setting]
-    settings: Array<NexusGenRootTypes['Setting'] | null> | null; // [Setting]
     userProfileRead: NexusGenRootTypes['ProfileUser']; // ProfileUser!
     userRead: NexusGenRootTypes['User']; // User!
     users: NexusGenRootTypes['UsersQueryResult'] | null; // UsersQueryResult
-  }
-  SearchResult: { // field return type
-    items: Array<NexusGenRootTypes['SearchResultItem'] | null> | null; // [SearchResultItem]
-    module: string; // String!
-    totalCount: number; // Int!
-  }
-  SearchResultItem: { // field return type
-    countTourStops: number | null; // Int
-    dates: Array<NexusGenRootTypes['EventDate'] | null> | null; // [EventDate]
-    excerpt: NexusGenScalars['JSON'] | null; // JSON
-    geopoint: NexusGenRootTypes['GeoPoint'] | null; // GeoPoint
-    heroImage: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    locations: Array<NexusGenRootTypes['Location'] | null> | null; // [Location]
-    primaryTerms: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    slug: NexusGenScalars['JSON']; // JSON!
-    terms: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    title: NexusGenScalars['JSON']; // JSON!
-    type: string; // String!
-  }
-  Setting: { // field return type
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    id: number; // Int!
-    key: string | null; // String
-    scope: string | null; // String
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-    value: NexusGenScalars['JSON'] | null; // JSON
-  }
-  Taxonomy: { // field return type
-    id: number; // Int!
-  }
-  Term: { // field return type
-    id: number; // Int!
   }
   User: { // field return type
     createdAt: NexusGenScalars['DateTime'] | null; // DateTime
@@ -689,9 +487,6 @@ export interface NexusGenFieldTypeNames {
     dataImports: 'DataImport'
     totalCount: 'Int'
   }
-  EventDate: { // field return type name
-    id: 'Int'
-  }
   File: { // field return type name
     createdAt: 'DateTime'
     credits: 'JSON'
@@ -703,32 +498,6 @@ export interface NexusGenFieldTypeNames {
     status: 'Int'
     title: 'JSON'
     updatedAt: 'DateTime'
-  }
-  FrontendSettings: { // field return type name
-    centerOfGravity: 'JSON'
-    defaultMetaDesc: 'JSON'
-    mapJsonUrl: 'String'
-    quickSearchInfo: 'JSON'
-    suggestionsIntro: 'JSON'
-    suggestionsIntroEvent: 'JSON'
-    suggestionsMetaDesc: 'JSON'
-    suggestionsTandCInfo: 'JSON'
-    taxMapping: 'JSON'
-    taxonomies: 'Taxonomy'
-  }
-  GeoCodeResult: { // field return type name
-    count: 'Int'
-    geojson: 'JSON'
-  }
-  GeoPoint: { // field return type name
-    lat: 'Float'
-    lng: 'Float'
-  }
-  Homepage: { // field return type name
-    highlights: 'JSON'
-    metaDesc: 'JSON'
-    missionStatement: 'JSON'
-    missionStatementPage: 'JSON'
   }
   Image: { // field return type name
     alt: 'JSON'
@@ -752,15 +521,6 @@ export interface NexusGenFieldTypeNames {
     meta: 'JSON'
     status: 'Int'
   }
-  Location: { // field return type name
-    id: 'Int'
-  }
-  Module: { // field return type name
-    id: 'Int'
-    key: 'String'
-    name: 'JSON'
-    withTaxonomies: 'Boolean'
-  }
   Mutation: { // field return type name
     authLogin: 'AuthPayload'
     authLogout: 'BooleanResult'
@@ -777,10 +537,6 @@ export interface NexusGenFieldTypeNames {
     dataImportUpdate: 'DataImport'
     imageDelete: 'BooleanResult'
     imageUpdate: 'Image'
-    pageCreate: 'Page'
-    pageDelete: 'BooleanResult'
-    pageUpdate: 'Page'
-    settingsUpdate: 'BooleanResult'
     userCreate: 'User'
     userDelete: 'BooleanResult'
     userProfileImageDelete: 'BooleanResult'
@@ -788,24 +544,6 @@ export interface NexusGenFieldTypeNames {
     userProfileUpdate: 'User'
     userSignup: 'AuthPayload'
     userUpdate: 'BooleanResult'
-  }
-  Page: { // field return type name
-    content: 'JSON'
-    createdAt: 'DateTime'
-    fullText: 'String'
-    heroImage: 'Image'
-    id: 'Int'
-    intro: 'JSON'
-    metaDesc: 'JSON'
-    ownerId: 'Int'
-    slug: 'JSON'
-    status: 'Int'
-    title: 'JSON'
-    updatedAt: 'DateTime'
-  }
-  PageQueryResult: { // field return type name
-    pages: 'Page'
-    totalCount: 'Int'
   }
   ProfileUser: { // field return type name
     email: 'EmailAddress'
@@ -822,55 +560,12 @@ export interface NexusGenFieldTypeNames {
     dataExports: 'DataExportQueryResult'
     dataImportRead: 'DataImport'
     dataImports: 'DataImportQueryResult'
-    frontendSettings: 'FrontendSettings'
-    geocode: 'GeoCodeResult'
-    homepage: 'Homepage'
     imageRead: 'Image'
     imageStatus: 'ImageStatus'
     images: 'ImageQueryResult'
-    moduleTaxonomies: 'Taxonomy'
-    modules: 'Module'
-    page: 'Page'
-    pages: 'PageQueryResult'
-    quickSearch: 'SearchResult'
-    setting: 'Setting'
-    settings: 'Setting'
     userProfileRead: 'ProfileUser'
     userRead: 'User'
     users: 'UsersQueryResult'
-  }
-  SearchResult: { // field return type name
-    items: 'SearchResultItem'
-    module: 'String'
-    totalCount: 'Int'
-  }
-  SearchResultItem: { // field return type name
-    countTourStops: 'Int'
-    dates: 'EventDate'
-    excerpt: 'JSON'
-    geopoint: 'GeoPoint'
-    heroImage: 'Image'
-    id: 'Int'
-    locations: 'Location'
-    primaryTerms: 'Term'
-    slug: 'JSON'
-    terms: 'Term'
-    title: 'JSON'
-    type: 'String'
-  }
-  Setting: { // field return type name
-    createdAt: 'DateTime'
-    id: 'Int'
-    key: 'String'
-    scope: 'String'
-    updatedAt: 'DateTime'
-    value: 'JSON'
-  }
-  Taxonomy: { // field return type name
-    id: 'Int'
-  }
-  Term: { // field return type name
-    id: 'Int'
   }
   User: { // field return type name
     createdAt: 'DateTime'
@@ -958,19 +653,6 @@ export interface NexusGenArgTypes {
       data: NexusGenInputs['ImageUpdateInput']; // ImageUpdateInput!
       id: number; // Int!
     }
-    pageCreate: { // args
-      data: NexusGenInputs['PageUpsertInput']; // PageUpsertInput!
-    }
-    pageDelete: { // args
-      id: number; // Int!
-    }
-    pageUpdate: { // args
-      data: NexusGenInputs['PageUpsertInput']; // PageUpsertInput!
-      id: number; // Int!
-    }
-    settingsUpdate: { // args
-      data?: NexusGenInputs['SettingsUpdateInput'][] | null; // [SettingsUpdateInput!]
-    }
     userCreate: { // args
       data: NexusGenInputs['UserCreateInput']; // UserCreateInput!
       scope: string; // String!
@@ -1027,9 +709,6 @@ export interface NexusGenArgTypes {
       pageSize: number | null; // Int
       where?: NexusGenScalars['JSON'] | null; // JSON
     }
-    geocode: { // args
-      q: string; // String!
-    }
     imageRead: { // args
       id: number; // Int!
     }
@@ -1042,31 +721,6 @@ export interface NexusGenArgTypes {
       pageSize: number | null; // Int
       taxonomyId?: number | null; // Int
       where?: NexusGenScalars['JSON'] | null; // JSON
-    }
-    moduleTaxonomies: { // args
-      key: string; // String!
-    }
-    page: { // args
-      id?: number | null; // Int
-      slug?: string | null; // String
-    }
-    pages: { // args
-      orderBy?: NexusGenScalars['JSON'] | null; // JSON
-      pageIndex?: number | null; // Int
-      pageSize: number | null; // Int
-      where?: NexusGenScalars['JSON'] | null; // JSON
-    }
-    quickSearch: { // args
-      lang: string; // String!
-      modules?: Array<string | null> | null; // [String]
-      search: string; // String!
-      termIds?: Array<number | null> | null; // [Int]
-    }
-    setting: { // args
-      id: number; // Int!
-    }
-    settings: { // args
-      scope: string; // String!
     }
     userProfileRead: { // args
       id: number; // Int!

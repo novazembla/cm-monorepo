@@ -10,7 +10,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** return the homepage without the mission statement when the page is missing; read the location terms correctly; fix the key.
 - **Class:** QUERY
 - **Module:** homepage
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (`homepage` resolver)
+- **Where:** `packages/api/src/schema/homepage.ts › Query` (`homepage` resolver)
 - **Proven by:**
   - `packages/api/test/integration/content/homepage.test.ts › [BUG] F8 a missing mission statement page leaves it out and still returns the homepage`
   - `packages/api/test/integration/content/homepage.test.ts › [BUG] F8 a location highlight lists the location's term of the type-of-institution taxonomy`

@@ -84,7 +84,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Pattern:** `homepage-highlights-cleanup`
 - **What the code does:** `lastEventDate` holds Berlin midnight at the start of an event's last day. The highlight cleanup drops a highlighted event once `lastEventDate <= now`, and `Location.events` and `quickSearch` show only events with `lastEventDate` after today's midnight. All three therefore hide an event from the start of its last day.
 - **What it should do:** an event stays visible (in homepage highlights, the location's event list and the quick search) until its last day is over in Berlin (owner, 2026-11-19, round-two owner question Q27 and Q30).
-- **Where:** `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (highlights); `packages/api/src/scripts/settings.homepage.highlights.clear.ts › doChores`; `packages/api/src/schema/location.ts › Location` (`events` field); `packages/api/src/nexus-graphql/types/nexusTypesSearch.ts › SearchQueries` (`quickSearch`, events)
+- **Where:** `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (highlights); `packages/api/src/scripts/settings.homepage.highlights.clear.ts › doChores`; `packages/api/src/schema/location.ts › Location` (`events` field); `packages/api/src/schema/search.ts › Query` (`quickSearch`, events)
 - **Proven by:** pending – round three (cross-cutting sweep; rule set by the owner's answer)
 
 ### KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever
@@ -130,7 +130,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours, search-geojson
 - **What the code does:** `SearchResultItem` declares `countTourStops`, and the tour branch of `quickSearch` maps it from `tour._count.tourStops`, but the `_count` select is commented out, so the field is always null for tour items.
 - **What it should do:** each tour item carries `countTourStops`, the number of the tour's stops (0 for a tour without stops).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesSearch.ts › SearchQueries` (`quickSearch`, tour branch)
+- **Where:** `packages/api/src/schema/search.ts › Query` (`quickSearch`, tour branch)
 - **Proven by:** `packages/api/test/integration/tours-api/tour-quicksearch.test.ts › [BUG] KB-10105 quickSearch tour items carry countTourStops, the number of the tour's stops (T-A26)`
 
 ### KB-813 Tour stops in the `tours` list and in homepage tour highlights are not ordered by number
@@ -139,7 +139,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours, homepage
 - **What the code does:** the `tours` list includes `tourStops` without `orderBy`, and the `Tour.tourStops` resolver numbers the public stops by their position in that unordered array; the `homepage` resolver selects highlight tour stops without `orderBy` too. The stops come back in the database's physical order, which after reordering or updates differs from `number` (`tour(id)` orders by `number` and is correct).
 - **What it should do:** tour stops are returned ordered by `number` wherever a tour's stops are listed.
-- **Where:** `packages/api/src/schema/tour.ts › Query` (`tours` include), `› Tour` (`tourStops` resolver); `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (tour highlights)
+- **Where:** `packages/api/src/schema/tour.ts › Query` (`tours` include), `› Tour` (`tourStops` resolver); `packages/api/src/schema/homepage.ts › Query` (tour highlights)
 - **Proven by:**
   - `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-813 the tours list returns a tour's stops ordered by number (editor) (T-S23)`
   - `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-813 the tours list returns a tour's stops ordered by number (anonymous) (T-S23)`
@@ -152,7 +152,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Pattern:** `tour-stop-public-numbering`
 - **What the code does:** the `homepage` resolver leaves out highlight tour stops whose location is not PUBLISHED but returns each remaining stop's stored `number`. The public `tour` query (`Tour.tourStops` resolver) numbers the visible stops 1..n after the same filter. With stops 1, 2, 3 and stop 2's location unpublished, the highlight says 1, 3 while the tour page says 1, 2 (and the stored numbers may also have gaps after a delete, KB-812).
 - **What it should do:** highlight stop numbers equal the public numbering of `tour` (1..n of the visible stops in number order), so a link from the homepage to `/tour/<slug>/<number>` opens that stop; same visibility rule as the app (owner, 2026-11-20, T-D7).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (tour highlights, `tourStops` mapping)
+- **Where:** `packages/api/src/schema/homepage.ts › Query` (tour highlights, `tourStops` mapping)
 - **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › [BUG] KB-10303 highlight stop numbers equal the public tour numbering 1..n after unpublished locations are left out (T-H8)`
 
 ## Scripts and jobs

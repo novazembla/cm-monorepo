@@ -56,7 +56,6 @@ export interface ApiSchemaTypes {
   };
   Objects: {
     Image: ServedByNexus;
-    Module: ServedByNexus;
   };
 }
 

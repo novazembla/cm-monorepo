@@ -237,7 +237,7 @@ The owner answered on 2026-11-21.
 
 ### API-D31 Visual review of the admin app at the end of Phase C, after WP15 (owner, 2026-11-22)
 - **What:** WP31 (API-D28) runs after WP15, before WP16, instead of after WP30. Its number is kept (scope block 157 unchanged). The collected shots of WP13a-2 to WP15 are reviewed there; approved baselines are updated then.
-- **Orchestrator defaults (owner to review):** steps after WP31 (WP16–WP30) keep listing new differing shots in `work/api/<step>-visual.md`, and WP30 shows those to the owner. If the owner is not available when WP15 is committed, Phase D starts and WP31 runs when the owner is back (it needs the owner; baselines stay untouched until then).
+- **After WP31 (owner, 2026-11-22):** WP31 is done (approved, no baseline update). Steps WP16–WP29 do not run the visual suite; WP30 runs `test:e2e:visual` once against the approved baselines and shows the owner only differing shots. (Replaces the earlier default that each step lists differing shots.) If the owner is not available when WP15 is committed, Phase D starts and WP31 runs when the owner is back (it needs the owner; baselines stay untouched until then).
 - **Why:** owner request: the admin app's look changes in Phase C (React 18 / Chakra UI 2, WP14 screens); Phase D is the stack upgrade and should start from approved baselines.
 - **Alternative:** API-D28 as it was (review after WP30).
 - **Undo:** move the WP31 line back to Phase E.

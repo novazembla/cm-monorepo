@@ -164,7 +164,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 
 **WP31 – Visual review of the admin app** · owner + orchestrator · alone · runs after WP15, before WP16 (API-D31, moved from Phase E; number kept)
 - One `test:e2e:visual` run on the code after WP15; every differing shot collected since WP13a-2 (`work/api/<step>-visual.md`) is shown to the owner picture by picture; only approved baselines are updated (`-u` only for the approved specs), anything else is a bug record.
-- Steps after it (WP16–WP30) list any new differing shot in `work/api/<step>-visual.md`; WP30 shows those to the owner.
+- Done 2026-11-22 (owner approved, no baseline update). Steps after it do not run the visual suite; instead WP30 runs `test:e2e:visual` once against the approved baselines and shows the owner only differing shots (none → nothing to review) (owner, 2026-11-22, API-D31).
 
 ### Phase D – stack
 
@@ -208,7 +208,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 ### Phase E – close-out (runbook §3 steps 6–9)
 
 - **WP29 – Bug-list step** · Sonnet: cross-references, pattern rows, register lines, security view, `check-bugs --final`.
-- **WP30 – Verification** · Sonnet · alone, checks only (runbook §3 step 7).
+- **WP30 – Verification** · Sonnet · alone, checks only (runbook §3 step 7). Includes one `test:e2e:visual` run against the approved baselines (API-D31); differing shots go to the owner.
 - **WP31 – Visual review**: moved to the end of Phase C, after WP15 (API-D31).
 - **Open points → owner**, follow-up steps if any.
 - **Handover** `docs/upgrade/api-handover.md` (orchestrator); design doc status line updated.

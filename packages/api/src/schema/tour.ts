@@ -14,6 +14,8 @@ import { daoTour, daoTourGetForStopWork, daoTourStopReorder } from "../dao";
 
 import { builder } from "./builder";
 import { listArgs, translatedField } from "./fields";
+import { Module } from "./module";
+import type { ModuleShape } from "./module";
 import { BooleanResult } from "./shared";
 import { TourStop } from "./tourStop";
 import type { TourStopShape } from "./tourStop";
@@ -23,7 +25,7 @@ export type TourShape = TourRow & {
   _count?: { tourStops?: number };
   tourStops?: TourStopShape[];
   heroImage?: Record<string, unknown> | null;
-  modules?: Record<string, unknown>[];
+  modules?: ModuleShape[];
 };
 
 export const Tour = builder.objectRef<TourShape>("Tour");
@@ -92,7 +94,7 @@ Tour.implement({
       },
     }),
     modules: t.field({
-      type: ["Module"],
+      type: [Module],
       nullable: { list: true, items: true },
       resolve: (p) => p.modules,
     }),

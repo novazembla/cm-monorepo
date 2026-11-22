@@ -13,13 +13,15 @@ import { daoTaxonomy } from "../dao";
 import { builder } from "./builder";
 import { listArgs, translatedField } from "./fields";
 import { BooleanResult } from "./shared";
+import { Module } from "./module";
+import type { ModuleShape } from "./module";
 import { Term } from "./term";
 
 /** A taxonomy row as the data layer returns it, with what a query included. */
 export type TaxonomyShape = TaxonomyRow & {
   _count?: { terms?: number };
   terms?: TermRow[];
-  modules?: Record<string, unknown>[];
+  modules?: ModuleShape[];
 };
 
 export const Taxonomy = builder.objectRef<TaxonomyShape>("Taxonomy");
@@ -45,7 +47,7 @@ Taxonomy.implement({
       resolve: (parent) => parent.terms,
     }),
     modules: t.field({
-      type: ["Module"],
+      type: [Module],
       nullable: { list: true, items: true },
       resolve: (parent) => parent.modules,
     }),

@@ -8,6 +8,12 @@ import "./event";
 import "./location";
 import "./tour";
 import "./tourStop";
+import "./page";
+import "./homepage";
+import "./setting";
+import "./module";
+import "./search";
+import "./map";
 
 /** The schema the API serves: the Pothos types plus the Nexus types not yet moved. */
 // keep the order of definition (Pothos sorts by default): arguments and input

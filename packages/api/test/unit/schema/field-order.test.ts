@@ -6,7 +6,7 @@
  *
  * Targets:
  * - packages/api/src/schema/schema.ts › schema
- * - packages/api/src/schema/taxonomy.ts, term.ts, event.ts, location.ts, tour.ts, tourStop.ts
+ * - packages/api/src/schema/taxonomy.ts, term.ts, event.ts, location.ts, tour.ts, tourStop.ts, page.ts, setting.ts, search.ts
  */
 import { describe, expect, it } from "vitest";
 import type { GraphQLInputObjectType, GraphQLObjectType } from "graphql";
@@ -52,6 +52,24 @@ describe("field order of the served schema", () => {
     expect(inputKeys("TourStopOrderInput")).toEqual(["id", "number"]);
     expect(inputKeys("TourStopCreateInput")).toEqual(["title", "tourId", "teaser", "description", "metaDesc", "locationId", "images"]);
     expect(inputKeys("TourStopUpdateInput")).toEqual(["title", "tourId", "teaser", "description", "locationId", "metaDesc", "heroImage", "images"]);
+  });
+
+  it("the page and settings inputs list their keys as the Nexus types did", () => {
+    expect(inputKeys("PageUpsertInput")).toEqual(["title", "slug", "heroImage", "intro", "content", "metaDesc", "owner", "status"]);
+    expect(inputKeys("SettingsUpdateInput")).toEqual(["key", "scope", "value"]);
+  });
+
+  it("the arguments of the page, settings and search fields keep their order", () => {
+    expect(argKeys("Query", "pages")).toEqual(["pageIndex", "pageSize", "orderBy", "where"]);
+    expect(argKeys("Query", "page")).toEqual(["slug", "id"]);
+    expect(argKeys("Mutation", "pageCreate")).toEqual(["data"]);
+    expect(argKeys("Mutation", "pageUpdate")).toEqual(["id", "data"]);
+    expect(argKeys("Mutation", "pageDelete")).toEqual(["id"]);
+    expect(argKeys("Query", "quickSearch")).toEqual(["search", "lang", "termIds", "modules"]);
+    expect(argKeys("Query", "settings")).toEqual(["scope"]);
+    expect(argKeys("Mutation", "settingsUpdate")).toEqual(["data"]);
+    expect(argKeys("Query", "moduleTaxonomies")).toEqual(["key"]);
+    expect(argKeys("Query", "geocode")).toEqual(["q"]);
   });
 
   it("the arguments of the list fields keep their order", () => {

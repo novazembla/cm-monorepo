@@ -155,7 +155,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - users – checked: bug (D13 closed)
 - taxonomies – checked: bug (KB-305 closed)
 - settings – not applicable (no derived fields)
-- homepage – checked: bug (KB-9702, KB-9703) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title) | checked: correct (packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery filters PUBLISHED; no test) – from KB-9702
+- homepage – checked: bug (KB-9702, KB-9703) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title) | checked: correct (packages/api/src/schema/homepage.ts › Query filters PUBLISHED; no test) – from KB-9702
 - import-export – checked: bug (CSV-6, CSV-8, KB-9301, KB-9304, KB-9305, KB-9306)
 - images-files – checked: bug (D2 closed)
 - suggestions – checked: bug (KB-305 closed)
