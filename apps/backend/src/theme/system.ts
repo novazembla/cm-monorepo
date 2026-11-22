@@ -552,6 +552,105 @@ const dialogSlotRecipe = defineSlotRecipe({
   },
 });
 
+// Rich text editor (TextEditor). Class names are set by the component; the selectors keep the
+// specificity the old global style sheet had.
+const editorTypes = ["nomenu", "basic", "full"];
+const framedEditor = Object.fromEntries(
+  editorTypes.flatMap((type) => [
+    [
+      `.editor.${type}`,
+      {
+        borderRadius: "md",
+        border: "1px solid {colors.gray.400}",
+        transition: "all 0.25s",
+      },
+    ],
+    [
+      `.editor.${type} .wrapper`,
+      { minHeight: "100px", maxHeight: "1000px", overflowY: "auto" },
+    ],
+    [
+      `.editor.${type}.is-focussed`,
+      {
+        borderColor: "gray.500",
+        boxShadow: "0 0 0 1px {colors.gray.500}",
+      },
+    ],
+    [
+      `.editor.${type} .ProseMirror`,
+      {
+        height: "100%",
+        minHeight: "100px",
+        backgroundColor: "#fff",
+        overflowY: "auto",
+        padding: "2",
+      },
+    ],
+  ])
+);
+
+const editorStyles = {
+  ".editor": {
+    width: "100%",
+    position: "relative",
+    backgroundColor: "#fff",
+  },
+  ".editor .menu-bar": {
+    top: "-1px",
+    left: "-1px",
+    width: "100%",
+    padding: "1",
+    borderBottom: "1px solid {colors.gray.400}",
+  },
+  ...framedEditor,
+  ".editor.large .wrapper": { maxHeight: "2000px" },
+  ".editor.is-error.basic": {
+    border: "1px solid {colors.red.400}",
+    boxShadow: "0 0 0 1px {colors.red.400}",
+  },
+  ".editor.has-char-count .ProseMirror": { paddingBottom: "8" },
+  ".editor .char-count": {
+    position: "absolute",
+    bottom: "2",
+    left: "50%",
+    transform: "translateX(-50%)",
+  },
+  ".ProseMirror": {
+    overflowY: "auto",
+    minHeight: "100px",
+    "&:focus": { outline: "none" },
+  },
+  ".ProseMirror > * + *": { marginTop: "0.75em" },
+  // placeholder at the top and on every new line
+  ".ProseMirror p.is-editor-empty:first-child::before": {
+    content: "attr(data-placeholder)",
+    float: "left",
+    color: "gray.400",
+    pointerEvents: "none",
+    height: 0,
+  },
+  ".ProseMirror p.is-empty::before": {
+    content: '"..."',
+    float: "left",
+    color: "gray.400",
+    pointerEvents: "none",
+    height: 0,
+  },
+  ".ProseMirror h1, .ProseMirror h2, .ProseMirror h3, .ProseMirror h4": {
+    fontSize: "1.1em",
+    fontWeight: "bold",
+    marginTop: "1.5em",
+  },
+  ".ProseMirror h1:first-child, .ProseMirror h2:first-child, .ProseMirror h3:first-child, .ProseMirror h4:first-child":
+    { marginTop: 0 },
+  ".ProseMirror ul, .ProseMirror ol": { marginBottom: "0.6em" },
+  ".ProseMirror ul li, .ProseMirror ol li": {
+    marginBottom: "0.1em",
+    marginLeft: "1em",
+  },
+  ".ProseMirror ul li": { listStyleType: "disc" },
+};
+
 export const appConfig = defineConfig({
   globalCss: {
     // lets the body gradient reach the canvas
@@ -566,6 +665,8 @@ export const appConfig = defineConfig({
     },
     "#root": { height: "100%" },
     body: {
+      WebkitFontSmoothing: "antialiased",
+      MozOsxFontSmoothing: "grayscale",
       minHeight: "100%",
       background:
         "linear-gradient(-45deg, rgb(222,240,244), rgb(148,187,233)) fixed",
@@ -590,6 +691,23 @@ export const appConfig = defineConfig({
     "ul, ol": { listStyle: "revert" },
     "*::placeholder": { color: "gray.400" },
     "select, option": { fontFamily: "Open Sans, Helvetica, Arial, sans-serif" },
+    code: {
+      fontFamily:
+        'source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace',
+    },
+    // marker of the tour path map (Leaflet sets the icon size inline)
+    ".number-icon": {
+      width: "26px !important",
+      height: "26px !important",
+      textAlign: "center",
+      lineHeight: "26px",
+      color: "#fff",
+      fontWeight: "bold",
+      backgroundColor: "rgb(159, 62, 167)",
+      borderRadius: "20px",
+    },
+    ".sr-only": { position: "fixed", top: "-300px" },
+    ...editorStyles,
   },
   theme: {
     // Chakra needs sm/md/lg/xl, the app uses m/mw/t/tw/d/s

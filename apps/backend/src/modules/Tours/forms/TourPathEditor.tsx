@@ -2,7 +2,6 @@ import React, { useRef, useEffect, useState } from "react";
 
 import { Box, Heading } from "@chakra-ui/react";
 
-import "./tourPathEditor.scss";
 
 import { geoJSONLineLength, LeafletMapGeoman } from "../utils";
 import { useConfig } from "~/hooks";
@@ -99,9 +98,16 @@ export const TourPathEditor = ({
       <Heading as="h2" mb="3" mt="10">
         {t("module.tour.heading.tourPath", "Tour path")}
       </Heading>
-      <Box className="map" w="100%">
-        <Box className="editor" position="relative">
-          <Box className="mapcontainer" ref={refMapContainer}></Box>
+      <Box position="relative" w="100%" h="0" pb="66.66%">
+        <Box
+          position="absolute"
+          top="0"
+          left="0"
+          w="100%"
+          h="100%"
+          bg="#fff"
+        >
+          <Box className="mapcontainer" h="100%" ref={refMapContainer}></Box>
           <Box
             position="absolute"
             bottom="2"

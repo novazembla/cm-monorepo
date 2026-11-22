@@ -88,7 +88,6 @@
     "i18next-cli": "^1.5.7",
     "jsdom": "18.0.1",
     "postcss": "8.4.31",
-    "sass": "1.93.2",
     "vite": "7.1.12",
     "vite-plugin-svgr": "4.5.0"
   },

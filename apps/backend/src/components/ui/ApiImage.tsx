@@ -175,8 +175,25 @@ export const ApiImage = ({
   if (content && (forceAspectRatioPB || imageAspectRatioPB)) {
     const aPB = forceAspectRatioPB ?? imageAspectRatioPB;
     content = (
-      <Box className="aspect" pb={`${aPB}%`}>
-        <Box className="ratio">{content}</Box>
+      <Box position="relative" w="100%" h="0" pb={`${aPB}%`}>
+        <Box
+          position="absolute"
+          top="0"
+          left="0"
+          w="100%"
+          h="100%"
+          // the box's direct div and the image fill it and show a dark ground; as a css rule on the
+          // box it beats the style props of the content, as the old global rule did
+          css={{
+            "& > div, & img, & picture": {
+              width: "100%",
+              height: "100%",
+              background: "#333",
+            },
+          }}
+        >
+          {content}
+        </Box>
       </Box>
     );
   }
