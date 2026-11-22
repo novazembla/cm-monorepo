@@ -53,6 +53,7 @@ export const daoEventUpdateBeginAndEnd = async (id: number) => {
 
 const eventDeclaration: ModelDeclaration<Event> = {
   model: "Event",
+  prismaModel: "Event",
   delegate: (client = getPrismaClient()) => client.event,
   scalarFields: Object.values(Prisma.EventScalarFieldEnum),
   privateKeysScope: "event",

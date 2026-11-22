@@ -451,7 +451,7 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
   - `packages/api/test/integration/content/{content-permissions,tour-stops}.test.ts`, `events/**`, `locations/**`, `tours-api/**`, `pages-create-roles/**` (already green after WP7/WP8)
   - contract tests C1 `packages/api/test/contract/schema-snapshot.test.ts` (+ `__snapshots__/schema.graphql`), C2 `core-documents.test.ts`, C3 `inline-documents.test.ts`, C7 `spa-operations.test.ts` (all under `packages/api/test/contract/`), roles snapshot `packages/core/test/unit/roles.test.ts` + `packages/core/test/unit/__snapshots__/roles.test.ts.snap`, frontend-fixture contract test (from WP0c)
 - **Test changes expected:**
-  - `[BUG]` prefix removed from KB-802 (9 tests), KB-801, S11 (2 tests), KB-804, KB-803; reject, never strip (plan §2.11)
+  - `[BUG]` prefix removed from KB-802 (10 tests), KB-801, S11 (2 tests), KB-804, KB-803; reject, never strip (plan §2.11)
   - new variant tests for every copy of the pattern row without an entry: `TaxonomyMutations`, `TourStopMutations` `tourStopUpdate`, `EventSuggestionInput`, `LocationSuggestionInput`, `daoImageUpdate` keys
   - harness: none; `zod` added to `packages/api/package.json`
 - **Contract impact:** none (printed schema unchanged: inputs stay `JSON`; the allowlist is runtime validation)

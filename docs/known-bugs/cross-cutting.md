@@ -223,24 +223,11 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous images: a filter on owner.email gives the same answer for a registered and an unregistered address`
   - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous events: a filter on the owner's password hash prefix gives the same answer for a matching and a non-matching prefix`
 
-### S11 Public suggestions can rewrite any image
-- **Severity:** high
-- **Class:** ACCESS, RAW-INPUT
-- **Module:** suggestions, images-files
-- **Pattern:** `relation-json-passthrough`
-- **Security:** SEC-7 – high – without logging in, call the public `eventSuggestion` (or location `suggestion`) with `heroImage.connect.id` of any image and any keys in `heroImage.update`; the service writes those keys to that image. A status set to DELETED this way is later removed by the housekeeping run without disconnecting, which deletes the content it is the hero image of (D2), and a rewritten `meta.originalFilePath` is unlinked by that run (KB-202): an anonymous caller can delete content and files.
-  - **Verified:** tested (2026-11-19): anonymous `eventSuggestion` and location `suggestion` overwrite `alt_de`, `status` (set to DELETED) and `meta` of an editor's image. The consequences are tested separately (D2, KB-202); the full anonymous chain was not run as one test. README S11.
-- **What it should do:** a public suggestion cannot change an existing image that it did not create (plan round two §4.1); it may still take over its own suggestion image.
-- **Where:** `packages/api/src/services/serviceEvent.ts › eventSuggestionCreate` (hero image update); `packages/api/src/services/serviceLocation.ts › locationSuggestionCreate`; unlink in `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun`
-- **Proven by:**
-  - `packages/api/test/integration/images/event-suggestion-image.test.ts › [BUG] S11 an anonymous eventSuggestion cannot rewrite an editor's existing image (alt text, meta, status, owner unchanged)`
-  - `packages/api/test/integration/images/location-suggestion-image.test.ts › [BUG] S11 an anonymous location suggestion cannot rewrite an editor's existing image (alt text, meta, status, owner unchanged)`
-
 ### KB-202 Clients can rewrite the server file paths in image `meta`, and housekeeping deletes those files
 - **Severity:** high
 - **Class:** ACCESS, FILES, RAW-INPUT
 - **Module:** images-files, scripts-jobs
-- **Security:** SEC-201 – high – a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted. The same works anonymously through S11.
+- **Security:** SEC-201 – high – a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted.
 - **What the code does:** `imageUpdate` writes the client's `meta` JSON as is (`ImageUpdateInput.meta`), including the server paths `originalFilePath` and `uploadFolder`. The housekeeping run unlinks `meta.originalFilePath` (or `<public><uploadFolder>/<size file>`) of every DELETED image. Measured: a file in the sandbox outside the upload folders is deleted.
 - **What it should do:** the file paths in `meta` are set by the server only; a client cannot change them, so housekeeping only ever deletes the image's own uploaded files.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesImage.ts › imageUpdate`; `packages/api/src/dao/image.ts › daoImage.update`; `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun`
@@ -326,28 +313,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the events after the first 500 (events)`
   - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the locations after the first 500 (locations)`
   - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the pages after the first 500 (pages)`
-
-### KB-802 Relation JSON inputs of content mutations pass nested writes to Prisma (`heroImage`, `images`, `terms`, `primaryTerms`, `locations`)
-- **Severity:** critical
-- **Class:** ACCESS, RAW-INPUT
-- **Module:** events, locations, tours, pages
-- **Pattern:** `relation-json-passthrough`
-- **Security:** SEC-802 – critical – with a contributor account, send nested Prisma operations in the relation JSON inputs of an own record. `heroImage: { update: { owner: { update: { role: "administrator" } } } }` in `eventUpdate`, `locationUpdate`, `tourUpdate`, `pageUpdate` or `tourStopUpdate` of an own record whose hero image is the caller's own makes the caller administrator (`Image.owner` is a required `User` relation). `heroImage: { connect: { id: <any image> }, update: { status: 6, meta: { originalFilePath: "<any path>" } } }` rewrites any image: the housekeeping run then unlinks that path (KB-202) and deletes the image row, which deletes every record that uses it as hero image (D2). `terms: { connect: [{ id: <term> }], update: [{ where: { id: <term> }, data: { name_de: "x" } }] }` (or `delete`) renames or removes taxonomy terms, an editor-only action; `locations` on events reaches other users' locations the same way.
-  - **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location), and for `images` and `heroImage` on `tourStopUpdate` (tours round, 2026-11-20; tests under **Proven by**). `primaryTerms`, `locations` on events and the tour and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. `terms`, `locations`, `heroImage` and `dates` are passed through the same way and were not probed; the `owner` input is already guarded by the data layer for events, locations, tours and pages, so a fix that guards `owner` alone leaves these paths open.
-- **What the code does:** the inputs `EventUpsertInput` (`terms`, `primaryTerms`, `locations`, `heroImage`), `LocationUpsertInput` (`terms`, `primaryTerms`, `heroImage`, `images`), `TourUpsertInput` (`heroImage`), `TourStopUpdateInput` (`heroImage`, `images`, picked unchanged by `tourStopUpdate`) and `PageUpsertInput` (`heroImage`) are untyped JSON; the DAOs spread them into `prisma.<model>.create`/`update` unchanged, so every nested operation the schema allows runs.
-- **What it should do:** these inputs accept only the shapes the admin app sends (`connect`, `set`, `disconnect` by id; for `heroImage.update` only `alt_*`, `credits_*` and `cropPosition` of an image the caller may edit). A non-editor cannot write to images, terms, locations or users through them, and nested writes to `User` are rejected for everyone (plan round two §4.1; owner Q18).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventUpsertInput`, `› EventMutations`; `packages/api/src/services/serviceEvent.ts › eventUpdate`; `packages/api/src/dao/model.ts › defineModelDao` (`create`, `update`); `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationUpsertInput`; `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourUpsertInput`; `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopMutations` (`tourStopUpdate`); `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageUpsertInput`
-- **Proven by:**
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot make themselves administrator through the hero image of an own event (role unchanged)`
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the hero image input of an own event`
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot rename a taxonomy term through the terms input of an own event`
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot delete a taxonomy term through the terms input of an own event`
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot make themselves administrator through the hero image of an own location (role unchanged)`
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the hero image input of an own location`
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot rename a taxonomy term through the terms input of an own location`
-  - `packages/api/test/integration/locations/location-update.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the images input of an own location (L-A36)`
-  - `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the images input of an own tour stop (T-S10)`
-  - `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the hero image input of an own tour stop (T-S10)`
 
 ### KB-813 Tour stops in the `tours` list and in homepage tour highlights are not ordered by number
 - **Severity:** low

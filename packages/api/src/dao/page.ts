@@ -26,6 +26,7 @@ export const daoPageTranslatedColumns = [
 
 const pageDeclaration: ModelDeclaration<Page> = {
   model: "Page",
+  prismaModel: "Page",
   delegate: (client = getPrismaClient()) => client.page,
   scalarFields: Object.values(Prisma.PageScalarFieldEnum),
   privateKeysScope: "page",

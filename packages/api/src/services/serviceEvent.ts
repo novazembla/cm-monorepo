@@ -1,6 +1,11 @@
 import type { Event, Prisma } from "@prisma/client";
 import { daoEvent, daoEventGetDatesById } from "../dao";
-import { daoUserQueryFirst, daoImage } from "../dao";
+import {
+  daoUserQueryFirst,
+  daoImage,
+  daoImageAssertSuggestionImage,
+  parseSuggestionInput,
+} from "../dao";
 import httpStatus from "http-status";
 import { ApiError } from "../utils";
 import { logger } from "./serviceLogging";
@@ -147,6 +152,12 @@ export const eventSuggestionCreate = async (data: any): Promise<Event> => {
       "Suggestion could not be stored in the database"
     );
   }
+
+  // nothing is written before the relation inputs and the image are known to be fine
+  parseSuggestionInput("Event", data);
+
+  if (data?.heroImage?.connect?.id)
+    await daoImageAssertSuggestionImage(data.heroImage.connect.id);
 
   // the suggester is not logged in: the service sets owner and status itself
   const event = await daoEvent.create(defineSystemAbility(), {

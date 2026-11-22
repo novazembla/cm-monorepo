@@ -12,6 +12,9 @@ import { authorizationRejected } from "../errors";
 import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
 import type { CulturemapScopes } from "../config";
+import { allowlist, invalidInput, parseOrReject } from "./allowlist";
+import type { RelationAction } from "./allowlist";
+import { assertCanLink } from "./link";
 import {
   daoSharedCheckSlugUnique,
   daoSharedGenerateFullText,
@@ -33,8 +36,10 @@ type Where = Record<string, any>;
 export type IncludeView = "public" | "editorial";
 
 export interface ModelDeclaration<R extends Row = Row> {
-  /** the Prisma model, which is also the subject of the rules */
+  /** the subject of the rules */
   model: AppSubjectName;
+  /** the Prisma model: its entry in the allowlist says which relations a write may carry */
+  prismaModel: Prisma.ModelName;
   /** read at call time, so tests and scripts get the client in use; inside a transaction the transaction client is passed */
   delegate: (client?: any) => any;
   /** the columns of the model: only these take part in the before/after check */
@@ -233,6 +238,34 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     return jsonNullToDbNull(withFullText, d.jsonColumns);
   };
 
+  /**
+   * The keys of a write: the columns of the model, the owner and the parent
+   * (checked on their own), and the relations the allowlist lists for the
+   * action, each in the shape the allowlist gives. Any other key, and every
+   * other shape, refuses the whole write.
+   */
+  const guardInput = (data: Row, action: RelationAction) => {
+    const { relations, foreignKeys = [] } = allowlist[d.prismaModel];
+
+    Object.keys(data).forEach((key) => {
+      if (data[key] === undefined) return;
+
+      const rule = relations[key];
+      if (rule?.on.includes(action)) {
+        parseOrReject(rule.schema, data[key], key);
+        return;
+      }
+
+      const own =
+        key === d.owner?.relation ||
+        key === d.policyParent?.relation ||
+        d.translatedColumns?.includes(key) ||
+        (d.scalarFields.includes(key) && !foreignKeys.includes(key));
+
+      if (!own) throw invalidInput(key);
+    });
+  };
+
   const pageOf = (pageIndex?: number, pageSize?: number) => {
     const size = pageSize ?? getApiConfig().db.defaultPageSize;
     return {
@@ -264,20 +297,40 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     return parent;
   };
 
+  /** the id of a parent given as `{ connect: { id } }` and nothing else, or null */
+  const parentIdOf = (value: unknown): number | null => {
+    const isPlain = (v: unknown): v is Row =>
+      !!v && typeof v === "object" && !Array.isArray(v);
+
+    if (!isPlain(value)) return null;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "connect") return null;
+
+    const connect = value.connect;
+    if (!isPlain(connect)) return null;
+    const connectKeys = Object.keys(connect);
+    if (
+      connectKeys.length !== 1 ||
+      connectKeys[0] !== "id" ||
+      !Number.isInteger(connect.id)
+    )
+      return null;
+
+    return connect.id as number;
+  };
+
   /** the parent row of a row that does not exist yet: `{ relation: { connect: { id } } }` */
   const policyRowOfNew = async (data: Row): Promise<Row> => {
     const relation = d.policyParent!.relation;
-    const connect = data[relation]?.connect;
-    const keys =
-      connect && typeof connect === "object" ? Object.keys(connect) : [];
+    const parentId = parentIdOf(data[relation]);
 
-    if (keys.length !== 1 || keys[0] !== "id" || !Number.isInteger(connect.id))
+    if (parentId === null)
       throw new ApiError(
         httpStatus.UNPROCESSABLE_ENTITY,
         `Invalid ${relation} input`
       );
 
-    const parent = await d.policyParent!.load(connect.id);
+    const parent = await d.policyParent!.load(parentId);
     if (!parent) throw notFound();
 
     return parent;
@@ -363,6 +416,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     async create(ability: AppAbility, data: Row): Promise<R> {
       const ownerId = d.owner ? ownerIdOf(data[d.owner.relation]) : undefined;
 
+      guardInput(data, "create");
+
       let before = { ...d.createDefaults } as Row;
       let after: Row = {
         ...before,
@@ -383,6 +438,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       assertCan(ability, "create", d.model, before, after);
 
+      await assertCanLink(ability, d.prismaModel, data, null, "create");
+
       await checkSlug(input);
 
       const created = await d.delegate().create({ data: prepareData(input) });
@@ -400,6 +457,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
           : ownerIdOf(input[d.owner.relation])
         : undefined;
 
+      guardInput(input, "update");
+
       const stored = await loadBefore(id);
 
       // a row stays with its parent: moving it would need the rules of the new parent too
@@ -407,7 +466,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         const { relation, column } = d.policyParent;
         const movedTo =
           input[relation] !== undefined
-            ? input[relation]?.connect?.id
+            ? parentIdOf(input[relation])
             : input[column];
 
         if (
@@ -445,6 +504,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       }
 
       assertCan(ability, "update", d.model, before, after);
+
+      await assertCanLink(ability, d.prismaModel, input, stored, "update");
 
       await checkSlug(input, id);
 

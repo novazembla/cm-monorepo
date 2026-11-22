@@ -86,7 +86,7 @@ describe("suggestion", () => {
 });
 
 describe("suggestion nested writes to users", () => {
-  it("[BUG] KB-801 an anonymous location suggestion cannot create an administrator through terms.create[].primaryTermsLocations.create[].owner.create (L-A44)", async () => {
+  it("an anonymous location suggestion cannot create an administrator through terms.create[].primaryTermsLocations.create[].owner.create (L-A44)", async () => {
     const f = getFactories();
     const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
     const tax = await f.taxonomy({ name: "Sparte", modules: ["location"], terms: ["Kunst"] });
@@ -147,6 +147,31 @@ describe("suggestion nested writes to users", () => {
 
     const after = await testDb().user.findUnique({ where: { id: owner.id } });
     expect({ role: after?.role, password: after?.password }).toEqual({ role: before?.role, password: before?.password });
+  });
+});
+
+describe("suggestion nested writes through the other relations of the hero image", () => {
+  it("an anonymous location suggestion cannot change password and role of a staff account through heroImage.update.profileImageUsers.update: rejected, nothing created", async () => {
+    const f = getFactories();
+    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    const staff = await f.user({ role: "editor" });
+    const { id: imageId } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });
+    await testDb().user.update({ where: { id: staff.id }, data: { profileImageId: imageId } });
+    const before = await testDb().user.findUnique({ where: { id: staff.id } });
+
+    const res = await api.gql(LOCATION_SUGGESTION, {
+      data: suggestion({
+        heroImage: {
+          connect: { id: imageId },
+          update: { profileImageUsers: { update: { where: { id: staff.id }, data: { password: await hashPassword("pw-taken-over"), role: "administrator" } } } },
+        },
+      }),
+    });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+    const after = await testDb().user.findUnique({ where: { id: staff.id } });
+    expect({ role: after?.role, password: after?.password }).toEqual({ role: before?.role, password: before?.password });
+    expect(await testDb().location.count()).toBe(0);
   });
 });
 

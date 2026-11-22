@@ -44,6 +44,7 @@ const heroImageSelect = {
 
 const tourDeclaration: ModelDeclaration<Tour> = {
   model: "Tour",
+  prismaModel: "Tour",
   delegate: (client = getPrismaClient()) => client.tour,
   scalarFields: Object.values(Prisma.TourScalarFieldEnum),
   privateKeysScope: "tour",

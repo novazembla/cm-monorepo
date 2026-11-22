@@ -122,7 +122,7 @@ describe("tourStopUpdate: relation inputs of an own stop (contributor)", () => {
     return { loc, stop: stops[0], foreign, before };
   }
 
-  it("[BUG] KB-802 a contributor cannot rewrite another user's image through the images input of an own tour stop (T-S10)", async () => {
+  it("a contributor cannot rewrite another user's image through the images input of an own tour stop (T-S10)", async () => {
     const api = await startTestApi();
     const { loc, stop, foreign, before } = await ownStopAndForeignImage();
     const contributor = await api.loginAs("contributor");
@@ -140,7 +140,7 @@ describe("tourStopUpdate: relation inputs of an own stop (contributor)", () => {
     expect({ status: after?.status, alt_de: after?.alt_de, meta: after?.meta }).toEqual({ status: before?.status, alt_de: before?.alt_de, meta: before?.meta });
   });
 
-  it("[BUG] KB-802 a contributor cannot rewrite another user's image through the hero image input of an own tour stop (T-S10)", async () => {
+  it("a contributor cannot rewrite another user's image through the hero image input of an own tour stop (T-S10)", async () => {
     const api = await startTestApi();
     const { loc, stop, foreign, before } = await ownStopAndForeignImage();
     const contributor = await api.loginAs("contributor");
@@ -156,6 +156,51 @@ describe("tourStopUpdate: relation inputs of an own stop (contributor)", () => {
 
     const after = await testDb().image.findUnique({ where: { id: foreign.id } });
     expect({ status: after?.status, alt_de: after?.alt_de, meta: after?.meta }).toEqual({ status: before?.status, alt_de: before?.alt_de, meta: before?.meta });
+  });
+});
+
+describe("tourStopUpdate: nested operations on the hero image of an own stop (contributor)", () => {
+  it("a contributor cannot make themselves administrator through the hero image of an own tour stop (role unchanged)", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const { loc, stops } = await tourWithStops(1, base.users.contributor.id);
+    const own = await getFactories().image({ ownerId: base.users.contributor.id });
+    const contributor = await api.loginAs("contributor");
+
+    const data = {
+      ...updatePayload({ title: "Eigener Halt", locationId: loc.id }),
+      heroImage: { connect: { id: own.id }, update: { owner: { update: { role: "administrator" } } } },
+    };
+    const res = await api.gql(UPDATE_STOP, { id: stops[0].id, data }, { as: contributor });
+
+    expect((await testDb().user.findUnique({ where: { id: base.users.contributor.id } }))?.role).toBe("contributor");
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+  });
+
+  it("a contributor saves an own tour stop with hero image, gallery and location in the shapes the admin app sends", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const f = getFactories();
+    const { loc, stops } = await tourWithStops(1, base.users.contributor.id);
+    const hero = await f.image({ ownerId: base.users.contributor.id });
+    const g1 = await f.image({ ownerId: base.users.contributor.id });
+    const g2 = await f.image({ ownerId: base.users.contributor.id });
+    const contributor = await api.loginAs("contributor");
+
+    const data = updatePayload({
+      title: "Eigener Halt",
+      locationId: loc.id,
+      heroImage: { id: hero.id, alt: "Blick", credits: "Foto", cropPosition: 1 },
+      images: [
+        { id: g2.id, alt: "Zwei", credits: "C2" },
+        { id: g1.id, alt: "Eins", credits: "C1" },
+      ],
+    });
+    const res = await api.gql(UPDATE_STOP, { id: stops[0].id, data }, { as: contributor });
+
+    expect(res.errors).toBeUndefined();
+    const row = await testDb().tourStop.findUniqueOrThrow({ where: { id: stops[0].id }, include: { images: { orderBy: { orderNumber: "asc" } } } });
+    expect([row.heroImageId, ...row.images.map((i) => i.id)]).toEqual([hero.id, g2.id, g1.id]);
   });
 });
 

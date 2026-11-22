@@ -10,6 +10,7 @@ export const daoTermTranslatedColumns = ["name", "slug"];
 
 const termDeclaration: ModelDeclaration<Term> = {
   model: "Term",
+  prismaModel: "Term",
   delegate: (client = getPrismaClient()) => client.term,
   scalarFields: Object.values(Prisma.TermScalarFieldEnum),
   privateKeysScope: "term",

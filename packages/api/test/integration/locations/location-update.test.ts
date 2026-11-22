@@ -249,7 +249,7 @@ describe("locationUpdate: status and owner", () => {
 });
 
 describe("locationUpdate: gallery images input", () => {
-  it("[BUG] KB-802 a contributor cannot rewrite another user's image through the images input of an own location (L-A36)", async () => {
+  it("a contributor cannot rewrite another user's image through the images input of an own location (L-A36)", async () => {
     const api = await startTestApi();
     const base = getBaseline();
     const f = getFactories();

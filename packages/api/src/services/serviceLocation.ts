@@ -1,5 +1,11 @@
 import type { Location } from "@prisma/client";
-import { daoUserQueryFirst, daoLocation, daoImage } from "../dao";
+import {
+  daoUserQueryFirst,
+  daoLocation,
+  daoImage,
+  daoImageAssertSuggestionImage,
+  parseSuggestionInput,
+} from "../dao";
 import httpStatus from "http-status";
 import { ApiError } from "../utils";
 import { logger } from "./serviceLogging";
@@ -60,6 +66,12 @@ export const locationSuggestionCreate = async (
       "Suggestion could not be stored in the database"
     );
   }
+
+  // nothing is geocoded or written before the relation inputs and the image are known to be fine
+  parseSuggestionInput("Location", data);
+
+  if (data?.heroImage?.connect?.id)
+    await daoImageAssertSuggestionImage(data.heroImage.connect.id);
 
   const geoCodeCandidates = await geocodingGetAddressCandidates(data.address);
   const point = geocodingGetBestMatchingLocation(

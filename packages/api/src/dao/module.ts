@@ -7,6 +7,7 @@ import type { ModelDeclaration } from "./model";
 
 const moduleDeclaration: ModelDeclaration<Module> = {
   model: "Module",
+  prismaModel: "Module",
   delegate: (client = getPrismaClient()) => client.module,
   scalarFields: Object.values(Prisma.ModuleScalarFieldEnum),
   privateKeysScope: "all",

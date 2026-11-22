@@ -18,13 +18,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 3 failing `[BUG] S1` tests in `packages/api/test/integration/uploads/upload-access.test.ts` (3)
 - **Fix:** intended behaviour: anonymous `/image`, `/profileImage` and `/file` are rejected with 401/403; nothing is stored on disk or in the database (owner, Q12; plan round two §4.1).
 
-### SEC-2 Uploads take owner and relations from the request
-- **Bug entry:** S2 (also: IO-7)
-- **Attacker can:** pass `ownerId` and a `connectWith` JSON in the upload form data; both are spread into the Prisma `create`. The data layer now rejects a nested `owner.create`/`owner.update`, but every other relation in `connectWith` still reaches Prisma unchecked. With a session: set another user's profile image (`/profileImage` with that user's `ownerId`), create an image owned by the administrator (`ownerId`), attach an image as hero image of a foreign event or a file to a foreign import. Without logging in (S1), a nested create through another relation, e.g. `profileImageUsers.create` of a user with `role: "administrator"` and a bcrypt hash as `password`, creates an administrator account that can log in (inferred from the code: the layer checks only `owner`; not tested).
-- **Verified:** tested (2026-11-19), including the anonymous `owner.create`; that the created administrator can log in was checked once by hand. Rated critical (raised from high by the orchestrator on 2026-11-19) because of the anonymous administrator account creation. The `/import` parts are IO-7 and IO-8. README S1, S2.
-- **Test:** 5 failing `[BUG] S2` tests in `packages/api/test/integration/uploads/upload-access.test.ts` (5)
-- **Fix:** intended behaviour: the owner comes from the session; a form `ownerId` is ignored or rejected; `connectWith` cannot replace the owner, create records, or attach the upload to another user's records (owner, Q12, Q24; plan round two §4.1).
-
 ### SEC-3 `POST /import` works without login, including attaching to a foreign import
 - **Bug entry:** IO-5 (also: IO-6, IO-7, IO-8)
 - **Attacker can:** without logging in, upload a CSV with any `ownerId` to `POST /import`: the API creates a File row and stores the CSV. With `connectWith.dataImports.connect.id` set to any import id (ids are sequential) the route links the file to that import, overwrites its mapping, log and warnings, and sets it to ASSIGN. Nothing runs until a logged-in user schedules the import, but that user then processes the attacker's CSV (what a CSV can do: SEC-4, SEC-18). Logged-in callers can do the same to imports they do not own: a contributor session (no role check, IO-6) and a second editor (`connectWith` not limited to own records, IO-8); an editor can also set another user, e.g. the administrator, as File owner via `ownerId` (IO-7).
@@ -32,30 +25,16 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 2 failing `[BUG] IO-5` tests in `packages/api/test/integration/data-import-export/data-import-upload.test.ts` (2)
 - **Fix:** intended behaviour: login required; imports only for editors and above; the File owner comes from the session, not from the form `ownerId`; `connectWith` may only reference the caller's own imports (owner, Q12, Q14, Q24).
 
-### SEC-801 Anonymous suggestions pass nested writes to user records (`terms`, `heroImage.update`)
-- **Bug entry:** KB-801
-- **Attacker can:** without logging in, create an administrator account through the public `eventSuggestion` and location `suggestion` mutations, or change a staff account. Path 1, `terms`: `terms: { create: [{ name_de: "x", slug_de: "x", taxonomy: { connect: { id: 1 } }, locations: { create: [{ status: 0, owner: { create: { email: "a@example.org", firstName: "a", lastName: "a", password: "<bcrypt hash>", role: "administrator", emailVerified: true } } }] } }] }` in `eventSuggestion` creates a user with any role and a password hash the caller chose; in the location `suggestion` the same nested create goes through `terms.create[].primaryTermsLocations.create[]`. Path 2, `heroImage.update`: the direct `owner.update` is now rejected by the data layer, which checks only the `owner` relation of the image; the image's other relations still pass unchecked, e.g. `heroImage: { connect: { id: <suggestion image> }, update: { profileImageUsers: { update: { where: { id: <staff user> }, data: { password: "<bcrypt hash>", role: "administrator" } } } } }` (inferred from the code; not tested) sets a staff account's password and role if that account's profile image is the suggestion image, and nested creates through `heroImageEvents` and the like create records.
-- **Verified:** tested (2026-11-19) for `eventSuggestion` and the location `suggestion`, anonymous: path 1 creates the administrator user, path 2 sets the suggestions owner's role to administrator and replaces the password hash. For the location `suggestion`, path 1 must go through `primaryTermsLocations` (or `events`) instead of `locations`: a term created from a location does not offer the `locations` back-relation (Prisma rejects it, answered "Bad request"), so `terms: { create: [{ …, primaryTermsLocations: { create: [{ status: 0, owner: { create: { … role: "administrator" } } }] } }] }` is the working payload. Originally inferred from code and schema (cross-cutting sweep). Neither mutation has an `authorize`. `eventSuggestionCreate` and `locationSuggestionCreate` spread the client's input into `daoEvent.create`/`daoLocation.create` and replace only `heroImage`, `status`, `owner` (plus `isImported`, `socialMedia` on events), so `terms` reaches Prisma unchanged; in the schema `Term.locations` → `Location.owner` (required `User`) accepts a nested `create`. `heroImage.update` is passed to `daoImage.update` as `data`, and `Image.owner` is a required `User` relation that accepts a nested `update`. S11 covers writes to the image's own columns only; its fix ("may still take over its own suggestion image") would leave path 2 open.
-- **Test:** 2 failing `[BUG] KB-801` tests in `packages/api/test/integration/images/suggestion-nested-writes.test.ts` (1), `packages/api/test/integration/locations/location-suggestion.test.ts` (1)
-- **Fix:** intended behaviour: a public suggestion can only connect existing terms by id and set the alt text, credits and crop position of its own suggestion image; every other nested operation is rejected and nothing is written (plan round two §4.1; escalation is not intended, owner Q18).
-
-### SEC-802 Relation JSON inputs of content mutations pass nested writes to Prisma (`heroImage`, `images`, `terms`, `primaryTerms`, `locations`)
-- **Bug entry:** KB-802
-- **Attacker can:** with a contributor account, send nested Prisma operations in the relation JSON inputs of an own record. `heroImage: { update: { owner: { update: { role: "administrator" } } } }` in `eventUpdate`, `locationUpdate`, `tourUpdate`, `pageUpdate` or `tourStopUpdate` of an own record whose hero image is the caller's own makes the caller administrator (`Image.owner` is a required `User` relation). `heroImage: { connect: { id: <any image> }, update: { status: 6, meta: { originalFilePath: "<any path>" } } }` rewrites any image: the housekeeping run then unlinks that path (KB-202) and deletes the image row, which deletes every record that uses it as hero image (D2). `terms: { connect: [{ id: <term> }], update: [{ where: { id: <term> }, data: { name_de: "x" } }] }` (or `delete`) renames or removes taxonomy terms, an editor-only action; `locations` on events reaches other users' locations the same way.
-- **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location), and for `images` and `heroImage` on `tourStopUpdate` (tours round, 2026-11-20; tests under **Proven by**). `primaryTerms`, `locations` on events and the tour and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. `terms`, `locations`, `heroImage` and `dates` are passed through the same way and were not probed; the `owner` input is already guarded by the data layer for events, locations, tours and pages, so a fix that guards `owner` alone leaves these paths open.
-- **Test:** 10 failing `[BUG] KB-802` tests in `packages/api/test/integration/content/nested-relations.test.ts` (7), `packages/api/test/integration/locations/location-update.test.ts` (1), `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts` (2)
-- **Fix:** intended behaviour: these inputs accept only the shapes the admin app sends (`connect`, `set`, `disconnect` by id; for `heroImage.update` only `alt_*`, `credits_*` and `cropPosition` of an image the caller may edit). A non-editor cannot write to images, terms, locations or users through them, and nested writes to `User` are rejected for everyone (plan round two §4.1; owner Q18).
-
 ---
 
 ## High
 
-### SEC-7 Public suggestions can rewrite any image
-- **Bug entry:** S11
-- **Attacker can:** without logging in, call the public `eventSuggestion` (or location `suggestion`) with `heroImage.connect.id` of any image and any keys in `heroImage.update`; the service writes those keys to that image. A status set to DELETED this way is later removed by the housekeeping run without disconnecting, which deletes the content it is the hero image of (D2), and a rewritten `meta.originalFilePath` is unlinked by that run (KB-202): an anonymous caller can delete content and files.
-- **Verified:** tested (2026-11-19): anonymous `eventSuggestion` and location `suggestion` overwrite `alt_de`, `status` (set to DELETED) and `meta` of an editor's image. The consequences are tested separately (D2, KB-202); the full anonymous chain was not run as one test. README S11.
-- **Test:** 2 failing `[BUG] S11` tests in `packages/api/test/integration/images/event-suggestion-image.test.ts` (1), `packages/api/test/integration/images/location-suggestion-image.test.ts` (1)
-- **Fix:** intended behaviour: a public suggestion cannot change an existing image that it did not create (plan round two §4.1); it may still take over its own suggestion image.
+### SEC-2 Uploads take owner and relations from the request
+- **Bug entry:** S2 (also: IO-7)
+- **Attacker can:** pass `ownerId` and a `connectWith` JSON in the upload form data. The data layer accepts only `connect` by id in `connectWith` (no nested create, update or delete, so no new or changed user records), but it does not check that the caller may use the targets: the upload routes run with the system ability. With a session: set another user's profile image (`/profileImage` with that user's `ownerId`), create an image owned by the administrator (`ownerId`, or `connectWith.owner.connect`), attach an image as hero image of a foreign event or location, or a file to a foreign import. Without logging in (S1) the same works anonymously; the anonymous creation of an administrator account through a nested create (`profileImageUsers.create`) is no longer possible.
+- **Verified:** tested (2026-11-19) for the `ownerId`, `owner.connect` and `connectWith` attach cases. Rated critical until 2026-11-22 because of the anonymous administrator account creation, which the relation allowlist now rejects (tested through the `owner` and image-update paths; the upload-route nested create was not run as its own test). The `/import` parts are IO-7 and IO-8. README S1, S2.
+- **Test:** 5 failing `[BUG] S2` tests in `packages/api/test/integration/uploads/upload-access.test.ts` (5)
+- **Fix:** intended behaviour: the owner comes from the session; a form `ownerId` is ignored or rejected; `connectWith` cannot replace the owner, create records, or attach the upload to another user's records (owner, Q12, Q24; plan round two §4.1).
 
 ### SEC-8 No size, type or rate limits on uploads
 - **Bug entry:** S3
@@ -80,9 +59,16 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 
 ### SEC-201 Clients can rewrite the server file paths in image `meta`, and housekeeping deletes those files
 - **Bug entry:** KB-202
-- **Attacker can:** a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted. The same works anonymously through S11.
+- **Attacker can:** a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted.
 - **Test:** 1 failing `[BUG] KB-202` test in `packages/api/test/integration/images/image-meta-paths.test.ts` (1)
 - **Fix:** intended behaviour: the file paths in `meta` are set by the server only; a client cannot change them, so housekeeping only ever deletes the image's own uploaded files.
+
+### SEC-13302 An upload's `connectWith` can overwrite the status, type, meta and nanoid that the server sets
+- **Bug entry:** KB-13302
+- **Attacker can:** send `connectWith: { status: 6 }`, `{ type: "suggestion" }` or `{ meta: { originalFilePath: "<any path>" } }` in the upload form of `/image` or `/file` (anonymously while S1 is open, else with any upload right): the key is spread over the values the server sets and the layer accepts every column. Inferred, not tested: a status of DELETED lets the housekeeping run delete the image without disconnecting it, which deletes the content it is the hero image of (D2); a rewritten `meta.originalFilePath` is unlinked by that run (KB-202); `type: "suggestion"` makes the image a takeover target for public suggestions (KB-13301).
+- **Verified:** tested (2026-11-22) for `/image` with `status`, `type` and `meta`: the stored row has the client's values. The consequences are inferred from D2, KB-202 and KB-13301.
+- **Test:** 1 failing `[BUG] KB-13302` test in `packages/api/test/integration/uploads/upload-access.test.ts` (1)
+- **Fix:** intended behaviour: `connectWith` carries only the relation keys of the upload (by `connect`); the server-set columns cannot be overwritten.
 
 ---
 
@@ -165,20 +151,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 1 failing `[BUG] KB-102` test in `packages/api/test/unit/auth/filtered-output.test.ts` (1)
 - **Fix:** intended behaviour: apply the whitelist at any depth, including objects inside arrays nested in objects.
 
-### SEC-803 `tourReorderTourStops` renumbers the stops of any tour
-- **Bug entry:** KB-803
-- **Attacker can:** with a contributor account that owns any tour, call `tourReorderTourStops(id: <own tour>, data: [{ id: <stop of another user's tour>, number: 5 }, { id: <another such stop>, number: 1 }])`: the numbers of another user's tour stops change, so that tour shows its stops in a different order.
-- **Verified:** inferred from code (cross-cutting sweep, 2026-11-19), not measured.
-- **Test:** 2 failing `[BUG] KB-803` tests in `packages/api/test/integration/content/nested-relations.test.ts` (1), `packages/api/test/integration/tour-stops/tour-stop-order.test.ts` (1)
-- **Fix:** intended behaviour: only stops of tour `id` can be renumbered; a request with a stop of another tour is rejected and nothing changes (plan round two §4.1; a stop is changed only through the tour its caller may update).
-
-### SEC-804 `taxonomyCreate` and `taxonomyUpdate` pass the `modules` JSON to Prisma
-- **Bug entry:** KB-804
-- **Attacker can:** with an editor account, send nested operations in `modules`, e.g. `modules: { connect: [{ id: 1 }], update: [{ where: { id: 1 }, data: { key: "x", withTaxonomies: false } }] }` or `modules: { deleteMany: {} }`: this renames modules, switches their taxonomies off or deletes modules, which the admin app reads to build its menus and forms; no other API lets editors change modules. No path to a user record: a nested `Module` input has no relation except back to taxonomies, which Prisma's nested input omits.
-- **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19), not measured.
-- **Test:** 2 failing `[BUG] KB-804` tests in `packages/api/test/integration/content/nested-relations.test.ts` (2)
-- **Fix:** intended behaviour: `modules` accepts only connecting and disconnecting existing modules by id (the admin app sends `connect`/`set`); other nested operations are rejected and no module changes.
-
 ### SEC-9101 Deleting or purging a location deletes the tour stops that use it
 - **Bug entry:** KB-9102
 - **Attacker can:** a contributor who deletes an own location (or lets it be purged from the trash) silently removes every tour stop that uses it, including stops an editor placed in a published tour the contributor may not edit; the remaining stops are not renumbered.
@@ -220,6 +192,13 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** the raw text of a failing authorization check (for example a database failure) reaches the client; the code `UNAUTHENTICATED` also makes the admin app start a token refresh for a server fault.
 - **Test:** 1 failing `[BUG] KB-12903` test in `packages/api/test/integration/auth/error-leaks.test.ts` (1)
 - **Fix:** intended behaviour: only the known refusals (refresh hint, rejected, `false`) are answered as authentication errors; any other error is answered as an internal error with a generic message and no authentication code.
+
+### SEC-13301 A public suggestion can take over the pending suggestion image of another visitor
+- **Bug entry:** KB-13301
+- **Attacker can:** without logging in, call `eventSuggestion` or the location `suggestion` with `heroImage.connect.id` of an image that another visitor has just uploaded through `/suggestionImage` and not yet used (ids are sequential and guessable). The image becomes the hero image of the attacker's suggestion and its alt text, credits and crop are overwritten; the other visitor's suggestion is then refused, because the image is no longer a suggestion image. No other image can be reached: any image that is not a pending suggestion image is refused.
+- **Verified:** tested (2026-11-22) for both mutations: an image of type "suggestion" owned by the suggestions owner is taken over by a second anonymous suggestion that knows only its id.
+- **Test:** 2 failing `[BUG] KB-13301` tests in `packages/api/test/integration/images/event-suggestion-image.test.ts` (1), `packages/api/test/integration/images/location-suggestion-image.test.ts` (1)
+- **Fix:** intended behaviour: a suggestion can take over only the suggestion image that its own visitor uploaded; knowing the numeric id is not enough. How the upload is proven (for example the `nanoid` the upload route returns) is for the owner to decide.
 
 ---
 

@@ -1,4 +1,6 @@
 export * from "./shared";
+export * from "./allowlist";
+export * from "./link";
 export * from "./token";
 export * from "./user";
 export * from "./module";

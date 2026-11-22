@@ -12,6 +12,7 @@ import type { ModelDeclaration } from "./model";
 
 const dataImportDeclaration: ModelDeclaration<DataImport> = {
   model: "DataImport",
+  prismaModel: "DataImport",
   delegate: (client = getPrismaClient()) => client.dataImport,
   scalarFields: Object.values(Prisma.DataImportScalarFieldEnum),
   privateKeysScope: "all",

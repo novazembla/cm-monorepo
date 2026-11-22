@@ -269,3 +269,70 @@ describe.each(KINDS)("owner input of %s creates", (kind) => {
     expect(await testDb().user.count()).toBe(usersBefore);
   });
 });
+
+// ---- nested operations on the hero image of an own tour or page (cross-cutting variants) ----
+
+describe.each(["tour", "page"] as const)("hero image input of an own %s (contributor)", (kind) => {
+  it(`a contributor cannot make themselves administrator through the hero image of an own ${kind} (role unchanged)`, async () => {
+    const api = await startTestApi();
+    const own = await ownDraft(kind);
+    const contributor = await api.loginAs("contributor");
+    const image = await getFactories().image({ ownerId: contributor.user.id });
+
+    const res = await api.gql(
+      MUTATION[kind],
+      { id: own.id, data: { ...own.data, owner: { connect: { id: contributor.user.id } }, heroImage: { connect: { id: image.id }, update: { owner: { update: { role: "administrator" } } } } } },
+      { as: contributor }
+    );
+
+    expect((await testDb().user.findUnique({ where: { id: contributor.user.id } }))?.role).toBe("contributor");
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+  });
+
+  it(`a contributor cannot rewrite another user's image through the hero image input of an own ${kind}`, async () => {
+    const api = await startTestApi();
+    const own = await ownDraft(kind);
+    const contributor = await api.loginAs("contributor");
+    const foreign = await getFactories().image({ ownerId: getBaseline().users.editor.id, alt: { de: "Original", en: "Original" } });
+    const before = await testDb().image.findUniqueOrThrow({ where: { id: foreign.id } });
+
+    await api.gql(
+      MUTATION[kind],
+      {
+        id: own.id,
+        data: {
+          ...own.data,
+          owner: { connect: { id: contributor.user.id } },
+          heroImage: { connect: { id: foreign.id }, update: { alt_de: "Gekapert", status: 6, meta: { originalFilePath: "/tmp/elsewhere.jpg" } } },
+        },
+      },
+      { as: contributor }
+    );
+
+    const after = await testDb().image.findUniqueOrThrow({ where: { id: foreign.id } });
+    expect({ status: after.status, alt_de: after.alt_de, meta: after.meta }).toEqual({ status: before.status, alt_de: before.alt_de, meta: before.meta });
+  });
+
+  it(`a contributor saves an own ${kind} with an own hero image in the shape the admin app sends`, async () => {
+    const api = await startTestApi();
+    const own = await ownDraft(kind);
+    const contributor = await api.loginAs("contributor");
+    const image = await getFactories().image({ ownerId: contributor.user.id });
+
+    const res = await api.gql(
+      MUTATION[kind],
+      {
+        id: own.id,
+        data: {
+          ...own.data,
+          owner: { connect: { id: contributor.user.id } },
+          heroImage: { connect: { id: image.id }, update: { cropPosition: 1, alt_de: "Bild", alt_en: "Image", credits_de: "", credits_en: "" } },
+        },
+      },
+      { as: contributor }
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect((await modelOf(kind).findUnique({ where: { id: own.id } })).heroImageId).toBe(image.id);
+  });
+});

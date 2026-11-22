@@ -27,19 +27,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`update`); `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
 - **Proven by:** `packages/api/test/integration/content/full-text.test.ts › [BUG] KB-316 a tour update without metaDesc keeps the stored metaDesc words in fullText`
 
-### KB-803 `tourReorderTourStops` renumbers the stops of any tour
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** tours
-- **Security:** SEC-803 – low – with a contributor account that owns any tour, call `tourReorderTourStops(id: <own tour>, data: [{ id: <stop of another user's tour>, number: 5 }, { id: <another such stop>, number: 1 }])`: the numbers of another user's tour stops change, so that tour shows its stops in a different order.
-  - **Verified:** inferred from code (cross-cutting sweep, 2026-11-19), not measured.
-- **What the code does:** the `authorize` checks only that the caller owns tour `id`; `daoTourStopReorder` then updates `number` of every stop id in `data` without checking that the stop belongs to that tour. Editors are affected too (measured): an editor's reorder of tour A that names a stop of tour B with `number: 5` changes tour B's numbers from 1, 2 to 1, 5.
-- **What it should do:** only stops of tour `id` can be renumbered; a request with a stop of another tour is rejected and nothing changes (plan round two §4.1; a stop is changed only through the tour its caller may update).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations` (`tourReorderTourStops`); `packages/api/src/dao/tourStop.ts › daoTourStopReorder`
-- **Proven by:**
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-803 a contributor cannot renumber the stops of another user's tour through an own tour`
-  - `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-803 an editor's reorder of one tour that names a stop of another tour is rejected and changes no number (T-S18)`
-
 ### KB-812 Deleting a tour stop does not renumber the remaining stops
 - **Severity:** low
 - **Class:** DERIVED-DATA

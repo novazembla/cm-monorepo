@@ -1,19 +1,3 @@
 # Known bugs – module `taxonomies` (entries whose **Module:** bullet names only `taxonomies`)
 
 Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/bug-policy.md`.
-
-## Other API areas
-
-### KB-804 `taxonomyCreate` and `taxonomyUpdate` pass the `modules` JSON to Prisma
-- **Severity:** low
-- **Class:** ACCESS, RAW-INPUT
-- **Module:** taxonomies
-- **Pattern:** `relation-json-passthrough`
-- **Security:** SEC-804 – low – with an editor account, send nested operations in `modules`, e.g. `modules: { connect: [{ id: 1 }], update: [{ where: { id: 1 }, data: { key: "x", withTaxonomies: false } }] }` or `modules: { deleteMany: {} }`: this renames modules, switches their taxonomies off or deletes modules, which the admin app reads to build its menus and forms; no other API lets editors change modules. No path to a user record: a nested `Module` input has no relation except back to taxonomies, which Prisma's nested input omits.
-  - **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19), not measured.
-- **What the code does:** `TaxonomyUpsertInput.modules` is untyped JSON; the resolvers pass `args.data` to `daoTaxonomyCreate`/`daoTaxonomyUpdate`, which spread it into `prisma.taxonomy.create`/`update`.
-- **What it should do:** `modules` accepts only connecting and disconnecting existing modules by id (the admin app sends `connect`/`set`); other nested operations are rejected and no module changes.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTaxonomy.ts › TaxonomyUpsertInput` (`modules`), `› TaxonomyMutations`; `packages/api/src/dao/taxonomy.ts › daoTaxonomyCreate`, `daoTaxonomyUpdate`
-- **Proven by:**
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-804 an editor cannot rename a module through the taxonomy modules input`
-  - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-804 an editor cannot delete modules through the taxonomy modules input`

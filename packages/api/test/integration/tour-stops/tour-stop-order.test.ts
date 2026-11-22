@@ -80,7 +80,7 @@ describe("tourReorderTourStops", () => {
     ]);
   });
 
-  it("[BUG] KB-803 an editor's reorder of one tour that names a stop of another tour is rejected and changes no number (T-S18)", async () => {
+  it("an editor's reorder of one tour that names a stop of another tour is rejected and changes no number (T-S18)", async () => {
     const api = await startTestApi();
     const first = await tourWithStops(2);
     const second = await tourWithStops(2);

@@ -7,6 +7,7 @@ import { getPrismaClient } from "../db/client";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared";
 import { abilityWhere, readShape } from "./ability";
+import { assertChildrenOf } from "./link";
 import { defineModelDao } from "./model";
 import type { ModelDeclaration } from "./model";
 
@@ -24,11 +25,24 @@ export const daoTourStopTranslatedColumns = [
   "teaser",
 ];
 
+/**
+ * Renumbers stops of the tour `id`. Every stop of the list must belong to that
+ * tour, else nothing changes; the update names the tour as well, so a stop
+ * that moved to another tour in the meantime fails the whole batch.
+ */
 export const daoTourStopReorder = async (
   id: number,
   data: any
 ): Promise<number> => {
   const prisma = getPrismaClient();
+
+  await assertChildrenOf(
+    "TourStop",
+    "tourId",
+    id,
+    data.map((tS: any) => tS.id),
+    "tourStops"
+  );
 
   const promises = await prisma.$transaction(
     data.map((tS: any) => {
@@ -38,6 +52,7 @@ export const daoTourStopReorder = async (
         },
         where: {
           id: tS.id,
+          tourId: id,
         },
       });
     })
@@ -101,6 +116,7 @@ const heroImageSelect = {
 // action on the tour; a change to a stop never changes the tour itself.
 const tourStopDeclaration: ModelDeclaration<TourStop> = {
   model: "Tour",
+  prismaModel: "TourStop",
   delegate: (client = getPrismaClient()) => client.tourStop,
   scalarFields: Object.values(Prisma.TourStopScalarFieldEnum),
   privateKeysScope: "tour",

@@ -35,6 +35,7 @@ const removeStoredFile = async (file: File) => {
 
 const fileDeclaration: ModelDeclaration<File> = {
   model: "File",
+  prismaModel: "File",
   delegate: (client = getPrismaClient()) => client.file,
   scalarFields: Object.values(Prisma.FileScalarFieldEnum),
   privateKeysScope: "all",

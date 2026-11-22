@@ -39,6 +39,7 @@ const heroImageSelect = {
 
 const locationDeclaration: ModelDeclaration<Location> = {
   model: "Location",
+  prismaModel: "Location",
   delegate: (client = getPrismaClient()) => client.location,
   scalarFields: Object.values(Prisma.LocationScalarFieldEnum),
   privateKeysScope: "location",

@@ -14,6 +14,7 @@ import {
   isUnrestricted,
   refusedOrMissing,
 } from "./ability";
+import { invalidInput } from "./allowlist";
 import { defineModelDao } from "./model";
 import type { ModelDeclaration } from "./model";
 import { authorizationRejected } from "../errors";
@@ -44,6 +45,7 @@ const removeImageFiles = async (image: Image) => {
 
 const imageDeclaration: ModelDeclaration<Image> = {
   model: "Image",
+  prismaModel: "Image",
   delegate: (client = getPrismaClient()) => client.image,
   scalarFields: Object.values(Prisma.ImageScalarFieldEnum),
   privateKeysScope: "image",
@@ -53,6 +55,21 @@ const imageDeclaration: ModelDeclaration<Image> = {
 
 /** query, count, getById, getFirst, create, update, delete and changeOwner of images: every call takes the caller's ability */
 export const daoImage = defineModelDao<Image>(imageDeclaration);
+
+/**
+ * A public suggestion can only name the image that a visitor uploaded for a
+ * suggestion and that no record uses yet: such an image has the type
+ * "suggestion" until a suggestion takes it over. Any other image is refused.
+ */
+export const daoImageAssertSuggestionImage = async (
+  id: number
+): Promise<void> => {
+  const image = await imageDeclaration
+    .delegate()
+    .findUnique({ where: { id }, select: { type: true } });
+
+  if (image?.type !== "suggestion") throw invalidInput("heroImage");
+};
 
 /** only what the upload status screen needs */
 export const daoImageGetStatusById = async (
@@ -128,6 +145,7 @@ export const daoImageChangeOwner = (
 
 const defaults = {
   daoImage,
+  daoImageAssertSuggestionImage,
   daoImageSetToDelete,
   daoImageGetStatusById,
   daoImageChangeOwner,

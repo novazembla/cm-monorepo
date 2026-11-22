@@ -39,7 +39,7 @@ const suggestion = (heroImage: unknown) => {
 };
 
 describe("eventSuggestion hero image", () => {
-  it("[BUG] S11 an anonymous eventSuggestion cannot rewrite an editor's existing image (alt text, meta, status, owner unchanged)", async () => {
+  it("an anonymous eventSuggestion cannot rewrite an editor's existing image (alt text, meta, status, owner unchanged)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     await f.user({ role: "editor", ownsSubmittedSuggestions: true });
@@ -86,5 +86,69 @@ describe("eventSuggestion hero image", () => {
       credits_de: "Nachbarschaft",
       type: "image",
     });
+  });
+});
+
+describe("eventSuggestion hero image: what a suggestion may name", () => {
+  it("an anonymous eventSuggestion cannot attach an editor's existing image even without changing it: rejected, no event stored", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    const { id } = await f.image({ ownerId: getBaseline().users.editor.id });
+
+    const res = await api.gql(EVENT_SUGGESTION, { data: suggestion({ connect: { id } }) });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+    expect(res.errors?.[0]?.message).toBe("Invalid heroImage input");
+    expect(await testDb().event.count()).toBe(0);
+  });
+
+  it("an anonymous eventSuggestion cannot write status, meta or owner of its own suggestion image: rejected, image unchanged, no event stored", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    const { id } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });
+    const before = await testDb().image.findUnique({ where: { id } });
+
+    const res = await api.gql(EVENT_SUGGESTION, {
+      data: suggestion({
+        connect: { id },
+        update: { alt_de: "Hof", status: ImageStatus.DELETED, meta: { originalFilePath: "/etc/hosts" }, ownerId: getBaseline().users.administrator.id },
+      }),
+    });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+    expect(await testDb().image.findUnique({ where: { id } })).toEqual(before);
+    expect(await testDb().event.count()).toBe(0);
+  });
+
+  it("an anonymous eventSuggestion with the shapes of the public form (hero image with crop position, texts in both languages, terms and dates) is stored", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    const { id } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });
+
+    const res = await api.gql(EVENT_SUGGESTION, {
+      data: suggestion({ connect: { id }, update: { cropPosition: 0, alt_de: "Hof", alt_en: "Hof", credits_de: "Foto", credits_en: "Foto" } }),
+    });
+
+    expect(res.errors).toBeUndefined();
+    const event = await testDb().event.findFirstOrThrow({ include: { dates: true, terms: true } });
+    expect([event.heroImageId, event.dates.length, event.terms.length]).toEqual([id, 1, 1]);
+    expect(await testDb().image.findUnique({ where: { id } })).toMatchObject({ alt_en: "Hof", credits_en: "Foto", type: "image" });
+  });
+
+  it("[BUG] KB-13301 an anonymous eventSuggestion cannot take over the pending suggestion image of another visitor that it only knows by id", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    // another visitor uploaded this image through /suggestionImage a moment ago and has not sent the suggestion yet
+    const { id } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED, alt: { de: "Vom anderen Besucher", en: "From the other visitor" } });
+
+    const res = await api.gql(EVENT_SUGGESTION, { data: suggestion({ connect: { id }, update: { alt_de: "Übernommen", credits_de: "Fremd" } }) });
+
+    expect(res.errors).toBeDefined();
+    expect(await testDb().image.findUnique({ where: { id } })).toMatchObject({ alt_de: "Vom anderen Besucher", type: "suggestion" });
+    expect(await testDb().event.count()).toBe(0);
   });
 });

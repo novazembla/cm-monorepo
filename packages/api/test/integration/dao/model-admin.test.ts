@@ -236,3 +236,57 @@ describe("the housekeeping purges", () => {
     expect(await testDb().page.count({ where: { id: foreign.id } })).toBe(0);
   });
 });
+
+describe("the relation guard of the layer", () => {
+  it("accepts no relation input but the owner on an image update: the other relations of an image are invalid input and nothing changes", async () => {
+    await startTestApi();
+    const base = getBaseline();
+    const image = await getFactories().image({ ownerId: base.users.editor.id });
+    await testDb().user.update({ where: { id: base.users.contributor.id }, data: { profileImageId: image.id } });
+    const { daoImage } = await dao();
+    const before = await testDb().user.findUniqueOrThrow({ where: { id: base.users.contributor.id } });
+
+    await expect(
+      daoImage.update(defineSystemAbility(), image.id, { profileImageUsers: { update: { where: { id: before.id }, data: { role: "administrator" } } } })
+    ).rejects.toMatchObject({ message: "Invalid profileImageUsers input", statusCode: 422 });
+
+    await expect(daoImage.update(defineSystemAbility(), image.id, { heroImageEvents: { connect: [{ id: 1 }] } })).rejects.toMatchObject({
+      message: "Invalid heroImageEvents input",
+      statusCode: 422,
+    });
+    const after = await testDb().user.findUniqueOrThrow({ where: { id: before.id } });
+    expect({ role: after.role, password: after.password }).toEqual({ role: before.role, password: before.password });
+  });
+
+  it("rejects a key that is neither a column nor a declared relation of the model", async () => {
+    await startTestApi();
+    const { daoEvent } = await dao();
+    const eventId = (await getFactories().event()).id;
+
+    await expect(daoEvent.update(defineSystemAbility(), eventId, { images: { create: [] } })).rejects.toMatchObject({
+      message: "Invalid images input",
+      statusCode: 422,
+    });
+  });
+
+  it("takes the parent of a tour stop as connect by id only: an update or another key next to it is invalid input", async () => {
+    await startTestApi();
+    const f = getFactories();
+    const loc = await f.location();
+    const tour = await f.tour();
+    const stop = await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true });
+    const { daoTourStop } = await dao();
+    const system = defineSystemAbility();
+
+    await expect(daoTourStop.update(system, stop.id, { tour: { connect: { id: tour.id }, update: { title_de: "x" } } })).rejects.toMatchObject({
+      message: "Invalid tour input",
+      statusCode: 422,
+    });
+    await expect(
+      daoTourStop.create(system, { title_de: "x", tour: { connect: { id: tour.id }, update: { title_de: "x" } }, location: { connect: { id: loc.id } } })
+    ).rejects.toMatchObject({ message: "Invalid tour input", statusCode: 422 });
+    expect(await testDb().tour.count()).toBe(1);
+
+    await expect(daoTourStop.update(system, stop.id, { title_de: "Neu", tour: { connect: { id: tour.id } } })).resolves.toMatchObject({ id: stop.id });
+  });
+});

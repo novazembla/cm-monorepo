@@ -12,6 +12,7 @@ export const daoTaxonomyTranslatedColumns = ["name", "slug"];
 
 const taxonomyDeclaration: ModelDeclaration<Taxonomy> = {
   model: "Taxonomy",
+  prismaModel: "Taxonomy",
   delegate: (client = getPrismaClient()) => client.taxonomy,
   scalarFields: Object.values(Prisma.TaxonomyScalarFieldEnum),
   privateKeysScope: "taxonomy",

@@ -18,6 +18,7 @@ export type SettingUpdateData = {
 
 const settingDeclaration: ModelDeclaration<Setting> = {
   model: "Setting",
+  prismaModel: "Setting",
   delegate: (client = getPrismaClient()) => client.setting,
   scalarFields: Object.values(Prisma.SettingScalarFieldEnum),
   privateKeysScope: "all",

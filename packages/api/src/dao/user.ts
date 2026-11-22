@@ -26,6 +26,7 @@ export const daoUserFullTextKeys = ["email", "firstName", "lastName"];
 
 const userDeclaration: ModelDeclaration<User> = {
   model: "User",
+  prismaModel: "User",
   delegate: (client = getPrismaClient()) => client.user,
   scalarFields: Object.values(Prisma.UserScalarFieldEnum),
   privateKeysScope: "user",

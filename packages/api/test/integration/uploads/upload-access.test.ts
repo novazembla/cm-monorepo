@@ -14,7 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
-import { DataImportStatus, FileStatus } from "../../support/factories";
+import { DataImportStatus, FileStatus, ImageStatus } from "../../support/factories";
 import { fixtureImages } from "../../support/images";
 import { listStoredFiles, upload } from "../../support/uploads";
 import { hashPassword } from "../../support/passwords";
@@ -224,5 +224,26 @@ describe("own uploads with a session (correct today)", () => {
     expect(res.status).toBe(200);
     const imageId = res.json().id;
     expect((await testDb().user.findUnique({ where: { id: session.user.id } }))?.profileImageId).toBe(imageId);
+  });
+});
+
+describe("connectWith cannot overwrite what the server sets", () => {
+  it("[BUG] KB-13302 POST /image by an editor with connectWith status, type and meta stores the status, type and meta the server sets", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+    const img = await fixtureImages();
+
+    await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: editor.user.id, connectWith: { status: ImageStatus.DELETED, type: "suggestion", meta: { originalFilePath: "/etc/hosts" } } },
+      as: editor,
+    });
+
+    const [row] = await testDb().image.findMany();
+    expect({ status: row?.status, type: row?.type, originalFilePath: (row?.meta as any)?.originalFilePath }).toEqual({
+      status: ImageStatus.UPLOADED,
+      type: "image",
+      originalFilePath: expect.stringContaining("/public/"),
+    });
   });
 });

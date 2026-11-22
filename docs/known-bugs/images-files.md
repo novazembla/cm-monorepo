@@ -19,13 +19,13 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/uploads/upload-access.test.ts › [BUG] S1 anonymous POST /file is rejected with 401/403; no file on disk, no File row`
 
 ### S2 Uploads take owner and relations from the request (rest)
-- **Severity:** critical (raised from high by the orchestrator on 2026-11-19: anonymous administrator account creation, see Security)
+- **Severity:** high (re-rated from critical on 2026-11-22: the anonymous administrator account creation is closed)
 - **Class:** ACCESS, RAW-INPUT
 - **Module:** images-files
 - **Pattern:** `upload-owner-from-form`, `upload-connect-with`
-- **Security:** SEC-2 – critical – pass `ownerId` and a `connectWith` JSON in the upload form data; both are spread into the Prisma `create`. The data layer now rejects a nested `owner.create`/`owner.update`, but every other relation in `connectWith` still reaches Prisma unchecked. With a session: set another user's profile image (`/profileImage` with that user's `ownerId`), create an image owned by the administrator (`ownerId`), attach an image as hero image of a foreign event or a file to a foreign import. Without logging in (S1), a nested create through another relation, e.g. `profileImageUsers.create` of a user with `role: "administrator"` and a bcrypt hash as `password`, creates an administrator account that can log in (inferred from the code: the layer checks only `owner`; not tested).
-  - **Verified:** tested (2026-11-19), including the anonymous `owner.create`; that the created administrator can log in was checked once by hand. Rated critical (raised from high by the orchestrator on 2026-11-19) because of the anonymous administrator account creation. The `/import` parts are IO-7 and IO-8. README S1, S2.
-- **What the code does (open part):** `imageCreate` spreads the client's `connectWith` after the owner; the data layer rejects a nested write through `owner` only. `ownerId` from the form, `owner.connect`, nested writes through the image's other relations and relations to other users' records are still accepted.
+- **Security:** SEC-2 – high – pass `ownerId` and a `connectWith` JSON in the upload form data. The data layer accepts only `connect` by id in `connectWith` (no nested create, update or delete, so no new or changed user records), but it does not check that the caller may use the targets: the upload routes run with the system ability. With a session: set another user's profile image (`/profileImage` with that user's `ownerId`), create an image owned by the administrator (`ownerId`, or `connectWith.owner.connect`), attach an image as hero image of a foreign event or location, or a file to a foreign import. Without logging in (S1) the same works anonymously; the anonymous creation of an administrator account through a nested create (`profileImageUsers.create`) is no longer possible.
+  - **Verified:** tested (2026-11-19) for the `ownerId`, `owner.connect` and `connectWith` attach cases. Rated critical until 2026-11-22 because of the anonymous administrator account creation, which the relation allowlist now rejects (tested through the `owner` and image-update paths; the upload-route nested create was not run as its own test). The `/import` parts are IO-7 and IO-8. README S1, S2.
+- **What the code does (open part):** `imageCreate` and `fileCreate` spread the client's `connectWith` after the owner. The layer accepts `connect` by id only for the upload relations of an image or file, and the target must exist, but the caller's rights on the target are not checked (the routes pass the system ability). `ownerId` from the form and `owner.connect` are still accepted.
 - **What it should do:** the owner comes from the session; a form `ownerId` is ignored or rejected; `connectWith` cannot replace the owner, create records, or attach the upload to another user's records (owner, Q12, Q24; plan round two §4.1).
 - **Where:** `packages/api/src/services/serviceImage.ts › imageCreate`; `packages/api/src/services/serviceFile.ts › fileCreate`; `packages/api/src/routes/image.ts › postImage`, `postProfileImage`; `packages/api/src/routes/file.ts › postFile`
 - **Proven by:**
@@ -34,6 +34,18 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/uploads/upload-access.test.ts › [BUG] S2 POST /image by a contributor cannot attach the image as hero image of an editor's event via connectWith`
   - `packages/api/test/integration/uploads/upload-access.test.ts › [BUG] S2 POST /image by a contributor cannot set the image owner to the administrator via connectWith.owner`
   - `packages/api/test/integration/uploads/upload-access.test.ts › [BUG] S2 POST /file by a contributor cannot attach the file to an editor's import via connectWith`
+
+### KB-13302 An upload's `connectWith` can overwrite the status, type, meta and nanoid that the server sets
+- **Severity:** high
+- **Class:** ACCESS, RAW-INPUT, FILES
+- **Module:** images-files
+- **Pattern:** `upload-connect-with`
+- **Security:** SEC-13302 – high – send `connectWith: { status: 6 }`, `{ type: "suggestion" }` or `{ meta: { originalFilePath: "<any path>" } }` in the upload form of `/image` or `/file` (anonymously while S1 is open, else with any upload right): the key is spread over the values the server sets and the layer accepts every column. Inferred, not tested: a status of DELETED lets the housekeeping run delete the image without disconnecting it, which deletes the content it is the hero image of (D2); a rewritten `meta.originalFilePath` is unlinked by that run (KB-202); `type: "suggestion"` makes the image a takeover target for public suggestions (KB-13301).
+  - **Verified:** tested (2026-11-22) for `/image` with `status`, `type` and `meta`: the stored row has the client's values. The consequences are inferred from D2, KB-202 and KB-13301.
+- **What the code does:** `imageCreate` and `fileCreate` spread `connectWith` after `type`, `status`, `meta` and `nanoid`, and the data layer accepts every column of the model.
+- **What it should do:** `connectWith` carries only the relation keys of the upload (by `connect`); the server-set columns cannot be overwritten.
+- **Where:** `packages/api/src/services/serviceImage.ts › imageCreate`; `packages/api/src/services/serviceFile.ts › fileCreate`
+- **Proven by:** `packages/api/test/integration/uploads/upload-access.test.ts › connectWith cannot overwrite what the server sets [BUG] KB-13302 POST /image by an editor with connectWith status, type and meta stores the status, type and meta the server sets`
 
 ### KB-201 A refused upload leaves its file in the public folder
 - **Severity:** low
@@ -51,7 +63,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** FILES, DERIVED-DATA
 - **Module:** images-files
-- **What the code does:** the hero-image and profile-image relations use `onDelete: Cascade` from `Image`. Deleting an Image row that is still connected deletes the Location, Event, Page, Tour, TourStop or User (and with the user everything the user owns). It is safe only through `daoImageSetToDelete`. Measured for all six relations, and through the housekeeping run, which deletes every image in status DELETED without disconnecting it first (a status that S11 lets anonymous callers write).
+- **What the code does:** the hero-image and profile-image relations use `onDelete: Cascade` from `Image`. Deleting an Image row that is still connected deletes the Location, Event, Page, Tour, TourStop or User (and with the user everything the user owns). It is safe only through `daoImageSetToDelete`. Measured for all six relations, and through the housekeeping run, which deletes every image in status DELETED without disconnecting it first (a status that any caller who may write an image can set).
 - **What it should do:** deleting an image sets the hero or profile image relation to null; it never deletes content or users (owner decision, plan round two §4.2).
 - **Where:** `packages/api/prisma/schema.prisma › User.profileImage`, `Location.heroImage`, `Event.heroImage`, `Tour.heroImage`, `TourStop.heroImage`, `Page.heroImage`; `packages/api/prisma/migrations/20211018082608_initial_db_setup/migration.sql`; `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun`
 - **Proven by:**
