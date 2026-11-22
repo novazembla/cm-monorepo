@@ -878,9 +878,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** DATETIME, FORM-UI
 - **Module:** admin-app
-- **What the code does:** the date picker of a date row sets only `dates[n].date` (`onDateChange` → `onChange(date.date)`). `begin` and `end` keep their full timestamps, so the row is saved with the new day but begin and end on the old day. Measured on Update: day changed from 2030-05-01 to 2030-05-03, sent `begin` 2030-05-01T08:00Z and `end` 2030-05-01T16:00Z. On Create the default row's begin and end stay on today.
+- **What the code does:** the date picker of a date row sets only `dates[n].date` (`SingleDatePicker` `onValueChange` → `onChange(date)`). `begin` and `end` keep their full timestamps, so the row is saved with the new day but begin and end on the old day. Measured on Update: day changed from 2030-05-01 to 2030-05-03, sent `begin` 2030-05-01T08:00Z and `end` 2030-05-01T16:00Z. On Create the default row's begin and end stay on today.
 - **What it should do:** picking a new day moves begin and end to that day and keeps their times (owner answer Q14, decision AG-D5).
-- **Where:** `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (the `dates[n].date` `Controller`, `onDateChange`); saved unchanged by `apps/backend/src/modules/Events/Update.tsx › Update` and `apps/backend/src/modules/Events/Create.tsx › Create` (`onSubmit`, `dates`)
+- **Where:** `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (the `dates[n].date` `Controller`, `onChange`) and `apps/backend/src/components/forms/SingleDatePicker.tsx › SingleDatePicker` (`onValueChange`); saved unchanged by `apps/backend/src/modules/Events/Update.tsx › Update` and `apps/backend/src/modules/Events/Create.tsx › Create` (`onSubmit`, `dates`)
 - **Proven by:**
   - `apps/backend/test/browser/events-dates/day-change.browser.test.tsx › [BUG] KB-11903 on Update, picking a new day sends begin and end on that day with their times kept AG-ED1`
   - `apps/backend/test/browser/events-dates/day-change.browser.test.tsx › [BUG] KB-11903 on Create, picking a new day for the default row sends begin and end on that day with their times kept AG-ED2`

@@ -4,7 +4,7 @@
  * render library) directly; after the React 18 upgrade only this file changes.
  *
  * Providers (mirror src/app/AppProviders.tsx): ConfigContextProvider, ChakraProvider
- * (app system) with the Toaster, styled-components ThemeProvider, a FRESH Redux store per render
+ * (app system) with the Toaster, a FRESH Redux store per render
  * (same reducers, no localStorage persistence) preloaded with the user, modules
  * and settings, ApolloProvider with the recording client (support/apollo.ts),
  * MemoryRouter (react-router 5). i18n is initialised in setup/i18n.ts ("en").
@@ -35,7 +35,6 @@ import { render, type RenderResult } from "@testing-library/react";
 import { vi } from "vitest";
 import i18n from "i18next";
 import { ChakraProvider } from "@chakra-ui/react";
-import { ThemeProvider } from "styled-components";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { ApolloProvider } from "@apollo/client";
@@ -47,7 +46,6 @@ import { ConfigContext, ConfigContextProvider } from "~/provider/ConfigContextPr
 import { config as appConfig, type AppConfig } from "~/config";
 import { system } from "~/theme/system";
 import { Toaster } from "~/components/chakra/toaster";
-import { styledComponentsTheme } from "~/theme/styledComponents";
 
 import { createTestApollo, type GqlHandlers, type TestApollo } from "./apollo";
 import { appUser, defaultModules, type Role } from "./data";
@@ -132,7 +130,6 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
   const result = render(
     withConfig(
       <ChakraProvider value={system}>
-        <ThemeProvider theme={styledComponentsTheme}>
           <Provider store={store}>
             <ApolloProvider client={apollo.client}>
               <MemoryRouter initialEntries={[opts.route ?? "/"]}>
@@ -146,7 +143,6 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
               </MemoryRouter>
             </ApolloProvider>
           </Provider>
-        </ThemeProvider>
         <Toaster />
       </ChakraProvider>
     )

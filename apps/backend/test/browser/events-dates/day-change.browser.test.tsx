@@ -14,8 +14,17 @@ import { eventFixture, eventTypeTaxonomy, updateQueryResult, updateRoute } from 
 const dateInput = () => page.getByRole("textbox", { name: "Date", exact: true });
 const beginInput = () => page.getByRole("textbox", { name: "Begin", exact: true });
 const endInput = () => page.getByRole("textbox", { name: "End", exact: true });
-/** The date picker's day button; it opens when the row's Date field gets the focus. */
-const dayButton = (day: Date) => page.getByRole("button", { name: `Day-${day.toDateString()}`, exact: true });
+/** The date picker's day button; the calendar opens when the row's Date field gets the focus. */
+const dayButton = (day: Date) => {
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      .formatToParts(day)
+      .find((p) => p.type === type)?.value ?? "";
+  return page.getByRole("button", {
+    name: `Choose ${part("weekday")}, ${part("day")} ${part("month")} ${part("year")}`,
+    exact: true,
+  });
+};
 
 const pickDay = async (day: Date) => {
   await dateInput().click();

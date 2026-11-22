@@ -90,7 +90,7 @@ const fillUsersCreate = async (skip: string[] = []) => {
   ];
   for (const [id, text] of values) if (!skip.includes(id)) await userEvent.type(byId(id), text);
   if (!skip.includes("role")) {
-    // the react-select input carries the field id; Enter picks the first role in the list
+    // the combobox input carries the field id; Enter picks the first role in the list
     await byId("role").click();
     await userEvent.keyboard("{Enter}");
   }

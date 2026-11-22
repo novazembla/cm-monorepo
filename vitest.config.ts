@@ -108,8 +108,6 @@ export default defineConfig({
             "@apollo/client",
             "@apollo/client/testing",
             "@testing-library/react",
-            "@datepicker-react/styled",
-            "styled-components",
             "@tiptap/react",
             "react-redux",
             "@reduxjs/toolkit",

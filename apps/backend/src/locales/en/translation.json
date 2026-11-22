@@ -115,9 +115,6 @@
     "uploading": "Uploading"
   },
   "form": {
-    "datepicker": {
-      "close": "close"
-    },
     "error": {
       "notCorrectLatitude": "This seems not to be a latitiude value",
       "notCorrectLongitude": "This seems not to be a longitude value"

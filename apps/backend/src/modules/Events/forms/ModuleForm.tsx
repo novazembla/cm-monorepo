@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   Box,
   IconButton,
@@ -14,7 +13,6 @@ import {
 } from "@chakra-ui/react";
 import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { useFormContext, useFieldArray, Controller } from "react-hook-form";
-import { DateSingleInput } from "@datepicker-react/styled";
 import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 
@@ -42,6 +40,7 @@ import { MdPlusOne } from "react-icons/md";
 import { useAbility, abilityAllows } from "~/hooks";
 import { getMultilangValue } from "~/utils";
 import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
+import { SingleDatePicker } from "~/components/forms/SingleDatePicker";
 
 const isValidDate = (d: any) => {
   if (Object.prototype.toString.call(d) === "[object Date]") {
@@ -79,9 +78,6 @@ export const ModuleForm = ({
   setActiveUploadCounter?: Function;
 }) => {
   const ability = useAbility();
-  const [isOpenFieldArray, setIsOpenFieldArray] = useState<
-    Record<string, boolean>
-  >({});
 
   const { t } = useTranslation();
 
@@ -634,55 +630,13 @@ export const ModuleForm = ({
                         }
 
                         return (
-                          <DateSingleInput
-                            onDateChange={(date) => {
-                              onChange(date.date);
-                              setIsOpenFieldArray({
-                                ...isOpenFieldArray,
-                                [`dates[${index}].date`]: false,
-                              });
-                            }}
-                            onFocusChange={(focusedInput) => {
-                              setIsOpenFieldArray({
-                                ...isOpenFieldArray,
-                                [`dates[${index}].date`]: focusedInput,
-                              });
-                            }}
-                            displayFormat="dd/MM/yy"
-                            showCalendarIcon={true}
-                            showClose={false}
-                            showDatepicker={
-                              `dates[${index}].date` in isOpenFieldArray &&
-                              isOpenFieldArray[`dates[${index}].date`]
-                            }
-                            showResetDate={false}
-                            phrases={{
-                              dateAriaLabel: t(
-                                "module.events.forms.event.field.date.placeholder",
-                                "Date"
-                              ),
-                              datePlaceholder: t(
-                                "module.events.forms.event.field.date.placeholder",
-                                "Date"
-                              ),
-                              datepickerStartDatePlaceholder: "",
-                              datepickerStartDateLabel: "",
-                              datepickerEndDateLabel: "",
-                              datepickerEndDatePlaceholder: "",
-                              resetDates: "",
-                              close: t("form.datepicker.close", "close"),
-                            }}
-                            date={date}
-                            weekdayLabelFormat={(date: Date) =>
-                              date.toLocaleString(i18n.language, {
-                                weekday: "short",
-                              })
-                            }
-                            monthLabelFormat={(date: Date) =>
-                              date.toLocaleString(i18n.language, {
-                                month: "long",
-                              })
-                            }
+                          <SingleDatePicker
+                            value={date instanceof Date ? date : undefined}
+                            onChange={onChange}
+                            label={t(
+                              "module.events.forms.event.field.date.placeholder",
+                              "Date"
+                            )}
                           />
                         );
                       }}

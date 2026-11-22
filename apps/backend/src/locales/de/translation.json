@@ -115,9 +115,6 @@
     "uploading": "Hochladen"
   },
   "form": {
-    "datepicker": {
-      "close": "Schließen"
-    },
     "error": {
       "notCorrectLatitude": "Dies scheint kein Breitengrad zu sein",
       "notCorrectLongitude": "Dies scheint kein Längengrad zu sein"

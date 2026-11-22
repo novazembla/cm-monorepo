@@ -37,7 +37,6 @@ import React from "react";
 import { render, cleanup, type RenderResult } from "@testing-library/react";
 import { afterEach, beforeEach, expect } from "vitest";
 import { ChakraProvider } from "@chakra-ui/react";
-import { ThemeProvider } from "styled-components";
 import { Provider } from "react-redux";
 import { ApolloProvider, type ApolloClient } from "@apollo/client";
 import { MemoryRouter, Route } from "react-router-dom";
@@ -49,7 +48,6 @@ import { ConfigContextProvider } from "~/provider/ConfigContextProvider";
 import { getAppConfig } from "~/config";
 import { system } from "~/theme/system";
 import { Toaster } from "~/components/chakra/toaster";
-import { styledComponentsTheme } from "~/theme/styledComponents";
 import { STORAGE_ITEM_NAME } from "~/hooks/useAuthTabWideLogInOutReload";
 
 import type { GqlHandler, GqlHandlerResult } from "./apollo";
@@ -241,7 +239,6 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
       const result = render(
         <ConfigContextProvider>
           <ChakraProvider value={system}>
-            <ThemeProvider theme={styledComponentsTheme}>
               <Provider store={store}>
                 <ApolloProvider client={client}>
                   <MemoryRouter initialEntries={[ro.route ?? "/"]}>
@@ -255,7 +252,6 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
                   </MemoryRouter>
                 </ApolloProvider>
               </Provider>
-            </ThemeProvider>
             <Toaster />
           </ChakraProvider>
         </ConfigContextProvider>
