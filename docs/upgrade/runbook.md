@@ -2,7 +2,7 @@
 
 How an upgrade round on this repo is run. An upgrade round changes production code, dependencies or the toolchain: a library or framework upgrade (Apollo, Prisma, React, Chakra, TypeScript …), a refactor into shared modules, or a set of bug fixes. It is the counterpart of the test round runbook `docs/testing/runbook.md`. A test round pins behaviour and proves bugs. An upgrade round changes the code, keeps the pinned behaviour and **closes** bugs.
 
-**Binding:** the repo `CLAUDE.md` and `docs/testing/bug-policy.md`. Where they differ from this runbook, the bug policy wins. The owner's decisions on this runbook (UG-D1…UG-D7) are in `docs/upgrade/decisions/runbook.md`; the bug policy carries UG-D1 as an amendment. This runbook holds no module details. Those belong in the round's design document (for the API: `docs/api-upgrade.md`), its plan and its handover.
+**Binding:** the repo `CLAUDE.md` and `docs/testing/bug-policy.md`. Where they differ from this runbook, the bug policy wins. The owner's decisions on this runbook (UG-D1…UG-D9) are in `docs/upgrade/decisions/runbook.md`; the bug policy carries UG-D1 as an amendment. This runbook holds no module details. Those belong in the round's design document (for the API: `docs/api-upgrade.md`), its plan and its handover.
 
 **Shared with the test round runbook.** These sections apply unchanged and are not repeated here:
 - §4 briefs, including how to switch `CURRENT_ROUND`, the ID blocks and the run ids;
@@ -21,8 +21,7 @@ The test rounds built a rig that judges changes. An upgrade round uses it. So a 
 - **closes** the bugs the plan assigns. Their `[BUG]` tests pass and become normal tests, and their entries are deleted (§7). It prefers one generic fix per pattern over fixes per copy;
 - handles every **new** bug it finds under §6: a bug it fixes in the same step gets a red-first proof (UG-D1); any other bug gets the bug policy §3.1 record;
 - leaves after every step:
-  - `npm run test:all` ending `RESULT: OK`;
-  - `npm run verify` exit 0;
+  - `npm run verify:step` ending `RESULT: OK` and exit 0: `tsc` of the admin app and the API, `test:all`, then the typegen diff (UG-D9). It holds everything `verify` checks; the full `verify` runs once more in the verification phase;
   - `npm run verify:build` exit 0 when the step touches dependencies, the build or the toolchain;
   - `check-bugs --final` with 0 errors and the security view up to date;
   - the bug ledger (§6) equal to the plan's expectation;
@@ -45,7 +44,8 @@ As in test runbook §2, with these differences:
 - **Orchestrator** (the session that reads this):
   - plans, briefs, checks every result itself, keeps the shared docs and talks to the owner;
   - **accepts and commits** each step (§11, UG-D4). It never pushes, amends, rebases, resets or force-pushes;
-  - does **not** implement. Small fixes after a check are fine and are logged (a lint error, a reference in the bug list, a register line).
+  - does **not** implement. Small fixes after a check are fine and are logged (a lint error, a reference in the bug list, a register line). This includes **small review findings** (UG-D9): up to about three local edits (a comment, a test title, a guard, a missing `await`) that need no new design. A fix that needs a red-first test or touches several modules goes back to the working agent;
+  - **prepares the next step while the current one is checked** (UG-D9): while step n is in review or in `verify:step`, it writes the brief of step n+1 and, for a groundwork step, starts the read-only Opus design note. Step n+1's working agent starts only after step n is committed.
 - **Working agents** (one per work package). Models (UG-D8, replaces UG-D3):
   - **Sonnet** writes all code and runs all checks: every step, including WP0's harness changes and seams, spikes, groundwork steps, dependency bumps, rote work (baseline and verification runs, the bug-list step, mechanical closing edits and reference updates);
   - **Opus does not implement.** Before each step the plan marks as **groundwork** (the first shared module, seam, spike or design that later steps build on), a read-only Opus agent writes a **design note** (`work/<round>/design-WPn.md`): module interfaces, file layout, the pattern the rollout steps follow, and the traps the plan lists. The Sonnet agent of that step gets the note in its brief and follows it;
@@ -56,7 +56,8 @@ As in test runbook §2, with these differences:
   - is required for every step, because its review is part of the acceptance before the commit (UG-D7);
   - for security fixes, is asked to try bypasses: other nested operations, other roles, the copies of the pattern.
   - Read-only agents report findings; they do not write tests or entries (bug policy, "Read-only agents").
-- **Advisor** (Opus): the `advisor` tool if the session has it, otherwise a read-only Opus agent. Consulted before the plan is final, on every contract question, on test-vs-code doubts and judgement calls a Sonnet agent reports, and before the final report.
+- **Advisor** (Opus): the `advisor` tool if the session has it, otherwise a read-only Opus agent. Consulted **by the orchestrator only** before the plan is final, on every contract question, on test-vs-code doubts and judgement calls a Sonnet agent reports, and before the final report.
+  - **Working agents, reviewers and design-note agents do not call the `advisor` tool** (UG-D9), even when their session offers it: a Sonnet agent reports its judgement calls (that is the orchestrator's decision), and an Opus reviewer or design-note agent is already the advisor's model. Measured before UG-D9: 38 subagent advisor calls took 77 of 657 agent minutes. Every brief carries the rule (`_common.md`, §5).
 - **Only the orchestrator** (or an agent it authorises for one step) edits:
   - the pattern table in `docs/known-bugs/README.md` (delete or shrink rows on closing, add rows for new causes);
   - `docs/cross-cutting-register.md`;
@@ -116,7 +117,8 @@ As in test runbook §2, with these differences:
      4. closes its bugs (§7);
      5. gets ESLint and `tsc` clean;
      6. reports.
-   - The orchestrator then checks the result (§11): the review by a fresh reviewer, **one full `test:all` alone** (UG-D5), `verify` and `check-bugs --final`. If everything passes, it commits the step. Only then does the next step that depends on it start.
+   - The working agent's own runs (step 3) are **targeted** (UG-D9): its tests, the test directories of its area, the e2e specs of its area if it touches the admin app or a path they use, ESLint and `tsc`. It does **not** run `test:all`, `verify`, `test:gate` or the full e2e suite; the orchestrator's full run is the gate.
+   - The orchestrator then checks the result (§11): the review by a fresh reviewer, **one `verify:step` alone** (one full `test:all` plus `tsc` and the typegen diff; UG-D5, UG-D9) and `check-bugs --final`. If everything passes, it commits the step. Only then does the next step that depends on it start.
    - A step that needs an owner decision waits. Its question goes into `work/<round>-open-points.md` (context, options, recommendation). Independent steps go on (UG-D7).
 6. **Bug-list step** (Sonnet, or the orchestrator): cross-references, pattern rows, register lines, `security-view`, `check-bugs --final`. Most of this already happens per step; this step catches what spans steps.
 7. **Verification** (Sonnet, alone, checks only):
@@ -176,6 +178,8 @@ As in test runbook §4. In addition, every brief gives:
 - **Fix the cause, not the copy:** when the bug has a pattern, apply the pattern's generic fix to every copy the row lists.
 - **Races:** use the interleaving helper, never sleeps, timing or retries. A flake is never retried into green.
 - **Judgement calls** (Sonnet agents in particular): a contract doubt, a test-or-code doubt or a gap in the groundwork is reported, not decided.
+- **No `advisor` tool** (UG-D9): do not call it, even if your session offers it. Report judgement calls instead; the orchestrator decides.
+- **Targeted runs only** (UG-D9): run your own tests, the test directories of your area (`vitest run <dir>` with `CM_TEST_RUN_ID`) and, if you touch the admin app or a path the e2e specs use, only those specs (`playwright test <spec>`, alone). Do **not** run `test:all`, `verify`, `test:gate` or the full e2e suite: the orchestrator runs the full suite once per step.
 - **Before reporting:** ESLint and `tsc` clean on every file you changed. For production code run `npm run verify:types:api` and `npm run verify:types:admin`. `tsc` on `packages/api` does not check test files, so type-check new test files separately.
 - **Report (≤ 50 lines, numbered):**
   1. what changed (files, versions);
@@ -274,7 +278,7 @@ Bug policy §3.6 gives the rule. These are the steps. Do them in order, for ever
 ## 9. Contract and consumers
 
 - **The gate:**
-  - `npm run test:gate` (everything except `[BUG]`), green after every step;
+  - every normal test green after every step (`test:gate` is the subset of `test:all` without `[BUG]` tests; per step it runs as part of `verify:step`, UG-D9);
   - the contract tests in `packages/api/test/contract/` (C1 printed schema, C2 core documents, C3 inline documents, C7 operations used by the admin app) and the roles snapshot in `packages/core/test/unit/`, unchanged;
   - `npm run verify:typegen`.
 - **Rejecting malicious or unauthorised input** that is accepted today is the intended fix when a `[BUG]` test asks for it. It is not a contract change. Anything else a client can see is a contract change and needs an owner decision: names, nullability, error codes and messages, REST paths, form fields, success responses.
@@ -315,7 +319,7 @@ Test runbook §9 first (owned paths, snapshot of `git status` when several agent
 4. **Classify every changed test file** under §8. An assertion change without an owner decision sends the step back. For each bug found and fixed (UG-D1), the report shows the red-first output.
 5. **Ledger** for the step's scope (`check-bugs --wp WPn --report …`), then the closing checks of §7 step 10.
 6. **Review** by a fresh Opus reviewer (§2) on the plan step and the diff. Findings go back to the step and are reviewed again after the fix. A contract question goes to the open points, and the step waits.
-7. **One full `test:all` alone** (UG-D5), then `verify`. Compare the ledger and the counts with the expectation (§6, §8). Run `verify:build` if the step touched dependencies or the build.
+7. **One `verify:step` alone** (UG-D5, UG-D9): `CM_TEST_RUN_ID=<round>-wpN npm run verify:step`. It runs `tsc` of the admin app and the API first (a type error stops it before the long run), then `test:all`, then the typegen diff (last, because starting the API in the tests rewrites the generated files). Do **not** run `verify` after it: `verify`'s tests are a strict subset of `test:all` (same Vitest projects and e2e project, without the `[BUG]` tests), so a second run only repeats ~3.5 minutes of tests. Compare the ledger and the counts with the expectation (§6, §8). Run `verify:build` if the step touched dependencies or the build.
 8. **Bug-list edits** the step reported: pattern rows, register lines, references (§7 steps 7–8). Then `check-bugs --final` and `security-view --check`.
 9. **Commit** (UG-D4). Only when steps 1–8 passed and no agent is running:
    - **Check:** `git status --short` shows only the step's changes: its owned paths, its bug-list and doc edits, and the lockfile if the step planned it. Anything else stops the commit until you know whose it is.
@@ -330,7 +334,7 @@ Test runbook §9 first (owned paths, snapshot of `git status` when several agent
      - the attribution lines the session requires.
    - **Hooks:** never `--no-verify`. If a hook fails or changes files, fix the cause, then run steps 7–8 again before committing.
    - **Never** push, amend, rebase, reset or force-push. The owner pushes and merges. A committed step is undone with `git revert`, and only on the owner's request.
-   - **Parallel steps:** they share one full run once all of them have finished, then each is committed separately by its own paths.
+   - **Parallel steps:** they share one `verify:step` once all of them have finished, then each is committed separately by its own paths.
    - **Record** the commit hash in the scratchpad (and later in the handover). Then start the next step.
 
 ## 12. Documents and decisions
@@ -356,3 +360,4 @@ Answered by the owner on 2026-11-21; details, alternatives and undo in `docs/upg
 - **UG-D6** A failure the step's own uncommitted change causes is unfinished work, not a bug entry (§6).
 - **UG-D7** After plan approval the round runs without the owner: review, full run and commit per step; only owner decisions wait (§3, §11).
 - **UG-D8** Sonnet implements everything; Opus only writes design notes before groundwork steps, reviews every step and advises (§2). Replaces UG-D3.
+- **UG-D9** Faster step cycle (2026-11-22): one `verify:step` per step instead of `test:all` + `verify` (full `verify` only in the verification phase); working agents run targeted tests only; no `advisor` calls in subagents; the orchestrator fixes small review findings itself and prepares the next step during the current step's checks (§1, §2, §3 step 5, §5, §9, §11 step 7).

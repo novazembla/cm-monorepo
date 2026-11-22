@@ -72,3 +72,17 @@ The owner answered the runbook's questions Q1–Q7 on 2026-11-21.
 - **Alternative:** UG-D3 (Opus implements groundwork, infrastructure and spikes).
 - **Changes:** runbook §2 (working agents), §3 step 2 (Kind), §4 (briefs), §13.
 - **Undo:** restore UG-D3 in runbook §2.
+
+### UG-D9 Faster step cycle (owner, 2026-11-22)
+- **Owner's question:** "I find the progress of the migration very, very slow … aren't `npm run test:all` and `npm run verify` not both running all tests … What else could be done to speed the process up." Answer accepted: "i follow your suggestion … and all your previous speed improvement suggestions."
+- **Measured (round `api`, WP8–WP11, ~50 min per step):** `test:all` ~5 min (Vitest 107 s, e2e 187 s); `verify` ~3.5 min, of which ~3 min repeat tests `test:all` already ran (`test:gate` = the same Vitest projects and e2e project without `[BUG]` tests); implementers spent 10–30 min of 32–97 min in test runs, including their own `verify`/`test:gate` and full e2e runs; 38 subagent `advisor` calls took 77 of 657 agent minutes (Opus reviewers 2–4 calls each).
+- **What:**
+  1. **One `verify:step` per step** (`package.json`): `verify:types:admin`, `verify:types:api`, `test:all`, `verify:typegen`, in that order. It replaces `test:all` + `verify` in §11 step 7. The full `verify` (and `verify:build`) still runs in the verification phase. UG-D5 (one full run per step, alone) stands.
+  2. **Working agents run targeted tests only:** their own tests, their area's test directories, their area's e2e specs where relevant, ESLint and `tsc`. No `test:all`, `verify`, `test:gate` or full e2e.
+  3. **No `advisor` calls by subagents** (working agents, reviewers, design-note agents). Judgement calls are reported; the orchestrator consults the advisor.
+  4. **The orchestrator fixes small review findings itself** (up to about three local edits without new design); anything needing a red-first test or several modules goes back to the working agent.
+  5. **Pipelining:** while step n is in review or in `verify:step`, the orchestrator writes step n+1's brief and starts its read-only design note.
+- **Why:** the `[BUG]` tests, the ledger, `check-bugs` and the flake history exist only in `test:all`, so it cannot be dropped for `verify`; `verify` adds only `tsc` and the typegen diff (~1 min). Expected cycle: ~30–35 min per step instead of ~50.
+- **Not chosen:** Vitest and e2e at the same time inside `test:all` (browser tests flake under load, FLAKE-8); skipping e2e for API-only steps (API steps change what e2e exercises).
+- **Changes:** runbook §1, §2 (orchestrator, advisor), §3 step 5, §5, §9, §11 step 7, §13; UG-D7's "`verify`" per step reads "`verify:step`".
+- **Undo:** remove `verify:step`, restore §11 step 7 ("one full `test:all` alone, then `verify`") and the deleted rules in §2 and §5.
