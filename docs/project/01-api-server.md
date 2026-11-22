@@ -1,6 +1,6 @@
 # 01 — API server core (`apps/api` + `packages/api`)
 
-Scope: process entry, config/env, Express + Apollo wiring, auth, REST routes, cron jobs/workers, Prisma client and schema, seeds, build/runtime specifics, testability.
+Scope: process entry, config/env, Express + GraphQL Yoga wiring, auth, REST routes, cron jobs/workers, Prisma client and schema, seeds, build/runtime specifics, testability.
 Out of scope (covered by sibling docs): GraphQL type/resolver modules (`packages/api/src/nexus-graphql/types/*`), DAOs (`src/dao`), services (`src/services`) and the scripts in `src/scripts`. They show up here only where the core calls them.
 
 All paths are relative to the repo root. "Verified" means read in code. Anything not confirmed in code is marked **(unverified)**.
@@ -22,7 +22,7 @@ All paths are relative to the repo root. "Verified" means read in code. Anything
 ```ts
 export * as nexusGraphql from "./nexus-graphql";
 export * from "./app";        // app, initializeExpressApp, addTerminatingErrorHandlingToApp
-export * from "./server";     // server (let), initializeApolloServer, mountGraphQL
+export * from "./server";     // createGraphQLServer, mountGraphQL
 export * from "./startApi";   // startApi
 export * as config from "./config"; // updateApiConfig, getApiConfig, updateCors (an `origin` set there is ignored; the allowlist comes from `CORS_ALLOWED_ORIGINS`)
 export * as db from "./db";   // createPrismaClient, setPrismaClient, getPrismaClient, prismaDisconnect
@@ -75,7 +75,7 @@ Consequence: **`process.env.DATABASE_URL`, `JWT_SECRET`, `BASE_URL_*`, `MAIL_*` 
    2. `initializeExpressApp()` (section 3.1).
    3. `app.get("/", …)` returns the text `ok`. This is the health route.
    4. `await startApi()` (section 3.3), which mounts GraphQL through `mountGraphQL(app)`.
-3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors` (an `origin` set there is ignored; the allowlist comes from `CORS_ALLOWED_ORIGINS`), adding Express routes between `initializeExpressApp()` and `startApi()`, and (unused since the round `api` seam) passing a custom schema to `initializeApolloServer`; `mountGraphQL(app)` always uses the default schema. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, does not redirect the DAOs; see 7.1.)
+3. Plugin mechanism: `@culturemap/core` exports a `plugins` registry (`register(plugin)`, `apply(scope)` which only counts) and `PluginHooksEnum` (`graphql:schema`, `cron:daily`, `edit:fields`). In `apps/api/src/index.ts` the plugin code is commented out (`// #ENABLE FOR PLUGIN USE`), and **no code in `packages/api` calls `plugins.apply` or reads hooks**. It is effectively dead. The extension seams that really exist are `updateApiConfig`, `updateCors` (an `origin` set there is ignored; the allowlist comes from `CORS_ALLOWED_ORIGINS`), adding Express routes between `initializeExpressApp()` and `startApi()`, and passing a custom schema to `createGraphQLServer(schema)`; `mountGraphQL(app)` always uses the default schema. (`db.setPrismaClient`, which the comment in `apps/api/src/index.ts` advertises, does not redirect the DAOs; see 7.1.)
 
 ### 2.4 Environment variables
 
@@ -96,7 +96,7 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 | `JWT_VERIFY_EMAIL_EXPIRATION_DAYS` | `config/index.ts` | default 480 (used as days in `tokenGenerateVerifyEmailToken`). |
 | `API_PORT` → `DEV_API_PORT` → `PORT` | `startApi.ts` | listen port, first one set wins. **If none is set, `port` is `undefined` and Node picks a random free port** (`app.listen({port: undefined, host})`). |
 | `DEV_HOST` → `DEV_DEV_HOST` → `"127.0.0.1"` | `startApi.ts` | listen host. |
-| `NODE_ENV` | `server.ts`, `startApi.ts`, `schema.ts`, `db/client.ts` (via `apiConfig.env`), `middlewares/error.ts`, `middlewares/morgan.ts`, `serviceLogging.ts`, `serviceEmail.ts`, `ApolloLogPlugin.ts`, `cronDbHouseKeeping.ts` | `production`: Apollo production landing page, no Nexus artifacts, cron intervals of 1 min, prod error masking. `development`: Playground, Prisma query logging, stack traces in responses, debug log level. `test`: only `serviceEmail` treats it specially (skips `verify()`). |
+| `NODE_ENV` | `server.ts`, `startApi.ts`, `schema.ts`, `db/client.ts` (via `apiConfig.env`), `middlewares/error.ts`, `middlewares/morgan.ts`, `serviceLogging.ts`, `serviceEmail.ts`, `yoga/plugins.ts`, `cronDbHouseKeeping.ts` | `production`: introspection off, no Nexus artifacts, cron intervals of 1 min, prod error masking. `development`: Prisma query logging, stack traces in responses, debug log level. `test`: only `serviceEmail` treats it specially (skips `verify()`). |
 | `HERE_API_KEY` | `utils/geocoding/here.ts` (read per query) | HERE geocoder. |
 | `CALENDAR_UPDATE_ALL` | `scripts/import.berlin.de.calendar.ts` (other doc) | |
 | `TEST_DATABASE_URL` | only in `.env.example`; **not read by any code** | |
@@ -108,7 +108,7 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 
 - `baseDir = resolve(dirname(""))` → **cwd**. `publicDir = "public"`, `importDir = "csv"`, `uploadDir = "img"`, `packageBaseDir = <cwd>/packages/api`.
 - `db.defaultPageSize = 50`, `db.maxPageSize = 500`, `db.privateJSONDataKeys` (keys stripped from DAO output: `all: [password]`, `user: [password, fullText]`, `fullText` for location/event/tour/taxonomy/term/page).
-- `corsOptions = { credentials: true, methods: "GET,PUT,POST,OPTIONS", allowedHeaders: "Content-Type,Authorization" }`. It has no `origin`: `initializeExpressApp()` applies `cors({ ...corsOptions, origin: getCorsAllowedOrigins() })` once, to every route including `/graphql`; `mountGraphQL` passes `cors: false` to Apollo, so no second CORS layer exists. A foreign origin gets no `Access-Control-Allow-Origin`.
+- `corsOptions = { credentials: true, methods: "GET,PUT,POST,OPTIONS", allowedHeaders: "Content-Type,Authorization" }`. It has no `origin`: `initializeExpressApp()` applies `cors({ ...corsOptions, origin: getCorsAllowedOrigins() })` once, to every route including `/graphql`; `mountGraphQL` passes `cors: false` to GraphQL Yoga, so no second CORS layer exists. A foreign origin gets no `Access-Control-Allow-Origin`.
 - `uploads`: per kind (`images`, `documents`, `import`) a `maxFileSize` in bytes and the allowed `types`. Defaults: images 10 MiB `jpeg`/`png`/`webp`, documents 10 MiB `pdf`/`doc`/`docx`, import 50 MiB `csv`. A site config may change both per kind (`types` replaces). `initializeExpressApp()` validates it first (unknown type, a type the kind cannot take, an empty list or a `maxFileSize` that is not a positive integer throws, which stops `start()`). Nothing reads it yet.
 - The site config puts `defaultPageSize` and `privateJSONDataKeys` at the top level; `updateApiConfig` moves them under `db` (the top-level value wins if both are set). `privateJSONDataKeys` **adds** to the built-in lists per scope (no duplicates, safe to merge twice), so `password` and `fullText` always stay hidden. The DAOs read the config at call time, so the merged values apply whatever the import order. The GraphQL SDL shows the built-in `pageSize = 50`; an omitted `pageSize` uses `db.defaultPageSize`.
 - `imageFormats.normal` (480/720/1080/1700/2048/3000, `crop: false`) and `imageFormats.square` (480/720/1080/1700, `crop: true`), each with `asWebP`/`asJpg` flags.
@@ -119,43 +119,43 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 
 ---
 
-## 3. Express + Apollo wiring
+## 3. Express + GraphQL Yoga wiring
 
 ### 3.1 `initializeExpressApp()` (`packages/api/src/app.ts`)
 
 `app` is a **module-level singleton** (`export const app = express()`). `initializeExpressApp` mutates it. Calling it twice registers everything twice. Middleware order:
 
 1. `cookieParser()`
-2. `urlencoded({ extended: false })`. There is **no `express.json()`**: JSON bodies are parsed only by Apollo on `/graphql`. Multipart is parsed by multer per route.
+2. `urlencoded({ extended: false })`. There is **no `express.json()`**: JSON bodies are parsed only by Yoga on `/graphql`. Multipart is parsed by multer per route.
 3. `cors({ ...apiConfig.corsOptions, origin: <allowlist> })` (the only CORS layer; section 2.5). Before it, `initializeExpressApp()` validates `uploads` (section 2.5).
 4. The signed export download route and its guard, then `express.static("public")`, relative to the cwd. Static serves uploaded images and files (`/img/...`) and sitemaps (`/sitemap/...`) **without auth**; exports only through their signed link.
 5. `morganSuccessHandler` (logs requests with status < 400, skips the GraphQL path) and `morganErrorHandler` (status ≥ 400, adds `res.locals.lastErr` message and the stack in development) → winston.
 6. Routes: `GET /geojson`, `POST /profileImage`, `POST /image`, `POST /suggestionImage`, `POST /file`, `POST /import` (section 5).
 7. An inline error handler. For `ApiError` it responds `res.status(err.statusCode ?? 500).json({ error: { name, message, statusCode, isOperational } })`. Otherwise it sends 500 `{ error: { name, message } }`.
 
-`addTerminatingErrorHandlingToApp()` (called from `startApi` **after** Apollo's middleware) adds:
+`addTerminatingErrorHandlingToApp()` (called from `startApi` **after** the GraphQL middleware) adds:
 - `app.get("*", errorConvert404ToApiError)`. **GET only**: unknown non-GET routes fall through to Express's default HTML 404.
 - `errorProcessErrors` (wraps non-ApiErrors into `ApiError(statusCode||500, message, isOperational=false, stack)`).
 - `errorDisplayInResponse`. It sends `{ code, message, stack? }`. In production, non-operational errors are masked to 500 "Internal Server Error". The stack is included when `NODE_ENV === "development"`.
 
 The two error shapes differ: route errors give `{error:{…}}`, unmatched GETs give `{code, message}`.
 
-### 3.2 `mountGraphQL(app)` and `initializeApolloServer(customSchema?)` (`packages/api/src/server.ts`)
+### 3.2 `mountGraphQL(app)` and `createGraphQLServer(customSchema?)` (`packages/api/src/server.ts`)
 
-- `mountGraphQL(app)` (round `api`) creates the GraphQL server, starts it and attaches it to the Express app without its own CORS layer (the Express app applies CORS to every route); it returns `{ path, stop }` (`stop` can be called more than once). `startApi()`, the test helpers and the e2e stack use it; a framework swap changes only its inside.
-
-- `server` is an exported **mutable `let`** (`ApolloServer | null`), re-created on each call.
-- `apollo-server-express@3.4.1` with `apollo-server-core@3.12.1` (mismatched minor versions), `graphql@15.7.2`, `nexus@1.1.0`.
-- Options: `cache: "bounded"`, `schema`, `context` (section 4.2), `debug: NODE_ENV === "development"`. Plugins: `ApolloServerPluginLandingPageProductionDefault({footer:false})` in production, else `ApolloServerPluginLandingPageGraphQLPlayground()`, plus `ApolloLogPlugin({ logger })` (`utils/ApolloLogPlugin.ts`, which logs requestDidStart/executionDidStart/willSendResponse/didEncounterErrors at info/warn and skips `IntrospectionQuery`).
-- `formatError` mapping (order matters):
-  1. message contains `"prisma"` → `ApiError(400, "Bad request")` (hides Prisma errors).
-  2. `GraphQLError` "Not authorized" (from Nexus `fieldAuthorizePlugin`): if the original message is `"GQL authorization rejected"` → `ForbiddenError("Access Denied")` (code `FORBIDDEN`), else `AuthenticationError(originalMsg)` (code `UNAUTHENTICATED`). **The backend relies on `"Authentication failed (maybe refresh)"` → UNAUTHENTICATED to trigger a token refresh (unverified on the client side).**
-  3. `ForbiddenError` / `AuthenticationError` → passed through.
-  4. `ValidationError` / `UserInputError` → passed through.
-  5. `GRAPHQL_VALIDATION_FAILED` → `ValidationError`. `UNAUTHENTICATED` → `AuthenticationError`.
-  6. A wrapped `ApiError` → keeps its message and sets `extensions.code` to `BAD_REQUEST` / `FORBIDDEN` / `UNAUTHORIZED` / `INTERNAL_SERVER_ERROR` from `statusCode`. The stack is kept only in development.
-  7. Anything else → `console.error("ERROR ERROR ERROR !!!! …")` and converted to `ApiError(500 or 401, "<name> <message>")`.
-- The GraphQL path is the Apollo default, **`/graphql`** (`apps/backend/src/config/config.ts` uses `${VITE_API_URL}/graphql`).
+- `mountGraphQL(app)` creates the GraphQL server (GraphQL Yoga 6) and attaches it to the Express app without its own CORS layer (the Express app applies CORS to every route); it returns `{ path, stop }` (`stop` disposes the server and can be called more than once). `startApi()`, the test helpers and the e2e stack use it. `createGraphQLServer(customSchema?)` builds the Yoga instance without attaching it; there is no module-level server variable.
+- Versions: `graphql-yoga@6.1.0`, `@envelop/rate-limiter@11.0.1`, `graphql@16.15.0`, `nexus@1.3.0`.
+- Options: `cors: false`, GraphiQL, landing page, multipart and batching off, `requestId: false`, `maxRequestBodySize` 100 KiB (413 above), `logging: false`, introspection off when `NODE_ENV === "production"`. The context is built from Yoga's `{ req, res, params }` (section 4.2): the operation text and name come from `params`, never from `req.body`.
+- Plugins, in order (`packages/api/src/yoga/`): `authBeforeExecutionPlugin` (a Bearer token that is not accepted is answered `UNAUTHENTICATED` "Authentication failed (maybe refresh)" with `data: null` before anything runs, on every operation; exceptions: a mutation that selects only `authRefresh`, and an expired preview token on the preview reads, which runs as an anonymous caller), `fieldRateLimitsPlugin` (below), `introspectionOffPlugin`, `httpStatusPlugin` (an answer with errors and no data is HTTP 400; validation errors are 400 for every `Accept` header), `requestLogPlugin` (info line per operation, warn line per error).
+- `POST /graphql` accepts only `application/json` (`middlewares/requireJsonPost.ts`, mounted before Yoga, otherwise 415): a cross-site form post never reaches the server. `GET` answers queries only (a mutation is 405).
+- **Rate limit** (site config `graphqlRateLimit`, read when the server is created, so a change needs a restart): `windowSeconds` 60 and `authLogin`, `authPasswordRequest`, `authRequestEmailVerificationEmail`, `userSignup` 10 calls per window each. Counted per e-mail address (lower-cased) for the login and the password request, per `userId` for the verification mail, per client address (`req.ip`) for the signup; every call counts, refused ones included, aliased fields each count, and the first field over the limit refuses the whole operation before any resolver runs. A refused operation is answered HTTP 429, `extensions.code` `TOO_MANY_REQUESTS`, `Retry-After: <windowSeconds>`, no `data`. The store is in memory, bounded, one per mount. Without `trust proxy` all visitors behind a reverse proxy share one signup count. Documented in `apps/api/culturemap.example.js`.
+- Error answers: `maskedErrors.maskError` (`yoga/maskError.ts`) hands every error to `formatClientError` (`errors/index.ts`), which keeps the mapping of codes and messages (order matters):
+  1. a variable value that does not fit its type → `BAD_USER_INPUT` (HTTP 400); a refusal of the server itself (batching, unknown body parameter, GET mutation, rate limit) → its own `BAD_REQUEST` / `TOO_MANY_REQUESTS` code and HTTP status.
+  2. an error whose message contains `"prisma"` (or a Prisma error code) → `Bad request`; `P2025` → `Not found` / `NOT_FOUND`.
+  3. `FORBIDDEN` / `UNAUTHENTICATED` (own or of the original error) pass; "GQL authorization rejected" is shown as `Access Denied`. The `"Not authorized"` error of Nexus' `fieldAuthorizePlugin` becomes `Access Denied` / `FORBIDDEN` or the original message / `UNAUTHENTICATED`. **The backend relies on `"Authentication failed (maybe refresh)"` → `UNAUTHENTICATED` to refresh the session.**
+  4. `GRAPHQL_VALIDATION_FAILED` keeps message and code.
+  5. A wrapped `ApiError` keeps its message and gets `extensions.code` from its status; in development `extensions.exception.stacktrace` is added (the server's development switch is fixed when it is built and `NODE_ENV` must say development when the error is raised).
+  6. Anything else (parse errors as `SyntaxError <message>`, a failure while building the context as HTTP 500) → `console.error("ERROR ERROR ERROR !!!! …")` and the message `<name> <message>`.
+- The GraphQL path is **`/graphql`** (`apps/backend/src/config/config.ts` uses `${VITE_API_URL}/graphql`).
 
 ### 3.3 `startApi()` (`packages/api/src/startApi.ts`)
 
@@ -235,7 +235,7 @@ There is **no flag to disable cron jobs**. Calling `startApi()` in a test starts
 
 **Refresh cookie** (`tokenProcessRefreshToken` / `tokenClearRefreshToken`): name `refreshToken`, `httpOnly`, `maxAge` = refresh expiry − now, path default `/`. `secure: true` + `SameSite=None` **unless `BASE_URL_API` contains `"localhost"`**, in which case `secure: false` + `SameSite=Lax`.
 
-**Rate limiting**: `middlewares/rateLimiter.ts` defines `authLimiter` (express-rate-limit, 20 failed requests / 15 min), which **is not mounted anywhere**, and `createUploadLimiter(bucket)` for the upload routes (section 5). `trust proxy` is not set: behind a reverse proxy every visitor has the proxy's address, so the anonymous `/suggestionImage` bucket is then one shared bucket for the whole site.
+**Rate limiting**: `middlewares/rateLimiter.ts` defines `createUploadLimiter(bucket)` for the upload routes (section 5); the GraphQL operations that anonymous callers could abuse are limited by the GraphQL server (section 3.2, config `graphqlRateLimit`). `trust proxy` is not set: behind a reverse proxy every visitor has the proxy's address, so the anonymous `/suggestionImage` bucket is then one shared bucket for the whole site.
 
 ### 4.5 REST route auth
 
@@ -260,7 +260,7 @@ Common details for the upload routes (all five are built by `createUploadRoute` 
 | `POST /file` | rate limit, session | `fileUploadSpec` (`routes/file.ts`) | Needs `create File`. Stores in `<cwd>/public/img/<Y>/<M>/` (**public dir**). Creates a `File` row: `status FileStatus.UPLOADED (0)`, `meta` (`ApiFileMetaInformation`, no `imageType`), owner = the session's user. Types: pdf, doc (any OLE file), docx. `connectWith` must be nothing (an import is linked through `/import`). |
 | `POST /import` | rate limit, session | `importUploadSpec` (`routes/import.ts`) | Needs `update DataImport`. Stores in `<cwd>/csv/<Y>/<M>/` (private, not served). Requires `connectWith.dataImports.connect.id` (else 400, also for an unknown id) of an import the caller **owns** (else 403, administrators included). Calls `dataImportParseInitialCsv(import.type, path, 5, import.lang)`, which reads at most 1 MiB (up to the last line break in it; a larger file without a line break in the first MiB is an error). If there are **no errors**: creates a `File` row connected to the import and updates the DataImport with `{log, errors, warnings, mapping, status: DataImportStatus.ASSIGN (1)}`. Responds `{ file, initialParseResult }`. With errors, or a file that is no UTF-8 CSV text (Windows-1252 files too): the file is removed and the answer is `{ file: null, initialParseResult }` (HTTP 200). |
 | `GET /` | — | defined in `apps/api/src/index.ts` | `ok` |
-| `POST /graphql` (and GET) | Apollo | — | GraphQL. |
+| `POST /graphql` (and GET) | `requireJsonPost` (POST), GraphQL Yoga | — | GraphQL. |
 | `GET /exports/:fileName?expires=&signature=` | — | `getExportDownload` (`uploads/exportDownload.ts`) | Downloads an export file. The link is signed (HMAC over file name and expiry with a key derived from `JWT_SECRET`) by the export script when it writes the file and works for `exportDownloadHours` (default 25) hours. Wrong, missing or expired signature 403; unknown file 404; `Cache-Control: private, no-store`, attachment. |
 | `GET /*` (static) | `guardExportsFromStatic`, `express.static("public")` | — | `public/img/**` (uploads and derivatives), `public/sitemap/*.xml` (sitemaps), served with `X-Content-Type-Options: nosniff`. `public/exports` is never served by static, whatever the path spelling (case, `..`, `//`, `%2F`, `%65`): the first path segment is compared with the exports folder on the disk. |
 
@@ -377,7 +377,6 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
 - `/// <reference path="../types/nexus-typegen.ts" />` in schema and type files: the generated typegen file is committed under `src/types/nexus-typegen.ts` and regenerated on import outside production (section 2.2).
 - **Singletons and global state**:
   - `app` (Express)
-  - `server` (Apollo, `let`)
   - `apiConfig` (module `let`, replaced by `updateApiConfig`, with stale copies held in `db/client.ts`, `serviceEmail.ts` and `schema.ts`)
   - the Prisma `instance` / `global.prisma`, and the per-DAO captured `prisma`
   - the `roles` and `plugins` registries in core
@@ -454,7 +453,7 @@ For tests: none of these is a usable fixture loader. Write a dedicated idempoten
   - `serviceToken.generateToken` / `tokenVerify` (needs only `JWT_SECRET`): payload shape per type, preview permission filter, expiry, and that the type is not checked
   - `serviceAuth.authAuthenticateUserByToken`
   - `middlewares/error.ts` handlers with mock req/res
-  - `server.ts` `formatError` (the cleanest route is to refactor it into an exported function; reaching it through Apollo internals such as `server.requestOptions` is **unverified**), or test it through `server.executeOperation`
+  - `yoga/maskError.ts` (wraps the exported `formatClientError` of `errors/index.ts`, unit-tested directly)
   - `routes/shared.ts` `createFileMetaInfo`
 - **Integration (Testcontainers Postgres + supertest on the in-process app from 10.1 #5)**:
   - Login → cookie → access-token query → refresh rotation (the old refresh token is rejected after a refresh) → logout.

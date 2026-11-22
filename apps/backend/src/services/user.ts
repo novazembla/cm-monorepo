@@ -1,16 +1,12 @@
-import { authRefreshMutationGQL } from "@culturemap/core";
 import type { AuthenticatedAppUserData } from "@culturemap/core"
 
-import { client } from "./apollo";
+import { client, refreshSession } from "./apollo";
 import { authentication } from ".";
 import { getAuthToken, getRefreshCookie } from "./authentication";
 
 import { store } from "~/redux/store";
 import { userLogout, userLogin, authRefreshing, authAllowRefresh } from "~/redux/slices/user";
 import { setTabWideAccessStatus } from "~/hooks/useAuthTabWideLogInOutReload";
-import { getAppConfig } from "~/config";
-
-const config = getAppConfig();
 
 let refreshTimeoutId: ReturnType<typeof setTimeout>;
 
@@ -19,44 +15,11 @@ const refreshToken = async () => {
     setAllowRefresh(false);
     setRefreshing(true);
     
-    client
-      .mutate({
-        fetchPolicy: "no-cache",
-        mutation: authRefreshMutationGQL,
-        variables: {
-          scope: config.scope,
-        },
-      })
-      .then(({ data }: any) => {
-        if (
-          data?.authRefresh?.tokens?.access &&
-          data?.authRefresh?.tokens?.preview &&
-          data?.authRefresh?.tokens?.refresh
-        ) {
-          const payload = authentication.getTokenPayload(
-            data.authRefresh.tokens.access
-          );
-          const payloadPreview = authentication.getTokenPayload(
-            data.authRefresh.tokens.preview
-          );
-
-          if (payload && payloadPreview) {
-            authentication.setAuthToken(data.authRefresh.tokens.access);
-            authentication.setPreviewToken(data.authRefresh.tokens.preview);
-            authentication.setRefreshCookie(data.authRefresh.tokens.refresh);
-
-            login(payload.user);
-          } else {
-            throw new Error("Unable to fetch new access token #1");
-          }
-        } else {
-          throw new Error("Unable to fetch new access token #2");
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        logout();
-      });
+    // the same refresh the Apollo link uses: an operation answered "maybe
+    // refresh" while this one runs waits for it instead of starting its own
+    refreshSession().catch((error) => {
+      console.log(error);
+    });
   } else if (canRefresh()) {
     await logout();
   }

@@ -14,6 +14,7 @@ import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { assertTestDatabaseUrl } from "./env";
 import { REPO_ROOT } from "./paths";
+import { TEST_GRAPHQL_RATE_LIMIT } from "./rate-limits";
 
 assertTestDatabaseUrl(process.env.DATABASE_URL, process.env.CM_CHILD_ADMIN_URL);
 
@@ -28,6 +29,10 @@ if (process.env.CM_CHILD_CULTUREMAP !== "0") {
   const cm: any = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
   config.updateApiConfig(cm.default);
 }
+// the GraphQL rate limits are far above what a test sends (a child config may set its own)
+config.updateApiConfig({
+  graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT,
+});
 if (process.env.CM_CHILD_CONFIG) config.updateApiConfig(JSON.parse(process.env.CM_CHILD_CONFIG));
 
 const appMod: any = await import("../../src/app");

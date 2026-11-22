@@ -4,17 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Other API areas
 
-### S9 No brute-force protection on login
-- **Severity:** medium
-- **Class:** ACCESS
-- **Module:** users
-- **Pattern:** `unmounted-rate-limiter`
-- **Security:** SEC-14 – medium – try passwords on `authLogin` without limit: `authLimiter` is defined but never mounted (no use anywhere in `packages/api/src`).
-  - **Verified:** tested (2026-11-19): after 10 wrong passwords in a row for one account, the 11th attempt with the correct password (same second) still gets an access token. README S9.
-- **What it should do:** after 10 wrong passwords for one account, the 11th attempt within the same minute is refused, even with the correct password (plan §4.1).
-- **Where:** `packages/api/src/middlewares/rateLimiter.js › authLimiter` (never mounted); `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations.authLogin`
-- **Proven by:** `packages/api/test/integration/auth/login-rate.test.ts › [BUG] S9 after 10 wrong passwords the 11th login attempt is refused even with the correct password`
-
 ### D11 User delete changes nine owners without a transaction
 - **Severity:** low
 - **What the code does:** deleting a user moves content to another owner in nine sequential calls. A failure in between leaves content split between owners.
@@ -25,20 +14,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:** `packages/api/test/integration/content/users.test.ts › [BUG] D11 a failing owner change during userDelete changes nothing (all owners or none)`
 
 ## Round users
-
-### KB-10702 The operations that send mail have no rate limit
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **Pattern:** `unmounted-rate-limiter`
-- **Security:** SEC-10702 – low – flood any address with reset or verification mails (the mails carry the site's name and sender address), or create accounts without limit when signup is open; the cost falls on the mail account and on the victim's inbox.
-- **What the code does:** `authPasswordRequest`, `authRequestEmailVerificationEmail` and `userSignup` send a mail on every call and no limiter is mounted: eleven requests for one address within a second are all answered with success. Same missing limiter as S9 (`authLimiter` is never mounted).
-- **What it should do:** same rule as S9: after ten requests per address (for signup: per client, as the address is new each time) within a minute the eleventh is refused.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations` (`authPasswordRequest`, `authRequestEmailVerificationEmail`); `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations` (`userSignup`); `packages/api/src/middlewares/rateLimiter.js › authLimiter` (never mounted)
-- **Proven by:**
-  - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten password requests for one address the eleventh within a minute is refused (U-A46)`
-  - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten verification requests for one user the eleventh within a minute is refused (U-A46)`
-  - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten signups from one client the eleventh within a minute is refused (U-A46)`
 
 ### KB-13801 The unique index on `User.email` is case-sensitive
 - **Severity:** low

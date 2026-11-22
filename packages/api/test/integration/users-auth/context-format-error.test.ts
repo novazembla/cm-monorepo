@@ -10,7 +10,7 @@
  *
  * Targets (file › function):
  * - packages/api/src/nexus-graphql/context.ts › context
- * - packages/api/src/server.ts › formatError (inline option of initializeApolloServer)
+ * - packages/api/src/yoga/maskError.ts › maskError and packages/api/src/errors/index.ts › formatClientError
  * - packages/api/src/nexus-graphql/helpers/authorizeApiUser.ts › authorizeApiUser
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -49,10 +49,11 @@ describe("context: Authorization header forms", () => {
     expect(res.data).toBeNull();
   });
 
-  it("an invalid Bearer token without a cookie gets Access Denied (U-A48)", async () => {
+  it("an invalid Bearer token without a cookie gets the refresh hint before execution, as with a cookie (U-A48)", async () => {
     const api = await startTestApi();
     const res = await api.gql(PROFILE_READ, { scope: "backend", id: getBaseline().users.editor.id }, { token: "not-a-token" });
-    expect(res.errors).toEqual(FORBIDDEN_ERRORS);
+    expect(res.errors).toEqual(UNAUTHENTICATED_ERRORS);
+    expect(res.data).toBeNull();
   });
 });
 

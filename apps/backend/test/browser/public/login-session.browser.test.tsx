@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Signup from "~/pages/Signup/Signup";
 import { authentication } from "~/services";
-import { useSessionMode } from "../../support/session";
+import { httpAnswer, useSessionMode } from "../../support/session";
 import { fakeAuthTokens } from "../../support/tokens";
 import { locationHandlers, userHandlers } from "../../support/data";
 import { BUG_ASSERT } from "../form-messages-other/helpers";
@@ -49,6 +49,27 @@ describe("Login with session mode", () => {
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
     await expect.element(page.getByText("The login failed. Please try again.")).toBeVisible();
+    expect(r.history.location.pathname).toBe("/login");
+    expect(session.store.getState().user.authenticated).toBe(false);
+    expect(authentication.getAuthToken()).toBeNull();
+  });
+});
+
+describe("Login refused by the rate limit", () => {
+  const session = useSessionMode();
+
+  it("a login answered with HTTP 429 shows the same form error and keeps the visitor on /login (U-UI3)", async () => {
+    session.setHandlers({
+      authLogin: httpAnswer(429, { errors: [{ message: "Too many requests, please try again later", extensions: { code: "TOO_MANY_REQUESTS" } }] }),
+    });
+    const r = session.render({ route: "/login" });
+
+    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
+    await userEvent.type(byId("password"), "a-password");
+    await page.getByRole("button", { name: "Login", exact: true }).click();
+
+    // the link chain retries a 429 before it gives up
+    await expect.element(page.getByText("The login failed. Please try again."), { timeout: 15000 }).toBeVisible();
     expect(r.history.location.pathname).toBe("/login");
     expect(session.store.getState().user.authenticated).toBe(false);
     expect(authentication.getAuthToken()).toBeNull();

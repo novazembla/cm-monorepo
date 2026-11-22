@@ -1,9 +1,9 @@
 /**
- * No rate limit on the operations that send mail: eleven requests for one address within a minute must not all
- * be accepted (same rule as the login limit). One test per operation. The requests run back to back inside one real
- * window; no mail capture is needed (the transport's failure is swallowed).
+ * The rate limit of the operations that send mail: eleven requests for one address (for the verification mail: one user,
+ * for the signup: one client) within a minute are not all accepted (same rule as the login limit). One test per operation.
+ * The requests run back to back inside one real window; no mail capture is needed (the transport's failure is swallowed).
  *
- * Own file: once a limiter exists, its state lives in the API process of this file.
+ * Own file: the limiter's state lives in the API process of this file, which runs with the production limit (10 per minute).
  *
  * Targets (file › function):
  * - packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › authPasswordRequest, authRequestEmailVerificationEmail
@@ -22,9 +22,9 @@ const USER_SIGNUP = /* GraphQL */ `
   }
 `;
 
-describe("mail-sending operations without a limit", () => {
-  it("[BUG] KB-10702 after ten password requests for one address the eleventh within a minute is refused (U-A46)", async () => {
-    const api = await startTestApi();
+describe("mail-sending operations with a limit", () => {
+  it("after ten password requests for one address the eleventh within a minute is refused (U-A46)", async () => {
+    const api = await startTestApi({ rateLimits: "production" });
     const email = getBaseline().users.editor.email;
     const started = Date.now();
     for (let i = 1; i <= 10; i += 1) {
@@ -36,8 +36,8 @@ describe("mail-sending operations without a limit", () => {
     expect(eleventh.data?.authPasswordRequest ?? null).toBeNull();
   });
 
-  it("[BUG] KB-10702 after ten verification requests for one user the eleventh within a minute is refused (U-A46)", async () => {
-    const api = await startTestApi();
+  it("after ten verification requests for one user the eleventh within a minute is refused (U-A46)", async () => {
+    const api = await startTestApi({ rateLimits: "production" });
     const editor = getBaseline().users.editor;
     const token = await makeToken({ userId: editor.id, type: "access" });
     const started = Date.now();
@@ -50,8 +50,8 @@ describe("mail-sending operations without a limit", () => {
     expect(eleventh.data?.authRequestEmailVerificationEmail ?? null).toBeNull();
   });
 
-  it("[BUG] KB-10702 after ten signups from one client the eleventh within a minute is refused (U-A46)", async () => {
-    const api = await startTestApi();
+  it("after ten signups from one client the eleventh within a minute is refused (U-A46)", async () => {
+    const api = await startTestApi({ rateLimits: "production" });
     await setPublicRegistration(true);
     const signup = (i: number) =>
       api.gql(USER_SIGNUP, {
@@ -63,5 +63,17 @@ describe("mail-sending operations without a limit", () => {
     const eleventh = await signup(11);
     expect(Date.now() - started).toBeLessThan(60_000);
     expect(eleventh.data?.userSignup ?? null).toBeNull();
+  });
+
+  it("upper and lower case spellings of one address share the password request count", async () => {
+    const api = await startTestApi({ rateLimits: "production" });
+    const email = getBaseline().users.contributor.email;
+    for (let i = 1; i <= 10; i += 1) {
+      const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: i % 2 ? email : email.toUpperCase() });
+      expect(res.data?.authPasswordRequest?.result).toBe(true);
+    }
+    const eleventh = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: email.toUpperCase() });
+    expect(eleventh.status).toBe(429);
+    expect(eleventh.data ?? null).toBeNull();
   });
 });

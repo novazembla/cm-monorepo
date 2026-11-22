@@ -1,6 +1,6 @@
 import morgan from "morgan";
 import { Response, Request } from "express";
-import { server } from "../server";
+import { GRAPHQL_PATH } from "../server";
 import { logger } from "../services/serviceLogging";
 
 morgan.token("message", (_req: Request, res: Response) => {
@@ -29,7 +29,7 @@ export const morganSuccessHandler = morgan(
   `${getIpFormat()}:method :url :status - :response-time ms`,
   {
     skip: (req: Request, res: Response) => {
-      return res.statusCode >= 400 || req.originalUrl === server?.graphqlPath;
+      return res.statusCode >= 400 || req.originalUrl === GRAPHQL_PATH;
     },
     stream: { write: (message) => logger.info(message.trim()) },
   }

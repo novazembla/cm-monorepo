@@ -35,9 +35,76 @@ const authLink = new ApolloLink((operation, forward) => {
   return forward(operation);
 });
 
+/**
+ * The refresh that is running, if any. Every operation answered "Authentication
+ * failed (maybe refresh)" while it runs waits for this one promise instead of
+ * starting its own refresh: parallel refreshes would use up the single refresh
+ * token and log the user out.
+ */
+let refreshing: Promise<string> | null = null;
+
+/** Gets new tokens with the refresh cookie; resolves with the new access token. A failed refresh logs the user out (once). */
+export const refreshSession = (): Promise<string> => {
+  if (refreshing) return refreshing;
+
+  const run = async (): Promise<string> => {
+    try {
+      user.setAllowRefresh(false);
+      user.setRefreshing(true);
+
+      if (!client) throw new Error("Can't refresh session");
+
+      const { data }: any = await client.mutate({
+        fetchPolicy: "no-cache",
+        mutation: authRefreshMutationGQL,
+        variables: {
+          scope: config.scope,
+        },
+      });
+
+      if (
+        data?.authRefresh?.tokens?.access &&
+        data?.authRefresh?.tokens?.preview &&
+        data?.authRefresh?.tokens?.refresh
+      ) {
+        const payload = authentication.getTokenPayload(
+          data.authRefresh.tokens.access
+        );
+        const payloadPreview = authentication.getTokenPayload(
+          data.authRefresh.tokens.preview
+        );
+
+        if (payload && payloadPreview) {
+          authentication.setAuthToken(data.authRefresh.tokens.access);
+          authentication.setPreviewToken(data.authRefresh.tokens.preview);
+          authentication.setRefreshCookie(data.authRefresh.tokens.refresh);
+
+          user.setAllowRefresh(true);
+          user.login(payload.user);
+
+          return data.authRefresh.tokens.access.token as string;
+        }
+        throw new Error("Unable to fetch new access token (1)");
+      }
+      throw new Error("Unable to fetch new access token (2)");
+    } catch (error) {
+      await user.logout();
+      throw error;
+    }
+  };
+
+  refreshing = run().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+};
+
 // Log any GraphQL errors or network error that occurred
 const retryWithRefreshTokenLink = onError(
   ({ graphQLErrors, /* networkError, */ operation, forward }) => {
+    // the refresh itself never waits for a refresh
+    if (operation.operationName === "authRefresh") return;
+
     if (graphQLErrors) {
       const observables: Observable<any>[] = graphQLErrors.reduce(
         (observables, graphQLError) => {
@@ -49,77 +116,32 @@ const retryWithRefreshTokenLink = onError(
             extensions?.code === "UNAUTHENTICATED"
           ) {
             const observable = new Observable((observer) => {
-              if (
-                client
-              ) {
-                user.setAllowRefresh(false);
-                user.setRefreshing(true);
-                client
-                  .mutate({
-                    fetchPolicy: "no-cache",
-                    mutation: authRefreshMutationGQL,
-                    variables: {
-                      scope: config.scope,
-                    },
-                  }) 
-                  .then(({ data }: any) => {
-                    if (
-                      data?.authRefresh?.tokens?.access &&
-                      data?.authRefresh?.tokens?.preview &&
-                      data?.authRefresh?.tokens?.refresh
-                    ) {
-                      const payload = authentication.getTokenPayload(
-                        data.authRefresh.tokens.access
-                      );
-                      const payloadPreview = authentication.getTokenPayload(
-                        data.authRefresh.tokens.preview
-                      );
+              const sent = operation.getContext().headers?.authorization;
+              const current = authentication.getAuthToken();
 
-                      if (payload && payloadPreview) {
-                        authentication.setAuthToken(
-                          data.authRefresh.tokens.access
-                        );
-                        authentication.setPreviewToken(
-                          data.authRefresh.tokens.preview
-                        );
-                        authentication.setRefreshCookie(
-                          data.authRefresh.tokens.refresh
-                        );
+              const repeat = (token: string) => {
+                operation.setContext(({ headers = {} }) => ({
+                  headers: {
+                    ...headers,
+                    authorization: `Bearer ${token}`,
+                  },
+                }));
 
-                        user.setAllowRefresh(true);
-                        user.login(payload.user);
+                forward(operation).subscribe({
+                  next: observer.next.bind(observer),
+                  error: observer.error.bind(observer),
+                  complete: observer.complete.bind(observer),
+                });
+              };
 
-                        operation.setContext(({ headers = {} }) => ({
-                          headers: {
-                            ...headers,
-                            authorization: `Bearer ${data.authRefresh.tokens.access.token}`,
-                          },
-                        }));
-                      } else {
-                        throw new Error("Unable to fetch new access token (1)");
-                      }
-                    } else {
-                      throw new Error("Unable to fetch new access token (2)");
-                    }
-                  })
-                  .then(() => {
-                    const subscriber = {
-                      next: observer.next.bind(observer),
-                      error: observer.error.bind(observer),
-                      complete: observer.complete.bind(observer),
-                    };
-
-                    forward(operation).subscribe(subscriber);
-                  })
-                  .catch(async (error) => {
-                    await user.logout();
-
-                    observer.error(error);
-                  });
+              // another operation's refresh finished after this one was sent:
+              // its new token is the answer, no second refresh
+              if (current && sent !== `Bearer ${current.token}`) {
+                repeat(current.token);
+                return;
               }
-              // else {
-              //   observer.error(Error("Can't refresh session"));
-              // }
+
+              refreshSession().then(repeat, (error) => observer.error(error));
             });
             observables.push(observable);
           }

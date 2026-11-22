@@ -168,14 +168,14 @@ describe("other token types as Bearer access token", () => {
     expect(res.data?.event?.id).toBe(event.id);
   });
 
-  it("a refresh token as Bearer reads nothing protected and only the public data", async () => {
+  it("a refresh token as Bearer is refused before execution, also on public data", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
-    const draft = await getFactories().event({
+    await getFactories().event({
       ownerId: editor.id,
       status: PublishStatus.DRAFT,
     });
-    const published = await getFactories().event({
+    await getFactories().event({
       ownerId: editor.id,
       status: PublishStatus.PUBLISHED,
     });
@@ -190,11 +190,13 @@ describe("other token types as Bearer access token", () => {
       {},
       { token: refresh }
     );
-    const ids = (events.data?.events?.events ?? []).map(
-      (e: { id: number }) => e.id
-    );
-    expect(ids).toContain(published.id);
-    expect(ids).not.toContain(draft.id);
+    expect(events.errors).toEqual([
+      {
+        message: "Authentication failed (maybe refresh)",
+        extensions: { code: "UNAUTHENTICATED" },
+      },
+    ]);
+    expect(events.data).toBeNull();
   });
 });
 

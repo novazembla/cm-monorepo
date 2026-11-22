@@ -2,11 +2,11 @@
  * `formatError` and the server when `NODE_ENV` is `development`: the stack trace appears in `extensions.exception`
  * for an `ApiError`, and the other branches keep the same client-visible answers (their extra debug logging runs).
  *
- * Own file: the server's `debug` option is fixed when the server is built, so the stub is set at the top, before the
- * file's first `startTestApi()`. `formatError` itself reads `NODE_ENV` on every call.
+ * Own file: the server's development switch is fixed when the server is built, so the stub is set at the top, before the
+ * file's first `startTestApi()`. The error answer itself also reads `NODE_ENV` on every call.
  *
  * Targets (file › function):
- * - packages/api/src/server.ts › formatError (inline option of initializeApolloServer), the `NODE_ENV === "development"` branches
+ * - packages/api/src/yoga/maskError.ts › maskError and packages/api/src/errors/index.ts › formatClientError, the `NODE_ENV === "development"` branches
  */
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { getBaseline } from "../../support/db";

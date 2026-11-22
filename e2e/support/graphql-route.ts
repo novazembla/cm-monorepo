@@ -14,6 +14,8 @@
  *   gql.requests("authRefresh")                     // [{ n, variables, forced }]
  *
  * Rules: `on` lists the 1-based request numbers of that operation to answer (default `[1]`; `"all"` answers every one).
+ * `onlyFirstToken: true` answers only requests that carry the Bearer token of the first POST the route saw, as the real API
+ * would (it accepts the token a refresh returned): a request sent after the refresh goes to the real API.
  * `body` is the whole response JSON; `status` defaults to 200 (the API answers GraphQL errors with 200). Use `unauthenticated(data)`
  * and `forbidden(data)` for the exact bodies the API sends: `data` is `null` for operations whose field is non-null (`userProfileRead`)
  * and `{ <field>: null }` for nullable fields (`users`), as the real answers (measured through the API, see the e2e smoke).
@@ -30,6 +32,8 @@ export interface GraphqlRule {
   on?: number[] | "all";
   body: unknown;
   status?: number;
+  /** Answer only requests carrying the Bearer token of the first POST seen (the token before any refresh). */
+  onlyFirstToken?: boolean;
 }
 
 export interface GraphqlRequestLog {
@@ -59,6 +63,7 @@ const operationNameOf = (post: { operationName?: string; query?: string }): stri
 
 export async function routeGraphql(page: Page, rules: GraphqlRule[]): Promise<GraphqlRoute> {
   const seen = new Map<string, GraphqlRequestLog[]>();
+  let firstToken: string | undefined;
   await page.route(`${API_URL}/graphql`, async (route: Route) => {
     const request = route.request();
     if (request.method() !== "POST") return route.continue();
@@ -68,11 +73,18 @@ export async function routeGraphql(page: Page, rules: GraphqlRule[]): Promise<Gr
     } catch {
       return route.continue();
     }
+    const authorization = request.headers().authorization;
+    if (firstToken === undefined) firstToken = authorization ?? "";
     const operation = operationNameOf(post);
     const log = seen.get(operation) ?? [];
     seen.set(operation, log);
     const n = log.length + 1;
-    const rule = rules.find((r) => r.operation === operation && (r.on === "all" || (r.on ?? [1]).includes(n)));
+    const rule = rules.find(
+      (r) =>
+        r.operation === operation &&
+        (r.on === "all" || (r.on ?? [1]).includes(n)) &&
+        (!r.onlyFirstToken || (authorization ?? "") === firstToken),
+    );
     log.push({ n, variables: post.variables, forced: Boolean(rule) });
     if (!rule) return route.continue();
     const origin = request.headers().origin;

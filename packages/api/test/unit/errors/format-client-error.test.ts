@@ -5,7 +5,7 @@
  * Targets:
  * - packages/api/src/errors/index.ts › codeForStatus, formatClientError, authorizeRefusal
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GraphQLError } from "graphql";
 import {
   apiGraphQLError,
@@ -123,6 +123,65 @@ describe("formatClientError", () => {
     const out: any = formatClientError(located(prisma), { development: false });
     expect(out.message).toBe("Bad request");
     expect(JSON.stringify(out)).not.toContain("prisma");
+  });
+});
+
+describe("formatClientError: errors of the request itself", () => {
+  const request = (message: string, extensions: Record<string, unknown>) =>
+    new GraphQLError(message, { extensions });
+
+  it("names a parse error as SyntaxError, as the fallback always did", () => {
+    const console_ = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const parse = request("Syntax Error: Expected Name, found <EOF>.", {
+      code: "GRAPHQL_PARSE_FAILED",
+      http: { status: 400 },
+    });
+    expect(formatClientError(parse, { development: false })).toEqual({
+      message: "SyntaxError Syntax Error: Expected Name, found <EOF>.",
+    });
+    console_.mockRestore();
+  });
+
+  it("answers a variable that does not fit its type as BAD_USER_INPUT and keeps the locations", () => {
+    const err = request('Variable "$e" got invalid value "x"; Value is not a valid email address: x', { http: { status: 400 } });
+    expect(formatClientError(err, { development: false })).toEqual({
+      message: err.message,
+      locations: true,
+      extensions: { code: "BAD_USER_INPUT" },
+    });
+  });
+
+  it("passes a refusal of the server (batching, GET mutation, rate limit) on with its code and HTTP details", () => {
+    const http = { status: 429, headers: { "Retry-After": "60" } };
+    expect(
+      formatClientError(request("Too many requests, please try again later", { code: "TOO_MANY_REQUESTS", http }), { development: false })
+    ).toEqual({
+      message: "Too many requests, please try again later",
+      extensions: { code: "TOO_MANY_REQUESTS", http },
+    });
+    expect(
+      formatClientError(request("Batching is not supported.", { code: "BAD_REQUEST", http: { status: 400 } }), { development: false })
+    ).toMatchObject({ extensions: { code: "BAD_REQUEST" } });
+  });
+
+  it("answers a validation error with its message and GRAPHQL_VALIDATION_FAILED", () => {
+    const err = request('Cannot query field "x" on type "Query".', { code: "GRAPHQL_VALIDATION_FAILED" });
+    expect(formatClientError(err, { development: false })).toMatchObject({
+      message: 'Cannot query field "x" on type "Query".',
+      extensions: { code: "GRAPHQL_VALIDATION_FAILED" },
+    });
+  });
+
+  it("gives an ApiError raised by a resolver (no enrichment of the error) its code, and a stack trace only in development", () => {
+    const raised = new GraphQLError("Not found", { path: ["userRead"], originalError: new ApiError(404, "Not found") });
+    expect(formatClientError(raised, { development: false })).toEqual({
+      message: "Not found",
+      locations: true,
+      path: ["userRead"],
+      extensions: { code: "NOT_FOUND" },
+    });
+    const dev: any = formatClientError(raised, { development: true });
+    expect(Array.isArray(dev.extensions.exception.stacktrace)).toBe(true);
   });
 });
 

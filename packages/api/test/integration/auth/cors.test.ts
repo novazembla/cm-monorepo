@@ -65,6 +65,13 @@ describe("CORS", () => {
     });
   });
 
+  it("a POST and a preflight to /graphql from a foreign origin get no Access-Control-Allow-Origin header at all", async () => {
+    const post = await graphqlPost(EVIL);
+    expect(post.headers["access-control-allow-origin"]).toBeUndefined();
+    const preflight = await graphqlPreflight(EVIL);
+    expect(preflight.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
   it("a POST to /graphql from each configured origin gets that origin back with credentials", async () => {
     for (const origin of CONFIGURED_ORIGINS) {
       const res = await graphqlPost(origin);

@@ -28,12 +28,7 @@ None.
 
 ## Medium
 
-### SEC-14 No brute-force protection on login
-- **Bug entry:** S9
-- **Attacker can:** try passwords on `authLogin` without limit: `authLimiter` is defined but never mounted (no use anywhere in `packages/api/src`).
-- **Verified:** tested (2026-11-19): after 10 wrong passwords in a row for one account, the 11th attempt with the correct password (same second) still gets an access token. README S9.
-- **Test:** 1 failing `[BUG] S9` test in `packages/api/test/integration/auth/login-rate.test.ts` (1)
-- **Fix:** intended behaviour: after 10 wrong passwords for one account, the 11th attempt within the same minute is refused, even with the correct password (plan §4.1).
+None.
 
 ---
 
@@ -51,12 +46,6 @@ None.
 - **Attacker can:** a contributor can choose Published or Rejected in the status select; the API refuses such a save, so the effect is a refused request and a misleading screen.
 - **Test:** 3 failing `[BUG] UI-11` tests in `apps/backend/test/browser/events/update.browser.test.tsx` (1), `apps/backend/test/browser/locations/update.browser.test.tsx` (1), `apps/backend/test/browser/tours/update.browser.test.tsx` (1)
 - **Fix:** intended behaviour: for a contributor, Published and Rejected are disabled (plan UI-c9, Q18).
-
-### SEC-10702 The operations that send mail have no rate limit
-- **Bug entry:** KB-10702
-- **Attacker can:** flood any address with reset or verification mails (the mails carry the site's name and sender address), or create accounts without limit when signup is open; the cost falls on the mail account and on the victim's inbox.
-- **Test:** 3 failing `[BUG] KB-10702` tests in `packages/api/test/integration/users-auth/mail-rate-limit.test.ts` (3)
-- **Fix:** intended behaviour: same rule as S9: after ten requests per address (for signup: per client, as the address is new each time) within a minute the eleventh is refused.
 
 ### SEC-12902 An unexpected server error reaches the client with its own text
 - **Bug entry:** KB-12902

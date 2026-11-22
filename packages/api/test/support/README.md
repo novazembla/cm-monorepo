@@ -34,6 +34,7 @@ Aliases (Vitest): `@culturemap/core` and `@culturemap/api` resolve to `src`, and
 
 Rules:
 - One `startTestApi()` per file is enough (cached). The DB worker closes it after the file.
+- `startTestApi()` serves GraphQL Yoga through `mountGraphQL`. Its GraphQL rate limits (`graphqlRateLimit`) are 1000 per minute (`TEST_GRAPHQL_RATE_LIMIT`, set after `culturemap.js` and before `opts.config`), so a file's many logins never meet them. `startTestApi({ rateLimits: "production" })` keeps the site config's values (10 per minute) for the tests of the limits (`auth/login-rate`, `users-auth/mail-rate-limit*`); each file has its own API and so its own count. The child API (`child-api-entry.ts`) and the e2e stack (`e2e/stack.ts`) use the 1000 default too.
 - Factories write through Prisma, not the API. They set `fullText` like the DAO does. Default event: PUBLISHED, owner = baseline editor, one date 2030-05-01 10:00–18:00 Berlin, title `Event <n>`, slugs `event-<n>` / `event-<n>-en`.
 - Only `Date` may be faked: faking timers stalls Prisma and pg.
 - Never import `apps/api/src/index.ts` and never call `startApi()`.
@@ -171,9 +172,9 @@ Smoke tests show each one in use: `packages/api/test/integration/smoke/users-{to
   - Limits: the API must already be started (it throws otherwise: starting applies `culturemap.js` and would undo the switch). In mail files the first `startTestApi({ config: mail.apiConfig })` comes first as always. A `describe`-wide switch needs `beforeEach(() => setPublicRegistration(true))` because of the restore.
   - Measured: with the flag `false`, `userSignup` answers HTTP 200 with the single error `Not authorized`, code `UNAUTHENTICATED` (`formatError` branch for the nexus rejection; not "Access Denied"), and no user is created.
 - **`NODE_ENV` and `formatError`** (measured by `users-node-env.test.ts` and `users-node-env-default.test.ts`):
-  - `vi.stubEnv("NODE_ENV", "development")` **before** `startTestApi()` reaches `formatError`: the `ApiError` of a refused reset (`extensions.code` `BAD_REQUEST`) carries `extensions.exception.stacktrace`.
+  - `vi.stubEnv("NODE_ENV", "development")` **before** `startTestApi()` reaches the error answer (`yoga/maskError.ts`): the `ApiError` of a refused reset (`extensions.code` `BAD_REQUEST`) carries `extensions.exception.stacktrace`.
   - `formatError` reads `process.env.NODE_ENV` on every call: with `production` (or any other value) stubbed afterwards the stack trace is `undefined`; stubbing `development` again brings it back (as long as the server was built in development).
-  - The server's own `debug` option is fixed when the server is built: in a file whose server was built in the default env, stubbing `development` afterwards does **not** produce a stack trace. `startTestApi` is a per-process singleton, so the stub must be set before the file's first `startTestApi()` (in its own file). `vi.unstubAllEnvs()` in `afterEach`.
+  - The server's own development switch is fixed when the server is built: in a file whose server was built in the default env, stubbing `development` afterwards does **not** produce a stack trace. `startTestApi` is a per-process singleton, so the stub must be set before the file's first `startTestApi()` (in its own file). `vi.unstubAllEnvs()` in `afterEach`.
 - **Exact error bodies** (HTTP 200; measured against the real API, asserted by the e2e smoke):
   - UNAUTHENTICATED (only the refresh token is valid, no access token): `{"errors":[{"message":"Authentication failed (maybe refresh)","extensions":{"code":"UNAUTHENTICATED"}}],"data":null}`. `data` is `{ "<field>": null }` instead of `null` when the field is nullable (`users` → `"data":{"users":null}`; `userProfileRead` is non-null → `"data":null`).
   - FORBIDDEN (no permission, also anonymous): `{"errors":[{"message":"Access Denied","extensions":{"code":"FORBIDDEN"}}],"data":{"users":null}}` (`data` as above).

@@ -124,7 +124,7 @@ export const startApi = async () => {
           },
           () => {
             graphql.stop();
-            logger.info("Stopped Apollo Server");
+            logger.info("Stopped GraphQL server");
           },
           () => {
             prismaDisconnect();

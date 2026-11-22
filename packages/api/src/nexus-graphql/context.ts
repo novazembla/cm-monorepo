@@ -7,10 +7,7 @@ import { parse } from "graphql";
 import { logger } from "../services/serviceLogging";
 import { authenticateRequest } from "../auth/authenticateRequest";
 import type { RequestAuth } from "../auth/authenticateRequest";
-import {
-  isPreviewOperation,
-  readGraphQLRequest,
-} from "../auth/previewOperations";
+import { isPreviewOperation } from "../auth/previewOperations";
 
 export interface NexusResolverContext {
   req: Request;
@@ -29,15 +26,23 @@ export interface NexusResolverContext {
   auth: RequestAuth;
 }
 
+/** What the GraphQL server hands over about the request (the parameters of the operation, read from the body or the query string). */
+export interface RequestParams {
+  query?: string | null;
+  operationName?: string | null;
+}
+
 export const context = async ({
   req,
   res,
+  params,
 }: {
   req: Request;
   res: Response;
+  params?: RequestParams;
 }): Promise<NexusResolverContext> => {
-  const queryStartsWith = req?.body?.query
-    ? req.body.query
+  const queryStartsWith = params?.query
+    ? params.query
         .replace("\t", "")
         .replace("  ", " ")
         .replace("\n", "")
@@ -47,8 +52,11 @@ export const context = async ({
   // a preview token counts only on the read queries the public frontend sends
   let previewAllowed = false;
   try {
-    const { query, operationName } = readGraphQLRequest(req);
-    if (query) previewAllowed = isPreviewOperation(parse(query), operationName);
+    if (params?.query)
+      previewAllowed = isPreviewOperation(
+        parse(params.query),
+        params.operationName
+      );
   } catch (Err) {
     previewAllowed = false;
   }

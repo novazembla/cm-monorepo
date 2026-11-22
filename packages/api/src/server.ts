@@ -1,43 +1,64 @@
-import { ApolloServer } from "apollo-server-express";
+import { createYoga } from "graphql-yoga";
+import type { Application, Request, Response } from "express";
+import type { GraphQLSchema } from "graphql";
 
-import {
-  ApolloServerPluginLandingPageProductionDefault,
-  ApolloServerPluginLandingPageGraphQLPlayground,
-} from "apollo-server-core";
-
-import type { Application } from "express";
-import { GraphQLSchema } from "graphql/type/schema";
 import { schema, context } from "./nexus-graphql";
-import { ApolloLogPlugin } from "./utils/ApolloLogPlugin";
+import type { NexusResolverContext } from "./nexus-graphql/context";
+import { getApiConfig } from "./config";
 import { logger } from "./services/serviceLogging";
-import { formatClientError } from "./errors";
+import { requireJsonPost } from "./middlewares/requireJsonPost";
+import { maskError } from "./yoga/maskError";
+import {
+  httpStatusPlugin,
+  authBeforeExecutionPlugin,
+  introspectionOffPlugin,
+  requestLogPlugin,
+} from "./yoga/plugins";
+import { fieldRateLimitsPlugin } from "./yoga/rateLimits";
 
-// eslint-disable-next-line import/no-mutable-exports
-export let server: ApolloServer | null = null;
+/** What the Express integration hands to the GraphQL server for every request. */
+export interface GraphQLServerContext {
+  req: Request;
+  res: Response;
+}
 
-export const initializeApolloServer = (
-  customSchema?: GraphQLSchema | undefined
-) => {
-  server = new ApolloServer({
-    cache: "bounded",
-    schema: customSchema || schema,
+/** Where the GraphQL endpoint is served. */
+export const GRAPHQL_PATH = "/graphql";
+
+/** Today's limit of the JSON body parser: a larger operation is refused with 413. */
+const MAX_BODY_BYTES = 100 * 1024;
+
+/**
+ * Builds the GraphQL server (not yet attached to anything). Reads the site
+ * config (`graphqlRateLimit`) and NODE_ENV when it is created.
+ */
+export const createGraphQLServer = (customSchema?: GraphQLSchema) => {
+  const production = process.env.NODE_ENV === "production";
+  const development = process.env.NODE_ENV === "development";
+
+  return createYoga<GraphQLServerContext, NexusResolverContext>({
+    schema: customSchema ?? schema,
+    graphqlEndpoint: GRAPHQL_PATH,
     context,
-    formatError: (err) =>
-      formatClientError(err, {
-        development: process.env.NODE_ENV === "development",
-      }),
+    // the Express cors middleware with the configured origins is the only CORS layer
+    cors: false,
+    graphiql: false,
+    landingPage: false,
+    multipart: false,
+    batching: false,
+    requestId: false,
+    maxRequestBodySize: MAX_BODY_BYTES,
+    // the request log plugin writes to the API's own logger
+    logging: false,
+    maskedErrors: { maskError, isDev: development },
     plugins: [
-      // Install a landing page plugin based on NODE_ENV
-      process.env.NODE_ENV === "production"
-        ? ApolloServerPluginLandingPageProductionDefault({
-            footer: false,
-          })
-        : ApolloServerPluginLandingPageGraphQLPlayground(),
-      ApolloLogPlugin({
-        logger,
-      }),
+      // first: a bad token is refused before anything counts or runs
+      authBeforeExecutionPlugin(),
+      fieldRateLimitsPlugin(getApiConfig().graphqlRateLimit),
+      introspectionOffPlugin(production),
+      httpStatusPlugin(),
+      requestLogPlugin(logger),
     ],
-    debug: process.env.NODE_ENV === "development",
   });
 };
 
@@ -49,23 +70,24 @@ export interface GraphQLMount {
 }
 
 /**
- * Creates the GraphQL server, starts it and attaches it to the express app.
- * CORS is applied by the Express app, not by Apollo.
+ * Creates the GraphQL server and attaches it to the express app.
+ * CORS is applied by the Express app, not by the GraphQL server.
  * Error handling (404/error middleware), listening and cron jobs stay with the caller.
  */
 export const mountGraphQL = async (app: Application): Promise<GraphQLMount> => {
-  initializeApolloServer();
-  const instance = server!;
-  await instance.start();
-  instance.applyMiddleware({ app, cors: false });
+  const yoga = createGraphQLServer();
+  // a POST that is not JSON never reaches the server (the global urlencoded parser has read it already)
+  app.post(yoga.graphqlEndpoint, requireJsonPost);
+  app.use(yoga.graphqlEndpoint, (req, res, next) => {
+    yoga(req, res).catch(next);
+  });
+
   let stopping: Promise<void> | undefined;
   return {
-    path: instance.graphqlPath,
+    path: yoga.graphqlEndpoint,
     stop: () => {
-      stopping ??= instance.stop();
+      stopping ??= Promise.resolve(yoga.dispose()).then(() => undefined);
       return stopping;
     },
   };
 };
-
-export default server;

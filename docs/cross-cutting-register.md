@@ -33,7 +33,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - locations – checked: bug (KB-306 closed, KB-307 closed, KB-308 closed, S6 closed, F34 closed, KB-802 closed, KB-9102 closed, KB-9301, KB-9302 closed, XLS-6 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - tours – checked: bug (S10 closed, S6 closed, F34 closed, KB-301 closed, KB-309 closed, KB-310 closed, KB-311 closed, KB-802 closed, KB-803 closed, KB-9102 closed, KB-10101 closed, KB-10102 closed, KB-10201 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - pages – checked: bug (KB-312 closed, KB-313 closed, KB-314 closed, S6 closed, F34 closed, KB-802 closed, KB-10405 closed, KB-10406 closed, KB-10407 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
-- users – checked: bug (KB-12901, KB-12903, F42 closed, S4 closed, S5 closed, S9, S17 closed, KB-10702, KB-10703 closed, KB-10705 closed, KB-10802 closed, KB-10805 closed, KB-10806 closed, KB-11302 closed, KB-11304 closed, KB-11305 closed) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
+- users – checked: bug (KB-12901, KB-12903, F42 closed, S4 closed, S5 closed, S9 closed, S17 closed, KB-10702 closed, KB-10703 closed, KB-10705 closed, KB-10802 closed, KB-10805 closed, KB-10806 closed, KB-11302 closed, KB-11304 closed, KB-11305 closed) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6 closed, KB-804 closed)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
 - homepage – checked: bug (KB-10305 closed) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
@@ -110,7 +110,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
 - scripts-jobs – checked: bug (F10, D4, F4, F25, F27, KB-504, KB-10901)
-- admin-app – checked: bug (UI-22 closed, KB-15601, KB-9505, KB-10403, KB-11001, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
+- admin-app – checked: bug (UI-22 closed, KB-15601, KB-9505, KB-10403, KB-11001 closed, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## JOB-STATUS
 
@@ -318,7 +318,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-606 – DATETIME, FORM-UI – module: admin-app
 - IO-9 – QUERY, TOOLING – module: import-export, tours, users, images-files
 - F41 – RAW-INPUT – module: search-geojson
-- S9 – ACCESS – module: users
 - D11 – ASYNC – module: users
 - F8 – QUERY – module: homepage
 - F10 – ASYNC, JOB-STATUS – module: scripts-jobs
@@ -390,14 +389,12 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-10304 – QUERY, OUTPUT – module: tours, scripts-jobs
 - KB-10402 – FORM-UI – module: admin-app
 - KB-10403 – ASYNC, FORM-UI – module: admin-app
-- KB-10702 – ACCESS – module: users
 - KB-12901 – ACCESS – module: users
 - KB-12902 – OUTPUT – module: users
 - KB-12903 – ACCESS – module: users
 - KB-13301 – ACCESS – module: suggestions
 - KB-10803 – QUERY – module: users
 - KB-10901 – ASYNC, JOB-STATUS – module: scripts-jobs
-- KB-11001 – ASYNC – module: admin-app
 - KB-15601 – ASYNC – module: admin-app
 - KB-13601 – I18N, FORM-UI – module: admin-app
 - KB-13801 – QUERY – module: users

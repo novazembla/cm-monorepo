@@ -10,10 +10,11 @@
  * - apps/backend/src/services/apollo.ts › errorLink
  * - apps/backend/src/services/user.ts › refreshToken, login, logout (as called by the links)
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { gql, useQuery } from "@apollo/client";
-import { authentication } from "~/services";
+import { useSelector } from "react-redux";
+import { authentication, user } from "~/services";
 import { forbidden, httpAnswer, unauthenticated, useSessionMode } from "../../support/session";
 import { userHandlers, userListItem } from "../../support/data";
 import { BUG_ASSERT } from "../form-messages-other/helpers";
@@ -37,6 +38,12 @@ const TwoQueries = () => {
       {a.data?.firstProbe ?? "…"} {b.data?.secondProbe ?? "…"}
     </p>
   );
+};
+
+/** The queries of one screen, shown only while the user is logged in (as the app's routes do): after the logout nothing refetches. */
+const TwoQueriesWhileLoggedIn = () => {
+  const authenticated = useSelector((state: any) => state.user.authenticated);
+  return authenticated ? <TwoQueries /> : <p>logged-out</p>;
 };
 
 /** One query that shows "query-failed" once the link chain has given up. */
@@ -111,7 +118,71 @@ describe("Apollo link chain", () => {
     expect(localStorage.getItem("loginStatus")).toBe("logged-out");
   });
 
-  it("[BUG] KB-11001 two parallel queries answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-UI33)", async () => {
+  it("a refresh that finished before the second UNAUTHENTICATED answer arrives starts no second refresh, and the second query is repeated with the new token (U-UI33)", async () => {
+    const first = await session.loginAs("administrator");
+    session.setHandlers({
+      firstProbe: [unauthenticated({ firstProbe: null }), { data: { firstProbe: "first-ok" } }],
+      secondProbe: [
+        // answered only after the first query's refresh has stored the new token
+        async () => {
+          await expect.poll(() => authentication.getAuthToken()?.token).not.toBe(first.access.token);
+          return unauthenticated({ secondProbe: null });
+        },
+        { data: { secondProbe: "second-ok" } },
+      ],
+    });
+    session.render({ ui: <TwoQueries /> });
+
+    await expect.element(page.getByText("first-ok second-ok")).toBeVisible();
+
+    expect(session.callsOf("authRefresh")).toHaveLength(1);
+    const refreshed = authentication.getAuthToken()?.token;
+    expect(refreshed).not.toBe(first.access.token);
+    expect(session.callsOf("secondProbe")[0].authorization).toBe(`Bearer ${first.access.token}`);
+    expect(session.callsOf("secondProbe")[1].authorization).toBe(`Bearer ${refreshed}`);
+    expect(session.store.getState().user.authenticated).toBe(true);
+  });
+
+  it("two parallel UNAUTHENTICATED answers and a refused refresh cause one authRefresh and one logout (U-UI33)", async () => {
+    session.setHandlers({
+      firstProbe: unauthenticated({ firstProbe: null }),
+      secondProbe: unauthenticated({ secondProbe: null }),
+      authRefresh: REFRESH_REFUSED,
+    });
+    await session.loginAs("administrator");
+    const logout = vi.spyOn(user, "logout");
+    try {
+      session.render({ ui: <TwoQueriesWhileLoggedIn /> });
+
+      await expect.element(page.getByText("logged-out"), { timeout: 10000 }).toBeVisible();
+
+      expect(session.callsOf("authRefresh")).toHaveLength(1);
+      expect(session.callsOf("firstProbe")).toHaveLength(1);
+      expect(session.callsOf("secondProbe")).toHaveLength(1);
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(session.store.getState().user.authenticated).toBe(false);
+      expect(localStorage.getItem("loginStatus")).toBe("logged-out");
+    } finally {
+      logout.mockRestore();
+    }
+  });
+
+  it("a query for data anonymous callers may read, answered UNAUTHENTICATED because of a stale token, causes one refresh and is repeated (U-UI31)", async () => {
+    session.setHandlers({ firstProbe: [unauthenticated({ firstProbe: null }), { data: { firstProbe: "first-ok" } }] });
+    const first = await session.loginAs("editor");
+    session.render({ ui: <OneQuery /> });
+
+    await expect.element(page.getByText("first-ok")).toBeVisible();
+
+    expect(session.callsOf("authRefresh")).toHaveLength(1);
+    const probes = session.callsOf("firstProbe");
+    expect(probes).toHaveLength(2);
+    expect(probes[0].authorization).toBe(`Bearer ${first.access.token}`);
+    expect(probes[1].authorization).toBe(`Bearer ${authentication.getAuthToken()?.token}`);
+    expect(session.store.getState().user.authenticated).toBe(true);
+  });
+
+  it("two parallel queries answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-UI33)", async () => {
     session.setHandlers({
       firstProbe: [unauthenticated({ firstProbe: null }), { data: { firstProbe: "first-ok" } }],
       secondProbe: [unauthenticated({ secondProbe: null }), { data: { secondProbe: "second-ok" } }],
@@ -122,6 +193,35 @@ describe("Apollo link chain", () => {
     await expect.element(page.getByText("first-ok second-ok")).toBeVisible();
 
     expect(session.callsOf("authRefresh")).toHaveLength(1);
+    expect(session.store.getState().user.authenticated).toBe(true);
+  });
+
+  it("a timer refresh in flight and an UNAUTHENTICATED answer share one authRefresh, and the user stays logged in (U-UI33)", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((ok) => {
+      release = ok;
+    });
+    session.setHandlers({
+      firstProbe: [unauthenticated({ firstProbe: null }), { data: { firstProbe: "first-ok" } }],
+      authRefresh: async () => {
+        await gate;
+        return (userHandlers({ role: "administrator" }).authRefresh as any)({});
+      },
+    });
+    const first = await session.loginAs("administrator");
+
+    // the refresh the timer starts shortly before the token expires
+    const timer = user.refreshToken();
+    await expect.poll(() => session.callsOf("authRefresh").length).toBe(1);
+    session.render({ ui: <OneQuery /> });
+    await expect.poll(() => session.callsOf("firstProbe").length).toBe(1);
+    release();
+    await timer;
+
+    await expect.element(page.getByText("first-ok")).toBeVisible();
+    expect(session.callsOf("authRefresh")).toHaveLength(1);
+    expect(session.callsOf("firstProbe")[1].authorization).toBe(`Bearer ${authentication.getAuthToken()?.token}`);
+    expect(authentication.getAuthToken()?.token).not.toBe(first.access.token);
     expect(session.store.getState().user.authenticated).toBe(true);
   });
 

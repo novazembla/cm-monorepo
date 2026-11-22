@@ -4,14 +4,13 @@
  * recorded frontend fixture, so a new preview read of the frontend shows up here.
  *
  * Targets:
- * - packages/api/src/auth/previewOperations.ts › PREVIEW_ROOT_FIELDS, isPreviewOperation, readGraphQLRequest
+ * - packages/api/src/auth/previewOperations.ts › PREVIEW_ROOT_FIELDS, isPreviewOperation
  */
 import { describe, expect, it } from "vitest";
 import { parse } from "graphql";
 import {
   PREVIEW_ROOT_FIELDS,
   isPreviewOperation,
-  readGraphQLRequest,
 } from "../../../src/auth/previewOperations";
 import {
   previewDocuments,
@@ -71,60 +70,5 @@ describe("isPreviewOperation", () => {
     expect(preview(doc, "A")).toBe(true);
     expect(preview(doc, "B")).toBe(false);
     expect(preview(doc, "C")).toBe(false);
-  });
-});
-
-describe("readGraphQLRequest", () => {
-  it("reads a POST body and a GET query string, and nothing from a batched body", () => {
-    expect(
-      readGraphQLRequest({
-        method: "POST",
-        body: { query: "{ a }", operationName: "X" },
-        query: {},
-      })
-    ).toEqual({
-      query: "{ a }",
-      operationName: "X",
-    });
-    expect(
-      readGraphQLRequest({
-        method: "GET",
-        body: undefined,
-        query: { query: "{ b }" },
-      })
-    ).toEqual({ query: "{ b }", operationName: null });
-    expect(
-      readGraphQLRequest({
-        method: "POST",
-        body: [{ query: "{ a }" }],
-        query: {},
-      })
-    ).toEqual({});
-  });
-
-  it("reads the query string of a GET even when the request carries a body, as the server executes it", () => {
-    expect(
-      readGraphQLRequest({
-        method: "GET",
-        body: { query: "query { frontendSettings }" },
-        query: { query: "{ users { totalCount } }" },
-      })
-    ).toEqual({
-      query: "{ users { totalCount } }",
-      operationName: null,
-    });
-  });
-
-  it("ignores the query string of a POST", () => {
-    expect(
-      readGraphQLRequest({
-        method: "POST",
-        body: { query: "{ a }" },
-        query: { query: "{ users { totalCount } }" },
-      })
-    ).toEqual({
-      query: "{ a }",
-      operationName: null,
-    });
   });
 });

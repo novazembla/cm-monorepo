@@ -1,5 +1,4 @@
 import { GraphQLError } from "graphql";
-import type { GraphQLFormattedError } from "graphql";
 import httpStatus from "http-status";
 
 import type { NexusResolverContext } from "../nexus-graphql/context";
@@ -94,8 +93,9 @@ export const authorizeRefusal = ({
   return apiGraphQLError(error.message, "UNAUTHENTICATED");
 };
 
-// `extensions` and `originalError` are re-typed loosely: Apollo Server 3 puts
-// an `exception` object into the extensions that GraphQL 16's typings do not know.
+// `extensions` and `originalError` are re-typed loosely: the raised error may
+// carry fields (such as an `exception` object of an older server library) that
+// GraphQL 16's typings do not know.
 type RaisedError = Omit<GraphQLError, "extensions" | "originalError"> & {
   extensions?: Record<string, any>;
   originalError?: Error & {
@@ -105,6 +105,18 @@ type RaisedError = Omit<GraphQLError, "extensions" | "originalError"> & {
     statusCode?: number;
   };
 };
+
+/**
+ * What a client is told about one raised error. `locations: true` asks the
+ * caller to keep the error's source locations (graphql computes them from the
+ * error's nodes), an array is passed on as it is.
+ */
+export interface ClientError {
+  message: string;
+  locations?: true | ReadonlyArray<{ line: number; column: number }>;
+  path?: ReadonlyArray<string | number>;
+  extensions?: Record<string, unknown>;
+}
 
 const codeOf = (err: RaisedError): string | undefined => {
   const own = err.extensions?.code;
@@ -122,18 +134,40 @@ const codeOf = (err: RaisedError): string | undefined => {
 export const formatClientError = (
   error: GraphQLError,
   { development }: { development: boolean }
-): GraphQLFormattedError => {
+): ClientError => {
   const err = error as RaisedError;
-  let returnedErr: Error = err;
 
-  const msg = `ApolloServer [${err?.path?.join(", ") ?? ""}]`;
-  const stackTrace = err?.extensions?.exception?.stacktrace?.join("\n");
+  const msg = `GraphQL [${err?.path?.join(", ") ?? ""}]`;
+  const stackTrace = (err?.extensions?.exception?.stacktrace?.join("\n") ??
+    err.originalError?.stack) as string | undefined;
 
   // the error raised by a resolver is wrapped in a GraphQLError: get the
   // original message and pass it on
   const originalMsg =
     (err?.originalError as Error & { originalError?: Error })?.originalError
       ?.message ?? err.message;
+
+  // 0. a variable value that does not fit its type (no field is involved yet)
+  if (!err.path && /^Variable "\$/.test(err.message))
+    return {
+      message: err.message,
+      locations: true,
+      extensions: { code: "BAD_USER_INPUT" },
+    };
+
+  // 0b. the server refused the request itself (batching, unknown parameter,
+  // a mutation sent with GET, too many requests, ...): the code and the HTTP
+  // details it carries are kept
+  if (
+    !err.path &&
+    err.extensions?.http &&
+    err.extensions?.code &&
+    err.extensions.code !== "GRAPHQL_PARSE_FAILED"
+  )
+    return {
+      message: err.message,
+      extensions: { code: err.extensions.code, http: err.extensions.http },
+    };
 
   // 1. database errors: never show Prisma text
   const prismaCode = err.originalError?.code;
@@ -153,7 +187,7 @@ export const formatClientError = (
         extensions: { code: "NOT_FOUND" },
       };
 
-    return new ApiError(httpStatus.BAD_REQUEST, "Bad request");
+    return { message: "Bad request" };
   }
 
   // 2. authentication and authorization
@@ -193,7 +227,12 @@ export const formatClientError = (
       logger.debug(`${msg} ${stackTrace}`);
     }
 
-    return err;
+    return {
+      message: err.message,
+      locations: true,
+      path: err.path,
+      extensions: err.extensions?.code ? { code: err.extensions.code } : {},
+    };
   }
 
   if (err.name === "GraphQLError") {
@@ -202,31 +241,23 @@ export const formatClientError = (
         logger.debug(`${msg} ${stackTrace}`);
       }
       return {
-        message: err?.extensions?.exception?.message,
+        message: err?.extensions?.exception?.message ?? err.message,
+        locations: true,
         extensions: { code: "GRAPHQL_VALIDATION_FAILED" },
       };
     }
   }
 
   // 4. the API raised an error: make sure its message gets through
+  const apiError =
+    err.originalError instanceof ApiError ? err.originalError : undefined;
   if (
     err.name === "GraphQLError" &&
-    (err?.extensions?.exception?.name === "ApiError" ||
-      err.originalError instanceof ApiError)
+    (err?.extensions?.exception?.name === "ApiError" || apiError)
   ) {
-    returnedErr.message = err?.extensions?.exception?.message ?? err?.message;
-
-    if (err?.extensions?.exception) {
-      (returnedErr as any).extensions.exception.stacktrace = development
-        ? err?.extensions?.exception?.stacktrace
-        : undefined;
-    }
-
     const code = codeForStatus(
       err?.extensions?.exception?.statusCode ?? err.originalError?.statusCode
     );
-
-    (returnedErr as any).extensions.code = code;
 
     if (
       development &&
@@ -235,35 +266,39 @@ export const formatClientError = (
       logger.debug(`${msg} ${stackTrace}`);
     }
 
-    return returnedErr;
+    return {
+      message:
+        err?.extensions?.exception?.message ??
+        err.originalError?.message ??
+        err.message,
+      locations: true,
+      path: err.path,
+      extensions: {
+        code,
+        ...(development && stackTrace
+          ? { exception: { stacktrace: stackTrace.split("\n") } }
+          : {}),
+      },
+    };
   }
 
   // 5. finally make sure to only return api errors
-  if (returnedErr.name !== "ApiError") {
-    // TODO: remove this one once error handling is stable ..
-    // eslint-disable-next-line no-console
-    console.error(
-      `ERROR ERROR ERROR !!!! Untracked GraphQL Error ${err.name} ${err.message}`,
-      err
-    );
+  const name =
+    err.extensions?.code === "GRAPHQL_PARSE_FAILED" ? "SyntaxError" : err.name;
 
-    let code: number = httpStatus.INTERNAL_SERVER_ERROR;
+  // TODO: remove this one once error handling is stable ..
+  // eslint-disable-next-line no-console
+  console.error(
+    `ERROR ERROR ERROR !!!! Untracked GraphQL Error ${name} ${err.message}`,
+    err
+  );
 
-    if (err?.extensions?.code === "UNAUTHENTICATED")
-      code = httpStatus.UNAUTHORIZED;
-
-    returnedErr = new ApiError(
-      code,
-      `${err.name} ${err.message}`,
-      true,
-      development ? stackTrace : undefined
-    );
-  }
+  const answer: ClientError = { message: `${name} ${err.message}` };
 
   if (development) {
     logger.debug(`${msg} ${stackTrace}`);
   } else {
-    logger.warn(`${msg} ${returnedErr.name} ${returnedErr.message}`);
+    logger.warn(`${msg} ApiError ${answer.message}`);
   }
-  return returnedErr;
+  return answer;
 };

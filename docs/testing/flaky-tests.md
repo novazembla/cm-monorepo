@@ -144,6 +144,16 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** none.
 - **Status:** open.
 
+### FLAKE-13 Browser test: the profile password form is not rendered within the 1 s poll in a full run
+
+- **Test:** `apps/backend/test/browser/profile/password.browser.test.tsx › Profile password page a new password sends userProfilePasswordUpdate with the own id, ends the session and lands on the 'password has been reset' page (U-UI50)`.
+- **Error:** `AssertionError: expected null not to be null` – `Matcher did not succeed in time` in `users/helpers.ts › shown` (default `expect.poll` timeout) while waiting for the first form field.
+- **First seen:** 2026-11-22 (round `api`, the first `api-wp17` `verify:step`).
+- **Times seen:** 1; its file alone passed three times right after. Earlier full runs took 1.9 s and 3.2 s for this test.
+- **Cause (suspected):** the page renders slower than the 1 s poll under full-run load. Not probed.
+- **Guard:** none.
+- **Status:** open.
+
 ## Gaps in the records (2026-11-21)
 
 - Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.

@@ -5,12 +5,6 @@ import httpStatus from "http-status";
 import { getApiConfig } from "../config";
 import { ApiError } from "../utils/ApiError";
 
-export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  skipSuccessfulRequests: true,
-});
-
 /**
  * A limiter for one upload route, keyed by the client address and counting
  * every request, refused ones included. It has its own store: create one per
@@ -30,8 +24,3 @@ export const createUploadLimiter = (
       next(new ApiError(httpStatus.TOO_MANY_REQUESTS, "Too many uploads"));
     },
   });
-
-const d = {
-  authLimiter,
-};
-export default d;

@@ -42,7 +42,7 @@ describe("WP0 smoke: imports", () => {
 
     const api = await import("@culturemap/api");
     expect(typeof api.initializeExpressApp).toBe("function");
-    expect(typeof api.initializeApolloServer).toBe("function");
+    expect(typeof api.createGraphQLServer).toBe("function");
     const config = api.config.getApiConfig();
     expect(config.baseDir).toBe(sandboxDir());
     expect(config.db.url).toBe(DUMMY_DATABASE_URL);

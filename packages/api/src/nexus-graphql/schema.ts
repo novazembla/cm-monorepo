@@ -1,7 +1,10 @@
 /// <reference path="../types/nexus-typegen.ts" />
 
 import { makeSchema } from "nexus";
-import { fieldAuthorizePlugin } from "nexus/dist/plugins/fieldAuthorizePlugin";
+// Nexus 1.3's named ESM export of the plugin is not detected by Node, so it is imported from its file;
+// the built API runs as native ESM, which resolves a package subpath only with its extension
+// eslint-disable-next-line import/extensions
+import { fieldAuthorizePlugin } from "nexus/dist/plugins/fieldAuthorizePlugin.js";
 import type { core } from "nexus";
 
 import { join } from "path";

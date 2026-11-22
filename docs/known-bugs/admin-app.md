@@ -805,17 +805,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Round users
 
-### KB-11001 Parallel queries answered UNAUTHENTICATED each start their own token refresh
-- **Severity:** medium
-- **Class:** ASYNC
-- **Module:** admin-app
-- **What the code does:** the refresh branch of the link runs for every operation answered "Authentication failed (maybe refresh)" and checks neither `canRefresh()` nor `isRefreshing()`. Two queries of one screen send two `authRefresh` requests. The API rotates the refresh token, so the second refresh finds its token gone, fails, and the link logs the user out.
-- **What it should do:** parallel operations share one refresh: exactly one `authRefresh` request, the other operations wait for it and are repeated with the new token; the user stays logged in.
-- **Where:** `apps/backend/src/services/apollo.ts › retryWithRefreshTokenLink` (refresh branch); `apps/backend/src/services/user.ts › refreshToken`
-- **Proven by:**
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11001 two parallel queries answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-UI33)`
-  - `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11001 two queries of one screen answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-P12)`
-
 ### KB-11003 The RetryLink retries failed mutations and non-transient query failures
 - **Severity:** medium
 - **Class:** ASYNC

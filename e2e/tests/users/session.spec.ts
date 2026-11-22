@@ -14,6 +14,7 @@
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginWithSession, logout } from "../../support/auth";
+import { API_URL } from "../../paths";
 import { forbidden, routeGraphql, unauthenticated } from "../../support/graphql-route";
 import { sidebarLink } from "./helpers";
 
@@ -52,13 +53,14 @@ test.describe("Users session @users", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("[BUG] KB-11001 two queries of one screen answered UNAUTHENTICATED cause one authRefresh, and the user stays logged in (U-P12)", async ({ page, network }) => {
+  test("the queries of one screen sent with a refused token cause one authRefresh, and the user stays logged in (U-P12)", async ({ page, network }) => {
     const { f } = await resetAndSeed();
     await f.event({ title: "Sessionsevent" });
     await loginWithSession(page, "editor");
     const gql = await routeGraphql(page, [
-      { operation: "events", on: [1], body: unauthenticated({ events: null }) },
-      { operation: "locations", on: [1], body: unauthenticated({ locations: null }) },
+      // a request sent after the refresh carries the new token, which the real API accepts
+      { operation: "events", on: [1], body: unauthenticated({ events: null }), onlyFirstToken: true },
+      { operation: "locations", on: [1], body: unauthenticated({ locations: null }), onlyFirstToken: true },
     ]);
 
     await sidebarLink(page, "Events").first().click();
@@ -69,8 +71,42 @@ test.describe("Users session @users", () => {
       .toBe(true);
     expect(gql.count("events")).toBeGreaterThanOrEqual(1);
     expect(gql.count("locations")).toBeGreaterThanOrEqual(1);
+    // the screen sends `events` only after the `locations` answer, i.e. after the refresh: it carries the new token and
+    // the real API answers it (the parallel case of two refused answers is the browser test in session-apollo)
+    expect(gql.requests("locations")[0].forced).toBe(true);
     expect(gql.count("authRefresh")).toBe(1);
     await expect(page).toHaveURL(/\/events$/);
+    expect(network.blocked).toEqual([]);
+  });
+
+  test("a Bearer token the API does not accept on the events list leads to exactly one real authRefresh and the list loads", async ({ page, network }) => {
+    const { f } = await resetAndSeed();
+    await f.event({ title: "Sessionsevent" });
+    await loginWithSession(page, "editor");
+    const gql = await routeGraphql(page, []);
+    // the first events request goes out with a token the API refuses; everything else is untouched
+    let rewritten = false;
+    await page.route(`${API_URL}/graphql`, async (route) => {
+      const request = route.request();
+      let operation: string | undefined;
+      try {
+        operation = request.postDataJSON()?.operationName;
+      } catch {
+        operation = undefined;
+      }
+      if (request.method() === "POST" && operation === "events" && !rewritten) {
+        rewritten = true;
+        return route.fallback({ headers: { ...request.headers(), authorization: "Bearer not-a-token" } });
+      }
+      return route.fallback();
+    });
+
+    await sidebarLink(page, "Events").first().click();
+
+    await expect(page.getByText("Sessionsevent")).toBeVisible();
+    await expect(page).toHaveURL(/\/events$/);
+    expect(rewritten).toBe(true);
+    expect(gql.count("authRefresh")).toBe(1);
     expect(network.blocked).toEqual([]);
   });
 

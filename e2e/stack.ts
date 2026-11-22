@@ -18,6 +18,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { TEST_ENV, assertTestDatabaseUrl } from "../packages/api/test/support/env";
+import { TEST_GRAPHQL_RATE_LIMIT } from "../packages/api/test/support/rate-limits";
 import { migrateDeploy, startTestPostgres } from "../packages/api/test/support/container";
 import { API_ENV, API_PORT, CWD_DIR, REPO_ROOT, STATE_FILE } from "./paths";
 import { E2E_HERE_API_KEY, e2eGeocoderApiConfig, startE2eGeocoderStubs } from "./support/geocoder";
@@ -45,6 +46,10 @@ const api: any = await import("../packages/api/src/index.ts");
 const cm: any = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
 api.config.updateApiConfig(cm.default);
 api.config.updateApiConfig(e2eGeocoderApiConfig(geocoder));
+// the specs log in through the UI many times per user and minute
+api.config.updateApiConfig({
+  graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT,
+});
 api.initializeExpressApp();
 api.app.get("/health", (_req: any, res: any) => res.send("ok"));
 api.app.get("/", (_req: any, res: any) => res.send("ok"));

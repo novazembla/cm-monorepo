@@ -71,6 +71,21 @@ export interface ApiUploadRateLimit {
   session: number;
 }
 
+/**
+ * Limits of the GraphQL operations that anonymous callers use to attack an
+ * account or to send mail: calls per window (counted per e-mail address for the
+ * login and the password request, per user for the verification mail, per client
+ * address for the signup). Read when the GraphQL server is created, so a change
+ * needs a restart.
+ */
+export interface ApiGraphqlRateLimit {
+  windowSeconds: number;
+  authLogin: number;
+  authPasswordRequest: number;
+  authRequestEmailVerificationEmail: number;
+  userSignup: number;
+}
+
 export interface ApiConfigDB {
   url: string;
   defaultPageSize: number;
@@ -136,6 +151,7 @@ export interface ApiConfig {
   defaultPinColor: string;
   uploads: Record<ApiUploadKind, ApiUploadRule>;
   uploadRateLimit: ApiUploadRateLimit;
+  graphqlRateLimit: ApiGraphqlRateLimit;
   /** how long a signed export download link works, in hours */
   exportDownloadHours: number;
 }
@@ -158,6 +174,7 @@ export interface ApiConfigOverwrite {
   privateJSONDataKeys?: PartialRecord<CulturemapScopes, Array<string>>;
   uploads?: Partial<Record<ApiUploadKind, Partial<ApiUploadRule>>>;
   uploadRateLimit?: Partial<ApiUploadRateLimit>;
+  graphqlRateLimit?: Partial<ApiGraphqlRateLimit>;
   exportDownloadHours?: number;
   smtp?: Partial<ApiConfigSmtp>;
   email?: Partial<ApiConfigEmail>;
@@ -567,6 +584,13 @@ let apiConfig = {
   defaultLanguage: "de",
   defaultPinColor: "#660D36",
   uploadRateLimit: { windowSeconds: 60, public: 10, session: 60 },
+  graphqlRateLimit: {
+    windowSeconds: 60,
+    authLogin: 10,
+    authPasswordRequest: 10,
+    authRequestEmailVerificationEmail: 10,
+    userSignup: 10,
+  },
   exportDownloadHours: 25,
   uploads: {
     images: {

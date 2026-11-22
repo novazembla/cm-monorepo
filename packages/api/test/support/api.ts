@@ -17,6 +17,8 @@
  *
  * Options: startTestApi({ config: { …ApiConfigOverwrite } }) is applied with updateApiConfig
  * after apps/api/culturemap.js (applied by default, as in production; `culturemapConfig: false` skips it).
+ * The GraphQL rate limits are 1000 per minute in the test API (TEST_GRAPHQL_RATE_LIMIT, set between the two);
+ * `startTestApi({ rateLimits: "production" })` leaves the config's own values (10 per minute) for the tests of the limits.
  * Docs (`doc`) may be a DocumentNode (e.g. from @culturemap/core) or a query string.
  */
 import type { AddressInfo } from "node:net";
@@ -27,6 +29,9 @@ import { print, type DocumentNode } from "graphql";
 import { getBaseline, onFileTeardown, testDb } from "./db";
 import type { Role } from "./baseline";
 import { REPO_ROOT } from "./paths";
+import { TEST_GRAPHQL_RATE_LIMIT } from "./rate-limits";
+
+export { TEST_GRAPHQL_RATE_LIMIT };
 
 export interface Session {
   accessToken: string;
@@ -117,17 +122,24 @@ const toRest = async (res: Response): Promise<RestResult> => {
   };
 };
 
-export function startTestApi(opts: { config?: Record<string, unknown>; culturemapConfig?: boolean } = {}): Promise<TestApi> {
+export interface StartTestApiOptions {
+  config?: Record<string, unknown>;
+  culturemapConfig?: boolean;
+  rateLimits?: "production";
+}
+
+export function startTestApi(opts: StartTestApiOptions = {}): Promise<TestApi> {
   if (!g.__cmTestApi) g.__cmTestApi = boot(opts);
   return g.__cmTestApi;
 }
 
-async function boot(opts: { config?: Record<string, unknown>; culturemapConfig?: boolean }): Promise<TestApi> {
+async function boot(opts: StartTestApiOptions): Promise<TestApi> {
   const config = await import("../../src/config");
   if (opts.culturemapConfig !== false) {
     const cm = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
     config.updateApiConfig(cm.default);
   }
+  if (opts.rateLimits !== "production") config.updateApiConfig({ graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT } as any);
   if (opts.config) config.updateApiConfig(opts.config as any);
 
   const appMod = await import("../../src/app");
