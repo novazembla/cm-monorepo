@@ -20,6 +20,7 @@ export const pageUpdateMutationGQL = gql`
       intro
       slug
       content
+      status
     }
   }
 `;

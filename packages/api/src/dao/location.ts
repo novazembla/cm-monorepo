@@ -1,17 +1,13 @@
-import httpStatus from "http-status";
 import { Location, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import { PublishStatus } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
-import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
-import {
-  daoSharedCheckSlugUnique,
-  daoSharedGenerateFullText,
-  daoSharedMapJsonToTranslatedColumns,
-} from ".";
 
-const prisma = getPrismaClient();
+import { daoSharedGetTranslatedSelectColumns } from "./shared";
+import { readShape } from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
 export const daoLocationFullTextKeys = [
   "title",
@@ -31,239 +27,176 @@ export const daoLocationTranslatedColumns = [
   "accessibilityInformation",
 ];
 
-export const daoLocationCheckSlugUnique = async (
-  slug: Record<string, string>,
-  uniqueInObject: boolean,
-  id?: number
-): Promise<{ ok: boolean; errors: Record<string, boolean> }> => {
-  return daoSharedCheckSlugUnique(
-    prisma.location.findMany,
-    slug,
-    uniqueInObject,
-    id
-  );
+const heroImageSelect = {
+  select: {
+    id: true,
+    status: true,
+    meta: true,
+    cropPosition: true,
+    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+  },
 };
 
-export const daoLocationQuery = async (
-  where: Prisma.LocationWhereInput,
-  include: Prisma.LocationInclude | undefined,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<Location[]> => {
-  const locations: Location[] = await prisma.location.findMany({
-    where,
-    include,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
+const locationDeclaration: ModelDeclaration<Location> = {
+  model: "Location",
+  delegate: (client = getPrismaClient()) => client.location,
+  scalarFields: Object.values(Prisma.LocationScalarFieldEnum),
+  privateKeysScope: "location",
+  translatedColumns: daoLocationTranslatedColumns,
+  fullTextKeys: daoLocationFullTextKeys,
+  slug: { uniqueInObject: true },
+  jsonColumns: ["address", "geoCodingInfo", "contactInfo", "socialMedia"],
+  owner: { relation: "owner", column: "ownerId" },
+  reviewOnSave: true,
 
-  return filteredOutputByBlacklist(
-    locations,
-    getApiConfig().db.privateJSONDataKeys.location
-  );
-};
+  // a caller whose rules decide `status` or `owner` cannot narrow those keys
+  // with the client filter: the client key is dropped and the rules apply
+  readOverrides: (clientWhere, ability) => {
+    const shape = readShape(ability, "Location");
+    const where = { ...clientWhere };
 
-export const daoLocationSelectQuery = async (
-  where: Prisma.LocationWhereInput,
-  select: Prisma.LocationSelect | undefined,
-  orderBy?: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize * 3
-): Promise<Location[]> => {
-  const locations = await prisma.location.findMany({
-    where,
-    select,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
+    if (shape.publishedOnly || shape.statusHidden) delete where.status;
+    if (shape.ownRecordsOnly) delete where.owner;
 
-  return filteredOutputByBlacklist(
-    locations,
-    getApiConfig().db.privateJSONDataKeys.location
-  );
-};
+    return where;
+  },
 
-export const daoLocationQueryFirst = async (
-  where: Prisma.LocationWhereInput,
-  include: Prisma.LocationInclude | undefined
-): Promise<Location> => {
-  const location = await prisma.location.findFirst({
-    where,
-    include,
-  });
-  return filteredOutputByBlacklistOrNotFound(
-    location,
-    getApiConfig().db.privateJSONDataKeys.location
-  );
-};
+  includes: {
+    list: (fields) => {
+      let include: Prisma.LocationInclude = {};
 
-export const daoLocationQueryCount = async (
-  where: Prisma.LocationWhereInput
-): Promise<number> => {
-  return prisma.location.count({
-    where,
-  });
-};
+      if (fields.has("terms"))
+        include = {
+          ...include,
+          terms: {
+            select: {
+              id: true,
+              taxonomyId: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+        };
 
-export const daoLocationCreate = async (
-  data: Prisma.LocationCreateInput
-): Promise<Location> => {
-  const result = await daoSharedCheckSlugUnique(
-    prisma.location.findMany,
-    (data as any).slug
-  );
+      if (fields.has("primaryTerms"))
+        include = {
+          ...include,
+          primaryTerms: {
+            select: {
+              id: true,
+              taxonomyId: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+        };
 
-  if (!result.ok)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
-    );
+      if (fields.has("heroImage"))
+        include = { ...include, heroImage: heroImageSelect };
 
-  let createData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoLocationTranslatedColumns
-  );
-
-  const location: Location = await prisma.location.create({
-    data: {
-      ...createData,
-      fullText: daoSharedGenerateFullText(
-        createData,
-        daoLocationFullTextKeys,
-        daoLocationTranslatedColumns
-      ),
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    location,
-    getApiConfig().db.privateJSONDataKeys.location
-  );
-};
-
-export const daoLocationGetById = async (
-  id: number,
-  include?: Prisma.LocationInclude | undefined
-): Promise<Location> => {
-  const location: Location | null = await prisma.location.findUnique({
-    where: { id },
-    include,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    location,
-    getApiConfig().db.privateJSONDataKeys.location
-  );
-};
-
-export const daoLocationUpdate = async (
-  id: number,
-  data: Prisma.LocationUpdateInput
-): Promise<Location> => {
-  const result = await daoSharedCheckSlugUnique(
-    prisma.location.findMany,
-    (data as any).slug,
-    true,
-    id
-  );
-
-  if (!result.ok)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
-    );
-
-  let updateData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoLocationTranslatedColumns
-  );
-
-  const location: Location = await prisma.location.update({
-    data: {
-      ...updateData,
-      fullText: daoSharedGenerateFullText(
-        updateData,
-        daoLocationFullTextKeys,
-        daoLocationTranslatedColumns
-      ),
+      return Object.keys(include).length > 0 ? include : undefined;
     },
 
-    where: {
-      id,
-    },
-  });
+    single: (fields, view) => {
+      let include: Prisma.LocationInclude = {};
 
-  return filteredOutputByBlacklistOrNotFound(
-    location,
-    getApiConfig().db.privateJSONDataKeys.location
-  );
+      if (fields.has("terms"))
+        include = {
+          ...include,
+          terms: {
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+              iconKey: true,
+              taxonomyId: true,
+            },
+          },
+          primaryTerms: {
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+              taxonomyId: true,
+            },
+          },
+        };
+
+      if (fields.has("events"))
+        include = {
+          ...include,
+          events: {
+            where: {
+              lastEventDate: {
+                gt: new Date(new Date().setHours(0, 0, 0, 0)),
+              },
+              // the public sees published events only, everybody else sees
+              // every event except the ones in the trash
+              ...(view === "public"
+                ? { status: PublishStatus.PUBLISHED }
+                : {
+                    status: {
+                      notIn: [PublishStatus.TRASHED, PublishStatus.DELETED],
+                    },
+                  }),
+            },
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns([
+                "title",
+                "slug",
+                "description",
+              ]),
+              firstEventDate: true,
+              lastEventDate: true,
+              dates: {
+                select: {
+                  date: true,
+                  begin: true,
+                  end: true,
+                },
+                orderBy: {
+                  date: "asc",
+                },
+                take: 3,
+              },
+              heroImage: heroImageSelect,
+            },
+          },
+        };
+
+      if (fields.has("heroImage"))
+        include = { ...include, heroImage: heroImageSelect };
+
+      if (fields.has("images"))
+        include = {
+          ...include,
+          images: {
+            select: {
+              id: true,
+              status: true,
+              meta: true,
+              ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+            },
+            orderBy: {
+              orderNumber: "asc",
+            },
+          },
+        };
+
+      return Object.keys(include).length > 0 ? include : undefined;
+    },
+  },
 };
 
-export const daoLocationDelete = async (id: number): Promise<Location> => {
-  const location: Location = await prisma.location.delete({
-    where: {
-      id,
-    },
-  });
+/** query, count, getById, getFirst, create, update, delete and changeOwner of locations: every call takes the caller's ability */
+export const daoLocation = defineModelDao<Location>(locationDeclaration);
 
-  return filteredOutputByBlacklistOrNotFound(
-    location,
-    getApiConfig().db.privateJSONDataKeys.location
-  );
-};
-
-export const daoLocationGetBySlug = async (
-  slug: string,
-  include?: Prisma.LocationInclude | undefined
-): Promise<Location> => {
-  const config = getApiConfig();
-
-  const location = await prisma.location.findFirst({
-    where: {
-      OR: config?.activeLanguages.map((lang) => ({
-        [`slug_${lang}`]: slug,
-      })),
-    },
-    include,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    location,
-    getApiConfig().db.privateJSONDataKeys.location
-  );
-};
-
-export const daoLocationChangeOwner = async (
+/** hands the locations of one user to another; the caller needs the right to update them */
+export const daoLocationChangeOwner = (
+  ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number
-): Promise<number> => {
-  const result = await prisma.location.updateMany({
-    data: {
-      ownerId: newOwnerId,
-    },
-
-    where: {
-      ownerId: oldOwnerId,
-    },
-  });
-
-  return result.count;
-};
+): Promise<number> => daoLocation.changeOwner(ability, oldOwnerId, newOwnerId);
 
 const defaults = {
-  daoLocationQuery,
-  daoLocationQueryFirst,
-  daoLocationQueryCount,
-  daoLocationGetById,
-  daoLocationCheckSlugUnique,
-  daoLocationCreate,
-  daoLocationUpdate,
-  daoLocationDelete,
-  daoLocationSelectQuery,
-  daoLocationGetBySlug,
+  daoLocation,
   daoLocationChangeOwner,
 };
 

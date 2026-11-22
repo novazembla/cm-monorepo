@@ -30,13 +30,13 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## ACCESS
 
 - events – checked: bug (EV-5 closed, EV-6 closed, EV-7 closed, EV-8 closed, S6, F34 closed, KB-802) | not checked (single-record reads of related content by anonymous callers) – from KB-10201 | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
-- locations – checked: bug (KB-306, KB-307, KB-308, S6, F34 closed, KB-802, KB-9102, KB-9301, KB-9302, XLS-6) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
-- tours – checked: bug (S10, S6, F34 closed, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
-- pages – checked: bug (KB-312, KB-313, KB-314, S6, F34 closed, KB-802, KB-10405, KB-10406, KB-10407) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- locations – checked: bug (KB-306 closed, KB-307 closed, KB-308 closed, S6, F34 closed, KB-802, KB-9102, KB-9301, KB-9302, XLS-6) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- tours – checked: bug (S10 closed, S6, F34 closed, KB-301 closed, KB-309 closed, KB-310 closed, KB-311 closed, KB-802, KB-803, KB-9102, KB-10101 closed, KB-10102 closed, KB-10201 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- pages – checked: bug (KB-312 closed, KB-313 closed, KB-314 closed, S6, F34 closed, KB-802, KB-10405 closed, KB-10406 closed, KB-10407 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - users – checked: bug (KB-12901, KB-12903, F42 closed, S4 closed, S5 closed, S9, S17 closed, KB-10702, KB-10703 closed, KB-10705 closed, KB-10802, KB-10805, KB-10806, KB-11302 closed, KB-11304 closed, KB-11305) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
-- homepage – checked: bug (KB-10305) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
+- homepage – checked: bug (KB-10305 closed) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
 - import-export – checked: bug (IO-1, IO-4, IO-5, IO-6, IO-7, IO-8, S15, CSV-1, CSV-6, CSV-7, XLS-6, KB-401, KB-9301, KB-9302) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import) | suspected (`dataImport…`/`dataExport…` read, update and delete refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
 - images-files – checked: bug (S1, S2, S7, S11, KB-202)
 - suggestions – checked: bug (S11, KB-801)
@@ -47,9 +47,9 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## RAW-INPUT
 
 - events – checked: bug (EV-7 closed, D5, D7, S6, KB-802)
-- locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401, KB-12701) | suspected (packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations, locationCreate: nested owner.create) – from KB-10407
-- tours – checked: bug (S6, KB-802) | suspected (packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations, tourCreate: nested owner.create) – from KB-10407
-- pages – checked: bug (S6, KB-802, KB-10407)
+- locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401, KB-12701 closed) | checked: correct (packages/api/test/integration/content/content-permissions.test.ts › owner input of location creates an editor's locationCreate with owner.create is rejected as invalid input, nothing is created)
+- tours – checked: bug (S6, KB-802) | checked: correct (packages/api/test/integration/content/content-permissions.test.ts › owner input of tour creates an editor's tourCreate with owner.create is rejected as invalid input, nothing is created)
+- pages – checked: bug (S6, KB-802, KB-10407 closed)
 - users – checked: bug (KB-10701, KB-10704, KB-10801, KB-10804) | checked: correct (packages/api/test/integration/auth/public-filters.test.ts › anonymous users list is refused whatever the filter)
 - taxonomies – checked: bug (S6, KB-804)
 - settings – checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous settings(scope) returns the contact email, which is public)
@@ -134,7 +134,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - events – checked: bug (KB-818)
 - locations – checked: bug (KB-506, XLS-6, KB-9101)
 - tours – checked: bug (KB-818, KB-10301)
-- pages – checked: bug (KB-818) | suspected (packages/api/src/dao/page.ts › daoPageDelete; cronDbClearItems page purge; same cause as KB-818) – from KB-10301
+- pages – checked: bug (KB-818) | suspected (packages/api/src/dao/model.ts › defineModelDao, delete of pages; cronDbClearItems page purge; same cause as KB-818) – from KB-10301
 - users – checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › after a user deletes their own profile image, the image is DELETED and the user's profileImageId is null)
 - taxonomies – not applicable (no files)
 - settings – not applicable (no files)
@@ -165,14 +165,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## QUERY
 
-- events – checked: bug (EV-3, F28, S6, F33, F34 closed, KB-305, KB-10305) | not checked – from KB-9103
-- locations – checked: bug (F21, S6, F34 closed, F33, KB-302, KB-9103)
+- events – checked: bug (EV-3, F28, S6, F33, F34 closed, KB-305, KB-10305 closed) | not checked – from KB-9103
+- locations – checked: bug (F21, S6, F34 closed, F33, KB-302, KB-9103 closed)
 - tours – checked: bug (IO-9, F29, S6, F34 closed, F33, KB-813, KB-10104, KB-10105, KB-10304)
 - pages – checked: bug (S6, F34 closed, F33, KB-303)
 - users – checked: bug (IO-9, F39 closed, F33, KB-10408, KB-10801, KB-10803, KB-10806)
 - taxonomies – checked: bug (BD-4, F31 closed, S6, KB-304 closed, F33)
 - settings – checked: bug (F30, KB-815)
-- homepage – checked: bug (F8, KB-813, KB-10305) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
+- homepage – checked: bug (F8, KB-813, KB-10305 closed) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
 - import-export – checked: bug (KB-816, IO-2, F24, IO-9, F33)
 - images-files – checked: bug (IO-9, S6, F33)
 - suggestions – checked: bug (F28)
@@ -350,7 +350,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - S6 – RAW-INPUT, ACCESS, QUERY – module: events, locations, tours, pages, images-files, taxonomies
 - S7 – ACCESS – module: images-files
 - S9 – ACCESS – module: users
-- S10 – ACCESS – module: tours
 - S11 – ACCESS, RAW-INPUT – module: suggestions, images-files
 - S13 – OUTPUT, RAW-INPUT – module: images-files
 - S16 – OUTPUT – module: users
@@ -394,19 +393,9 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-506 – FILES – module: import-export, locations
 - F43 – TOOLING – module: scripts-jobs, admin-app
 - F44 – TOOLING – module: scripts-jobs
-- KB-301 – ACCESS – module: tours
 - KB-302 – QUERY – module: locations
 - KB-303 – QUERY – module: pages
 - KB-305 – DERIVED-DATA, QUERY – module: events
-- KB-306 – ACCESS – module: locations
-- KB-307 – ACCESS – module: locations
-- KB-308 – ACCESS – module: locations
-- KB-309 – ACCESS – module: tours
-- KB-310 – ACCESS – module: tours
-- KB-311 – ACCESS – module: tours
-- KB-312 – ACCESS – module: pages
-- KB-313 – ACCESS – module: pages
-- KB-314 – ACCESS – module: pages
 - KB-315 – DERIVED-DATA – module: locations
 - KB-316 – DERIVED-DATA – module: tours
 - KB-317 – DERIVED-DATA – module: pages
@@ -418,7 +407,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-842 – ASYNC – module: events
 - KB-9101 – FILES – module: locations, scripts-jobs
 - KB-9102 – ACCESS – module: locations, tours, scripts-jobs
-- KB-9103 – QUERY – module: locations
 - KB-9104 – OUTPUT – module: search-geojson
 - KB-9105 – OUTPUT – module: search-geojson
 - KB-9301 – DERIVED-DATA, ACCESS – module: locations, import-export
@@ -441,12 +429,9 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-9704 – JOB-STATUS – module: scripts-jobs
 - KB-9705 – JOB-STATUS – module: images-files, scripts-jobs
 
-- KB-10101 – ACCESS – module: tours
-- KB-10102 – ACCESS – module: tours
 - KB-10103 – OUTPUT – module: tours
 - KB-10104 – QUERY – module: tours
 - KB-10105 – QUERY – module: tours, search-geojson
-- KB-10201 – ACCESS – module: tours
 - KB-10202 – OUTPUT – module: tours
 - KB-10204 – ASYNC – module: tours
 - KB-10205 – DERIVED-DATA – module: tours
@@ -458,7 +443,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-10302 – DERIVED-DATA – module: tours, scripts-jobs
 - KB-10303 – OUTPUT – module: tours, homepage
 - KB-10304 – QUERY, OUTPUT – module: tours, scripts-jobs
-- KB-10305 – QUERY, ACCESS – module: events, homepage
 - KB-10401 – ACCESS, FORM-UI – module: admin-app
 - KB-10402 – FORM-UI – module: admin-app
 - KB-10403 – ASYNC, FORM-UI – module: admin-app
@@ -512,5 +496,4 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-12102 – FORM-UI – module: admin-app
 - KB-12103 – FORM-UI – module: admin-app
 - KB-12104 – FORM-UI – module: admin-app
-- KB-12701 – RAW-INPUT – module: locations
 - KB-12702 – RAW-INPUT – module: import-export

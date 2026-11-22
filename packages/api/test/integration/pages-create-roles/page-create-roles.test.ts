@@ -34,7 +34,7 @@ describe("pageCreate as a contributor", () => {
     expect(row).toMatchObject({ ownerId: contributor.user.id, status: DRAFT, slug_de: "eigene-seite", title_de: "Seite eigene-seite" });
   });
 
-  it("[BUG] KB-10405 a contributor's pageCreate with owner.connect of another user creates no page owned by that user", async () => {
+  it("KB-10405 a contributor's pageCreate with owner.connect of another user creates no page owned by that user", async () => {
     const api = await startTestApi();
     const other = getBaseline().users.editor.id;
     const contributor = await api.loginAs("contributor");
@@ -43,7 +43,7 @@ describe("pageCreate as a contributor", () => {
     expect(await testDb().page.count({ where: { slug_de: "geschenk-seite", ownerId: other } })).toBe(0);
   });
 
-  it("[BUG] KB-10406 a contributor's pageCreate with status PUBLISHED creates no PUBLISHED page", async () => {
+  it("KB-10406 a contributor's pageCreate with status PUBLISHED creates no PUBLISHED page", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
@@ -51,7 +51,7 @@ describe("pageCreate as a contributor", () => {
     expect(await testDb().page.count({ where: { slug_de: "sofort-seite", status: PUBLISHED } })).toBe(0);
   });
 
-  it("[BUG] KB-10407 a contributor cannot create an administrator via pageCreate owner.create (rejected, no new user)", async () => {
+  it("KB-10407 a contributor cannot create an administrator via pageCreate owner.create (rejected, no new user)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     const usersBefore = await testDb().user.count();

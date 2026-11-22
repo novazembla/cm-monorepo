@@ -115,7 +115,7 @@ const isSqlNull = async (column: string, id: number): Promise<boolean> => {
 };
 
 describe("locationUpdate: Json inputs set to null", () => {
-  it("[BUG] KB-12701 locationUpdate with geoCodingInfo: null saves the location and stores SQL NULL", async () => {
+  it("KB-12701 locationUpdate with geoCodingInfo: null saves the location and stores SQL NULL", async () => {
     const api = await startTestApi();
     const loc = await getFactories().location({ title: "Haus" });
     const editor = await api.loginAs("editor");
@@ -218,7 +218,7 @@ describe("locationUpdate: status and owner", () => {
     expect((await testDb().location.findUnique({ where: { id: own.id } }))?.status).toBe(status);
   });
 
-  it("a contributor re-saving an own location that an editor published, status unchanged, keeps it PUBLISHED (L-A34)", async () => {
+  it("a contributor re-saving an own location that an editor published, status unchanged, sends it back to review (FORREVIEW) (L-A34)", async () => {
     const api = await startTestApi();
     const own = await getFactories().location({ ownerId: getBaseline().users.contributor.id, status: PUBLISHED, title: "Veröffentlicht" });
     const contributor = await api.loginAs("contributor");
@@ -229,7 +229,7 @@ describe("locationUpdate: status and owner", () => {
       { as: contributor }
     );
     expect(res.errors).toBeUndefined();
-    expect(await testDb().location.findUnique({ where: { id: own.id } })).toMatchObject({ status: PUBLISHED, title_de: "Veröffentlicht neu" });
+    expect(await testDb().location.findUnique({ where: { id: own.id } })).toMatchObject({ status: FORREVIEW, title_de: "Veröffentlicht neu" });
   });
 
   it("an editor publishes a location and changes its owner (L-A35)", async () => {

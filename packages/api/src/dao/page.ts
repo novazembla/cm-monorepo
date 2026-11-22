@@ -1,30 +1,12 @@
-import httpStatus from "http-status";
 import { Page, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
-import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
-import {
-  daoSharedCheckSlugUnique,
-  daoSharedGenerateFullText,
-  daoSharedMapJsonToTranslatedColumns,
-} from ".";
 
-const prisma = getPrismaClient();
-
-export const daoPageCheckSlugUnique = async (
-  slug: Record<string, string>,
-  uniqueInObject: boolean,
-  id?: number
-): Promise<{ ok: boolean; errors: Record<string, boolean> }> => {
-  return daoSharedCheckSlugUnique(
-    prisma.page.findMany,
-    slug,
-    uniqueInObject,
-    id
-  );
-};
+import { daoSharedGetTranslatedSelectColumns } from "./shared";
+import { readShape } from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
 export const daoPageFullTextKeys = [
   "title",
@@ -42,226 +24,74 @@ export const daoPageTranslatedColumns = [
   "metaDesc",
 ];
 
-export const daoPageQuery = async (
-  where: Prisma.PageWhereInput,
-  include: Prisma.PageInclude | undefined,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<Page[]> => {
-  const pages: Page[] = await prisma.page.findMany({
-    where,
-    include,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
+const pageDeclaration: ModelDeclaration<Page> = {
+  model: "Page",
+  delegate: (client = getPrismaClient()) => client.page,
+  scalarFields: Object.values(Prisma.PageScalarFieldEnum),
+  privateKeysScope: "page",
+  translatedColumns: daoPageTranslatedColumns,
+  fullTextKeys: daoPageFullTextKeys,
+  slug: { uniqueInObject: true },
+  owner: { relation: "owner", column: "ownerId" },
+  reviewOnSave: true,
 
-  return filteredOutputByBlacklist(
-    pages,
-    getApiConfig().db.privateJSONDataKeys.page
-  );
+  // a caller whose rules decide `status` or `owner` cannot narrow those keys
+  // with the client filter: the client key is dropped and the rules apply
+  readOverrides: (clientWhere, ability) => {
+    const shape = readShape(ability, "Page");
+    const where = { ...clientWhere };
+
+    if (shape.publishedOnly || shape.statusHidden) delete where.status;
+    if (shape.ownRecordsOnly) delete where.owner;
+
+    return where;
+  },
+
+  includes: {
+    list: (fields) =>
+      fields.has("heroImage")
+        ? {
+            heroImage: {
+              select: {
+                id: true,
+                status: true,
+                meta: true,
+                cropPosition: true,
+                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+              },
+            },
+          }
+        : undefined,
+
+    single: (fields) =>
+      fields.has("heroImage")
+        ? {
+            heroImage: {
+              select: {
+                id: true,
+                status: true,
+                meta: true,
+                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+              },
+            },
+          }
+        : undefined,
+  },
 };
 
-export const daoPageQueryFirst = async (
-  where: Prisma.PageWhereInput,
-  include: Prisma.PageInclude | undefined
-): Promise<Page> => {
-  const page = await prisma.page.findFirst({
-    where,
-    include,
-  });
-  return filteredOutputByBlacklistOrNotFound(
-    page,
-    getApiConfig().db.privateJSONDataKeys.page
-  );
-};
+/** query, count, getById, getFirst, create, update, delete and changeOwner of pages: every call takes the caller's ability */
+export const daoPage = defineModelDao<Page>(pageDeclaration);
 
-export const daoPageQueryCount = async (
-  where: Prisma.PageWhereInput
-): Promise<number> => {
-  return prisma.page.count({
-    where,
-  });
-};
-
-export const daoPageCreate = async (
-  data: Prisma.PageCreateInput
-): Promise<Page> => {
-  const result = await daoSharedCheckSlugUnique(
-    prisma.page.findMany,
-    (data as any).slug
-  );
-
-  if (!result.ok)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
-    );
-
-  let createData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoPageTranslatedColumns
-  );
-
-  const page: Page = await prisma.page.create({
-    data: {
-      ...createData,
-      fullText: daoSharedGenerateFullText(
-        createData,
-        daoPageFullTextKeys,
-        daoPageTranslatedColumns
-      ),
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    page,
-    getApiConfig().db.privateJSONDataKeys.page
-  );
-};
-
-export const daoPageGetById = async (
-  id: number,
-  include?: Prisma.PageInclude | undefined
-): Promise<Page> => {
-  const page: Page | null = await prisma.page.findUnique({
-    where: { id },
-    include,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    page,
-    getApiConfig().db.privateJSONDataKeys.page
-  );
-};
-
-export const daoPageSelectQuery = async (
-  where: Prisma.PageWhereInput,
-  select: Prisma.PageSelect,
-  orderBy?: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize * 3
-): Promise<Page[]> => {
-  const pages = await prisma.page.findMany({
-    where,
-    select,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
-
-  return filteredOutputByBlacklist(
-    pages,
-    getApiConfig().db.privateJSONDataKeys.page
-  );
-};
-
-export const daoPageGetBySlug = async (
-  slug: string,
-  include?: Prisma.PageInclude | undefined
-): Promise<Page> => {
-  const config = getApiConfig();
-
-  const page = await prisma.page.findFirst({
-    where: {
-      OR: config?.activeLanguages.map((lang) => ({
-        [`slug_${lang}`]: slug,
-      })),
-    },
-    include,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    page,
-    getApiConfig().db.privateJSONDataKeys.page
-  );
-};
-
-export const daoPageUpdate = async (
-  id: number,
-  data: Prisma.PageUpdateInput
-): Promise<Page> => {
-  const result = await daoSharedCheckSlugUnique(
-    prisma.page.findMany,
-    (data as any).slug,
-    true,
-    id
-  );
-
-  if (!result.ok)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
-    );
-
-  let updateData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoPageTranslatedColumns
-  );
-
-  const page: Page = await prisma.page.update({
-    data: {
-      ...updateData,
-      fullText: daoSharedGenerateFullText(
-        updateData,
-        daoPageFullTextKeys,
-        daoPageTranslatedColumns
-      ),
-    },
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    page,
-    getApiConfig().db.privateJSONDataKeys.page
-  );
-};
-
-export const daoPageDelete = async (id: number): Promise<Page> => {
-  const page: Page = await prisma.page.delete({
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    page,
-    getApiConfig().db.privateJSONDataKeys.page
-  );
-};
-
-export const daoPageChangeOwner = async (
+/** hands the pages of one user to another; the caller needs the right to update them */
+export const daoPageChangeOwner = (
+  ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number
-): Promise<number> => {
-  const result = await prisma.page.updateMany({
-    data: {
-      ownerId: newOwnerId,
-    },
-
-    where: {
-      ownerId: oldOwnerId,
-    },
-  });
-
-  return result.count;
-};
+): Promise<number> => daoPage.changeOwner(ability, oldOwnerId, newOwnerId);
 
 const defaults = {
+  daoPage,
   daoPageChangeOwner,
-  daoPageQuery,
-  daoPageQueryCount,
-  daoPageGetById,
-  daoPageCheckSlugUnique,
-  daoPageCreate,
-  daoPageUpdate,
-  daoPageDelete,
-  daoPageSelectQuery,
-  daoPageGetBySlug,
-  daoPageQueryFirst,
 };
 
 export default defaults;

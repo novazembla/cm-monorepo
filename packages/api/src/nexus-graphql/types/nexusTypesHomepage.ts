@@ -1,15 +1,20 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 
 import { objectType, extendType } from "nexus";
-import { PublishStatus, ImageStatus, defineAbilityFor } from "@culturemap/core";
+import {
+  PublishStatus,
+  ImageStatus,
+  defineAbilityFor,
+  defineSystemAbility,
+} from "@culturemap/core";
 
 import {
-  daoLocationSelectQuery,
-  daoTourSelectQuery,
+  daoLocation,
+  daoTour,
   daoEvent,
+  daoPage,
   daoSharedMapTranslatedColumnsInRowToJson,
   daoSharedGetTranslatedSelectColumns,
-  daoPageGetById,
 } from "../../dao";
 
 import { htmlToTrimmedString, htmlToText } from "../../utils";
@@ -76,14 +81,14 @@ export const HomepageQuery = extendType({
           );
 
           if (cLocations?.length) {
-            const locations = await daoLocationSelectQuery(
-              {
+            const locations = await daoLocation.query(defineAbilityFor(null), {
+              where: {
                 id: {
                   in: cLocations.map((l: any) => l.id),
                 },
                 status: PublishStatus.PUBLISHED,
               },
-              {
+              select: {
                 id: true,
                 lat: true,
                 lng: true,
@@ -130,10 +135,11 @@ export const HomepageQuery = extendType({
                   },
                 },
               },
-              {
+              orderBy: {
                 id: "asc",
-              }
-            );
+              },
+              pageSize: getApiConfig().db.defaultPageSize * 3,
+            });
 
             if (locations?.length) {
               mappedHighlights = locations.reduce((acc, loc: any) => {
@@ -229,14 +235,14 @@ export const HomepageQuery = extendType({
           );
 
           if (cTours?.length) {
-            const tours = await daoTourSelectQuery(
-              {
+            const tours = await daoTour.query(defineAbilityFor(null), {
+              where: {
                 id: {
                   in: cTours.map((l: any) => l.id),
                 },
                 status: PublishStatus.PUBLISHED,
               },
-              {
+              select: {
                 id: true,
                 ...daoSharedGetTranslatedSelectColumns([
                   "title",
@@ -309,10 +315,11 @@ export const HomepageQuery = extendType({
                   },
                 },
               },
-              {
+              orderBy: {
                 id: "asc",
-              }
-            );
+              },
+              pageSize: getApiConfig().db.defaultPageSize * 3,
+            });
 
             if (tours?.length) {
               mappedHighlights = tours.reduce((acc, item: any) => {
@@ -467,6 +474,11 @@ export const HomepageQuery = extendType({
                   },
                 },
                 locations: {
+                  // as the anonymous event query: a location that is not
+                  // published is not shown
+                  where: {
+                    status: PublishStatus.PUBLISHED,
+                  },
                   select: {
                     id: true,
                     lat: true,
@@ -623,7 +635,11 @@ export const HomepageQuery = extendType({
 
         let missionStatementPage: any;
         if (settingsHomepage?.missionStatementPage?.id) {
-          const page = await daoPageGetById(
+          // the page is read with the system ability so that a page that does
+          // not exist still stops the query, while one that is not published is
+          // only left out (checked below)
+          const page = await daoPage.getById(
+            defineSystemAbility(),
             settingsHomepage?.missionStatementPage?.id
           );
           if (page && page?.status === PublishStatus.PUBLISHED) {

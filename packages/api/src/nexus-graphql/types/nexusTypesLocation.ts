@@ -1,6 +1,5 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import { PublishStatus } from "@culturemap/core";
 
 import dedent from "dedent";
 import {
@@ -13,7 +12,7 @@ import {
   arg,
   list,
 } from "nexus";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 import httpStatus from "http-status";
 import { ApiError } from "../../utils";
@@ -25,16 +24,10 @@ import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
 import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 
 import {
-  daoLocationQuery,
-  daoLocationSelectQuery,
-  daoLocationQueryCount,
-  daoLocationQueryFirst,
-  daoLocationCreate,
-  daoLocationUpdate,
-  daoLocationDelete,
+  daoLocation,
   daoSharedMapTranslatedColumnsInRowToJson,
-  daoSharedGetTranslatedSelectColumns,
 } from "../../dao";
+import { abilityWhere, isUnrestricted } from "../../dao/ability";
 
 import { locationSuggestionCreate } from "../../services/serviceLocation";
 
@@ -172,38 +165,13 @@ export const LocationQueries = extendType({
 
       async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
+        const resultFields = pRI?.fieldsByTypeName?.LocationQueryResult as any;
 
         let totalCount;
         let locations;
-        let include: Prisma.LocationInclude = {};
-        let where: Prisma.LocationWhereInput = args.where;
 
-        if (!apiUserCan(ctx, "locationReadOwn")) {
-          where = {
-            ...where,
-            status: PublishStatus.PUBLISHED,
-          };
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where = {
-              ...where,
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            };
-          }
-          if (!apiUserCan(ctx, "locationRead")) {
-            where = {
-              ...where,
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            };
-          }
-        }
-
-        if ((pRI?.fieldsByTypeName?.LocationQueryResult as any)?.totalCount) {
-          totalCount = await daoLocationQueryCount(where);
+        if (resultFields?.totalCount) {
+          totalCount = await daoLocation.count(ctx.ability, args.where);
 
           if (totalCount === 0)
             return {
@@ -212,64 +180,19 @@ export const LocationQueries = extendType({
             };
         }
 
-        if (
-          (pRI?.fieldsByTypeName?.LocationQueryResult as any)?.locations
-            ?.fieldsByTypeName?.Location?.terms
-        ) {
-          include = {
-            ...include,
-            terms: {
-              select: {
-                id: true,
-                taxonomyId: true,
-                ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-              },
-            },
-          };
-        }
-
-        if (
-          (pRI?.fieldsByTypeName?.LocationQueryResult as any)?.locations
-            ?.fieldsByTypeName?.Location?.primaryTerms
-        ) {
-          include = {
-            ...include,
-            primaryTerms: {
-              select: {
-                id: true,
-                taxonomyId: true,
-                ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-              },
-            },
-          };
-        }
-
-        if (
-          (pRI?.fieldsByTypeName?.LocationQueryResult as any)?.locations
-            ?.fieldsByTypeName?.Location?.heroImage
-        ) {
-          include = {
-            ...include,
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                cropPosition: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          };
-        }
-
-        if ((pRI?.fieldsByTypeName?.LocationQueryResult as any)?.locations)
-          locations = await daoLocationQuery(
-            where,
-            Object.keys(include).length > 0 ? include : undefined,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
+        if (resultFields?.locations) {
+          const fields = new Set(
+            Object.keys(resultFields.locations.fieldsByTypeName?.Location ?? {})
           );
+
+          locations = await daoLocation.query(ctx.ability, {
+            where: args.where,
+            include: daoLocation.includeFor("list", ctx.ability, fields),
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
+        }
 
         return {
           totalCount,
@@ -292,34 +215,12 @@ export const LocationQueries = extendType({
         authorizeApiUser(ctx, "locationReadOwn", true),
 
       async resolve(...[, args, ctx]) {
-        let where: Prisma.LocationWhereInput = args.where;
-
-        if (!apiUserCan(ctx, "locationReadOwn")) {
-          where = {
-            ...where,
-            status: PublishStatus.PUBLISHED,
-          };
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where = {
-              ...where,
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            };
-          }
-          if (!apiUserCan(ctx, "locationRead")) {
-            where = {
-              ...where,
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            };
-          }
-        }
-
-        const ids = await daoLocationSelectQuery(where, {
-          id: true,
+        const ids = await daoLocation.query(ctx.ability, {
+          where: args.where,
+          select: {
+            id: true,
+          },
+          pageSize: getApiConfig().db.defaultPageSize * 3,
         });
 
         return {
@@ -344,111 +245,7 @@ export const LocationQueries = extendType({
         const config = getApiConfig();
         const pRI = parseResolveInfo(info);
 
-        let where: Prisma.LocationWhereInput[] = [];
-        let include: Prisma.LocationInclude = {};
-
-        if ((pRI?.fieldsByTypeName?.Location as any)?.terms)
-          include = {
-            ...include,
-            terms: {
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-                iconKey: true,
-                taxonomyId: true,
-              },
-            },
-            primaryTerms: {
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-                taxonomyId: true,
-              },
-            },
-          };
-
-        if ((pRI?.fieldsByTypeName?.Location as any)?.events)
-          include = {
-            ...include,
-            events: {
-              ...(!apiUserCan(ctx, "locationReadOwn")
-                ? {
-                    where: {
-                      status: PublishStatus.PUBLISHED,
-                      lastEventDate: {
-                        gt: new Date(new Date().setHours(0, 0, 0, 0)),
-                      },
-                    },
-                  }
-                : {
-                    where: {
-                      lastEventDate: {
-                        gt: new Date(new Date().setHours(0, 0, 0, 0)),
-                      },
-                    },
-                  }),
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns([
-                  "title",
-                  "slug",
-                  "description",
-                ]),
-                firstEventDate: true,
-                lastEventDate: true,
-                dates: {
-                  select: {
-                    date: true,
-                    begin: true,
-                    end: true,
-                  },
-                  orderBy: {
-                    date: "asc",
-                  },
-                  take: 3,
-                },
-                heroImage: {
-                  select: {
-                    id: true,
-                    status: true,
-                    meta: true,
-                    cropPosition: true,
-                    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-                  },
-                },
-              },
-            },
-          };
-
-        if ((pRI?.fieldsByTypeName?.Location as any)?.heroImage)
-          include = {
-            ...include,
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                cropPosition: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          };
-
-        if ((pRI?.fieldsByTypeName?.Location as any)?.images)
-          include = {
-            ...include,
-            images: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-              orderBy: {
-                orderNumber: "asc",
-              },
-            },
-          };
+        const where: Prisma.LocationWhereInput[] = [];
 
         if (args.slug && args.slug.trim() !== "") {
           where.push({
@@ -464,35 +261,20 @@ export const LocationQueries = extendType({
           });
         }
 
-        if (!apiUserCan(ctx, "locationReadOwn")) {
-          where.push({
-            status: PublishStatus.PUBLISHED,
-          });
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where.push({
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            });
-          }
-          if (!apiUserCan(ctx, "locationRead")) {
-            where.push({
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            });
-          }
-        }
-
-        if (Object.keys(where).length > 0) {
-          return daoLocationQueryFirst(
-            where.length > 1 ? { AND: where } : where.shift() ?? {},
-            Object.keys(include).length > 0 ? include : undefined
-          );
-        } else {
+        // without id and slug only a caller who sees every location gets "not found"
+        const readWhere = abilityWhere(ctx.ability, "read", "Location");
+        if (where.length === 0 && readWhere && isUnrestricted(readWhere))
           throw new ApiError(httpStatus.NOT_FOUND, "Not found");
-        }
+
+        const fields = new Set(
+          Object.keys(pRI?.fieldsByTypeName?.Location ?? {})
+        );
+
+        return daoLocation.getFirst(
+          ctx.ability,
+          where.length > 1 ? { AND: where } : where.shift() ?? {},
+          { include: daoLocation.includeFor("single", ctx.ability, fields) }
+        );
       },
     });
   },
@@ -573,8 +355,8 @@ export const LocationMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "locationCreate"),
 
-      async resolve(...[, args]) {
-        const location = await daoLocationCreate(args.data);
+      async resolve(...[, args, ctx]) {
+        const location = await daoLocation.create(ctx.ability, args.data);
 
         if (!location)
           throw new ApiError(
@@ -594,23 +376,15 @@ export const LocationMutations = extendType({
         data: nonNull("LocationUpsertInput"),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "locationUpdateOwn")) return false;
+      // the data layer decides whether the caller may update this location
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "locationUpdateOwn"),
 
-        if (apiUserCan(ctx, "locationUpdate")) return true;
-
-        const count = await daoLocationQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const location = await daoLocationUpdate(args.id, args.data);
+      async resolve(...[, args, ctx]) {
+        const location = await daoLocation.update(
+          ctx.ability,
+          args.id,
+          args.data
+        );
 
         if (!location)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
@@ -626,23 +400,11 @@ export const LocationMutations = extendType({
         id: nonNull(intArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "locationDeleteOwn")) return false;
+      // the data layer decides whether the caller may delete this location
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "locationDeleteOwn"),
 
-        if (apiUserCan(ctx, "locationDelete")) return true;
-
-        const count = await daoLocationQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const location = await daoLocationDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const location = await daoLocation.delete(ctx.ability, args.id);
 
         if (!location)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");

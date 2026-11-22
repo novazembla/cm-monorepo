@@ -102,6 +102,7 @@ const Update = () => {
     handleSubmit,
     reset,
     setError,
+    setValue,
     watch,
     formState: { isSubmitting, isDirty },
   } = formMethods;
@@ -135,10 +136,6 @@ const Update = () => {
   ) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
-    
-    const pullAfterUpdate =
-          data.status === PublishStatus.PUBLISHED ||
-          newData.status === PublishStatus.PUBLISHED;
 
     const heroImage =
       newData.heroImage && !isNaN(newData.heroImage) && newData.heroImage > 0
@@ -164,7 +161,7 @@ const Update = () => {
 
     try {
       if (appUser) {
-        const { errors } = await firstMutation(parseInt(router.query.id, 10), {
+        const { data: saved, errors } = await firstMutation(parseInt(router.query.id, 10), {
           status: newData.status,
           ...filteredOutputByWhitelist(
             multiLangRHFormDataToJson(
@@ -185,6 +182,12 @@ const Update = () => {
 
         if (!errors) {
           successToast();
+          // the API decides the stored status (an owner's save of a published page goes back to review):
+          // the form holds it before it takes the saved values as its defaults
+          const savedStatus = saved?.pageUpdate?.status ?? newData.status;
+          if (savedStatus !== Number(newData.status))
+            setValue("status", savedStatus);
+
           reset(
             {},
             {
@@ -192,6 +195,11 @@ const Update = () => {
               keepValues: true,
             }
           );
+
+          const pullAfterUpdate =
+            data.status === PublishStatus.PUBLISHED ||
+            savedStatus === PublishStatus.PUBLISHED;
+
           if (pullAfterUpdate) {
             try {
               const urls = [

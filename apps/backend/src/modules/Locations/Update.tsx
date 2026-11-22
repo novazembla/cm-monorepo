@@ -293,9 +293,6 @@ const Update = () => {
 
     try {
       if (appUser) {
-        const pullAfterUpdate =
-          data.status === PublishStatus.PUBLISHED ||
-          newData.status === PublishStatus.PUBLISHED;
         const heroImage =
           newData.heroImage &&
           !isNaN(newData.heroImage) &&
@@ -356,7 +353,7 @@ const Update = () => {
           );
         }
 
-        const { errors } = await firstMutation(parseInt(router.query.id, 10), {
+        const { data: saved, errors } = await firstMutation(parseInt(router.query.id, 10), {
           owner: {
             connect: {
               id: newData.ownerId,
@@ -405,6 +402,17 @@ const Update = () => {
 
         if (!errors) {
           successToast();
+
+          // the API decides the stored status (an owner's save of a published location goes back to review):
+          // the form holds it before it takes the saved values as its defaults
+          const savedStatus = saved?.locationUpdate?.status ?? newData.status;
+          if (savedStatus !== Number(newData.status))
+            setValue("status", savedStatus);
+
+          const pullAfterUpdate =
+            data.status === PublishStatus.PUBLISHED ||
+            savedStatus === PublishStatus.PUBLISHED;
+
           if (pullAfterUpdate) {
             try {
               const urls = [

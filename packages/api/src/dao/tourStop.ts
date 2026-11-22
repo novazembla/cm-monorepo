@@ -1,16 +1,14 @@
 import httpStatus from "http-status";
 import { TourStop, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
-import { getApiConfig } from "../config";
+import { ApiError } from "../utils";
 import { getPrismaClient } from "../db/client";
-import {
-  daoSharedGenerateFullText,
-  daoSharedMapJsonToTranslatedColumns,
-} from ".";
 
-const prisma = getPrismaClient();
+import { daoSharedGetTranslatedSelectColumns } from "./shared";
+import { abilityWhere, readShape } from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
 export const daoTourStopFullTextKeys = [
   "title",
@@ -30,6 +28,8 @@ export const daoTourStopReorder = async (
   id: number,
   data: any
 ): Promise<number> => {
+  const prisma = getPrismaClient();
+
   const promises = await prisma.$transaction(
     data.map((tS: any) => {
       return prisma.tourStop.update({
@@ -46,9 +46,9 @@ export const daoTourStopReorder = async (
   return promises.length;
 };
 
-export const daoTourStopForceReorder = async (
-  tourStopId: number
-): Promise<number> => {
+const daoTourStopForceReorder = async (tourStopId: number): Promise<number> => {
+  const prisma = getPrismaClient();
+
   let tourStopInDb = await prisma.tourStop.findFirst({
     where: { id: tourStopId },
     select: { tour: true },
@@ -86,181 +86,135 @@ export const daoTourStopForceReorder = async (
   return 0;
 };
 
-export const daoTourStopsQuery = async (
-  tourId: number,
-  where: Prisma.TourStopWhereInput,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<TourStop[]> => {
-  const tourStops: TourStop[] = await prisma.tourStop.findMany({
-    where: {
-      ...where,
-      tourId,
-    },
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
-
-  return filteredOutputByBlacklist(
-    tourStops,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
+const heroImageSelect = {
+  select: {
+    id: true,
+    status: true,
+    meta: true,
+    cropPosition: true,
+    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+  },
 };
 
-export const daoTourStopQuery = async (
-  where: Prisma.TourStopWhereInput,
-  include?: Prisma.TourStopInclude
+// A stop has no rules of its own: it follows the tour it belongs to. What a
+// caller may read, create, update or delete of a stop is decided by the same
+// action on the tour; a change to a stop never changes the tour itself.
+const tourStopDeclaration: ModelDeclaration<TourStop> = {
+  model: "Tour",
+  delegate: (client = getPrismaClient()) => client.tourStop,
+  scalarFields: Object.values(Prisma.TourStopScalarFieldEnum),
+  privateKeysScope: "tour",
+  translatedColumns: daoTourStopTranslatedColumns,
+  fullTextKeys: daoTourStopFullTextKeys,
+
+  policyParent: {
+    relation: "tour",
+    column: "tourId",
+    inheritOwner: true,
+    load: (id) => getPrismaClient().tour.findUnique({ where: { id } }),
+  },
+
+  afterWrite: async (stop, action) => {
+    const prisma = getPrismaClient();
+    let written = stop;
+
+    if (action === "create") {
+      const count = await prisma.tourStop.count({
+        where: {
+          tourId: stop.tourId,
+        },
+      });
+
+      if (count > 1) {
+        written = await prisma.tourStop.update({
+          data: {
+            number: count,
+          },
+          where: {
+            id: stop.id,
+          },
+        });
+      }
+    }
+
+    await daoTourStopForceReorder(stop.id);
+
+    return written;
+  },
+};
+
+/** query, count, getById, getFirst, create, update, delete and changeOwner of tour stops: every call takes the caller's ability, the tour decides */
+export const daoTourStop = defineModelDao<TourStop>(tourStopDeclaration);
+
+/** one stop with the fields a resolver asked for, if its tour (and for a public reader its location) is readable */
+export const daoTourStopRead = async (
+  ability: AppAbility,
+  id: number,
+  fields: Set<string>
 ): Promise<TourStop> => {
-  const tourStop = await prisma.tourStop.findFirst({
-    where: {
-      ...where,
-    },
-    include,
-  });
+  let include: Prisma.TourStopInclude = {};
 
-  return filteredOutputByBlacklist(
-    tourStop,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
-
-export const daoTourStopQueryCount = async (
-  where: Prisma.TourStopWhereInput
-): Promise<number> => {
-  return prisma.tourStop.count({
-    where,
-  });
-};
-
-export const daoTourStopsCountQuery = async (
-  tourId: number,
-  where: Prisma.TourStopWhereInput
-): Promise<number> => {
-  return prisma.tourStop.count({
-    where: {
-      ...where,
-      tourId,
-    },
-  });
-};
-
-export const daoTourStopGetTourStopsByTourId = async (
-  tourId: number
-): Promise<TourStop[]> => {
-  const tourStops: TourStop[] = await prisma.tourStop.findMany({
-    where: {
-      tourId,
-    },
-  });
-
-  return filteredOutputByBlacklist(
-    tourStops,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
-
-export const daoTourStopGetTourStopsCountByTourId = async (
-  tourId: number
-): Promise<number> => {
-  const count = await prisma.tourStop.count({
-    where: {
-      tourId,
-    },
-  });
-
-  return count;
-};
-
-export const daoTourStopGetById = async (id: number): Promise<TourStop> => {
-  const tourStop: TourStop | null = await prisma.tourStop.findUnique({
-    where: { id },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    tourStop,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
-
-export const daoTourStopCreate = async (
-  data: Prisma.TourStopCreateInput
-): Promise<TourStop> => {
-  let dbData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoTourStopTranslatedColumns
-  );
-
-  let tourStop: TourStop = await prisma.tourStop.create({
-    data: {
-      ...dbData,
-      fullText: daoSharedGenerateFullText(
-        dbData,
-        daoTourStopFullTextKeys,
-        daoTourStopTranslatedColumns
-      ),
-    },
-  });
-
-  const count = await prisma.tourStop.count({
-    where: {
-      tourId: tourStop.tourId,
-    },
-  });
-
-  if (count > 1) {
-    tourStop = await prisma.tourStop.update({
-      data: {
-        number: count,
-      },
-      where: {
-        id: tourStop.id,
-      },
-    });
+  if (fields.has("tour")) {
+    include = {
+      tour: true,
+    };
   }
 
-  await daoTourStopForceReorder(tourStop.id);
+  if (fields.has("location")) {
+    include = {
+      ...include,
+      location: {
+        select: {
+          id: true,
+          ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
+        },
+      },
+    };
+  }
 
-  return filteredOutputByBlacklistOrNotFound(
-    tourStop,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
+  if (fields.has("heroImage")) {
+    include = {
+      ...include,
+      heroImage: heroImageSelect,
+    };
+  }
 
-export const daoTourStopUpdate = async (
-  id: number,
-  data: Prisma.TourStopUpdateInput
-): Promise<TourStop> => {
-  let dbData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoTourStopTranslatedColumns
-  );
+  if (fields.has("images")) {
+    include = {
+      ...include,
+      images: {
+        select: {
+          id: true,
+          status: true,
+          meta: true,
+          ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+        },
+      },
+    };
+  }
 
-  const tourStop: TourStop = await prisma.tourStop.update({
-    data: {
-      ...dbData,
-      fullText: daoSharedGenerateFullText(
-        dbData,
-        daoTourStopFullTextKeys,
-        daoTourStopTranslatedColumns
-      ),
-    },
-    where: {
+  // a reader who sees published locations only does not find a stop at a
+  // location that is not published, as the tour does not list it
+  const locationWhere = readShape(ability, "Location").publishedOnly
+    ? abilityWhere(ability, "read", "Location")
+    : null;
+
+  return daoTourStop.getFirst(
+    ability,
+    {
       id,
+      ...(locationWhere ? { location: locationWhere } : {}),
     },
-  });
-
-  await daoTourStopForceReorder(id);
-
-  return filteredOutputByBlacklistOrNotFound(
-    tourStop,
-    getApiConfig().db.privateJSONDataKeys.tour
+    { include: Object.keys(include).length > 0 ? include : undefined }
   );
 };
 
-export const daoTourStopDelete = async (id: number): Promise<TourStop> => {
-  let tourStopInDb = await prisma.tourStop.findFirst({
+/** deletes a stop of a tour the caller may delete from */
+export const daoTourStopDelete = async (
+  ability: AppAbility,
+  id: number
+): Promise<TourStop> => {
+  const tourStopInDb = await getPrismaClient().tourStop.findFirst({
     where: { id },
     select: { tour: true },
   });
@@ -268,50 +222,25 @@ export const daoTourStopDelete = async (id: number): Promise<TourStop> => {
   if (!tourStopInDb)
     throw new ApiError(httpStatus.BAD_REQUEST, `Tour stop not found`);
 
-  const tourStop = await prisma.tourStop.delete({
-    where: {
-      id,
-    },
-    select: {
-      tour: true,
-    },
-  });
+  const tourStop = await daoTourStop.delete(ability, id);
 
   await daoTourStopForceReorder(id);
 
-  return filteredOutputByBlacklistOrNotFound(
-    tourStop,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
+  return tourStop;
 };
 
-export const daoTourStopChangeOwner = async (
+/** hands the tour stops of one user to another; the caller needs the right to update them */
+export const daoTourStopChangeOwner = (
+  ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number
-): Promise<number> => {
-  const result = await prisma.tourStop.updateMany({
-    data: {
-      ownerId: newOwnerId,
-    },
-
-    where: {
-      ownerId: oldOwnerId,
-    },
-  });
-
-  return result.count;
-};
+): Promise<number> => daoTourStop.changeOwner(ability, oldOwnerId, newOwnerId);
 
 const defaults = {
-  daoTourStopChangeOwner,
-  daoTourStopsQuery,
-  daoTourStopsCountQuery,
-  daoTourStopGetById,
-  daoTourStopGetTourStopsByTourId,
-  daoTourStopGetTourStopsCountByTourId,
-  daoTourStopCreate,
-  daoTourStopUpdate,
+  daoTourStop,
+  daoTourStopRead,
   daoTourStopDelete,
+  daoTourStopChangeOwner,
   daoTourStopReorder,
 };
 

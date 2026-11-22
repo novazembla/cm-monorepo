@@ -17,11 +17,11 @@ import type { NexusGenObjects } from "../../types/nexus-typegen";
 
 import {
   daoEvent,
-  daoLocationSelectQuery,
-  daoPageSelectQuery,
+  daoLocation,
+  daoPage,
   daoSharedGetTranslatedSelectColumns,
   daoSharedMapTranslatedColumnsInRowToJson,
-  daoTourSelectQuery,
+  daoTour,
 } from "../../dao";
 // import { PublishStatus, ImageStatus } from "@culturemap/core";
 import { PublishStatus, defineAbilityFor } from "@culturemap/core";
@@ -114,12 +114,12 @@ export const SearchQueries = extendType({
               };
         if (modules.includes("location")) {
           console.log("module", "location");
-          const locations = await daoLocationSelectQuery(
-            {
+          const locations = await daoLocation.query(defineAbilityFor(null), {
+            where: {
               status: PublishStatus.PUBLISHED,
               ...query,
             },
-            {
+            select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns([
                 "title",
@@ -165,12 +165,12 @@ export const SearchQueries = extendType({
               //   },
               // },
             },
-            {
+            orderBy: {
               [`title_${args.lang}`]: "asc",
             },
-            0,
-            25
-          );
+            pageIndex: 0,
+            pageSize: 25,
+          });
 
           if (locations && locations.length > 0) {
             const items = locations.map((loc: any) => ({
@@ -301,12 +301,12 @@ export const SearchQueries = extendType({
         if (modules.includes("page")) {
           console.log("module", "page");
 
-          const pages = await daoPageSelectQuery(
-            {
+          const pages = await daoPage.query(defineAbilityFor(null), {
+            where: {
               status: PublishStatus.PUBLISHED,
               ...query,
             },
-            {
+            select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
               // heroImage: {
@@ -318,12 +318,12 @@ export const SearchQueries = extendType({
               //   },
               // },
             },
-            {
+            orderBy: {
               [`title_${args.lang}`]: "asc",
             },
-            0,
-            25
-          );
+            pageIndex: 0,
+            pageSize: 25,
+          });
 
           if (pages && pages.length > 0) {
             const items = pages.map((page: any) => ({
@@ -354,12 +354,12 @@ export const SearchQueries = extendType({
         if (modules.includes("tour")) {
           console.log("module", "tour");
 
-          const tours = await daoTourSelectQuery(
-            {
+          const tours = await daoTour.query(defineAbilityFor(null), {
+            where: {
               status: PublishStatus.PUBLISHED,
               ...query,
             },
-            {
+            select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
               // heroImage: {
@@ -375,12 +375,12 @@ export const SearchQueries = extendType({
               //   select: { tourStops: true },
               // },
             },
-            {
+            orderBy: {
               orderNumber: "asc",
             },
-            0,
-            25
-          );
+            pageIndex: 0,
+            pageSize: 25,
+          });
 
           if (tours && tours.length > 0) {
             const items = tours.map((tour: any) => ({

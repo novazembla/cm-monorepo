@@ -32,43 +32,19 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 2 failing `[BUG] IO-5` tests in `packages/api/test/integration/data-import-export/data-import-upload.test.ts` (2)
 - **Fix:** intended behaviour: login required; imports only for editors and above; the File owner comes from the session, not from the form `ownerId`; `connectWith` may only reference the caller's own imports (owner, Q12, Q14, Q24).
 
-### SEC-301 Privilege escalation through nested writes in `owner` on `locationUpdate`
-- **Bug entry:** KB-306
-- **Attacker can:** a contributor makes themselves administrator with `locationUpdate` on an own location and `owner: { update: { role: "administrator" } }` (measured 2026-11-19; `owner` is untyped JSON that reaches Prisma unchanged).
-- **Test:** 1 failing `[BUG] KB-306` test in `packages/api/test/integration/content/content-permissions.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor's `owner` input cannot write to any user record; the role stays unchanged.
-
-### SEC-304 Privilege escalation through nested writes in `owner` on `tourUpdate`
-- **Bug entry:** KB-309
-- **Attacker can:** a contributor makes themselves administrator with `tourUpdate` on an own tour and `owner: { update: { role: "administrator" } }` (measured 2026-11-19).
-- **Test:** 1 failing `[BUG] KB-309` test in `packages/api/test/integration/content/content-permissions.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor's `owner` input cannot write to any user record; the role stays unchanged.
-
-### SEC-307 Privilege escalation through nested writes in `owner` on `pageUpdate`
-- **Bug entry:** KB-312
-- **Attacker can:** a contributor makes themselves administrator with `pageUpdate` on an own page and `owner: { update: { role: "administrator" } }` (measured 2026-11-19).
-- **Test:** 1 failing `[BUG] KB-312` test in `packages/api/test/integration/content/content-permissions.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor's `owner` input cannot write to any user record; the role stays unchanged.
-
 ### SEC-801 Anonymous suggestions pass nested writes to user records (`terms`, `heroImage.update`)
 - **Bug entry:** KB-801
 - **Attacker can:** without logging in, create an administrator account or take over the suggestions owner's account through the public `eventSuggestion` and location `suggestion` mutations. Path 1, `terms`: `terms: { create: [{ name_de: "x", slug_de: "x", taxonomy: { connect: { id: 1 } }, locations: { create: [{ status: 0, owner: { create: { email: "a@example.org", firstName: "a", lastName: "a", password: "<bcrypt hash>", role: "administrator", emailVerified: true } } }] } }] }` in `eventSuggestion` creates a user with any role and a password hash the caller chose; in the location `suggestion` this shape is rejected by Prisma, and the same nested create goes through `terms.create[].primaryTermsLocations.create[]` instead. Path 2, `heroImage.update`: after uploading a suggestion image (public `/suggestionImage`, owned by the user flagged `ownsSubmittedSuggestions`), `heroImage: { connect: { id: <that image> }, update: { owner: { update: { password: "<bcrypt hash>", role: "administrator" } } } }` sets that staff account's password and role. Simpler payloads create terms, taxonomies or locations without an account.
-- **Verified:** tested (2026-11-19) for `eventSuggestion` and the location `suggestion`, anonymous: path 1 creates the administrator user, path 2 sets the suggestions owner's role to administrator and replaces the password hash. For the location `suggestion`, path 1 must go through `primaryTermsLocations` (or `events`) instead of `locations`: a term created from a location does not offer the `locations` back-relation (Prisma rejects it, answered "Bad request"), so `terms: { create: [{ …, primaryTermsLocations: { create: [{ status: 0, owner: { create: { … role: "administrator" } } }] } }] }` is the working payload. Originally inferred from code and schema (cross-cutting sweep). Neither mutation has an `authorize`. `eventSuggestionCreate` and `locationSuggestionCreate` spread the client's input into `daoEvent.create`/`daoLocationCreate` and replace only `heroImage`, `status`, `owner` (plus `isImported`, `socialMedia` on events), so `terms` reaches Prisma unchanged; in the schema `Term.locations` → `Location.owner` (required `User`) accepts a nested `create`. `heroImage.update` is passed to `daoImageUpdate` as `data`, and `Image.owner` is a required `User` relation that accepts a nested `update`. S11 covers writes to the image's own columns only; its fix ("may still take over its own suggestion image") would leave path 2 open.
+- **Verified:** tested (2026-11-19) for `eventSuggestion` and the location `suggestion`, anonymous: path 1 creates the administrator user, path 2 sets the suggestions owner's role to administrator and replaces the password hash. For the location `suggestion`, path 1 must go through `primaryTermsLocations` (or `events`) instead of `locations`: a term created from a location does not offer the `locations` back-relation (Prisma rejects it, answered "Bad request"), so `terms: { create: [{ …, primaryTermsLocations: { create: [{ status: 0, owner: { create: { … role: "administrator" } } }] } }] }` is the working payload. Originally inferred from code and schema (cross-cutting sweep). Neither mutation has an `authorize`. `eventSuggestionCreate` and `locationSuggestionCreate` spread the client's input into `daoEvent.create`/`daoLocation.create` and replace only `heroImage`, `status`, `owner` (plus `isImported`, `socialMedia` on events), so `terms` reaches Prisma unchanged; in the schema `Term.locations` → `Location.owner` (required `User`) accepts a nested `create`. `heroImage.update` is passed to `daoImageUpdate` as `data`, and `Image.owner` is a required `User` relation that accepts a nested `update`. S11 covers writes to the image's own columns only; its fix ("may still take over its own suggestion image") would leave path 2 open.
 - **Test:** 4 failing `[BUG] KB-801` tests in `packages/api/test/integration/images/suggestion-nested-writes.test.ts` (2), `packages/api/test/integration/locations/location-suggestion.test.ts` (2)
 - **Fix:** intended behaviour: a public suggestion can only connect existing terms by id and set the alt text, credits and crop position of its own suggestion image; every other nested operation is rejected and nothing is written (plan round two §4.1; escalation is not intended, owner Q18).
 
 ### SEC-802 Relation JSON inputs of content mutations pass nested writes to Prisma (`heroImage`, `images`, `terms`, `primaryTerms`, `locations`)
 - **Bug entry:** KB-802
 - **Attacker can:** with a contributor account, send nested Prisma operations in the relation JSON inputs of an own record. `heroImage: { update: { owner: { update: { role: "administrator" } } } }` in `eventUpdate`, `locationUpdate`, `tourUpdate`, `pageUpdate` or `tourStopUpdate` of an own record whose hero image is the caller's own makes the caller administrator (`Image.owner` is a required `User` relation). `heroImage: { connect: { id: <any image> }, update: { status: 6, meta: { originalFilePath: "<any path>" } } }` rewrites any image: the housekeeping run then unlinks that path (KB-202) and deletes the image row, which deletes every record that uses it as hero image (D2). `terms: { connect: [{ id: <term> }], update: [{ where: { id: <term> }, data: { name_de: "x" } }] }` (or `delete`) renames or removes taxonomy terms, an editor-only action; `locations` on events reaches other users' locations the same way.
-- **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location), and for `images` and `heroImage` on `tourStopUpdate` (tours round, 2026-11-20; tests under **Proven by**). `primaryTerms`, `locations` on events and the tour and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. `terms`, `locations`, `heroImage` and `dates` are passed through the same way and were not probed; KB-306, KB-309 and KB-312 measured only `owner` (the event data layer already guards `owner` for events), so a fix that guards `owner` alone leaves these paths open.
+- **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location), and for `images` and `heroImage` on `tourStopUpdate` (tours round, 2026-11-20; tests under **Proven by**). `primaryTerms`, `locations` on events and the tour and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. `terms`, `locations`, `heroImage` and `dates` are passed through the same way and were not probed; the `owner` input is already guarded by the data layer for events, locations, tours and pages, so a fix that guards `owner` alone leaves these paths open.
 - **Test:** 10 failing `[BUG] KB-802` tests in `packages/api/test/integration/content/nested-relations.test.ts` (7), `packages/api/test/integration/locations/location-update.test.ts` (1), `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts` (2)
 - **Fix:** intended behaviour: these inputs accept only the shapes the admin app sends (`connect`, `set`, `disconnect` by id; for `heroImage.update` only `alt_*`, `credits_*` and `cropPosition` of an image the caller may edit). A non-editor cannot write to images, terms, locations or users through them, and nested writes to `User` are rejected for everyone (plan round two §4.1; owner Q18).
-
-### SEC-10407 Privilege escalation through nested writes in `owner` on `pageCreate`
-- **Bug entry:** KB-10407
-- **Attacker can:** a contributor creates a new administrator account with `pageCreate` and `owner: { create: { email, password, role: "administrator", … } }` (measured 2026-11-20: the new user is created).
-- **Test:** 1 failing `[BUG] KB-10407` test in `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor's `owner` input cannot create or write to any user record; nested writes other than `connect` to the caller are rejected (same rule as KB-312).
 
 ---
 
@@ -122,66 +98,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 1 failing `[BUG] KB-202` test in `packages/api/test/integration/images/image-meta-paths.test.ts` (1)
 - **Fix:** intended behaviour: the file paths in `meta` are set by the server only; a client cannot change them, so housekeeping only ever deletes the image's own uploaded files.
 
-### SEC-302 Contributor can hand an own location to another user
-- **Bug entry:** KB-307
-- **Attacker can:** a contributor hands an own location to any other user with `owner: { connect: { id } }`.
-- **Test:** 2 failing `[BUG] KB-307` tests in `packages/api/test/integration/content/content-permissions.test.ts` (1), `packages/api/test/integration/locations/location-create.test.ts` (1)
-- **Fix:** intended behaviour: for a non-editor the owner stays the caller; `owner.connect` to another user is ignored or rejected.
-
-### SEC-303 Contributor can publish an own location
-- **Bug entry:** KB-308
-- **Attacker can:** a contributor publishes an own DRAFT location, skipping editorial review.
-- **Test:** 2 failing `[BUG] KB-308` tests in `packages/api/test/integration/content/content-permissions.test.ts` (1), `packages/api/test/integration/locations/location-create.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor cannot set PUBLISHED; the status stays DRAFT.
-
-### SEC-305 Contributor can hand an own tour to another user
-- **Bug entry:** KB-310
-- **Attacker can:** a contributor hands an own tour to any other user with `owner: { connect: { id } }`.
-- **Test:** 1 failing `[BUG] KB-310` test in `packages/api/test/integration/content/content-permissions.test.ts` (1)
-- **Fix:** intended behaviour: for a non-editor the owner stays the caller.
-
-### SEC-306 Contributor can publish an own tour
-- **Bug entry:** KB-311
-- **Attacker can:** a contributor publishes an own DRAFT tour, skipping editorial review.
-- **Test:** 1 failing `[BUG] KB-311` test in `packages/api/test/integration/content/content-permissions.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor cannot set PUBLISHED; the status stays DRAFT.
-
-### SEC-308 Contributor can hand an own page to another user
-- **Bug entry:** KB-313
-- **Attacker can:** a contributor hands an own page to any other user with `owner: { connect: { id } }`.
-- **Test:** 1 failing `[BUG] KB-313` test in `packages/api/test/integration/content/content-permissions.test.ts` (1)
-- **Fix:** intended behaviour: for a non-editor the owner stays the caller.
-
-### SEC-309 Contributor can publish an own page
-- **Bug entry:** KB-314
-- **Attacker can:** a contributor publishes an own DRAFT page, skipping editorial review.
-- **Test:** 1 failing `[BUG] KB-314` test in `packages/api/test/integration/content/content-permissions.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor cannot set PUBLISHED; the status stays DRAFT.
-
-### SEC-10101 Contributor can create a tour owned by another user
-- **Bug entry:** KB-10101
-- **Attacker can:** a contributor creates a tour owned by any other user with `tourCreate` and `owner: { connect: { id } }`, so content appears under that user's name.
-- **Test:** 1 failing `[BUG] KB-10101` test in `packages/api/test/integration/tours-api/tour-create.test.ts` (1)
-- **Fix:** intended behaviour: for a non-editor the owner of a new tour is the caller; `owner.connect` to another user is ignored or rejected (same rule as KB-307 (owner answer Q18)).
-
-### SEC-10102 Contributor can create a PUBLISHED tour
-- **Bug entry:** KB-10102
-- **Attacker can:** a contributor creates a tour that is PUBLISHED at once with `tourCreate` and `status: PUBLISHED`, skipping editorial review.
-- **Test:** 1 failing `[BUG] KB-10102` test in `packages/api/test/integration/tours-api/tour-create.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor cannot create a PUBLISHED tour; the status is DRAFT (or FORREVIEW) (same rule as KB-308).
-
-### SEC-10405 Contributor can create a page owned by another user
-- **Bug entry:** KB-10405
-- **Attacker can:** a contributor creates a page owned by any other user with `pageCreate` and `owner: { connect: { id } }`, so content appears under that user's name.
-- **Test:** 1 failing `[BUG] KB-10405` test in `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts` (1)
-- **Fix:** intended behaviour: for a non-editor the owner of a new page is the caller; `owner.connect` to another user is ignored or rejected (same rule as KB-307 and KB-10101 (owner answer Q18)).
-
-### SEC-10406 Contributor can create a PUBLISHED page
-- **Bug entry:** KB-10406
-- **Attacker can:** a contributor creates a page that is PUBLISHED at once with `pageCreate` and `status: PUBLISHED`, skipping editorial review.
-- **Test:** 1 failing `[BUG] KB-10406` test in `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts` (1)
-- **Fix:** intended behaviour: a non-editor cannot create a PUBLISHED page; the status is DRAFT (or FORREVIEW) (same rule as KB-308 and KB-10102).
-
 ---
 
 ## Medium
@@ -192,13 +108,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Verified:** tested (2026-11-19): after 10 wrong passwords in a row for one account, the 11th attempt with the correct password (same second) still gets an access token. README S9.
 - **Test:** 1 failing `[BUG] S9` test in `packages/api/test/integration/auth/login-rate.test.ts` (1)
 - **Fix:** intended behaviour: after 10 wrong passwords for one account, the 11th attempt within the same minute is refused, even with the correct password (plan §4.1).
-
-### SEC-15 Tour stop ownership check ignores the target
-- **Bug entry:** S10
-- **Attacker can:** with a contributor account that owns exactly one tour stop, update or delete any tour stop and create a stop in any tour: the check counts the caller's stops, not the target.
-- **Verified:** tested (2026-11-19): a contributor with exactly one stop in an own tour created a stop in the editor's tour, renamed the editor's stop and deleted it; all three calls succeeded. The update ignores `tourId`, so retargeting an own stop to another tour is not possible today. README S10.
-- **Test:** 3 failing `[BUG] S10` tests in `packages/api/test/integration/content/tour-stops.test.ts` (3)
-- **Fix:** intended behaviour: without editor rights a tour stop cannot be created in, connected to or retargeted to another user's tour, and another user's stop cannot be updated or deleted (plan §4.1). The update ignores `tourId` today, so a retarget is not possible (pinned by a normal test).
 
 ### SEC-16 `dataImportFileDelete` ownership check uses the File id
 - **Bug entry:** IO-1
@@ -282,7 +191,7 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** with a contributor account that owns any tour, call `tourReorderTourStops(id: <own tour>, data: [{ id: <stop of another user's tour>, number: 5 }, { id: <another such stop>, number: 1 }])`: the numbers of another user's tour stops change, so that tour shows its stops in a different order.
 - **Verified:** inferred from code (cross-cutting sweep, 2026-11-19), not measured.
 - **Test:** 2 failing `[BUG] KB-803` tests in `packages/api/test/integration/content/nested-relations.test.ts` (1), `packages/api/test/integration/tour-stops/tour-stop-order.test.ts` (1)
-- **Fix:** intended behaviour: only stops of tour `id` can be renumbered; a request with a stop of another tour is rejected and nothing changes (plan round two §4.1; the target rule of S10).
+- **Fix:** intended behaviour: only stops of tour `id` can be renumbered; a request with a stop of another tour is rejected and nothing changes (plan round two §4.1; a stop is changed only through the tour its caller may update).
 
 ### SEC-804 `taxonomyCreate` and `taxonomyUpdate` pass the `modules` JSON to Prisma
 - **Bug entry:** KB-804
@@ -296,18 +205,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** a contributor who deletes an own location (or lets it be purged from the trash) silently removes every tour stop that uses it, including stops an editor placed in a published tour the contributor may not edit; the remaining stops are not renumbered.
 - **Test:** 3 failing `[BUG] KB-9102` tests in `packages/api/test/integration/locations/location-delete.test.ts` (2), `packages/api/test/integration/housekeeping/clear-items.test.ts` (1)
 - **Fix:** intended behaviour: deleting a location is refused while a tour stop uses it; nothing is deleted (owner answer QL-4). The purge skips such a location.
-
-### SEC-10201 `tourStopRead` returns a stop at an unpublished location to anonymous callers
-- **Bug entry:** KB-10201
-- **Attacker can:** anonymous callers read title and slug of an unpublished location through a stop of a published tour (`tourStopRead(id) { location { title slug } }`).
-- **Test:** 1 failing `[BUG] KB-10201` test in `packages/api/test/integration/tour-stops/tour-stop-read.test.ts` (1)
-- **Fix:** intended behaviour: a stop is visible exactly when its tour is visible to the caller, and its location follows the rules of `tour`/`tours`: for an anonymous caller a stop whose location is not published is not found (owner answer T-D2).
-
-### SEC-10301 Homepage event highlights show a location that is not published
-- **Bug entry:** KB-10305
-- **Attacker can:** without logging in, read the title, slug and coordinates of an unpublished (draft, for-review or trashed) location through `homepage { highlights }` when it is the first location of a highlighted event.
-- **Test:** 1 failing `[BUG] KB-10305` test in `packages/api/test/integration/tours-housekeeping/highlights-visibility.test.ts` (1)
-- **Fix:** intended behaviour: an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does; same rule as the tour stop location rule of owner answer T-D2 and KB-10201 (owner, 2026-11-20, T-D7).
 
 ### SEC-10701 The server enforces no password rules
 - **Bug entry:** KB-10701

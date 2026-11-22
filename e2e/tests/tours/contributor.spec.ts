@@ -66,7 +66,7 @@ test.describe("Tours as contributor @tours", () => {
     expect((await e2eDb().tour.findUnique({ where: { id: own.tour.id } }))?.title_de).toBe("Meine Tour geändert");
   });
 
-  test("[BUG] KB-301 a contributor adds the first stop to an own tour (T-P10)", async ({ page }) => {
+  test("KB-301 a contributor adds the first stop to an own tour (T-P10)", async ({ page }) => {
     const { contributor } = base.users;
     const own = await editableTour(f, { title: "Leere Beitragstour", slug: { de: "leere-beitragstour", en: "empty-contrib-tour" }, ownerId: contributor.id });
     await f.location({ title: "Beitrag Galerie", status: PublishStatus.PUBLISHED, ownerId: contributor.id, lat: 52.52, lng: 13.405 });

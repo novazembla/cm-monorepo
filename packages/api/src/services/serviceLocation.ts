@@ -1,9 +1,9 @@
 import { Location } from "@prisma/client";
-import { daoUserQueryFirst, daoLocationCreate, daoImageUpdate } from "../dao";
+import { daoUserQueryFirst, daoLocation, daoImageUpdate } from "../dao";
 import httpStatus from "http-status";
 import { ApiError } from "../utils";
 import { logger } from "./serviceLogging";
-import { PublishStatus } from "@culturemap/core";
+import { PublishStatus, defineSystemAbility } from "@culturemap/core";
 import { getPrismaClient } from "../db/client";
 import {
   geocodingGetAddressCandidates,
@@ -79,7 +79,9 @@ export const locationSuggestionCreate = async (
     geoCodingInfo: geoCodeCandidates,
   };
 
-  const location = await daoLocationCreate({
+  // an anonymous visitor has no right to create a location: the service sets
+  // the owner and the status itself
+  const location = await daoLocation.create(defineSystemAbility(), {
     ...data,
     heroImage: data?.heroImage?.connect?.id
       ? {

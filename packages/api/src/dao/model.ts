@@ -47,6 +47,20 @@ export interface ModelDeclaration<R extends Row = Row> {
   /** nullable Json columns: a `null` input is stored as SQL NULL */
   jsonColumns?: string[];
   owner?: { relation: "owner"; column: "ownerId" };
+  /**
+   * Rows whose rules are those of a parent row (a tour stop follows its tour):
+   * `model` is then the parent's subject, reads are filtered by the parent's
+   * read rule through `relation`, and writes are checked against the parent
+   * row with the same action.
+   */
+  policyParent?: {
+    relation: string;
+    column: string;
+    /** a new row gets the owner of its parent row */
+    inheritOwner?: true;
+    /** the parent row, or null when there is none */
+    load: (id: number) => Promise<Row | null>;
+  };
   /** the row a create starts from, e.g. `{ isImported: false }` */
   createDefaults?: Partial<R>;
   /** an owner's save of a published record sends it back to review */
@@ -58,7 +72,8 @@ export interface ModelDeclaration<R extends Row = Row> {
     string,
     (fields: Set<string>, view: IncludeView, ability: AppAbility) => any
   >;
-  afterWrite?: (row: R) => Promise<void>;
+  /** follow-up work after a create or update; a returned row replaces the written one in the answer */
+  afterWrite?: (row: R, action: "create" | "update") => Promise<R | void>;
   /** runs in the same transaction as the delete: a refused delete leaves its work undone */
   beforeDelete?: (id: number, tx: any) => Promise<void>;
 }
@@ -127,8 +142,21 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
   const outputOrNotFound = (row: any) =>
     filteredOutputByBlacklistOrNotFound(row, privateKeys());
 
+  /** the rules as a `where` of this model, through the parent relation when the parent decides */
+  const policyWhere = (
+    ability: AppAbility,
+    action: "read" | "update" | "delete"
+  ) => {
+    const policy = abilityWhere(ability, action, d.model);
+
+    if (policy === null || !d.policyParent || isUnrestricted(policy))
+      return policy;
+
+    return { [d.policyParent.relation]: policy };
+  };
+
   const readWhere = (ability: AppAbility, clientWhere?: Where | null) => {
-    const policy = abilityWhere(ability, "read", d.model);
+    const policy = policyWhere(ability, "read");
     if (policy === null) return null;
 
     const client = clientWhere ?? {};
@@ -144,7 +172,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     action: "update" | "delete",
     id: number
   ) => {
-    const policy = abilityWhere(ability, action, d.model);
+    const policy = policyWhere(ability, action);
     return policy && !isUnrestricted(policy) ? { id, AND: [policy] } : { id };
   };
 
@@ -211,10 +239,46 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     };
   };
 
+  /** runs the follow-up work of a write; its row, when it returns one, is the answer */
+  const finish = async (row: any, action: "create" | "update") => {
+    if (!row || !d.afterWrite) return row;
+
+    return (await d.afterWrite(row, action)) ?? row;
+  };
+
   const loadBefore = async (id: number): Promise<Row> => {
     const before = await d.delegate().findUnique({ where: { id } });
     if (!before) throw notFound();
     return before;
+  };
+
+  /** the row the rules are checked against: the parent row for dependent rows */
+  const policyRowOf = async (row: Row): Promise<Row> => {
+    if (!d.policyParent) return row;
+
+    const parent = await d.policyParent.load(row[d.policyParent.column]);
+    if (!parent) throw notFound();
+
+    return parent;
+  };
+
+  /** the parent row of a row that does not exist yet: `{ relation: { connect: { id } } }` */
+  const policyRowOfNew = async (data: Row): Promise<Row> => {
+    const relation = d.policyParent!.relation;
+    const connect = data[relation]?.connect;
+    const keys =
+      connect && typeof connect === "object" ? Object.keys(connect) : [];
+
+    if (keys.length !== 1 || keys[0] !== "id" || !Number.isInteger(connect.id))
+      throw new ApiError(
+        httpStatus.UNPROCESSABLE_ENTITY,
+        `Invalid ${relation} input`
+      );
+
+    const parent = await d.policyParent!.load(connect.id);
+    if (!parent) throw notFound();
+
+    return parent;
   };
 
   return {
@@ -295,20 +359,31 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     async create(ability: AppAbility, data: Row): Promise<R> {
       const ownerId = d.owner ? ownerIdOf(data[d.owner.relation]) : undefined;
 
-      const before = { ...d.createDefaults } as Row;
-      const after: Row = {
+      let before = { ...d.createDefaults } as Row;
+      let after: Row = {
         ...before,
         ...mappedScalarsOf(data),
         ...(ownerId !== undefined ? { [d.owner!.column]: ownerId } : {}),
       };
 
+      let input: Row = data;
+
+      if (d.policyParent) {
+        // the parent decides, there is nothing of the new row to check
+        before = await policyRowOfNew(data);
+        after = before;
+
+        if (d.policyParent.inheritOwner)
+          input = { ...data, owner: { connect: { id: before.ownerId } } };
+      }
+
       assertCan(ability, "create", d.model, before, after);
 
-      await checkSlug(data);
+      await checkSlug(input);
 
-      const row = await d.delegate().create({ data: prepareData(data) });
+      const created = await d.delegate().create({ data: prepareData(input) });
 
-      if (row && d.afterWrite) await d.afterWrite(row);
+      const row = await finish(created, "create");
 
       return outputOrNotFound(row);
     },
@@ -321,17 +396,39 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
           : ownerIdOf(input[d.owner.relation])
         : undefined;
 
-      const before = await loadBefore(id);
+      const stored = await loadBefore(id);
+
+      // a row stays with its parent: moving it would need the rules of the new parent too
+      if (d.policyParent) {
+        const { relation, column } = d.policyParent;
+        const movedTo =
+          input[relation] !== undefined
+            ? input[relation]?.connect?.id
+            : input[column];
+
+        if (
+          (input[relation] !== undefined || input[column] !== undefined) &&
+          movedTo !== stored[column]
+        )
+          throw new ApiError(
+            httpStatus.UNPROCESSABLE_ENTITY,
+            `Invalid ${relation} input`
+          );
+      }
+
+      const before = await policyRowOf(stored);
 
       // the row exists, so a refusal is "Access Denied"
       if (!ability.can("update", caslSubject(d.model, before)))
         throw authorizationRejected();
 
-      const after: Row = {
-        ...before,
-        ...mappedScalarsOf(input),
-        ...(ownerId !== undefined ? { [d.owner!.column]: ownerId } : {}),
-      };
+      const after: Row = d.policyParent
+        ? before
+        : {
+            ...before,
+            ...mappedScalarsOf(input),
+            ...(ownerId !== undefined ? { [d.owner!.column]: ownerId } : {}),
+          };
 
       if (
         d.reviewOnSave &&
@@ -347,9 +444,9 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       await checkSlug(input, id);
 
-      let row;
+      let updated;
       try {
-        row = await d.delegate().update({
+        updated = await d.delegate().update({
           where: writeWhere(ability, "update", id),
           data: prepareData(input),
         });
@@ -358,32 +455,52 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         throw err;
       }
 
-      if (row && d.afterWrite) await d.afterWrite(row);
+      const row = await finish(updated, "update");
 
       return outputOrNotFound(row);
     },
 
     async delete(ability: AppAbility, id: number): Promise<R> {
-      const before = await loadBefore(id);
+      const before = await policyRowOf(await loadBefore(id));
 
       if (!ability.can("delete", caslSubject(d.model, before)))
         throw authorizationRejected();
 
+      const where = writeWhere(ability, "delete", id);
+
       let row;
       try {
-        row = await getPrismaClient().$transaction(async (tx: any) => {
-          if (d.beforeDelete) await d.beforeDelete(id, tx);
+        row = d.beforeDelete
+          ? await getPrismaClient().$transaction(async (tx: any) => {
+              await d.beforeDelete!(id, tx);
 
-          return d.delegate(tx).delete({
-            where: writeWhere(ability, "delete", id),
-          });
-        });
+              return d.delegate(tx).delete({ where });
+            })
+          : await d.delegate().delete({ where });
       } catch (err) {
         if (isRecordNotFound(err)) return refusedOrMissing(d.delegate(), id);
         throw err;
       }
 
       return outputOrNotFound(row);
+    },
+
+    /** hands the rows of one owner to another; the caller needs the right to update them */
+    async changeOwner(
+      ability: AppAbility,
+      oldOwnerId: number,
+      newOwnerId: number
+    ): Promise<number> {
+      const where = policyWhere(ability, "update");
+      if (where === null) throw authorizationRejected();
+
+      const column = d.owner?.column ?? "ownerId";
+      const result = await d.delegate().updateMany({
+        data: { [column]: newOwnerId },
+        where: { [column]: oldOwnerId, AND: [where] },
+      });
+
+      return result.count;
     },
   };
 };

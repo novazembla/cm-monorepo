@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
+import { PublishStatus } from "../../support/factories";
 import { contentTour, contentTourStop } from "./helpers";
 
 const CREATE = /* GraphQL */ `
@@ -48,7 +49,7 @@ async function setup(ownStops = 1) {
 }
 
 describe("tour stops: a contributor and other users' tours", () => {
-  it("[BUG] S10 a contributor cannot create a stop in another user's tour (rejected, nothing created)", async () => {
+  it("S10 a contributor cannot create a stop in another user's tour (rejected, nothing created)", async () => {
     const { api, loc, foreignTour, contributor } = await setup();
 
     const res = await api.gql(CREATE, { data: stopData("Eingeschleust", loc.id, foreignTour.id) }, { as: contributor });
@@ -56,7 +57,7 @@ describe("tour stops: a contributor and other users' tours", () => {
     expect(await testDb().tourStop.count({ where: { tourId: foreignTour.id } })).toBe(1);
   });
 
-  it("[BUG] S10 a contributor cannot update another user's tour stop (rejected, unchanged)", async () => {
+  it("S10 a contributor cannot update another user's tour stop (rejected, unchanged)", async () => {
     const { api, loc, foreign, contributor } = await setup();
 
     const res = await api.gql(UPDATE, { id: foreign.id, data: stopData("Gekapert", loc.id) }, { as: contributor });
@@ -64,7 +65,7 @@ describe("tour stops: a contributor and other users' tours", () => {
     expect((await testDb().tourStop.findUnique({ where: { id: foreign.id } }))?.title_de).toBe("Fremd");
   });
 
-  it("[BUG] S10 a contributor cannot delete another user's tour stop (rejected, still there)", async () => {
+  it("S10 a contributor cannot delete another user's tour stop (rejected, still there)", async () => {
     const { api, foreign, contributor } = await setup();
 
     const res = await api.gql(DELETE, { id: foreign.id }, { as: contributor });
@@ -99,7 +100,7 @@ describe("tour stops: a contributor and the stops of an own tour", () => {
     expect((await testDb().tourStop.findUnique({ where: { id: own[0] } }))?.title_de).toBe("Eigen neu");
   });
 
-  it("[BUG] KB-301 a contributor creates the first stop of an own tour", async () => {
+  it("KB-301 a contributor creates the first stop of an own tour", async () => {
     const { api, loc, ownTour, contributor } = await setup(0);
 
     const res = await api.gql(CREATE, { data: stopData("Erster Halt", loc.id, ownTour.id) }, { as: contributor });
@@ -107,7 +108,7 @@ describe("tour stops: a contributor and the stops of an own tour", () => {
     expect(await testDb().tourStop.count({ where: { tourId: ownTour.id } })).toBe(1);
   });
 
-  it("[BUG] KB-301 a contributor with two stops in an own tour updates one of them", async () => {
+  it("KB-301 a contributor with two stops in an own tour updates one of them", async () => {
     const { api, loc, own, contributor } = await setup(2);
 
     const res = await api.gql(UPDATE, { id: own[1], data: stopData("Zweiter neu", loc.id) }, { as: contributor });
@@ -115,11 +116,54 @@ describe("tour stops: a contributor and the stops of an own tour", () => {
     expect((await testDb().tourStop.findUnique({ where: { id: own[1] } }))?.title_de).toBe("Zweiter neu");
   });
 
-  it("[BUG] KB-301 a contributor with two stops in an own tour deletes one of them", async () => {
+  it("KB-301 a contributor with two stops in an own tour deletes one of them", async () => {
     const { api, own, contributor } = await setup(2);
 
     const res = await api.gql(DELETE, { id: own[1] }, { as: contributor });
     expect(res.errors).toBeUndefined();
     expect(await testDb().tourStop.findUnique({ where: { id: own[1] } })).toBeNull();
+  });
+});
+
+describe("tour stops follow their tour (variants of S10 and KB-301)", () => {
+  it("a contributor's stop edit leaves the status of an own published tour as it is", async () => {
+    const { api, loc, ownTour, own, contributor } = await setup(2);
+    await testDb().tour.update({ where: { id: ownTour.id }, data: { status: PublishStatus.PUBLISHED } });
+
+    const res = await api.gql(UPDATE, { id: own[0], data: stopData("Eigen neu", loc.id) }, { as: contributor });
+
+    expect(res.errors).toBeUndefined();
+    expect((await testDb().tour.findUnique({ where: { id: ownTour.id } }))?.status).toBe(PublishStatus.PUBLISHED);
+    expect((await testDb().tourStop.findUnique({ where: { id: own[0] } }))?.title_de).toBe("Eigen neu");
+  });
+
+  it("a contributor's refused stop create names the tour as the reason: FORBIDDEN, and nothing is created", async () => {
+    const { api, loc, foreignTour, contributor } = await setup();
+
+    const res = await api.gql(CREATE, { data: stopData("Eingeschleust", loc.id, foreignTour.id) }, { as: contributor });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe("FORBIDDEN");
+  });
+
+  it("a contributor's refused stop update and delete answer FORBIDDEN", async () => {
+    const { api, loc, foreign, contributor } = await setup();
+
+    const update = await api.gql(UPDATE, { id: foreign.id, data: stopData("Gekapert", loc.id) }, { as: contributor });
+    const del = await api.gql(DELETE, { id: foreign.id }, { as: contributor });
+
+    expect(update.errors?.[0]?.extensions?.code).toBe("FORBIDDEN");
+    expect(del.errors?.[0]?.extensions?.code).toBe("FORBIDDEN");
+  });
+
+  it("an editor creates and deletes a stop in a contributor's tour", async () => {
+    const { api, loc, ownTour, own } = await setup(1);
+    const editor = await api.loginAs("editor");
+
+    const created = await api.gql(CREATE, { data: stopData("Vom Editor", loc.id, ownTour.id) }, { as: editor });
+    const deleted = await api.gql(DELETE, { id: own[0] }, { as: editor });
+
+    expect(created.errors).toBeUndefined();
+    expect(deleted.errors).toBeUndefined();
+    expect(await testDb().tourStop.count({ where: { tourId: ownTour.id } })).toBe(1);
   });
 });

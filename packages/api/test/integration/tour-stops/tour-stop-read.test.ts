@@ -133,7 +133,7 @@ describe("tourStopRead: anonymous", () => {
     expectNotFound(res, await missingAnswer(api));
   });
 
-  it("[BUG] KB-10201 an anonymous caller does not find a stop of a published tour whose location is a draft (T-S4)", async () => {
+  it("KB-10201 an anonymous caller does not find a stop of a published tour whose location is a draft (T-S4)", async () => {
     const api = await startTestApi();
     const { stop } = await stopIn({ locationStatus: PublishStatus.DRAFT });
 

@@ -1,21 +1,16 @@
 import httpStatus from "http-status";
-import { Tour, TourStop, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import { Tour, Prisma } from "@prisma/client";
+import { PublishStatus, caslSubject } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
-import { getApiConfig } from "../config";
+import { ApiError } from "../utils";
+import { authorizationRejected } from "../errors";
 import { getPrismaClient } from "../db/client";
-import {
-  daoTourStopGetTourStopsByTourId,
-  daoTourStopGetTourStopsCountByTourId,
-} from "./tourStop";
-import {
-  daoSharedCheckSlugUnique,
-  daoSharedGenerateFullText,
-  daoSharedMapJsonToTranslatedColumns,
-} from ".";
 
-const prisma = getPrismaClient();
+import { daoSharedGetTranslatedSelectColumns } from "./shared";
+import { readShape } from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
 export const daoTourFullTextKeys = [
   "title",
@@ -37,233 +32,210 @@ export const daoTourTranslatedColumns = [
   "metaDesc",
 ];
 
-export const daoTourCheckSlugUnique = async (
-  slug: Record<string, string>,
-  uniqueInObject: boolean,
-  id?: number
-): Promise<{ ok: boolean; errors: Record<string, boolean> }> => {
-  return daoSharedCheckSlugUnique(
-    prisma.tour.findMany,
-    slug,
-    uniqueInObject,
-    id
-  );
+const heroImageSelect = {
+  select: {
+    id: true,
+    status: true,
+    meta: true,
+    cropPosition: true,
+    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+  },
 };
 
-export const daoTourQuery = async (
-  where: Prisma.TourWhereInput,
-  include: Prisma.TourInclude | undefined,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<Tour[]> => {
-  const tours = await prisma.tour.findMany({
-    where,
-    include,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
+const tourDeclaration: ModelDeclaration<Tour> = {
+  model: "Tour",
+  delegate: (client = getPrismaClient()) => client.tour,
+  scalarFields: Object.values(Prisma.TourScalarFieldEnum),
+  privateKeysScope: "tour",
+  translatedColumns: daoTourTranslatedColumns,
+  fullTextKeys: daoTourFullTextKeys,
+  slug: { uniqueInObject: true },
+  owner: { relation: "owner", column: "ownerId" },
+  reviewOnSave: true,
 
-  return filteredOutputByBlacklist(
-    tours,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
+  // a caller whose rules decide `status` or `owner` cannot narrow those keys
+  // with the client filter: the client key is dropped and the rules apply
+  readOverrides: (clientWhere, ability) => {
+    const shape = readShape(ability, "Tour");
+    const where = { ...clientWhere };
+
+    if (shape.publishedOnly || shape.statusHidden) delete where.status;
+    if (shape.ownRecordsOnly) delete where.owner;
+
+    return where;
+  },
+
+  includes: {
+    list: (fields) => {
+      let include: Prisma.TourInclude = {};
+
+      if (fields.has("tourStopCount"))
+        include = {
+          ...include,
+          _count: {
+            select: {
+              tourStops: true,
+            },
+          },
+        };
+
+      if (fields.has("heroImage"))
+        include = { ...include, heroImage: heroImageSelect };
+
+      if (fields.has("tourStops"))
+        include = {
+          ...include,
+          tourStops: {
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns([
+                "title",
+                "teaser",
+                "description",
+              ]),
+
+              number: true,
+              heroImage: heroImageSelect,
+              location: {
+                select: {
+                  status: true,
+                  id: true,
+                  ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
+                  lat: true,
+                  lng: true,
+                },
+              },
+            },
+          },
+        };
+
+      return Object.keys(include).length > 0 ? include : undefined;
+    },
+
+    single: (fields, _view, ability) => {
+      let include: Prisma.TourInclude = {};
+
+      if (fields.has("tourStops"))
+        include = {
+          ...include,
+          tourStops: {
+            select: {
+              id: true,
+              number: true,
+              ...daoSharedGetTranslatedSelectColumns([
+                "title",
+                "teaser",
+                "description",
+              ]),
+              heroImage: heroImageSelect,
+              images: {
+                select: {
+                  id: true,
+                  status: true,
+                  meta: true,
+                  cropPosition: true,
+                  ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+                },
+              },
+              location: {
+                select: {
+                  id: true,
+                  status: true,
+                  ...daoSharedGetTranslatedSelectColumns([
+                    "title",
+                    "slug",
+                    "description",
+                  ]),
+                  lat: true,
+                  lng: true,
+                  terms: {
+                    select: {
+                      id: true,
+                      taxonomyId: true,
+                      color: true,
+                      colorDark: true,
+                      ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+                    },
+                  },
+                  primaryTerms: {
+                    select: {
+                      id: true,
+                      ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+                    },
+                  },
+                  heroImage: heroImageSelect,
+                },
+              },
+            },
+            // the stops of a caller who reads published locations only leave
+            // out the stops at locations that are not published
+            where: {
+              ...(readShape(ability, "Location").publishedOnly
+                ? {
+                    location: {
+                      status: PublishStatus.PUBLISHED,
+                    },
+                  }
+                : {}),
+            },
+            orderBy: {
+              number: "asc",
+            },
+          },
+        };
+
+      if (fields.has("heroImage"))
+        include = { ...include, heroImage: heroImageSelect };
+
+      return Object.keys(include).length > 0 ? include : undefined;
+    },
+  },
+
+  beforeDelete: async (id, tx) => {
+    const count = await tx.tourStop.count({
+      where: {
+        tourId: id,
+      },
+    });
+
+    if (count > 0)
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        `You cannot delete the tour as it still has ${count} terms`
+      );
+  },
 };
 
-export const daoTourQueryFirst = async (
-  where: Prisma.TourWhereInput,
-  include?: Prisma.TourInclude | undefined,
-  orderBy?: any,
-  pageIndex?: number,
-  pageSize?: number
+/** query, count, getById, getFirst, create, update, delete and changeOwner of tours: every call takes the caller's ability */
+export const daoTour = defineModelDao<Tour>(tourDeclaration);
+
+/**
+ * The tour of work on its stops (reordering): the caller needs the right to
+ * update it, a missing tour is "not found" and a refused one "Access Denied".
+ */
+export const daoTourGetForStopWork = async (
+  ability: AppAbility,
+  id: number
 ): Promise<Tour> => {
-  const tour = await prisma.tour.findFirst({
-    where,
-    include,
-    orderBy,
-    skip: (pageIndex ?? 0) * (pageSize ?? getApiConfig().db.defaultPageSize),
-    take: Math.min(
-      pageSize ?? getApiConfig().db.defaultPageSize,
-      getApiConfig().db.maxPageSize
-    ),
-  });
+  const tour = await getPrismaClient().tour.findUnique({ where: { id } });
+  if (!tour) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
 
-  return filteredOutputByBlacklistOrNotFound(
-    tour,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
+  if (!ability.can("update", caslSubject("Tour", tour)))
+    throw authorizationRejected();
+
+  return daoTour.getById(ability, id);
 };
 
-export const daoTourQueryCount = async (
-  where: Prisma.TourWhereInput
-): Promise<number> => {
-  return prisma.tour.count({
-    where,
-  });
-};
-
-export const daoTourSelectQuery = async (
-  where: Prisma.TourWhereInput,
-  select: Prisma.TourSelect,
-  orderBy?: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize * 3
-): Promise<Event[]> => {
-  const tours = await prisma.tour.findMany({
-    where,
-    select,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
-
-  return filteredOutputByBlacklist(
-    tours,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
-
-export const daoTourGetTourStops = async (id: number): Promise<TourStop[]> => {
-  return daoTourStopGetTourStopsByTourId(id);
-};
-
-export const daoTourGetById = async (id: number): Promise<Tour> => {
-  const tour: Tour | null = await prisma.tour.findUnique({
-    where: { id },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    tour,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
-
-export const daoTourCreate = async (
-  data: Prisma.TourCreateInput
-): Promise<Tour> => {
-  const result = await daoSharedCheckSlugUnique(
-    prisma.tour.findMany,
-    (data as any).slug
-  );
-
-  if (!result.ok)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
-    );
-
-  let dbData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoTourTranslatedColumns
-  );
-
-  const tour: Tour = await prisma.tour.create({
-    data: {
-      ...dbData,
-      fullText: daoSharedGenerateFullText(
-        dbData,
-        daoTourFullTextKeys,
-        daoTourTranslatedColumns
-      ),
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    tour,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
-
-export const daoTourUpdate = async (
-  id: number,
-  data: Prisma.TourUpdateInput
-): Promise<Tour> => {
-  const result = await daoSharedCheckSlugUnique(
-    prisma.tour.findMany,
-    (data as any).slug,
-    true,
-    id
-  );
-
-  if (!result.ok)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
-    );
-
-  let dbData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoTourTranslatedColumns
-  );
-
-  const tour: Tour = await prisma.tour.update({
-    data: {
-      ...dbData,
-      fullText: daoSharedGenerateFullText(
-        dbData,
-        daoTourFullTextKeys,
-        daoTourTranslatedColumns
-      ),
-    },
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    tour,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
-
-export const daoTourDelete = async (id: number): Promise<Tour> => {
-  const termCount = await daoTourStopGetTourStopsCountByTourId(id);
-  if (termCount > 0)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `You cannot delete the tour as it still has ${termCount} terms`
-    );
-
-  const tour: Tour = await prisma.tour.delete({
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    tour,
-    getApiConfig().db.privateJSONDataKeys.tour
-  );
-};
-
-export const daoTourChangeOwner = async (
+/** hands the tours of one user to another; the caller needs the right to update them */
+export const daoTourChangeOwner = (
+  ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number
-): Promise<number> => {
-  const result = await prisma.tour.updateMany({
-    data: {
-      ownerId: newOwnerId,
-    },
-
-    where: {
-      ownerId: oldOwnerId,
-    },
-  });
-
-  return result.count;
-};
+): Promise<number> => daoTour.changeOwner(ability, oldOwnerId, newOwnerId);
 
 const defaults = {
+  daoTour,
+  daoTourGetForStopWork,
   daoTourChangeOwner,
-  daoTourQuery,
-  daoTourQueryFirst,
-  daoTourQueryCount,
-  daoTourGetById,
-  daoTourCheckSlugUnique,
-  daoTourCreate,
-  daoTourUpdate,
-  daoTourSelectQuery,
-  daoTourDelete,
 };
 export default defaults;

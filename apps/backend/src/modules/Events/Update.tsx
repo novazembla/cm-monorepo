@@ -150,7 +150,7 @@ const Update = () => {
     handleSubmit,
     reset,
     setError,
-    resetField,
+    setValue,
     watch,
     formState: { isSubmitting, isDirty },
   } = formMethods;
@@ -363,6 +363,12 @@ const Update = () => {
 
         if (!errors) {
           successToast();
+          // the API decides the stored status (an owner's save of a published event goes back to review):
+          // the form holds it before it takes the saved values as its defaults
+          const savedStatus = saved?.eventUpdate?.status ?? newData.status;
+          if (savedStatus !== Number(newData.status))
+            setValue("status", savedStatus);
+
           reset(
             {},
             {
@@ -370,11 +376,6 @@ const Update = () => {
               keepValues: true,
             }
           );
-
-          // the API decides the stored status (an owner's save of a published event goes back to review)
-          const savedStatus = saved?.eventUpdate?.status ?? newData.status;
-          // as the new default too, so the saved status is not a pending change
-          resetField("status", { defaultValue: savedStatus });
 
           const pullAfterUpdate =
             data.status === PublishStatus.PUBLISHED ||

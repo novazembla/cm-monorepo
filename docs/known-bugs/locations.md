@@ -14,73 +14,15 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationQueries` (`location` resolver)
 - **Proven by:** `packages/api/test/integration/content/single-queries.test.ts › [BUG] KB-302 location without id or slug (anonymous) answers Not found, not an arbitrary published location`
 
-### KB-306 Privilege escalation through nested writes in `owner` on `locationUpdate`
-- **Severity:** critical
-- **Class:** ACCESS
-- **Module:** locations
-- **Pattern:** `relation-json-passthrough`, `content-upsert-role-fields`
-- **Security:** SEC-301 – critical – a contributor makes themselves administrator with `locationUpdate` on an own location and `owner: { update: { role: "administrator" } }` (measured 2026-11-19; `owner` is untyped JSON that reaches Prisma unchanged).
-- **What the code does:** `locationUpdate` passes the client's `owner` JSON unchanged to Prisma, so nested writes to the owner's user record run.
-- **What it should do:** a non-editor's `owner` input cannot write to any user record; the role stays unchanged.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationUpdate`); `packages/api/src/dao/location.ts › daoLocationUpdate`
-- **Proven by:** `packages/api/test/integration/content/content-permissions.test.ts › [BUG] KB-306 a contributor cannot make themselves administrator via locationUpdate owner.update (role unchanged)`
-
-### KB-307 Contributor can hand an own location to another user
-- **Severity:** high
-- **Class:** ACCESS
-- **Module:** locations
-- **Pattern:** `content-upsert-role-fields`
-- **Security:** SEC-302 – high – a contributor hands an own location to any other user with `owner: { connect: { id } }`.
-- **What the code does:** `locationCreate` and `locationUpdate` take the owner from the client's `owner` JSON for every caller.
-- **What it should do:** for a non-editor the owner stays the caller; `owner.connect` to another user is ignored or rejected.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationCreate`, `locationUpdate`)
-- **Proven by:**
-  - `packages/api/test/integration/content/content-permissions.test.ts › [BUG] KB-307 a contributor cannot hand an own location to another user via owner.connect`
-  - `packages/api/test/integration/locations/location-create.test.ts › [BUG] KB-307 a contributor's locationCreate with owner.connect of another user creates no location owned by that user (L-A31)`
-
-### KB-308 Contributor can publish an own location
-- **Severity:** high
-- **Class:** ACCESS
-- **Module:** locations
-- **Pattern:** `content-upsert-role-fields`
-- **Security:** SEC-303 – high – a contributor publishes an own DRAFT location, skipping editorial review.
-- **What the code does:** `locationCreate` and `locationUpdate` store the client's `status` for every caller.
-- **What it should do:** a non-editor cannot set PUBLISHED; the status stays DRAFT.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationCreate`, `locationUpdate`)
-- **Proven by:**
-  - `packages/api/test/integration/content/content-permissions.test.ts › [BUG] KB-308 a contributor cannot publish an own DRAFT location (status stays DRAFT)`
-  - `packages/api/test/integration/locations/location-create.test.ts › [BUG] KB-308 a contributor's locationCreate with status PUBLISHED creates no PUBLISHED location (L-A32)`
-
 ### KB-315 Partial location update rebuilds `fullText` from partial data
 - **Severity:** low
 - **Class:** DERIVED-DATA
 - **Module:** locations
 - **Pattern:** `fulltext-partial-update`
-- **What the code does:** as EV-4 for events: `daoLocationUpdate` rebuilds `fullText` only from the keys in the update, so an update without `metaDesc` drops the stored metaDesc words from the search text.
+- **What the code does:** as EV-4 for events: `daoLocation.update` rebuilds `fullText` only from the keys in the update, so an update without `metaDesc` drops the stored metaDesc words from the search text.
 - **What it should do:** `fullText` always reflects the stored searchable columns.
-- **Where:** `packages/api/src/dao/location.ts › daoLocationUpdate`; `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
+- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`update`); `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
 - **Proven by:** `packages/api/test/integration/content/full-text.test.ts › [BUG] KB-315 a location update without metaDesc keeps the stored metaDesc words in fullText`
-
-### KB-9103 `Location.events` returns TRASHED and DELETED events to logged-in readers
-- **Severity:** low
-- **Class:** QUERY
-- **Module:** locations
-- **What the code does:** for callers with `locationReadOwn` the `events` include of the `location` query filters only on `lastEventDate`, not on status, so the admin "associated events" table (and any logged-in reader) gets TRASHED and DELETED events of the location. Anonymous callers get only PUBLISHED events.
-- **What it should do:** `Location.events` never returns TRASHED or DELETED events, for any caller (owner answer QL-6; marking drafts in the admin table is a wish, not part of this bug).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationQueries` (`location` resolver, `events` include)
-- **Proven by:** `packages/api/test/integration/locations/location-read.test.ts › [BUG] KB-9103 Location.events never returns TRASHED or DELETED events, also not to an editor (L-A17b)`
-
-### KB-12701 `locationCreate` and `locationUpdate` with a Json field set to `null` fail with "Bad request"
-- **Severity:** medium
-- **Class:** RAW-INPUT
-- **Module:** locations
-- **Pattern:** `json-null-input`
-- **What the code does:** `locationCreate` and `locationUpdate` pass `address`, `geoCodingInfo`, `contactInfo` and `socialMedia` (nullable `Json` inputs of `LocationUpsertInput`) unchanged to Prisma. A GraphQL `null` there is rejected ("Argument geoCodingInfo for data.geoCodingInfo must not be null. Please use undefined instead."); the caller gets "Bad request" and nothing is saved. Same on Prisma 3.15.2 and 4.16.2 (probe). The admin Update screen sends `geoCodingInfo: newData.geoCodingInfo`, which is `null` when the stored value is SQL NULL (the screen reads `location.geoCodingInfo` and sends it back), so saving such a location (for example an older record without geocoding data) fails; the form never sends `null` for the other three (it always builds objects with `pick`), and Create.tsx sends none of them.
-- **What it should do:** a `null` for a nullable Json field stores SQL NULL (`Prisma.DbNull`) and the request succeeds.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationCreate`, `locationUpdate`) → `packages/api/src/dao/location.ts › daoLocationCreate`, `daoLocationUpdate`
-- **Proven by:**
-  - `packages/api/test/integration/locations/location-update.test.ts › locationUpdate: Json inputs set to null [BUG] KB-12701 locationUpdate with geoCodingInfo: null saves the location and stores SQL NULL`
-  - `packages/api/test/integration/locations/location-create.test.ts › locationCreate: Json inputs set to null [BUG] KB-12701 locationCreate with address, geoCodingInfo, contactInfo and socialMedia set to null creates the location with SQL NULL in those columns`
 
 ## Scripts and jobs
 

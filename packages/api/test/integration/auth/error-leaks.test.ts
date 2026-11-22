@@ -4,7 +4,6 @@
  * once inside an authorize callback.
  */
 import { describe, expect, it } from "vitest";
-import { getBaseline, getFactories } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { apiModule, failCall } from "../../support/interleave";
 
@@ -27,26 +26,17 @@ describe("internal failures", () => {
 
   it("[BUG] KB-12903 a failing authorize callback answers a generic internal error, not UNAUTHENTICATED with the text of the failure", async () => {
     const api = await startTestApi();
-    const editorId = getBaseline().users.editor.id;
-    const location = await getFactories().location({ ownerId: editorId });
     const contributor = await api.loginAs("contributor");
     failCall(
-      await apiModule<typeof import("../../../src/dao/location")>("dao/location"),
-      "daoLocationQueryCount",
+      await apiModule<typeof import("../../../src/dao/dataImport")>("dao/dataImport"),
+      "daoDataImportQueryCount",
       { error: new Error(INTERNAL) }
     );
 
+    // a contributor has no right to read every location import: the callback counts their own
     const res = await api.gql(
-      `mutation ($id: Int!, $data: LocationUpsertInput!) { locationUpdate(id: $id, data: $data) { id } }`,
-      {
-        id: location.id,
-        data: {
-          title: { de: "x" },
-          slug: { de: "x" },
-          status: 1,
-          owner: { connect: { id: editorId } },
-        },
-      },
+      `query ($id: Int!) { dataImportRead(id: $id, type: "location") { id } }`,
+      { id: 1 },
       { as: contributor }
     );
 

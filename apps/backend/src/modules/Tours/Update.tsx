@@ -139,6 +139,7 @@ const Update = () => {
     handleSubmit,
     reset,
     setError,
+    setValue,
     watch,
     formState: { isSubmitting, isDirty },
   } = formMethods;
@@ -176,10 +177,6 @@ const Update = () => {
     setIsNavigatingAway(false);
     try {
       if (appUser) {
-        const pullAfterUpdate =
-          data.status === PublishStatus.PUBLISHED ||
-          newData.status === PublishStatus.PUBLISHED;
-
         const heroImage =
           newData.heroImage &&
           !isNaN(newData.heroImage) &&
@@ -228,7 +225,7 @@ const Update = () => {
               }
             : undefined;
 
-        const { errors } = await firstMutation(
+        const { data: saved, errors } = await firstMutation(
           parseInt(router.query.tourId, 10),
           {
             ...filteredOutputByWhitelist(
@@ -254,6 +251,12 @@ const Update = () => {
 
         if (!errors) {
           successToast();
+          // the API decides the stored status (an owner's save of a published tour goes back to review):
+          // the form holds it before it takes the saved values as its defaults
+          const savedStatus = saved?.tourUpdate?.status ?? parseInt(newData.status);
+          if (savedStatus !== Number(newData.status))
+            setValue("status", savedStatus);
+
           reset(
             {},
             {
@@ -261,6 +264,11 @@ const Update = () => {
               keepValues: true,
             }
           );
+
+          const pullAfterUpdate =
+            data.status === PublishStatus.PUBLISHED ||
+            savedStatus === PublishStatus.PUBLISHED;
+
           if (pullAfterUpdate) {
             try {
               const urls = [

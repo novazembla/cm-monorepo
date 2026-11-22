@@ -785,7 +785,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Pattern:** `slug-unique-error-mapping`
 - **What the code does:** the API rejects equal slugs within one record (`daoSharedCheckSlugUnique` with `uniqueInObject`), and the DAOs report it as "Slug is not unique in [de,en]", the same text as for a slug another record uses. The admin form maps it to "This valaue is not unique" under both slugs, although no other record uses the slug.
 - **What it should do:** a message that says the slugs must differ between languages (or the API allows equal slugs).
-- **Where:** `packages/api/src/dao/shared.ts › daoSharedCheckSlugUnique`; the "Slug is not unique" error of `packages/api/src/dao/location.ts › daoLocationCreate` (and the event, tour, page, taxonomy and term DAOs); `apps/backend/src/utils/formDataHelper.ts › multiLangSlugUniqueError`
+- **Where:** `packages/api/src/dao/shared.ts › daoSharedCheckSlugUnique`; the "Slug is not unique" error of `packages/api/src/dao/model.ts › defineModelDao` (`create`) (and the taxonomy and term DAOs); `apps/backend/src/utils/formDataHelper.ts › multiLangSlugUniqueError`
 - **Proven by:** `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10426 the same slug in German and English says that the slugs must differ, not that the slug is taken`
 - **Note:** the test answers the save with the API's text for equal slugs (read from the DAO code), not with a running API.
 

@@ -88,7 +88,7 @@ describe("tourCreate", () => {
     expect(await testDb().tour.count()).toBe(1);
   });
 
-  it("[BUG] KB-10101 a contributor's tourCreate with owner.connect of another user creates no tour owned by that user (T-A16)", async () => {
+  it("KB-10101 a contributor's tourCreate with owner.connect of another user creates no tour owned by that user (T-A16)", async () => {
     const api = await startTestApi();
     const other = getBaseline().users.editor.id;
     const contributor = await api.loginAs("contributor");
@@ -98,7 +98,7 @@ describe("tourCreate", () => {
     expect(await testDb().tour.count({ where: { ownerId: other } })).toBe(0);
   });
 
-  it("[BUG] KB-10102 a contributor's tourCreate with status PUBLISHED creates no PUBLISHED tour (T-A17)", async () => {
+  it("KB-10102 a contributor's tourCreate with status PUBLISHED creates no PUBLISHED tour (T-A17)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 

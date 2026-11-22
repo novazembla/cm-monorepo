@@ -1,7 +1,5 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import { Prisma } from ".prisma/client";
-import { PublishStatus } from "@culturemap/core";
 
 import dedent from "dedent";
 import {
@@ -18,17 +16,13 @@ import lodash from "lodash";
 
 import { ApiError } from "../../utils";
 
-import { authorizeApiUser, apiUserCan } from "../helpers";
+import { authorizeApiUser } from "../helpers";
 
 import {
-  daoTourStopQuery,
-  daoTourStopCreate,
-  daoTourStopUpdate,
+  daoTourStop,
+  daoTourStopRead,
   daoTourStopDelete,
-  daoTourGetById,
-  daoTourStopQueryCount,
   daoSharedMapTranslatedColumnsInRowToJson,
-  daoSharedGetTranslatedSelectColumns,
 } from "../../dao";
 
 const { pick } = lodash;
@@ -110,87 +104,12 @@ export const TourStopQueries = extendType({
       async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
 
-        let include = {};
-        let where: Prisma.TourStopWhereInput = {
-          id: args.id,
-        };
-
-        // here needs to be the preview access bypass TODO:
-        if (!apiUserCan(ctx, "tourReadOwn")) {
-          where = {
-            ...where,
-            tour: {
-              status: PublishStatus.PUBLISHED,
-            },
-          };
-        } else {
-          if (!apiUserCan(ctx, "tourRead")) {
-            where = {
-              ...where,
-              tour: {
-                owner: {
-                  id: ctx?.apiUser?.id ?? 0,
-                },
-              },
-            };
-          }
-        }
-
-        if ((pRI?.fieldsByTypeName?.TourStop as any)?.tour) {
-          include = {
-            tour: true,
-          };
-        }
-
-        if ((pRI?.fieldsByTypeName?.TourStop as any)?.location) {
-          include = {
-            ...include,
-            location: {
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
-              },
-            },
-          };
-        }
-
-        if ((pRI?.fieldsByTypeName?.TourStop as any)?.heroImage) {
-          include = {
-            ...include,
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                cropPosition: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          };
-        }
-
-        if ((pRI?.fieldsByTypeName?.TourStop as any)?.images) {
-          include = {
-            ...include,
-            images: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          };
-        }
-
-        const tourStop = await daoTourStopQuery(
-          where,
-          Object.keys(include).length > 0 ? include : undefined
+        const fields = new Set(
+          Object.keys(pRI?.fieldsByTypeName?.TourStop ?? {})
         );
 
-        if (!tourStop) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
-
-        return tourStop;
+        // a stop is visible when its tour is visible to the caller
+        return daoTourStopRead(ctx.ability, args.id, fields);
       },
     });
   },
@@ -234,30 +153,10 @@ export const TourStopMutations = extendType({
         data: nonNull("TourStopCreateInput"),
       },
 
-      authorize: async (...[, , ctx]) => {
-        if (!authorizeApiUser(ctx, "tourUpdateOwn")) return false;
+      // the data layer decides whether the caller may change this tour
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "tourUpdateOwn"),
 
-        if (apiUserCan(ctx, "tourUpdate")) return true;
-
-        const count = await daoTourStopQueryCount({
-          tour: {
-            owner: {
-              id: ctx.apiUser?.id ?? 0,
-            },
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const tour = await daoTourGetById(args.data.tourId);
-        if (!tour)
-          throw new ApiError(
-            httpStatus.INTERNAL_SERVER_ERROR,
-            "Creation failed"
-          );
-
+      async resolve(...[, args, ctx]) {
         const connect = {
           tour: {
             connect: { id: args.data.tourId },
@@ -265,12 +164,9 @@ export const TourStopMutations = extendType({
           location: {
             connect: { id: args.data.locationId },
           },
-          owner: {
-            connect: { id: tour.ownerId },
-          },
         };
 
-        const tourStop = await daoTourStopCreate({
+        const tourStop = await daoTourStop.create(ctx.ability, {
           ...pick(args.data, ["title", "teaser", "description", "metaDesc"]),
           ...connect,
         });
@@ -293,30 +189,17 @@ export const TourStopMutations = extendType({
         data: nonNull("TourStopUpdateInput"),
       },
 
-      authorize: async (...[, , ctx]) => {
-        if (!authorizeApiUser(ctx, "tourUpdateOwn")) return false;
+      // the data layer decides whether the caller may change this tour
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "tourUpdateOwn"),
 
-        if (apiUserCan(ctx, "tourUpdate")) return true;
-
-        const count = await daoTourStopQueryCount({
-          tour: {
-            owner: {
-              id: ctx.apiUser?.id ?? 0,
-            },
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
+      async resolve(...[, args, ctx]) {
         const connect = {
           location: {
             connect: { id: args.data.locationId },
           },
         };
 
-        const tourStop = await daoTourStopUpdate(args.id, {
+        const tourStop = await daoTourStop.update(ctx.ability, args.id, {
           ...pick(args.data, [
             "title",
             "teaser",
@@ -342,24 +225,11 @@ export const TourStopMutations = extendType({
         id: nonNull(intArg()),
       },
 
-      authorize: async (...[, , ctx]) => {
-        if (!authorizeApiUser(ctx, "tourDeleteOwn")) return false;
+      // the data layer decides whether the caller may delete from this tour
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "tourDeleteOwn"),
 
-        if (apiUserCan(ctx, "tourDelete")) return true;
-
-        const count = await daoTourStopQueryCount({
-          tour: {
-            owner: {
-              id: ctx.apiUser?.id ?? 0,
-            },
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const tourStop = await daoTourStopDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const tourStop = await daoTourStopDelete(ctx.ability, args.id);
 
         if (!tourStop)
           throw new ApiError(

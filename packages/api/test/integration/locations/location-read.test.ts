@@ -159,7 +159,7 @@ describe("Location.events", () => {
     expect(idsOf(asEditor.data?.location?.events)).toEqual([upcoming.id, draft.id].sort((a, b) => a - b));
   });
 
-  it("[BUG] KB-9103 Location.events never returns TRASHED or DELETED events, also not to an editor (L-A17b)", async () => {
+  it("KB-9103 Location.events never returns TRASHED or DELETED events, also not to an editor (L-A17b)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const loc = await f.location();

@@ -261,9 +261,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FILES
 - **Module:** events, tours, pages
 - **Pattern:** `content-delete-hero-image`
-- **What the code does:** `daoEvent.delete`, `daoTourDelete`, `daoPageDelete` and the purge in `cronDbClearItems` delete the record but leave its hero image row READY and its files in `public/`. Nothing removes them later.
+- **What the code does:** `daoEvent.delete`, `daoTour.delete`, `daoPage.delete` and the purge in `cronDbClearItems` delete the record but leave its hero image row READY and its files in `public/`. Nothing removes them later.
 - **What it should do:** images and other files that are no longer used are removed (owner, 2026-11-19, round-two owner question Q31), e.g. marked DELETED so housekeeping deletes the files, as for profile images.
-- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`delete`); `packages/api/src/dao/tour.ts › daoTourDelete`; `packages/api/src/dao/page.ts › daoPageDelete`; `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of events, tours, pages)
+- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`delete`); `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of events, tours, pages)
 - **Proven by:** pending – round three (cross-cutting sweep; rule set by the owner's answer)
 - **Security:** judged not a security issue, but a retention problem: files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
 
@@ -272,9 +272,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FILES
 - **Module:** locations, scripts-jobs
 - **Pattern:** `content-delete-hero-image`
-- **What the code does:** `daoLocationDelete` (used by `locationDelete`) and the purge of trashed locations in `cronDbClearItems` delete the location row but leave its hero image and its gallery images READY, with their files in `public/`. Nothing removes them later.
+- **What the code does:** `daoLocation.delete` (used by `locationDelete`) and the purge of trashed locations in `cronDbClearItems` delete the location row but leave its hero image and its gallery images READY, with their files in `public/`. Nothing removes them later.
 - **What it should do:** same rule as KB-818 (owner answer Q31): images and files that are no longer used are removed, e.g. the hero image and gallery images are marked DELETED in the same step so housekeeping deletes their files.
-- **Where:** `packages/api/src/dao/location.ts › daoLocationDelete`; `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of locations)
+- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`delete`); `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of locations)
 - **Proven by:**
   - `packages/api/test/integration/locations/location-delete.test.ts › [BUG] KB-9101 after locationDelete the hero image and the gallery images are marked DELETED or removed, so housekeeping removes their files (L-A39)`
   - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] KB-9101 after the purge of a location its hero image and gallery images are marked DELETED or removed (L-H8)`
@@ -286,7 +286,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Security:** SEC-9101 – low – a contributor who deletes an own location (or lets it be purged from the trash) silently removes every tour stop that uses it, including stops an editor placed in a published tour the contributor may not edit; the remaining stops are not renumbered.
 - **What the code does:** `TourStop.location` is a required relation with `onDelete: Cascade`, so `locationDelete` and the location purge in `cronDbClearItems` delete every tour stop at that location, also in published tours of other owners. Nothing warns or refuses.
 - **What it should do:** deleting a location is refused while a tour stop uses it; nothing is deleted (owner answer QL-4). The purge skips such a location.
-- **Where:** `packages/api/prisma/schema.prisma › TourStop` (`location` relation, `onDelete: Cascade`); `packages/api/src/dao/location.ts › daoLocationDelete`; `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationDelete`); `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of locations)
+- **Where:** `packages/api/prisma/schema.prisma › TourStop` (`location` relation, `onDelete: Cascade`); `packages/api/src/dao/model.ts › defineModelDao` (`delete`); `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationDelete`); `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of locations)
 - **Proven by:**
   - `packages/api/test/integration/locations/location-delete.test.ts › [BUG] KB-9102 locationDelete of a location used by a tour stop is refused; location and tour stop stay unchanged (L-A47)`
   - `packages/api/test/integration/locations/location-delete.test.ts › [BUG] KB-9102 a contributor's locationDelete of an own location used in an editor's published tour is refused; the editor's tour stop stays (L-A47)`
@@ -297,9 +297,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FILES
 - **Module:** tours, scripts-jobs
 - **Pattern:** `content-delete-hero-image`
-- **What the code does:** `daoTourDelete` (used by `tourDelete`), `daoTourStopDelete` (used by `tourStopDelete`) and the purge of trashed tours in `cronDbClearItems` delete the row but leave the tour's hero image, and the stop's hero image and gallery images, READY with their files in `public/`. The purge does not even delete the tour's stops (KB-10302), so their images stay attached to stops without tour. Nothing removes them later.
+- **What the code does:** `daoTour.delete` (used by `tourDelete`), `daoTourStopDelete` (used by `tourStopDelete`) and the purge of trashed tours in `cronDbClearItems` delete the row but leave the tour's hero image, and the stop's hero image and gallery images, READY with their files in `public/`. The purge does not even delete the tour's stops (KB-10302), so their images stay attached to stops without tour. Nothing removes them later.
 - **What it should do:** same rule as KB-818 (owner answer Q31): images and files that are no longer used are removed, e.g. the hero image and gallery images are marked DELETED in the same step so housekeeping deletes their files; the purge of a tour also removes the images of its stops.
-- **Where:** `packages/api/src/dao/tour.ts › daoTourDelete`; `packages/api/src/dao/tourStop.ts › daoTourStopDelete`; `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of tours)
+- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`delete`); `packages/api/src/dao/tourStop.ts › daoTourStopDelete`; `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of tours)
 - **Proven by:**
   - `packages/api/test/integration/tours-housekeeping/tour-delete-images.test.ts › [BUG] KB-10301 after tourDelete the tour's hero image is marked DELETED or removed, so housekeeping removes its files (T-H3)`
   - `packages/api/test/integration/tours-housekeeping/tour-purge.test.ts › [BUG] KB-10301 after the purge of a tour its hero image is marked DELETED or removed, so housekeeping removes its files (T-H3)`
@@ -321,7 +321,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** clamp once and use the same value for both.
 - **Class:** QUERY
 - **Module:** events, locations, pages, tours, users, taxonomies, import-export, images-files
-- **Where:** the list DAOs, e.g. `packages/api/src/dao/model.ts › defineModelDao` (`query`), `packages/api/src/dao/location.ts › daoLocationQuery`, `packages/api/src/dao/page.ts › daoPageQuery` (same `skip`/`take` in the tour, tour stop, user, taxonomy, term, image, dataImport and dataExport DAOs)
+- **Where:** the list DAOs, e.g. `packages/api/src/dao/model.ts › defineModelDao` (`query`) (same `skip`/`take` in the tour, tour stop, user, taxonomy, term, image, dataImport and dataExport DAOs)
 - **Proven by:**
   - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the events after the first 500 (events)`
   - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the locations after the first 500 (locations)`
@@ -333,10 +333,10 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** events, locations, tours, pages
 - **Pattern:** `relation-json-passthrough`
 - **Security:** SEC-802 – critical – with a contributor account, send nested Prisma operations in the relation JSON inputs of an own record. `heroImage: { update: { owner: { update: { role: "administrator" } } } }` in `eventUpdate`, `locationUpdate`, `tourUpdate`, `pageUpdate` or `tourStopUpdate` of an own record whose hero image is the caller's own makes the caller administrator (`Image.owner` is a required `User` relation). `heroImage: { connect: { id: <any image> }, update: { status: 6, meta: { originalFilePath: "<any path>" } } }` rewrites any image: the housekeeping run then unlinks that path (KB-202) and deletes the image row, which deletes every record that uses it as hero image (D2). `terms: { connect: [{ id: <term> }], update: [{ where: { id: <term> }, data: { name_de: "x" } }] }` (or `delete`) renames or removes taxonomy terms, an editor-only action; `locations` on events reaches other users' locations the same way.
-  - **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location), and for `images` and `heroImage` on `tourStopUpdate` (tours round, 2026-11-20; tests under **Proven by**). `primaryTerms`, `locations` on events and the tour and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. `terms`, `locations`, `heroImage` and `dates` are passed through the same way and were not probed; KB-306, KB-309 and KB-312 measured only `owner` (the event data layer already guards `owner` for events), so a fix that guards `owner` alone leaves these paths open.
+  - **Verified:** inferred from code and schema (cross-cutting sweep, 2026-11-19); measured since for `heroImage` and `terms` on events and locations, for the `images` path on locations (a contributor rewrites another user's image through `images` of an own location), and for `images` and `heroImage` on `tourStopUpdate` (tours round, 2026-11-20; tests under **Proven by**). `primaryTerms`, `locations` on events and the tour and page paths are not measured. The admin app itself sends `heroImage: { connect: { id }, update: { … } }` in one call (`apps/backend/src/modules/Events/Update.tsx › onSubmit`), so connect and update in one request work. `terms`, `locations`, `heroImage` and `dates` are passed through the same way and were not probed; the `owner` input is already guarded by the data layer for events, locations, tours and pages, so a fix that guards `owner` alone leaves these paths open.
 - **What the code does:** the inputs `EventUpsertInput` (`terms`, `primaryTerms`, `locations`, `heroImage`), `LocationUpsertInput` (`terms`, `primaryTerms`, `heroImage`, `images`), `TourUpsertInput` (`heroImage`), `TourStopUpdateInput` (`heroImage`, `images`, picked unchanged by `tourStopUpdate`) and `PageUpsertInput` (`heroImage`) are untyped JSON; the DAOs spread them into `prisma.<model>.create`/`update` unchanged, so every nested operation the schema allows runs.
 - **What it should do:** these inputs accept only the shapes the admin app sends (`connect`, `set`, `disconnect` by id; for `heroImage.update` only `alt_*`, `credits_*` and `cropPosition` of an image the caller may edit). A non-editor cannot write to images, terms, locations or users through them, and nested writes to `User` are rejected for everyone (plan round two §4.1; owner Q18).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventUpsertInput`, `› EventMutations`; `packages/api/src/services/serviceEvent.ts › eventUpdate`; `packages/api/src/dao/model.ts › defineModelDao` (`create`, `update`); `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationUpsertInput`; `packages/api/src/dao/location.ts › daoLocationCreate`, `daoLocationUpdate`; `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourUpsertInput`; `packages/api/src/dao/tour.ts › daoTourCreate`, `daoTourUpdate`; `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopMutations` (`tourStopUpdate`); `packages/api/src/dao/tourStop.ts › daoTourStopUpdate`; `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageUpsertInput`; `packages/api/src/dao/page.ts › daoPageCreate`, `daoPageUpdate`
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventUpsertInput`, `› EventMutations`; `packages/api/src/services/serviceEvent.ts › eventUpdate`; `packages/api/src/dao/model.ts › defineModelDao` (`create`, `update`); `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationUpsertInput`; `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourUpsertInput`; `packages/api/src/nexus-graphql/types/nexusTypesTourStop.ts › TourStopMutations` (`tourStopUpdate`); `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageUpsertInput`
 - **Proven by:**
   - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot make themselves administrator through the hero image of an own event (role unchanged)`
   - `packages/api/test/integration/content/nested-relations.test.ts › [BUG] KB-802 a contributor cannot rewrite another user's image through the hero image input of an own event`
@@ -370,16 +370,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** highlight stop numbers equal the public numbering of `tour` (1..n of the visible stops in number order), so a link from the homepage to `/tour/<slug>/<number>` opens that stop; same visibility rule as the app (owner, 2026-11-20, T-D7).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (tour highlights, `tourStops` mapping)
 - **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › [BUG] KB-10303 highlight stop numbers equal the public tour numbering 1..n after unpublished locations are left out (T-H8)`
-
-### KB-10305 Homepage event highlights show a location that is not published
-- **Severity:** low
-- **Class:** QUERY, ACCESS
-- **Module:** events, homepage
-- **Security:** SEC-10301 – low – without logging in, read the title, slug and coordinates of an unpublished (draft, for-review or trashed) location through `homepage { highlights }` when it is the first location of a highlighted event.
-- **What the code does:** the `homepage` resolver selects the `locations` of highlighted events without a status filter and returns the first one as `location` (id, lat, lng, title, slug, terms). The anonymous `event` query leaves out locations that are not PUBLISHED, and the tour highlights leave out stops at such locations.
-- **What it should do:** an event highlight returns only a PUBLISHED location (the first published one, or none), as the anonymous `event` query does; same rule as the tour stop location rule of owner answer T-D2 and KB-10201 (owner, 2026-11-20, T-D7).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesHomepage.ts › HomepageQuery` (event highlights, `locations` select)
-- **Proven by:** `packages/api/test/integration/tours-housekeeping/highlights-visibility.test.ts › [BUG] KB-10305 an event highlight leaves out a location that is not published, as the anonymous event query does (T-H6)`
 
 ## Scripts and jobs
 

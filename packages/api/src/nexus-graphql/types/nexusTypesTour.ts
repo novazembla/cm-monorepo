@@ -1,7 +1,7 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 import { parseResolveInfo } from "graphql-parse-resolve-info";
 import { PublishStatus } from "@culturemap/core";
-import { Prisma } from ".prisma/client";
+import type { Prisma } from ".prisma/client";
 
 import dedent from "dedent";
 import {
@@ -24,17 +24,10 @@ import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
 import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 
 import {
-  daoTourQuery,
-  daoTourQueryCount,
-  daoTourQueryFirst,
-  daoTourGetById,
-  // daoTourGetTourStops,
-  daoTourCreate,
-  daoTourUpdate,
-  daoTourDelete,
+  daoTour,
+  daoTourGetForStopWork,
   daoTourStopReorder,
   daoSharedMapTranslatedColumnsInRowToJson,
-  daoSharedGetTranslatedSelectColumns,
 } from "../../dao";
 
 export const Tour = objectType({
@@ -180,38 +173,13 @@ export const TourQueries = extendType({
       // resolve(root, args, ctx, info)
       async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
+        const resultFields = pRI?.fieldsByTypeName?.TourQueryResult as any;
 
         let totalCount;
         let tours;
-        let include: Prisma.TourInclude = {};
-        let where: Prisma.TourWhereInput = args.where;
 
-        if (!apiUserCan(ctx, "tourReadOwn")) {
-          where = {
-            ...where,
-            status: PublishStatus.PUBLISHED,
-          };
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where = {
-              ...where,
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            };
-          }
-          if (!apiUserCan(ctx, "tourRead")) {
-            where = {
-              ...where,
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            };
-          }
-        }
-
-        if ((pRI?.fieldsByTypeName?.TourQueryResult as any)?.totalCount) {
-          totalCount = await daoTourQueryCount(where);
+        if (resultFields?.totalCount) {
+          totalCount = await daoTour.count(ctx.ability, args.where);
 
           if (totalCount === 0)
             return {
@@ -220,101 +188,19 @@ export const TourQueries = extendType({
             };
         }
 
-        if (
-          (pRI?.fieldsByTypeName?.TourQueryResult as any)?.tours
-            ?.fieldsByTypeName?.Tour?.tourStopCount
-        ) {
-          include = {
-            ...include,
-            _count: {
-              select: {
-                tourStops: true,
-              },
-            },
-          };
-        }
-
-        if (
-          (pRI?.fieldsByTypeName?.TourQueryResult as any)?.tours
-            ?.fieldsByTypeName?.Tour?.heroImage
-        ) {
-          include = {
-            ...include,
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                cropPosition: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          };
-
-          // // TODO: get this where running
-          // where = {
-          //   ...where,
-          //   heroImage: {
-          //     status: {
-          //       not: {
-          //         in: [
-          //           ImageStatus.ERROR,
-          //           ImageStatus.DELETED,
-          //           ImageStatus.TRASHED,
-          //         ],
-          //       },
-          //     },
-          //   },
-          //};
-        }
-
-        if (
-          (pRI?.fieldsByTypeName?.TourQueryResult as any)?.tours
-            ?.fieldsByTypeName?.Tour?.tourStops
-        ) {
-          include = {
-            ...include,
-            tourStops: {
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns([
-                  "title",
-                  "teaser",
-                  "description",
-                ]),
-
-                number: true,
-                heroImage: {
-                  select: {
-                    id: true,
-                    status: true,
-                    meta: true,
-                    cropPosition: true,
-                    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-                  },
-                },
-                location: {
-                  select: {
-                    status: true,
-                    id: true,
-                    ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
-                    lat: true,
-                    lng: true,
-                  },
-                },
-              },
-            },
-          };
-        }
-
-        if ((pRI?.fieldsByTypeName?.TourQueryResult as any)?.tours)
-          tours = await daoTourQuery(
-            where,
-            Object.keys(include).length > 0 ? include : undefined,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
+        if (resultFields?.tours) {
+          const fields = new Set(
+            Object.keys(resultFields.tours.fieldsByTypeName?.Tour ?? {})
           );
+
+          tours = await daoTour.query(ctx.ability, {
+            where: args.where,
+            include: daoTour.includeFor("list", ctx.ability, fields),
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
+        }
 
         return {
           totalCount,
@@ -338,175 +224,7 @@ export const TourQueries = extendType({
         const config = getApiConfig();
         const pRI = parseResolveInfo(info);
 
-        let include = {};
-        let where: Prisma.TourWhereInput[] = [];
-
-        if ((pRI?.fieldsByTypeName?.Tour as any)?.tourStops) {
-          include = {
-            ...include,
-            tourStops: {
-              select: {
-                id: true,
-                number: true,
-                ...daoSharedGetTranslatedSelectColumns([
-                  "title",
-                  "teaser",
-                  "description",
-                ]),
-                heroImage: {
-                  select: {
-                    id: true,
-                    status: true,
-                    meta: true,
-                    cropPosition: true,
-                    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-                  },
-                },
-                images: {
-                  select: {
-                    id: true,
-                    status: true,
-                    meta: true,
-                    cropPosition: true,
-                    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-                  },
-                },
-                location: {
-                  select: {
-                    id: true,
-                    status: true,
-                    ...daoSharedGetTranslatedSelectColumns([
-                      "title",
-                      "slug",
-                      "description",
-                    ]),
-                    lat: true,
-                    lng: true,
-                    terms: {
-                      select: {
-                        id: true,
-                        taxonomyId: true,
-                        color: true,
-                        colorDark: true,
-                        ...daoSharedGetTranslatedSelectColumns([
-                          "name",
-                          "slug",
-                        ]),
-                      },
-                    },
-                    primaryTerms: {
-                      select: {
-                        id: true,
-                        ...daoSharedGetTranslatedSelectColumns([
-                          "name",
-                          "slug",
-                        ]),
-                      },
-                    },
-                    heroImage: {
-                      select: {
-                        id: true,
-                        status: true,
-                        meta: true,
-                        cropPosition: true,
-                        ...daoSharedGetTranslatedSelectColumns([
-                          "alt",
-                          "credits",
-                        ]),
-                      },
-                    },
-                  },
-                },
-              },
-              // THIS FILTERS ALL unpublished locations for not authenticated users
-              where: {
-                ...(!apiUserCan(ctx, "locationReadOwn")
-                  ? {
-                      location: {
-                        status: PublishStatus.PUBLISHED,
-                      },
-                    }
-                  : {}),
-              },
-              orderBy: {
-                number: "asc",
-              },
-            },
-          };
-          // TODO: get this where running
-          // TODO: Filter data
-          // where = {
-          //   ...where,
-          //   OR: [
-          //     {
-          //       tourStops: {
-          //         heroImage: {
-          //           status: {
-          //             not: {
-          //               in: [
-          //                 ImageStatus.ERROR,
-          //                 ImageStatus.DELETED,
-          //                 ImageStatus.TRASHED,
-          //               ],
-          //             },
-          //           },
-          //         },
-          //       },
-          //     },
-          //     {
-          //       heroImage: null,
-          //     },
-          //   ],
-          // };
-        }
-
-        if ((pRI?.fieldsByTypeName?.Tour as any)?.heroImage) {
-          include = {
-            ...include,
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                cropPosition: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-              // TODO: this does not work properly as we're using an include
-              // where: {
-              //   status: {
-              //     not: {
-              //       in: [
-              //         ImageStatus.ERROR,
-              //         ImageStatus.DELETED,
-              //         ImageStatus.TRASHED,
-              //       ],
-              //     },
-              //   },
-              // },
-            },
-          };
-          // where = {
-          //   ...where,
-          //   OR: [
-          //     {
-          //       heroImage: {
-          //         status: {
-          //           not: {
-          //             in: [
-          //               ImageStatus.ERROR,
-          //               ImageStatus.DELETED,
-          //               ImageStatus.TRASHED,
-          //             ],
-          //           },
-          //         },
-          //       },
-          //     },
-          //     {
-          //       heroImage: null,
-          //     },
-          //   ],
-          // };
-        }
+        const where: Prisma.TourWhereInput[] = [];
 
         if (args.slug && args.slug.trim() !== "") {
           where.push({
@@ -522,33 +240,13 @@ export const TourQueries = extendType({
           });
         }
 
-        if (!apiUserCan(ctx, "tourReadOwn")) {
-          where.push({
-            status: PublishStatus.PUBLISHED,
-          });
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where.push({
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            });
-          }
-          if (!apiUserCan(ctx, "tourRead")) {
-            where.push({
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            });
-          }
-        }
+        const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Tour ?? {}));
 
-        const tour = await daoTourQueryFirst(
+        return daoTour.getFirst(
+          ctx.ability,
           where.length > 1 ? { AND: where } : where.shift() ?? {},
-          Object.keys(include).length > 0 ? include : undefined
+          { include: daoTour.includeFor("single", ctx.ability, fields) }
         );
-
-        return tour;
       },
     });
   },
@@ -593,8 +291,8 @@ export const TourMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "tourCreate"),
 
-      async resolve(...[, args]) {
-        const tour = await daoTourCreate(args.data);
+      async resolve(...[, args, ctx]) {
+        const tour = await daoTour.create(ctx.ability, args.data);
 
         if (!tour)
           throw new ApiError(
@@ -614,23 +312,11 @@ export const TourMutations = extendType({
         data: nonNull("TourUpsertInput"),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "tourUpdateOwn")) return false;
+      // the data layer decides whether the caller may update this tour
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "tourUpdateOwn"),
 
-        if (apiUserCan(ctx, "tourUpdate")) return true;
-
-        const count = await daoTourQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const tour = await daoTourUpdate(args.id, args.data);
+      async resolve(...[, args, ctx]) {
+        const tour = await daoTour.update(ctx.ability, args.id, args.data);
 
         if (!tour)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
@@ -647,23 +333,11 @@ export const TourMutations = extendType({
         data: nonNull(list("TourStopOrderInput")),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "tourUpdateOwn")) return false;
+      // the tour is checked in the resolver, before its stops are touched
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "tourUpdateOwn"),
 
-        if (apiUserCan(ctx, "tourUpdate")) return true;
-
-        const count = await daoTourQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const currentTour = await daoTourGetById(args.id);
+      async resolve(...[, args, ctx]) {
+        const currentTour = await daoTourGetForStopWork(ctx.ability, args.id);
 
         if (!currentTour || !Array.isArray(args.data) || args.data.length <= 1)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
@@ -684,23 +358,11 @@ export const TourMutations = extendType({
         id: nonNull(intArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "tourDeleteOwn")) return false;
+      // the data layer decides whether the caller may delete this tour
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "tourDeleteOwn"),
 
-        if (apiUserCan(ctx, "tourDelete")) return true;
-
-        const count = await daoTourQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const tour = await daoTourDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const tour = await daoTour.delete(ctx.ability, args.id);
 
         if (!tour)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");

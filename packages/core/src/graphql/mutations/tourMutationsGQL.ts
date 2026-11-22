@@ -16,6 +16,7 @@ export const tourUpdateMutationGQL = gql`
       id
       title
       slug
+      status
     }
   }
 `;

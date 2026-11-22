@@ -1,7 +1,6 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import { PublishStatus } from "@culturemap/core";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 import dedent from "dedent";
 import {
@@ -19,20 +18,12 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
+import { authorizeApiUser, requestedPageSize } from "../helpers";
 
 import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 
-import {
-  daoPageQuery,
-  daoPageQueryCount,
-  daoPageCreate,
-  daoPageUpdate,
-  daoPageDelete,
-  daoPageQueryFirst,
-  daoSharedGetTranslatedSelectColumns,
-  daoSharedMapTranslatedColumnsInRowToJson,
-} from "../../dao";
+import { daoPage, daoSharedMapTranslatedColumnsInRowToJson } from "../../dao";
+import { abilityWhere, isUnrestricted } from "../../dao/ability";
 
 export const Page = objectType({
   name: "Page",
@@ -112,40 +103,13 @@ export const PageQueries = extendType({
 
       async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
+        const resultFields = pRI?.fieldsByTypeName?.PageQueryResult as any;
 
         let totalCount;
         let pages;
 
-        let include: Prisma.PageInclude = {};
-        let where: Prisma.PageWhereInput = args.where ?? {};
-
-        if (!apiUserCan(ctx, "pageReadOwn")) {
-          where = {
-            ...where,
-            status: PublishStatus.PUBLISHED,
-          };
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where = {
-              ...where,
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            };
-          }
-
-          if (!apiUserCan(ctx, "pageRead")) {
-            where = {
-              ...where,
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            };
-          }
-        }
-
-        if ((pRI?.fieldsByTypeName?.PageQueryResult as any)?.totalCount) {
-          totalCount = await daoPageQueryCount(where);
+        if (resultFields?.totalCount) {
+          totalCount = await daoPage.count(ctx.ability, args.where ?? {});
 
           if (totalCount === 0)
             return {
@@ -154,32 +118,19 @@ export const PageQueries = extendType({
             };
         }
 
-        if (
-          (pRI?.fieldsByTypeName?.PageQueryResult as any)?.pages
-            ?.fieldsByTypeName?.Page?.heroImage
-        ) {
-          include = {
-            ...include,
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                cropPosition: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          };
-        }
-
-        if ((pRI?.fieldsByTypeName?.PageQueryResult as any)?.pages)
-          pages = await daoPageQuery(
-            where,
-            Object.keys(include).length > 0 ? include : undefined,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
+        if (resultFields?.pages) {
+          const fields = new Set(
+            Object.keys(resultFields.pages.fieldsByTypeName?.Page ?? {})
           );
+
+          pages = await daoPage.query(ctx.ability, {
+            where: args.where ?? {},
+            include: daoPage.includeFor("list", ctx.ability, fields),
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
+        }
 
         return {
           totalCount,
@@ -203,8 +154,7 @@ export const PageQueries = extendType({
         const config = getApiConfig();
         const pRI = parseResolveInfo(info);
 
-        let where: Prisma.PageWhereInput[] = [];
-        let include: Prisma.PageInclude = {};
+        const where: Prisma.PageWhereInput[] = [];
 
         if (args.slug && args.slug.trim() !== "") {
           where.push({
@@ -220,48 +170,18 @@ export const PageQueries = extendType({
           });
         }
 
-        if (!apiUserCan(ctx, "pageReadOwn")) {
-          where.push({
-            status: PublishStatus.PUBLISHED,
-          });
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where.push({
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            });
-          }
-          if (!apiUserCan(ctx, "pageRead")) {
-            where.push({
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            });
-          }
-        }
-
-        if ((pRI?.fieldsByTypeName?.Page as any)?.heroImage)
-          include = {
-            ...include,
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          };
-
-        if (Object.keys(where).length > 0) {
-          return daoPageQueryFirst(
-            where.length > 1 ? { AND: where } : where.shift() ?? {},
-            Object.keys(include).length > 0 ? include : undefined
-          );
-        } else {
+        // without id and slug only a caller who sees every page gets "not found"
+        const readWhere = abilityWhere(ctx.ability, "read", "Page");
+        if (where.length === 0 && readWhere && isUnrestricted(readWhere))
           throw new ApiError(httpStatus.NOT_FOUND, "Not found");
-        }
+
+        const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Page ?? {}));
+
+        return daoPage.getFirst(
+          ctx.ability,
+          where.length > 1 ? { AND: where } : where.shift() ?? {},
+          { include: daoPage.includeFor("single", ctx.ability, fields) }
+        );
       },
     });
   },
@@ -294,8 +214,8 @@ export const PageMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "pageCreate"),
 
-      async resolve(...[, args]) {
-        const page = await daoPageCreate(args.data);
+      async resolve(...[, args, ctx]) {
+        const page = await daoPage.create(ctx.ability, args.data);
 
         if (!page)
           throw new ApiError(
@@ -315,23 +235,11 @@ export const PageMutations = extendType({
         data: nonNull("PageUpsertInput"),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "pageUpdateOwn")) return false;
+      // the data layer decides whether the caller may update this page
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "pageUpdateOwn"),
 
-        if (apiUserCan(ctx, "pageUpdate")) return true;
-
-        const count = await daoPageQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const page = await daoPageUpdate(args.id, args.data);
+      async resolve(...[, args, ctx]) {
+        const page = await daoPage.update(ctx.ability, args.id, args.data);
 
         if (!page)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
@@ -347,23 +255,11 @@ export const PageMutations = extendType({
         id: nonNull(intArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "pageDeleteOwn")) return false;
+      // the data layer decides whether the caller may delete this page
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "pageDeleteOwn"),
 
-        if (apiUserCan(ctx, "pageUpdate")) return true;
-
-        const count = await daoPageQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const page = await daoPageDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const page = await daoPage.delete(ctx.ability, args.id);
 
         if (!page)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");

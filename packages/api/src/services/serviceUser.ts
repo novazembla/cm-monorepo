@@ -166,11 +166,11 @@ export const userDelete = async (
       "Could not find content takover user"
     );
 
-  await daoLocationChangeOwner(userId, contentOwnerId);
+  await daoLocationChangeOwner(defineSystemAbility(), userId, contentOwnerId);
   await daoEventChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoTourChangeOwner(userId, contentOwnerId);
-  await daoTourStopChangeOwner(userId, contentOwnerId);
-  await daoPageChangeOwner(userId, contentOwnerId);
+  await daoTourChangeOwner(defineSystemAbility(), userId, contentOwnerId);
+  await daoTourStopChangeOwner(defineSystemAbility(), userId, contentOwnerId);
+  await daoPageChangeOwner(defineSystemAbility(), userId, contentOwnerId);
   await daoImageChangeOwner(userId, contentOwnerId);
   await daoDataImportChangeOwner(userId, contentOwnerId);
   await daoDataExportChangeOwner(userId, contentOwnerId);

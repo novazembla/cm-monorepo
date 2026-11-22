@@ -133,7 +133,7 @@ describe("locationCreate", () => {
 });
 
 describe("locationCreate: Json inputs set to null", () => {
-  it("[BUG] KB-12701 locationCreate with address, geoCodingInfo, contactInfo and socialMedia set to null creates the location with SQL NULL in those columns", async () => {
+  it("KB-12701 locationCreate with address, geoCodingInfo, contactInfo and socialMedia set to null creates the location with SQL NULL in those columns", async () => {
     const api = await startTestApi();
     const base = getBaseline();
     const editor = await api.loginAs("editor");
@@ -158,7 +158,7 @@ describe("locationCreate: Json inputs set to null", () => {
 });
 
 describe("locationCreate: owner and status for contributors", () => {
-  it("[BUG] KB-307 a contributor's locationCreate with owner.connect of another user creates no location owned by that user (L-A31)", async () => {
+  it("KB-307 a contributor's locationCreate with owner.connect of another user creates no location owned by that user (L-A31)", async () => {
     const api = await startTestApi();
     const other = getBaseline().users.editor.id;
     const contributor = await api.loginAs("contributor");
@@ -168,7 +168,7 @@ describe("locationCreate: owner and status for contributors", () => {
     expect(await testDb().location.count({ where: { ownerId: other } })).toBe(0);
   });
 
-  it("[BUG] KB-308 a contributor's locationCreate with status PUBLISHED creates no PUBLISHED location (L-A32)", async () => {
+  it("KB-308 a contributor's locationCreate with status PUBLISHED creates no PUBLISHED location (L-A32)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 

@@ -198,5 +198,9 @@ The owner answered on 2026-11-21.
   - SEC-5 moves to UI-11 (low);
   - the admin FORREVIEW display is proven with an editor and a mocked answer (contributors have no Update button until WP14);
   - the public suggestion create and the owner handover on user delete run under the system ability.
+- **WP8:**
+  - the shared core documents `tourUpdate` and `pageUpdate` also select `status`, so the admin Update screens can show the status the API answered (API-D14 gate); additive selection, contract tests unchanged;
+  - the homepage mission page is read with the system ability (F8 stays as it is; unpublished pages stay out).
+  - an unknown id on update, delete or reorder of locations, tours, tour stops and pages answers 404 for every caller (the amendments' missing-row rule, as for events); the tour-stop delete keeps its old 400 "Tour stop not found".
 - **Alternative:** ask the owner first (blocked the round).
 - **Undo:** per point; the spinner and i18n changes are one line per screen / config.

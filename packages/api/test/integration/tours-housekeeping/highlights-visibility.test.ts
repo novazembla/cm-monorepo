@@ -40,7 +40,7 @@ describe("homepage event highlights: location visibility", () => {
     expect(highlight?.location).toMatchObject({ id: loc.id, title: { de: "Spielstätte", en: "Spielstätte" } });
   });
 
-  it("[BUG] KB-10305 an event highlight leaves out a location that is not published, as the anonymous event query does (T-H6)", async () => {
+  it("KB-10305 an event highlight leaves out a location that is not published, as the anonymous event query does (T-H6)", async () => {
     const { loc, ev } = await eventHighlight(PublishStatus.DRAFT);
     const api = await startTestApi();
     const pub = await api.gql(PUBLIC_EVENT, { id: ev.id });
