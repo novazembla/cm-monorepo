@@ -12,6 +12,7 @@
  * TRUNCATE … RESTART IDENTITY CASCADE of every table in pg_tables (ids restart at 1).
  */
 import Prisma from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import type { PrismaClient } from "@prisma/client";
 import pg from "pg";
 import { seedBaseline, type Baseline } from "./baseline";
@@ -43,9 +44,7 @@ export async function initTestDb(url: string): Promise<void> {
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename"
   );
   const truncateSql = `TRUNCATE ${rows.map((r: any) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`;
-  const prisma = new Prisma.PrismaClient({
-    datasources: { db: { url: `${url}${url.includes("?") ? "&" : "?"}connection_limit=5` } },
-  });
+  const prisma = new Prisma.PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 5 }) });
   g.__cmDb = { url, pg: client, prisma, truncateSql, cleanups: [] };
 }
 

@@ -19,6 +19,7 @@
 import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 import Prisma from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import type { PrismaClient } from "@prisma/client";
 import pg from "pg";
 import { assertTestDatabaseUrl } from "../../packages/api/test/support/env";
@@ -39,7 +40,7 @@ export function readState(): E2eState {
 export function e2eDb(): PrismaClient {
   if (!prisma) {
     const { databaseUrl } = readState();
-    prisma = new Prisma.PrismaClient({ datasources: { db: { url: `${databaseUrl}?connection_limit=3` } } });
+    prisma = new Prisma.PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl, max: 3 }) });
   }
   return prisma;
 }

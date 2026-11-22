@@ -13,12 +13,13 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testconta
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { TEST_ENV } from "./env";
+import { DUMMY_DATABASE_URL, TEST_ENV } from "./env";
 import { REPO_ROOT } from "./paths";
 import { STARTUP_LABEL, attemptId, removeContainersByLabel, startWithRetry } from "./startup";
 
 export { REPO_ROOT };
 export const PRISMA_SCHEMA = resolve(REPO_ROOT, "packages/api/prisma/schema.prisma");
+export const PRISMA_CONFIG = resolve(REPO_ROOT, "packages/api/prisma.config.ts");
 const PRISMA_CLI = resolve(REPO_ROOT, "node_modules/prisma/build/index.js");
 
 export const POSTGRES_IMAGE = "postgres:13.13-alpine";
@@ -76,26 +77,27 @@ export async function startTestPostgres(initialDb = "cm_template"): Promise<Test
 }
 
 /**
- * Run the Prisma CLI with an explicit env (TEST_ENV + DATABASE_URL), cwd = os.tmpdir()
- * and the absolute schema path appended, so no `.env` from the repo fills gaps.
+ * Run the Prisma CLI with an explicit env (TEST_ENV + DATABASE_URL, SHADOW_DATABASE_URL set empty),
+ * cwd = os.tmpdir() and the absolute `--config` appended: the config's dotenv load reads the cwd
+ * and never overrides variables that are set, so no `.env` from the repo fills gaps.
  * Returns stdout; throws with stdout+stderr on a non-zero exit.
  *
- *   prismaCli(["migrate", "diff", "--from-migrations", dir, "--to-schema-datamodel", PRISMA_SCHEMA,
- *              "--shadow-database-url", scratchUrl, "--exit-code"], { databaseUrl: scratchUrl, schema: false })
+ *   prismaCli(["migrate", "diff", "--from-migrations", dir, "--to-schema", PRISMA_SCHEMA, "--exit-code"],
+ *             { env: { SHADOW_DATABASE_URL: scratchUrl } })
  */
-export function prismaCli(args: string[], opts: { databaseUrl: string; schema?: boolean; env?: Record<string, string> }): string {
+export function prismaCli(args: string[], opts: { databaseUrl?: string; env?: Record<string, string>; cwd?: string } = {}): string {
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? "",
     HOME: process.env.HOME ?? tmpdir(),
     ...TEST_ENV,
-    DATABASE_URL: opts.databaseUrl,
+    DATABASE_URL: opts.databaseUrl ?? DUMMY_DATABASE_URL,
     CHECKPOINT_DISABLE: "1",
     PRISMA_HIDE_UPDATE_MESSAGE: "1",
     ...(opts.env ?? {}),
   };
-  const fullArgs = [PRISMA_CLI, ...args, ...(opts.schema === false ? [] : ["--schema", PRISMA_SCHEMA])];
+  const fullArgs = [PRISMA_CLI, ...args, "--config", PRISMA_CONFIG];
   try {
-    return execFileSync(process.execPath, fullArgs, { cwd: tmpdir(), env, stdio: "pipe" }).toString();
+    return execFileSync(process.execPath, fullArgs, { cwd: opts.cwd ?? tmpdir(), env, stdio: "pipe" }).toString();
   } catch (err: any) {
     const out = `${err?.stdout ?? ""}\n${err?.stderr ?? ""}`;
     const e = new Error(`prisma ${args.join(" ")} failed (exit ${err?.status}):\n${out}`) as Error & { status?: number; stdout?: string };

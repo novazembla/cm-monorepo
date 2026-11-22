@@ -45,11 +45,11 @@
     "package:api:watch:typings": "npx tsc ./packages/api/src/*.ts --target 'es2020' --module esnext --moduleResolution bundler --watch --declaration --esModuleInterop --emitDeclarationOnly --preserveWatchOutput --outDir ./packages/api/dist --skipLibCheck",
     "package:api:lint": "eslint ./packages/api/src",
     "package:api:lint:fix": "eslint ./packages/api/src --fix",
-    "package:api:db:push": "npx prisma db push",
-    "package:api:db:create-migration": "npx prisma migrate dev",
-    "package:api:db:migrate": "npx prisma migrate deploy",
-    "package:api:db:generate": "npx prisma generate",
-    "package:api:db:studio": "npx prisma studio",
+    "package:api:db:push": "npx prisma db push --config ./packages/api/prisma.config.ts && npm run package:api:db:generate",
+    "package:api:db:create-migration": "npx prisma migrate dev --config ./packages/api/prisma.config.ts && npm run package:api:db:generate",
+    "package:api:db:migrate": "npx prisma migrate deploy --config ./packages/api/prisma.config.ts",
+    "package:api:db:generate": "npx prisma generate --config ./packages/api/prisma.config.ts",
+    "package:api:db:studio": "npx prisma studio --config ./packages/api/prisma.config.ts",
     "package:api:calendar:sync": "NODE_ENV=development dotenv -e .env -- node ./packages/api/dist/scripts/import.berlin.de.calendar.js",
     "package:api:settings:highlight:clear": "NODE_ENV=development dotenv -e .env -- node ./packages/api/dist/scripts/settings.homepage.highlights.clear.js",
     "package:api:calendar:sync:all": "NODE_ENV=development CALENDAR_UPDATE_ALL=1 dotenv -e .env -- node ./packages/api/dist/scripts/import.berlin.de.calendar.js",
@@ -142,7 +142,8 @@
   ],
   "dependencies": {
     "@babel/runtime": "7.26.10",
-    "@prisma/client": "6.19.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@swc/core": "^1.16.22",
     "@types/estree": "0.0.50",
     "@types/lodash.debounce": "4.0.6",
@@ -150,10 +151,7 @@
     "axios": "1.12.2",
     "dotenv": "17.2.3",
     "lodash.debounce": "4.0.8",
-    "prisma": "6.19.3"
-  },
-  "prisma": {
-    "schema": "./packages/api/prisma/schema.prisma"
+    "prisma": "7.10.1"
   },
   "engines": {
     "node": ">=24.0.0"
@@ -164,15 +162,14 @@
     "cpu-features@0.0.10": true,
     "esbuild@0.25.10": true,
     "esbuild@0.28.2": true,
-    "prisma@6.19.3": true,
+    "prisma@7.10.1": true,
     "protobufjs@7.6.6": true,
     "sharp@0.33.5": true,
     "ssh2@1.17.0": true,
     "@apollo/protobufjs@1.2.7": true,
     "@apollo/protobufjs@1.2.6": true,
     "@parcel/watcher@2.5.1": true,
-    "@prisma/client@6.19.3": true,
-    "@prisma/engines@6.19.3": true,
+    "@prisma/engines@7.10.1": true,
     "@swc/core@1.13.5": true,
     "@swc/core@1.15.2": true,
     "@swc/core@1.16.22": true,

@@ -43,7 +43,7 @@ npm i
 We are using [Prisma](https://www.prisma.io/) as our ORM. It comes with a basic migration tool. To setup the database just run either 
 
 ```console
-foo@bar:~$ npx prisma migrate
+foo@bar:~$ npm run package:api:db:migrate
 ```
 
 # Backend

@@ -2,6 +2,7 @@ import { GraphQLError } from "graphql";
 import httpStatus from "http-status";
 
 import type { NexusResolverContext } from "../nexus-graphql/context";
+import { isConnectionPoolTimeout } from "../db/pool";
 import { logger } from "../services/serviceLogging";
 import { ApiError } from "../utils/ApiError";
 
@@ -174,7 +175,8 @@ export const formatClientError = (
   const isPrismaError =
     (typeof prismaCode === "string" && /^P\d{4}$/.test(prismaCode)) ||
     /^PrismaClient/.test(String(err.originalError?.name ?? "")) ||
-    err.message.indexOf("prisma") > -1;
+    err.message.indexOf("prisma") > -1 ||
+    isConnectionPoolTimeout(err.originalError);
   if (isPrismaError) {
     logger.warn(`${msg} Prisma DB query rejected`);
     logger.debug(`${msg} ${stackTrace}`);

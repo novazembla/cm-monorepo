@@ -1,7 +1,9 @@
 import Prisma from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 import { getApiConfig } from "../config";
 import { logger } from "../services/serviceLogging";
+import { pgPoolSettings } from "./pool";
 
 const apiConfig = getApiConfig();
 const { PrismaClient } = Prisma;
@@ -31,19 +33,17 @@ export interface PrismaClientOptions {
 export const createPrismaClient = (
   options: PrismaClientOptions = {}
 ): ApiPrismaClient => {
-  const url =
-    options.connectionLimit === undefined
-      ? `${apiConfig.db.url}`
-      : `${apiConfig.db.url}${
-          apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
-        }connection_limit=${options.connectionLimit}`;
+  const { pool, schema } = pgPoolSettings(
+    apiConfig.db.url,
+    options.connectionLimit
+  );
 
   return buildClient({
-    datasources: {
-      db: {
-        url,
-      },
-    },
+    adapter: new PrismaPg(pool, {
+      ...(schema ? { schema } : {}),
+      // an idle connection dropped by the server (restart, network) must not crash the process
+      onPoolError: (err) => logger.warn(`Database pool: ${err.message}`),
+    }),
     log:
       options.log ??
       (apiConfig.env.NODE_ENV === "development"
@@ -73,9 +73,10 @@ export const getPrismaClient = (): ApiPrismaClient => {
 };
 
 export const prismaDisconnect = async function () {
-  if (instance instanceof PrismaClient) await instance.$disconnect();
+  const client = instance ?? global.prisma;
   instance = undefined;
   global.prisma = undefined;
+  if (client) await client.$disconnect();
 };
 
 const defaults = {

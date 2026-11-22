@@ -2,7 +2,7 @@
  * Round-two WP0 smoke: upload helper, real HTTP base URL, clock helper.
  * Uploads are done with a logged-in editor only; anonymous uploads are tested by the uploads work package.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getFactories, testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { listStoredFiles, storedUploads, upload } from "../../support/uploads";
@@ -62,12 +62,12 @@ describe("R2 WP0 smoke: clock", () => {
     expect(clock.now().toISOString()).toBe("2031-06-02T10:00:00.000Z");
   });
 
-  it("@updatedAt is NOT faked (set by the Prisma engine), an explicit updatedAt is stored as given", async () => {
+  it("@updatedAt follows the faked clock (set by the Prisma client), an explicit updatedAt is stored as given", async () => {
     useClock(new Date("2031-06-01T10:00:00Z"));
     const auto = await getFactories().event();
     const explicit = await getFactories().event({ updatedAt: ago(days(8)) } as any);
     const rows = await testDb().event.findMany({ where: { id: { in: [auto.id, explicit.id] } }, orderBy: { id: "asc" } });
-    expect(Math.abs(rows[0].updatedAt.getTime() - vi.getRealSystemTime())).toBeLessThan(minutes(5)); // real time
+    expect(rows[0].updatedAt.toISOString()).toBe("2031-06-01T10:00:00.000Z"); // the faked now
     expect(rows[1].updatedAt.toISOString()).toBe("2031-05-24T10:00:00.000Z");
   });
 });

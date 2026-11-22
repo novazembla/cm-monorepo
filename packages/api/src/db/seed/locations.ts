@@ -1,6 +1,6 @@
 // /* eslint-disable no-console */
 
-import Prisma from "@prisma/client";
+import { createPrismaClient } from "../client";
 import pMap from "p-map";
 
 import { LoremIpsum } from "lorem-ipsum";
@@ -14,9 +14,7 @@ import { getApiConfig } from "../../config";
 
 const apiConfig = getApiConfig();
 
-const { PrismaClient } = Prisma;
-
-const prisma = new PrismaClient();
+const prisma = createPrismaClient({ log: [] });
 
 const awaitTimeout = (delay: number) =>
   new Promise((resolve) => setTimeout(resolve, delay));

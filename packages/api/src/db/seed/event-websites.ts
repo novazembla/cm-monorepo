@@ -1,11 +1,10 @@
 /* eslint-disable no-console */
 
 import Prisma from "@prisma/client";
+import { createPrismaClient } from "../client";
 import pMap from "p-map";
 
-const { PrismaClient } = Prisma;
-
-const prisma = new PrismaClient();
+const prisma = createPrismaClient({ log: [] });
 
 async function main() {
   const events = await prisma.event.findMany({

@@ -41,6 +41,8 @@ export const TEST_ENV: Record<string, string> = {
   DOTENV_CONFIG_QUIET: "true",
 
   DATABASE_URL: DUMMY_DATABASE_URL,
+  // set but empty: prisma.config.ts never fills it from a developer `.env`
+  SHADOW_DATABASE_URL: "",
   TEST_DATABASE_URL: "",
 
   APP_NAME: "CultureMap Test",

@@ -17,9 +17,10 @@
  * - JS `new Date()` / `Date.now()` everywhere in the test process: the in-process API, cron
  *   job bodies (cutoffs like `new Date().getTime() - 7 days`), runScript() scripts, token
  *   `expires` values and JWT `iat`/`exp` (jsonwebtoken reads Date.now()).
- * - NOT faked: `@default(now())` and `@updatedAt` – the Prisma query engine and Postgres
- *   use the real clock. For purge ages set `updatedAt` explicitly (factories accept it, or
- *   `testDb().x.update({ data: { updatedAt } })` – an explicit value wins over @updatedAt).
+ * - Also `@default(now())` and `@updatedAt`: the Prisma client fills them in JavaScript, so they
+ *   take the faked time. NOT faked: Postgres `now()` in raw SQL. For purge ages set `updatedAt`
+ *   explicitly (factories accept it, or `testDb().x.update({ data: { updatedAt } })` – an
+ *   explicit value wins over @updatedAt).
  * - NOT advanced: timers. setTimeout/setInterval stay real (faking them stalls Prisma/pg),
  *   so in-memory windows that reset by timer (express-rate-limit's MemoryStore) do not
  *   reset when the clock is advanced; a rate test sends its N requests inside one real window.

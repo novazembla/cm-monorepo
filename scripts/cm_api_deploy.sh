@@ -21,7 +21,18 @@ else
   exit 1
 fi
 
-npx prisma migrate deploy
+# Prisma no longer reads .env itself: export the database URL for both Prisma commands
+# (migrate deploy below, generate inside build:api).
+if [ -z "$DATABASE_URL" ]; then
+  DATABASE_URL="$(node -e 'process.stdout.write(require("dotenv").parse(require("fs").readFileSync(".env")).DATABASE_URL || "")' 2>/dev/null)"
+fi
+export DATABASE_URL
+if [ -z "$DATABASE_URL" ]; then
+  echo "DATABASE_URL is not set (environment or .env): stopping before the migration"
+  exit 1
+fi
+
+npx prisma migrate deploy --config ./packages/api/prisma.config.ts
 
 if [ $? -eq 0 ]; then
   echo "npx prisma migrate deploy: db migrations applied"

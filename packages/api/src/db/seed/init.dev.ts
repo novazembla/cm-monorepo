@@ -1,18 +1,13 @@
 /* eslint-disable no-console */
 
-import Prisma from "@prisma/client";
+import { createPrismaClient } from "../client";
 import bcrypt from "bcrypt";
 
 import { LoremIpsum } from "lorem-ipsum";
 import { slugify } from "../../utils";
-import { getApiConfig } from "../../config";
 import { isMainModule } from "../../utils/isMainModule";
 
-const { PrismaClient } = Prisma;
-
-const prisma = new PrismaClient({
-  datasources: { db: { url: getApiConfig().db.url } },
-});
+const prisma = createPrismaClient({ log: [] });
 
 const lorem = new LoremIpsum({
   sentencesPerParagraph: {

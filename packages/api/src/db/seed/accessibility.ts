@@ -1,9 +1,7 @@
-import Prisma from "@prisma/client";
+import { createPrismaClient } from "../client";
 import { slugify } from "../../utils";
 
-const { PrismaClient } = Prisma;
-
-const prisma = new PrismaClient();
+const prisma = createPrismaClient({ log: [] });
 
 const accessibility = [
   ["Rollstuhlgerecht", "Wheelchair accessible"],

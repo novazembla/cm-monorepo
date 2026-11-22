@@ -13,7 +13,7 @@ We're using [Prisma](https://prisma.io) as database connection layer. Most likel
 # During development (to initialize and/or after you've made changes)
 # If you're using docker you'll have to make sure to run in in the CultureMapAPI container
 # !!! WARNING !!! This will reset your data
-npx prisma migrate dev
+npm run package:api:db:create-migration
 
 # fix ESLint errors
 xxx complete

@@ -129,8 +129,8 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Test:** 82 browser test files at once, `(file failed to run)`; first seen as `apps/backend/test/browser/components/admin-table.browser.test.tsx` and 81 more (components, uploads, tours, users, admin, dashboard, …).
 - **Error:** `Failed to import test file apps/backend/test/setup/browser.ts` – `Caused by: SyntaxError: Illegal return statement`.
 - **First seen:** 2026-11-22 (round `api`, the second `api-wp12` `verify:step`, test:all started ~09:15 local).
-- **Times seen:** 1 run. The run before it (same tree minus a two-line change in `packages/api`) and the browser project alone right after it (`api-wp12-browser`) loaded every file; the step changed nothing in `apps/backend`.
-- **Cause (suspected):** Vite served a broken or half-written transform of the setup file to the browser (cache or dependency re-optimisation during the run). Not probed.
+- **Times seen:** 2 runs. (1) `api-wp12`: the run before it (same tree minus a two-line change in `packages/api`) and the browser project alone right after it (`api-wp12-browser`) loaded every file; the step changed nothing in `apps/backend`. (2) `api-wp19` first `verify:step` (85 browser files, `SyntaxError: Unexpected token 'case'`); the browser project alone right after it (`api-wp19-browser`) loaded every file.
+- **Cause (suspected):** Vite served a broken or half-written transform of the setup file to the browser (cache or dependency re-optimisation during the run). Both runs were the first full run after an `npm install` (WP12: multer/file-type; WP19: Prisma 7), which fits a dependency re-optimisation. Not probed. Possible guard: run the browser project once (or `vite optimize`) after an install before the full run.
 - **Guard:** none.
 - **Status:** open.
 

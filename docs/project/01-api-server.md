@@ -83,7 +83,7 @@ Never copy values from `.env`. `.env.example` lists the names. Variables read by
 
 | Variable | Read in | Use / fallback when missing |
 |---|---|---|
-| `DATABASE_URL` | `config/index.ts` (`db.url`); `schema.prisma` `env("DATABASE_URL")` | Prisma datasource. Fallback `""` with an error log. Spawned scripts and workers build their own client from `apiConfig.db.url` + `connection_limit=1`. |
+| `DATABASE_URL` | `config/index.ts` (`db.url`); `prisma.config.ts` | Database URL for the node-postgres adapter and the Prisma CLI. Fallback `""` with an error log; creating the client then throws. `connection_limit` (pool size, default 10), `pool_timeout` (seconds, default 10) and `schema` are translated by `db/pool.ts`; other Prisma-only parameters have no effect. Spawned scripts and workers build their own client from `apiConfig.db.url` with a pool of 1. |
 | `APP_NAME` | `config/index.ts` | `appName` (emails). |
 | `BASE_URL_FRONTEND`, `BASE_URL_BACKEND`, `BASE_URL_API` | `config/index.ts` (trailing slash trimmed) | Links in emails, file/image URLs (`originalFileUrl`). **`BASE_URL_API` containing `localhost` switches the refresh cookie to non-secure + `SameSite=Lax`** (section 4.3). |
 | `CORS_ALLOWED_ORIGINS` | `config/index.ts` (parsed once when the config loads) | Comma separated exact origins (`scheme://host[:port]`; no path, trailing slash or wildcard) that may call the API from a browser. Empty or unset: the origins of `BASE_URL_FRONTEND` and `BASE_URL_BACKEND`. **Once set, the list replaces that fallback, so it must name both the admin app and the public frontend** (the frontend's `/suggestionImage` upload and its browser calls come from its origin). An invalid entry throws while the config loads and stops the process with exit code 1. |
@@ -289,7 +289,7 @@ All cron jobs are created in `startApi.ts` with the `cron` package (`new CronJob
 - Takes up to 10 `Image` rows with status `UPLOADED` and sets them to `PROCESSING`.
 - For each, reads metadata with `sharp`. For each size in `imageFormats[meta.imageType]` that is **not larger than the original in both dimensions**, writes `<nanoid>-<w>-<h>.jpg` (mozjpeg) and/or `.webp` into `public/<uploadFolder>/`.
 - Sets `meta.availableSizes = { original: {...}, "<w>-<h>-<webp|jpg>": {width,height,url,isJpg,isWebP} }` and `status READY (4)`.
-- Uses its own `PrismaClient` with `connection_limit=1`.
+- Uses its own `PrismaClient` with a pool of 1.
 - A thrown error inside `Promise.all` leaves the remaining images in `PROCESSING` forever. There is no retry, although `Image.retryCount` exists.
 
 ---

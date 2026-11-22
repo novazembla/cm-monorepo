@@ -1,14 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable no-console */
 
-import Prisma from "@prisma/client";
+import { createPrismaClient } from "../client";
 import bcrypt from "bcrypt";
 
 import { LoremIpsum } from "lorem-ipsum";
 
-const { PrismaClient } = Prisma;
-
-const prisma = new PrismaClient();
+const prisma = createPrismaClient({ log: [] });
 
 const lorem = new LoremIpsum({
   sentencesPerParagraph: {

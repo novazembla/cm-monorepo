@@ -232,3 +232,13 @@ describe("authorizeRefusal", () => {
     expect((other as any).extensions.code).toBe("UNAUTHENTICATED");
   });
 });
+
+describe("formatClientError, database driver pool timeouts", () => {
+  it.each(["timeout exceeded when trying to connect", "Connection terminated due to connection timeout"])(
+    "a connection-pool timeout of the database driver answers Bad request like other database errors (%s)",
+    (text) => {
+      const err = new GraphQLError(text, { originalError: new Error(text), path: ["events"] });
+      expect(formatClientError(err, { development: false })).toEqual({ message: "Bad request" });
+    }
+  );
+});

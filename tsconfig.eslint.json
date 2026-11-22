@@ -73,6 +73,7 @@
   },
   "include": [
     "packages/api/prisma/*.ts",
+    "packages/api/prisma.config.ts",
     "apps/*/prisma/seed.ts",
     "apps/*/prisma/seed.test.ts",
     "packages/*/tests/**/*",

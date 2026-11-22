@@ -78,8 +78,5 @@
     "@types/is-url": "1.2.30",
     "@types/jsdom": "16.2.13",
     "@types/object-hash": "2.2.1"
-  },
-  "prisma": {
-    "schema": "./prisma/schema.prisma"
   }
 }

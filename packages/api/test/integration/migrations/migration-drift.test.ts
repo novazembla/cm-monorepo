@@ -2,8 +2,8 @@
  * M1 (test plan Appendix B, `npm run verify:migrations`): the migrations in
  * packages/api/prisma/migrations produce exactly the datamodel of schema.prisma.
  *
- *   prisma migrate diff --from-migrations <dir> --to-schema-datamodel <schema>
- *                       --shadow-database-url <scratch DB> --exit-code
+ *   prisma migrate diff --config <prisma.config.ts> --from-migrations <dir> --to-schema <schema> --exit-code
+ *   (the shadow database comes from SHADOW_DATABASE_URL through prisma.config.ts)
  *   exit 0 = no drift, 2 = drift (stdout shows the difference), 1 = error.
  *
  * The scratch (shadow) database is created in this run's Testcontainers
@@ -51,11 +51,11 @@ describe("migrations (M1)", () => {
         [
           "migrate", "diff",
           "--from-migrations", PRISMA_MIGRATIONS_DIR,
-          "--to-schema-datamodel", PRISMA_SCHEMA,
-          "--shadow-database-url", scratchUrl,
+          "--to-schema", PRISMA_SCHEMA,
           "--exit-code",
         ],
-        { databaseUrl: scratchUrl, schema: false }
+        // DATABASE_URL stays the dummy (it must differ from the shadow database and is never contacted)
+        { env: { SHADOW_DATABASE_URL: scratchUrl } }
       );
     } catch (err: any) {
       status = err?.status ?? -1;
@@ -69,7 +69,7 @@ describe("migrations (M1)", () => {
   it("M1 sanity: the same diff mode reports a difference (exit 2) between an empty datamodel and schema.prisma", () => {
     let status = 0;
     try {
-      prismaCli(["migrate", "diff", "--from-empty", "--to-schema-datamodel", PRISMA_SCHEMA, "--exit-code"], { databaseUrl: scratchUrl, schema: false });
+      prismaCli(["migrate", "diff", "--from-empty", "--to-schema", PRISMA_SCHEMA, "--exit-code"]);
     } catch (err: any) {
       status = err?.status ?? -1;
     }
