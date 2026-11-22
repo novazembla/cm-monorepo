@@ -34,6 +34,7 @@
     "apps/backend/src/config/appconfig.example.ts",
     // Generated files.
     "packages/api/nexus/schema.graphql",
+    "packages/api/src/generated/**",
     "packages/api/test/contract/__snapshots__/**"
   ],
 
@@ -53,8 +54,6 @@
   ],
 
   "ignoreDependencies": [
-    // Generated Prisma client (`import ... from ".prisma/client"`), not a package.
-    ".prisma",
     // Referenced from babel.config.json, which fallow does not read.
     "@babel/preset-env",
     "@babel/preset-typescript",

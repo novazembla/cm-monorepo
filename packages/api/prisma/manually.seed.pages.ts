@@ -1,5 +1,5 @@
 // fallow-ignore-file unused-file
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../src/generated/prisma/client";
 import bcrypt from "bcrypt";
 import { LoremIpsum } from "lorem-ipsum";
 import { createPrismaClient } from "../src/db/client";

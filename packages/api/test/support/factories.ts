@@ -37,7 +37,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../src/generated/prisma/client";
 import type { Baseline, Role } from "./baseline";
 import { addDays, berlin } from "./berlin-time";
 import { hashPassword } from "./passwords";

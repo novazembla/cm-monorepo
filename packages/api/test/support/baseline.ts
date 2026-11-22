@@ -16,7 +16,7 @@
  * - Setting `taxMapping` (scope settings) = { json: { eventType: "<taxonomyId>" } }
  *   (string id, as the admin settings form stores it).
  */
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../src/generated/prisma/client";
 import { hashPassword } from "./passwords";
 
 export type Role = "administrator" | "editor" | "contributor" | "user";

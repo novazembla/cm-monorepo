@@ -1,4 +1,4 @@
-import { DataExport, Prisma } from "@prisma/client";
+import { DataExport, Prisma } from "../generated/prisma/client";
 import { DataExportStatus } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 

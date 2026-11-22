@@ -1,7 +1,7 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 
 import dedent from "dedent";
-import type { User as PrismaTypeUser } from "@prisma/client";
+import type { User as PrismaTypeUser } from "../../generated/prisma/client";
 
 import {
   objectType,

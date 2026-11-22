@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { DataImportStatus } from "@culturemap/core";
-import type { DataImport, File } from "@prisma/client";
+import type { DataImport, File } from "../generated/prisma/client";
 
 import { daoDataImport } from "../dao";
 import { fileCreate, fileGetUploadInfo } from "../services/serviceFile";

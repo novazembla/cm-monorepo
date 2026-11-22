@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 
-import Prisma from "@prisma/client";
+import * as Prisma from "../../generated/prisma/client";
 import { createPrismaClient } from "../client";
 import pMap from "p-map";
 

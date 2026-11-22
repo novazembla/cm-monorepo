@@ -8,8 +8,8 @@ import dedent from "dedent";
 import logger from "../services/serviceLogging";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type Prisma from "@prisma/client";
-import type { DataImport } from "@prisma/client";
+import type * as Prisma from "../generated/prisma/client";
+import type { DataImport } from "../generated/prisma/client";
 
 import { getApiConfig } from "../config";
 import type { ApiPrismaClient } from "../db/client";

@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import { Location, Prisma } from "@prisma/client";
+import { Location, Prisma } from "../generated/prisma/client";
 import { PublishStatus } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 

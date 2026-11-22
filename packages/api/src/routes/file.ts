@@ -1,4 +1,4 @@
-import type { File } from "@prisma/client";
+import type { File } from "../generated/prisma/client";
 import { fileCreate, fileGetUploadInfo } from "../services/serviceFile";
 import type { UploadRouteSpec } from "../uploads/createUploadRoute";
 import { createFileMetaInfo } from "./shared";

@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import { TourStop, Prisma } from "@prisma/client";
+import { TourStop, Prisma } from "../generated/prisma/client";
 import type { AppAbility } from "@culturemap/core";
 
 import { ApiError } from "../utils";

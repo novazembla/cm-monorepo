@@ -7,7 +7,7 @@
  */
 import pg from "pg";
 import type { TestProject } from "vitest/node";
-import { migrateDeploy, startTestPostgres } from "../support/container";
+import { ensurePrismaClient, migrateDeploy, startTestPostgres } from "../support/container";
 
 declare module "vitest" {
   export interface ProvidedContext {
@@ -17,6 +17,7 @@ declare module "vitest" {
 
 export default async function setup(project: TestProject) {
   const started = Date.now();
+  ensurePrismaClient();
   const db = await startTestPostgres("cm_template");
   try {
     migrateDeploy(db.url("cm_template"));

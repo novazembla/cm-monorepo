@@ -20,7 +20,10 @@ import { authorizeAbility, requestedPageSize } from "../helpers";
 import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import { daoDataImport, daoFile, daoFileSetToDelete } from "../../dao";
-import type { DataImport as DataImportRow, Prisma } from "@prisma/client";
+import type {
+  DataImport as DataImportRow,
+  Prisma,
+} from "../../generated/prisma/client";
 import {
   DataImportStatus,
   caslSubject,

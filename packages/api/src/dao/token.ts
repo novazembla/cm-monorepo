@@ -1,4 +1,4 @@
-import { Prisma, Token } from "@prisma/client";
+import { Prisma, Token } from "../generated/prisma/client";
 import { getPrismaClient } from "../db/client";
 
 import { TokenTypes } from "../utils";

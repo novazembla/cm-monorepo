@@ -22,7 +22,7 @@ import { authorizationRejected } from "../../errors";
 import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import { daoDataExport, daoDataExportCheckFilters } from "../../dao";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../../generated/prisma/client";
 import {
   DataExportStatus,
   caslSubject,

@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 import fs from "fs";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type Prisma from "@prisma/client";
+import type * as Prisma from "../generated/prisma/client";
 import minimist from "minimist";
 
 import { getApiConfig } from "../config";

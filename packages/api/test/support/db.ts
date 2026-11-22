@@ -11,9 +11,9 @@
  * testDb() is the test's own PrismaClient (not the API's). Reset between tests is
  * TRUNCATE … RESTART IDENTITY CASCADE of every table in pg_tables (ids restart at 1).
  */
-import Prisma from "@prisma/client";
+import * as Prisma from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../src/generated/prisma/client";
 import pg from "pg";
 import { seedBaseline, type Baseline } from "./baseline";
 import { createFactories, type Factories } from "./factories";

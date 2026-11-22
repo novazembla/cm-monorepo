@@ -1,4 +1,4 @@
-import { Term, Prisma } from "@prisma/client";
+import { Term, Prisma } from "../generated/prisma/client";
 
 import { getPrismaClient } from "../db/client";
 import { defineModelDao } from "./model";

@@ -2,7 +2,7 @@
  * Read-only import scanning for repo checks: lists the module specifiers a source file imports and
  * says whether a specifier resolves, without importing anything.
  *
- *   importSpecifiers("packages/api/src/db/seed/init.ts")        -> ["@prisma/client", "bcrypt", ...]
+ *   importSpecifiers("packages/api/src/db/seed/init.ts")        -> ["@prisma/adapter-pg", "bcrypt", ...]
  *   specifierResolves("../src/utils", "packages/api/prisma/manually.seed.ts")   -> true
  *   packageName("@chakra-ui/theme-tools/dist/x")                 -> "@chakra-ui/theme-tools"
  *   sourceFiles("apps/backend/src")                              -> repo-relative .ts/.tsx/.js/.jsx/.mjs files

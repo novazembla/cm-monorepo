@@ -1,4 +1,4 @@
-import { Module, Prisma } from "@prisma/client";
+import { Module, Prisma } from "../generated/prisma/client";
 import type { AppAbility } from "@culturemap/core";
 
 import { getPrismaClient } from "../db/client";

@@ -1,4 +1,4 @@
-import type { Location } from "@prisma/client";
+import type { Location } from "../generated/prisma/client";
 import {
   daoUserQueryFirst,
   daoLocation,

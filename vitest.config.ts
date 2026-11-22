@@ -68,6 +68,7 @@ export default defineConfig({
             // read-only repo / tooling checks (round two WP0; WP7's KB-6, F43, F44, F9)
             "scripts/test/repo-checks/**/*.test.ts",
           ],
+          globalSetup: ["packages/api/test/global/prisma-client.global-setup.ts"],
           setupFiles: ["packages/api/test/setup/sandbox.ts", "packages/api/test/setup/nexus.ts"],
         },
       },
@@ -158,6 +159,7 @@ export default defineConfig({
       ],
       exclude: [
         "**/nexus-typegen.ts",
+        "packages/api/src/generated/**",
         // API: dev, template and unused files, the process entry that tests never start
         "packages/api/src/scripts/{geojsontest,base}.ts",
         "packages/api/src/workers/dbConvertImages.ts",

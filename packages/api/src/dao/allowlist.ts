@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import { z } from "zod";
 import { GraphQLEmailAddress } from "graphql-scalars";
 import type { AppSubjectName } from "@culturemap/core";

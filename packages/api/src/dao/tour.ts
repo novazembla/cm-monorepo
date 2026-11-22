@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import { Tour, Prisma } from "@prisma/client";
+import { Tour, Prisma } from "../generated/prisma/client";
 import { PublishStatus, caslSubject } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 

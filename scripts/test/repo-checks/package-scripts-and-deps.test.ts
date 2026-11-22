@@ -103,8 +103,6 @@ describe("package.json dependencies", () => {
       for (const file of sourceFiles(`${ws}/src`)) {
         for (const spec of importSpecifiers(file)) {
           if (isRelative(spec) || isBuiltin(spec) || spec.startsWith("~/") || spec.includes(":")) continue;
-          // `.prisma/client` is the client that `prisma generate` writes for the declared `@prisma/client`.
-          if (spec.startsWith(".prisma/")) continue;
           // A specifier that resolves nowhere is a broken import, not an undeclared dependency.
           if (!specifierResolves(spec, file)) continue;
           const name = packageName(spec);

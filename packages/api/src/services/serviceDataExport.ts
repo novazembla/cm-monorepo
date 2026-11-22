@@ -1,4 +1,4 @@
-import type { DataExport } from "@prisma/client";
+import type { DataExport } from "../generated/prisma/client";
 import httpStatus from "http-status";
 import { ApiError } from "../utils";
 import { daoDataExport, daoFileSetToDelete } from "../dao";

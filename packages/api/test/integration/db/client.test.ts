@@ -6,7 +6,7 @@
  * - packages/api/src/db/pool.ts › pgPoolSettings, isConnectionPoolTimeout
  */
 import { describe, expect, it, vi } from "vitest";
-import Prisma from "@prisma/client";
+import * as Prisma from "../../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { testDbUrl } from "../../support/db";
 import { apiModule, apiPrisma } from "../../support/interleave";

@@ -1,4 +1,4 @@
-import type { DataImport } from "@prisma/client";
+import type { DataImport } from "../generated/prisma/client";
 import { parse } from "@fast-csv/parse";
 import httpStatus from "http-status";
 import { access, open } from "fs/promises";

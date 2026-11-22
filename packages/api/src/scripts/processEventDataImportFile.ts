@@ -5,7 +5,7 @@ import { access } from "fs/promises";
 import { createReadStream } from "fs";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type Prisma from "@prisma/client";
+import type * as Prisma from "../generated/prisma/client";
 
 import minimist from "minimist";
 import hash from "object-hash";

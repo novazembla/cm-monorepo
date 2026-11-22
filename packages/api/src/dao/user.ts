@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
 import httpStatus from "http-status";
-import { User, Prisma } from "@prisma/client";
+import { User, Prisma } from "../generated/prisma/client";
 import {
   caslSubject,
   defineSystemAbility,

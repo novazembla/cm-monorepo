@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import type { User } from "@prisma/client";
+import type { User } from "../generated/prisma/client";
 import { JwtPayload } from "jsonwebtoken";
 import type {
   RoleNames,

@@ -1,4 +1,4 @@
-import { DataImport, Prisma } from "@prisma/client";
+import { DataImport, Prisma } from "../generated/prisma/client";
 import { DataImportStatus } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 

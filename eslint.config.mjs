@@ -110,7 +110,7 @@ export default [
   { files: within(APP_DIRS, TS), rules: { ...rules.appTsReplacements } },
   { files: within(APP_DIRS, JS), rules: { ...rules.appJsReplacements } },
   // generated typings are not linted
-  { ignores: ["packages/api/src/**/nexus-typegen.ts"] },
+  { ignores: ["packages/api/src/**/nexus-typegen.ts", "packages/api/src/generated/**"] },
   // no Prisma client outside the data layer: value imports of the client only in src/db and src/dao,
   // and a client of one's own (new PrismaClient) only in src/db
   {
@@ -121,9 +121,8 @@ export default [
         {
           paths: [
             { name: "@prisma/client", message: PRISMA_MESSAGE, allowTypeImports: true },
-            { name: ".prisma/client", message: PRISMA_MESSAGE, allowTypeImports: true },
           ],
-          patterns: [{ group: ["@prisma/client/*", ".prisma/client/*"], message: PRISMA_MESSAGE, allowTypeImports: true }],
+          patterns: [{ group: ["@prisma/client/*", "**/generated/prisma", "**/generated/prisma/**"], message: PRISMA_MESSAGE, allowTypeImports: true }],
         },
       ],
       "no-restricted-syntax": [

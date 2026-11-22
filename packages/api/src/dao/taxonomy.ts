@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import { Taxonomy, Prisma } from "@prisma/client";
+import { Taxonomy, Prisma } from "../generated/prisma/client";
 
 import { ApiError } from "../utils";
 import { getPrismaClient } from "../db/client";

@@ -7,10 +7,14 @@
  * - packages/api/src/dao/allowlist.ts › allowlist, relation, suggestionInput, parseOrReject
  * - packages/api/src/dao/model.ts › defineModelDao (the key check of create and update)
  *
- * The Prisma data model (`Prisma.dmmf`) is read here only; the production code does not use it.
+ * The Prisma data model is read here only; the production code does not use it. The generated client has no
+ * `Prisma.dmmf`: the model list comes from the client's runtime data model (`_runtimeDataModel`, an internal
+ * of the pinned Prisma version; the helper below fails loudly if its shape changes). An unconnected client
+ * is enough, it opens no connection before the first query.
  */
 import { describe, expect, it } from "vitest";
-import { Prisma } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Prisma, PrismaClient } from "../../../src/generated/prisma/client";
 import type { z } from "zod";
 import { defineSystemAbility } from "@culturemap/core";
 import { allowlist, mailScopeRule, parseFilters, parseOrReject, parseSuggestionInput, passwordRule, relation, suggestionInput, userRoleRule } from "../../../src/dao/allowlist";
@@ -54,6 +58,19 @@ const allSchemas: Array<[string, z.ZodType]> = [
   ),
   ...Object.entries(suggestionInput).map(([kind, schema]): [string, z.ZodType] => [`suggestion ${kind}`, schema]),
 ];
+
+type RuntimeDataModel = { models: Record<string, { fields: Array<{ name: string; kind: string }> }> };
+
+/** the fields (name, kind) of a Prisma model, as the generated client knows them */
+const dataModel = (() => {
+  let models: RuntimeDataModel["models"] | undefined;
+  return (model: string) => {
+    models ??= ((new PrismaClient({ adapter: new PrismaPg({ connectionString: "postgresql://unused:unused@127.0.0.1:1/unused" }) }) as unknown as { _runtimeDataModel: RuntimeDataModel })._runtimeDataModel).models;
+    const found = models?.[model];
+    if (!found) throw new Error(`Prisma runtime data model has no model ${model}`);
+    return found;
+  };
+})();
 
 describe("every object of the allowlist is strict", () => {
   it.each(allSchemas)("%s has no loose or stripping object", (_name, schema) => {
@@ -169,8 +186,7 @@ describe("every model of the layer refuses the relations that the allowlist does
   const hasOwnRule = (model: string, field: string) => field === "owner" || (model === "TourStop" && field === "tour");
 
   const relationFieldsOf = (model: string) =>
-    Prisma.dmmf.datamodel.models
-      .find((m) => m.name === model)!
+    dataModel(model)
       .fields.filter((field) => field.kind === "object" && !hasOwnRule(model, field.name))
       .map((field) => field.name);
 
@@ -244,7 +260,7 @@ describe("where and orderBy of the reads", () => {
   });
 
   it.each(filtered.flatMap(([model]) => classes.map((c) => [model, c] as const)))("%s (%s): every listed column and relation exists in the Prisma model, none is private", (model, callerClass) => {
-    const fields = Prisma.dmmf.datamodel.models.find((m) => m.name === model)!.fields.map((f) => f.name);
+    const fields = dataModel(model).fields.map((f) => f.name);
     const listed = keysOf(allowlist[model].filters!.where[callerClass]).filter((key) => !["AND", "OR", "NOT"].includes(key));
 
     listed.forEach((key) => expect(fields, `${model}.${key}`).toContain(key));

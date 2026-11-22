@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import lodash from "lodash";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import {
   PublishStatus,
   caslSubject,

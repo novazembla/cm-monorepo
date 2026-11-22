@@ -319,6 +319,7 @@ Rules: test files never import `@testing-library/react`; they render only throug
 | Mailpit container | `global/mail.global-setup.ts`, `mailpit.ts` | port binding 30 s (fixed); `/livez` wait 90 s (explicit) | one logged retry; error provided, not thrown | the mail files fail with "Mailpit failed to start in global setup: …" |
 | e2e API stack / Vite SPA | `e2e/playwright.config.ts` webServer | stack 240 s (`/health`), SPA 120 s (SPA URL) | none (Postgres inside is guarded) | Playwright webServer timeout / exit message |
 | Ryuk (Testcontainers reaper) | started by the first container start of a process | port binding 30 s (fixed) | none | the container start's error |
+| `ensurePrismaClient` (Prisma CLI `generate`) | `container.ts`, unit and integration global setups, e2e stack | none (`execFileSync`) | none | writes `packages/api/src/generated/prisma` (not committed) when missing or older than the schema/config; globalSetup / stack error with the CLI output |
 | `migrateDeploy` (Prisma CLI) | `container.ts`, integration global setup and e2e stack | none (`execFileSync`) | none | globalSetup / stack error with the CLI output |
 | Geocoder and fixture stubs, `startTestApi` | `geocoder.ts`, `fixture-server.ts`, `api.ts` | `listen(0, 127.0.0.1)`, no wait | none needed (no external start) | the test's own error |
 | `startChildApi` | `child-api.ts` | `readyTimeoutMs` 60 s | none (a test helper, not infrastructure of the run) | error with the child's stderr |

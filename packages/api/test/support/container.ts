@@ -11,6 +11,7 @@
  */
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { execFileSync } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { DUMMY_DATABASE_URL, TEST_ENV } from "./env";
@@ -105,6 +106,19 @@ export function prismaCli(args: string[], opts: { databaseUrl?: string; env?: Re
     e.stdout = `${err?.stdout ?? ""}`;
     throw e;
   }
+}
+
+const GENERATED_CLIENT = resolve(REPO_ROOT, "packages/api/src/generated/prisma/client.ts");
+
+/**
+ * The Prisma client lives in `packages/api/src/generated/prisma` and is not committed: `prisma generate`
+ * (explicit env, cwd = os.tmpdir()) writes it when it is missing or older than the schema or the config.
+ * Called by the Vitest global setups and the e2e stack; a second run starting at the same moment on a
+ * fresh clone can see a half-written folder, so generate once before starting parallel runs.
+ */
+export function ensurePrismaClient(): void {
+  const stale = !existsSync(GENERATED_CLIENT) || [PRISMA_SCHEMA, PRISMA_CONFIG].some((f) => statSync(f).mtimeMs > statSync(GENERATED_CLIENT).mtimeMs);
+  if (stale) prismaCli(["generate"]);
 }
 
 export const PRISMA_MIGRATIONS_DIR = resolve(REPO_ROOT, "packages/api/prisma/migrations");

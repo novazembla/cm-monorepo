@@ -6,7 +6,7 @@
  * - packages/api/src/dao/model.ts › jsonNullToDbNull
  */
 import { describe, expect, it } from "vitest";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../../src/generated/prisma/client";
 import { jsonNullToDbNull } from "../../../src/dao/model";
 
 describe("jsonNullToDbNull", () => {

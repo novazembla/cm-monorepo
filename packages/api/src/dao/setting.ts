@@ -1,4 +1,4 @@
-import { Setting, Prisma } from "@prisma/client";
+import { Setting, Prisma } from "../generated/prisma/client";
 import type { AppAbility } from "@culturemap/core";
 
 import { authorizationRejected } from "../errors";

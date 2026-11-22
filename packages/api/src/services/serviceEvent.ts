@@ -1,4 +1,4 @@
-import type { Event, Prisma } from "@prisma/client";
+import type { Event, Prisma } from "../generated/prisma/client";
 import { daoEvent, daoEventGetDatesById } from "../dao";
 import {
   daoUserQueryFirst,

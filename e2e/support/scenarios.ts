@@ -15,7 +15,7 @@
  * Determinism: all updatedAt values lie in June 2025 (before any test run), so
  * events created or saved through the UI during a test sort above them.
  */
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../packages/api/src/generated/prisma/client";
 import type { Baseline } from "../../packages/api/test/support/baseline";
 import {
   DataExportStatus,

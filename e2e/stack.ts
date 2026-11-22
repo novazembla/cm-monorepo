@@ -19,7 +19,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { TEST_ENV, assertTestDatabaseUrl } from "../packages/api/test/support/env";
 import { TEST_GRAPHQL_RATE_LIMIT } from "../packages/api/test/support/rate-limits";
-import { migrateDeploy, startTestPostgres } from "../packages/api/test/support/container";
+import { ensurePrismaClient, migrateDeploy, startTestPostgres } from "../packages/api/test/support/container";
 import { API_ENV, API_PORT, CWD_DIR, REPO_ROOT, STATE_FILE } from "./paths";
 import { E2E_HERE_API_KEY, e2eGeocoderApiConfig, startE2eGeocoderStubs } from "./support/geocoder";
 
@@ -30,6 +30,7 @@ for (const d of ["public", "csv", "logs", "packages/api/src/types", "packages/ap
   mkdirSync(resolve(CWD_DIR, d), { recursive: true });
 }
 
+ensurePrismaClient();
 const pg = await startTestPostgres("cm_e2e");
 const databaseUrl = pg.url("cm_e2e");
 const adminUrl = pg.url("postgres");

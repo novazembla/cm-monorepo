@@ -1,4 +1,4 @@
-import Prisma from "@prisma/client";
+import * as Prisma from "../generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { getApiConfig } from "../config";

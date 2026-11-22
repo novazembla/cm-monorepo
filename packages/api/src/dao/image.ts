@@ -1,5 +1,5 @@
 import { unlinkSync } from "fs";
-import { Image, Prisma } from "@prisma/client";
+import { Image, Prisma } from "../generated/prisma/client";
 import httpStatus from "http-status";
 import { ImageStatus, caslSubject } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";

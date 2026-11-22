@@ -18,9 +18,9 @@
  */
 import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
-import Prisma from "@prisma/client";
+import * as Prisma from "../../packages/api/src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "../../packages/api/src/generated/prisma/client";
 import pg from "pg";
 import { assertTestDatabaseUrl } from "../../packages/api/test/support/env";
 import { seedBaseline, type Baseline } from "../../packages/api/test/support/baseline";

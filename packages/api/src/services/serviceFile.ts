@@ -1,4 +1,4 @@
-import type { File } from "@prisma/client";
+import type { File } from "../generated/prisma/client";
 import httpStatus from "http-status";
 import { mkdir } from "fs/promises";
 import type { AppAbility, ApiFileMetaInformation } from "@culturemap/core";

@@ -1,4 +1,4 @@
-import { Event, EventDate, Prisma } from "@prisma/client";
+import { Event, EventDate, Prisma } from "../generated/prisma/client";
 import { PublishStatus, filteredOutputByBlacklist } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 

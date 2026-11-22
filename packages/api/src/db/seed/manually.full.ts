@@ -1,6 +1,6 @@
 // /* eslint-disable no-console */
 
-// import Prisma from "@prisma/client";
+// import * as Prisma from "../../generated/prisma/client";
 // import bcrypt from "bcrypt";
 // import pMap from "p-map";
 

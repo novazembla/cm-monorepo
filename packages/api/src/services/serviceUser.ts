@@ -1,4 +1,4 @@
-import type { User, Prisma } from "@prisma/client";
+import type { User, Prisma } from "../generated/prisma/client";
 import httpStatus from "http-status";
 import { defineSystemAbility } from "@culturemap/core";
 import type { AppAbility, AppScopes, RoleNames } from "@culturemap/core";
