@@ -161,7 +161,7 @@ export default defineConfig({
         "**/nexus-typegen.ts",
         "packages/api/src/generated/**",
         // API: dev, template and unused files, the process entry that tests never start
-        "packages/api/src/scripts/{geojsontest,base}.ts",
+        "packages/api/src/scripts/{geojsontest,base,generateSchema}.ts",
         "packages/api/src/workers/dbConvertImages.ts",
         "packages/api/src/startApi.ts",
         "packages/core/src/plugins/index.ts",

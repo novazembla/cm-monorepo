@@ -37,7 +37,7 @@ describe("WP0 smoke: imports", () => {
     const core = await import("@culturemap/core");
     expect(core.roles.getExtendedPermissions("editor")).toContain("eventUpdate");
 
-    const { schema } = await import("../../../src/nexus-graphql/schema");
+    const { schema } = await import("../../../src/schema/schema");
     expect(schema.getQueryType()?.getFields().events).toBeDefined();
 
     const api = await import("@culturemap/api");

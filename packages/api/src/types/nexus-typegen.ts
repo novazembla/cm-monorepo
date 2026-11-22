@@ -156,35 +156,6 @@ export interface NexusGenInputs {
     scope: string; // String!
     value: NexusGenScalars['JSON']; // JSON!
   }
-  TaxonomyUpsertInput: { // input type
-    collectPrimaryTerm: boolean; // Boolean!
-    hasColor: boolean; // Boolean!
-    hasIcons: boolean; // Boolean!
-    hasReducedVisibility: boolean; // Boolean!
-    isRequired: boolean; // Boolean!
-    modules: NexusGenScalars['JSON']; // JSON!
-    name: NexusGenScalars['JSON']; // JSON!
-    slug: NexusGenScalars['JSON']; // JSON!
-  }
-  TermCreateInput: { // input type
-    berlinDeKey?: string | null; // String
-    color?: string | null; // String
-    colorDark?: string | null; // String
-    hasReducedVisibility: boolean; // Boolean!
-    iconKey?: string | null; // String
-    name: NexusGenScalars['JSON']; // JSON!
-    slug: NexusGenScalars['JSON']; // JSON!
-    taxonomyId: number; // Int!
-  }
-  TermUpdateInput: { // input type
-    berlinDeKey?: string | null; // String
-    color?: string | null; // String
-    colorDark?: string | null; // String
-    hasReducedVisibility?: boolean | null; // Boolean
-    iconKey?: string | null; // String
-    name: NexusGenScalars['JSON']; // JSON!
-    slug: NexusGenScalars['JSON']; // JSON!
-  }
   TourStopCreateInput: { // input type
     description: NexusGenScalars['JSON']; // JSON!
     images?: NexusGenScalars['JSON'] | null; // JSON
@@ -508,37 +479,10 @@ export interface NexusGenObjects {
     value?: NexusGenScalars['JSON'] | null; // JSON
   }
   Taxonomy: { // root type
-    collectPrimaryTerm?: boolean | null; // Boolean
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    hasColor?: boolean | null; // Boolean
-    hasIcons?: boolean | null; // Boolean
-    hasReducedVisibility?: boolean | null; // Boolean
     id: number; // Int!
-    isRequired?: boolean | null; // Boolean
-    modules?: Array<NexusGenRootTypes['Module'] | null> | null; // [Module]
-    terms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  TaxonomyQueryResult: { // root type
-    taxonomies?: Array<NexusGenRootTypes['Taxonomy'] | null> | null; // [Taxonomy]
-    totalCount?: number | null; // Int
   }
   Term: { // root type
-    _count?: NexusGenScalars['JSON'] | null; // JSON
-    berlinDeKey?: string | null; // String
-    color?: string | null; // String
-    colorDark?: string | null; // String
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    hasReducedVisibility?: boolean | null; // Boolean
-    iconKey?: string | null; // String
     id: number; // Int!
-    taxonomy?: NexusGenRootTypes['Taxonomy'] | null; // Taxonomy
-    taxonomyId: number; // Int!
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  TermQueryResult: { // root type
-    terms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    totalCount?: number | null; // Int
   }
   Tour: { // root type
     createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
@@ -833,12 +777,6 @@ export interface NexusGenFieldTypes {
     pageUpdate: NexusGenRootTypes['Page']; // Page!
     settingsUpdate: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     suggestion: NexusGenRootTypes['Location']; // Location!
-    taxonomyCreate: NexusGenRootTypes['Taxonomy']; // Taxonomy!
-    taxonomyDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-    taxonomyUpdate: NexusGenRootTypes['Taxonomy']; // Taxonomy!
-    termCreate: NexusGenRootTypes['Term']; // Term!
-    termDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-    termUpdate: NexusGenRootTypes['Term']; // Term!
     tourCreate: NexusGenRootTypes['Tour']; // Tour!
     tourDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     tourReorderTourStops: NexusGenRootTypes['Tour']; // Tour!
@@ -905,10 +843,6 @@ export interface NexusGenFieldTypes {
     quickSearch: Array<NexusGenRootTypes['SearchResult'] | null> | null; // [SearchResult]
     setting: Array<NexusGenRootTypes['Setting'] | null> | null; // [Setting]
     settings: Array<NexusGenRootTypes['Setting'] | null> | null; // [Setting]
-    taxonomies: NexusGenRootTypes['TaxonomyQueryResult'] | null; // TaxonomyQueryResult
-    taxonomy: NexusGenRootTypes['Taxonomy']; // Taxonomy!
-    term: NexusGenRootTypes['Term']; // Term!
-    terms: NexusGenRootTypes['TermQueryResult'] | null; // TermQueryResult
     tour: NexusGenRootTypes['Tour']; // Tour!
     tourStopRead: NexusGenRootTypes['TourStop']; // TourStop!
     tours: NexusGenRootTypes['TourQueryResult'] | null; // TourQueryResult
@@ -944,42 +878,10 @@ export interface NexusGenFieldTypes {
     value: NexusGenScalars['JSON'] | null; // JSON
   }
   Taxonomy: { // field return type
-    collectPrimaryTerm: boolean | null; // Boolean
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    hasColor: boolean | null; // Boolean
-    hasIcons: boolean | null; // Boolean
-    hasReducedVisibility: boolean | null; // Boolean
     id: number; // Int!
-    isRequired: boolean | null; // Boolean
-    modules: Array<NexusGenRootTypes['Module'] | null> | null; // [Module]
-    name: NexusGenScalars['JSON'] | null; // JSON
-    slug: NexusGenScalars['JSON'] | null; // JSON
-    termCount: number | null; // Int
-    terms: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  TaxonomyQueryResult: { // field return type
-    taxonomies: Array<NexusGenRootTypes['Taxonomy'] | null> | null; // [Taxonomy]
-    totalCount: number | null; // Int
   }
   Term: { // field return type
-    _count: NexusGenScalars['JSON'] | null; // JSON
-    berlinDeKey: string | null; // String
-    color: string | null; // String
-    colorDark: string | null; // String
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    hasReducedVisibility: boolean | null; // Boolean
-    iconKey: string | null; // String
     id: number; // Int!
-    name: NexusGenScalars['JSON'] | null; // JSON
-    slug: NexusGenScalars['JSON'] | null; // JSON
-    taxonomy: NexusGenRootTypes['Taxonomy'] | null; // Taxonomy
-    taxonomyId: number; // Int!
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  TermQueryResult: { // field return type
-    terms: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    totalCount: number | null; // Int
   }
   Tour: { // field return type
     createdAt: NexusGenScalars['DateTime'] | null; // DateTime
@@ -1284,12 +1186,6 @@ export interface NexusGenFieldTypeNames {
     pageUpdate: 'Page'
     settingsUpdate: 'BooleanResult'
     suggestion: 'Location'
-    taxonomyCreate: 'Taxonomy'
-    taxonomyDelete: 'BooleanResult'
-    taxonomyUpdate: 'Taxonomy'
-    termCreate: 'Term'
-    termDelete: 'BooleanResult'
-    termUpdate: 'Term'
     tourCreate: 'Tour'
     tourDelete: 'BooleanResult'
     tourReorderTourStops: 'Tour'
@@ -1356,10 +1252,6 @@ export interface NexusGenFieldTypeNames {
     quickSearch: 'SearchResult'
     setting: 'Setting'
     settings: 'Setting'
-    taxonomies: 'TaxonomyQueryResult'
-    taxonomy: 'Taxonomy'
-    term: 'Term'
-    terms: 'TermQueryResult'
     tour: 'Tour'
     tourStopRead: 'TourStop'
     tours: 'TourQueryResult'
@@ -1395,42 +1287,10 @@ export interface NexusGenFieldTypeNames {
     value: 'JSON'
   }
   Taxonomy: { // field return type name
-    collectPrimaryTerm: 'Boolean'
-    createdAt: 'DateTime'
-    hasColor: 'Boolean'
-    hasIcons: 'Boolean'
-    hasReducedVisibility: 'Boolean'
     id: 'Int'
-    isRequired: 'Boolean'
-    modules: 'Module'
-    name: 'JSON'
-    slug: 'JSON'
-    termCount: 'Int'
-    terms: 'Term'
-    updatedAt: 'DateTime'
-  }
-  TaxonomyQueryResult: { // field return type name
-    taxonomies: 'Taxonomy'
-    totalCount: 'Int'
   }
   Term: { // field return type name
-    _count: 'JSON'
-    berlinDeKey: 'String'
-    color: 'String'
-    colorDark: 'String'
-    createdAt: 'DateTime'
-    hasReducedVisibility: 'Boolean'
-    iconKey: 'String'
     id: 'Int'
-    name: 'JSON'
-    slug: 'JSON'
-    taxonomy: 'Taxonomy'
-    taxonomyId: 'Int'
-    updatedAt: 'DateTime'
-  }
-  TermQueryResult: { // field return type name
-    terms: 'Term'
-    totalCount: 'Int'
   }
   Tour: { // field return type name
     createdAt: 'DateTime'
@@ -1601,26 +1461,6 @@ export interface NexusGenArgTypes {
     suggestion: { // args
       data: NexusGenInputs['LocationSuggestionInput']; // LocationSuggestionInput!
     }
-    taxonomyCreate: { // args
-      data: NexusGenInputs['TaxonomyUpsertInput']; // TaxonomyUpsertInput!
-    }
-    taxonomyDelete: { // args
-      id: number; // Int!
-    }
-    taxonomyUpdate: { // args
-      data: NexusGenInputs['TaxonomyUpsertInput']; // TaxonomyUpsertInput!
-      id: number; // Int!
-    }
-    termCreate: { // args
-      data: NexusGenInputs['TermCreateInput']; // TermCreateInput!
-    }
-    termDelete: { // args
-      id: number; // Int!
-    }
-    termUpdate: { // args
-      data: NexusGenInputs['TermUpdateInput']; // TermUpdateInput!
-      id: number; // Int!
-    }
     tourCreate: { // args
       data: NexusGenInputs['TourUpsertInput']; // TourUpsertInput!
     }
@@ -1764,25 +1604,6 @@ export interface NexusGenArgTypes {
     }
     settings: { // args
       scope: string; // String!
-    }
-    taxonomies: { // args
-      orderBy?: NexusGenScalars['JSON'] | null; // JSON
-      pageIndex?: number | null; // Int
-      pageSize: number | null; // Int
-      where?: NexusGenScalars['JSON'] | null; // JSON
-    }
-    taxonomy: { // args
-      id: number; // Int!
-    }
-    term: { // args
-      id: number; // Int!
-    }
-    terms: { // args
-      orderBy?: NexusGenScalars['JSON'] | null; // JSON
-      pageIndex?: number | null; // Int
-      pageSize: number | null; // Int
-      taxonomyId: number; // Int!
-      where?: NexusGenScalars['JSON'] | null; // JSON
     }
     tour: { // args
       id?: number | null; // Int

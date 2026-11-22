@@ -192,7 +192,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 - Output path, imports cleaned (`@prisma/client` / `.prisma/client` mix), Babel build (spike D).
 
 **WP21 – Pothos groundwork** · Sonnet, Opus design note first · groundwork · dependency
-- `@pothos/core` 4.18.1, `plugin-scope-auth` 4.5.0, `plugin-validation` 4.3.6, `plugin-complexity` 4.2.3, `plugin-add-graphql` 4.3.4; builder with `defaultFieldNullability: true`; Nexus schema absorbed; `translatedField` helper; port taxonomy + term; `authScopes` from the ability, `validate` with the WP10/11 Zod schemas; contract tests read the Pothos schema.
+- `@pothos/core` 4.18.1, `plugin-scope-auth` 4.5.0, `plugin-add-graphql` 4.3.4 (WP21 design note: `plugin-validation` not installed – the WP10/WP11 Zod validation stays in the data layer, after the field check; `plugin-complexity` deferred – owner decides limits); builder without `defaultFieldNullability` (nullable is the Pothos 4 default), `toSchema({ sortSchema: false })`; scalars with `addScalarType`; Nexus schema absorbed; `translatedField` helper; port taxonomy + term into `packages/api/src/schema/`; `authScopes` from the ability; `npm run generate:schema` prints `graphql/schema.graphql`; contract tests read the Pothos schema.
 - Gate: C1 printed schema byte-identical.
 
 **WP22–WP24 – Pothos ports** · Sonnet · implementing · one per commit, after WP21, sequential (shared builder file) · three steps instead of five (API-D30)
@@ -200,7 +200,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 - WP25 and WP26: merged into WP23/WP24 by API-D30 (numbers not reused; WP27–WP31 keep their numbers).
 
 **WP27 – Remove Nexus** · Sonnet · alone · dependency
-- `nexus`, typegen, `test/setup/nexus.ts` and its `setupFiles`, `verify:typegen` Nexus part, `--ignore-pattern nexus-typegen.ts` (lint test adjusted under API-D13), coverage exclude; the typegen guard test is deleted with its subject.
+- `nexus`, `@pothos/plugin-add-graphql` (only the bridge for the Nexus types; scalars are registered with `builder.addScalarType` from WP21 on), typegen, `test/setup/nexus.ts` and its `setupFiles`, `verify:typegen` Nexus part, `--ignore-pattern nexus-typegen.ts` (lint test adjusted under API-D13), coverage exclude; the typegen guard test is deleted with its subject.
 
 **WP28 – Dead dependencies** · Sonnet · alone
 - Remove what is unused after the round (`jsonwebtoken` stays; `passport`/`bree` are not deps; `graphql-tag` stays); `fallow:dead-code`; `docs/dead-duplicate-code.md`.

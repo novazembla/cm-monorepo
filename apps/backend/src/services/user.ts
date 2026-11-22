@@ -65,7 +65,14 @@ const logout = async (): Promise<boolean> => new Promise((resolve) => {
   store.dispatch(userLogout());
 
   // we're using resetStore (as clearStore cancels all ongoing queries)
-  if (client) client.resetStore();
+  // The refetch of the mounted queries runs inside this logout. A query that
+  // fails there (e.g. it waits for the refresh whose failure is the reason for
+  // this logout) hands its error to its own observers, so the screen shows it;
+  // this promise would reject a second time with nobody listening.
+  if (client)
+    client.resetStore().catch((error) => {
+      console.log(error);
+    });
   
   setTabWideAccessStatus("logged-out");
   

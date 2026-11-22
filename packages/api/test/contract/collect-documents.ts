@@ -29,7 +29,8 @@ const { Kind, parse } = graphql;
 export const BACKEND_SRC = resolve(REPO_ROOT, "apps/backend/src");
 
 export async function loadRuntimeSchema(): Promise<GraphQLSchema> {
-  const mod = await import("../../src/nexus-graphql/schema");
+  // the schema the API serves (Pothos, with the Nexus types it took in)
+  const mod = await import("../../src/schema/schema");
   return mod.schema as unknown as GraphQLSchema;
 }
 

@@ -2,7 +2,8 @@ import { createYoga } from "graphql-yoga";
 import type { Application, Request, Response } from "express";
 import type { GraphQLSchema } from "graphql";
 
-import { schema, context } from "./nexus-graphql";
+import { schema } from "./schema/schema";
+import { context } from "./nexus-graphql/context";
 import type { NexusResolverContext } from "./nexus-graphql/context";
 import { getApiConfig } from "./config";
 import { logger } from "./services/serviceLogging";

@@ -19,6 +19,8 @@
     "packages/api/src/scripts/processEventDataExportFile.ts",
     "packages/api/src/scripts/processLocationDataImportFile.ts",
     "packages/api/src/scripts/processLocationDataExportFile.ts",
+    // Run by `npm run generate:schema`.
+    "packages/api/src/scripts/generateSchema.ts",
     // Ambient `declare module` files, picked up by tsc and never imported.
     "packages/api/src/types/missing/*.ts"
   ],

@@ -118,6 +118,33 @@ describe("Apollo link chain", () => {
     expect(localStorage.getItem("loginStatus")).toBe("logged-out");
   });
 
+  it("a refused refresh leaves no unhandled promise rejection, and the query that asked still ends with an error (U-UI32)", async () => {
+    const unhandled: string[] = [];
+    const collect = (event: PromiseRejectionEvent) => unhandled.push(String(event.reason));
+    window.addEventListener("unhandledrejection", collect);
+    try {
+      session.setHandlers({ firstProbe: unauthenticated({ firstProbe: null }), authRefresh: REFRESH_REFUSED });
+      await session.loginAs("administrator");
+      const logout = vi.spyOn(user, "logout");
+      try {
+        // the query stays mounted while the logout resets the store, so it is refetched during the logout
+        session.render({ ui: <OneQuery /> });
+
+        await expect.element(page.getByText("query-failed"), { timeout: 10000 }).toBeVisible();
+        expect(logout).toHaveBeenCalledTimes(1);
+      } finally {
+        logout.mockRestore();
+      }
+      // the browser reports a rejection nobody listens to after the microtask queue has run dry
+      await new Promise((done) => setTimeout(done, 500));
+
+      expect(session.callsOf("authRefresh")).toHaveLength(1);
+      expect(unhandled).toEqual([]);
+    } finally {
+      window.removeEventListener("unhandledrejection", collect);
+    }
+  });
+
   it("a refresh that finished before the second UNAUTHENTICATED answer arrives starts no second refresh, and the second query is repeated with the new token (U-UI33)", async () => {
     const first = await session.loginAs("administrator");
     session.setHandlers({

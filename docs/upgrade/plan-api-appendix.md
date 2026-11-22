@@ -961,7 +961,7 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
 - **Security closed (main entries):** none
 - **Owns:**
   - Production: 
-    - root + `packages/api/package.json`, lockfile (`nexus` removed)
+    - root + `packages/api/package.json`, lockfile (`nexus` and `@pothos/plugin-add-graphql` removed – the plugin only bridged the Nexus types)
     - packages/api/src/types/nexus-typegen.ts (deleted)
     - packages/api/src/nexus-graphql/** (renamed or reduced; paths from the WP21 note)
     - package scripts `verify:typegen`, `package:api:lint`, `package:api:lint:fix`

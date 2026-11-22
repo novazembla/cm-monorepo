@@ -14,40 +14,31 @@ import { authorizeRefusal } from "../errors";
 
 import * as types from "./types";
 
-const apiConfigOnBoot = getApiConfig();
-
-// TODO: interesting plugins:
-// https://www.npmjs.com/package/nexus-args-validation
-// https://www.npmjs.com/package/@jcm/nexus-plugin-datetime
-// https://nexusjs.org/docs/plugins/query-complexity
-
-let schemaConfig: core.SchemaConfig = {
+/**
+ * The types still written with Nexus. They are not served on their own: the
+ * Pothos builder (`src/schema/builder.ts`) takes them in, and its types
+ * replace the Nexus types of the same name.
+ */
+export const nexusSchemaConfig: core.SchemaConfig = {
   types,
   plugins: [fieldAuthorizePlugin({ formatError: authorizeRefusal })],
+  // the typings are written by `npm run generate:schema`, never when the schema is loaded
+  shouldGenerateArtifacts: false,
 };
 
-// in production we don't need to generate typings or the schema file
-if (process.env.NODE_ENV !== "production") {
-  schemaConfig = {
-    ...schemaConfig,
-    ...{
-      outputs: {
-        typegen: join(
-          apiConfigOnBoot.packageBaseDir,
-          "src/types/nexus-typegen.ts"
-        ),
-        schema: join(apiConfigOnBoot.packageBaseDir, "graphql/schema.graphql"),
-      },
-      contextType: {
-        module: join(
-          apiConfigOnBoot.packageBaseDir,
-          "src/nexus-graphql/context.ts"
-        ),
-        export: "NexusResolverContext",
-      },
+/** Where `npm run generate:schema` writes the Nexus typings. */
+export const nexusTypegenOutputs = () => {
+  const { packageBaseDir } = getApiConfig();
+  return {
+    outputs: {
+      typegen: join(packageBaseDir, "src/types/nexus-typegen.ts"),
+      schema: false as const,
+    },
+    contextType: {
+      module: join(packageBaseDir, "src/nexus-graphql/context.ts"),
+      export: "NexusResolverContext",
     },
   };
-}
-export const schema = makeSchema(schemaConfig);
+};
 
-export default schema;
+export const nexusSchema = makeSchema(nexusSchemaConfig);
