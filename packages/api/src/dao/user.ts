@@ -141,10 +141,12 @@ export const daoUserGetByLogin = async (
   email: string,
   password: string
 ): Promise<User | null> => {
+  // the only read that needs the stored hash: the client leaves it out otherwise
   const user: User | null = await delegate().findFirst({
     where: {
       email: emailIgnoringCase(email),
     },
+    omit: { password: false },
   });
 
   if (!user || !(await bcrypt.compare(password, user.password))) return null;

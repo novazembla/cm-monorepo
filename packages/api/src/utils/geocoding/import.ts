@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { ApiPrismaClient } from "../../db/client";
 import {
   GeoCoderKomoot,
   GeoCoderHere,
@@ -32,7 +32,7 @@ const distance = (p1: GeoLocation, p2: GeoLocation) => {
 
 export const geocodingGetAddressCandidates = async (
   address: Address,
-  prisma?: PrismaClient
+  prisma?: ApiPrismaClient
 ) => {
   const apiConfig = getApiConfig();
   let result = { features: [], type: "FeatureCollection" };

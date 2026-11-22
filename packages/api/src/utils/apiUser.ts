@@ -3,7 +3,7 @@ import type { RoleNames, AuthenticatedApiUser } from "@culturemap/core";
 import { createAuthenticatedApiUser, roles } from "@culturemap/core";
 
 export const createApiUserFromUser = (
-  user: User
+  user: Pick<User, "id" | "role">
 ): AuthenticatedApiUser | null => {
   if (!user || !user.id) return null;
 

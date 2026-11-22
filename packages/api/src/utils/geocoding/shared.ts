@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { ApiPrismaClient } from "../../db/client";
 import { defineSystemAbility } from "@culturemap/core";
 import { getApiConfig } from "../../config";
 import { daoSettingGetByKey } from "../../dao/setting";
@@ -6,7 +6,7 @@ import { GeoLocation } from "../../types";
 
 /** the client is for callers that work on one of their own; without it the shared client is used */
 export const geocodingGetCenterOfGravity = async (
-  prisma?: PrismaClient
+  prisma?: ApiPrismaClient
 ): Promise<GeoLocation> => {
   const apiConfig = getApiConfig();
 

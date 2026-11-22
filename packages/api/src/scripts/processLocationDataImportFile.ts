@@ -5,7 +5,6 @@ import { access } from "fs/promises";
 import { createReadStream } from "fs";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type Prisma from "@prisma/client";
 import isEmail from "is-email";
 import isUrl from "is-url";
 import minimist from "minimist";
@@ -13,6 +12,7 @@ import { customAlphabet } from "nanoid";
 import pMap from "p-map";
 
 import { getApiConfig } from "../config";
+import type { ApiPrismaClient } from "../db/client";
 import { createPrismaClient } from "../db/client";
 import {
   DataImportStatus,
@@ -150,7 +150,7 @@ const keyExistsInRow = (mapping: any[], row: any[], key: string) => {
 };
 
 const processDataImportedRow = async (
-  prisma: Prisma.PrismaClient,
+  prisma: ApiPrismaClient,
   mapping: any[],
   row: any[],
   rowIndex: number,

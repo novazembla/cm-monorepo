@@ -279,7 +279,7 @@ WP0b, 2026-11-21. Full notes and evidence: `work/api-spike-g/FINDINGS.md`, `work
 - Rules from the role matrix equal today's `can()` (144 comparisons) and the C5 snapshot. **WP7:** the published-read rule applies to every caller (logged-in included), not only to anonymous.
 - **WP7 trap:** a deny-all ability gives `{ OR: [] }`; nested inside `{ AND: [...] }` Prisma 5/6/7 return **all** rows. The helper's deny-all short-circuit is mandatory and tested. Refused write on an existing row → `P2025` → `FORBIDDEN`; missing id → 404.
 - Admin bundle (Vite) has no Prisma runtime code. Core imports `@casl/prisma/runtime`; types need TS ≥ 5 with `moduleResolution: bundler` or a `paths` mapping (WP14 after WP3). `@prisma/client` is a required peer of `@casl/prisma` (installs in WP7/WP14 handle it).
-- **WP18:** Prisma 6 turns the unique index of the 9 implicit m2m tables into a primary key → WP18 adds that migration (documented upgrade step; deploy note). Global `omit` strips `password` at every depth but changes the `db/client` client type → owner point before WP18 (otherwise DAO stripping).
+- **WP18:** Prisma 6 turns the unique index of the 10 implicit m2m tables (9 in the spike; WP18 counted 10) into a primary key → WP18 adds that migration (documented upgrade step; deploy note). Global `omit` strips `password` at every depth but changes the `db/client` client type → owner point before WP18 (otherwise DAO stripping).
 - WP19/WP20: `prisma.config.ts` + `@prisma/adapter-pg` work; drift check becomes `migrate diff --config <cfg> --from-migrations <dir> --to-schema <file> --exit-code`; `prisma-client` generator output compiles with Babel.
 - Postgres 13.13 works with Prisma 5.22, 6.19 and 7.10 (API-D15 holds).
 

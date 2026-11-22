@@ -12,6 +12,7 @@ import type Prisma from "@prisma/client";
 import type { DataImport } from "@prisma/client";
 
 import { getApiConfig } from "../config";
+import type { ApiPrismaClient } from "../db/client";
 import { createPrismaClient } from "../db/client";
 
 import { slugify, convertToHtml, isObject, parseSettings } from "../utils";
@@ -64,9 +65,9 @@ const getValue = (val: any) => {
 };
 
 const saveDataImportLog = async (
-  prisma: Prisma.PrismaClient,
+  prisma: ApiPrismaClient,
   status: DataImportStatus,
-  owner?: Prisma.User
+  owner?: Omit<Prisma.User, "password">
 ) => {
   if (!importLog) {
     importLog = await prisma.dataImport.create({
@@ -104,7 +105,7 @@ const saveDataImportLog = async (
 const locations: Record<string, Prisma.Location | null> = {};
 
 const findLocationByEventLocationId = async (
-  prisma: Prisma.PrismaClient,
+  prisma: ApiPrismaClient,
   eventLocationId: number,
   name: string
 ): Promise<Prisma.Location | null> => {
@@ -141,8 +142,8 @@ const extractFullText = (data: any) => {
 };
 
 const findEventOwner = async (
-  prisma: Prisma.PrismaClient
-): Promise<Prisma.User | null> => {
+  prisma: ApiPrismaClient
+): Promise<Omit<Prisma.User, "password"> | null> => {
   return prisma.user.findFirst({
     where: {
       ownsEventImports: true,
@@ -153,10 +154,7 @@ const findEventOwner = async (
   });
 };
 
-const eventUpdateBeginAndEnd = async (
-  prisma: Prisma.PrismaClient,
-  id: number
-) => {
+const eventUpdateBeginAndEnd = async (prisma: ApiPrismaClient, id: number) => {
   const eventDates: Prisma.EventDate[] = await prisma.eventDate.findMany({
     where: {
       eventId: id,
@@ -180,7 +178,7 @@ const eventUpdateBeginAndEnd = async (
 };
 
 const registerEventCategories = async (
-  prisma: Prisma.PrismaClient,
+  prisma: ApiPrismaClient,
   categories: any
 ) => {
   const settingsInDb = await prisma.setting.findMany({
@@ -259,7 +257,7 @@ const registerEventCategories = async (
 };
 
 const registerAccessibilityTerms = async (
-  prisma: Prisma.PrismaClient,
+  prisma: ApiPrismaClient,
   terms: any
 ) => {
   const settingsInDb = await prisma.setting.findMany({

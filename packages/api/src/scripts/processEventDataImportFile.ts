@@ -12,6 +12,7 @@ import hash from "object-hash";
 import { customAlphabet } from "nanoid";
 import pMap from "p-map";
 
+import type { ApiPrismaClient } from "../db/client";
 import { createPrismaClient } from "../db/client";
 import {
   DataImportStatus,
@@ -64,10 +65,7 @@ const mapKeyToHeader = (mapping: any[], key: string) => {
   return match.headerKey;
 };
 
-const eventUpdateBeginAndEnd = async (
-  prisma: Prisma.PrismaClient,
-  id: number
-) => {
+const eventUpdateBeginAndEnd = async (prisma: ApiPrismaClient, id: number) => {
   const eventDates: Prisma.EventDate[] = await prisma.eventDate.findMany({
     where: {
       eventId: id,
@@ -93,7 +91,7 @@ const eventUpdateBeginAndEnd = async (
 const getTermsOfRow = async (
   mapping: any[],
   row: any[],
-  prisma: Prisma.PrismaClient
+  prisma: ApiPrismaClient
 ) => {
   const keys = [
     "tax-event-type-1",
@@ -190,7 +188,7 @@ const getRowValueOrEmptyString = (mapping: any[], row: any[], key: string) => {
 };
 
 const processDataImportedRow = async (
-  prisma: Prisma.PrismaClient,
+  prisma: ApiPrismaClient,
   mapping: any[],
   row: any[],
   ownerId: number,

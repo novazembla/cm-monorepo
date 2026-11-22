@@ -1,11 +1,11 @@
 import { Setting, Prisma } from "@prisma/client";
-import type { PrismaClient } from "@prisma/client";
 import type { AppAbility } from "@culturemap/core";
 
 import { authorizationRejected } from "../errors";
 import { filteredOutputByBlacklistOrNotFound } from "../utils";
 import { filteredOutputByBlacklist } from "@culturemap/core";
 import { getApiConfig } from "../config";
+import type { ApiPrismaClient } from "../db/client";
 import { getPrismaClient } from "../db/client";
 import { defineModelDao } from "./model";
 import type { ModelDeclaration } from "./model";
@@ -45,7 +45,7 @@ export const daoSettingQuery = (
 export const daoSettingGetByKey = async (
   ability: AppAbility,
   key: string,
-  client?: PrismaClient
+  client?: ApiPrismaClient
 ): Promise<Setting | null> => {
   if (!ability.can("read", "Setting")) throw authorizationRejected();
 

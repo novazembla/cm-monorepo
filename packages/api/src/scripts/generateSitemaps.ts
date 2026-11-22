@@ -1,6 +1,5 @@
 /* eslint-disable no-console */
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type Prisma from "@prisma/client";
 import { PublishStatus } from "@culturemap/core";
 import { sitemap } from "xast-util-sitemap";
 import { toXml } from "xast-util-to-xml";
@@ -9,6 +8,7 @@ import path from "path";
 import fs from "fs";
 
 import { getApiConfig } from "../config";
+import type { ApiPrismaClient } from "../db/client";
 import { createPrismaClient } from "../db/client";
 import { isMainModule } from "../utils/isMainModule";
 
@@ -29,7 +29,7 @@ export const removeOldSitemaps = (folder: string) => {
 /** Build step, exported so it can be called on its own: writes the sitemaps and sitemap_index.xml into `folder`. */
 export const buildSitemaps = async (
   folder: string,
-  prisma: Prisma.PrismaClient
+  prisma: ApiPrismaClient
 ) => {
   const apiConfig = getApiConfig();
 
@@ -387,7 +387,7 @@ export const buildSitemaps = async (
 
 const doChores = async () => {
   const apiConfig = getApiConfig();
-  let prisma: Prisma.PrismaClient | null = null;
+  let prisma: ApiPrismaClient | null = null;
 
   try {
     const folder = `${apiConfig.baseDir}/${apiConfig.publicDir}/sitemap`;

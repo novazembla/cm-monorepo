@@ -149,7 +149,7 @@ export async function apiModule<M = any>(path: string): Promise<M> {
 }
 
 /** The API's Prisma client singleton (db/client getPrismaClient()) – used by DAOs and cron jobs. */
-export async function apiPrisma(): Promise<import("@prisma/client").PrismaClient> {
+export async function apiPrisma(): Promise<import("../../src/db/client").ApiPrismaClient> {
   const client = await apiModule<typeof import("../../src/db/client")>("db/client");
-  return client.getPrismaClient() as any;
+  return client.getPrismaClient();
 }

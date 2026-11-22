@@ -1,11 +1,11 @@
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type Prisma from "@prisma/client";
 
+import type { ApiPrismaClient } from "../db/client";
 import { createPrismaClient } from "../db/client";
 // import { geocodingGetCenterOfGravity } from "../utils/geocoding";
 
 const doChores = async () => {
-  let prisma: Prisma.PrismaClient | null = null;
+  let prisma: ApiPrismaClient | null = null;
 
   try {
     prisma = createPrismaClient({

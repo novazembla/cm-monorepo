@@ -142,7 +142,7 @@
   ],
   "dependencies": {
     "@babel/runtime": "7.26.10",
-    "@prisma/client": "5.22.0",
+    "@prisma/client": "6.19.3",
     "@swc/core": "^1.16.22",
     "@types/estree": "0.0.50",
     "@types/lodash.debounce": "4.0.6",
@@ -150,7 +150,7 @@
     "axios": "1.12.2",
     "dotenv": "17.2.3",
     "lodash.debounce": "4.0.8",
-    "prisma": "5.22.0"
+    "prisma": "6.19.3"
   },
   "prisma": {
     "schema": "./packages/api/prisma/schema.prisma"
@@ -164,15 +164,15 @@
     "cpu-features@0.0.10": true,
     "esbuild@0.25.10": true,
     "esbuild@0.28.2": true,
-    "prisma@5.22.0": true,
+    "prisma@6.19.3": true,
     "protobufjs@7.6.6": true,
     "sharp@0.33.5": true,
     "ssh2@1.17.0": true,
     "@apollo/protobufjs@1.2.7": true,
     "@apollo/protobufjs@1.2.6": true,
     "@parcel/watcher@2.5.1": true,
-    "@prisma/client@5.22.0": true,
-    "@prisma/engines@5.22.0": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
     "@swc/core@1.13.5": true,
     "@swc/core@1.15.2": true,
     "@swc/core@1.16.22": true,
