@@ -19,3 +19,17 @@ export const Term = objectType({
     t.nonNull.int("id");
   },
 });
+
+export const EventDate = objectType({
+  name: "EventDate",
+  definition(t) {
+    t.nonNull.int("id");
+  },
+});
+
+export const Location = objectType({
+  name: "Location",
+  definition(t) {
+    t.nonNull.int("id");
+  },
+});

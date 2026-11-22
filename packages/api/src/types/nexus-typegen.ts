@@ -70,76 +70,9 @@ export interface NexusGenInputs {
     type: string; // String!
     warnings?: NexusGenScalars['JSON'] | null; // JSON
   }
-  EventSuggestionInput: { // input type
-    address: string; // String!
-    dates?: NexusGenScalars['JSON'] | null; // JSON
-    description: NexusGenScalars['JSON']; // JSON!
-    heroImage?: NexusGenScalars['JSON'] | null; // JSON
-    isFree: boolean; // Boolean!
-    meta?: NexusGenScalars['JSON'] | null; // JSON
-    organiser: string; // String!
-    slug: NexusGenScalars['JSON']; // JSON!
-    socialMedia?: NexusGenScalars['JSON'] | null; // JSON
-    terms?: NexusGenScalars['JSON'] | null; // JSON
-    ticketFee: string; // String!
-    title: NexusGenScalars['JSON']; // JSON!
-  }
-  EventUpsertInput: { // input type
-    address: string; // String!
-    dates?: NexusGenScalars['JSON'] | null; // JSON
-    description?: NexusGenScalars['JSON'] | null; // JSON
-    heroImage?: NexusGenScalars['JSON'] | null; // JSON
-    isFree: boolean; // Boolean!
-    isImported?: boolean | null; // Boolean
-    locations?: NexusGenScalars['JSON'] | null; // JSON
-    metaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    organiser: string; // String!
-    owner: NexusGenScalars['JSON']; // JSON!
-    primaryTerms?: NexusGenScalars['JSON'] | null; // JSON
-    slug: NexusGenScalars['JSON']; // JSON!
-    socialMedia?: NexusGenScalars['JSON'] | null; // JSON
-    status: number; // Int!
-    terms?: NexusGenScalars['JSON'] | null; // JSON
-    ticketFee: string; // String!
-    title: NexusGenScalars['JSON']; // JSON!
-  }
   ImageUpdateInput: { // input type
     meta: NexusGenScalars['JSON']; // JSON!
     ownerId: number; // Int!
-  }
-  LocationSuggestionInput: { // input type
-    address: NexusGenScalars['JSON']; // JSON!
-    contactInfo?: NexusGenScalars['JSON'] | null; // JSON
-    description: NexusGenScalars['JSON']; // JSON!
-    heroImage?: NexusGenScalars['JSON'] | null; // JSON
-    meta: NexusGenScalars['JSON']; // JSON!
-    offers?: NexusGenScalars['JSON'] | null; // JSON
-    slug: NexusGenScalars['JSON']; // JSON!
-    socialMedia?: NexusGenScalars['JSON'] | null; // JSON
-    terms?: NexusGenScalars['JSON'] | null; // JSON
-    title: NexusGenScalars['JSON']; // JSON!
-  }
-  LocationUpsertInput: { // input type
-    accessibilityInformation?: NexusGenScalars['JSON'] | null; // JSON
-    address?: NexusGenScalars['JSON'] | null; // JSON
-    agency?: string | null; // String
-    contactInfo?: NexusGenScalars['JSON'] | null; // JSON
-    description?: NexusGenScalars['JSON'] | null; // JSON
-    eventLocationId?: number | null; // Int
-    geoCodingInfo?: NexusGenScalars['JSON'] | null; // JSON
-    heroImage?: NexusGenScalars['JSON'] | null; // JSON
-    images?: NexusGenScalars['JSON'] | null; // JSON
-    lat?: number | null; // Float
-    lng?: number | null; // Float
-    metaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    offers?: NexusGenScalars['JSON'] | null; // JSON
-    owner: NexusGenScalars['JSON']; // JSON!
-    primaryTerms?: NexusGenScalars['JSON'] | null; // JSON
-    slug: NexusGenScalars['JSON']; // JSON!
-    socialMedia?: NexusGenScalars['JSON'] | null; // JSON
-    status: number; // Int!
-    terms?: NexusGenScalars['JSON'] | null; // JSON
-    title: NexusGenScalars['JSON']; // JSON!
   }
   PageUpsertInput: { // input type
     content: NexusGenScalars['JSON']; // JSON!
@@ -155,43 +88,6 @@ export interface NexusGenInputs {
     key: string; // String!
     scope: string; // String!
     value: NexusGenScalars['JSON']; // JSON!
-  }
-  TourStopCreateInput: { // input type
-    description: NexusGenScalars['JSON']; // JSON!
-    images?: NexusGenScalars['JSON'] | null; // JSON
-    locationId: number; // Int!
-    metaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    teaser: NexusGenScalars['JSON']; // JSON!
-    title: NexusGenScalars['JSON']; // JSON!
-    tourId: number; // Int!
-  }
-  TourStopOrderInput: { // input type
-    id?: number | null; // Int
-    number?: number | null; // Int
-  }
-  TourStopUpdateInput: { // input type
-    description: NexusGenScalars['JSON']; // JSON!
-    heroImage?: NexusGenScalars['JSON'] | null; // JSON
-    images?: NexusGenScalars['JSON'] | null; // JSON
-    locationId: number; // Int!
-    metaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    teaser: NexusGenScalars['JSON']; // JSON!
-    title: NexusGenScalars['JSON']; // JSON!
-    tourId?: number | null; // Int
-  }
-  TourUpsertInput: { // input type
-    description: NexusGenScalars['JSON']; // JSON!
-    distance: NexusGenScalars['JSON']; // JSON!
-    duration: NexusGenScalars['JSON']; // JSON!
-    heroImage?: NexusGenScalars['JSON'] | null; // JSON
-    metaDesc?: NexusGenScalars['JSON'] | null; // JSON
-    orderNumber: number; // Int!
-    owner: NexusGenScalars['JSON']; // JSON!
-    path: NexusGenScalars['JSON']; // JSON!
-    slug: NexusGenScalars['JSON']; // JSON!
-    status: number; // Int!
-    teaser: NexusGenScalars['JSON']; // JSON!
-    title: NexusGenScalars['JSON']; // JSON!
   }
   UserCreateInput: { // input type
     acceptedTerms: boolean; // Boolean!
@@ -305,37 +201,8 @@ export interface NexusGenObjects {
     dataImports?: Array<NexusGenRootTypes['DataImport'] | null> | null; // [DataImport]
     totalCount?: number | null; // Int
   }
-  Event: { // root type
-    address?: string | null; // String
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    dates?: Array<NexusGenRootTypes['EventDate'] | null> | null; // [EventDate]
-    firstEventDate?: NexusGenScalars['DateTime'] | null; // DateTime
-    heroImage?: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    isFree?: boolean | null; // Boolean
-    isImported?: boolean | null; // Boolean
-    lastEventDate?: NexusGenScalars['DateTime'] | null; // DateTime
-    locations?: Array<NexusGenRootTypes['Location'] | null> | null; // [Location]
-    organiser?: string | null; // String
-    ownerId: number; // Int!
-    primaryTerms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    socialMedia?: NexusGenScalars['JSON'] | null; // JSON
-    status: number; // Int!
-    terms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    ticketFee: string; // String!
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
   EventDate: { // root type
-    begin?: NexusGenScalars['DateTime'] | null; // DateTime
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    date?: NexusGenScalars['DateTime'] | null; // DateTime
-    end?: NexusGenScalars['DateTime'] | null; // DateTime
     id: number; // Int!
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  EventQueryResult: { // root type
-    events?: Array<NexusGenRootTypes['Event'] | null> | null; // [Event]
-    totalCount?: number | null; // Int
   }
   File: { // root type
     createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
@@ -392,35 +259,7 @@ export interface NexusGenObjects {
     status: number; // Int!
   }
   Location: { // root type
-    address?: NexusGenScalars['JSON'] | null; // JSON
-    agency?: string | null; // String
-    contactInfo?: NexusGenScalars['JSON'] | null; // JSON
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    eventLocationId?: number | null; // Int
-    events?: Array<NexusGenRootTypes['Event'] | null> | null; // [Event]
-    geoCodingInfo?: NexusGenScalars['JSON'] | null; // JSON
-    heroImage?: NexusGenRootTypes['Image'] | null; // Image
     id: number; // Int!
-    images?: Array<NexusGenRootTypes['Image'] | null> | null; // [Image]
-    lat?: number | null; // Float
-    lng?: number | null; // Float
-    ownerId: number; // Int!
-    primaryTerms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    socialMedia?: NexusGenScalars['JSON'] | null; // JSON
-    status: number; // Int!
-    terms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    visibleFrom?: NexusGenScalars['DateTime'] | null; // DateTime
-    visibleFromTime?: NexusGenScalars['DateTime'] | null; // DateTime
-    visibleUntil?: NexusGenScalars['DateTime'] | null; // DateTime
-    visibleUntilTime?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  LocationIDsQueryResult: { // root type
-    ids?: Array<number | null> | null; // [Int]
-  }
-  LocationQueryResult: { // root type
-    locations?: Array<NexusGenRootTypes['Location'] | null> | null; // [Location]
-    totalCount?: number | null; // Int
   }
   Module: { // root type
     id: number; // Int!
@@ -483,37 +322,6 @@ export interface NexusGenObjects {
   }
   Term: { // root type
     id: number; // Int!
-  }
-  Tour: { // root type
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    heroImage?: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    modules?: Array<NexusGenRootTypes['Module'] | null> | null; // [Module]
-    orderNumber?: number | null; // Int
-    ownerId: number; // Int!
-    path: NexusGenScalars['JSON']; // JSON!
-    status: number; // Int!
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  TourQueryResult: { // root type
-    totalCount?: number | null; // Int
-    tours?: Array<NexusGenRootTypes['Tour'] | null> | null; // [Tour]
-  }
-  TourStop: { // root type
-    createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
-    heroImage?: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    images?: Array<NexusGenRootTypes['Image'] | null> | null; // [Image]
-    location?: NexusGenRootTypes['Location'] | null; // Location
-    locationId?: number | null; // Int
-    number?: number | null; // Int
-    tour?: NexusGenRootTypes['Tour'] | null; // Tour
-    tourId?: number | null; // Int
-    updatedAt?: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  TourStopQueryResult: { // root type
-    totalCount?: number | null; // Int
-    tourStops?: Array<NexusGenRootTypes['TourStop'] | null> | null; // [TourStop]
   }
   User: { // root type
     createdAt?: NexusGenScalars['DateTime'] | null; // DateTime
@@ -608,42 +416,8 @@ export interface NexusGenFieldTypes {
     dataImports: Array<NexusGenRootTypes['DataImport'] | null> | null; // [DataImport]
     totalCount: number | null; // Int
   }
-  Event: { // field return type
-    address: string | null; // String
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    dates: Array<NexusGenRootTypes['EventDate'] | null> | null; // [EventDate]
-    description: NexusGenScalars['JSON'] | null; // JSON
-    firstEventDate: NexusGenScalars['DateTime'] | null; // DateTime
-    heroImage: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    isFree: boolean | null; // Boolean
-    isImported: boolean | null; // Boolean
-    lastEventDate: NexusGenScalars['DateTime'] | null; // DateTime
-    locations: Array<NexusGenRootTypes['Location'] | null> | null; // [Location]
-    meta: NexusGenScalars['JSON'] | null; // JSON
-    metaDesc: NexusGenScalars['JSON'] | null; // JSON
-    organiser: string | null; // String
-    ownerId: number; // Int!
-    primaryTerms: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    slug: NexusGenScalars['JSON'] | null; // JSON
-    socialMedia: NexusGenScalars['JSON'] | null; // JSON
-    status: number; // Int!
-    terms: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    ticketFee: string; // String!
-    title: NexusGenScalars['JSON'] | null; // JSON
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-  }
   EventDate: { // field return type
-    begin: NexusGenScalars['DateTime'] | null; // DateTime
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    date: NexusGenScalars['DateTime'] | null; // DateTime
-    end: NexusGenScalars['DateTime'] | null; // DateTime
     id: number; // Int!
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  EventQueryResult: { // field return type
-    events: Array<NexusGenRootTypes['Event'] | null> | null; // [Event]
-    totalCount: number | null; // Int
   }
   File: { // field return type
     createdAt: NexusGenScalars['DateTime'] | null; // DateTime
@@ -706,42 +480,7 @@ export interface NexusGenFieldTypes {
     status: number; // Int!
   }
   Location: { // field return type
-    accessibilityInformation: NexusGenScalars['JSON'] | null; // JSON
-    address: NexusGenScalars['JSON'] | null; // JSON
-    agency: string | null; // String
-    contactInfo: NexusGenScalars['JSON'] | null; // JSON
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    description: NexusGenScalars['JSON'] | null; // JSON
-    eventLocationId: number | null; // Int
-    events: Array<NexusGenRootTypes['Event'] | null> | null; // [Event]
-    geoCodingInfo: NexusGenScalars['JSON'] | null; // JSON
-    heroImage: NexusGenRootTypes['Image'] | null; // Image
     id: number; // Int!
-    images: Array<NexusGenRootTypes['Image'] | null> | null; // [Image]
-    lat: number | null; // Float
-    lng: number | null; // Float
-    meta: NexusGenScalars['JSON'] | null; // JSON
-    metaDesc: NexusGenScalars['JSON'] | null; // JSON
-    offers: NexusGenScalars['JSON'] | null; // JSON
-    ownerId: number; // Int!
-    primaryTerms: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    slug: NexusGenScalars['JSON'] | null; // JSON
-    socialMedia: NexusGenScalars['JSON'] | null; // JSON
-    status: number; // Int!
-    terms: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]
-    title: NexusGenScalars['JSON'] | null; // JSON
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-    visibleFrom: NexusGenScalars['DateTime'] | null; // DateTime
-    visibleFromTime: NexusGenScalars['DateTime'] | null; // DateTime
-    visibleUntil: NexusGenScalars['DateTime'] | null; // DateTime
-    visibleUntilTime: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  LocationIDsQueryResult: { // field return type
-    ids: Array<number | null> | null; // [Int]
-  }
-  LocationQueryResult: { // field return type
-    locations: Array<NexusGenRootTypes['Location'] | null> | null; // [Location]
-    totalCount: number | null; // Int
   }
   Module: { // field return type
     id: number; // Int!
@@ -763,27 +502,12 @@ export interface NexusGenFieldTypes {
     dataImportDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     dataImportFileDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     dataImportUpdate: NexusGenRootTypes['DataImport']; // DataImport!
-    eventCreate: NexusGenRootTypes['Event']; // Event!
-    eventDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-    eventSuggestion: NexusGenRootTypes['Location']; // Location!
-    eventUpdate: NexusGenRootTypes['Event']; // Event!
     imageDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     imageUpdate: NexusGenRootTypes['Image']; // Image!
-    locationCreate: NexusGenRootTypes['Location']; // Location!
-    locationDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-    locationUpdate: NexusGenRootTypes['Location']; // Location!
     pageCreate: NexusGenRootTypes['Page']; // Page!
     pageDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     pageUpdate: NexusGenRootTypes['Page']; // Page!
     settingsUpdate: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-    suggestion: NexusGenRootTypes['Location']; // Location!
-    tourCreate: NexusGenRootTypes['Tour']; // Tour!
-    tourDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-    tourReorderTourStops: NexusGenRootTypes['Tour']; // Tour!
-    tourStopCreate: NexusGenRootTypes['TourStop']; // TourStop!
-    tourStopDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
-    tourStopUpdate: NexusGenRootTypes['TourStop']; // TourStop!
-    tourUpdate: NexusGenRootTypes['Tour']; // Tour!
     userCreate: NexusGenRootTypes['User']; // User!
     userDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
     userProfileImageDelete: NexusGenRootTypes['BooleanResult']; // BooleanResult!
@@ -825,17 +549,12 @@ export interface NexusGenFieldTypes {
     dataExports: NexusGenRootTypes['DataExportQueryResult'] | null; // DataExportQueryResult
     dataImportRead: NexusGenRootTypes['DataImport']; // DataImport!
     dataImports: NexusGenRootTypes['DataImportQueryResult'] | null; // DataImportQueryResult
-    event: NexusGenRootTypes['Event']; // Event!
-    events: NexusGenRootTypes['EventQueryResult'] | null; // EventQueryResult
     frontendSettings: NexusGenRootTypes['FrontendSettings'] | null; // FrontendSettings
     geocode: NexusGenRootTypes['GeoCodeResult'] | null; // GeoCodeResult
     homepage: NexusGenRootTypes['Homepage'] | null; // Homepage
     imageRead: NexusGenRootTypes['Image']; // Image!
     imageStatus: NexusGenRootTypes['ImageStatus']; // ImageStatus!
     images: NexusGenRootTypes['ImageQueryResult'] | null; // ImageQueryResult
-    location: NexusGenRootTypes['Location']; // Location!
-    locationIds: NexusGenRootTypes['LocationIDsQueryResult'] | null; // LocationIDsQueryResult
-    locations: NexusGenRootTypes['LocationQueryResult'] | null; // LocationQueryResult
     moduleTaxonomies: Array<NexusGenRootTypes['Taxonomy'] | null> | null; // [Taxonomy]
     modules: Array<NexusGenRootTypes['Module'] | null> | null; // [Module]
     page: NexusGenRootTypes['Page']; // Page!
@@ -843,9 +562,6 @@ export interface NexusGenFieldTypes {
     quickSearch: Array<NexusGenRootTypes['SearchResult'] | null> | null; // [SearchResult]
     setting: Array<NexusGenRootTypes['Setting'] | null> | null; // [Setting]
     settings: Array<NexusGenRootTypes['Setting'] | null> | null; // [Setting]
-    tour: NexusGenRootTypes['Tour']; // Tour!
-    tourStopRead: NexusGenRootTypes['TourStop']; // TourStop!
-    tours: NexusGenRootTypes['TourQueryResult'] | null; // TourQueryResult
     userProfileRead: NexusGenRootTypes['ProfileUser']; // ProfileUser!
     userRead: NexusGenRootTypes['User']; // User!
     users: NexusGenRootTypes['UsersQueryResult'] | null; // UsersQueryResult
@@ -882,50 +598,6 @@ export interface NexusGenFieldTypes {
   }
   Term: { // field return type
     id: number; // Int!
-  }
-  Tour: { // field return type
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    description: NexusGenScalars['JSON'] | null; // JSON
-    distance: NexusGenScalars['JSON'] | null; // JSON
-    duration: NexusGenScalars['JSON'] | null; // JSON
-    heroImage: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    metaDesc: NexusGenScalars['JSON'] | null; // JSON
-    modules: Array<NexusGenRootTypes['Module'] | null> | null; // [Module]
-    orderNumber: number | null; // Int
-    ownerId: number; // Int!
-    path: NexusGenScalars['JSON']; // JSON!
-    slug: NexusGenScalars['JSON'] | null; // JSON
-    status: number; // Int!
-    teaser: NexusGenScalars['JSON'] | null; // JSON
-    title: NexusGenScalars['JSON'] | null; // JSON
-    tourStopCount: number | null; // Int
-    tourStops: Array<NexusGenRootTypes['TourStop'] | null> | null; // [TourStop]
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  TourQueryResult: { // field return type
-    totalCount: number | null; // Int
-    tours: Array<NexusGenRootTypes['Tour'] | null> | null; // [Tour]
-  }
-  TourStop: { // field return type
-    createdAt: NexusGenScalars['DateTime'] | null; // DateTime
-    description: NexusGenScalars['JSON'] | null; // JSON
-    heroImage: NexusGenRootTypes['Image'] | null; // Image
-    id: number; // Int!
-    images: Array<NexusGenRootTypes['Image'] | null> | null; // [Image]
-    location: NexusGenRootTypes['Location'] | null; // Location
-    locationId: number | null; // Int
-    metaDesc: NexusGenScalars['JSON'] | null; // JSON
-    number: number | null; // Int
-    teaser: NexusGenScalars['JSON'] | null; // JSON
-    title: NexusGenScalars['JSON'] | null; // JSON
-    tour: NexusGenRootTypes['Tour'] | null; // Tour
-    tourId: number | null; // Int
-    updatedAt: NexusGenScalars['DateTime'] | null; // DateTime
-  }
-  TourStopQueryResult: { // field return type
-    totalCount: number | null; // Int
-    tourStops: Array<NexusGenRootTypes['TourStop'] | null> | null; // [TourStop]
   }
   User: { // field return type
     createdAt: NexusGenScalars['DateTime'] | null; // DateTime
@@ -1017,42 +689,8 @@ export interface NexusGenFieldTypeNames {
     dataImports: 'DataImport'
     totalCount: 'Int'
   }
-  Event: { // field return type name
-    address: 'String'
-    createdAt: 'DateTime'
-    dates: 'EventDate'
-    description: 'JSON'
-    firstEventDate: 'DateTime'
-    heroImage: 'Image'
-    id: 'Int'
-    isFree: 'Boolean'
-    isImported: 'Boolean'
-    lastEventDate: 'DateTime'
-    locations: 'Location'
-    meta: 'JSON'
-    metaDesc: 'JSON'
-    organiser: 'String'
-    ownerId: 'Int'
-    primaryTerms: 'Term'
-    slug: 'JSON'
-    socialMedia: 'JSON'
-    status: 'Int'
-    terms: 'Term'
-    ticketFee: 'String'
-    title: 'JSON'
-    updatedAt: 'DateTime'
-  }
   EventDate: { // field return type name
-    begin: 'DateTime'
-    createdAt: 'DateTime'
-    date: 'DateTime'
-    end: 'DateTime'
     id: 'Int'
-    updatedAt: 'DateTime'
-  }
-  EventQueryResult: { // field return type name
-    events: 'Event'
-    totalCount: 'Int'
   }
   File: { // field return type name
     createdAt: 'DateTime'
@@ -1115,42 +753,7 @@ export interface NexusGenFieldTypeNames {
     status: 'Int'
   }
   Location: { // field return type name
-    accessibilityInformation: 'JSON'
-    address: 'JSON'
-    agency: 'String'
-    contactInfo: 'JSON'
-    createdAt: 'DateTime'
-    description: 'JSON'
-    eventLocationId: 'Int'
-    events: 'Event'
-    geoCodingInfo: 'JSON'
-    heroImage: 'Image'
     id: 'Int'
-    images: 'Image'
-    lat: 'Float'
-    lng: 'Float'
-    meta: 'JSON'
-    metaDesc: 'JSON'
-    offers: 'JSON'
-    ownerId: 'Int'
-    primaryTerms: 'Term'
-    slug: 'JSON'
-    socialMedia: 'JSON'
-    status: 'Int'
-    terms: 'Term'
-    title: 'JSON'
-    updatedAt: 'DateTime'
-    visibleFrom: 'DateTime'
-    visibleFromTime: 'DateTime'
-    visibleUntil: 'DateTime'
-    visibleUntilTime: 'DateTime'
-  }
-  LocationIDsQueryResult: { // field return type name
-    ids: 'Int'
-  }
-  LocationQueryResult: { // field return type name
-    locations: 'Location'
-    totalCount: 'Int'
   }
   Module: { // field return type name
     id: 'Int'
@@ -1172,27 +775,12 @@ export interface NexusGenFieldTypeNames {
     dataImportDelete: 'BooleanResult'
     dataImportFileDelete: 'BooleanResult'
     dataImportUpdate: 'DataImport'
-    eventCreate: 'Event'
-    eventDelete: 'BooleanResult'
-    eventSuggestion: 'Location'
-    eventUpdate: 'Event'
     imageDelete: 'BooleanResult'
     imageUpdate: 'Image'
-    locationCreate: 'Location'
-    locationDelete: 'BooleanResult'
-    locationUpdate: 'Location'
     pageCreate: 'Page'
     pageDelete: 'BooleanResult'
     pageUpdate: 'Page'
     settingsUpdate: 'BooleanResult'
-    suggestion: 'Location'
-    tourCreate: 'Tour'
-    tourDelete: 'BooleanResult'
-    tourReorderTourStops: 'Tour'
-    tourStopCreate: 'TourStop'
-    tourStopDelete: 'BooleanResult'
-    tourStopUpdate: 'TourStop'
-    tourUpdate: 'Tour'
     userCreate: 'User'
     userDelete: 'BooleanResult'
     userProfileImageDelete: 'BooleanResult'
@@ -1234,17 +822,12 @@ export interface NexusGenFieldTypeNames {
     dataExports: 'DataExportQueryResult'
     dataImportRead: 'DataImport'
     dataImports: 'DataImportQueryResult'
-    event: 'Event'
-    events: 'EventQueryResult'
     frontendSettings: 'FrontendSettings'
     geocode: 'GeoCodeResult'
     homepage: 'Homepage'
     imageRead: 'Image'
     imageStatus: 'ImageStatus'
     images: 'ImageQueryResult'
-    location: 'Location'
-    locationIds: 'LocationIDsQueryResult'
-    locations: 'LocationQueryResult'
     moduleTaxonomies: 'Taxonomy'
     modules: 'Module'
     page: 'Page'
@@ -1252,9 +835,6 @@ export interface NexusGenFieldTypeNames {
     quickSearch: 'SearchResult'
     setting: 'Setting'
     settings: 'Setting'
-    tour: 'Tour'
-    tourStopRead: 'TourStop'
-    tours: 'TourQueryResult'
     userProfileRead: 'ProfileUser'
     userRead: 'User'
     users: 'UsersQueryResult'
@@ -1291,50 +871,6 @@ export interface NexusGenFieldTypeNames {
   }
   Term: { // field return type name
     id: 'Int'
-  }
-  Tour: { // field return type name
-    createdAt: 'DateTime'
-    description: 'JSON'
-    distance: 'JSON'
-    duration: 'JSON'
-    heroImage: 'Image'
-    id: 'Int'
-    metaDesc: 'JSON'
-    modules: 'Module'
-    orderNumber: 'Int'
-    ownerId: 'Int'
-    path: 'JSON'
-    slug: 'JSON'
-    status: 'Int'
-    teaser: 'JSON'
-    title: 'JSON'
-    tourStopCount: 'Int'
-    tourStops: 'TourStop'
-    updatedAt: 'DateTime'
-  }
-  TourQueryResult: { // field return type name
-    totalCount: 'Int'
-    tours: 'Tour'
-  }
-  TourStop: { // field return type name
-    createdAt: 'DateTime'
-    description: 'JSON'
-    heroImage: 'Image'
-    id: 'Int'
-    images: 'Image'
-    location: 'Location'
-    locationId: 'Int'
-    metaDesc: 'JSON'
-    number: 'Int'
-    teaser: 'JSON'
-    title: 'JSON'
-    tour: 'Tour'
-    tourId: 'Int'
-    updatedAt: 'DateTime'
-  }
-  TourStopQueryResult: { // field return type name
-    totalCount: 'Int'
-    tourStops: 'TourStop'
   }
   User: { // field return type name
     createdAt: 'DateTime'
@@ -1415,34 +951,11 @@ export interface NexusGenArgTypes {
       data: NexusGenInputs['DataImportUpsertInput']; // DataImportUpsertInput!
       id: number; // Int!
     }
-    eventCreate: { // args
-      data: NexusGenInputs['EventUpsertInput']; // EventUpsertInput!
-    }
-    eventDelete: { // args
-      id: number; // Int!
-    }
-    eventSuggestion: { // args
-      data: NexusGenInputs['EventSuggestionInput']; // EventSuggestionInput!
-    }
-    eventUpdate: { // args
-      data: NexusGenInputs['EventUpsertInput']; // EventUpsertInput!
-      id: number; // Int!
-    }
     imageDelete: { // args
       id: number; // Int!
     }
     imageUpdate: { // args
       data: NexusGenInputs['ImageUpdateInput']; // ImageUpdateInput!
-      id: number; // Int!
-    }
-    locationCreate: { // args
-      data: NexusGenInputs['LocationUpsertInput']; // LocationUpsertInput!
-    }
-    locationDelete: { // args
-      id: number; // Int!
-    }
-    locationUpdate: { // args
-      data: NexusGenInputs['LocationUpsertInput']; // LocationUpsertInput!
       id: number; // Int!
     }
     pageCreate: { // args
@@ -1457,33 +970,6 @@ export interface NexusGenArgTypes {
     }
     settingsUpdate: { // args
       data?: NexusGenInputs['SettingsUpdateInput'][] | null; // [SettingsUpdateInput!]
-    }
-    suggestion: { // args
-      data: NexusGenInputs['LocationSuggestionInput']; // LocationSuggestionInput!
-    }
-    tourCreate: { // args
-      data: NexusGenInputs['TourUpsertInput']; // TourUpsertInput!
-    }
-    tourDelete: { // args
-      id: number; // Int!
-    }
-    tourReorderTourStops: { // args
-      data: Array<NexusGenInputs['TourStopOrderInput'] | null>; // [TourStopOrderInput]!
-      id: number; // Int!
-    }
-    tourStopCreate: { // args
-      data: NexusGenInputs['TourStopCreateInput']; // TourStopCreateInput!
-    }
-    tourStopDelete: { // args
-      id: number; // Int!
-    }
-    tourStopUpdate: { // args
-      data: NexusGenInputs['TourStopUpdateInput']; // TourStopUpdateInput!
-      id: number; // Int!
-    }
-    tourUpdate: { // args
-      data: NexusGenInputs['TourUpsertInput']; // TourUpsertInput!
-      id: number; // Int!
     }
     userCreate: { // args
       data: NexusGenInputs['UserCreateInput']; // UserCreateInput!
@@ -1541,16 +1027,6 @@ export interface NexusGenArgTypes {
       pageSize: number | null; // Int
       where?: NexusGenScalars['JSON'] | null; // JSON
     }
-    event: { // args
-      id?: number | null; // Int
-      slug?: string | null; // String
-    }
-    events: { // args
-      orderBy?: NexusGenScalars['JSON'] | null; // JSON
-      pageIndex?: number | null; // Int
-      pageSize: number | null; // Int
-      where?: NexusGenScalars['JSON'] | null; // JSON
-    }
     geocode: { // args
       q: string; // String!
     }
@@ -1565,19 +1041,6 @@ export interface NexusGenArgTypes {
       pageIndex?: number | null; // Int
       pageSize: number | null; // Int
       taxonomyId?: number | null; // Int
-      where?: NexusGenScalars['JSON'] | null; // JSON
-    }
-    location: { // args
-      id?: number | null; // Int
-      slug?: string | null; // String
-    }
-    locationIds: { // args
-      where?: NexusGenScalars['JSON'] | null; // JSON
-    }
-    locations: { // args
-      orderBy?: NexusGenScalars['JSON'] | null; // JSON
-      pageIndex?: number | null; // Int
-      pageSize: number | null; // Int
       where?: NexusGenScalars['JSON'] | null; // JSON
     }
     moduleTaxonomies: { // args
@@ -1604,19 +1067,6 @@ export interface NexusGenArgTypes {
     }
     settings: { // args
       scope: string; // String!
-    }
-    tour: { // args
-      id?: number | null; // Int
-      slug?: string | null; // String
-    }
-    tourStopRead: { // args
-      id: number; // Int!
-    }
-    tours: { // args
-      orderBy?: NexusGenScalars['JSON'] | null; // JSON
-      pageIndex?: number | null; // Int
-      pageSize: number | null; // Int
-      where?: NexusGenScalars['JSON'] | null; // JSON
     }
     userProfileRead: { // args
       id: number; // Int!

@@ -6,7 +6,7 @@
  *
  * Targets:
  * - packages/api/src/schema/schema.ts › schema
- * - packages/api/src/schema/taxonomy.ts, term.ts
+ * - packages/api/src/schema/taxonomy.ts, term.ts, event.ts, location.ts, tour.ts, tourStop.ts
  */
 import { describe, expect, it } from "vitest";
 import type { GraphQLInputObjectType, GraphQLObjectType } from "graphql";
@@ -36,9 +36,31 @@ describe("field order of the served schema", () => {
     expect(inputKeys("TermUpdateInput")).toEqual(["name", "slug", "hasReducedVisibility", "iconKey", "berlinDeKey", "color", "colorDark"]);
   });
 
+  it("the event and location inputs list their keys as the Nexus types did", () => {
+    expect(inputKeys("EventUpsertInput")).toEqual([
+      "title", "slug", "status", "isFree", "ticketFee", "isImported", "address", "organiser", "description", "metaDesc", "owner", "terms", "primaryTerms", "dates", "locations", "heroImage", "socialMedia",
+    ]);
+    expect(inputKeys("EventSuggestionInput")).toEqual(["title", "slug", "description", "address", "organiser", "isFree", "ticketFee", "meta", "terms", "heroImage", "dates", "socialMedia"]);
+    expect(inputKeys("LocationUpsertInput")).toEqual([
+      "title", "slug", "status", "metaDesc", "description", "address", "geoCodingInfo", "contactInfo", "accessibilityInformation", "socialMedia", "offers", "eventLocationId", "agency", "owner", "lat", "lng", "terms", "primaryTerms", "heroImage", "images",
+    ]);
+    expect(inputKeys("LocationSuggestionInput")).toEqual(["title", "slug", "description", "meta", "address", "contactInfo", "socialMedia", "offers", "terms", "heroImage"]);
+  });
+
+  it("the tour and tour stop inputs list their keys as the Nexus types did", () => {
+    expect(inputKeys("TourUpsertInput")).toEqual(["title", "slug", "duration", "distance", "teaser", "description", "path", "metaDesc", "heroImage", "owner", "status", "orderNumber"]);
+    expect(inputKeys("TourStopOrderInput")).toEqual(["id", "number"]);
+    expect(inputKeys("TourStopCreateInput")).toEqual(["title", "tourId", "teaser", "description", "metaDesc", "locationId", "images"]);
+    expect(inputKeys("TourStopUpdateInput")).toEqual(["title", "tourId", "teaser", "description", "locationId", "metaDesc", "heroImage", "images"]);
+  });
+
   it("the arguments of the list fields keep their order", () => {
     expect(argKeys("Query", "terms")).toEqual(["taxonomyId", "pageIndex", "pageSize", "orderBy", "where"]);
     expect(argKeys("Query", "taxonomies")).toEqual(["pageIndex", "pageSize", "orderBy", "where"]);
     expect(argKeys("Mutation", "taxonomyUpdate")).toEqual(["id", "data"]);
+    for (const field of ["events", "locations", "tours"]) expect(argKeys("Query", field)).toEqual(["pageIndex", "pageSize", "orderBy", "where"]);
+    expect(argKeys("Query", "event")).toEqual(["slug", "id"]);
+    expect(argKeys("Mutation", "eventUpdate")).toEqual(["id", "data"]);
+    expect(argKeys("Mutation", "tourReorderTourStops")).toEqual(["id", "data"]);
   });
 });

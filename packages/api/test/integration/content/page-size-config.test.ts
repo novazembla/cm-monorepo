@@ -6,7 +6,7 @@
  * the config, as in production (`apps/api/src/index.ts` loads the API package before it
  * merges `culturemap.js`).
  */
-import "../../../src/nexus-graphql/types/nexusTypesEvent";
+import "../../../src/schema/schema";
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";

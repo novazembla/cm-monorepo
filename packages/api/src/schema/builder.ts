@@ -55,6 +55,7 @@ export interface ApiSchemaTypes {
     EmailAddress: { Input: any; Output: string };
   };
   Objects: {
+    Image: ServedByNexus;
     Module: ServedByNexus;
   };
 }
