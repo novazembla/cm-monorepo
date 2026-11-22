@@ -160,6 +160,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 
 **WP15 – One-off API fixes in scope** · Sonnet · implementing · content per §5 Q1
 - Default: the critical/high and security entries of bucket ONEOFF-API; exact list in Appendix A (security entries of ONEOFF-JOB, e.g. CSV-1/SEC-18, only if §5 Q1 says so).
+- Plus KB-13401 (high, SEC-13401: an export's stored filter runs unchecked; found in WP11), added by API-D32.
 
 **WP31 – Visual review of the admin app** · owner + orchestrator · alone · runs after WP15, before WP16 (API-D31, moved from Phase E; number kept)
 - One `test:e2e:visual` run on the code after WP15; every differing shot collected since WP13a-2 (`work/api/<step>-visual.md`) is shown to the owner picture by picture; only approved baselines are updated (`-u` only for the approved specs), anything else is a bug record.

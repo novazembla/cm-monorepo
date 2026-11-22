@@ -13,12 +13,13 @@ import {
   list,
 } from "nexus";
 import httpStatus from "http-status";
-import { ApiError } from "../../utils";
+import { ApiError, isObject } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
 import {
   authorizeApiUser,
+  apiUserCan,
   requestedPageSize,
   singleRecordWhere,
 } from "../helpers";
@@ -71,7 +72,24 @@ export const Event = objectType({
     t.nonNull.int("ownerId");
     t.nonNull.int("status");
 
-    t.json("meta");
+    t.json("meta", {
+      // the contact data of a suggestion's submitter stays with callers who
+      // have `eventReadOwn` (contributors have it); anyone else gets the rest
+      // of `meta` without it
+      resolve: (...[p, , ctx]) => {
+        const meta = (p as any)?.meta;
+
+        if (apiUserCan(ctx, "eventReadOwn") || !isObject(meta)) return meta;
+
+        return Object.fromEntries(
+          Object.entries(meta).filter(
+            ([key]) =>
+              !key.startsWith("suggestionSubmitters") &&
+              key !== "suggestionComments"
+          )
+        );
+      },
+    });
     t.json("socialMedia");
     t.boolean("isFree");
     t.nonNull.string("ticketFee");

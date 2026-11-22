@@ -4,6 +4,44 @@ export type FilterableObject<K extends keyof any, T> = {
   [P in K]?: T;
 };
 
+/**
+ * One walk for both filters. `keep` says whether a key stays at the level
+ * where it is found; keys in `skipKeys` always stay, with their value
+ * untouched. Plain objects and arrays are followed at any depth, also arrays
+ * inside objects and objects inside arrays; any other value is copied as it
+ * is.
+ */
+const filterDeep = (
+  value: any,
+  keep: (key: string) => boolean,
+  skipArray: string[],
+  top = true
+): any => {
+  if (Array.isArray(value))
+    return value.map((item) => filterDeep(item, keep, skipArray, false));
+
+  if (value !== Object(value)) return value;
+
+  // below the top, dates, buffers and other class instances are values, not records
+  if (!top && !isPlainObject(value)) return value;
+
+  return Object.keys(value)
+    .filter((key) => keep(key) || skipArray.includes(key))
+    .reduce((acc, key) => {
+      const child = value[key];
+
+      return {
+        ...acc,
+        [key]: skipArray.includes(key)
+          ? child
+          : filterDeep(child, keep, skipArray, false),
+      };
+    }, {});
+};
+
+const toSkipArray = (skipKeys?: string | string[]): string[] =>
+  skipKeys ? (Array.isArray(skipKeys) ? skipKeys : [skipKeys]) : [];
+
 export const filteredOutputByBlacklist = (
   obj: object | object[] | null | undefined,
   keys?: string[] | undefined,
@@ -13,29 +51,7 @@ export const filteredOutputByBlacklist = (
 
   if (!keys) return obj;
 
-  if (obj !== Object(obj)) {
-    return obj;
-  }
-
-  if (Array.isArray(obj)) {
-    return obj.map((item) => filteredOutputByBlacklist(item, keys, skipKeys));
-  }
-
-  let skipArray: string[] = [];
-
-  if (skipKeys) skipArray = Array.isArray(skipKeys) ? skipKeys : [skipKeys];
-
-  return Object.keys(obj)
-    .filter((key) => !keys.includes(key) || skipArray.includes(key))
-    .reduce((acc, key) => {
-      return {
-        ...acc,
-        [key]:
-          skipArray.includes(key) || !isPlainObject((obj as any)[key])
-            ? (obj as any)[key]
-            : filteredOutputByBlacklist((obj as any)[key], keys, skipKeys),
-      };
-    }, {});
+  return filterDeep(obj, (key) => !keys.includes(key), toSkipArray(skipKeys));
 };
 
 export const filteredOutputByWhitelist = (
@@ -48,27 +64,5 @@ export const filteredOutputByWhitelist = (
   if (!Array.isArray(keys))
     return Array.isArray(obj) ? obj.map(() => ({})) : {};
 
-  if (obj !== Object(obj)) {
-    return obj;
-  }
-
-  if (Array.isArray(obj)) {
-    return obj.map((item) => filteredOutputByWhitelist(item, keys, skipKeys));
-  }
-
-  let skipArray: string[] = [];
-
-  if (skipKeys) skipArray = Array.isArray(skipKeys) ? skipKeys : [skipKeys];
-
-  return Object.keys(obj)
-    .filter((key) => keys.includes(key) || skipArray.includes(key))
-    .reduce((acc, key) => {
-      return {
-        ...acc,
-        [key]:
-          skipArray.includes(key) || !isPlainObject((obj as any)[key])
-            ? (obj as any)[key]
-            : filteredOutputByWhitelist((obj as any)[key], keys, skipKeys),
-      };
-    }, {});
+  return filterDeep(obj, (key) => keys.includes(key), toSkipArray(skipKeys));
 };

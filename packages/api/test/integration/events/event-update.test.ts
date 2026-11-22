@@ -188,7 +188,7 @@ describe("eventUpdate: known defects", () => {
     });
   });
 
-  it("[BUG] EV-2 updating title.en to an empty string stores an empty title_en", async () => {
+  it("updating title.en to an empty string stores an empty title_en", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ title: { de: "Titel", en: "Title" } });
     const editor = await api.loginAs("editor");
@@ -200,7 +200,7 @@ describe("eventUpdate: known defects", () => {
     expect(row?.title_en).toBe("");
   });
 
-  it("[BUG] EV-4 an update that omits metaDesc keeps the event findable by a word from metaDesc", async () => {
+  it("an update that omits metaDesc keeps the event findable by a word from metaDesc", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ title: "Oper", metaDesc: { de: "Zauberflötenabend im Hof", en: "Magic flute night" } });
     const editor = await api.loginAs("editor");

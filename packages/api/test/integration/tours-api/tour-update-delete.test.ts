@@ -74,7 +74,7 @@ describe("tourUpdate", () => {
     expect(await testDb().tour.findUnique({ where: { id: foreign.id } })).toEqual(before);
   });
 
-  it("[BUG] EV-2 updating title.en and teaser.en of a tour to empty strings stores empty title_en and teaser_en (T-A24)", async () => {
+  it("updating title.en and teaser.en of a tour to empty strings stores empty title_en and teaser_en (T-A24)", async () => {
     const api = await startTestApi();
     const tour = await getFactories().tour({ title: { de: "Rundgang", en: "Walk" }, teaser: { de: "Kurz", en: "Short" } });
     const editor = await api.loginAs("editor");
@@ -87,7 +87,7 @@ describe("tourUpdate", () => {
     expect({ title_de: row?.title_de, title_en: row?.title_en, teaser_en: row?.teaser_en }).toEqual({ title_de: "Rundgang", title_en: "", teaser_en: "" });
   });
 
-  it("[BUG] D7 a tour title sent as an inline JSON literal is saved like one sent as a variable (T-A24)", async () => {
+  it("a tour title sent as an inline JSON literal is saved like one sent as a variable (T-A24)", async () => {
     const api = await startTestApi();
     const tour = await getFactories().tour({ title: "Alt" });
     const form = await formStateOf(tour.id);

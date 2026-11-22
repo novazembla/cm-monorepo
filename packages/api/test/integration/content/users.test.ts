@@ -62,7 +62,7 @@ describe("userDelete: content handed over to another owner", () => {
 });
 
 describe("user updates and the admin search", () => {
-  it("[BUG] D13 a user who changes their password is still found in the admin search by email and name", async () => {
+  it("a user who changes their password is still found in the admin search by email and name", async () => {
     const api = await startTestApi();
     const u = await getFactories().user({ role: "contributor", firstName: "Hildegard", lastName: "Suchbar" });
     const session = await api.login(u.email, u.password);

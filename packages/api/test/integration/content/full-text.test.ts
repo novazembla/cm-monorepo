@@ -14,7 +14,7 @@ const WORD = "Zauberflötenabend";
 const editorId = async () => getBaseline().users.editor.id;
 
 describe("fullText after an update without metaDesc", () => {
-  it("[BUG] KB-315 a location update without metaDesc keeps the stored metaDesc words in fullText", async () => {
+  it("a location update without metaDesc keeps the stored metaDesc words in fullText", async () => {
     const api = await startTestApi();
     const { id } = await getFactories().location({ title: "Hof" });
     const row = await testDb().location.update({
@@ -34,7 +34,7 @@ describe("fullText after an update without metaDesc", () => {
     expect(after?.fullText ?? "").toContain(WORD);
   });
 
-  it("[BUG] KB-316 a tour update without metaDesc keeps the stored metaDesc words in fullText", async () => {
+  it("a tour update without metaDesc keeps the stored metaDesc words in fullText", async () => {
     const api = await startTestApi();
     const t = await contentTour({ title: "Rundgang" });
     await testDb().tour.update({ where: { id: t.id }, data: { metaDesc_de: WORD, fullText: ` Rundgang ${WORD}` } });
@@ -65,7 +65,7 @@ describe("fullText after an update without metaDesc", () => {
     expect(after?.fullText ?? "").toContain(WORD);
   });
 
-  it("[BUG] KB-317 a page update without metaDesc keeps the stored metaDesc words in fullText", async () => {
+  it("a page update without metaDesc keeps the stored metaDesc words in fullText", async () => {
     const api = await startTestApi();
     const p = await contentPage({ title: "Impressum" });
     await testDb().page.update({ where: { id: p.id }, data: { metaDesc_de: WORD, fullText: ` Impressum ${WORD}` } });
@@ -85,3 +85,52 @@ describe("fullText after an update without metaDesc", () => {
     expect(after?.fullText ?? "").toContain(WORD);
   });
 });
+
+describe("fullText of taxonomies and terms after an update that sends one language only", () => {
+  it("a taxonomy update with a German name only keeps the stored English name in fullText", async () => {
+    const api = await startTestApi();
+    const tax = await getFactories().taxonomy({ name: "Gattung", nameEn: "Genrename", terms: [] });
+    const editor = await api.loginAs("editor");
+
+    const res = await api.gql(
+      "mutation ($id: Int!, $data: TaxonomyUpsertInput!) { taxonomyUpdate(id: $id, data: $data) { id } }",
+      {
+        id: tax.id,
+        data: {
+          name: { de: "Gattung neu" },
+          slug: { de: "gattung", en: "genrename" },
+          hasIcons: false,
+          hasReducedVisibility: false,
+          hasColor: false,
+          isRequired: false,
+          collectPrimaryTerm: false,
+          modules: { set: [] },
+        },
+      },
+      { as: editor }
+    );
+    expect(res.errors).toBeUndefined();
+    const after = await testDb().taxonomy.findUnique({ where: { id: tax.id } });
+    expect(after?.name_en).toBe("Genrename");
+    expect(after?.fullText ?? "").toContain("Genrename");
+    expect(after?.fullText ?? "").toContain("Gattung neu");
+  });
+
+  it("a term update with a German name only keeps the stored English name in fullText", async () => {
+    const api = await startTestApi();
+    const tax = await getFactories().taxonomy({ name: "Gattung", terms: [{ name: "Jazz", nameEn: "Jazzmusic" }] });
+    const editor = await api.loginAs("editor");
+
+    const res = await api.gql(
+      "mutation ($id: Int!, $data: TermUpdateInput!) { termUpdate(id: $id, data: $data) { id } }",
+      { id: tax.terms[0].id, data: { name: { de: "Jazz neu" }, slug: { de: "jazz", en: "jazzmusic" }, hasReducedVisibility: false } },
+      { as: editor }
+    );
+    expect(res.errors).toBeUndefined();
+    const after = await testDb().term.findUnique({ where: { id: tax.terms[0].id } });
+    expect(after?.name_en).toBe("Jazzmusic");
+    expect(after?.fullText ?? "").toContain("Jazzmusic");
+    expect(after?.fullText ?? "").toContain("Jazz neu");
+  });
+});
+

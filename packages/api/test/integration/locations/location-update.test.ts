@@ -169,7 +169,7 @@ describe("locationUpdate: access and errors", () => {
 });
 
 describe("locationUpdate: multilingual input", () => {
-  it("[BUG] EV-2 updating title.en and offers.en of a location to empty strings stores empty title_en and offers_en (L-A29)", async () => {
+  it("updating title.en and offers.en of a location to empty strings stores empty title_en and offers_en (L-A29)", async () => {
     const api = await startTestApi();
     const loc = await getFactories().location({ title: "Haus" });
     await testDb().location.update({ where: { id: loc.id }, data: { title_en: "House", offers_de: "Führungen", offers_en: "Tours" } });
@@ -183,7 +183,7 @@ describe("locationUpdate: multilingual input", () => {
     expect({ title_de: row?.title_de, title_en: row?.title_en, offers_en: row?.offers_en }).toEqual({ title_de: "Haus", title_en: "", offers_en: "" });
   });
 
-  it("[BUG] D7 a location title sent as an inline JSON literal is saved like one sent as a variable (L-A30)", async () => {
+  it("a location title sent as an inline JSON literal is saved like one sent as a variable (L-A30)", async () => {
     const api = await startTestApi();
     const loc = await getFactories().location({ title: "Alt" });
     const row = (await testDb().location.findUnique({ where: { id: loc.id } }))!;

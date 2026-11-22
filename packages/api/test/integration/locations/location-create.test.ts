@@ -107,7 +107,7 @@ describe("locationCreate", () => {
     expect(await testDb().location.count()).toBe(0);
   });
 
-  it("[BUG] KB-305 a new location whose German slug is another location's English slug is rejected (L-A24)", async () => {
+  it("a new location whose German slug is another location's English slug is rejected (L-A24)", async () => {
     const api = await startTestApi();
     await getFactories().location({ slug: { de: "galerie", en: "gallery" } });
     const editor = await api.loginAs("editor");
@@ -118,7 +118,7 @@ describe("locationCreate", () => {
     expect(await testDb().location.count()).toBe(1);
   });
 
-  it("[BUG] KB-305 a location update that sets the English slug to another location's German slug is rejected (L-A24)", async () => {
+  it("a location update that sets the English slug to another location's German slug is rejected (L-A24)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     await f.location({ slug: { de: "galerie", en: "gallery" } });

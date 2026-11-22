@@ -15,6 +15,7 @@ export interface i18nTranslationProps {
 }
 
 // t('validation.notunique', "This valaue is not unique")
+// t('validation.slugsdiffer', "The slugs of the languages must differ, this slug is the same in another language")
 
 export const mixed = {
   // t('validation.mixed.default', 'This field is invalid')

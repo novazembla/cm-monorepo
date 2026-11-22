@@ -130,10 +130,18 @@ export const multiLangTranslationsJsonRHFormData = (
   }, {});
 };
 
+/**
+ * Shows the API's slug errors at the slug fields and tells whether the error
+ * was one. `shownLanguages` are the languages the form has a slug field for:
+ * an error for another language is shown at the first of them, since the user
+ * cannot reach the other field (the event forms send a generated English slug
+ * but show the German one only).
+ */
 export const multiLangSlugUniqueError = (
   errors: any,
   // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
-  setError: Function
+  setError: Function,
+  shownLanguages?: string[]
 ): boolean => {
   if (Array.isArray(errors) && errors.length) {
     if (
@@ -142,14 +150,27 @@ export const multiLangSlugUniqueError = (
     ) {
       const regex = /\[(.*?)\]/;
       const result = errors[0].message.match(regex);
+      const sameInRecord =
+        errors[0].message.indexOf("must differ between languages") > -1;
+
       if (result && result.length >= 2) {
-        result[1].split(",").forEach((lang: string) => {
+        const fields = (result[1] as string)
+          .split(",")
+          .map((lang: string) =>
+            shownLanguages?.length && !shownLanguages.includes(lang)
+              ? shownLanguages[0]
+              : lang
+          );
+
+        Array.from(new Set(fields)).forEach((lang: string) => {
           setError(`slug_${lang}`, {
             type: "manual",
-            message: i18n.t(
-              "validation.notunique",
-              "This valaue is not unique"
-            ),
+            message: sameInRecord
+              ? i18n.t(
+                  "validation.slugsdiffer",
+                  "The slugs of the languages must differ, this slug is the same in another language"
+                )
+              : i18n.t("validation.notunique", "This valaue is not unique"),
           });
         });
       }

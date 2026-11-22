@@ -1,47 +1,38 @@
-import { isObject } from "../utils";
 import { getApiConfig } from "../config";
 
-export const daoSharedMapJsonToTranslatedColumns = (
-  data: any,
-  translatedColumns: string[]
-) => {
-  const config = getApiConfig();
+/** the text of a slug that two languages of one record share */
+export const SLUG_SAME_IN_RECORD =
+  "You can't use the same slug in the same object";
+/** appended to the slug error when the languages of one record share a slug; the admin forms recognise it */
+export const SLUG_SAME_IN_RECORD_HINT =
+  " (the slugs of one record must differ between languages)";
+export const SLUG_IN_USE = "This slug is already in use";
 
-  if (
-    !Array.isArray(config?.activeLanguages) ||
-    config?.activeLanguages.length === 0
-  )
-    return data;
-
-  if (data)
-    return translatedColumns.reduce((processedData: any, column: any) => {
-      return config?.activeLanguages.reduce((j: any, lang: any) => {
-        let out = j;
-        if (column in processedData) {
-          if (isObject(processedData[column]) && processedData[column][lang]) {
-            out = {
-              ...out,
-              [`${column}_${lang}`]: processedData[column][lang],
-            };
-          }
-
-          delete out[`${column}`];
-        }
-        return out;
-      }, processedData);
-    }, data);
-
-  return data;
-};
-
+/**
+ * Checks the slugs of one record (`{ de, en }`): they differ from each other
+ * (when `uniqueInObject`) and no other record uses any of them in any
+ * language, since a lookup by slug searches every language column.
+ * `errors` holds a text for each offending language of `slug`; `sameInRecord`
+ * is true when the languages of the record itself collide.
+ */
 export const daoSharedCheckSlugUnique = async (
   findMany: Function,
-  slug: Record<string, string>,
+  allSlugs: Record<string, string>,
   uniqueInObject: boolean = true,
   id?: number
-): Promise<{ ok: boolean; errors: Record<string, boolean> }> => {
-  let errors = {};
-  let ok = false;
+): Promise<{
+  ok: boolean;
+  errors: Record<string, string>;
+  sameInRecord: boolean;
+}> => {
+  // an empty slug is no slug: it collides with nothing
+  const slug: Record<string, string> = Object.fromEntries(
+    Object.entries(allSlugs).filter(
+      ([, value]) => value !== "" && value !== null && value !== undefined
+    )
+  );
+
+  let errors: Record<string, string> = {};
 
   // first simply compare all slugs in the json
   // they can't be the same for the same id either
@@ -52,29 +43,29 @@ export const daoSharedCheckSlugUnique = async (
           (testkey: string) => testkey !== key && slug[testkey] === slug[key]
         )
       ) {
-        return {
-          ...acc,
-          [key]: "You can't use the same slug in the same object",
-        };
+        return { ...acc, [key]: SLUG_SAME_IN_RECORD };
       }
       return acc;
     }, errors);
 
     // seems like the slugs are not unique for the object
-    if (Object.keys(errors).length > 0) {
-      ok = false;
-      return { ok, errors };
-    }
+    if (Object.keys(errors).length > 0)
+      return { ok: false, errors, sameInRecord: true };
   }
 
-  // now test it with other object in the table
-  const slugTests = Object.keys(slug).map((key) => ({
-    [`slug_${key}`]: slug[key],
-  }));
+  if (Object.keys(slug).length === 0)
+    return { ok: true, errors, sameInRecord: false };
 
-  const terms = await findMany({
+  // now test it against the slug columns of every language of the other records
+  const columns = Array.from(
+    new Set([...Object.keys(slug), ...(getApiConfig()?.activeLanguages ?? [])])
+  ).map((lang) => `slug_${lang}`);
+
+  const values = Object.keys(slug).map((key) => slug[key]);
+
+  const others = await findMany({
     where: {
-      OR: slugTests,
+      OR: columns.map((column) => ({ [column]: { in: values } })),
       ...(id
         ? {
             NOT: {
@@ -83,38 +74,17 @@ export const daoSharedCheckSlugUnique = async (
           }
         : {}),
     },
-    select: Object.keys(slug).reduce(
-      (acc, key) => ({
-        ...acc,
-        [`slug_${key}`]: true,
-      }),
-      {}
-    ),
+    select: columns.reduce((acc, column) => ({ ...acc, [column]: true }), {}),
   });
 
-  if (terms) {
-    // so there are other objects that have the same slug.
-    // lets find the offending one slug.
+  (others ?? []).forEach((item: any) => {
+    Object.keys(slug).forEach((key) => {
+      if (columns.some((column) => item[column] === slug[key]))
+        errors[key] = SLUG_IN_USE;
+    });
+  });
 
-    errors = terms.reduce((errorsAcc: any, item: any) => {
-      return {
-        ...errorsAcc,
-        ...Object.keys(slug).reduce((acc, key: string) => {
-          if (item[`slug_${key}`] === slug[key]) {
-            return {
-              ...acc,
-              [key]: "This slug is already in use",
-            };
-          }
-          return acc;
-        }, {}),
-      };
-    }, errors);
-    ok = !(Object.keys(errors).length > 0);
-  } else {
-    ok = true;
-  }
-  return { ok, errors };
+  return { ok: Object.keys(errors).length === 0, errors, sameInRecord: false };
 };
 
 export const daoSharedGenerateFullText = (
@@ -125,6 +95,8 @@ export const daoSharedGenerateFullText = (
   const config = getApiConfig();
 
   const processElement = (fullText: string, key: string) => {
+    if (data[key] === null) return fullText;
+
     if (typeof data[key] !== "object") {
       if (data[key]) {
         return `${fullText} ${data[key]}`;
@@ -141,7 +113,7 @@ export const daoSharedGenerateFullText = (
   return keys.reduce((fullText: string, key) => {
     if (translatedColumns && translatedColumns.includes(key)) {
       return config.activeLanguages.reduce((fT: string, lang: any) => {
-        if (`${key}_${lang}` in data) {
+        if (`${key}_${lang}` in data && data[`${key}_${lang}`] !== null) {
           return `${fT} ${data[`${key}_${lang}`]}`;
         }
         return fT;

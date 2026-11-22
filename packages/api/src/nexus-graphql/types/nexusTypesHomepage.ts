@@ -17,7 +17,11 @@ import {
   daoSharedGetTranslatedSelectColumns,
 } from "../../dao";
 
-import { htmlToTrimmedString, htmlToText } from "../../utils";
+import {
+  htmlToTrimmedString,
+  htmlToText,
+  toPublicImageMeta,
+} from "../../utils";
 import { getApiConfig } from "../../config";
 import { getSettings } from "../../services/serviceSetting";
 
@@ -201,7 +205,7 @@ export const HomepageQuery = extendType({
                         loc?.heroImage?.status === ImageStatus.READY
                           ? {
                               id: loc?.heroImage.id,
-                              meta: loc?.heroImage.meta,
+                              meta: toPublicImageMeta(loc?.heroImage.meta),
                               status: loc?.heroImage.status,
                               cropPosition: loc?.heroImage.cropPosition,
                               alt: daoSharedMapTranslatedColumnsInRowToJson(
@@ -403,7 +407,7 @@ export const HomepageQuery = extendType({
                         item?.heroImage?.status === ImageStatus.READY
                           ? {
                               id: item?.heroImage.id,
-                              meta: item?.heroImage.meta,
+                              meta: toPublicImageMeta(item?.heroImage.meta),
                               status: item?.heroImage.status,
                               cropPosition: item?.heroImage.cropPosition,
                               alt: daoSharedMapTranslatedColumnsInRowToJson(
@@ -603,7 +607,7 @@ export const HomepageQuery = extendType({
                         item?.heroImage?.status === ImageStatus.READY
                           ? {
                               id: item?.heroImage.id,
-                              meta: item?.heroImage.meta,
+                              meta: toPublicImageMeta(item?.heroImage.meta),
                               status: item?.heroImage.status,
                               cropPosition: item?.heroImage.cropPosition,
                               alt: daoSharedMapTranslatedColumnsInRowToJson(

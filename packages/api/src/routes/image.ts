@@ -4,6 +4,7 @@ import {
   suggestionImageCreate,
 } from "../services/serviceImage";
 import type { UploadRouteSpec } from "../uploads/createUploadRoute";
+import { toPublicImageMeta } from "../utils/imageMeta";
 import { createImageMetaInfo } from "./shared";
 
 const imageDestination = async () => (await imageGetUploadInfo()).path;
@@ -18,8 +19,14 @@ const IMAGE_RELATIONS = [
   "tourStops",
 ] as const;
 
-/** the answer of an image upload is the new image row */
-type ImageAnswer = Awaited<ReturnType<typeof imageCreate>>;
+/** the answer of an image upload is the new image row, with the part of its meta that may leave the API */
+type ImageAnswer = Omit<Awaited<ReturnType<typeof imageCreate>>, "meta"> & {
+  meta: ReturnType<typeof toPublicImageMeta>;
+};
+
+const answerOf = (
+  image: Awaited<ReturnType<typeof imageCreate>>
+): ImageAnswer => ({ ...image, meta: toPublicImageMeta(image.meta) });
 
 export const imageUploadSpec: UploadRouteSpec<ImageAnswer> = {
   kind: "images",
@@ -38,7 +45,7 @@ export const imageUploadSpec: UploadRouteSpec<ImageAnswer> = {
       connectWith
     );
     keep();
-    return image;
+    return answerOf(image);
   },
 };
 
@@ -59,7 +66,7 @@ export const profileImageUploadSpec: UploadRouteSpec<ImageAnswer> = {
       "profile"
     );
     keep();
-    return image;
+    return answerOf(image);
   },
 };
 
@@ -75,6 +82,6 @@ export const suggestionImageUploadSpec: UploadRouteSpec<ImageAnswer> = {
       createImageMetaInfo(file, "normal")
     );
     keep();
-    return image;
+    return answerOf(image);
   },
 };

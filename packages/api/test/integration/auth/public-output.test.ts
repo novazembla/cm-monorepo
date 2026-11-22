@@ -22,7 +22,7 @@ const SUGGESTION_META = {
 };
 
 describe("anonymous public output", () => {
-  it("[BUG] S13 anonymous imageStatus does not return internal image meta (server paths)", async () => {
+  it("anonymous imageStatus does not return internal image meta (server paths)", async () => {
     const api = await startTestApi();
     const img = await getFactories().image();
     const stored = (await testDb().image.findUnique({ where: { id: img.id } }))?.meta as Record<string, string>;
@@ -42,7 +42,7 @@ describe("anonymous public output", () => {
     expect(INTERNAL_IMAGE_META_KEYS.filter((k) => k in meta)).toEqual([]);
   });
 
-  it("[BUG] KB-805 anonymous homepage highlights do not return internal image meta (server paths)", async () => {
+  it("anonymous homepage highlights do not return internal image meta (server paths)", async () => {
     const api = await startTestApi();
     const img = await getFactories().image();
     const loc = await getFactories().location({ status: PublishStatus.PUBLISHED });
@@ -56,6 +56,39 @@ describe("anonymous public output", () => {
     const out = JSON.stringify(res.data ?? null);
     expect(res.data?.homepage?.highlights?.[0]?.heroImage?.id).toBe(img.id); // the highlight and its hero image are served
     expect(INTERNAL_IMAGE_META_KEYS.filter((k) => out.includes(k) || out.includes(stored[k]))).toEqual([]);
+  });
+
+  it("imageStatus returns the safe image meta keys of a ready image and no server paths", async () => {
+    const api = await startTestApi();
+    const img = await getFactories().image();
+    await testDb().image.update({
+      where: { id: img.id },
+      data: { meta: { availableSizes: { "100": "a.jpg" }, mimeType: "image/jpeg", size: 12, imageType: "normal", originalFilePath: "/srv/x.jpg", uploadFolder: "/img/2030/1" } },
+    });
+    const res = await api.gql("query ($id: Int!) { imageStatus(id: $id) { id status meta } }", { id: img.id });
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.imageStatus?.meta).toEqual({ availableSizes: { "100": "a.jpg" }, mimeType: "image/jpeg", size: 12, imageType: "normal" });
+  });
+
+  it.each(["tour", "event"] as const)("anonymous homepage highlights of a %s do not return internal image meta (server paths)", async (type) => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const item =
+      type === "tour"
+        ? await f.tour({ status: PublishStatus.PUBLISHED, heroImage: true })
+        : await f.event({ status: PublishStatus.PUBLISHED, heroImage: true });
+    const hero = type === "tour" ? (await testDb().tour.findUnique({ where: { id: item.id } }))?.heroImageId : (await testDb().event.findUnique({ where: { id: item.id } }))?.heroImageId;
+    await testDb().image.update({
+      where: { id: hero as number },
+      data: { meta: { availableSizes: { "100": "a.jpg" }, mimeType: "image/jpeg", size: 12, imageType: "normal", originalFilePath: "/srv/x.jpg", uploadFolder: "/img/2030/1" } },
+    });
+    await testDb().setting.create({ data: { scope: "homepage", key: "highlights", value: { json: [{ type, id: item.id, item: { id: item.id } }] } } });
+
+    const res = await api.gql("query { homepage { highlights } }");
+    expect(res.data?.homepage?.highlights?.[0]?.heroImage?.id).toBe(hero);
+    const out = JSON.stringify(res.data ?? null);
+    expect(INTERNAL_IMAGE_META_KEYS.filter((k) => out.includes(k) || out.includes("/srv/x.jpg"))).toEqual([]);
+    expect(res.data?.homepage?.highlights?.[0]?.heroImage?.meta).toEqual({ availableSizes: { "100": "a.jpg" }, mimeType: "image/jpeg", size: 12, imageType: "normal" });
   });
 
   it("anonymous settings(scope) returns the contact email, which is public", async () => {
@@ -76,7 +109,7 @@ describe("anonymous public output", () => {
     expect((res.data?.settings ?? []).map((s: { key: string }) => s.key)).toContain("contactEmail");
   });
 
-  it("[BUG] KB-101 anonymous events do not return the suggestion submitter's name, email and phone from meta", async () => {
+  it("anonymous events do not return the suggestion submitter's name, email and phone from meta", async () => {
     const api = await startTestApi();
     await getFactories().event({ status: PublishStatus.PUBLISHED, meta: SUGGESTION_META });
     const res = await api.gql("query { events { events { id meta } } }");
@@ -87,7 +120,7 @@ describe("anonymous public output", () => {
     expect(out).not.toContain(SUGGESTION_META.suggestionSubmittersName);
   });
 
-  it("[BUG] KB-101 anonymous event(id) does not return the suggestion submitter's name, email and phone from meta", async () => {
+  it("anonymous event(id) does not return the suggestion submitter's name, email and phone from meta", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ status: PublishStatus.PUBLISHED, meta: SUGGESTION_META });
     const res = await api.gql("query ($id: Int!) { event(id: $id) { id meta } }", { id: ev.id });

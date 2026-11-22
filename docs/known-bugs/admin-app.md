@@ -171,7 +171,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** I18N
 - **Module:** admin-app
-- **What the code does:** events created in the admin store `title_en = ""`. `MultiLangValue` picks `json[i18n.language] ?? defVal`, and `""` is not nullish, so in the English UI the title cell is empty. Related: EV-2.
+- **What the code does:** events created in the admin store `title_en = ""`. `MultiLangValue` picks `json[i18n.language] ?? defVal`, and `""` is not nullish, so in the English UI the title cell is empty.
 - **What it should do:** the title cell is not blank: it shows the existing "Trans. not found" marker (owner default Q21, plan round two §4.3).
 - **Where:** `apps/backend/src/components/ui/MultiLangValue.tsx › MultiLangValue`; same pattern `apps/backend/src/utils/translationHelper.ts › getMultilangValue`, `apps/backend/src/utils/formDataHelper.ts › multiLangRHFormDataToJson`
 - **Proven by:** `e2e/tests/events/edit.spec.ts › [BUG] UI-21 the English list shows a title, not an empty cell, for an event without an English title`
@@ -735,18 +735,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/modules/Events/forms/ModuleEventValidationSchema.ts › ModuleEventCreateSchema` (`slug_de`)
 - **Proven by:** `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10421 an event slug with spaces and capitals says 'You can only use A-Z, -, and numbers', as on the other content forms`
 
-### KB-10422 A taken English event slug fails the save without any message
-- **Severity:** medium (no message at all)
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **Pattern:** `slug-unique-error-mapping`
-- **What the code does:** Create sends `slug.en = slug.de + "-en"`; Update sends the stored `slug_en`. When the API answers "Slug is not unique in [en]", `multiLangSlugUniqueError` sets the error on `slug_en`, which the event form does not render (`activeLanguages={["de"]}`), and because a slug error was found `hasFormError` stays false. The user sees nothing; the save did not happen.
-- **What it should do:** a visible message, at "Slug (DE)" or above the form.
-- **Where:** `apps/backend/src/modules/Events/Create.tsx › Create` (`onSubmit`, `postData.slug.en`); `apps/backend/src/modules/Events/Update.tsx › Update` (`onSubmit`); `apps/backend/src/utils/formDataHelper.ts › multiLangSlugUniqueError`
-- **Proven by:**
-  - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10422 when the generated English slug is taken, the create form shows a message`
-  - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10422 when the stored English slug is taken, the update form shows a message`
-
 ### KB-10423 An event with a hero image cannot be saved when the default language is not German
 - **Severity:** medium (save fails with no message)
 - **Class:** FORM-UI, CONFIG
@@ -778,17 +766,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/modules/Tours/forms/TourStopForm.tsx › TourStopForm` (`FieldImages`, `altRequired: false`, `creditsRequired: false`); `apps/backend/src/components/forms/FieldImages.tsx › FieldImages` (`defaultRequired … || !!getValues(name)`); `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourStopUpdateSchema`
 - **Proven by:** `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10425 a starred, empty gallery alt text or credit on a tour stop blocks the save with a message`
 
-### KB-10426 The same slug in German and English says "not unique"
-- **Severity:** low
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **Pattern:** `slug-unique-error-mapping`
-- **What the code does:** the API rejects equal slugs within one record (`daoSharedCheckSlugUnique` with `uniqueInObject`), and the DAOs report it as "Slug is not unique in [de,en]", the same text as for a slug another record uses. The admin form maps it to "This valaue is not unique" under both slugs, although no other record uses the slug.
-- **What it should do:** a message that says the slugs must differ between languages (or the API allows equal slugs).
-- **Where:** `packages/api/src/dao/shared.ts › daoSharedCheckSlugUnique`; the "Slug is not unique" error of `packages/api/src/dao/model.ts › defineModelDao` (`create`) (and the taxonomy and term DAOs); `apps/backend/src/utils/formDataHelper.ts › multiLangSlugUniqueError`
-- **Proven by:** `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10426 the same slug in German and English says that the slugs must differ, not that the slug is taken`
-- **Note:** the test answers the save with the API's text for equal slugs (read from the DAO code), not with a running API.
-
 ### KB-10427 A new, empty location gallery row is saved as a copy of the next image
 - **Severity:** medium (wrong data saved without a message)
 - **Class:** FORM-UI
@@ -819,6 +796,15 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/form-messages-content/events.browser.test.tsx › [BUG] KB-10429 the starred 'CSV File' field of an import without a file shows a message on save (or carries no star)`
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10429 the starred 'CSV File' field of a location import without a file shows a message on save (or carries no star)`
+
+### KB-13601 The admin forms cannot clear a translation
+- **Severity:** medium (an editor cannot remove an English text; the old one stays)
+- **Class:** I18N, FORM-UI
+- **Module:** admin-app
+- **What the code does:** `multiLangRHFormDataToJson` skips a language whose form value is falsy (`if (!data[`${fieldName}_${lang}`]) return accLang`), so an emptied "Title (EN)", "Meta Description (EN)" or any other translated field leaves its language out of the JSON the form sends (`metaDesc: { de: "…" }`). Since the API now stores an empty string it receives, the omitted language keeps its old value. Every form that maps its multilingual fields with this function is affected (events, locations, tours, tour stops, pages, taxonomies, terms).
+- **What it should do:** an emptied language is sent as an empty string, so the stored text is cleared.
+- **Where:** `apps/backend/src/utils/formDataHelper.ts › multiLangRHFormDataToJson`
+- **Proven by:** `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › Locations: clearing a translation [BUG] KB-13601 emptying the English meta description sends an empty English text, so the stored one is cleared`
 
 ## Form error messages – other forms (2026-11-20)
 

@@ -4,16 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Other API areas
 
-### KB-316 Partial tour update rebuilds `fullText` from partial data
-- **Severity:** low
-- **Class:** DERIVED-DATA
-- **Module:** tours
-- **Pattern:** `fulltext-partial-update`
-- **What the code does:** `daoTour.update` rebuilds `fullText` only from the keys in the update (as EV-4).
-- **What it should do:** `fullText` always reflects the stored searchable columns.
-- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`update`); `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
-- **Proven by:** `packages/api/test/integration/content/full-text.test.ts › [BUG] KB-316 a tour update without metaDesc keeps the stored metaDesc words in fullText`
-
 ### KB-812 Deleting a tour stop does not renumber the remaining stops
 - **Severity:** low
 - **Class:** DERIVED-DATA
@@ -86,16 +76,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the number a mutation returns equals the stored number of the stop (owner answer T-D2).
 - **Where:** `packages/api/src/dao/tourStop.ts › tourStopDeclaration` (`afterWrite`)
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-10205 each of two concurrent creates returns the number that is stored for its stop (T-S21)`
-
-### KB-10206 Partial tour stop update rebuilds `fullText` from partial data
-- **Severity:** low
-- **Class:** DERIVED-DATA
-- **Module:** tours
-- **Pattern:** `fulltext-partial-update`
-- **What the code does:** `daoTourStop.update` rebuilds `fullText` only from the keys in the update; `metaDesc` is optional in `TourStopUpdateInput`, so an update without it drops the stored `metaDesc` words from `fullText` while the columns keep them.
-- **What it should do:** `fullText` always reflects the stored searchable columns (same rule as KB-316).
-- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`update`); `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
-- **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-mutations.test.ts › [BUG] KB-10206 a tour stop update without metaDesc keeps the stored metaDesc words in fullText (T-S11)`
 
 ### KB-10207 Reordering a tour with one stop answers "Update failed"
 - **Severity:** low

@@ -107,7 +107,7 @@ describe("Events: description and slug", () => {
 });
 
 describe("Events: the generated English slug", () => {
-  it("[BUG] KB-10422 when the generated English slug is taken, the create form shows a message", async () => {
+  it("when the generated English slug is taken, the create form shows a message", async () => {
     const r = renderCreate({ eventCreate: { errors: [{ message: "Slug is not unique in [en]" }] } });
     await fillRequired();
 
@@ -120,7 +120,7 @@ describe("Events: the generated English slug", () => {
       .toBe(true);
   });
 
-  it("[BUG] KB-10422 when the stored English slug is taken, the update form shows a message", async () => {
+  it("when the stored English slug is taken, the update form shows a message", async () => {
     const r = renderUpdate({ eventUpdate: { errors: [{ message: "Slug is not unique in [en]" }] } });
     await updateLoaded();
 

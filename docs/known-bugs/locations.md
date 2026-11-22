@@ -2,18 +2,6 @@
 
 Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/bug-policy.md`.
 
-## Other API areas
-
-### KB-315 Partial location update rebuilds `fullText` from partial data
-- **Severity:** low
-- **Class:** DERIVED-DATA
-- **Module:** locations
-- **Pattern:** `fulltext-partial-update`
-- **What the code does:** as EV-4 for events: `daoLocation.update` rebuilds `fullText` only from the keys in the update, so an update without `metaDesc` drops the stored metaDesc words from the search text.
-- **What it should do:** `fullText` always reflects the stored searchable columns.
-- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`update`); `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
-- **Proven by:** `packages/api/test/integration/content/full-text.test.ts › [BUG] KB-315 a location update without metaDesc keeps the stored metaDesc words in fullText`
-
 ## Scripts and jobs
 
 ### F21 Geocoding distance sort comparator never returns 1 for a larger distance

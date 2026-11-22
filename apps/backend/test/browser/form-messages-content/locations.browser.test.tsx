@@ -128,10 +128,10 @@ describe("Locations: slugs", () => {
     await expect.element(textbox("Slug (de)"), BUG_ASSERT).toHaveAccessibleDescription("This value is not unique");
   });
 
-  it("[BUG] KB-10426 the same slug in German and English says that the slugs must differ, not that the slug is taken", async () => {
+  it("the same slug in German and English says that the slugs must differ, not that the slug is taken", async () => {
     // The API answers equal slugs of one record with this text (packages/api/src/dao/shared.ts ›
     // daoSharedCheckSlugUnique flags both languages, the location DAO throws the joined list).
-    const r = renderCreate({ locationCreate: { errors: [{ message: "Slug is not unique in [de,en]" }] } });
+    const r = renderCreate({ locationCreate: { errors: [{ message: "Slug is not unique in [de,en] (the slugs of one record must differ between languages)" }] } });
     await fillRequired({ de: "haus", en: "haus" });
 
     await saveDraft().click();
@@ -332,3 +332,17 @@ describe("Locations: CSV import", () => {
     expect(messageAt(label) !== "").toBe(starred);
   });
 });
+
+describe("Locations: clearing a translation", () => {
+  it("[BUG] KB-13601 emptying the English meta description sends an empty English text, so the stored one is cleared", async () => {
+    const r = renderUpdate(locationFixture({ metaDesc: { de: "Beschreibung", en: "Description" } }));
+    await updateLoaded();
+
+    await userEvent.clear(page.getByRole("textbox", { name: "Meta Description (en)" }));
+    await updateButton().click();
+    await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(1);
+
+    expect(r.apollo.callsOf("locationUpdate")[0].variables.data.metaDesc).toEqual({ de: "Beschreibung", en: "" });
+  });
+});
+

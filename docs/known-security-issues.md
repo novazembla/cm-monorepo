@@ -42,26 +42,6 @@ None.
 - **Test:** 1 failing `[BUG] S9` test in `packages/api/test/integration/auth/login-rate.test.ts` (1)
 - **Fix:** intended behaviour: after 10 wrong passwords for one account, the 11th attempt within the same minute is refused, even with the correct password (plan §4.1).
 
-### SEC-17 Anonymous `imageStatus` exposes internal image meta
-- **Bug entry:** S13
-- **Attacker can:** without logging in, read `imageStatus` (raw `meta` with absolute server paths). `contactEmail` is public (owner decision API-D8).
-- **Verified:** tested (2026-11-19), see What the code does. README S13.
-- **Test:** 1 failing `[BUG] S13` test in `packages/api/test/integration/auth/public-output.test.ts` (1)
-- **Fix:** intended behaviour: anonymous `imageStatus` does not return these internal fields (plan §4.1); `imageStatus.meta` exposes at most the safe keys the `Image.meta` resolver uses.
-
-### SEC-101 Public event `meta` exposes the suggestion submitter's contact data
-- **Bug entry:** KB-101
-- **Attacker can:** any anonymous caller can read the name, email address, phone number and comments of everyone whose event suggestion was published, through `events { events { meta } }` or `event { meta }`.
-- **Test:** 2 failing `[BUG] KB-101` tests in `packages/api/test/integration/auth/public-output.test.ts` (2)
-- **Fix:** intended behaviour: anonymous public event output does not contain the suggestion submitter's personal data (like `Location.meta`); callers with `eventReadOwn` still see it.
-
-### SEC-805 Homepage highlights return the raw image `meta` with server paths
-- **Bug entry:** KB-805
-- **Attacker can:** without logging in, read `homepage { highlights }` and get, for every highlighted event, location and tour with a ready hero image, the stored image `meta` including `originalFilePath` (absolute server path) and `uploadFolder`; the same disclosure as S13 (SEC-17) for `imageStatus`.
-- **Verified:** inferred from code (cross-cutting sweep, 2026-11-19), not measured. `highlights` is a plain JSON field, so the `Image.meta` resolver that keeps only `availableSizes`, `mimeType`, `size` and `imageType` never runs; the image DAO blacklist for images is empty.
-- **Test:** 1 failing `[BUG] KB-805` test in `packages/api/test/integration/auth/public-output.test.ts` (1)
-- **Fix:** intended behaviour: highlight hero images expose at most the safe `meta` keys the `Image.meta` resolver returns (plan round two §4.1, as S13 for `imageStatus`).
-
 ---
 
 ## Low
@@ -85,19 +65,6 @@ None.
 - **Verified:** tested (2026-11-19). The mail goes only to the registered address (Mailpit; pinned by a normal test). README S16.
 - **Test:** 1 failing `[BUG] S16` test in `packages/api/test/integration/auth/password-reset-mail.test.ts` (1)
 - **Fix:** intended behaviour: identical response for a registered and an unregistered email; the mail goes only to the registered address (plan §4.1; the mail part holds today and is pinned by a normal test).
-
-### SEC-22 Output blacklist does not recurse into nested arrays
-- **Bug entry:** S18
-- **Attacker can:** nothing today (latent): a future `include` that puts users in an array inside an object would leak `password`.
-- **Verified:** tested (2026-11-19, unit): `{ users: [{ password }] }` and `{ event: { owners: [{ password }] } }` keep `password` after the blacklist. The whitelist has the same gap (KB-102). README S18.
-- **Test:** 2 failing `[BUG] S18` tests in `packages/api/test/unit/auth/filtered-output.test.ts` (2)
-- **Fix:** intended behaviour: remove blacklisted keys at any depth, including objects inside arrays nested in objects (plan §4.1).
-
-### SEC-102 Output whitelist does not recurse into nested arrays
-- **Bug entry:** KB-102
-- **Attacker can:** latent: nothing today; a whitelisted key that holds an array of objects passes every key of those objects (e.g. `password` of users in such an array) to the caller.
-- **Test:** 1 failing `[BUG] KB-102` test in `packages/api/test/unit/auth/filtered-output.test.ts` (1)
-- **Fix:** intended behaviour: apply the whitelist at any depth, including objects inside arrays nested in objects.
 
 ### SEC-9101 Deleting or purging a location deletes the tour stops that use it
 - **Bug entry:** KB-9102

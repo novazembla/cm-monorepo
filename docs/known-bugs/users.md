@@ -2,22 +2,6 @@
 
 Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/bug-policy.md`.
 
-## Contract / core
-
-### S18 Output blacklist does not recurse into nested arrays
-- **Severity:** low
-- **Class:** OUTPUT
-- **Module:** users
-- **Pattern:** `filtered-output-array-recursion`
-- **Security:** SEC-22 – low – nothing today (latent): a future `include` that puts users in an array inside an object would leak `password`.
-  - **Verified:** tested (2026-11-19, unit): `{ users: [{ password }] }` and `{ event: { owners: [{ password }] } }` keep `password` after the blacklist. The whitelist has the same gap (KB-102). README S18.
-- **What the code does:** an array that sits inside an object is not a plain object, so it is copied unchanged; blacklisted keys of the objects in it stay. Top-level arrays and nested objects are filtered.
-- **What it should do:** remove blacklisted keys at any depth, including objects inside arrays nested in objects (plan §4.1).
-- **Where:** `packages/core/src/utils/filteredOutput.ts › filteredOutputByBlacklist`
-- **Proven by:**
-  - `packages/api/test/unit/auth/filtered-output.test.ts › [BUG] S18 removes a blacklisted key inside an array nested in an object`
-  - `packages/api/test/unit/auth/filtered-output.test.ts › [BUG] S18 removes a blacklisted key inside an array nested two objects deep`
-
 ## Other API areas
 
 ### S9 No brute-force protection on login
@@ -59,17 +43,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the takeover user is never the user being deleted; when the flagged user is deleted, the content goes to the deleting administrator (the code's own fallback), or the delete is refused – the fix chooses.
 - **Where:** `packages/api/src/services/serviceUser.ts › userDelete`
 - **Proven by:** `packages/api/test/integration/users-delete/user-delete-takeover.test.ts › [BUG] KB-10408 deleting the user flagged ownsContentOnDelete keeps that user's location, event and page, each with an existing owner`
-
-### D13 Partial user update blanks the user's `fullText` (rest)
-- **Severity:** low
-- **What the code does:** user updates rebuild `fullText` only from the keys in the update. A password or `emailVerified` update blanks the user's `fullText`, so the user is no longer found in the admin search.
-- **What it should do:** rebuild `fullText` from the stored record.
-- **Class:** DERIVED-DATA
-- **Module:** users
-- **Pattern:** `fulltext-partial-update`
-- **Where:** `packages/api/src/dao/user.ts › daoUserUpdate`; `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
-- **Proven by:** `packages/api/test/integration/content/users.test.ts › [BUG] D13 a user who changes their password is still found in the admin search by email and name`
-- **Note:** the event part is EV-4; the same pattern in locations, tours and pages is KB-315, KB-316 and KB-317.
 
 ## Round users
 

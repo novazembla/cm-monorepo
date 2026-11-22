@@ -680,9 +680,9 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
 
 ## WP15 – One-off API fixes in scope (critical/high and security of ONEOFF-API)
 
-- **Closes (5):** `KB-10408` (critical), `D2` (high), `KB-10801` (medium, SEC-10801), `KB-9102` (medium, SEC-9101), `S16` (low, SEC-20)
-- **Patterns:** none
-- **Security closed (main entries):** SEC-10801, SEC-9101, SEC-20
+- **Closes (6):** `KB-10408` (critical), `D2` (high), `KB-10801` (medium, SEC-10801), `KB-9102` (medium, SEC-9101), `S16` (low, SEC-20), `KB-13401` (high, SEC-13401; added by API-D32, found in WP11)
+- **Patterns:** `export-meta-where-raw` – row closed here (member: `KB-13401`; API-D32)
+- **Security closed (main entries):** SEC-10801, SEC-9101, SEC-20, SEC-13401
 - **Owns:**
   - Production: 
     - packages/api/src/services/serviceUser.ts, packages/api/src/dao/user.ts (KB-10408 takeover user; D11-style transaction only if KB-10408 needs it; KB-10801 case-insensitive email)

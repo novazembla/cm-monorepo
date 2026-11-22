@@ -1212,6 +1212,7 @@
       "notahexcolor": "Please provide a valid HEX color (like #a8f or #f9ad9f)",
       "ticketFee": "Please state further information regarding the admission fee/costs of the event"
     },
+    "slugsdiffer": "The slugs of the languages must differ, this slug is the same in another language",
     "string": {
       "email": "This field must be a valid email address",
       "length": "This field must be exactly {{length}} characters",

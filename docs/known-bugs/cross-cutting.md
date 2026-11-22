@@ -4,35 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Event API
 
-### EV-2 Empty translation is not saved
-- **Also:** README D7 (first part; rest see D7 below)
-- **Severity:** medium (findings: low; README D7: Medium; higher taken)
-- **Class:** I18N
-- **Module:** events, locations, tours, pages, taxonomies
-- **Pattern:** `translated-columns-mapping`
-- **What the code does:** `daoSharedMapJsonToTranslatedColumns` copies a translation only when it is truthy. `title: { en: "" }` is dropped and the old `title_en` stays, so an editor cannot clear a translation. This affects every multilingual module (shared DAO mapping).
-- **What it should do:** an empty string sent for a language is stored as an empty string.
-- **Where:** `packages/api/src/dao/shared.ts › daoSharedMapJsonToTranslatedColumns`
-- **Proven by:**
-  - `packages/api/test/integration/events/event-update.test.ts › [BUG] EV-2 updating title.en to an empty string stores an empty title_en`
-  - `packages/api/test/integration/locations/location-update.test.ts › [BUG] EV-2 updating title.en and offers.en of a location to empty strings stores empty title_en and offers_en (L-A29)`
-  - `packages/api/test/integration/tours-api/tour-update-delete.test.ts › [BUG] EV-2 updating title.en and teaser.en of a tour to empty strings stores empty title_en and teaser_en (T-A24)`
-
-### D7 Inline JSON literals dropped and caller's object mutated (rest)
-- **Severity:** medium (README D7)
-- **What the code does:** the multilingual mapping relies on `isObject`, which rejects objects with a null prototype. GraphQL inline JSON literals (not variables) are such objects, so their translations are silently dropped. The mapping also mutates the caller's data object.
-- **What it should do:** accept inline literals like variables, and leave the input object untouched.
-- **Class:** I18N, RAW-INPUT
-- **Module:** events, locations, tours, pages, taxonomies, suggestions
-- **Pattern:** `translated-columns-mapping`
-- **Where:** `packages/api/src/dao/shared.ts › daoSharedMapJsonToTranslatedColumns`; `packages/api/src/utils/tools.ts › isObject`
-- **Proven by:**
-  - `packages/api/test/integration/content/event-api.test.ts › [BUG] D7 a title sent as an inline JSON literal is saved like one sent as a variable`
-  - `packages/api/test/integration/content/event-api.test.ts › [BUG] D7 the multilingual mapping leaves the caller's input object untouched`
-  - `packages/api/test/integration/locations/location-update.test.ts › [BUG] D7 a location title sent as an inline JSON literal is saved like one sent as a variable (L-A30)`
-  - `packages/api/test/integration/tours-api/tour-update-delete.test.ts › [BUG] D7 a tour title sent as an inline JSON literal is saved like one sent as a variable (T-A24)`
-- **Note:** the input is mutated only when the first active language's value is empty or not a plain object; then the whole key is deleted from the caller's object (measured with `title: { de: "", en: "Title" }`).
-
 ### F28 Event query and type inconsistencies (rest)
 - **Severity:** low
 - **What the code does:** `eventSuggestion` is declared as returning `Location!`. `events` never includes `heroImage`. Event locations lack `slug`. `EventDate.createdAt`/`updatedAt` are always null.
@@ -46,31 +17,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 events returns the slug of an event's locations`
   - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 EventDate timestamp fields, where the type declares them, carry a value`
 - **Note:** the part "`event` with no args returns the first published event" is fixed.
-
-### KB-305 A slug used in the other language by another record is not detected
-- **Severity:** low
-- **Class:** DERIVED-DATA, QUERY
-- **Module:** events, locations, tours, pages, taxonomies, suggestions
-- **What the code does:** the slug check compares `slug.de` only with `slug_de` and `slug.en` only with `slug_en` of other records. A new or updated event whose German slug equals another event's English slug (or the reverse) is saved, while `event(slug)` searches both columns and may return the other event. The check is the shared `daoSharedCheckSlugUnique`, used by events, locations, tours, pages, taxonomies and terms (measured on events).
-- **What it should do:** (owner default Q1, plan §4.3) detect the collision: a slug already used in any language by another record of the same type is rejected.
-- **Where:** `packages/api/src/dao/shared.ts › daoSharedCheckSlugUnique`
-- **Proven by:**
-  - `packages/api/test/integration/content/slugs.test.ts › [BUG] KB-305 a new event whose German slug is another event's English slug is rejected`
-  - `packages/api/test/integration/content/slugs.test.ts › [BUG] KB-305 an update that sets the English slug to another event's German slug is rejected`
-  - `packages/api/test/integration/locations/location-create.test.ts › [BUG] KB-305 a new location whose German slug is another location's English slug is rejected (L-A24)`
-  - `packages/api/test/integration/locations/location-create.test.ts › [BUG] KB-305 a location update that sets the English slug to another location's German slug is rejected (L-A24)`
-
-### KB-101 Public event `meta` exposes the suggestion submitter's contact data
-- **Severity:** medium
-- **Class:** OUTPUT
-- **Module:** events, suggestions
-- **Security:** SEC-101 – medium – any anonymous caller can read the name, email address, phone number and comments of everyone whose event suggestion was published, through `events { events { meta } }` or `event { meta }`.
-- **What the code does:** `Event.meta` is a plain JSON field without a resolver, so public `events` and `event` return the stored `meta` to anonymous callers. For a published suggestion it holds `suggestionSubmittersName`, `suggestionSubmittersEmail`, `suggestionSubmittersPhone` and `suggestionComments` (shown in the admin event form). Publishing a suggestion in the admin app keeps them: the `eventUpdate` payload of `Update.tsx › onSubmit` does not send `meta`, so the stored value stays. `Location.meta` returns `null` to callers without `locationReadOwn`.
-- **What it should do:** anonymous public event output does not contain the suggestion submitter's personal data (like `Location.meta`); callers with `eventReadOwn` still see it.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › Event` (`meta` field)
-- **Proven by:**
-  - `packages/api/test/integration/auth/public-output.test.ts › [BUG] KB-101 anonymous events do not return the suggestion submitter's name, email and phone from meta`
-  - `packages/api/test/integration/auth/public-output.test.ts › [BUG] KB-101 anonymous event(id) does not return the suggestion submitter's name, email and phone from meta`
 
 ## berlin.de sync
 
@@ -128,17 +74,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** every document exported by core is valid against the schema: the five stale documents are deleted (owner default Q3, plan round two §4.3).
 - **Where:** `packages/core/src/graphql/mutations/dataExportMutationsGQL.ts › dataExportUpdateMutationGQL`, `packages/core/src/graphql/mutations/fileMutationsGQL.ts › fileDeleteMutationGQL`, `packages/core/src/graphql/queries/modulesQueriesGQL.ts › modulesQueryGQL`, `packages/core/src/graphql/queries/tourQueriesGQL.ts › tourStopsQueryGQL`, `packages/core/src/graphql/mutations/userMutationsGQL.ts › userProfileImageUpdateMutationGQL`
 - **Proven by:** `packages/api/test/contract/core-documents.test.ts › [BUG] IO-9 every core document is valid against the schema, including the stale dataExportUpdate, fileDelete, modules, tourStops and userProfileImageUpdate documents`
-
-### KB-102 Output whitelist does not recurse into nested arrays
-- **Severity:** low
-- **Class:** OUTPUT
-- **Module:** users, settings
-- **Pattern:** `filtered-output-array-recursion`
-- **Security:** SEC-102 – low – latent: nothing today; a whitelisted key that holds an array of objects passes every key of those objects (e.g. `password` of users in such an array) to the caller.
-- **What the code does:** same pattern as S18 in the sibling function: an array inside an object is copied unchanged, so the whitelist is not applied to the objects in it. Used by `settings`/`setting` (with `value` skipped).
-- **What it should do:** apply the whitelist at any depth, including objects inside arrays nested in objects.
-- **Where:** `packages/core/src/utils/filteredOutput.ts › filteredOutputByWhitelist`
-- **Proven by:** `packages/api/test/unit/auth/filtered-output.test.ts › [BUG] KB-102 keeps only whitelisted keys inside an array nested in an object`
 
 ## Other API areas
 

@@ -39,7 +39,7 @@ export const schema = makeSchema(schemaConfig);
 
 `asNexusMethod` registers graphql-scalars as `t.date` (`DateTime`), `t.json` (`JSON`), `t.jwt` (`JWT`), `t.email` (`EmailAddress`). It also defines the shared object types `BooleanResult { result: Boolean! }` and `GeoPoint { lat, lng }`.
 
-**JSON-literal gotcha (graphql-scalars 1.12, `index.js:2154`):** JSON values written *inline* in a query document are parsed with `Object.create(null)`. Values passed as *variables* are ordinary objects. `utils/tools.ts#isObject` checks `constructor === Object`, so inline-literal multilingual objects are **silently dropped** by `daoSharedMapJsonToTranslatedColumns` (see 2.4). Tests must send JSON inputs as variables (that is what the admin does). A separate test can pin the literal behaviour if wanted.
+**JSON literals (graphql-scalars 1.12, `index.js:2154`):** JSON values written *inline* in a query document are parsed with `Object.create(null)`; values passed as *variables* are ordinary objects. `utils/tools.ts#isObject` accepts both (any non-array object), so inline literals map like variables.
 
 ### 1.3 Context (`nexus-graphql/context.ts`)
 
@@ -128,7 +128,7 @@ Multilingual fields are stored as one column per language (`title_de`, `title_en
 
 | function | behaviour / edge cases |
 |---|---|
-| `daoSharedMapJsonToTranslatedColumns(data, cols)` | For each col in `cols` that is a key of `data`: for each lang, if `isObject(data[col]) && data[col][lang]` (truthy) → set `${col}_${lang}`. Then **delete `data[col]`**. Edge cases: empty-string translations are skipped, so **an update cannot clear a translation to `""`** (the old value stays); inline-literal JSON objects (null prototype) map nothing, so the field is silently dropped; on the first column it **mutates the caller's object** (`delete` on the original reference) before the spread copy exists; it returns `data` unchanged if `activeLanguages` is empty. |
+| `mapJsonToTranslatedColumns(data, cols)` (`translations/index.ts`) | Returns a copy: for each col in `cols` that is a key of `data`, every string value per active language (including `""`, so an update can clear a translation) is set as `${col}_${lang}` and the JSON key is removed from the copy. Null-prototype objects (inline JSON literals) are accepted; the caller's object is never changed. With no active languages it returns a plain copy. |
 | `daoSharedMapTranslatedColumnsInRowToJson(row, col, process?)` | `{lang: process?(row[col_lang]) ?? null}` for each active lang. Used as the field resolver for every multilingual JSON field. |
 | `daoSharedGetTranslatedSelectColumns(cols)` | `{col_de:true, col_en:true, ...}` for Prisma `select`. |
 | `daoSharedGenerateFullText(data, keys, translatedCols?)` | Concatenates `" " + value` for each key present in `data` (translated keys: each `key_lang` present; object values: values joined with `\n`). **Only keys present in `data` are used.** Partial updates overwrite `fullText` with a partial string (e.g. `userProfilePasswordUpdate` → `daoUserUpdate(id,{password})` sets the user's `fullText` to `""`). |

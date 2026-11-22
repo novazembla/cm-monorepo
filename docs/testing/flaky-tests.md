@@ -134,6 +134,16 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** none.
 - **Status:** open.
 
+### FLAKE-12 Browser test: keyword search plus page-size change fails once in a combined run
+
+- **Test:** `apps/backend/test/browser/events/index.browser.test.tsx › a keyword search and a page-size change keep the filter input (and its focus) and the table while the next page loads`.
+- **Error:** not kept (reported by the WP13 implementer from a combined run of the admin browser directories).
+- **First seen:** 2026-11-22 (round `api`, WP13, targeted run; the step changed nothing the test uses).
+- **Times seen:** 1; its file alone passed twice right after.
+- **Cause (suspected):** timing of the refetch during a page-size change (same area as KB-15601). Not probed.
+- **Guard:** none.
+- **Status:** open.
+
 ## Gaps in the records (2026-11-21)
 
 - Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.

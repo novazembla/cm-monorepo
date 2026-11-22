@@ -94,7 +94,7 @@ describe("tourStopUpdate", () => {
     expect(await storedNumbers(tour.id)).toEqual({ [stops[0].id]: 1, [stops[1].id]: 2, [stops[2].id]: 3 });
   });
 
-  it("[BUG] KB-10206 a tour stop update without metaDesc keeps the stored metaDesc words in fullText (T-S11)", async () => {
+  it("a tour stop update without metaDesc keeps the stored metaDesc words in fullText (T-S11)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const loc = await f.location();

@@ -220,7 +220,8 @@ const Create = () => {
         } else {
           const slugError = multiLangSlugUniqueError(
             mutationResults.errors,
-            setError
+            setError,
+            ["de"]
           );
 
           if (!slugError) setHasFormError(true);

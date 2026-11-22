@@ -403,7 +403,7 @@ const Update = () => {
             }
           }
         } else {
-          const slugError = multiLangSlugUniqueError(errors, setError);
+          const slugError = multiLangSlugUniqueError(errors, setError, ["de"]);
 
           if (!slugError) setHasFormError(true);
         }

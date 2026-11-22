@@ -14,17 +14,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/dao/event.ts › daoEventUpdateBeginAndEnd`
 - **Proven by:** `packages/api/test/integration/events/event-update.test.ts › [BUG] EV-1 removing all dates clears firstEventDate and lastEventDate`
 
-### EV-4 Partial update rebuilds `fullText` from partial data
-- **Also:** README D13 (event part; user part see D13 below)
-- **Severity:** low
-- **Class:** DERIVED-DATA
-- **Module:** events
-- **Pattern:** `fulltext-partial-update`
-- **What the code does:** `daoEvent.update` overwrites `fullText` with `daoSharedGenerateFullText(updateData, …)`, which uses only the keys present in the update. An update without `metaDesc` (or `description`) drops those words from `fullText`, although the columns keep their values. The admin search and `quickSearch` then no longer find the event by those words.
-- **What it should do:** `fullText` always reflects the stored title, slug, description and metaDesc, whatever subset an update sends.
-- **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`update`); `packages/api/src/dao/shared.ts › daoSharedGenerateFullText`
-- **Proven by:** `packages/api/test/integration/events/event-update.test.ts › [BUG] EV-4 an update that omits metaDesc keeps the event findable by a word from metaDesc`
-
 ### D5 Event date update matches and rewrites dates wrongly (rest)
 - **Severity:** medium (README D5)
 - **What the code does:** `eventUpdate` compares sent date ids with stored ids using `===`, so a date sent with a string id never matches. It is deleted and created again. Every matched date is updated, whether it changed or not.

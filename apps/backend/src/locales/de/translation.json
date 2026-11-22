@@ -1212,6 +1212,7 @@
       "notahexcolor": "Bitte geben Sie eine gültige HEX-Farbe an (z.B. #a8f oder #f9ad9f)",
       "ticketFee": "Bitte geben Sie nähere Informationen über die Kosten der Verantstaltung an"
     },
+    "slugsdiffer": "Die Slugs der Sprachen müssen sich unterscheiden, dieser Slug ist in einer anderen Sprache gleich",
     "string": {
       "email": "Dieses Feld muss eine gültige E-Mail-Adresse sein",
       "length": "Der Text in entspricht nicht der Längenbeschränkung",

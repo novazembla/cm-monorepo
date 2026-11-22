@@ -58,7 +58,7 @@ describe("eventUpdate: matching sent dates with stored dates", () => {
 });
 
 describe("multilingual JSON inputs", () => {
-  it("[BUG] D7 a title sent as an inline JSON literal is saved like one sent as a variable", async () => {
+  it("a title sent as an inline JSON literal is saved like one sent as a variable", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ title: { de: "Alt", en: "Old" } });
     const editor = await api.loginAs("editor");
@@ -93,7 +93,7 @@ describe("multilingual JSON inputs", () => {
   });
 
   it("the multilingual mapping leaves a complete input object untouched", async () => {
-    const { daoSharedMapJsonToTranslatedColumns } = await import("../../../src/dao/shared");
+    const { mapJsonToTranslatedColumns: daoSharedMapJsonToTranslatedColumns } = await import("../../../src/translations");
     const input = { title: { de: "Titel", en: "Title" }, isFree: true };
     const copy = structuredClone(input);
 
@@ -102,8 +102,8 @@ describe("multilingual JSON inputs", () => {
     expect(input).toEqual(copy);
   });
 
-  it("[BUG] D7 the multilingual mapping leaves the caller's input object untouched", async () => {
-    const { daoSharedMapJsonToTranslatedColumns } = await import("../../../src/dao/shared");
+  it("the multilingual mapping leaves the caller's input object untouched", async () => {
+    const { mapJsonToTranslatedColumns: daoSharedMapJsonToTranslatedColumns } = await import("../../../src/translations");
     const input = { title: { de: "", en: "Title" }, isFree: true };
     const copy = structuredClone(input);
 

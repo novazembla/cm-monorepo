@@ -41,10 +41,17 @@ export const slugify = (text: string) => {
   ); // Trim - from end of text
 };
 
-export const isObject = (objValue: any) => {
-  return (
-    objValue && typeof objValue === "object" && objValue.constructor === Object
-  );
+/**
+ * A plain object: made by `{}`, `new Object()` or without a prototype at all
+ * (GraphQL inline literals arrive that way). Arrays, class instances, dates
+ * and `null` are not.
+ */
+export const isObject = (objValue: any): boolean => {
+  if (!objValue || typeof objValue !== "object") return false;
+
+  const proto = Object.getPrototypeOf(objValue);
+
+  return proto === null || proto === Object.prototype;
 };
 
 export const awaitTimeout = (delay: number) =>

@@ -166,7 +166,7 @@ export const SCOPES = {
     ranges: block(137),
   },
   "api-wp15": {
-    ids: ["KB-10408", "D2", "KB-10801", "KB-9102", "S16"],
+    ids: ["KB-10408", "D2", "KB-10801", "KB-9102", "S16", "KB-13401"],
     ranges: block(138),
   },
   "api-wp16": { ranges: block(139) },

@@ -14,7 +14,7 @@ import {
 } from "nexus";
 import httpStatus from "http-status";
 
-import { ApiError } from "../../utils";
+import { ApiError, toPublicImageMeta } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
@@ -41,19 +41,7 @@ export const Image = objectType({
     t.json("meta", {
       // we want to prune the meta data from some values that are maybe giving somethis away (like server paths)
       // so only expose save attributes
-      resolve: (...[p]) => {
-        const meta = (p as any)?.meta;
-
-        if (meta && meta?.availableSizes) {
-          return {
-            availableSizes: meta?.availableSizes,
-            mimeType: meta?.mimeType,
-            size: meta?.size,
-            imageType: meta?.imageType,
-          };
-        }
-        return null;
-      },
+      resolve: (...[p]) => toPublicImageMeta((p as any)?.meta),
     });
 
     t.int("orderNumber");
@@ -199,7 +187,7 @@ export const ImageQueries = extendType({
         return {
           id: image.id,
           status: image.status,
-          meta: image.meta,
+          meta: toPublicImageMeta(image.meta),
         };
       },
     });

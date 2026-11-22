@@ -22,10 +22,11 @@ import {
 } from "./allowlist";
 import type { RelationAction } from "./allowlist";
 import { assertCanLink } from "./link";
+import { mapJsonToTranslatedColumns } from "../translations";
 import {
+  SLUG_SAME_IN_RECORD_HINT,
   daoSharedCheckSlugUnique,
   daoSharedGenerateFullText,
-  daoSharedMapJsonToTranslatedColumns,
 } from "./shared";
 import {
   abilityWhere,
@@ -146,6 +147,10 @@ const ownerIdOf = (owner: unknown): number => {
   return connect.id as number;
 };
 
+/** how often an update is tried again when another update changed the search text meanwhile */
+const UPDATE_TRIES = 5;
+const STALE = Symbol("stale");
+
 const notFound = () => new ApiError(httpStatus.NOT_FOUND, "Not found");
 
 /**
@@ -210,7 +215,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
   const mappedScalarsOf = (data: Row): Row =>
     scalarsOf(
       d.translatedColumns
-        ? daoSharedMapJsonToTranslatedColumns({ ...data }, d.translatedColumns)
+        ? mapJsonToTranslatedColumns({ ...data }, d.translatedColumns)
         : data
     );
 
@@ -227,20 +232,32 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     if (!result.ok)
       throw new ApiError(
         httpStatus.BAD_REQUEST,
-        `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
+        `Slug is not unique in [${Object.keys(result.errors).join(",")}]${
+          result.sameInRecord ? SLUG_SAME_IN_RECORD_HINT : ""
+        }`
       );
   };
 
-  const prepareData = (data: Row): Row => {
+  /**
+   * The data of a write as Prisma takes it. `stored` is the row an update
+   * starts from: the search text is built from the stored columns with the
+   * sent ones laid over them, so a partial update keeps the words of the
+   * columns it does not send.
+   */
+  const prepareData = (data: Row, stored?: Row): Row => {
     const mapped = d.translatedColumns
-      ? daoSharedMapJsonToTranslatedColumns({ ...data }, d.translatedColumns)
+      ? mapJsonToTranslatedColumns({ ...data }, d.translatedColumns)
       : { ...data };
+
+    const sent = Object.fromEntries(
+      Object.entries(mapped).filter(([, value]) => value !== undefined)
+    );
 
     const withFullText = d.fullTextKeys
       ? {
           ...mapped,
           fullText: daoSharedGenerateFullText(
-            mapped,
+            { ...stored, ...sent },
             d.fullTextKeys,
             d.translatedColumns
           ),
@@ -526,79 +543,110 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     },
 
     async update(ability: AppAbility, id: number, data: Row): Promise<R> {
-      const input: Row = { ...data };
       const ownerId = d.owner
-        ? input[d.owner.relation] === undefined
+        ? data[d.owner.relation] === undefined
           ? undefined
-          : ownerIdOf(input[d.owner.relation])
+          : ownerIdOf(data[d.owner.relation])
         : undefined;
 
-      guardInput(input, "update");
+      guardInput(data, "update");
 
-      const stored = await loadBefore(id);
+      /**
+       * One try of the update. The search text is built from the row that was
+       * read, so the write is made only if that text is still the stored one;
+       * when another update got in between, the try is repeated from a fresh
+       * read, and the two updates keep the words of both.
+       */
+      const attempt = async (): Promise<Row | typeof STALE> => {
+        const input: Row = { ...data };
+        const stored = await loadBefore(id);
 
-      // a row stays with its parent: moving it would need the rules of the new parent too
-      if (d.policyParent) {
-        const { relation, column } = d.policyParent;
-        const movedTo =
-          input[relation] !== undefined
-            ? parentIdOf(input[relation])
-            : input[column];
+        // a row stays with its parent: moving it would need the rules of the new parent too
+        if (d.policyParent) {
+          const { relation, column } = d.policyParent;
+          const movedTo =
+            input[relation] !== undefined
+              ? parentIdOf(input[relation])
+              : input[column];
+
+          if (
+            (input[relation] !== undefined || input[column] !== undefined) &&
+            movedTo !== stored[column]
+          )
+            throw new ApiError(
+              httpStatus.UNPROCESSABLE_ENTITY,
+              `Invalid ${relation} input`
+            );
+        }
+
+        const before = await policyRowOf(stored);
+
+        // the row exists, so a refusal is "Access Denied"
+        if (!ability.can("update", caslSubject(d.model, before)))
+          throw authorizationRejected();
+
+        const after: Row = d.policyParent
+          ? before
+          : {
+              ...before,
+              ...mappedScalarsOf(input),
+              ...(ownerId !== undefined ? { [d.owner!.column]: ownerId } : {}),
+            };
 
         if (
-          (input[relation] !== undefined || input[column] !== undefined) &&
-          movedTo !== stored[column]
-        )
+          d.reviewOnSave &&
+          before.status === PublishStatus.PUBLISHED &&
+          after.status === PublishStatus.PUBLISHED &&
+          !ability.can("update", caslSubject(d.model, after), "status")
+        ) {
+          after.status = PublishStatus.FORREVIEW;
+          input.status = PublishStatus.FORREVIEW;
+        }
+
+        guardFixedColumns(ability, input, stored);
+
+        assertCan(ability, "update", d.model, before, after);
+
+        await assertCanLink(ability, d.prismaModel, input, stored, "update");
+
+        await checkSlug(input, id);
+
+        try {
+          return await d.delegate().update({
+            where: {
+              ...writeWhere(ability, "update", id),
+              ...(d.fullTextKeys ? { fullText: stored.fullText } : {}),
+            },
+            data: prepareData(input, stored),
+          });
+        } catch (err) {
+          if (!isRecordNotFound(err)) throw err;
+
+          if (d.fullTextKeys) {
+            const now = await d
+              .delegate()
+              .findUnique({ where: { id }, select: { fullText: true } });
+
+            if (now && now.fullText !== stored.fullText) return STALE;
+          }
+
+          return refusedOrMissing(d.delegate(), id);
+        }
+      };
+
+      let updated = await attempt();
+
+      for (let tries = 1; updated === STALE; tries += 1) {
+        if (tries >= UPDATE_TRIES)
           throw new ApiError(
-            httpStatus.UNPROCESSABLE_ENTITY,
-            `Invalid ${relation} input`
+            httpStatus.CONFLICT,
+            "The record is being changed by someone else, please try again"
           );
+
+        updated = await attempt();
       }
 
-      const before = await policyRowOf(stored);
-
-      // the row exists, so a refusal is "Access Denied"
-      if (!ability.can("update", caslSubject(d.model, before)))
-        throw authorizationRejected();
-
-      const after: Row = d.policyParent
-        ? before
-        : {
-            ...before,
-            ...mappedScalarsOf(input),
-            ...(ownerId !== undefined ? { [d.owner!.column]: ownerId } : {}),
-          };
-
-      if (
-        d.reviewOnSave &&
-        before.status === PublishStatus.PUBLISHED &&
-        after.status === PublishStatus.PUBLISHED &&
-        !ability.can("update", caslSubject(d.model, after), "status")
-      ) {
-        after.status = PublishStatus.FORREVIEW;
-        input.status = PublishStatus.FORREVIEW;
-      }
-
-      guardFixedColumns(ability, input, stored);
-
-      assertCan(ability, "update", d.model, before, after);
-
-      await assertCanLink(ability, d.prismaModel, input, stored, "update");
-
-      await checkSlug(input, id);
-
-      let updated;
-      try {
-        updated = await d.delegate().update({
-          where: writeWhere(ability, "update", id),
-          data: prepareData(input),
-        });
-      } catch (err) {
-        if (isRecordNotFound(err)) return refusedOrMissing(d.delegate(), id);
-        throw err;
-      }
-
-      const row = await finish(updated, "update");
+      const row = await finish(updated as R, "update");
 
       return outputOrNotFound(row);
     },
