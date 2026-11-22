@@ -1,5 +1,5 @@
 /**
- * Tours feasibility smoke: reordering tour stops by keyboard (react-beautiful-dnd).
+ * Tours feasibility smoke: reordering tour stops by keyboard (@hello-pangea/dnd).
  * Technique: focus the stop's drag handle (`[data-rfd-drag-handle-draggable-id="stop-<id>"]`),
  * press Space (lift), ArrowDown (move one place), Space (drop); wait between the keys on the
  * library's aria-live announcement, never on time. `TourStopListing` then calls `onSortUpdate`
@@ -13,7 +13,7 @@ import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { tourHandlers, tourStopItem, tourUpdateRoute } from "../../support/data";
 
 const handle = (stopId: number) => document.querySelector<HTMLElement>(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);
-/** react-beautiful-dnd's screen-reader announcement (aria-live region). */
+/** @hello-pangea/dnd's screen-reader announcement (aria-live region). */
 const announcement = () => document.querySelector("[id^='rfd-announcement']")?.textContent ?? "";
 
 /** Move the stop one place down with the keyboard: Space, ArrowDown, Space. */

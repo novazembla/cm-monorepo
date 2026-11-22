@@ -4,7 +4,6 @@ import {
   withDefaultSize,
   withDefaultColorScheme,
 } from "@chakra-ui/react";
-import { createBreakpoints } from "@chakra-ui/theme-tools";
 import { components } from "./chakra.components";
 
 // https://smart-swatch.netlify.app/#b248bb
@@ -18,7 +17,7 @@ const themeConfig = {
     body: "Open Sans",
   },
   components,
-  breakpoints: createBreakpoints({
+  breakpoints: {
     // 16px default font size * ...em
     mn: "0rem", // 0px - aka "Mobile Narrow"
     sm: "22rem", // ~360px < Chakra requirement don't use
@@ -31,7 +30,7 @@ const themeConfig = {
     tw: "55rem", // 880px - aka "Tablet Wide"
     d: "75rem", // 1200px - aka "Desktop"
     s: "106rem", // ~1700px - aka "Screen"
-  }),
+  },
   styles: {
     global: {
       "html, body": {

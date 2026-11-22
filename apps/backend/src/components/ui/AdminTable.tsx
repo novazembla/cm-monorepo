@@ -69,6 +69,13 @@ import {
 
 import type { AdminTableColumn, AdminTableState } from "./admin-table-utils";
 
+// react-table puts `key` into its prop getters; React wants it passed directly, not spread.
+const withoutKey = <P extends { key?: React.Key }>(props: P): Omit<P, "key"> => {
+  const rest = { ...props };
+  delete rest.key;
+  return rest;
+};
+
 export const AdminTableErrorsCountCell = (cell: Cell) => {
   let count = 0;
   let color = "gray";
@@ -793,10 +800,14 @@ export const AdminTable = ({
         >
           <Thead>
             {headerGroups.map((headerGroup) => (
-              <Tr {...headerGroup.getHeaderGroupProps()}>
+              <Tr
+                key={headerGroup.getHeaderGroupProps().key}
+                {...withoutKey(headerGroup.getHeaderGroupProps())}
+              >
                 {headerGroup.headers.map((column) => (
                   <Th
-                    {...column.getHeaderProps(column.getSortByToggleProps())}
+                    key={column.getHeaderProps(column.getSortByToggleProps()).key}
+                    {...withoutKey(column.getHeaderProps(column.getSortByToggleProps()))}
                     fontSize="md"
                     color="gray.800"
                     borderColor="gray.300"
@@ -869,7 +880,8 @@ export const AdminTable = ({
               prepareRow(row);
               return (
                 <Tr
-                  {...row.getRowProps()}
+                  key={row.getRowProps().key}
+                  {...withoutKey(row.getRowProps())}
                   sx={{
                     _hover: {
                       td: {
@@ -884,7 +896,8 @@ export const AdminTable = ({
                 >
                   {row.cells.map((cell) => (
                     <Td
-                      {...cell.getCellProps()}
+                      key={cell.getCellProps().key}
+                      {...withoutKey(cell.getCellProps())}
                       borderColor="gray.300"
                       isNumeric={(cell.column as any).isNumeric}
                       transition="background-color 0.3s"

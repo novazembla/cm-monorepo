@@ -148,6 +148,7 @@ test.describe("Events list @events", () => {
     // the user clicks the clear button next to the (still focused) search field
     // (response order pinned so the separate Reset race cannot cause this failure)
     await withUnfilterResponseOrder(page, "stale-first", async () => {
+      await search.focus();
       await page.getByRole("button", { name: "Clear selected element" }).click();
       await expect(search).toHaveValue("");
       await expect(totalCount(page, 35)).toBeVisible();

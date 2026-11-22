@@ -111,7 +111,8 @@ The list of test-rig flakes: failures that are not explained by the code under t
   - This fits the probe (alone, 5 of 5 passed at 1.4–5.6 s: slower runs give the save time to happen). Not checked: when exactly the debounced save fires in passing runs.
 - **Cause found (2026-11-21): app bug KB-12302** (`docs/known-bugs/admin-app.md`). Confirmed in a browser test: the store's save delay (500 ms) is restarted by every dispatch (`redux-localstorage-simple` keeps one timer), so a reload shortly after the login finds no logged-in user in `localStorage`; `user.login` dispatches `authRefreshing(false)` before `userLogin`, and the one render in between redirects `/login`, `/`, `/locations`. It only shows when the lazy private layout is already mounted when `authRefresh` answers, hence about 2 in 32. Proven deterministically by `apps/backend/test/browser/shell/session-reload.browser.test.tsx › Session page load before the login was saved [BUG] KB-12302 …` (5 of 5 red by assertion).
 - **Test fixed:** U-P10 now waits for the persisted login before `page.reload()` (same as the KB-11004 test), so it tests the normal reload; `--repeat-each=5` passed 5 of 5.
-- **Status:** closed as a flake – moved to the bug list as KB-12302; the bug stays open until `services/user.ts › login` is fixed.
+- **Correction (2026-11-22, WP13a-2):** under React 18 the two dispatches of `login` are batched and the test stays red; the logged-out render is the first render, before `AuthenticationSessionActiveGate` starts the refresh in its effect. The KB-12302 entry names the corrected cause.
+- **Status:** closed as a flake – moved to the bug list as KB-12302; the bug stays open until the private routes wait for the refresh (see the entry).
 
 ### FLAKE-10 Full run: `@prisma/client` runtime missing in the middle of a run
 

@@ -164,6 +164,7 @@ export async function withUnfilterResponseOrder(page: Page, order: "stale-first"
   try {
     await run();
   } finally {
-    await page.unroute("**/graphql", handler);
+    // wait for handlers still holding a response: a late fulfil on an unrouted route throws
+    await page.unroute("**/graphql", handler, { behavior: "wait" });
   }
 }

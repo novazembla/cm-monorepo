@@ -91,7 +91,7 @@ export const BUG_ASSERT = { timeout: 2000 };
  * A test takes the toasts present before its save and counts only toast elements added after it.
  */
 export const savedToasts = (): Element[] =>
-  [...document.querySelectorAll("#chakra-toast-portal [data-reach-alert]")].filter((el) =>
+  [...document.querySelectorAll(".chakra-toast .chakra-alert")].filter((el) =>
     el.textContent?.includes("The data has been saved")
   );
 export const savedToastsAddedSince = (before: Element[]) => () => savedToasts().filter((el) => !before.includes(el)).length;

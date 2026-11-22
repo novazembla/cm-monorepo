@@ -130,7 +130,7 @@ const Index = () => {
     resetFilter,
   ]);
 
-  const { loading, error, data, refetch } = useQuery(pagesQueryGQL, {
+  const { loading, error, data, previousData, refetch } = useQuery(pagesQueryGQL, {
     onCompleted: () => {
       setIsRefetching(false);
     },
@@ -274,7 +274,7 @@ const Index = () => {
     <>
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
-        isLoading={loading && !isRefetching}
+        isLoading={loading && !data && !previousData}
         isError={!!error || !!isDeleteError}
       >
         <FormProvider {...formMethods}>

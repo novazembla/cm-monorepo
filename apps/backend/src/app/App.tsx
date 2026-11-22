@@ -85,8 +85,8 @@ const App = () => {
         <meta charSet="utf-8" />
         <title>{config.appName}</title>
       </Helmet>
-      <Suspense fallback={<LoadingIcon type="light" size={120} />}>
-        <BrowserRouter>
+      <BrowserRouter>
+        <Suspense fallback={<LoadingIcon type="light" size={120} />}>
           <AuthenticationSessionActiveGate
             publicRoutesPaths={[
               ...getPublicOnlyRoutesPathsArray(),
@@ -142,8 +142,8 @@ const App = () => {
               </Route>
             </Switch>
           </AuthenticationSessionActiveGate>
-        </BrowserRouter>
-      </Suspense>
+        </Suspense>
+      </BrowserRouter>
     </AppProviders>
   );
 };

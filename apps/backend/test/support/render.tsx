@@ -103,7 +103,7 @@ export function createTestStore(preloaded: {
         allowRefresh: true,
         expires: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
       },
-    } as any,
+    },
   });
 }
 
@@ -130,7 +130,7 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
 
   const result = render(
     withConfig(
-      <ChakraProvider theme={chakraTheme}>
+      <ChakraProvider theme={chakraTheme} environment={{ getDocument: () => document, getWindow: () => window }} disableEnvironment>
         <ThemeProvider theme={styledComponentsTheme}>
           <Provider store={store}>
             <ApolloProvider client={apollo.client}>

@@ -110,7 +110,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
 - scripts-jobs – checked: bug (F10, D4, F4, F25, F27, KB-504, KB-10901)
-- admin-app – checked: bug (UI-22 closed, KB-9505, KB-10403, KB-11001, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
+- admin-app – checked: bug (UI-22 closed, KB-15601, KB-9505, KB-10403, KB-11001, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## JOB-STATUS
 
@@ -489,6 +489,7 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-10807 – ASYNC – module: users
 - KB-10901 – ASYNC, JOB-STATUS – module: scripts-jobs
 - KB-11001 – ASYNC – module: admin-app
+- KB-15601 – ASYNC – module: admin-app
 - KB-11002 – ACCESS – module: admin-app
 - KB-11003 – ASYNC – module: admin-app
 - KB-11004 – ASYNC – module: admin-app

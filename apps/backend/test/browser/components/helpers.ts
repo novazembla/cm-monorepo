@@ -39,7 +39,7 @@ export const reserveHeaderSpace = () => {
 
 const dragHandle = (stopId: number) =>
   document.querySelector<HTMLElement>(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);
-/** react-beautiful-dnd's screen-reader announcement (aria-live region). */
+/** @hello-pangea/dnd's screen-reader announcement (aria-live region). */
 const announcement = () => document.querySelector("[id^='rfd-announcement']")?.textContent ?? "";
 
 /** The tour stop ids in the order the listing shows them. */

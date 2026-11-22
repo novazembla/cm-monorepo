@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 import { Button, Box, Heading, Text, Flex } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router-dom";
@@ -51,7 +51,14 @@ const EmailConfirmation = () => {
   const confirmingToken = verificationMutationResults.loading;
   const confirmationError = verificationMutationResults.error;
   
+  // The token is single-use: in development React runs mount effects twice,
+  // and a second verify call would fail after the first one succeeded.
+  const hasStartedVerification = useRef(false);
+
   useEffect(() => {
+    if (hasStartedVerification.current) return;
+    hasStartedVerification.current = true;
+
     const confirmToken = async () => {
       try {
         const payload = decodeJwt<TokenPayload>(token);

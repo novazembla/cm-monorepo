@@ -11,10 +11,10 @@ import {
   Input,
   chakra,
   useToken,
+  usePopper,
   VisuallyHidden,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { usePopper } from "@chakra-ui/popper";
 
 export interface FieldAutocompleteItem {
   title: string;

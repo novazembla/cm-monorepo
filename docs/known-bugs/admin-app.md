@@ -514,6 +514,16 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/taxonomies/lists.browser.test.tsx › [BUG] KB-11702 German UI: the Taxonomies breadcrumb reads 'Taxonomien' AG-TX6`
   - `apps/backend/test/browser/taxonomies/term-save.browser.test.tsx › [BUG] KB-11702 German UI: the term visibility switch is labelled in German AG-TX3`
 
+### KB-15601 A page-size change made while a keyword search is loading empties the table until the answers arrive
+- **Severity:** low
+- **Class:** ASYNC
+- **Module:** admin-app
+- **Pattern:** `admin-list-refetch-cache`
+- **What the code does:** every list screen copies `data` into `refetchDataCache` when the table state changes and shows the cache while `isRefetching`. A second change made while the first request is still loading finds `data` undefined and stores an empty cache, so the table shows no rows until the answers arrive. Measured on the committed code as well (React 17), so it is older than the React 18 step.
+- **What it should do:** the table keeps showing the last rows it had until the new data arrives, however quickly the table state changes.
+- **Where:** `apps/backend/src/modules/Events/Index.tsx › Index` (`onFetchData`, `refetchDataCache`); the same code is copied in the other list screens (Locations, Tours, Pages, Users, Taxonomies, Terms, Imports, DataExports)
+- **Proven by:** `apps/backend/test/browser/events/index.browser.test.tsx › Events list [BUG] KB-15601 a page-size change made while a keyword search is loading keeps the table rows on screen`
+
 ## Tours round
 
 ### KB-10401 Contributor cannot save an own tour or tour stop (no Update button)
@@ -1095,9 +1105,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** ASYNC
 - **Module:** admin-app
-- **What the code does:** the store saves its state with `save({ debounce: 500 })`; every dispatch restarts that timer, so a reload shortly after the login (or after any other store change) finds no logged-in user in `localStorage`. The page starts with `authenticated: false`; the refresh cookie is valid, so `AuthenticationSessionActiveGate` calls `refreshToken`, and `isLoggedIn` is true through `refreshing`. When `authRefresh` answers, `services/user.ts › login` dispatches `authRefreshing(false)` before `userLogin`. Between the two dispatches the app renders once with `authenticated: false` and `refreshing: false` (React 17, no batching in promise callbacks): `RoutePrivate` redirects to `/login`, then `RoutePublic` redirects to `/` and `RouteHome` to `/locations`. Measured in the browser test: the path sequence is `/users`, `/login`, `/`, `/locations`. (Seen in the e2e test of the plain reload, FLAKE-9, in 2 of 32 full runs.)
-- **What it should do:** a reload of a valid session stays on the same screen, however soon after the login it happens: the refresh finishes without a logged-out render (set the user and clear `refreshing` in one dispatch or in one batch).
-- **Where:** `apps/backend/src/services/user.ts › login`; `apps/backend/src/redux/store.ts › store` (`save`); `apps/backend/src/hooks/useAuthentication.ts › useAuthentication` (`isLoggedIn`)
+- **What the code does:** the store saves its state with `save({ debounce: 500 })`; every dispatch restarts that timer, so a reload shortly after the login (or after any other store change) finds no logged-in user in `localStorage`. The page starts with `authenticated: false` and `refreshing: false`. `AuthenticationSessionActiveGate` starts the refresh (the refresh cookie is valid) in an effect, i.e. after the first render; in that first render `RoutePrivate` already sees a logged-out user and redirects to `/login`, then `RoutePublic` redirects to `/` and `RouteHome` to `/locations`. Measured in the browser test: the path sequence is `/users`, `/login`, `/`, `/locations` (React 17 and React 18 alike; with React 18 the two dispatches of `services/user.ts › login` are batched, so they are not the cause). (Seen in the e2e test of the plain reload, FLAKE-9, in 2 of 32 full runs.)
+- **What it should do:** a reload of a valid session stays on the same screen, however soon after the login it happens: the private routes do not decide before the refresh has been started or answered (no logged-out render while a refresh cookie may still be valid).
+- **Where:** `apps/backend/src/components/app/AuthenticationSessionActiveGate.tsx › AuthenticationSessionActiveGate` (refresh started in an effect); `apps/backend/src/components/app/RoutePrivate.tsx › RoutePrivate`; `apps/backend/src/redux/store.ts › store` (`save`); `apps/backend/src/hooks/useAuthentication.ts › useAuthentication` (`isLoggedIn`)
 - **Proven by:** `apps/backend/test/browser/shell/session-reload.browser.test.tsx › Session page load before the login was saved [BUG] KB-12302 a reload of a valid session before the store saved the login stays on the same screen`
 
 ### KB-11303 A malformed token is logged as an error, not as a warning

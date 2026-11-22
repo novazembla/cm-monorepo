@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useCombobox } from "downshift";
 import { useLazyQuery, DocumentNode } from "@apollo/client";
 import debounce from "lodash.debounce";
@@ -13,11 +13,11 @@ import {
   Input,
   chakra,
   useToken,
+  usePopper,
   VisuallyHidden,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { RiCloseFill } from "@hacknug/react-icons/ri";
-import { usePopper } from "@chakra-ui/popper";
 
 import { getMultilangValue } from "~/utils";
 import { FieldErrorMessage, flattenErrors } from ".";
@@ -175,7 +175,12 @@ export const FieldSingleSelectAutocomplete = ({
     itemToString: resultItemToString,
   });
 
+  // Takes the initial item once: in development React runs mount effects
+  // twice, and a second run would overwrite the value the form was reset to.
+  const hasTakenInitialItem = useRef(false);
   useEffect(() => {
+    if (hasTakenInitialItem.current) return;
+    hasTakenInitialItem.current = true;
     setCurrentItem(item);
     setValue(name, item, {
       shouldDirty: false,

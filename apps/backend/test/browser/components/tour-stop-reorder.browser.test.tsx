@@ -1,6 +1,6 @@
 /**
  * Reordering tour stops on the Tours Update screen: components/ui/SortableList.tsx
- * (react-beautiful-dnd, driven by keyboard) and the screen's `onSortUpdate`, which sends
+ * (@hello-pangea/dnd, driven by keyboard) and the screen's `onSortUpdate`, which sends
  * `tourReorderTourStops`.
  *
  * Already pinned by `smoke/tours-reorder.browser.test.tsx`: a keyboard move sends

@@ -79,7 +79,7 @@ const Import = () => {
       setIsTableStateReset(true);
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
-  const { loading, error, data, refetch } = useQuery(importsQueryGQL, {
+  const { loading, error, data, previousData, refetch } = useQuery(importsQueryGQL, {
     onCompleted: () => {
       setIsRefetching(false);
     },
@@ -259,7 +259,7 @@ const Import = () => {
     <>
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
-        isLoading={loading && !isRefetching}
+        isLoading={loading && !data && !previousData}
         isError={!!error || !!isDeleteError}
       >
         <AdminTable

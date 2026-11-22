@@ -66,7 +66,7 @@ const Index = () => {
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
 
-  const { loading, error, data, refetch } = useQuery(taxonomiesQueryGQL, {
+  const { loading, error, data, previousData, refetch } = useQuery(taxonomiesQueryGQL, {
     onCompleted: () => {
       setIsRefetching(false);
     },
@@ -226,7 +226,7 @@ const Index = () => {
     <>
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
-        isLoading={loading && !isRefetching}
+        isLoading={loading && !data && !previousData}
         isError={!!error || !!isDeleteError}
       >
         <AdminTable

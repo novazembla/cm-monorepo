@@ -36,7 +36,10 @@ const cssColor = (value: string) => {
 const showToast = async (title: string, status: ToastStatus) => {
   renderWithProviders(<ToastHarness title={title} status={status} />);
   await page.getByRole("button", { name: "Show toast" }).click();
-  const toast = page.getByRole("alert").filter({ hasText: title }).first();
+  const wrapper = page.getByRole("status").filter({ hasText: title }).first();
+  await expect.element(wrapper).toBeVisible();
+  // The status colour sits on the Alert inside the transparent status wrapper.
+  const toast = page.elementLocator(wrapper.element().querySelector(".chakra-alert") as Element);
   await expect.element(toast).toBeVisible();
   return toast;
 };

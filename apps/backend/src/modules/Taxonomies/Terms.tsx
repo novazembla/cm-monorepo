@@ -69,7 +69,7 @@ const Terms = () => {
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
 
-  const { loading, error, data, refetch } = useQuery(termsQueryGQL, {
+  const { loading, error, data, previousData, refetch } = useQuery(termsQueryGQL, {
     onCompleted: () => {
       setIsRefetching(false);
     },
@@ -218,7 +218,7 @@ const Terms = () => {
     <>
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
-        isLoading={loading && !isRefetching}
+        isLoading={loading && !data && !previousData}
         isError={!!error || !!isDeleteError}
       >
         <AdminTable

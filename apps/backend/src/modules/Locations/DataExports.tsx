@@ -125,7 +125,7 @@ const DataExports = () => {
       setIsTableStateReset(true);
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
-  const { loading, error, data, refetch } = useQuery(dataExportsQueryGQL, {
+  const { loading, error, data, previousData, refetch } = useQuery(dataExportsQueryGQL, {
     onCompleted: () => {
       setIsRefetching(false);
     },
@@ -289,7 +289,7 @@ const DataExports = () => {
     <>
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
-        isLoading={loading && !isRefetching}
+        isLoading={loading && !data && !previousData}
         isError={!!error || !!isDeleteError}
       >
         <AdminTable

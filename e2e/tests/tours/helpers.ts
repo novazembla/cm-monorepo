@@ -73,7 +73,7 @@ export async function shownKm(page: Page): Promise<number> {
   return Number(text.match(/^~(\d+\.\d\d)km/)?.[1] ?? NaN);
 }
 
-/** Move a stop one place down with the keyboard (react-beautiful-dnd): Space, ArrowDown, Space. */
+/** Move a stop one place down with the keyboard (@hello-pangea/dnd): Space, ArrowDown, Space. */
 export async function moveStopDownByKeyboard(page: Page, stopId: number) {
   // the library's own drag handle attribute (not a test id); the only handle of the row
   const handle = page.locator(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);

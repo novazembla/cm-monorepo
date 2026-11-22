@@ -187,7 +187,7 @@ const Index = () => {
 
   const [isRefetching, setIsRefetching] = useState(false);
 
-  const { loading, error, data, refetch } = useQuery(locationsQueryGQL, {
+  const { loading, error, data, previousData, refetch } = useQuery(locationsQueryGQL, {
     onCompleted: () => {
       setIsRefetching(false);
     },
@@ -385,7 +385,7 @@ const Index = () => {
       <AlertEmailVerification />
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
-        isLoading={loading && !isRefetching}
+        isLoading={loading && !data && !previousData}
         isError={!!error || !!isDeleteError}
       >
         <FormProvider {...formMethods}>

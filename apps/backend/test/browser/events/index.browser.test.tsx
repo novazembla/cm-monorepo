@@ -112,6 +112,93 @@ describe("Events list", () => {
     expect(lastEventsVars(r)?.pageIndex).toBe(0);
   });
 
+  it("a keyword search and a page-size change keep the filter input (and its focus) and the table while the next page loads", async () => {
+    let calls = 0;
+    let answered = 0;
+    const r = renderIndex({
+      totalCount: 43,
+      extra: {
+        // the first answer is immediate, every later one is held so the loading window can be observed
+        events: async () => {
+          calls += 1;
+          if (calls > 1) await new Promise((ok) => setTimeout(ok, 700));
+          answered += 1;
+          return eventsResult(ROWS, 43);
+        },
+      },
+    });
+    await expect.element(page.getByRole("row", { name: /Jazz night/ })).toBeVisible();
+    const filterInput = document.getElementById("filter") as HTMLElement;
+    const pageSize = document.getElementById("pagination")?.querySelector("select") as HTMLSelectElement;
+    expect(filterInput).not.toBeNull();
+    expect(pageSize).not.toBeNull();
+
+    await userEvent.type(page.elementLocator(filterInput), "jazz");
+    await expect.poll(() => lastEventsVars(r)?.where).toEqual({ fullText: { contains: "jazz", mode: "insensitive" } });
+    // the request is in flight (answer held)
+    expect(document.getElementById("filter")).toBe(filterInput);
+    expect(document.activeElement).toBe(filterInput);
+    expect(page.getByRole("row", { name: /Jazz night/ }).elements().length).toBe(1);
+
+    await expect.poll(() => answered).toBe(2);
+    await userEvent.selectOptions(page.elementLocator(pageSize), "10 per page");
+    await expect.poll(() => lastEventsVars(r)?.pageSize).toBe(10);
+    expect(document.getElementById("pagination")?.querySelector("select")).toBe(pageSize);
+    expect(document.getElementById("filter")).toBe(filterInput);
+    expect(page.getByRole("row", { name: /Jazz night/ }).elements().length).toBe(1);
+  });
+
+  it("a page-size change right after a keyword search still shows the keyword's rows once both requests have answered", async () => {
+    const r = renderIndex({
+      totalCount: 3,
+      extra: {
+        events: async (variables: Record<string, any>) => {
+          await new Promise((ok) => setTimeout(ok, 500));
+          const keyword = variables.where?.fullText?.contains;
+          return eventsResult(keyword ? [ROWS[0]] : ROWS, keyword ? 1 : 3);
+        },
+      },
+    });
+    await expect.element(page.getByRole("row", { name: /Theatre evening/ })).toBeVisible();
+    const filterInput = document.getElementById("filter") as HTMLElement;
+    const pageSize = document.getElementById("pagination")?.querySelector("select") as HTMLSelectElement;
+
+    await userEvent.type(page.elementLocator(filterInput), "jazz");
+    await expect.poll(() => lastEventsVars(r)?.where).toEqual({ fullText: { contains: "jazz", mode: "insensitive" } });
+    // the keyword request is still in flight
+    await userEvent.selectOptions(page.elementLocator(pageSize), "10 per page");
+    await expect.poll(() => lastEventsVars(r)?.pageSize).toBe(10);
+
+    await expect.element(page.getByRole("row", { name: /Jazz night/ }), { timeout: 5_000 }).toBeVisible();
+    await new Promise((ok) => setTimeout(ok, 1_200)); // both answers are in
+    expect(page.getByRole("row", { name: /Jazz night/ }).elements().length).toBe(1);
+    expect(page.getByRole("row", { name: /Theatre evening/ }).elements().length).toBe(0);
+  });
+
+  it("[BUG] KB-15601 a page-size change made while a keyword search is loading keeps the table rows on screen", async () => {
+    const r = renderIndex({
+      totalCount: 3,
+      extra: {
+        events: async (variables: Record<string, any>) => {
+          await new Promise((ok) => setTimeout(ok, 500));
+          const keyword = variables.where?.fullText?.contains;
+          return eventsResult(keyword ? [ROWS[0]] : ROWS, keyword ? 1 : 3);
+        },
+      },
+    });
+    await expect.element(page.getByRole("row", { name: /Theatre evening/ })).toBeVisible();
+    const filterInput = document.getElementById("filter") as HTMLElement;
+    const pageSize = document.getElementById("pagination")?.querySelector("select") as HTMLSelectElement;
+
+    await userEvent.type(page.elementLocator(filterInput), "jazz");
+    await expect.poll(() => lastEventsVars(r)?.where).toEqual({ fullText: { contains: "jazz", mode: "insensitive" } });
+    // the keyword request is still in flight
+    await userEvent.selectOptions(page.elementLocator(pageSize), "10 per page");
+    await expect.poll(() => lastEventsVars(r)?.pageSize).toBe(10);
+
+    expect(page.getByRole("row", { name: /Theatre evening|Jazz night/ }).elements().length).toBeGreaterThan(0);
+  });
+
   it("UI-c26 the export form is disabled with 0 items", async () => {
     renderIndex({ events: [], totalCount: 0 });
     await expect.element(page.getByText("No items found")).toBeVisible();

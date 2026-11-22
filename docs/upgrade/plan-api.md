@@ -203,6 +203,7 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 
 - **WP29 – Bug-list step** · Sonnet: cross-references, pattern rows, register lines, security view, `check-bugs --final`.
 - **WP30 – Verification** · Sonnet · alone, checks only (runbook §3 step 7).
+- **WP31 – Visual review** · owner + orchestrator · alone (API-D28): one `test:e2e:visual` run on the final code; every differing shot collected since WP13a-2 (`work/api/<step>-visual.md`) is shown to the owner picture by picture; only approved baselines are updated (`-u` only for the approved specs), anything else is a bug record.
 - **Open points → owner**, follow-up steps if any.
 - **Handover** `docs/upgrade/api-handover.md` (orchestrator); design doc status line updated.
 

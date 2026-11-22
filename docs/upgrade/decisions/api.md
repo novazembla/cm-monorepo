@@ -167,8 +167,25 @@ The owner answered on 2026-11-21.
 ### API-D27 WP13a scope: two sub-steps, React 18, maintained drag-and-drop fork, Apollo Client 3.14.1 (owner, 2026-11-21)
 - **What:** WP13a runs now, before WP6, as two steps (scope note `work/api/scope-WP13a.md`; spike: TS2590 gone, admin app type-checks with 0 errors):
   - **WP13a-1** – React-18-ready libraries while the admin app stays on React 17 and Chakra UI 1: `@reduxjs/toolkit` 1.8.6, `react-redux` 7.2.9, `@apollo/client` **3.14.1** (latest 3.x now; WP16 keeps only the graphql 16 move for the admin app), `react-hook-form` 7.29.0, `react-beautiful-dnd` replaced by the maintained drop-in fork `@hello-pangea/dnd` 16.6.0 (test selectors `rbd` → `rfd`, values unchanged), `react-spinners` 0.13.8, `react-highlight-words` 0.18.0, `i18next` 22.5.1 / `react-i18next` 12.3.1 with `returnNull: false` in config and types, `react-router(-dom)` 5.3.4.
-  - **WP13a-2** – React 18.3.1, `@chakra-ui/react` 2.10.10 (icons 2.2.6; `@chakra-ui/system`, `@chakra-ui/popper` and `@chakra-ui/theme-tools` removed, `createBreakpoints` replaced by a plain object), Emotion 11.14, framer-motion 10.18.0, `@types/react(-dom)` 18, `@testing-library/react` 16.3.3 with `@testing-library/dom` 10.4.2, TypeScript 5.9.3 (nested TypeScript removed, `verify:types:admin` back to the root `tsc`), `react-redux` 8.1.3 (owner, 2026-11-21: the version `@hello-pangea/dnd` uses, so one copy; `@types/react-redux` removed, the types ship with v8). Every Chakra/Emotion/React/Redux package resolves to one version.
+  - **WP13a-2** – React 18.3.1, `@chakra-ui/react` 2.10.10 (icons 2.2.6; `@chakra-ui/system`, `@chakra-ui/popper` and `@chakra-ui/theme-tools` removed, `createBreakpoints` replaced by a plain object), Emotion 11.14, framer-motion 10.18.0, `@types/react(-dom)` 18, `@testing-library/react` 16.3.3 with `@testing-library/dom` 10.4.2, TypeScript 5.9.3 (nested TypeScript removed, `verify:types:admin` back to the root `tsc`), `@hello-pangea/dnd` 18.0.1 with `react-redux` 9.3.1 and `@reduxjs/toolkit` 2.15.0 (`redux` 5) (owner, 2026-11-21: latest drag-and-drop version, and the app's Redux packages aligned with it so each resolves to one copy; `@types/react-redux` removed, the types ship with the package). Every Chakra/Emotion/React/Redux package resolves to one version.
   - `<React.StrictMode>` stays; mount effects that call the API get a once-guard where the double run in development changes the result (at least email confirmation).
   - Toast test locators change with Chakra 2's markup; assertions stay unchanged (runbook §8 implementation-coupled, reviewer confirms). The 4 pre-existing type errors in admin test files stay out of scope.
 - **Alternative:** one step; keep `react-beautiful-dnd` 13.1.1 (deprecated, breaks under React 18 StrictMode); Apollo Client 3.6.10 now and the latest 3.x in WP16.
 - **Undo:** per sub-step, revert the admin app's package versions and the listed code changes.
+
+### API-D28 Visual review at the very end of the round (owner, 2026-11-22)
+- **What:** no visual baseline is updated during the steps. Each step that changes the admin app's look lists its differing shots in `work/api/<step>-visual.md` (with copies of the PNGs); the owner reviews them all in one new step **WP31 – Visual review**, after WP30 and before the handover. The visual project is not part of `test:all`, so steps commit with the visual diffs open.
+- **Alternative:** review per step (WP13a-2 has 28 differing shots from Chakra UI 2).
+- **Undo:** review the collected shots earlier.
+
+### API-D29 WP13a-2 and WP6 defaults taken while the owner was away (orchestrator, 2026-11-22 – owner to review)
+- **What:**
+  - WP13a-2 list screens: the full-page spinner shows only while nothing has loaded yet (`loading && !data && !previousData`). The owner had chosen "hide on refetch only"; under Apollo 3.14 a refetch with new variables reports `setVariables`, so that variant still unmounted the table and the search field (React 17 never did). Proven by a new normal browser test (red first).
+  - WP13a-2 `missingInterpolationHandler: () => ""` in the admin i18n config: i18next 22 kept an unreplaced `{{max}}` as text (KB-10414 rendered "at most {{max}} characters"); the old empty rendering is restored, KB-10414 stays open.
+  - UI-20's e2e test focuses the search field before the clear click (interaction only, assertions unchanged), so it proves the bug independent of timing.
+  - WP6 F34: callers with only a refresh cookie keep getting `UNAUTHENTICATED` (extension of API-D17; the admin app refreshes on it after a reload, and a normal test pins it). F34 closes through the role-`user` pass-through fix.
+  - WP6 E4 (`events-list.test.ts`): reworded to "a user-role token gets the published events like an anonymous caller", as F34's intended behaviour implies.
+  - WP6 revocation: per-session revocation plus a per-user `tokenVersion` (plan §2 item 10) – column with migration, `tv` claim in tokens (missing claim = 0).
+  - WP6: a refused logout by a logged-in caller answering `UNAUTHENTICATED` (against U-D7) is recorded as a new bug, not fixed in WP6.
+- **Alternative:** ask the owner first (blocked the round).
+- **Undo:** per point; the spinner and i18n changes are one line per screen / config.

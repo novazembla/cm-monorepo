@@ -32,7 +32,7 @@ const renderUpdate = (opts: { user?: Role; location?: Record<string, unknown>; t
  * A test takes the toasts present before its save and counts only toast elements added after it.
  */
 const savedToasts = (): Element[] =>
-  [...document.querySelectorAll("#chakra-toast-portal [data-reach-alert]")].filter((el) =>
+  [...document.querySelectorAll(".chakra-toast .chakra-alert")].filter((el) =>
     el.textContent?.includes("The data has been saved")
   );
 const savedToastsAddedSince = (before: Element[]) => () => savedToasts().filter((el) => !before.includes(el)).length;

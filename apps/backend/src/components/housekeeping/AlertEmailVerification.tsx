@@ -33,7 +33,7 @@ export const AlertEmailVerification = () => {
 
   const dispatch = useTypedDispatch();
   const wrappedDispatch = useCallback(
-    (state) => {
+    (state: Parameters<typeof userEmailVerificationState>[0]) => {
       dispatch(userEmailVerificationState(state));
     },
     [dispatch]

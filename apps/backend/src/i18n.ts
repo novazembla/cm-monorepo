@@ -6,6 +6,9 @@ const config = {
   resources,
   debug: false,
   returnNull: false,
+  // A key used without its value renders an empty placeholder. Since i18next 22
+  // the unreplaced "{{name}}" would be kept as text instead.
+  missingInterpolationHandler: () => "",
 
   lng: defaultLanguage,
   fallbackLng: defaultLanguage,
