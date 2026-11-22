@@ -73,3 +73,21 @@ The owner answered on 2026-11-22.
 - **What:** WP0a records the `latest` `@chakra-ui/react` 3.x release (3.38.0 on 2026-11-22) and its `@ark-ui/react` version, and WP3 pins both exactly.
 - **Alternative:** pin 3.38.0 now.
 - **Undo:** –
+
+### CK-D11 The round runs in one go without per-step owner sign-off (owner, 2026-11-22)
+- **What:**
+  - The orchestrator runs WP0a…WP10 without stopping for the owner. Where the plan asks for an owner look (the WP0b pictures, the tag `chakra2-visual-reference`), the orchestrator inspects and decides, records it in `work/chakra-open-points.md`, and the owner reviews it at the end.
+  - The Chakra skills are installed and committed before WP0b rather than in WP0c, so they are available to the round from the start.
+  - WP-V becomes the owner's single review at the end: every shot side by side, Chakra 2 reference against Chakra 3. The orchestrator tries to close every pixel difference first; small anti-aliasing drift may remain and is listed.
+  - Questions that still need the owner (contract changes, changed assertions, bugs outside the plan) go to `work/chakra-open-points.md`; the step takes the conservative option (no contract change, no assertion change) and the round goes on.
+- **Alternative:** owner sign-off at WP0b and WP-V as planned.
+- **Undo:** –
+
+### CK-D12 Test changes that keep the behaviour are allowed (owner, 2026-11-22)
+- **What:**
+  - In this round a test may change without a further owner decision as long as the behaviour it pins stays the same: selectors, added assertions, and setup or calls adapted to a changed library or component API (e.g. Chakra 3 props, Ark events, the toaster).
+  - What a user sees and does must not change through a test edit: roles (a combobox stays a `combobox`; `alertdialog`, `table`, `row` stay), accessible names, texts, field ids, values sent to the API.
+  - "API" here means the library and component APIs the tests use; the GraphQL contract (plan §1) stays unchanged.
+  - Each changed test is listed in the step report and the handover review list (runbook §8); the reviewer checks that the pinned behaviour is the same.
+- **Alternative:** runbook §8 as written (an assertion change needs an owner decision).
+- **Undo:** –

@@ -125,6 +125,17 @@ Round name `chakra`. Decision prefix `CK-D` (checked as unused; row added to `do
 
    Filtering by typing stays (CK-D6), so `e2e/tests/events/helpers.ts › chooseInSelect` (types the label, presses Enter) stays as it is.
 8. **Chakra AI skills.** There are three Claude Code skills: `chakra-ui-builder`, `chakra-ui-migrate` and `chakra-ui-refactor`. They are installed with `npx skills add https://github.com/chakra-ui/chakra-ui/tree/main/skills[/<name>]`, and they default to v3. The page does not say where they are written on disk. A Chakra MCP server also exists (`/docs/get-started/ai/mcp-server`, not read yet).
+   - **Installed (CK-D8, CK-D11) on 2026-11-22**, before WP0b: `npx skills@1.9.0 add https://github.com/chakra-ui/chakra-ui/tree/main/skills -s <3 names> -a claude-code --copy -y` in a scratch git repo under `work/chakra/skills-scratch/` with its own `HOME`. The CLI writes `./.claude/skills/<name>/` and `./skills-lock.json` in the current project (and its npm cache in `HOME`); nothing else was touched.
+   - **Pinned to chakra-ui commit `4fca0889be532fced536b77e1dff982001ebc672`** (`main` before and after the install; the `skills/` folder last changed in `ff3f083e9261796102e9db5b3fa267f89fd4e9a5`). The installed files are byte-identical to a checkout of that commit. They live in `.claude/skills/chakra-ui-{builder,migrate,refactor}/` (6 files; `charts.md` is not relevant to this app).
+   - **Read in full. No `allowed-tools`, no MCP set-up, no `curl`/fetch; the only commands are `npm`/`npx`.** Points that conflict with the binding documents, and what wins:
+     - *migrate* step 3 "commit the changes before manual edits": agents never commit (CLAUDE.md, runbook §5).
+     - *migrate* step 2 / *builder* install: unpinned `npm install`/`uninstall`, all removals at once, `lucide-react` or `react-icons`, `react-use`/`usehooks-ts`: the plan pins exact versions per step, uses `react-icons` (WP2), `useState` for `useBoolean`, no new dependency.
+     - *migrate* step 4 / *builder* `npx @chakra-ui/cli snippet add`: writes to `src/components/ui` (the app's own folder) and installs `next-themes` itself. Snippets only as WP1 decides (separate folder), no `next-themes`, no colour-mode set-up (*migrate* step 5 does not apply: the app has no dark mode).
+     - *builder*/*refactor* semantic tokens (`bg.subtle` for `gray.50`), flattening, `Stack gap` clean-ups, responsive additions: a redesign; CK-D2 keeps the Chakra 2 look and the steps stay inside their scope.
+     - *migrate* step 7 `Select → NativeSelect`: true for the Chakra 2 `Select` (AdminTable); the react-select fields become a `Combobox` (CK-D6).
+     - `npx @chakra-ui/cli typegen` / `eject`, `npx @chakra-ui/codemod`: network tools; only in the step whose brief names them (WP1 codemod dry run, WP3).
+     - "Clarifying questions" to the user: agents report to the orchestrator instead (UG-D8).
+     - *migrate* refers to a `chakra-ui-theming` skill that does not exist; the theming reference is `chakra-ui-builder/references/theming.md`.
 
 ## 3. Steps
 
@@ -431,6 +442,8 @@ All questions were answered; details in `docs/upgrade/decisions/chakra.md`.
 | CK-D8 | Install and commit the three Chakra skills; no Chakra MCP server. |
 | CK-D9 | Drop `sass` (WP8). |
 | CK-D10 | Pin the Chakra 3 release that is `latest` when WP0a runs. |
+| CK-D11 | The round runs in one go: the orchestrator stands in for the per-step owner looks, the skills come before WP0b, WP-V is the owner's single review at the end. |
+| CK-D12 | Test changes that keep the pinned behaviour (selectors, added assertions, adapted library API) are allowed; roles, names, texts, ids and API values stay. |
 
 Open: none. New questions during the round go to `work/chakra-open-points.md` (runbook §3.5).
 
