@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 /**
  * Builds a local review page for visual screenshot differences.
- * Usage: node scripts/visual-review/build-page.mjs <dir with *-expected/-actual/-diff.png (searched recursively)> [out.html]
+ * Usage:
+ *   node scripts/visual-review/build-page.mjs <out.html>
+ *     takes the newest Playwright run under test-results/ that has screenshot differences,
+ *     copies its -expected/-actual/-diff PNGs into <out dir>/shots/ and writes the page there;
+ *   node scripts/visual-review/build-page.mjs <dir> [out.html]
+ *     uses the PNGs found (recursively) in <dir>; default page <dir>/index.html;
+ *   --from <dir> names the source folder explicitly (copied like the first form).
  * The page links the PNGs relatively, so open it from the same folder tree (file://).
  * Per shot: side by side, one image at a time (tabs), flip (expected <-> actual toggling),
  * overlay slider, and a zoom (fit, 50 %–800 %) with synchronised scrolling of all panes.
@@ -11,27 +17,112 @@
  * "Download review" saves one JSON file (verdicts, comments, images as data URLs);
  * `node scripts/visual-review/extract.mjs <that file> <out dir>` turns it into review.md + PNG files.
  */
-import { readdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join, relative, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = resolve(process.argv[2] ?? ".");
-const out = resolve(process.argv[3] ?? join(root, "index.html"));
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const USAGE = `usage:
+  node scripts/visual-review/build-page.mjs <out.html>               newest run under test-results/ with screenshot differences
+  node scripts/visual-review/build-page.mjs <dir> [out.html]         PNGs found in <dir> (default page: <dir>/index.html)
+  node scripts/visual-review/build-page.mjs --from <dir> <out.html>  PNGs from <dir>, copied next to the page`;
 
+const fail = (msg) => {
+  console.error(`build-page: ${msg}\n\n${USAGE}`);
+  process.exit(1);
+};
+
+const isDir = (p) => existsSync(p) && statSync(p).isDirectory();
 const walk = (d) =>
   readdirSync(d).flatMap((n) => {
     const p = join(d, n);
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
+const shotFiles = (d) =>
+  walk(d).filter((f) => /-(expected|actual|diff)\.png$/.test(f));
+
+/** The newest test-results/<run>/ folder that holds a -diff.png. */
+const newestRunWithDiffs = () => {
+  const base = join(REPO_ROOT, "test-results");
+  if (!isDir(base)) return null;
+  const runs = readdirSync(base)
+    .map((n) => join(base, n))
+    .filter(isDir)
+    .map((d) => ({ d, files: shotFiles(d) }))
+    .filter((r) => r.files.some((f) => f.endsWith("-diff.png")))
+    .map((r) => ({
+      ...r,
+      t: Math.max(...r.files.map((f) => statSync(f).mtimeMs)),
+    }))
+    .sort((a, b) => b.t - a.t);
+  return runs[0] ?? null;
+};
+
+/** Copies the PNGs of <src> into <outDir>/shots/, keeping their sub-folders. */
+const copyShots = (src, files, outDir) => {
+  const target = join(outDir, "shots");
+  for (const f of files) {
+    const to = join(target, relative(src, f));
+    mkdirSync(dirname(to), { recursive: true });
+    copyFileSync(f, to);
+  }
+  return target;
+};
+
+const args = process.argv.slice(2);
+if (args.includes("-h") || args.includes("--help")) {
+  console.log(USAGE);
+  process.exit(0);
+}
+let root;
+let out;
+const fromAt = args.indexOf("--from");
+if (fromAt !== -1) {
+  const src = args[fromAt + 1] && resolve(args[fromAt + 1]);
+  const rest = args.filter((_, i) => i !== fromAt && i !== fromAt + 1);
+  if (!src || !isDir(src)) fail(`--from needs an existing folder`);
+  if (!rest[0]) fail("name the page to write, e.g. work/review/index.html");
+  out = resolve(rest[0]);
+  const files = shotFiles(src);
+  if (!files.length) fail(`no -expected/-actual/-diff PNGs in ${src}`);
+  root = copyShots(src, files, dirname(out));
+  console.log(`copied ${files.length} PNGs from ${src}`);
+} else if (args[0] && isDir(resolve(args[0]))) {
+  root = resolve(args[0]);
+  out = resolve(args[1] ?? join(root, "index.html"));
+} else if (!args[0] || args[0].endsWith(".html")) {
+  if (!args[0]) fail("name the page to write, e.g. work/review/index.html");
+  out = resolve(args[0]);
+  const run = newestRunWithDiffs();
+  if (!run)
+    fail(
+      "no screenshot differences under test-results/ – run `npm run test:e2e:visual` first, or name the folder"
+    );
+  root = copyShots(run.d, run.files, dirname(out));
+  console.log(
+    `copied ${run.files.length} PNGs from ${relative(REPO_ROOT, run.d)}`
+  );
+} else {
+  fail(`${args[0]} is neither a folder nor an .html page`);
+}
+mkdirSync(dirname(out), { recursive: true });
 
 const shots = new Map();
-for (const f of walk(root)) {
+for (const f of shotFiles(root)) {
   const m = f.match(/^(.*)-(expected|actual|diff)\.png$/);
-  if (!m) continue;
   const key = m[1];
   const s = shots.get(key) ?? { name: key.split("/").pop(), dir: dirname(f) };
   s[m[2]] = relative(dirname(out), f);
   shots.set(key, s);
 }
+if (!shots.size) fail(`no -expected/-actual/-diff PNGs in ${root}`);
 const list = [...shots.values()].sort((a, b) => a.name.localeCompare(b.name));
 const data = JSON.stringify(list);
 

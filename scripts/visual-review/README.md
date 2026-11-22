@@ -5,11 +5,15 @@ Two scripts for the owner's review of screenshot differences (Playwright `toHave
 ## 1. Build the review page
 
 ```sh
+node scripts/visual-review/build-page.mjs work/review/index.html          # newest run with differences
+node scripts/visual-review/build-page.mjs --from <dir> work/review/index.html
 node scripts/visual-review/build-page.mjs <dir> [out.html]
 ```
 
-- `<dir>` is searched recursively for `<shot>-expected.png`, `<shot>-actual.png` and `<shot>-diff.png` (the files Playwright writes for a failing screenshot, e.g. under `test-results/<run>/playwright-artifacts/`, or a copy of them). Copy them into a folder under `work/` first if the run's output may be cleaned.
-- The page links the PNGs relatively, so keep it in the same folder tree and open it with `file://`. Default output: `<dir>/index.html`. Generated pages belong in `work/` (not committed).
+- With only a page name, the script takes the newest `test-results/<run>/` that holds screenshot differences (after `npm run test:e2e:visual`), copies its `<shot>-expected.png`, `-actual.png` and `-diff.png` into `shots/` next to the page and writes the page. The copy keeps the review working after the run's output is cleaned.
+- `--from <dir>` does the same with a folder you name.
+- `<dir> [out.html]` uses the PNGs where they are (no copy); the default page is `<dir>/index.html`.
+- Open the page with `file://`; generated pages belong in `work/` (not committed). `--help` prints the usage.
 
 What the page offers per shot:
 
