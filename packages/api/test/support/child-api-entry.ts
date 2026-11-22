@@ -43,7 +43,8 @@ appMod.app.get("/", (_req: any, res: any) => res.send("ok"));
 await serverMod.mountGraphQL(appMod.app);
 appMod.addTerminatingErrorHandlingToApp();
 
-const http = appMod.app.listen(0, "127.0.0.1", () => {
+const http = appMod.app.listen(0, "127.0.0.1", (listenError?: Error) => {
+  if (listenError) throw listenError;
   const { port } = http.address() as AddressInfo;
   process.stdout.write(`CM_CHILD_API_READY http://127.0.0.1:${port}\n`);
 });

@@ -39,7 +39,10 @@ export const startApi = async () => {
       console.log(`🔨 Attempting to run app.listen on ${host}:${port}`);
 
       // finally listen to the configured port
-      const expressServer = app.listen({ port, host }, () => {
+      const expressServer = app.listen({ port, host }, (listenError) => {
+        // Express 5 hands a failed listen (port in use) to the callback; throwing keeps
+        // the old behaviour of an unhandled error that ends the process
+        if (listenError) throw listenError;
         // eslint-disable-next-line no-console
         console.log(
           `🚀 Server ready at ${apiConfig.baseUrl.api}${graphql.path}`

@@ -151,8 +151,10 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
   const graphql = await serverMod.mountGraphQL(appMod.app);
   appMod.addTerminatingErrorHandlingToApp();
 
-  const http: Server = await new Promise((ok) => {
-    const s = appMod.app.listen(0, "127.0.0.1", () => ok(s));
+  const http: Server = await new Promise((ok, fail) => {
+    const s = appMod.app.listen(0, "127.0.0.1", (listenError?: Error) =>
+      listenError ? fail(listenError) : ok(s)
+    );
   });
   const url = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
 

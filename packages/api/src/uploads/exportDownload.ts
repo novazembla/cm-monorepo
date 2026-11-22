@@ -85,7 +85,7 @@ export const getExportDownload = (
   next: NextFunction
 ): void => {
   const { fileName } = req.params;
-  if (!EXPORT_FILE_NAME.test(fileName)) {
+  if (typeof fileName !== "string" || !EXPORT_FILE_NAME.test(fileName)) {
     next(new ApiError(httpStatus.NOT_FOUND, "Not found"));
     return;
   }
