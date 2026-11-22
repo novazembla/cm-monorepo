@@ -8,7 +8,7 @@ import type {
 } from "../generated/prisma/client";
 
 import { ApiError } from "../utils";
-import { requestedPageSize } from "../nexus-graphql/helpers";
+import { requestedPageSize } from "./helpers";
 import { daoTerm } from "../dao";
 
 import { builder } from "./builder";

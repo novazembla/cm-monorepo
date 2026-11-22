@@ -3,7 +3,7 @@
  * The success path with its mails is in `auth-mails.test.ts`; the closed signup is there too because it asserts "no mail".
  *
  * Targets (file › function):
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › userSignup (UserSignupInput)
+ * - packages/api/src/schema/user.ts › userSignup (UserSignupInput)
  * - packages/api/src/services/serviceUser.ts › userRegister
  * - packages/api/src/dao/user.ts › daoUserCreate, daoUserCheckIsEmailTaken
  */

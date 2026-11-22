@@ -7,7 +7,7 @@
  * - packages/api/src/schema/builder.ts › builder (scopeAuth: permission, permissionOrPublic, ability, rule; unauthorizedError)
  * - packages/api/src/errors/index.ts › authorizeRefusal
  *
- * Test-only mutation fields are added to the real builder; `src/schema/schema.ts` is not imported.
+ * Test-only mutation fields (and one query field, which a schema needs to execute) are added to the real builder; `src/schema/schema.ts` is not imported.
  * A check that throws a plain error with some other text is left out on purpose: its answer (the
  * raw text under UNAUTHENTICATED) is a recorded bug and has its own `[BUG]` test. The two plain
  * errors below carry the texts `authorizeRefusal` knows, which is what the builder's
@@ -21,14 +21,14 @@ import type { RoleNames } from "@culturemap/core";
 
 import { builder } from "../../../src/schema/builder";
 import { AUTH_MESSAGES, refreshRequired } from "../../../src/errors";
-import { authorizeApiUser } from "../../../src/nexus-graphql/helpers/authorizeApiUser";
-import isCurrentApiUser from "../../../src/nexus-graphql/helpers/isCurrentApiUser";
+import { authorizeApiUser } from "../../../src/schema/helpers/authorizeApiUser";
+import isCurrentApiUser from "../../../src/schema/helpers/isCurrentApiUser";
 import { maskError } from "../../../src/yoga/maskError";
 
 type Kind = "anonymous" | "refreshOnly" | "badToken" | RoleNames;
 const KINDS: Kind[] = ["anonymous", "refreshOnly", "badToken", "user", "contributor", "editor", "administrator"];
 
-/** A resolver context as `nexus-graphql/context.ts` builds it, for one kind of caller. */
+/** A resolver context as `src/schema/context.ts` builds it, for one kind of caller. */
 const contextFor = (kind: Kind) => {
   const loggedIn = !["anonymous", "refreshOnly", "badToken"].includes(kind);
   const role = (loggedIn ? kind : "user") as RoleNames;
@@ -119,6 +119,8 @@ builder.mutationFields((t) =>
     ])
   )
 );
+// a schema needs a query field to execute: this one is setup only
+builder.queryFields((t) => ({ scopeAuthProbe: t.boolean({ resolve: () => true }) }));
 const schema = builder.toSchema({ sortSchema: false });
 
 const answer = async (name: string, id: number, kind: Kind) => {

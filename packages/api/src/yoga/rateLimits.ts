@@ -6,7 +6,7 @@ import {
 import type { Identity } from "@envelop/rate-limiter";
 
 import type { ApiGraphqlRateLimit } from "../config";
-import type { NexusResolverContext } from "../nexus-graphql/context";
+import type { ResolverContext } from "../schema/context";
 
 /** More keys than this and the store drops the ones whose window has passed. */
 const SWEEP_ABOVE_KEYS = 10_000;
@@ -157,7 +157,7 @@ export const fieldRateLimitsPlugin = (
       ),
       field(
         "userSignup",
-        (ctx: NexusResolverContext) =>
+        (ctx: ResolverContext) =>
           ctx.req.ip ?? ctx.req.socket?.remoteAddress ?? "unknown"
       ),
     ],

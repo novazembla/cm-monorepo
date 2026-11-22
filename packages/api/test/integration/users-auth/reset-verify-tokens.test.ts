@@ -3,11 +3,11 @@
  * what the answers say, and what a reset or a verification changes. Mail contents are in `auth-mails.test.ts`.
  *
  * Targets (file › function):
- * - packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › authPasswordReset, authVerifyEmail, authRequestEmailVerificationEmail
+ * - packages/api/src/schema/auth.ts › authPasswordReset, authVerifyEmail, authRequestEmailVerificationEmail
  * - packages/api/src/services/serviceAuth.ts › authResetPassword, authVerifyEmail
  * - packages/api/src/services/serviceToken.ts › tokenVerify, tokenVerifyInDB
- * - packages/api/src/nexus-graphql/helpers/authorizeApiUser.ts › authorizeApiUser
- * - packages/api/src/nexus-graphql/helpers/isCurrentApiUser.ts › isCurrentApiUser
+ * - packages/api/src/schema/helpers/authorizeApiUser.ts › authorizeApiUser
+ * - packages/api/src/schema/helpers/isCurrentApiUser.ts › isCurrentApiUser
  *
  * Reset and verify tokens come from `makeToken` with their row. The token delete of reset and verify is not awaited
  * by the code, so `settleTokenDeletes` waits for it before a later assertion.

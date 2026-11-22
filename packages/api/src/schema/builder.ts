@@ -1,5 +1,4 @@
 import SchemaBuilder from "@pothos/core";
-import AddGraphQLPlugin from "@pothos/plugin-add-graphql";
 import ScopeAuthPlugin from "@pothos/plugin-scope-auth";
 import type { AuthFailure } from "@pothos/plugin-scope-auth";
 import {
@@ -15,12 +14,8 @@ import type {
 } from "@culturemap/core";
 
 import { AUTH_MESSAGES, authorizeRefusal } from "../errors";
-import type { NexusResolverContext } from "../nexus-graphql/context";
-import {
-  authorizeAbility,
-  authorizeApiUser,
-} from "../nexus-graphql/helpers/authorizeApiUser";
-import { nexusSchema } from "../nexus-graphql/schema";
+import type { ResolverContext } from "./context";
+import { authorizeAbility, authorizeApiUser } from "./helpers/authorizeApiUser";
 
 /** A check of the caller's ability: may they do `action` on `subject` at all. */
 export interface AbilityCheck {
@@ -28,11 +23,8 @@ export interface AbilityCheck {
   subject: AppSubjectName | Record<string, unknown>;
 }
 
-/** A type the Nexus schema still serves; Pothos fields may name it. */
-type ServedByNexus = Record<string, unknown>;
-
 export interface ApiSchemaTypes {
-  Context: NexusResolverContext;
+  Context: ResolverContext;
   AuthScopes: {
     /** the caller holds the permission (a valid access token is needed) */
     permission: PermissionNames;
@@ -54,9 +46,6 @@ export interface ApiSchemaTypes {
     JWT: { Input: any; Output: string };
     EmailAddress: { Input: any; Output: string };
   };
-  Objects: {
-    Image: ServedByNexus;
-  };
 }
 
 /** The first error a refused check raised, if any. */
@@ -71,9 +60,7 @@ const raisedError = (failure: AuthFailure): Error | null => {
 };
 
 export const builder = new SchemaBuilder<ApiSchemaTypes>({
-  plugins: [AddGraphQLPlugin, ScopeAuthPlugin],
-  // the Nexus types; a Pothos type of the same name replaces the Nexus one
-  add: { schema: nexusSchema },
+  plugins: [ScopeAuthPlugin],
   scopeAuth: {
     // a check that throws refuses the field with the error it threw, as the
     // checks always did (the error tells "refresh" from "forbidden")
@@ -98,7 +85,7 @@ builder.addScalarType("DateTime", GraphQLDateTime);
 builder.addScalarType("JWT", GraphQLJWT);
 builder.addScalarType("EmailAddress", GraphQLEmailAddress);
 
-// No queryType()/mutationType() while the Nexus roots are taken in: the modules
-// add their root fields with queryFields()/mutationFields(), and a root field that
-// Nexus still defines makes the schema build fail ("Duplicate field") instead of
-// being replaced silently.
+// the root fields come from the modules (queryFields/mutationFields); a name
+// defined twice fails the build
+builder.queryType({});
+builder.mutationType({});

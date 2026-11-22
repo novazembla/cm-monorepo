@@ -14,6 +14,7 @@ import { parseOrReject } from "../dao/allowlist";
 import { htmlToTrimmedString } from "../utils";
 
 import { builder } from "./builder";
+import { Image } from "./image";
 import { EventDate } from "./event";
 import type { EventDateShape } from "./event";
 import { Location } from "./location";
@@ -89,7 +90,7 @@ const SearchResultItem = builder
         resolve: (p) => p.primaryTerms,
       }),
       geopoint: t.field({ type: GeoPoint, resolve: (p) => p.geopoint }),
-      heroImage: t.field({ type: "Image", resolve: (p) => p.heroImage }),
+      heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
     }),
   });
 

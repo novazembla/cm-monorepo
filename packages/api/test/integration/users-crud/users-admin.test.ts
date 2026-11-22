@@ -1,6 +1,6 @@
 /**
  * Targets:
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations (`userCreate`, `userUpdate`)
+ * - packages/api/src/schema/user.ts › Mutation (`userCreate`, `userUpdate`)
  * - packages/api/src/services/serviceUser.ts › userCreate, userUpdate
  * - packages/api/src/dao/user.ts › daoUserCreate, daoUserUpdate, daoUserCheckIsEmailTaken
  * - packages/api/src/services/serviceToken.ts › tokenGenerateAuthTokens (role in a refreshed access token)

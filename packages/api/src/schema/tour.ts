@@ -5,15 +5,12 @@ import httpStatus from "http-status";
 import type { Tour as TourRow } from "../generated/prisma/client";
 
 import { ApiError } from "../utils";
-import {
-  apiUserCan,
-  requestedPageSize,
-  singleRecordWhere,
-} from "../nexus-graphql/helpers";
+import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers";
 import { daoTour, daoTourGetForStopWork, daoTourStopReorder } from "../dao";
 
 import { builder } from "./builder";
 import { listArgs, translatedField } from "./fields";
+import { Image } from "./image";
 import { Module } from "./module";
 import type { ModuleShape } from "./module";
 import { BooleanResult } from "./shared";
@@ -42,7 +39,7 @@ Tour.implement({
     duration: translatedField(t, "duration"),
     distance: translatedField(t, "distance"),
     path: t.field({ type: "JSON", nullable: false, resolve: (p) => p.path }),
-    heroImage: t.field({ type: "Image", resolve: (p) => p.heroImage }),
+    heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
     status: t.exposeInt("status", { nullable: false }),
     createdAt: t.expose("createdAt", { type: "DateTime" }),
     updatedAt: t.expose("updatedAt", { type: "DateTime" }),

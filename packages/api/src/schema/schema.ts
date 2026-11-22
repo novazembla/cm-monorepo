@@ -14,8 +14,14 @@ import "./setting";
 import "./module";
 import "./search";
 import "./map";
+import "./file";
+import "./image";
+import "./dataImport";
+import "./dataExport";
+import "./auth";
+import "./user";
 
-/** The schema the API serves: the Pothos types plus the Nexus types not yet moved. */
+/** The schema the API serves. */
 // keep the order of definition (Pothos sorts by default): arguments and input
 // objects reach the resolvers with their keys in that order, as with Nexus, and
 // introspection lists fields as before; `graphql/schema.graphql` is printed sorted

@@ -1,10 +1,10 @@
 /**
  * Targets:
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries (`userRead`, `userProfileRead`)
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › ProfileUser (`profileImage` resolver)
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserBaseNode (`resolveType`)
+ * - packages/api/src/schema/user.ts › Query (`userRead`, `userProfileRead`)
+ * - packages/api/src/schema/user.ts › ProfileUser (`profileImage` resolver)
+ * - packages/api/src/schema/user.ts › UserBaseNode (`resolveType`)
  * - packages/api/src/services/serviceUser.ts › userRead
- * - packages/api/src/nexus-graphql/helpers/isCurrentApiUser.ts › isCurrentApiUser
+ * - packages/api/src/schema/helpers/isCurrentApiUser.ts › isCurrentApiUser
  *
  * Reading one user: the administrator's `userRead`, each role's own `userProfileRead`, the
  * profile image field, and the refresh error that the admin app reacts to.

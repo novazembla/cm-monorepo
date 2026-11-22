@@ -1,8 +1,8 @@
 import type { PermissionNames } from "@culturemap/core";
-import type { NexusResolverContext } from "../context";
+import type { ResolverContext } from "../context";
 
 export const apiUserCan = (
-  ctx: NexusResolverContext,
+  ctx: ResolverContext,
   permissions: PermissionNames | PermissionNames[]
 ) => {
   if (!ctx.tokenInfo.validAccessTokenProvided) return false;

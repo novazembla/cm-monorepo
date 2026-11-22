@@ -1,6 +1,6 @@
 /**
  * Targets:
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations (`userDelete`, `userProfileImageDelete`)
+ * - packages/api/src/schema/user.ts › Mutation (`userDelete`, `userProfileImageDelete`)
  * - packages/api/src/services/serviceUser.ts › userDelete
  * - packages/api/src/dao/user.ts › daoUserProfileImageDelete, daoUserQueryFirst
  * - packages/api/src/dao/location.ts › daoLocationChangeOwner
@@ -12,7 +12,7 @@
  * - packages/api/src/dao/dataImport.ts › daoDataImportChangeOwner
  * - packages/api/src/dao/dataExport.ts › daoDataExportChangeOwner
  * - packages/api/src/dao/file.ts › daoFileChangeOwner
- * - packages/api/src/nexus-graphql/helpers/isNotCurrentApiUser.ts › isNotCurrentApiUser
+ * - packages/api/src/schema/helpers/isNotCurrentApiUser.ts › isNotCurrentApiUser
  *
  * Deleting a user: which user the content goes to (all nine owner tables), what happens to the
  * deleted user's tokens and profile image, and the refusals. Profile image delete: who may call it.

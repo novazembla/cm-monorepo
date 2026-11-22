@@ -1,6 +1,6 @@
 /**
  * Targets:
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries (`users`, `adminUsers`)
+ * - packages/api/src/schema/user.ts › Query (`users`, `adminUsers`)
  * - packages/api/src/dao/user.ts › daoUserQuery, daoUserQueryCount
  *
  * The administrator list `users` (paging, order, full-text search, output filter) and the

@@ -3,8 +3,8 @@ import type { Application, Request, Response } from "express";
 import type { GraphQLSchema } from "graphql";
 
 import { schema } from "./schema/schema";
-import { context } from "./nexus-graphql/context";
-import type { NexusResolverContext } from "./nexus-graphql/context";
+import { context } from "./schema/context";
+import type { ResolverContext } from "./schema/context";
 import { getApiConfig } from "./config";
 import { logger } from "./services/serviceLogging";
 import { requireJsonPost } from "./middlewares/requireJsonPost";
@@ -37,7 +37,7 @@ export const createGraphQLServer = (customSchema?: GraphQLSchema) => {
   const production = process.env.NODE_ENV === "production";
   const development = process.env.NODE_ENV === "development";
 
-  return createYoga<GraphQLServerContext, NexusResolverContext>({
+  return createYoga<GraphQLServerContext, ResolverContext>({
     schema: customSchema ?? schema,
     graphqlEndpoint: GRAPHQL_PATH,
     context,

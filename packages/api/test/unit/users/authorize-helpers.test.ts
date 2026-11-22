@@ -2,17 +2,17 @@
  * The GraphQL authorization helpers, called with a fake resolver context (no server, no DB).
  *
  * Targets:
- * - packages/api/src/nexus-graphql/helpers/authorizeApiUser.ts › authorizeApiUser
- * - packages/api/src/nexus-graphql/helpers/isCurrentApiUser.ts › isCurrentApiUser
- * - packages/api/src/nexus-graphql/helpers/isNotCurrentApiUser.ts › isNotCurrentApiUser
- * - packages/api/src/nexus-graphql/helpers/apiUserCan.ts › apiUserCan
+ * - packages/api/src/schema/helpers/authorizeApiUser.ts › authorizeApiUser
+ * - packages/api/src/schema/helpers/isCurrentApiUser.ts › isCurrentApiUser
+ * - packages/api/src/schema/helpers/isNotCurrentApiUser.ts › isNotCurrentApiUser
+ * - packages/api/src/schema/helpers/apiUserCan.ts › apiUserCan
  */
 import { describe, expect, it } from "vitest";
 import { createAuthenticatedApiUser, roles, type RoleNames } from "@culturemap/core";
-import authorizeApiUser from "../../../src/nexus-graphql/helpers/authorizeApiUser";
-import isCurrentApiUser from "../../../src/nexus-graphql/helpers/isCurrentApiUser";
-import isNotCurrentApiUser from "../../../src/nexus-graphql/helpers/isNotCurrentApiUser";
-import apiUserCan from "../../../src/nexus-graphql/helpers/apiUserCan";
+import authorizeApiUser from "../../../src/schema/helpers/authorizeApiUser";
+import isCurrentApiUser from "../../../src/schema/helpers/isCurrentApiUser";
+import isNotCurrentApiUser from "../../../src/schema/helpers/isNotCurrentApiUser";
+import apiUserCan from "../../../src/schema/helpers/apiUserCan";
 
 const userOf = (id: number, role: RoleNames) =>
   createAuthenticatedApiUser(id, role, roles.getExtendedRoles(role), roles.getExtendedPermissions(role), "backend");

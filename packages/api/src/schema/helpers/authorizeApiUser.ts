@@ -3,11 +3,11 @@ import type {
   AppSubjectName,
   PermissionNames,
 } from "@culturemap/core";
-import type { NexusResolverContext } from "../context";
+import type { ResolverContext } from "../context";
 import { authorizationRejected, refreshRequired } from "../../errors";
 
 export const authorizeApiUser = (
-  ctx: NexusResolverContext,
+  ctx: ResolverContext,
   permissions: PermissionNames | PermissionNames[],
   allowPassThrough: boolean = false,
   doingRefresh?: boolean
@@ -50,7 +50,7 @@ export const authorizeApiUser = (
  * with only a refresh cookie must refresh first.
  */
 export const authorizeAbility = (
-  ctx: NexusResolverContext,
+  ctx: ResolverContext,
   action: AppAction,
   subject: AppSubjectName | Record<string, unknown>
 ) => {

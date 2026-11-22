@@ -3,10 +3,10 @@
  * the token payload per role, rotation, and what a logout ends.
  *
  * Targets (file › function):
- * - packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › authLogin, authRefresh, authLogout
+ * - packages/api/src/schema/auth.ts › authLogin, authRefresh, authLogout
  * - packages/api/src/services/serviceAuth.ts › authLoginUserWithEmailAndPassword, authRefresh, authLogout
  * - packages/api/src/services/serviceToken.ts › tokenGenerateAuthTokens, tokenProcessRefreshToken, tokenClearRefreshToken, tokenVerifyInDB
- * - packages/api/src/nexus-graphql/helpers/authorizeApiUser.ts › authorizeApiUser (refresh branch)
+ * - packages/api/src/schema/helpers/authorizeApiUser.ts › authorizeApiUser (refresh branch)
  *
  * Sessions that must outlive a login come from `makeToken` (refresh token with its row) or from an ordered login,
  * so no test depends on the login race. Logout and refresh deletes are awaited through `settleTokenDeletes`.

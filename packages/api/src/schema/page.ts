@@ -4,11 +4,12 @@ import httpStatus from "http-status";
 import type { Page as PageRow } from "../generated/prisma/client";
 
 import { ApiError } from "../utils";
-import { requestedPageSize, singleRecordWhere } from "../nexus-graphql/helpers";
+import { requestedPageSize, singleRecordWhere } from "./helpers";
 import { daoPage } from "../dao";
 
 import { builder } from "./builder";
 import { listArgs, translatedField } from "./fields";
+import { Image } from "./image";
 import { BooleanResult } from "./shared";
 
 /** A page row as the data layer returns it, with what a query included. */
@@ -29,7 +30,7 @@ Page.implement({
     fullText: t.exposeString("fullText"),
     ownerId: t.exposeInt("ownerId", { nullable: false }),
     status: t.exposeInt("status", { nullable: false }),
-    heroImage: t.field({ type: "Image", resolve: (p) => p.heroImage }),
+    heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
     createdAt: t.expose("createdAt", { type: "DateTime" }),
     updatedAt: t.expose("updatedAt", { type: "DateTime" }),
   }),

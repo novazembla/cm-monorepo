@@ -199,11 +199,12 @@ Order: errors/auth → policy → input → uploads → output/translations → 
 - WP22 events + locations + tours + tour stops · WP23 pages + homepage + settings + modules + search + map · WP24 users + auth + images + files + imports/exports.
 - WP25 and WP26: merged into WP23/WP24 by API-D30 (numbers not reused; WP27–WP31 keep their numbers).
 
-**WP27 – Remove Nexus** · Sonnet · alone · dependency
+**WP27 – Remove Nexus and dead dependencies** · Sonnet · alone · dependency (WP28 merged, API-D33)
 - `nexus`, `@pothos/plugin-add-graphql` (only the bridge for the Nexus types; scalars are registered with `builder.addScalarType` from WP21 on), typegen, `test/setup/nexus.ts` and its `setupFiles`, `verify:typegen` Nexus part, `--ignore-pattern nexus-typegen.ts` (lint test adjusted under API-D13), coverage exclude; the typegen guard test is deleted with its subject.
 
-**WP28 – Dead dependencies** · Sonnet · alone
-- Remove what is unused after the round (`jsonwebtoken` stays; `passport`/`bree` are not deps; `graphql-tag` stays); `fallow:dead-code`; `docs/dead-duplicate-code.md`.
+- Then the dead-dependency sweep (old WP28): remove what is unused after the round (`jsonwebtoken` stays; `passport`/`bree` are not deps; `graphql-tag` stays); `fallow:dead-code`; `docs/dead-duplicate-code.md`.
+
+**WP28 – merged into WP27** (API-D33): the dead-dependency sweep runs in WP27 after Nexus is removed (number not reused).
 
 ### Phase E – close-out (runbook §3 steps 6–9)
 

@@ -9,9 +9,9 @@
  * (f) the fallback for everything else.
  *
  * Targets (file › function):
- * - packages/api/src/nexus-graphql/context.ts › context
+ * - packages/api/src/schema/context.ts › context
  * - packages/api/src/yoga/maskError.ts › maskError and packages/api/src/errors/index.ts › formatClientError
- * - packages/api/src/nexus-graphql/helpers/authorizeApiUser.ts › authorizeApiUser
+ * - packages/api/src/schema/helpers/authorizeApiUser.ts › authorizeApiUser
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getBaseline } from "../../support/db";

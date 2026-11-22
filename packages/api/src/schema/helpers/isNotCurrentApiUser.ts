@@ -1,10 +1,7 @@
-import type { NexusResolverContext } from "../context";
+import type { ResolverContext } from "../context";
 import { authorizationRejected, refreshRequired } from "../../errors";
 
-export const isNotCurrentApiUser = (
-  ctx: NexusResolverContext,
-  userId: number
-) => {
+export const isNotCurrentApiUser = (ctx: ResolverContext, userId: number) => {
   if (
     !ctx.tokenInfo.validAccessTokenProvided &&
     ctx.tokenInfo.validRefreshTokenProvided

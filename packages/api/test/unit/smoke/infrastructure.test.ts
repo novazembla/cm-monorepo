@@ -10,9 +10,8 @@ import { DUMMY_DATABASE_URL, TEST_ENV } from "../../support/env";
 import { sandboxDir } from "../../support/sandbox";
 import { berlin, toBerlinDay, useTimeZone } from "../../support/time";
 
-const typegen = resolve(REPO_ROOT, "packages/api/src/types/nexus-typegen.ts");
 const schemaFile = resolve(REPO_ROOT, "packages/api/graphql/schema.graphql");
-const mtimes = () => [statSync(typegen).mtimeMs, statSync(schemaFile).mtimeMs];
+const mtimes = () => [statSync(schemaFile).mtimeMs];
 
 describe("WP0 smoke: environment", () => {
   it("runs with TEST_ENV and the dummy DATABASE_URL", () => {

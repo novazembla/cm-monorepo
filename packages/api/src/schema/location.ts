@@ -4,17 +4,14 @@ import httpStatus from "http-status";
 import type { Location as LocationRow } from "../generated/prisma/client";
 
 import { ApiError } from "../utils";
-import {
-  apiUserCan,
-  requestedPageSize,
-  singleRecordWhere,
-} from "../nexus-graphql/helpers";
+import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers";
 import { getApiConfig } from "../config";
 import { daoLocation } from "../dao";
 import { locationSuggestionCreate } from "../services/serviceLocation";
 
 import { builder } from "./builder";
 import { listArgs, translatedField } from "./fields";
+import { Image } from "./image";
 import { BooleanResult } from "./shared";
 import { Event } from "./event";
 import type { EventShape } from "./event";
@@ -65,9 +62,9 @@ Location.implement({
     }),
     eventLocationId: t.exposeInt("eventLocationId"),
     agency: t.exposeString("agency"),
-    heroImage: t.field({ type: "Image", resolve: (p) => p.heroImage }),
+    heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
     images: t.field({
-      type: ["Image"],
+      type: [Image],
       nullable: { list: true, items: true },
       resolve: (p) => p.images,
     }),

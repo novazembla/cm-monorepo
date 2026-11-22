@@ -7,16 +7,13 @@ import type {
 } from "../generated/prisma/client";
 
 import { ApiError, isObject } from "../utils";
-import {
-  apiUserCan,
-  requestedPageSize,
-  singleRecordWhere,
-} from "../nexus-graphql/helpers";
+import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers";
 import { daoEvent } from "../dao";
 import { eventSuggestionCreate, eventUpdate } from "../services/serviceEvent";
 
 import { builder } from "./builder";
 import { listArgs, translatedField } from "./fields";
+import { Image } from "./image";
 import { BooleanResult } from "./shared";
 import { Location } from "./location";
 import type { LocationShape } from "./location";
@@ -105,7 +102,7 @@ Event.implement({
       nullable: { list: true, items: true },
       resolve: (p) => p.locations,
     }),
-    heroImage: t.field({ type: "Image", resolve: (p) => p.heroImage }),
+    heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
     address: t.exposeString("address"),
     organiser: t.exposeString("organiser"),
     firstEventDate: t.expose("firstEventDate", { type: "DateTime" }),

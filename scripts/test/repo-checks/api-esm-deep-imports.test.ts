@@ -32,7 +32,7 @@ function resolvesAsEsm(spec: string): boolean {
 describe("API deep package imports in the native ESM build", () => {
   it("every deep value import names a file Node resolves without extension probing", () => {
     const files = sourceFiles("packages/api/src");
-    expect(files).toContain("packages/api/src/nexus-graphql/schema.ts");
+    expect(files).toContain("packages/api/src/schema/schema.ts");
     const broken = files.flatMap((file) =>
       [...readFileSync(repoPath(file), "utf8").matchAll(VALUE_IMPORT_RE)]
         .map((m) => m[1] ?? m[2])

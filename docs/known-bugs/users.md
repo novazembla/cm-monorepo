@@ -30,7 +30,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** users
 - **What the code does:** `adminUsers` asks `daoUserQuery` for 10000 rows, but `daoUserQuery` takes `Math.min(pageSize, maxPageSize)` and `maxPageSize` is 500. With 504 staff users the list holds 500, in first-name order; the rest are missing from every owner choice in the admin app, without a message.
 - **What it should do:** list every user with the given roles.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`adminUsers`); `packages/api/src/dao/user.ts › daoUserQuery`
+- **Where:** `packages/api/src/schema/user.ts › Query` (`adminUsers`); `packages/api/src/dao/user.ts › daoUserQuery`
 - **Proven by:** `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10803 with 501 staff users the list holds all of them plus the baseline users (U-B7)`
 
 ### KB-12901 A refused logout by a logged-in caller gets the not-logged-in code
@@ -39,7 +39,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** users
 - **What the code does:** `authLogout` refuses a call whose `userId` is not the caller's own with "Logout Failed (1)" and code `UNAUTHENTICATED`, also when the caller is logged in with a valid access token. The admin app treats `UNAUTHENTICATED` as "refresh the token", so a plain refusal starts a token refresh.
 - **What it should do:** a logged-in caller who is refused gets "Access Denied" with code `FORBIDDEN`; `UNAUTHENTICATED` is only for callers without a valid login (owner answer 2.2, decision U-D7). A caller without a valid login keeps "Logout Failed (1)".
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations` (`authLogout`)
+- **Where:** `packages/api/src/schema/auth.ts › Mutation` (`authLogout`)
 - **Proven by:** `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-12901 a refused logout of a foreign user id by a logged-in caller answers Access Denied / FORBIDDEN (U-A17)`
 
 ### KB-12902 An unexpected server error reaches the client with its own text

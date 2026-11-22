@@ -3,7 +3,7 @@
  * with HTTP 500 and one error, no data (the message is the generic fallback of the error module).
  *
  * Targets (file › function):
- * - packages/api/src/nexus-graphql/context.ts › context
+ * - packages/api/src/schema/context.ts › context
  * - packages/api/src/server.ts › createGraphQLServer (error masking, HTTP status)
  */
 import { describe, expect, it } from "vitest";

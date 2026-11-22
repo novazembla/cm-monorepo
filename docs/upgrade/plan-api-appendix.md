@@ -954,7 +954,7 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
 
 ## WP26 – merged into WP24 by API-D30
 
-## WP27 – Remove Nexus
+## WP27 – Remove Nexus and dead dependencies (API-D33: old WP28 merged here)
 
 - **Closes:** no bug entries.
 - **Patterns:** none
@@ -962,6 +962,7 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
 - **Owns:**
   - Production: 
     - root + `packages/api/package.json`, lockfile (`nexus` and `@pothos/plugin-add-graphql` removed – the plugin only bridged the Nexus types)
+    - every package.json + lockfile: unused packages removed after the round (old WP28; `jsonwebtoken`, `graphql-tag` stay)
     - packages/api/src/types/nexus-typegen.ts (deleted)
     - packages/api/src/nexus-graphql/** (renamed or reduced; paths from the WP21 note)
     - package scripts `verify:typegen`, `package:api:lint`, `package:api:lint:fix`
@@ -972,8 +973,10 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
     - scripts/test/repo-checks/lint.test.ts (`--ignore-pattern nexus-typegen.ts` string)
     - e2e/stack.ts (mkdirs for typegen)
     - packages/api/test/setup/sandbox.ts + support/sandbox.ts (artifact barrier, optional)
+    - scripts/test/repo-checks/package-scripts-and-deps.test.ts (only if a script/dependency expectation changes; old WP28)
   - Docs:
     - docs/testing/coverage-exclusions.md
+    - docs/dead-duplicate-code.md (old WP28)
 - **Keeps** (stay green, unchanged): 
   - contract tests C1 `packages/api/test/contract/schema-snapshot.test.ts` (+ `__snapshots__/schema.graphql`), C2 `core-documents.test.ts`, C3 `inline-documents.test.ts`, C7 `spa-operations.test.ts` (all under `packages/api/test/contract/`), roles snapshot `packages/core/test/unit/roles.test.ts` + `packages/core/test/unit/__snapshots__/roles.test.ts.snap`, frontend-fixture contract test (from WP0c)
   - all tests
@@ -981,23 +984,7 @@ Counts (after the amendments): WP1 3 (F7 deferred, see Deferred), WP6 16, WP7 4,
   - API-D13: `vi.mock("nexus")` setup removed; the typegen guard test in `infrastructure.test.ts` is deleted with its subject (owner-approved deletion under API-D13); `lint.test.ts` string adjusted
 - **Contract impact:** none
 
-## WP28 – Dead dependencies
-
-- **Closes:** no bug entries.
-- **Patterns:** none
-- **Security closed (main entries):** none
-- **Owns:**
-  - Production: 
-    - package.json files + lockfile (unused packages removed; `jsonwebtoken`, `graphql-tag` stay)
-  - Tests / harness:
-    - scripts/test/repo-checks/package-scripts-and-deps.test.ts (only if a script/dependency expectation changes)
-  - Docs:
-    - docs/dead-duplicate-code.md
-- **Keeps** (stay green, unchanged): 
-  - all tests
-- **Test changes expected:**
-  - none expected
-- **Contract impact:** none
+## WP28 – merged into WP27 by API-D33
 
 ## WP29 – Bug-list step
 

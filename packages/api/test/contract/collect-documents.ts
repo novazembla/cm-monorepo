@@ -1,7 +1,7 @@
 /**
  * Contract collectors (WP2, test plan Appendix B C1–C3, C7). No DB, no server.
  *
- *   const schema = await loadRuntimeSchema();          // the nexus schema the API serves
+ *   const schema = await loadRuntimeSchema();          // the schema the API serves
  *   const core = collectCoreDocuments(await import("@culturemap/core"));  // [{ name, doc }]
  *   const inline = collectInlineGql();                 // every gql`…` in apps/backend/src (*.ts, *.tsx)
  *   const used = collectSpaCoreImports();              // `…GQL` names the SPA imports from @culturemap/core
@@ -29,7 +29,7 @@ const { Kind, parse } = graphql;
 export const BACKEND_SRC = resolve(REPO_ROOT, "apps/backend/src");
 
 export async function loadRuntimeSchema(): Promise<GraphQLSchema> {
-  // the schema the API serves (Pothos, with the Nexus types it took in)
+  // the schema the API serves
   const mod = await import("../../src/schema/schema");
   return mod.schema as unknown as GraphQLSchema;
 }

@@ -5,8 +5,8 @@
  * Own file: the first startTestApi of the file carries the Mailpit config (and English mail text).
  *
  * Targets (file › function):
- * - packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › authPasswordRequest, authRequestEmailVerificationEmail
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › userSignup
+ * - packages/api/src/schema/auth.ts › authPasswordRequest, authRequestEmailVerificationEmail
+ * - packages/api/src/schema/user.ts › userSignup
  * - packages/api/src/services/serviceAuth.ts › authRequestPasswordResetEmail, authRequestEmailVerificationEmail, authSendEmailConfirmationEmail
  * - packages/api/src/services/serviceToken.ts › tokenGenerateResetPasswordToken, tokenGenerateVerifyEmailToken
  * - packages/api/src/services/serviceEmail.ts › sendEmail, sendResetPasswordEmail, sendEmailConfirmationEmail

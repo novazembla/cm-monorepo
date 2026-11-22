@@ -9,7 +9,7 @@ import { authenticateRequest } from "../auth/authenticateRequest";
 import type { RequestAuth } from "../auth/authenticateRequest";
 import { isPreviewOperation } from "../auth/previewOperations";
 
-export interface NexusResolverContext {
+export interface ResolverContext {
   req: Request;
   res: Response;
   apiUser: AuthenticatedApiUser | null;
@@ -40,7 +40,7 @@ export const context = async ({
   req: Request;
   res: Response;
   params?: RequestParams;
-}): Promise<NexusResolverContext> => {
+}): Promise<ResolverContext> => {
   const queryStartsWith = params?.query
     ? params.query
         .replace("\t", "")

@@ -6,7 +6,7 @@
  * - apps/backend/src/components/app/Header.tsx › Header (logout), services/user.ts › logout,
  *   components/app/AuthenticationSessionActiveGate.tsx › AuthenticationSessionActiveGate (logged out on a private path)
  * - apps/backend/src/components/app/RouteHome.tsx › RouteHome (landing after the login)
- * - packages/api/src/nexus-graphql/mutations/authLogin (wrong password, banned user)
+ * - packages/api/src/schema/auth.ts › authLogin (wrong password, banned user)
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";

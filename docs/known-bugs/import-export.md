@@ -11,7 +11,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** import-export
 - **What the code does:** `totalCount` is `daoDataExportQueryCount({})`. It counts every export of every owner, type and status, DELETED included, while the list itself uses the filter. Measured: 4 instead of 2.
 - **What it should do:** count with the same `where` as the list (type, not DELETED, owner for non-editors), as `dataImports` does.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataExport.ts › DataExportQueries` (`dataExports` resolver, `totalCount`)
+- **Where:** `packages/api/src/schema/dataExport.ts › Query` (`dataExports` resolver, `totalCount`)
 - **Proven by:** `packages/api/test/integration/data-import-export/data-export-api.test.ts › [BUG] IO-2 dataExports totalCount counts only the rows matching the filter (D16)`
 
 ### D12 Import/export delete does not await the file delete

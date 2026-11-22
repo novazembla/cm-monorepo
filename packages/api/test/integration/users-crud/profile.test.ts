@@ -1,6 +1,6 @@
 /**
  * Targets:
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations (`userProfileUpdate`, `userProfilePasswordUpdate`)
+ * - packages/api/src/schema/user.ts › Mutation (`userProfileUpdate`, `userProfilePasswordUpdate`)
  * - packages/api/src/services/serviceUser.ts › userProfileUpdate, userProfilePasswordUpdate, userUpdate
  * - packages/api/src/dao/user.ts › daoUserUpdate, daoUserCheckIsEmailTaken
  * - packages/api/src/services/serviceToken.ts › tokenClearRefreshToken

@@ -6,8 +6,8 @@
  * Own file: the limiter's state lives in the API process of this file, which runs with the production limit (10 per minute).
  *
  * Targets (file › function):
- * - packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › authPasswordRequest, authRequestEmailVerificationEmail
- * - packages/api/src/nexus-graphql/types/nexusTypesUser.ts › userSignup
+ * - packages/api/src/schema/auth.ts › authPasswordRequest, authRequestEmailVerificationEmail
+ * - packages/api/src/schema/user.ts › userSignup
  */
 import { describe, expect, it } from "vitest";
 import { getBaseline } from "../../support/db";

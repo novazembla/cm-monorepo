@@ -1,7 +1,7 @@
 import { GraphQLError } from "graphql";
 import httpStatus from "http-status";
 
-import type { NexusResolverContext } from "../nexus-graphql/context";
+import type { ResolverContext } from "../schema/context";
 import { isConnectionPoolTimeout } from "../db/pool";
 import { logger } from "../services/serviceLogging";
 import { ApiError } from "../utils/ApiError";
@@ -76,7 +76,7 @@ export const authorizeRefusal = ({
   ctx,
 }: {
   error: Error;
-  ctx: NexusResolverContext;
+  ctx: ResolverContext;
 }): Error => {
   if ((error as GraphQLError).extensions?.code) return error;
 

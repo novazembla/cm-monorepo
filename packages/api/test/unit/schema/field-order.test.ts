@@ -6,7 +6,8 @@
  *
  * Targets:
  * - packages/api/src/schema/schema.ts › schema
- * - packages/api/src/schema/taxonomy.ts, term.ts, event.ts, location.ts, tour.ts, tourStop.ts, page.ts, setting.ts, search.ts
+ * - packages/api/src/schema/taxonomy.ts, term.ts, event.ts, location.ts, tour.ts, tourStop.ts, page.ts, setting.ts, search.ts,
+ *   user.ts, auth.ts, image.ts, dataImport.ts, dataExport.ts
  */
 import { describe, expect, it } from "vitest";
 import type { GraphQLInputObjectType, GraphQLObjectType } from "graphql";
@@ -80,5 +81,28 @@ describe("field order of the served schema", () => {
     expect(argKeys("Query", "event")).toEqual(["slug", "id"]);
     expect(argKeys("Mutation", "eventUpdate")).toEqual(["id", "data"]);
     expect(argKeys("Mutation", "tourReorderTourStops")).toEqual(["id", "data"]);
+  });
+
+  it("the user, image, import and export inputs list their keys as the Nexus types did", () => {
+    expect(inputKeys("UserSignupInput")).toEqual(["firstName", "lastName", "email", "password", "acceptedTerms"]);
+    expect(inputKeys("UserProfileUpdateInput")).toEqual(["firstName", "lastName", "email"]);
+    expect(inputKeys("UserCreateInput")).toEqual([
+      "firstName", "lastName", "email", "password", "role", "userBanned", "ownsEventImports", "ownsContentOnDelete", "ownsSubmittedSuggestions", "acceptedTerms",
+    ]);
+    expect(inputKeys("UserUpdateInput")).toEqual(["firstName", "lastName", "email", "role", "userBanned", "ownsEventImports", "ownsContentOnDelete", "ownsSubmittedSuggestions"]);
+    expect(inputKeys("ImageUpdateInput")).toEqual(["meta", "ownerId"]);
+    expect(inputKeys("DataImportUpsertInput")).toEqual(["title", "type", "log", "errors", "warnings", "mapping", "lang", "status"]);
+    expect(inputKeys("DataExportUpsertInput")).toEqual(["title", "type", "lang", "meta"]);
+  });
+
+  it("the arguments of the user, image, import, export and auth fields keep their order", () => {
+    expect(argKeys("Query", "users")).toEqual(["pageIndex", "pageSize", "orderBy", "where"]);
+    expect(argKeys("Query", "images")).toEqual(["taxonomyId", "pageIndex", "pageSize", "orderBy", "where"]);
+    expect(argKeys("Query", "dataImports")).toEqual(["pageIndex", "pageSize", "orderBy", "where"]);
+    expect(argKeys("Query", "dataExports")).toEqual(["pageIndex", "pageSize", "orderBy", "where"]);
+    expect(argKeys("Mutation", "authLogin")).toEqual(["scope", "email", "password"]);
+    expect(argKeys("Mutation", "authPasswordReset")).toEqual(["password", "token"]);
+    expect(argKeys("Mutation", "userProfileUpdate")).toEqual(["scope", "id", "data"]);
+    expect(argKeys("Mutation", "dataImportFileDelete")).toEqual(["id", "type"]);
   });
 });

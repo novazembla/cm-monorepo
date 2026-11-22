@@ -6,14 +6,14 @@ import type winston from "winston";
 
 import { shouldRefuseBearer } from "../auth/bearerRefusal";
 import { refreshRequired } from "../errors";
-import type { NexusResolverContext } from "../nexus-graphql/context";
+import type { ResolverContext } from "../schema/context";
 
 /**
  * A Bearer token that is not accepted is refused before the operation runs:
  * nothing is counted, validated by Zod, authorized or resolved, and no write
  * happens. The caller gets the hint to refresh the session.
  */
-export const authBeforeExecutionPlugin = (): Plugin<NexusResolverContext> => ({
+export const authBeforeExecutionPlugin = (): Plugin<ResolverContext> => ({
   onExecute({ args, setResultAndStopExecution }) {
     const { auth } = args.contextValue;
     if (!auth) return;
@@ -76,7 +76,7 @@ const nanoid = customAlphabet("1234567890abcdef", 6);
 /** One log line per executed operation and one per error in its answer. */
 export const requestLogPlugin = (
   logger: winston.Logger
-): Plugin<NexusResolverContext> => ({
+): Plugin<ResolverContext> => ({
   onExecute({ args }) {
     const id = nanoid();
     const operation = args.document.definitions.find(

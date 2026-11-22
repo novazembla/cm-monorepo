@@ -9,6 +9,7 @@ import { daoTourStop, daoTourStopRead, daoTourStopDelete } from "../dao";
 
 import { builder } from "./builder";
 import { translatedField } from "./fields";
+import { Image } from "./image";
 import { BooleanResult } from "./shared";
 import { Location } from "./location";
 import type { LocationShape } from "./location";
@@ -41,9 +42,9 @@ TourStop.implement({
     teaser: translatedField(t, "teaser"),
     description: translatedField(t, "description"),
     metaDesc: translatedField(t, "metaDesc"),
-    heroImage: t.field({ type: "Image", resolve: (p) => p.heroImage }),
+    heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
     images: t.field({
-      type: ["Image"],
+      type: [Image],
       nullable: { list: true, items: true },
       resolve: (p) => p.images,
     }),
