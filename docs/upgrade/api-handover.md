@@ -14,6 +14,8 @@ Plan: `docs/upgrade/plan-api.md`, `plan-api-appendix.md`. Decisions: `docs/upgra
 | `check-bugs --final` | 598 tests, 323 entries proven | 354 tests, 213 entries in scope, 209 proven, 0 errors; 4 deferred to round three (KB-815, KB-817, KB-818, KB-819) |
 | `verify`, `verify:build` | `verify:build` failed on the untouched tree (fixed in WP0a) | both green |
 
+Re-verified after the WP30 follow-up commit `63161ba` (test comments and fallow config): one more `verify:step` gave the same counts, 0 regressions, `check-bugs --final` 0 errors (runbook §3 step 8).
+
 Count check: 598 − 254 `[BUG]` tests turned normal + 10 new `[BUG]` tests = 354 (`work/api-baseline/verification/ledger-gone.txt`, `ledger-new.txt`).
 The printed GraphQL schema is unchanged, except the `EmailAddress` text (see §7, §12).
 
@@ -246,7 +248,7 @@ Other client-visible changes: passwords need ten characters; missing term, tour 
 | `scope-auth.test.ts` has one test-only query field | harness | D29 WP24 |
 | New normal tests: red-first tests of §4, 10 new `[BUG]` tests (§5), characterisation tests per Pothos module (29 + 30 + 50), `form-layout` browser test | new | UG-D1 |
 
-Visual baselines: none changed. Not individually re-checked for this handover: whether each changed assertion in the 114 modified files matches a row above (WP30 ran the diff scripts; outputs are in `work/api-baseline/verification/`).
+Visual baselines: none changed. The 10 normal tests whose title or assertion changed in the round (`work/api-baseline/verification/tests-gone-unmatched.txt`) each have a decision: E48 and L-A34 (API-D4), E4 (WP6 decision), U-A48 (API-D16), U-A49 ×2 (title wording only, WP27), U-A50 (D29 WP11: trigger input changed, assertion unchanged), the admin session smoke test (WP6, U-D3), `helpers-r2` (D29 WP19, API-D13), `infrastructure.test.ts` (D29 WP24). Not checked line by line: every other changed line in the 114 modified test files (the WP30 diff outputs are in `work/api-baseline/verification/`).
 
 ## 10. Deploy notes for the owner
 
@@ -312,6 +314,9 @@ Each line: the point, then the recommendation. D29 entries are in `docs/upgrade/
 20. KB-13301 (suggestion image takeover): how an upload proves its visitor (for example the returned `nanoid`) is yours to decide and needs the public frontend. Recommend: decide next round.
 21. SEC-18 / CSV-1 stays open (high). Recommend: schedule first.
 22. Fallow: `scripts/visual-review/*` are registered as entries; 26 unused exports remain in test helpers (`work/api-baseline/verification/fallow.txt`). Recommend: leave.
+23. `scripts/cm_api_deploy.sh` runs `prisma migrate deploy` before `monit stop api`, so the old code runs briefly against the new schema. Recommend: stop the service before migrating (or keep migrations backward-compatible, as this round's three are).
+24. The deploy script starts with `git stash` + `git stash drop`, so edits made on the server to tracked files (e.g. `apps/api/culturemap.js`) are lost on the next deploy. Recommend: keep the site config untracked on the server (or commit it), and decide which.
+25. `build:backend-read-env` reads `.env` with `grep | cut -d= -f2`: quotes stay in the value and a value containing `=` is cut. Recommend: write those lines without quotes (noted in `.env.example`); fix the script when it is next touched.
 
 ## 13. Leads for the next round
 
