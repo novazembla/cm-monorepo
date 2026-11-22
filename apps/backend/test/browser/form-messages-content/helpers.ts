@@ -22,8 +22,8 @@ export const taxonomyField = (name: string) =>
   page.elementLocator(page.getByRole("group", { name, exact: true }).element().parentElement?.closest('[role="group"]') as HTMLElement);
 
 /**
- * True when the label of the form control around `locator` carries the required star. Chakra's
- * required indicator is the text "*" inside the label (hidden from assistive technology).
+ * True when the label of the form control around `locator` carries the required star: the label's
+ * text ends in "*" (the marker is a child of the label, hidden from assistive technology).
  */
 export const hasStar = (locator: { element(): Element }) => {
   const group = locator.element().closest('[role="group"]');
@@ -32,14 +32,26 @@ export const hasStar = (locator: { element(): Element }) => {
 };
 
 /**
- * The text of the error message inside the form control around `locator` ("" when none).
- * Chakra 1 renders the message with the class `chakra-form__error-message` and no role, so the
- * lookup goes by that class (and `hasStar` by the label's "*"). After the Chakra upgrade both must
- * be checked first: a renamed class would make every "no message" assertion pass falsely.
+ * The text of the message shown at `locator` ("" when none). It returns any accessible description of
+ * the field, not only an error: callers use it only on fields without helper text or a
+ * placeholder-style description. A native field points to its message through `aria-describedby`.
+ * The rich-text editors do not carry that link (their `role="textbox"` is a contenteditable the form
+ * control cannot reach), so for them the message is the live-region text in the field's form control.
+ * A "no message" assertion is only as strong as these two paths; `tours.browser.test.tsx` guards both.
  */
 export const messageAt = (locator: { element(): Element }) => {
-  const group = locator.element().closest('[role="group"]');
-  return group?.querySelector(".chakra-form__error-message")?.textContent ?? "";
+  const el = locator.element();
+  const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+  const described = ids
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join(" ")
+    .trim();
+  if (described !== "" || ids.length > 0) return described;
+  const live = [...(el.closest('[role="group"]')?.querySelectorAll('[aria-live]') ?? [])];
+  return live
+    .map((n) => n.textContent ?? "")
+    .join(" ")
+    .trim();
 };
 
 /** A text of `n` characters (no spaces, so the editors do not collapse anything). */

@@ -65,6 +65,8 @@ Round `admin` (owner approval AG-D1 and AG-D4, `docs/testing/decisions/admin.md`
 
 Upgrade round `api` (owner approval of `docs/upgrade/plan-api.md`, 2026-11-21), with `block(123 + n)`: WP0a and WP0c share KB-12301…12319 and SEC-12301…12319, WP1 KB-12401…12419, WP2 KB-12501…12519, … WP30 KB-15301…15319, WP17b KB-15401…15419 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
+Upgrade round `chakra` (plan `docs/upgrade/plan-chakra.md`, owner decision CK-D11, 2026-11-22), with `block(158 + n)`: WP0 KB-15801…15819 and SEC-15801…15819, WP1 KB-15901…15919, WP2 KB-16001…16019, WP3 KB-16101…16119, WP4 KB-16201…16219, WP5 KB-16301…16319, WP6 KB-16401…16419, WP7 KB-16501…16519, WP8 KB-16601…16619, WP-V KB-16701…16719, WP9 KB-16801…16819, WP10 KB-16901…16919 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+
 Outside a round, a session takes the next free number above the highest one in use.
 
 **Editing the shared lists while agents run in parallel:**

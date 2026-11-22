@@ -556,6 +556,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10420 the gallery alt text and credits with the required star are the fields that show the required message`
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10420 the hero image alt text and credits with the required star are the fields that show the required message`
   - `apps/backend/test/browser/pages/hero-image-messages.browser.test.tsx › [BUG] KB-10420 the hero image alt text and credits with the required star are the fields that show the required message AG-PG5`
+  - `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-10420 the mission statement fields with the required star are the ones that show the required message`
 - **Note:** audit lead D11 (two default-language sources). The hero image fields of tours and tour stops (same `FieldSingleImage`, `heroImage_alt_*` rules of `ModuleTourSchemaUpdate`, `ModuleTourStopUpdateSchema`) are suspected copies, not checked. Production behaves correctly only while `VITE_DEFAULT_LANGUAGE` is `de` or unset.
 
 ### KB-10421 The event slug accepts any characters
@@ -1034,3 +1035,64 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12004 (Tours) and KB-12005 (TourStop).
 - **Where:** `apps/backend/src/modules/Pages/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
 - **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12006 Pages Update disables Update while a hero image upload is running (AG-UP13)`
+
+## Round chakra
+
+### KB-15801 The CSV uploader's drop hint says "an file"
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** the file uploader of the event and location import screens (CSV file) shows "Drag & drop an file here, or click to select one" in the English UI: the English text of `fileuploader.pleasedroporclick` and the fallback text in the component both have the typo "an file".
+- **What it should do:** "Drag & drop a file here, or click to select one", in the translation and in the fallback.
+- **Where:** `apps/backend/src/locales/en/translation.json › fileuploader.pleasedroporclick`; `apps/backend/src/components/forms/FieldFileUpload.tsx › FieldFileUploader` (fallback text of `t("fileuploader.pleasedroporclick", …)`)
+- **Proven by:** `apps/backend/test/browser/uploads/csv-upload.browser.test.tsx › [BUG] KB-15801 the CSV uploader's drop hint reads 'Drag & drop a file here'`
+- **Note:** found in the pictures of the Chakra 2 baseline (event and location import).
+
+### KB-15802 The Homepage screen is wider than a phone screen
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** at 390×844 the Homepage (DashBoard) page scrolls sideways: `document.documentElement.scrollWidth` is 685. The rows of the highlights are a `Flex` without wrapping (`justifyContent="space-between"`, type select `minW="150px"` next to the search field), so a row is wider than the content area. The page chrome (header, sidebar background) ends at the 390 px viewport edge, so the picture shows a white strip next to the right part of the page.
+- **What it should do:** on a phone-sized screen the page is not wider than the viewport: the highlight rows wrap or stack, and nothing scrolls sideways.
+- **Where:** `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (highlight row `Flex`, `Box minW="150px"`)
+- **Proven by:** `e2e/tests/admin/mobile-layout.spec.ts › [BUG] KB-15802 the Homepage screen at 390 px wide does not scroll sideways`
+- **Note:** seen in `mobile.visual.spec.ts` (mv2, mv3). Other screens at this width are not pictured and not checked.
+
+### KB-15803 The mapped taxonomy picker shows the library's "Select..." for two of the five taxonomies
+- **Severity:** low
+- **Class:** FORM-UI, I18N
+- **Module:** admin-app
+- **What the code does:** when the saved `taxMapping` setting has no value for the type of institution or the type of organisation, `getFormComponentProps` falls back to `fieldDefs.defaultValue.type`, which does not exist (the default object has `typeOfInstitution` and `typeOfOrganisation`). The select gets no value, matches no option and shows react-select's own untranslated placeholder "Select...", while the other three show "Please choose a taxonomy".
+- **What it should do:** the five mapped taxonomies behave alike: an unset one shows "Please choose a taxonomy" (translated), in English and German.
+- **Where:** `apps/backend/src/config/settings.ts › settingFields` (`taxMapping.getFormComponentProps`, `defaultValue.type`); `apps/backend/src/components/forms/MappedTaxonomiesPicker.tsx › MappedTaxonomiesPicker` (the select has no `placeholder`)
+- **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-15803 a mapped taxonomy without a saved choice shows 'Please choose a taxonomy', not the library's 'Select...'`
+- **Note:** seen in `settings.visual.spec.ts` (sv3, no `taxMapping` seeded for the first two keys).
+
+### KB-15804 The mapped taxonomy selects show the required message without a visible star
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** each of the five mapped taxonomy selects is a required field (`isRequired={true}`, rule `string().required()`), but the select hides its label (`hideLabel`: the label, with its required star, sits in a visually hidden wrapper) and the row shows the taxonomy name as a plain bold text. An empty select therefore shows "This field is a required field" with no star anywhere in the row.
+- **What it should do:** a required field shows a visible required star: next to the row's visible name, or on a visible label.
+- **Where:** `apps/backend/src/components/forms/MappedTaxonomiesPicker.tsx › MappedTaxonomiesPicker` (row `<b>` name, `hideLabel`); `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`VisuallyHidden` label)
+- **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-15804 a mapped taxonomy that shows the required message also shows a visible required star`
+- **Note:** star and rule agree here (both required), so the pattern `star-hardcoded-not-schema` does not describe it; the star is hard-coded as `isRequired={true}`, like the copies that pattern lists, and the picker could be added to its row by the owner.
+
+### KB-15805 The CSV uploader's file input has no accessible name
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the uploader renders `<FormLabel htmlFor={id}>` with the label "CSV File" (id `file`), but no element carries that id: the file input sits next to the drop area without an `id`. The label names nothing, so the input has no accessible name and cannot be found by its label.
+- **What it should do:** the label is linked to the file input: `getByLabelText("CSV File")` resolves to it.
+- **Where:** `apps/backend/src/components/forms/FieldFileUpload.tsx › FieldFileUploader` (label `htmlFor={id}`, `<input … {...getInputProps()} />` without `id`)
+- **Proven by:** `apps/backend/test/browser/uploads/csv-upload.browser.test.tsx › [BUG] KB-15805 the CSV uploader's file input is found by its label 'CSV File'`
+- **Note:** the browser test helpers (`uploads/helpers.ts › csvFileInput`) find the input through the labelled field until this is fixed.
+
+### KB-15806 The German image uploader hint says "eine Bild"
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** in the German UI the image uploader reads "Hier ein Bild mit der Maus fallen lassen, oder klicken Sie, um eine Bild auszuwählen." ("eine Bild" is the wrong article).
+- **What it should do:** "…um ein Bild auszuwählen."
+- **Where:** `apps/backend/src/locales/de/translation.json › imageuploader.pleasedroporclick`
+- **Proven by:** `apps/backend/test/browser/uploads/csv-upload.browser.test.tsx › [BUG] KB-15806 the German image uploader hint says 'ein Bild'`

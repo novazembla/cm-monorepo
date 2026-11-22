@@ -16,6 +16,7 @@ import EventImportUpdate from "~/modules/Events/ImportUpdate";
 import LocationImportUpdate from "~/modules/Locations/ImportUpdate";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { importFixture, importHandlers, importUpdateRoute, locationFixture, locationHandlers, locationUpdateRoute } from "../../support/data";
+import { csvInput } from "../uploads/helpers";
 import { IMAGE_MIN_BYTES, csvFile, imageFile, importUploadResponse, stubUploads, type UploadRequest } from "../../support/uploads";
 
 const NO_MAP = { mapStyleUrl: "" };
@@ -25,12 +26,6 @@ const UPLOAD_ERROR = "Unfortunately, we could not finish you upload please try a
 const MAPPING_TITLE = "CSV column(s) to database columns mapping";
 
 const heroDropZone = () => page.getByLabelText(/^Image\s*\*?$/).first();
-
-/** The CSV uploader's file input: it has no id (its label points elsewhere), only the stable name `file_dropzone`. */
-const csvDropZone = async () => {
-  await expect.poll(() => document.querySelector('input[name="file_dropzone"]')).toBeTruthy();
-  return page.elementLocator(document.querySelector('input[name="file_dropzone"]') as HTMLElement);
-};
 
 const renderLocationWithoutHeroImage = () => {
   mockWindowFetch();
@@ -134,7 +129,7 @@ describe("admin smoke: CSV upload on an import", () => {
     await expect.element(page.getByRole("textbox", { name: "Title" })).toHaveValue(type === "event" ? "Event import" : "Location import");
     await expect.element(page.getByText(MAPPING_TITLE)).not.toBeInTheDocument();
 
-    await userEvent.upload(await csvDropZone(), csvFile());
+    await userEvent.upload(await csvInput(), csvFile());
 
     await expect.element(page.getByText(MAPPING_TITLE)).toBeVisible();
     await expect.element(page.getByRole("combobox", { name: "CSV 1" })).toBeVisible();

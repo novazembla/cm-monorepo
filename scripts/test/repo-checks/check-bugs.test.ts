@@ -100,7 +100,10 @@ describe("check-bugs parser", () => {
     expect(scopeMatcher(SCOPES["r2-wp1"])("KB-101")).toBe(true);
     expect(scopeMatcher(SCOPES["r1-wp3"])("BD-13")).toBe(true);
     expect(scopeMatcher({ modules: ["events"] })("X-1", ["events"])).toBe(true);
-    expect(wpScope("WP3")).toBe("api-wp3");
+    expect(wpScope("WP3")).toBe("chakra-wp3");
+    const chakra3 = scopeMatcher(SCOPES["chakra-wp3"]);
+    expect(["KB-16101", "KB-16119", "SEC-16101", "A11", "KB-10403"].every((id) => chakra3(id))).toBe(true);
+    expect(["KB-16120", "KB-16001", "A1", "KB-10404"].some((id) => chakra3(id))).toBe(false);
     const users2 = scopeMatcher(SCOPES["users-wp2"]);
     expect(["KB-10801", "KB-10819", "SEC-10801"].every((id) => users2(id))).toBe(true);
     expect(["KB-10820", "KB-10701"].some((id) => users2(id))).toBe(false);

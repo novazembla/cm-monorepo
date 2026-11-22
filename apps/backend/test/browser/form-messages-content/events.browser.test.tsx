@@ -158,7 +158,7 @@ describe("Events: hero image", () => {
     // a save, or a message at a field the form renders
     await expect
       .poll(
-        () => r.apollo.callsOf("eventUpdate").length > 0 || document.querySelectorAll(".chakra-form__error-message").length > 0,
+        () => r.apollo.callsOf("eventUpdate").length > 0 || [...document.querySelectorAll('[aria-invalid="true"]')].some((el) => messageAt({ element: () => el }) !== ""),
         BUG_ASSERT
       )
       .toBe(true);

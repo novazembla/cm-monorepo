@@ -1,5 +1,7 @@
 # 07 – Chakra UI upgrade inventory (`apps/backend`)
 
+Status: Chakra 2 baseline (2026-11-22). The tree runs `@chakra-ui/react` 2.10.10 on React 18.3.1; the counts in §0 and §1.1–§1.5 were taken again on this tree. §1.3 (style-prop patterns) and §2–§4 were not recounted: they stay as written for the Chakra 1 tree and are re-measured by the upgrade round's own steps.
+
 Scope: the React admin SPA in `apps/backend/src` (285 `.ts`/`.tsx` files). Architecture, provider tree, module walkthroughs and e2e selector notes are in [`04-backend-admin.md`](./04-backend-admin.md) and are not repeated here.
 
 Method: counts come from regex/AST-lite scripts run over `apps/backend/src` on 2026-11-18 (named imports from `@chakra-ui/*`, JSX opening tags, top-level JSX props). "Files" = files importing/using the item; "uses" = JSX elements or call sites. Version facts come from `npm view` (2026-11-18) and from unpacking the published `@chakra-ui/react@2.10.10`, `@chakra-ui/react@3.38.0` and `@chakra-ui/codemod@3.38.0` tarballs (type definitions and transform sources). Items marked **(docs)** come from the official migration guides and were not verified in package sources.
@@ -10,20 +12,20 @@ Method: counts come from regex/AST-lite scripts run over `apps/backend/src` on 2
 
 | Metric | Value |
 |---|---|
-| Files importing any `@chakra-ui/*` | **114** of 285 (40 %) |
+| Files importing any `@chakra-ui/*` | **111** of 285 (39 %) |
 | …of which shared `components/*` | 55 (`forms` 29, `ui` 15, `app` 6, `modules` 4, `housekeeping` 1) |
-| …of which `modules/*` | 48 (25 of them import only `Divider` or only `Badge`) |
+| …of which `modules/*` | 46 (23 of them import only `Divider` or only `Badge`) |
 | …of which `pages/*` | 7 (all auth pages) |
 | …other | `hooks/useSuccessToast.ts`, `app/AppProviders.tsx`, `theme/chakra.ts` |
-| Distinct Chakra exports imported | 79 |
-| Theme files | 2 (`theme/chakra.ts` 229 lines, `theme/chakra.components.ts` 123 lines) |
+| Distinct Chakra exports imported | 78 |
+| Theme files | 2 (`theme/chakra.ts` 230 lines, `theme/chakra.components.ts` 142 lines) |
 | Hard-coded `var(--chakra-*)` references | 51 (23 in `index.scss`, 15 in `theme/styledComponents.ts`, 13 in 7 `.tsx`/`.ts` files) |
 | `useColorMode` / `ColorModeScript` / `useColorModeValue` | 0 |
 | `forwardRef` / `useStyleConfig` / `useMultiStyleConfig` / `StylesProvider` from Chakra | 0 |
 | `chakra()` factory calls | 0 (but 65 `<chakra.xxx>` JSX elements in 25 files) |
 | Direct `framer-motion` / `@emotion/*` imports | 0 (both are peer deps only) |
 | `@choc-ui/paginator` imports | **0** – declared in `package.json`, unused |
-| Tests in `apps/backend` | none; `data-testid` attributes: 0; `aria-label`: 44 in 18 files |
+| Tests in `apps/backend` | none; `data-testid` attributes: 0; `aria-label`: 44 in 17 files |
 
 Packages declared: `@chakra-ui/react` 1.6.9, `@chakra-ui/system` 1.12.1 (never imported directly), `@chakra-ui/icons` 1.0.17 (1 file), `@chakra-ui/popper` 2.3.0 (2 files). `@chakra-ui/theme-tools` is imported in `theme/chakra.ts` but **not declared** in `package.json` (resolved transitively).
 
@@ -92,7 +94,7 @@ Counts: files / JSX uses (or call sites for hooks). Areas: `c/forms` = `componen
 |---|---|---|---|
 | `Table`, `Thead`, `Th`, `Td` | 6 | 7/6/17/16 | `AdminTable`, `Events/forms/ModuleForm`, `Events/forms/ModuleImportUpdateForm`, `Locations/Update`, `Locations/forms/ModuleImportUpdateForm`, `Tours/forms/TourStopListing` |
 | `Tbody`, `Tr`, `Tfoot` | 4 / 4 / 1 | 4/10/1 | subset of the above |
-| `Badge` | 7 | 10 | `AdminTable`, `TextEditor`, `Events/DataExports`, `Events/Import`, `Locations/DataExports`, `Locations/Import`, `Users/Index` |
+| `Badge` | 5 | 9 | `AdminTable`, `TextEditor`, `Events/DataExports`, `Locations/DataExports`, `Users/Index` |
 | `OrderedList`, `UnorderedList`, `ListItem` | 4 | 6/4/16 | `Events/Export`, `Locations/Export`, both `ModuleImportUpdateForm` |
 | `Stat`, `StatLabel`, `StatNumber` | 2 | 4 each | `Profile/Index`, `Settings/Index` |
 | `Avatar` | 1 | 1 | `Header` |
@@ -105,7 +107,7 @@ Counts: files / JSX uses (or call sites for hooks). Areas: `c/forms` = `componen
 |---|---|---|---|
 | `Text` | 20 | 39 | 7 `pages`, 5 `c/forms`, 3 `c/modules`, 3 `c/ui`, 2 `Settings` |
 | `Heading` | 17 | 21 | 7 `pages`, 3 `c/app`, 3 `c/modules`, Events/Locations/Tours forms; 21 uses carry `as="h…"` |
-| `Link` | 8 | 9 | `Header`, `Sidebar`, `ModuleSubNav`, `ApiFile`, 4 auth pages (all `as={RouterLink}` or plain `href`) |
+| `Link` | 8 | 8 | `Header`, `Sidebar`, `ModuleSubNav`, `ApiFile`, 4 auth pages (all `as={RouterLink}` or plain `href`) |
 
 **Icons**
 
@@ -113,7 +115,7 @@ Counts: files / JSX uses (or call sites for hooks). Areas: `c/forms` = `componen
 |---|---|---|
 | Chakra `Icon` (always `as={ReactIconsComponent}`) | 6 | 8 (`Header`, `Sidebar`, `AdminTable`, `AlertBox`, `DangerZoneAlertDialog`, `TourStopListing`) |
 | `@chakra-ui/icons` (`ChevronRightIcon`) | 1 | 1 |
-| `react-icons/*` (devDependency 4.3.1) | 20 files, 33 imports (`hi` 12, `md` 8, others 1–2) | |
+| `react-icons/*` (devDependency 4.3.1) | 19 files, 33 imports (`hi` 12, `md` 8, others 1–2) | |
 | `@hacknug/react-icons/ri` | 3 imports (`AdminTable`, `FieldSingleSelectAutocomplete`, `TextEditor`) | |
 
 **Hooks**
@@ -198,7 +200,7 @@ Counted on JSX elements whose tag is a Chakra import (or `chakra.*`); "app" = sa
 | leaflet / maplibre / geoman | `LocationPicker`, `MapLocation`, `Tours/utils/LeafletMapGeoman.ts` | containers are Chakra `Box`/`AspectRatio`/`Grid` with refs | S; `Box ref` and `AspectRatio` exist in v3 |
 | `react-beautiful-dnd` 13.1.0 | `SortableList` (1 consumer) | `Box` receives `provided.innerRef`/`draggableProps` | not a Chakra problem; React 18 StrictMode problem (see 2.3) |
 | downshift 6.1.7 + `@chakra-ui/popper` | `FieldAutocomplete`, `FieldSingleSelectAutocomplete` | positioning via `usePopper` | `usePopper` is gone in v3 (no export in 3.38.0) – needs `@floating-ui/react` or v3 `Combobox` |
-| `react-icons` / `@hacknug/react-icons` | 20 / 3 imports | passed into `IconButton icon=` and `Icon as=` | unchanged libraries, but every `icon=`/`as=` site is touched in v3 |
+| `react-icons` / `@hacknug/react-icons` | 19 files (33 imports) / 3 imports | passed into `IconButton icon=` and `Icon as=` | unchanged libraries, but every `icon=`/`as=` site is touched in v3 |
 | `framer-motion` 4.1.17, `@emotion/react` 11.5, `@emotion/styled` 11.3 | 0 direct imports | peer deps of Chakra v1 | v2: framer-motion stays (peer `>=4.0.0`); v3: framer-motion and `@emotion/styled` can be dropped |
 
 ### 1.5 Wrappers vs direct usage
@@ -217,7 +219,7 @@ Counted on JSX elements whose tag is a Chakra import (or `chakra.*`); "app" = sa
 **Direct Chakra in screens (touched individually):**
 
 - 20 module files that import only `Divider` (Create/Update shells) – mechanical rename in v3.
-- 5 module files that import only `Badge` (column cell definitions with `colorScheme`).
+- 3 module files that import only `Badge` (column cell definitions with `colorScheme`).
 - 13 module files with `Alert`/`AlertIcon` (no app `AlertBox`-style wrapper is used for these).
 - 5 module files with hand-written Chakra `Table` markup (`Events/forms/ModuleForm`, both `ModuleImportUpdateForm`, `Locations/Update`, `Tours/forms/TourStopListing`).
 - 4 module files with `useClipboard` + `List` components (export/import logs).

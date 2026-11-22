@@ -11,10 +11,13 @@ import { page, userEvent } from "vitest/browser";
 import { DataImportStatus } from "@culturemap/core";
 import EventImportUpdate from "~/modules/Events/ImportUpdate";
 import LocationImportUpdate from "~/modules/Locations/ImportUpdate";
-import { renderWithProviders } from "../../support/render";
-import { importFixture, importHandlers, importUpdateRoute } from "../../support/data";
+import i18n from "i18next";
+import LocationUpdate from "~/modules/Locations/Update";
+import { mockWindowFetch, renderWithProviders } from "../../support/render";
+import { importFixture, importHandlers, importUpdateRoute, locationFixture, locationHandlers, locationUpdateRoute } from "../../support/data";
 import { csvFile, importUploadResponse, makeFile, stubUploads } from "../../support/uploads";
-import { INVALID_TYPE, MAPPING_TITLE, UPLOAD_ERROR, csvInput, reserveHeaderSpace } from "./helpers";
+import { INVALID_TYPE, MAPPING_TITLE, UPLOAD_ERROR, csvFileInput, csvInput, reserveHeaderSpace } from "./helpers";
+import { BUG_ASSERT } from "../events/fixtures";
 
 beforeEach(reserveHeaderSpace);
 
@@ -69,5 +72,43 @@ describe.each([
     await expect.element(page.getByText(INVALID_TYPE)).toBeVisible();
     expect(up.requests).toHaveLength(0);
     await expect.element(page.getByText(MAPPING_TITLE)).not.toBeInTheDocument();
+  });
+});
+
+describe("CSV upload hint", () => {
+  it("[BUG] KB-15801 the CSV uploader's drop hint reads 'Drag & drop a file here'", async () => {
+    renderWithProviders(<EventImportUpdate />, {
+      ...importUpdateRoute("event"),
+      handlers: importHandlers({ type: "event", import: importFixture("event", DataImportStatus.CREATED) }),
+    });
+    await expect.element(page.getByRole("textbox", { name: "Title" })).toHaveValue("Event import");
+    await expect.element(page.getByText(/^Drag & drop an? file here/)).toBeVisible();
+
+    await expect.element(page.getByText("Drag & drop a file here, or click to select one"), BUG_ASSERT).toBeVisible();
+  });
+
+  it("[BUG] KB-15805 the CSV uploader's file input is found by its label 'CSV File'", async () => {
+    renderWithProviders(<EventImportUpdate />, {
+      ...importUpdateRoute("event"),
+      handlers: importHandlers({ type: "event", import: importFixture("event", DataImportStatus.CREATED) }),
+    });
+    await expect.element(page.getByRole("textbox", { name: "Title" })).toHaveValue("Event import");
+    await expect.poll(csvFileInput).toBeTruthy();
+
+    await expect.poll(() => page.getByLabelText("CSV File").all().map((l) => l.element()), BUG_ASSERT).toEqual([csvFileInput()]);
+  });
+
+  it("[BUG] KB-15806 the German image uploader hint says 'ein Bild'", async () => {
+    await i18n.changeLanguage("de");
+    mockWindowFetch();
+    renderWithProviders(<LocationUpdate />, {
+      ...locationUpdateRoute(),
+      handlers: locationHandlers({ location: locationFixture({ heroImage: null }) }),
+      config: { mapStyleUrl: "" },
+    });
+    await expect.element(page.getByRole("textbox", { name: "Titel (de)" })).toHaveValue("Haus am See");
+    await expect.element(page.getByText(/Hier ein Bild mit der Maus fallen lassen/)).toBeVisible();
+
+    await expect.element(page.getByText(/um ein Bild auszuwählen/), BUG_ASSERT).toBeVisible();
   });
 });

@@ -38,8 +38,10 @@ const showToast = async (title: string, status: ToastStatus) => {
   await page.getByRole("button", { name: "Show toast" }).click();
   const wrapper = page.getByRole("status").filter({ hasText: title }).first();
   await expect.element(wrapper).toBeVisible();
-  // The status colour sits on the Alert inside the transparent status wrapper.
-  const toast = page.elementLocator(wrapper.element().querySelector(".chakra-alert") as Element);
+  // The status colour sits on the toast's surface: the status element itself or its first descendant with a background.
+  const root = wrapper.element();
+  const surface = [root, ...root.querySelectorAll("*")].find((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)");
+  const toast = page.elementLocator((surface ?? root) as Element);
   await expect.element(toast).toBeVisible();
   return toast;
 };

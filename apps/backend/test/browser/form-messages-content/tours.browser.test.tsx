@@ -65,29 +65,29 @@ const fillTour = async (skip: string[] = []) => {
 };
 
 /*
- * Guard for the helpers: `messageAt` finds a field's error message by Chakra's class
- * `chakra-form__error-message`, and `hasStar` finds the required star as a trailing "*" in the
- * label (Chakra's `chakra-form__required-indicator`). If a Chakra upgrade renames either, every
- * "no message" or "no star" assertion in this folder would pass without any fix and the bugs
- * would look fixed. This test fails first in that case: update the helpers before trusting the
- * other results.
+ * Guard for the helpers: `messageAt` reads a field's error message through the input's
+ * `aria-describedby`, and `hasStar` finds the required star as a trailing "*" in the label. If a
+ * Chakra upgrade stops linking the message to the input or moves the star out of the label, every
+ * "no message" or "no star" assertion in this folder would pass without any fix and the bugs would
+ * look fixed (the editor case covers the live-region fallback). This test fails first in that case: update the helpers before trusting the other
+ * results.
  */
-describe("Chakra markup the message helpers rely on", () => {
-  it("a required error is rendered with the class chakra-form__error-message, and the star with chakra-form__required-indicator", async () => {
+describe("Form markup the message helpers rely on", () => {
+  it("a required error is linked to its input and shown as its description, the star is a marker in the label, and an editor's message is found", async () => {
     renderCreate();
     await expect.element(textbox("Title (de)")).toBeVisible();
 
     await button("Save").click();
 
     await expect.element(textbox("Title (de)")).toBeInvalid();
-    const group = textbox("Title (de)").element().closest('[role="group"]');
-    const error = group?.querySelector(".chakra-form__error-message");
-    expect(error).not.toBeNull();
-    expect(error).toHaveClass("chakra-form__error-message");
-    expect(error?.textContent).toBe(messageAt(textbox("Title (de)")));
+    await expect.element(textbox("Title (de)")).toHaveAccessibleDescription("This field is a required field");
     expect(messageAt(textbox("Title (de)"))).toBe("This field is a required field");
-    expect(group?.querySelector("label .chakra-form__required-indicator")?.textContent?.trim()).toBe("*");
     expect(hasStar(textbox("Title (de)"))).toBe(true);
+
+    // a rich-text editor carries no aria-describedby: its message is found through the live region of its form control
+    await userEvent.fill(textbox("Intro (DE)"), longText(201));
+    await button("Save").click();
+    await expect.poll(() => messageAt(textbox("Intro (DE)"))).not.toBe("");
   });
 });
 

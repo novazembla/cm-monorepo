@@ -13,7 +13,7 @@ import { page, userEvent } from "vitest/browser";
 import SettingsUpdate from "~/modules/Settings/Update";
 import DashBoard from "~/modules/DashBoard/DashBoard";
 import { renderWithProviders } from "../../support/render";
-import { BUG_ASSERT, REQUIRED, labelHasStar, textbox } from "./helpers";
+import { BUG_ASSERT, REQUIRED, fieldOf, hasStar, labelHasStar, textbox } from "./helpers";
 
 const never = () => new Promise<never>(() => undefined);
 const submit = () => page.elementLocator(document.querySelector('form button[type="submit"]') as HTMLElement);
@@ -29,7 +29,7 @@ const setting = (id: number, key: string, json: unknown) => ({
 
 const TAX_MAPPING = { typeOfInstitution: "1", typeOfOrganisation: "1", targetAudience: "1", eventType: "1", accessibility: "1" };
 
-const renderSettings = () =>
+const renderSettings = (taxMapping: Record<string, string> = TAX_MAPPING) =>
   renderWithProviders(<SettingsUpdate />, {
     route: "/settings/update",
     path: "/settings/update",
@@ -41,7 +41,7 @@ const renderSettings = () =>
           settings: [
             setting(1, "contactEmail", "info@test.local"),
             setting(2, "centerOfGravity", { lat: 52.5, lng: 13.4 }),
-            setting(3, "taxMapping", TAX_MAPPING),
+            setting(3, "taxMapping", taxMapping),
           ],
           modules: [],
         },
@@ -58,7 +58,50 @@ const renderSettings = () =>
     },
   });
 
+const taxonomySelects = () => page.getByRole("combobox", { name: "Taxonomies" });
+
+/** True when `el` and its ancestors up to `stop` are all wider than a 1px clip box (the box of visually hidden content). */
+const isSeen = (el: Element, stop: Element) => {
+  for (let node: Element | null = el; node && node !== stop; node = node.parentElement) {
+    if (node.getBoundingClientRect().width <= 1) return false;
+  }
+  return true;
+};
+
 const contactEmail = () => textbox("Contact email address (receives location suggestion notifications)");
+
+describe("Settings: mapped taxonomies", () => {
+  it("[BUG] KB-15803 a mapped taxonomy without a saved choice shows 'Please choose a taxonomy', not the library's 'Select...'", async () => {
+    renderSettings({ targetAudience: "", eventType: "", accessibility: "" });
+    await expect.poll(() => taxonomySelects().all().length).toBe(5);
+
+    await expect.poll(() => page.getByText("Select...").all().length, BUG_ASSERT).toBe(0);
+    await expect.poll(() => page.getByText("Please choose a taxonomy").all().length, BUG_ASSERT).toBe(5);
+  });
+
+  it("[BUG] KB-15804 a mapped taxonomy that shows the required message also shows a visible required star", async () => {
+    const empty = { typeOfInstitution: "", typeOfOrganisation: "", targetAudience: "", eventType: "", accessibility: "" };
+    const r = renderSettings(empty);
+    await expect.poll(() => taxonomySelects().all().length).toBe(5);
+
+    await submit().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+    // the row: the nearest ancestor of the select that also holds the row's visible name (bold text)
+    const rows = taxonomySelects().all().map((box) => {
+      let node = box.element().parentElement;
+      while (node && !node.querySelector("b")) node = node.parentElement;
+      return node as Element;
+    });
+    await expect.poll(() => rows.every((row) => row.textContent?.includes(REQUIRED))).toBe(true);
+    const seen = () =>
+      rows.map((row) => {
+        const star = [...row.querySelectorAll("*")].find((n) => n.textContent?.trim() === "*" && n.children.length === 0);
+        return !!star && star.checkVisibility() && isSeen(star, row);
+      });
+    await expect.poll(seen, BUG_ASSERT).toEqual(rows.map(() => true));
+  });
+});
 
 describe("Settings", () => {
   it("an unchanged settings form is sent (control)", async () => {
@@ -135,6 +178,37 @@ describe("DashBoard", () => {
 
     await expect.element(missionStatementPage.getByText(REQUIRED), BUG_ASSERT).toBeVisible();
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+  });
+
+  it("[BUG] KB-10420 the mission statement fields with the required star are the ones that show the required message", async () => {
+    renderWithProviders(<DashBoard />, {
+      route: "/",
+      path: "/",
+      user: "administrator",
+      handlers: {
+        settings: {
+          data: {
+            settings: [
+              setting(11, "missionStatement", { de: "", en: "" }),
+              setting(12, "highlights", [{ type: "event", id: 12, item: { id: 12, label: "Jazzabend" } }]),
+            ],
+            modules: [],
+          },
+        },
+        settingsUpdate: never,
+      },
+    });
+    await expect.element(page.getByText("Jazzabend")).toBeVisible();
+    const languages = ["de", "en"];
+    const fields = languages.map((lang) => textbox(`Mission statement (${lang.toUpperCase()})`));
+    const stars = languages.map((lang) => hasStar(`missionStatement_${lang}`));
+    expect(stars.some(Boolean)).toBe(true);
+
+    await submit().click();
+
+    const shows = (field: (typeof fields)[number]) => fieldOf(field).getByText(REQUIRED).all().length > 0;
+    await expect.poll(() => fields.some(shows)).toBe(true);
+    await expect.poll(() => fields.map(shows), BUG_ASSERT).toEqual(stars);
   });
 
   it("a homepage without highlights shows the highlights message and is not saved", async () => {

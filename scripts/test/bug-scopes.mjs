@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now api-wpN, round `api`; it stays
- * "api" after the round until the next round changes it).
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now chakra-wpN, round `chakra`; it stays
+ * "chakra" after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "api";
+export const CURRENT_ROUND = "chakra";
 
 /** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
 export const MODULES = [
@@ -189,6 +189,20 @@ export const SCOPES = {
   "api-wp29": { ranges: block(152) },
   "api-wp30": { ranges: block(153) },
   "api-wp31": { ranges: block(157) },
+
+  /* round chakra (docs/upgrade/plan-chakra.md) */
+  "chakra-wp0": { ranges: block(158) },
+  "chakra-wp1": { ranges: block(159) },
+  "chakra-wp2": { ranges: block(160) },
+  "chakra-wp3": { ids: ["A11", "A9", "KB-9505", "KB-10403"], ranges: block(161) },
+  "chakra-wp4": { ranges: block(162) },
+  "chakra-wp5": { ids: ["UI-11", "UI-4"], ranges: block(163) },
+  "chakra-wp6": { ranges: block(164) },
+  "chakra-wp7": { ranges: block(165) },
+  "chakra-wp8": { ranges: block(166) },
+  "chakra-wpv": { ranges: block(167) },
+  "chakra-wp9": { ranges: block(168) },
+  "chakra-wp10": { ranges: block(169) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

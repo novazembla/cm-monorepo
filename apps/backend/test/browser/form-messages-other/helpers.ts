@@ -5,7 +5,7 @@
  *
  * A field's error message is Chakra's FormErrorMessage; FormControl links it to the input through
  * `aria-describedby`, so `toHaveAccessibleDescription` reads the message shown at that field.
- * The required star is the label's `chakra-form__required-indicator`.
+ * The required star is the marker at the end of the label's text ("*").
  */
 import { page, type Locator } from "vitest/browser";
 
@@ -23,15 +23,17 @@ export const INVALID_SLUG = "You can only use A-Z, -, and numbers";
 export const fieldOf = (locator: Locator) =>
   page.elementLocator(locator.element().closest('[role="group"]') as HTMLElement);
 
+const endsWithStar = (label: Element) => /\*\s*$/.test(label.textContent ?? "");
+
 /** Whether the label `for` the field with this id shows the required star. */
-export const hasStar = (id: string) =>
-  !!document.querySelector(`label[for="${id}"] .chakra-form__required-indicator`);
+export const hasStar = (id: string) => {
+  const label = document.querySelector(`label[for="${id}"]`);
+  return !!label && endsWithStar(label);
+};
 
 /** Whether the label whose text contains `text` shows the required star (for fields without a `for`). */
 export const labelHasStar = (text: string) =>
-  [...document.querySelectorAll("label")].some(
-    (l) => (l.textContent ?? "").includes(text) && !!l.querySelector(".chakra-form__required-indicator")
-  );
+  [...document.querySelectorAll("label")].some((l) => (l.textContent ?? "").includes(text) && endsWithStar(l));
 
 export const ADMIN_USERS = [
   { id: 1, firstName: "Administrator", lastName: "Test" },
