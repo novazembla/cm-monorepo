@@ -69,7 +69,7 @@ export default defineConfig({
             "scripts/test/repo-checks/**/*.test.ts",
           ],
           globalSetup: ["packages/api/test/global/prisma-client.global-setup.ts"],
-          setupFiles: ["packages/api/test/setup/sandbox.ts", "packages/api/test/setup/nexus.ts"],
+          setupFiles: ["packages/api/test/setup/sandbox.ts"],
         },
       },
       {
@@ -85,11 +85,7 @@ export default defineConfig({
           env: TEST_ENV,
           include: ["packages/api/test/integration/**/*.test.ts"],
           globalSetup: ["packages/api/test/global/db.global-setup.ts", "packages/api/test/global/mail.global-setup.ts"],
-          setupFiles: [
-            "packages/api/test/setup/sandbox.ts",
-            "packages/api/test/setup/nexus.ts",
-            "packages/api/test/setup/db.worker.ts",
-          ],
+          setupFiles: ["packages/api/test/setup/sandbox.ts", "packages/api/test/setup/db.worker.ts"],
           testTimeout: 20_000,
           hookTimeout: 120_000,
         },
@@ -158,7 +154,6 @@ export default defineConfig({
         "apps/api/src/processHandlers.ts",
       ],
       exclude: [
-        "**/nexus-typegen.ts",
         "packages/api/src/generated/**",
         // API: dev, template and unused files, the process entry that tests never start
         "packages/api/src/scripts/{geojsontest,base,generateSchema}.ts",

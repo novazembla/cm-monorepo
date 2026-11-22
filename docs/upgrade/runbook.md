@@ -280,7 +280,7 @@ Bug policy §3.6 gives the rule. These are the steps. Do them in order, for ever
 - **The gate:**
   - every normal test green after every step (`test:gate` is the subset of `test:all` without `[BUG]` tests; per step it runs as part of `verify:step`, UG-D9);
   - the contract tests in `packages/api/test/contract/` (C1 printed schema, C2 core documents, C3 inline documents, C7 operations used by the admin app) and the roles snapshot in `packages/core/test/unit/`, unchanged;
-  - `npm run verify:typegen`.
+  - `npm run verify:schema` (named `verify:typegen` until WP27 of round `api`).
 - **Rejecting malicious or unauthorised input** that is accepted today is the intended fix when a `[BUG]` test asks for it. It is not a contract change. Anything else a client can see is a contract change and needs an owner decision: names, nullability, error codes and messages, REST paths, form fields, success responses.
 - **Consumers outside the repo** (the plan names them, e.g. the public frontend in a sibling folder) are read-only. Until a contract test covers them:
   - every step that changes a path they use (anonymous queries, suggestion mutations, public REST routes) reads their documents and calls;

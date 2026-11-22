@@ -4,7 +4,7 @@
  *
  * Baseline: `__snapshots__/schema.graphql` was generated from the committed
  * `packages/api/graphql/schema.graphql` (buildSchema → lexicographicSortSchema →
- * printSchema), not from the runtime schema, so a difference between the nexus
+ * printSchema), not from the runtime schema, so a difference between the runtime
  * schema and the committed SDL shows up here. Update it only after reviewing the
  * diff (`vitest run --project unit packages/api/test/contract -u`).
  */

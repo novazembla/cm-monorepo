@@ -209,8 +209,8 @@ export const formatClientError = (
     return { message, extensions: { code: authCode } };
   }
 
-  // map the error returned by nexus' fieldAuthorizePlugin() when it did not
-  // go through authorizeRefusal
+  // map the plain "Not authorized" error the field authorization returns when
+  // it did not go through authorizeRefusal
   if (err.name === "GraphQLError" && err.message === "Not authorized") {
     logger.warn(`${msg} AuthenticationError: ${originalMsg}`);
 

@@ -26,7 +26,7 @@ import { E2E_HERE_API_KEY, e2eGeocoderApiConfig, startE2eGeocoderStubs } from ".
 if (process.cwd() !== CWD_DIR) throw new Error(`[stack] must run with cwd ${CWD_DIR}`);
 // factory image files of earlier runs (support/db.ts writes them here); nothing else under .cwd is touched
 rmSync(resolve(CWD_DIR, "public/img/factory"), { recursive: true, force: true });
-for (const d of ["public", "csv", "logs", "packages/api/src/types", "packages/api/graphql"]) {
+for (const d of ["public", "csv", "logs"]) {
   mkdirSync(resolve(CWD_DIR, d), { recursive: true });
 }
 

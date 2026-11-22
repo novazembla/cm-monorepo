@@ -1,5 +1,5 @@
 /**
- * WP0 unit smoke: env isolation, sandbox cwd, typegen guard, module imports,
+ * WP0 unit smoke: env isolation, sandbox cwd, module imports,
  * seams A1–A4 import without exiting, network guard, time helpers.
  */
 import { describe, expect, it } from "vitest";
@@ -31,7 +31,7 @@ describe("WP0 smoke: environment", () => {
 });
 
 describe("WP0 smoke: imports", () => {
-  it("imports core, the nexus schema and the whole API barrel without writing into the repo", async () => {
+  it("imports core, the schema and the whole API barrel without writing into the repo", async () => {
     const before = mtimes();
     const core = await import("@culturemap/core");
     expect(core.roles.getExtendedPermissions("editor")).toContain("eventUpdate");
@@ -47,7 +47,6 @@ describe("WP0 smoke: imports", () => {
     expect(config.db.url).toBe(DUMMY_DATABASE_URL);
 
     expect(mtimes()).toEqual(before);
-    expect(existsSync(resolve(sandboxDir(), "packages/api/src/types/nexus-typegen.ts"))).toBe(false);
   });
 
   it.each([

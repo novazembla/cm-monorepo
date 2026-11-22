@@ -63,4 +63,9 @@ Everything in `docs/testing/remaining-rounds-start.md` §1 and the plan's exclus
 
 ## Appended by later rounds
 
-(none yet)
+### Round `api`, WP27: dependency sweep (removed)
+
+- `nexus`, `@pothos/plugin-add-graphql` (and its transitive `iterall`): the schema is Pothos only; nothing imports them.
+- `@types/node-cron` (`packages/api`): `node-cron` is not a dependency and no file imports it (the API uses `cron`, which ships its own types).
+
+Kept although nothing imports them, because removing is not certain: root `@babel/runtime` and `@types/estree` (version pins of packages other dependencies pull in), `@testing-library/dom` (peer of `@testing-library/react`), `@emotion/react`, `@emotion/styled` and `framer-motion` (peers of Chakra UI), `sass` (the admin app has `.scss` files), `vite-plugin-svgr` (its client types are named in `apps/backend/tsconfig.json`). `@prisma/adapter-pg` and `pg` are imported by `packages/api` but declared elsewhere (unlisted dependencies in the fallow report).

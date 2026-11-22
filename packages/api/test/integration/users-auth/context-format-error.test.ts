@@ -3,7 +3,7 @@
  * `formatError` that a client can reach, in the default test environment (stack traces off). The development
  * environment has its own file, `format-error-development.test.ts`.
  *
- * Branches (formatError, in order): (a) a message containing "prisma" -> "Bad request"; (b) nexus "Not authorized" ->
+ * Branches (formatError, in order): (a) a message containing "prisma" -> "Bad request"; (b) the plain "Not authorized" ->
  * "Access Denied" (FORBIDDEN) or the original message (UNAUTHENTICATED); (c) ForbiddenError / AuthenticationError pass;
  * (d) ValidationError / UserInputError pass; (e) GraphQLError: validation, UNAUTHENTICATED, ApiError with its code;
  * (f) the fallback for everything else.
@@ -57,7 +57,7 @@ describe("context: Authorization header forms", () => {
   });
 });
 
-describe("formatError branch (b): the nexus authorization rejection", () => {
+describe("formatError branch (b): the field authorization rejection", () => {
   it("an editor on users gets Access Denied / FORBIDDEN, exactly (U-A49)", async () => {
     const api = await startTestApi();
     const token = await makeToken({ userId: getBaseline().users.editor.id, type: "access" });

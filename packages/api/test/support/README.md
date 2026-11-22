@@ -6,7 +6,7 @@ Read this file instead of the helper code. This file is the contract. Each helpe
 
 | Project / runner | Your files | Setup applied automatically |
 |---|---|---|
-| Vitest `unit` (node) | `packages/*/test/unit/**/*.test.ts`, `packages/*/test/contract/**/*.test.ts`, `apps/backend/test/unit/**/*.test.ts` | sandbox cwd, nexus typegen guard, `TEST_ENV` (dummy `DATABASE_URL`) |
+| Vitest `unit` (node) | `packages/*/test/unit/**/*.test.ts`, `packages/*/test/contract/**/*.test.ts`, `apps/backend/test/unit/**/*.test.ts` | sandbox cwd, `TEST_ENV` (dummy `DATABASE_URL`) |
 | Vitest `integration` (node + Testcontainers) | `packages/api/test/integration/<area>/**/*.test.ts` | the above, plus a per-worker DB cloned from the migrated template, URL guard, and before each test `TRUNCATE` + baseline + fresh factories |
 | Vitest `browser` (Chromium) | `apps/backend/test/browser/**/*.browser.test.tsx` | i18n `en`, cleanup and `localStorage` reset after each test, `Europe/Berlin` / `en-GB`, viewport 1280×900 |
 | Playwright `e2e` | `e2e/tests/**/*.spec.ts` | container + API from source (`:4499`) + Vite SPA (`:4498`), `workers: 1` |
@@ -170,7 +170,7 @@ Smoke tests show each one in use: `packages/api/test/integration/smoke/users-{to
   - Use `authPasswordReset({ password, token })` with `type: "resetPassword", row: true`; use `{ cookie: "refreshToken=<jwt>" }` for a refresh token. Limits: call it after the file's first `startTestApi()`; row timestamps (`createdAt`, `updatedAt`) set by the Prisma client follow the fake clock.
 - `public-registration.ts` – `await setPublicRegistration(true | false)` switches `enablePublicRegistration` of the running API (config deep-merge through `apiModule("config")`); an `afterEach` of the module restores the original value after every test, so no cleanup is needed.
   - Limits: the API must already be started (it throws otherwise: starting applies `culturemap.js` and would undo the switch). In mail files the first `startTestApi({ config: mail.apiConfig })` comes first as always. A `describe`-wide switch needs `beforeEach(() => setPublicRegistration(true))` because of the restore.
-  - Measured: with the flag `false`, `userSignup` answers HTTP 200 with the single error `Not authorized`, code `UNAUTHENTICATED` (`formatError` branch for the nexus rejection; not "Access Denied"), and no user is created.
+  - Measured: with the flag `false`, `userSignup` answers HTTP 200 with the single error `Not authorized`, code `UNAUTHENTICATED` (`formatError` branch for the plain "Not authorized" rejection; not "Access Denied"), and no user is created.
 - **`NODE_ENV` and `formatError`** (measured by `users-node-env.test.ts` and `users-node-env-default.test.ts`):
   - `vi.stubEnv("NODE_ENV", "development")` **before** `startTestApi()` reaches the error answer (`yoga/maskError.ts`): the `ApiError` of a refused reset (`extensions.code` `BAD_REQUEST`) carries `extensions.exception.stacktrace`.
   - `formatError` reads `process.env.NODE_ENV` on every call: with `production` (or any other value) stubbed afterwards the stack trace is `undefined`; stubbing `development` again brings it back (as long as the server was built in development).
@@ -302,8 +302,8 @@ Rules: test files never import `@testing-library/react`; they render only throug
 - `CM_TEST_RUN_ID=<id> npm run test:coverage` (alone; see "Round `users` helpers"), `npm run test:unit`, `npm run test:integration` (filter: `npm run test:integration -- berlin-de`), `npm run test:browser`, `npm run test:e2e` (filter: `-- --grep @events`), `npm run test:e2e:visual`
 - `npm run test:all` runs everything incl. `[BUG]` tests, except visual. Its summary separates passed tests, expected `[BUG]` failures and **other failures**. It exits 0 only when there are no other failures and `check-bugs` passes.
 - `npm run test:bugs` (all entries), `npm run test:bugs -- --wp WP3` (admin-round WP3 = scope `admin-wp3`; run id defaults to `bugs-admin-wp3`), `node scripts/test/check-bugs.mjs --wp WP3 --report <vitest-or-playwright.json>` (check only). Also `--scope`, `--module`, `--pattern`, `--only EV-1,EV-2`, `--strict`, `--final` (see "check-bugs" above). Reports and `bug-report*.md` go to `test-results/<run id>/`.
-- `npm run generate:schema` writes `packages/api/graphql/schema.graphql` and the Nexus typings (TEST_ENV, no `.env`); `verify:typegen` runs it, then fails on any difference to the committed files. Loading the schema writes nothing.
-- `npm run test:gate` = the upgrade gate (everything except `[BUG]`). `npm run verify` = types + gate + typegen check.
+- `npm run generate:schema` writes `packages/api/graphql/schema.graphql` (TEST_ENV, no `.env`); `verify:schema` runs it, then fails on any difference to the committed file. Loading the schema writes nothing.
+- `npm run test:gate` = the upgrade gate (everything except `[BUG]`). `npm run verify` = types + gate + schema check.
 - Hand-run commands that load API code (`tsx` on a script, `node packages/api/dist/…`, the Prisma CLI, builds) go through `node scripts/test/with-test-env.mjs [--db <url>] [--cwd <dir>] -- <cmd>`. It sets every `TEST_ENV` variable, so dotenv and the Prisma CLI never fill gaps from `.env`.
 
 ## Flake monitoring and start-up guards (locations round, stability step)
@@ -407,4 +407,4 @@ Must NOT run concurrently with anything else:
 
 Neither the Prisma CLI nor the client reads `.env`; `prisma.config.ts` loads `.env` from the cwd (never overriding variables that are set), which is `os.tmpdir()` for test CLI calls, and `TEST_ENV` sets `DATABASE_URL` and `SHADOW_DATABASE_URL` explicitly. Never print `process.env` in a test.
 
-Known noise: the Vite warning about `??` in `processEventDataExportFile.ts:193` is a real operator-precedence quirk (06 §7.5 #17), not a harness problem. In e2e the nexus typegen error ("Root typing path … does not exist") at stack start is harmless: the schema still builds.
+Known noise: the Vite warning about `??` in `processEventDataExportFile.ts:193` is a real operator-precedence quirk (06 §7.5 #17), not a harness problem.

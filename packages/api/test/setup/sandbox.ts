@@ -3,7 +3,7 @@
  *
  * chdir into a fresh tmp dir per test file / worker process, so everything the
  * API writes relative to the cwd lands there: `logs/`, `public/exports`,
- * `public/img`, `csv/`, nexus artefacts. There is no `.env` in that dir, so
+ * `public/img`, `csv/`. There is no `.env` in that dir, so
  * `dotenv.config()` finds nothing. Requires `pool: "forks"`.
  *
  * Tests get the path via `sandboxDir()` from support/sandbox.ts (= process.cwd()).

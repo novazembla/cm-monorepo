@@ -38,7 +38,7 @@ export interface ApiSchemaTypes {
      */
     rule: () => boolean | Promise<boolean>;
   };
-  // inputs as loose as the Nexus typings (`any`), so resolver code moves over
+  // inputs as loose as before (`any`), so resolver code stays
   // unchanged; outputs accept what the resolvers return
   Scalars: {
     JSON: { Input: any; Output: unknown };

@@ -18,8 +18,8 @@ import type { DocumentNode, GraphQLSchema } from "graphql";
 import { REPO_ROOT } from "../support/paths";
 
 /**
- * The CommonJS instance of `graphql` – the one nexus (externalised, CJS) builds
- * the schema with. Vitest would otherwise load the ESM build (`.mjs`) for test
+ * The CommonJS instance of `graphql` – the one the schema is built with
+ * (externalised, CJS). Vitest would otherwise load the ESM build (`.mjs`) for test
  * imports, and graphql refuses schema objects from "another module or realm".
  * Use this for every call that receives the runtime schema.
  */

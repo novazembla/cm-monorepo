@@ -23,7 +23,7 @@ import "./user";
 
 /** The schema the API serves. */
 // keep the order of definition (Pothos sorts by default): arguments and input
-// objects reach the resolvers with their keys in that order, as with Nexus, and
+// objects reach the resolvers with their keys in that order, as before, and
 // introspection lists fields as before; `graphql/schema.graphql` is printed sorted
 export const schema = builder.toSchema({ sortSchema: false });
 
