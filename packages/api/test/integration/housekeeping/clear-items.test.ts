@@ -85,7 +85,7 @@ describe("clear items: trash purge", () => {
     expect(images.filter((i) => i.status !== ImageStatus.DELETED)).toEqual([]);
   });
 
-  it("[BUG] KB-9102 the purge leaves a trashed location that a tour stop uses, and the tour stop, in place (L-H9)", async () => {
+  it("the purge leaves a trashed location that a tour stop uses, and the tour stop, in place (L-H9)", async () => {
     const f = getFactories();
     const used = await f.location({ title: "Used by a stop", status: PublishStatus.TRASHED });
     const unused = await f.location({ title: "Unused", status: PublishStatus.TRASHED });

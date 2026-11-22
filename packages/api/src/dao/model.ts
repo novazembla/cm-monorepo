@@ -96,6 +96,8 @@ export interface ModelDeclaration<R extends Row = Row> {
   beforeDelete?: (id: number, tx: any) => Promise<void>;
   /** runs after the row is gone, e.g. to remove its files; the deleted row is passed */
   afterDelete?: (row: R) => Promise<void>;
+  /** the answer when the database refuses the delete because another row still points here (a row added after `beforeDelete` looked) */
+  inUseMessage?: string;
 }
 
 /**
@@ -420,6 +422,17 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       return d.includes?.[use]?.(fields, view, ability);
     },
 
+    /**
+     * Refuses a `where` or `orderBy` that the list query would refuse for this
+     * caller; for filters that are stored now and run later.
+     */
+    checkFilters(
+      ability: AppAbility,
+      input: { where?: unknown; orderBy?: unknown }
+    ): void {
+      guardFilters(ability, input);
+    },
+
     async query(
       ability: AppAbility,
       a: {
@@ -670,6 +683,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
           : await d.delegate().delete({ where });
       } catch (err) {
         if (isRecordNotFound(err)) return refusedOrMissing(d.delegate(), id);
+        if (d.inUseMessage && (err as { code?: string })?.code === "P2003")
+          throw new ApiError(httpStatus.BAD_REQUEST, d.inUseMessage);
         throw err;
       }
 

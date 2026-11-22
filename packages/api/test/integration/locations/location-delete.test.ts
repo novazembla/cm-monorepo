@@ -70,7 +70,7 @@ describe("locationDelete", () => {
     expect(left).toEqual([]);
   });
 
-  it("[BUG] KB-9102 locationDelete of a location used by a tour stop is refused; location and tour stop stay unchanged (L-A47)", async () => {
+  it("locationDelete of a location used by a tour stop is refused; location and tour stop stay unchanged (L-A47)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const loc = await f.location();
@@ -86,7 +86,7 @@ describe("locationDelete", () => {
     }).toEqual({ refused: true, location: loc.id, stop: loc.id });
   });
 
-  it("[BUG] KB-9102 a contributor's locationDelete of an own location used in an editor's published tour is refused; the editor's tour stop stays (L-A47)", async () => {
+  it("a contributor's locationDelete of an own location used in an editor's published tour is refused; the editor's tour stop stays (L-A47)", async () => {
     const api = await startTestApi();
     const base = getBaseline();
     const f = getFactories();

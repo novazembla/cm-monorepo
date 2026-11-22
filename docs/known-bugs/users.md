@@ -15,16 +15,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/middlewares/rateLimiter.js › authLimiter` (never mounted); `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations.authLogin`
 - **Proven by:** `packages/api/test/integration/auth/login-rate.test.ts › [BUG] S9 after 10 wrong passwords the 11th login attempt is refused even with the correct password`
 
-### S16 Password reset reveals registered emails
-- **Severity:** low
-- **Class:** OUTPUT
-- **Module:** users
-- **Security:** SEC-20 – low – learn whether an email has an account: unknown addresses get an error (`data: null` with a GraphQL error), registered ones `{ result: true }` (HTTP 200 both).
-  - **Verified:** tested (2026-11-19). The mail goes only to the registered address (Mailpit; pinned by a normal test). README S16.
-- **What it should do:** identical response for a registered and an unregistered email; the mail goes only to the registered address (plan §4.1; the mail part holds today and is pinned by a normal test).
-- **Where:** `packages/api/src/services/serviceAuth.ts › authRequestPasswordResetEmail`; `packages/api/src/services/serviceToken.ts › tokenGenerateResetPasswordToken`
-- **Proven by:** `packages/api/test/integration/auth/password-reset-mail.test.ts › [BUG] S16 a reset request gets the identical response for a registered and an unregistered email`
-
 ### D11 User delete changes nine owners without a transaction
 - **Severity:** low
 - **What the code does:** deleting a user moves content to another owner in nine sequential calls. A failure in between leaves content split between owners.
@@ -33,16 +23,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** users
 - **Where:** `packages/api/src/services/serviceUser.ts › userDelete`
 - **Proven by:** `packages/api/test/integration/content/users.test.ts › [BUG] D11 a failing owner change during userDelete changes nothing (all owners or none)`
-
-### KB-10408 Deleting the content-takeover user deletes all content it holds
-- **Severity:** critical (silent mass data loss, README scale; a normal administrator action triggers it)
-- **Class:** QUERY
-- **Module:** users
-- **Security:** judged not a security issue: only an administrator (`userDelete`) can trigger it and nobody gains access; the impact is data loss, rated in **Severity**.
-- **What the code does:** `userDelete` looks up the content-takeover user with `daoUserQueryFirst({ ownsContentOnDelete: true })` without excluding the user being deleted. When an administrator deletes the user flagged `ownsContentOnDelete`, the nine owner changes move that user's content to the same user, then `daoUserDelete` runs and every owner foreign key cascades (`ON DELETE CASCADE` in `packages/api/prisma/schema.prisma` and the migrations), so all of that user's locations, events, tours, stops, pages, images, data imports, data exports and files are deleted without a warning. Distinct from D11 (same function, missing transaction).
-- **What it should do:** the takeover user is never the user being deleted; when the flagged user is deleted, the content goes to the deleting administrator (the code's own fallback), or the delete is refused – the fix chooses.
-- **Where:** `packages/api/src/services/serviceUser.ts › userDelete`
-- **Proven by:** `packages/api/test/integration/users-delete/user-delete-takeover.test.ts › [BUG] KB-10408 deleting the user flagged ownsContentOnDelete keeps that user's location, event and page, each with an existing owner`
 
 ## Round users
 
@@ -60,18 +40,14 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten verification requests for one user the eleventh within a minute is refused (U-A46)`
   - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten signups from one client the eleventh within a minute is refused (U-A46)`
 
-### KB-10801 E-mail addresses that differ only in letter case are separate accounts
-- **Severity:** medium
-- **Class:** QUERY, RAW-INPUT
+### KB-13801 The unique index on `User.email` is case-sensitive
+- **Severity:** low
+- **Class:** QUERY
 - **Module:** users
-- **Security:** SEC-10801 – low – an attacker registers a case variant of a known address (when signup is open, or as a user the administrator creates) and can lock its owner out of login and password reset, because both look the address up without regard to case and take the first match.
-- **What the code does:** `daoUserCheckIsEmailTaken` counts users with `where: { email }`, an exact, case-sensitive match, and the `email` column is unique case-sensitively. `Editor@test.local` is therefore accepted next to `editor@test.local` by `userSignup`, `userCreate`, `userProfileUpdate` and `userUpdate`. `daoUserGetByLogin` and `daoUserGetByEmail` (login, password reset, verification) look the address up with `mode: "insensitive"` and `findFirst`, so with two such accounts the lookup is ambiguous. Only the case-only change of the user's own address is handled (`userUpdate` compares lower-cased).
-- **What it should do:** an address is taken when any user has it in any letter case; the four operations answer "Email already taken".
-- **Where:** `packages/api/src/dao/user.ts › daoUserCheckIsEmailTaken`, `daoUserCreate`; `packages/api/src/services/serviceUser.ts › userRegister`, `userCreate`, `userUpdate`
-- **Proven by:**
-  - `packages/api/test/integration/users-crud/email-case.test.ts › [BUG] KB-10801 a signup with the upper-case variant of a taken address is refused as taken (U-B1)`
-  - `packages/api/test/integration/users-crud/email-case.test.ts › [BUG] KB-10801 userCreate with the upper-case variant of a taken address is refused as taken (U-B1)`
-  - `packages/api/test/integration/users-crud/email-case.test.ts › [BUG] KB-10801 changing an address to the upper-case variant of another user's address is refused, in the profile and in userUpdate (U-B1)`
+- **What the code does:** `User.email` has a plain unique index, so `a@x.local` and `A@x.local` can both be stored. The case-insensitive check in `daoUserCheckIsEmailTaken` is a read before the write: two concurrent signups that differ only in letter case both pass it and both rows exist. Rows that were stored before that check existed can differ in case, too; the login and reset lookups take the first of them.
+- **What it should do:** the database refuses a second address that differs from a stored one only in letter case (unique index on `lower(email)`); the migration needs a check of the stored data for existing case variants first.
+- **Where:** `packages/api/prisma/schema.prisma › User` (`email`); `packages/api/src/dao/user.ts › daoUserCheckIsEmailTaken`
+- **Proven by:** `packages/api/test/integration/users-crud/email-case.test.ts › e-mail addresses that differ only in case [BUG] KB-13801 the database refuses a second user whose address differs from a stored one only in letter case`
 
 ### KB-10803 `adminUsers` stops at 500 users
 - **Severity:** low

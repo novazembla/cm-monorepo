@@ -91,6 +91,8 @@ export const daoTrashedPurge = async (
       updatedAt: {
         lt: new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 7),
       },
+      // a location that a tour stop uses stays
+      ...(model === "Location" ? { tourStops: { none: {} } } : {}),
     }),
   });
 

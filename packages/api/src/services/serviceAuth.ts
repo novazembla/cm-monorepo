@@ -206,6 +206,10 @@ export const authRefresh = async (scope: string, refreshToken: string) => {
   }
 };
 
+/**
+ * The answer is the same for a registered and an unregistered address, so it
+ * does not tell who has an account; the mail goes to the registered address only.
+ */
 export const authRequestPasswordResetEmail = async (
   scope: AppScopes,
   email: string
@@ -224,6 +228,14 @@ export const authRequestPasswordResetEmail = async (
 
     return true;
   } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.statusCode === httpStatus.NOT_FOUND
+    ) {
+      // no account for this address: nothing is sent and nothing is said
+      return true;
+    }
+
     logger.warn(error);
     throw new ApiError(
       httpStatus.BAD_REQUEST,

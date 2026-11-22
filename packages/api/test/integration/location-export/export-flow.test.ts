@@ -288,3 +288,28 @@ describe("location XLSX export: a refused run", () => {
     });
   });
 });
+
+describe("location XLSX export: the filter stored with an export", () => {
+  it("dataExportCreate refuses a stored filter that the locations list refuses; a run of a stored one ends in ERROR and writes no file", async () => {
+    const f = getFactories();
+    await f.location({ ownerId: getBaseline().users.administrator.id });
+    await expect(
+      createLocationExport({ as: "editor", meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: "$2" } } } } })
+    ).rejects.toThrow("Invalid where input");
+    expect(await testDb().dataExport.count()).toBe(0);
+
+    const exp = await f.dataExport({
+      type: "location",
+      status: DataExportStatus.PROCESS,
+      ownerId: getBaseline().users.editor.id,
+      meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: "$2" } } } },
+    });
+
+    expect(await runLocationExport(exp.id)).not.toBeNull();
+    const row = await exportRow(exp.id);
+    expect(row?.status).toBe(DataExportStatus.ERROR);
+    expect(JSON.stringify(row?.errors)).toContain("Invalid where input");
+    expect(row?.fileId).toBeNull();
+    expect(listSandboxFiles("public/exports")).toEqual([]);
+  });
+});

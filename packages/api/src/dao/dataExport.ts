@@ -8,6 +8,8 @@ import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
 import { abilityWhere, andWhere } from "./ability";
 import { defineModelDao } from "./model";
+import { daoEvent } from "./event";
+import { daoLocation } from "./location";
 import type { ModelDeclaration } from "./model";
 
 const dataExportDeclaration: ModelDeclaration<DataExport> = {
@@ -71,6 +73,27 @@ export const daoDataExportDeleteExpired = async (
   return result.count;
 };
 
+/**
+ * The filter stored with an export (`meta.where`, `meta.orderBy`) gets the
+ * rules of the list query of the export's type, for the caller who created the
+ * export; a key, operator or relation that list refuses refuses the export.
+ */
+export const daoDataExportCheckFilters = (
+  ability: AppAbility,
+  type: string,
+  meta: unknown
+): void => {
+  if (type !== "event" && type !== "location") return;
+  const list = type === "event" ? daoEvent : daoLocation;
+
+  const stored =
+    meta && typeof meta === "object"
+      ? (meta as { where?: unknown; orderBy?: unknown })
+      : {};
+
+  list.checkFilters(ability, { where: stored.where, orderBy: stored.orderBy });
+};
+
 export const daoDataExportChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
@@ -83,6 +106,7 @@ const defaults = {
   daoDataExportNextToProcess,
   daoDataExportQueryExpired,
   daoDataExportDeleteExpired,
+  daoDataExportCheckFilters,
   daoDataExportChangeOwner,
 };
 export default defaults;

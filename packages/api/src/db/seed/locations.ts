@@ -245,6 +245,7 @@ async function main() {
   const clearDb = true;
 
   if (clearDb) {
+    await prisma.tourStop.deleteMany();
     await prisma.location.deleteMany();
   }
 

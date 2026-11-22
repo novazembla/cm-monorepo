@@ -151,18 +151,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## XLSX export
 
-### KB-13401 The filter stored with an export runs as raw Prisma input
-- **Severity:** high
-- **Class:** RAW-INPUT, ACCESS, QUERY
-- **Module:** import-export
-- **Pattern:** `export-meta-where-raw`
-- **Security:** SEC-13401 – high – any role that may create an event export, contributors included, stores `meta.where` with `dataExportCreate` and recovers the bcrypt hash prefix of any user who owns an event, character by character, from which rows the export contains; a contributor, whose export is limited only by the top-level `owner` key, reaches other users through relations (e.g. an own event linked to a published location and `locations.some.owner.password.startsWith`); the same works for other columns of users that no list offers.
-  - **Verified:** tested (2026-11-22): an export of an administrator's event with `where: { owner: { password: { startsWith: "$2" } } }` contains the event, the same export with a non-matching prefix contains nothing.
-- **What the code does:** `dataExportCreate` stores the client's `meta` JSON. `processEventDataExportFile` and `processLocationDataExportFile` read `meta.where` and pass it unchecked to Prisma on the shared client, so the list allowlist (`where` of the `events` and `locations` queries) does not apply. A caller without `eventRead` gets only the `owner` key forced to their own id; every other key stays as sent.
-- **What it should do:** the stored filter is checked with the same `where` and `orderBy` rules as the list query of the export's type for the caller who created it, when the export is created and when the script runs.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataExport.ts › DataExportMutations` (`dataExportCreate`); `packages/api/src/scripts/processEventDataExportFile.ts › doChores`; `packages/api/src/scripts/processLocationDataExportFile.ts › doChores`
-- **Proven by:** `packages/api/test/integration/xlsx-export/export-flow.test.ts › the filter stored with an export [BUG] KB-13401 an editor's export filtered on the owner's password hash prefix gives the same result for a matching and a non-matching prefix`
-
 ### XLS-1 Export run on a non-PROCESS export overwrites its status with ERROR
 - **Also:** README D4 (the visible consequence for exports; the import side is CSV-4)
 - **Severity:** medium

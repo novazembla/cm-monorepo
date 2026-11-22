@@ -59,12 +59,23 @@ const checkAccountInput = (data: { role?: unknown; email?: unknown }) => {
   if (data.email !== undefined) parseOrReject(emailRule, data.email, "email");
 };
 
+/**
+ * An address as a Prisma filter that ignores letter case. Prisma turns the
+ * insensitive match into ILIKE and does not escape its wildcards, so `%`, `_`
+ * and the escape character itself are escaped: only the address matches.
+ */
+const emailIgnoringCase = (email: string) => ({
+  equals: email.replace(/[\\%_]/g, "\\$&"),
+  mode: "insensitive" as const,
+});
+
+/** an address is taken when any user has it in any letter case */
 export const daoUserCheckIsEmailTaken = async (
   email: string,
   id?: number | undefined
 ): Promise<boolean> => {
   let where: Prisma.UserWhereInput = {
-    email,
+    email: emailIgnoringCase(email),
   };
 
   if (id && !Number.isNaN(id)) {
@@ -118,10 +129,7 @@ export const daoUserGetById = (
 export const daoUserGetByEmail = async (email: string): Promise<User> => {
   const user: User | null = await delegate().findFirst({
     where: {
-      email: {
-        equals: email,
-        mode: "insensitive",
-      },
+      email: emailIgnoringCase(email),
     },
   });
 
@@ -135,10 +143,7 @@ export const daoUserGetByLogin = async (
 ): Promise<User | null> => {
   const user: User | null = await delegate().findFirst({
     where: {
-      email: {
-        equals: email,
-        mode: "insensitive",
-      },
+      email: emailIgnoringCase(email),
     },
   });
 

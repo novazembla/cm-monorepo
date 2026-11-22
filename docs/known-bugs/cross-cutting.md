@@ -110,19 +110,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/locations/location-delete.test.ts › [BUG] KB-9101 after locationDelete the hero image and the gallery images are marked DELETED or removed, so housekeeping removes their files (L-A39)`
   - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] KB-9101 after the purge of a location its hero image and gallery images are marked DELETED or removed (L-H8)`
 
-### KB-9102 Deleting or purging a location deletes the tour stops that use it
-- **Severity:** medium
-- **Class:** ACCESS
-- **Module:** locations, tours, scripts-jobs
-- **Security:** SEC-9101 – low – a contributor who deletes an own location (or lets it be purged from the trash) silently removes every tour stop that uses it, including stops an editor placed in a published tour the contributor may not edit; the remaining stops are not renumbered.
-- **What the code does:** `TourStop.location` is a required relation with `onDelete: Cascade`, so `locationDelete` and the location purge in `cronDbClearItems` delete every tour stop at that location, also in published tours of other owners. Nothing warns or refuses.
-- **What it should do:** deleting a location is refused while a tour stop uses it; nothing is deleted (owner answer QL-4). The purge skips such a location.
-- **Where:** `packages/api/prisma/schema.prisma › TourStop` (`location` relation, `onDelete: Cascade`); `packages/api/src/dao/model.ts › defineModelDao` (`delete`); `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationDelete`); `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of locations)
-- **Proven by:**
-  - `packages/api/test/integration/locations/location-delete.test.ts › [BUG] KB-9102 locationDelete of a location used by a tour stop is refused; location and tour stop stay unchanged (L-A47)`
-  - `packages/api/test/integration/locations/location-delete.test.ts › [BUG] KB-9102 a contributor's locationDelete of an own location used in an editor's published tour is refused; the editor's tour stop stays (L-A47)`
-  - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] KB-9102 the purge leaves a trashed location that a tour stop uses, and the tour stop, in place (L-H9)`
-
 ### KB-10301 Deleting or purging a tour, or deleting a tour stop, leaves their hero images, gallery images and files for ever
 - **Severity:** low
 - **Class:** FILES
@@ -437,7 +424,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** DERIVED-DATA
 - **Module:** tours, scripts-jobs
-- **What the code does:** the purge of trashed tours in `cronDbClearItems` runs `prisma.tour.deleteMany`; the `TourStop.tour` relation is optional with the database rule `ON DELETE SET NULL`, so every stop of a purged tour stays with `tourId` NULL (and keeps its images, KB-10301). No screen lists such stops and nothing removes them. They still hold their location: `locationDelete` silently deletes them with it today (KB-9102), and once a delete is refused while a stop uses the location (KB-9102's rule) an orphaned stop would block that location's delete for ever.
+- **What the code does:** the purge of trashed tours in `cronDbClearItems` runs `prisma.tour.deleteMany`; the `TourStop.tour` relation is optional with the database rule `ON DELETE SET NULL`, so every stop of a purged tour stays with `tourId` NULL (and keeps its images, KB-10301). No screen lists such stops and nothing removes them. They still hold their location: `locationDelete` and the location purge refuse or skip a location that a tour stop uses, so an orphaned stop blocks that location's delete for ever.
 - **What it should do:** the purge removes the tour's stops together with the tour; stops without tour (`tourId` NULL) do not arise (owner answer T-D2). `tourDelete` keeps refusing a tour that still has stops.
 - **Where:** `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of tours); `packages/api/prisma/schema.prisma › TourStop` (`tour` relation, no `onDelete`, database rule `SET NULL`)
 - **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-purge.test.ts › [BUG] KB-10302 the purge of a tour trashed 91 days ago deletes its stops too; no stop without tour remains (T-H1)`

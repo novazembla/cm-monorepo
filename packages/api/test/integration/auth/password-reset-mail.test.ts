@@ -6,7 +6,7 @@
  * the file passes the Mailpit config.
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { getBaseline } from "../../support/db";
+import { getBaseline, testDb } from "../../support/db";
 import { startTestApi, type GqlResult } from "../../support/api";
 import { startMailCapture, type MailCapture } from "../../support/mail";
 import { AUTH_PASSWORD_REQUEST } from "./documents";
@@ -27,7 +27,7 @@ beforeEach(async () => {
 });
 
 describe("password reset request", () => {
-  it("[BUG] S16 a reset request gets the identical response for a registered and an unregistered email", async () => {
+  it("a reset request gets the identical response for a registered and an unregistered email", async () => {
     const api = await startTestApi();
     const registered = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: getBaseline().users.editor.email });
     const unregistered = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: UNREGISTERED });
@@ -44,5 +44,14 @@ describe("password reset request", () => {
     expect(await mail.messages(UNREGISTERED)).toEqual([]);
     // the previous test's mail may arrive late; only recipients other than the editor matter
     expect((await mail.messages()).flatMap((m) => m.to).filter((to) => to !== editor.email)).toEqual([]);
+  });
+
+  it("a request for an address with % in it sends no mail and creates no token", async () => {
+    const api = await startTestApi();
+    await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: "%@test.local" });
+    await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: getBaseline().users.editor.email }); // its mail marks that the first request was handled
+    await mail.waitFor(getBaseline().users.editor.email);
+    expect((await mail.messages()).flatMap((m) => m.to).filter((to) => to !== getBaseline().users.editor.email)).toEqual([]);
+    expect(await testDb().token.count({ where: { type: "resetPassword" } })).toBe(1);
   });
 });

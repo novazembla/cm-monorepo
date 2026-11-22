@@ -24,13 +24,6 @@ None.
 - **Test:** 2 failing `[BUG] CSV-1` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (2)
 - **Fix:** intended behaviour: reject such rows with a warning; no event is created or changed (owner, Q9).
 
-### SEC-13401 The filter stored with an export runs as raw Prisma input
-- **Bug entry:** KB-13401
-- **Attacker can:** any role that may create an event export, contributors included, stores `meta.where` with `dataExportCreate` and recovers the bcrypt hash prefix of any user who owns an event, character by character, from which rows the export contains; a contributor, whose export is limited only by the top-level `owner` key, reaches other users through relations (e.g. an own event linked to a published location and `locations.some.owner.password.startsWith`); the same works for other columns of users that no list offers.
-- **Verified:** tested (2026-11-22): an export of an administrator's event with `where: { owner: { password: { startsWith: "$2" } } }` contains the event, the same export with a non-matching prefix contains nothing.
-- **Test:** 1 failing `[BUG] KB-13401` test in `packages/api/test/integration/xlsx-export/export-flow.test.ts` (1)
-- **Fix:** intended behaviour: the stored filter is checked with the same `where` and `orderBy` rules as the list query of the export's type for the caller who created it, when the export is created and when the script runs.
-
 ---
 
 ## Medium
@@ -59,30 +52,11 @@ None.
 - **Test:** 3 failing `[BUG] UI-11` tests in `apps/backend/test/browser/events/update.browser.test.tsx` (1), `apps/backend/test/browser/locations/update.browser.test.tsx` (1), `apps/backend/test/browser/tours/update.browser.test.tsx` (1)
 - **Fix:** intended behaviour: for a contributor, Published and Rejected are disabled (plan UI-c9, Q18).
 
-### SEC-20 Password reset reveals registered emails
-- **Bug entry:** S16
-- **Attacker can:** learn whether an email has an account: unknown addresses get an error (`data: null` with a GraphQL error), registered ones `{ result: true }` (HTTP 200 both).
-- **Verified:** tested (2026-11-19). The mail goes only to the registered address (Mailpit; pinned by a normal test). README S16.
-- **Test:** 1 failing `[BUG] S16` test in `packages/api/test/integration/auth/password-reset-mail.test.ts` (1)
-- **Fix:** intended behaviour: identical response for a registered and an unregistered email; the mail goes only to the registered address (plan §4.1; the mail part holds today and is pinned by a normal test).
-
-### SEC-9101 Deleting or purging a location deletes the tour stops that use it
-- **Bug entry:** KB-9102
-- **Attacker can:** a contributor who deletes an own location (or lets it be purged from the trash) silently removes every tour stop that uses it, including stops an editor placed in a published tour the contributor may not edit; the remaining stops are not renumbered.
-- **Test:** 3 failing `[BUG] KB-9102` tests in `packages/api/test/integration/locations/location-delete.test.ts` (2), `packages/api/test/integration/housekeeping/clear-items.test.ts` (1)
-- **Fix:** intended behaviour: deleting a location is refused while a tour stop uses it; nothing is deleted (owner answer QL-4). The purge skips such a location.
-
 ### SEC-10702 The operations that send mail have no rate limit
 - **Bug entry:** KB-10702
 - **Attacker can:** flood any address with reset or verification mails (the mails carry the site's name and sender address), or create accounts without limit when signup is open; the cost falls on the mail account and on the victim's inbox.
 - **Test:** 3 failing `[BUG] KB-10702` tests in `packages/api/test/integration/users-auth/mail-rate-limit.test.ts` (3)
 - **Fix:** intended behaviour: same rule as S9: after ten requests per address (for signup: per client, as the address is new each time) within a minute the eleventh is refused.
-
-### SEC-10801 E-mail addresses that differ only in letter case are separate accounts
-- **Bug entry:** KB-10801
-- **Attacker can:** an attacker registers a case variant of a known address (when signup is open, or as a user the administrator creates) and can lock its owner out of login and password reset, because both look the address up without regard to case and take the first match.
-- **Test:** 3 failing `[BUG] KB-10801` tests in `packages/api/test/integration/users-crud/email-case.test.ts` (3)
-- **Fix:** intended behaviour: an address is taken when any user has it in any letter case; the four operations answer "Email already taken".
 
 ### SEC-12902 An unexpected server error reaches the client with its own text
 - **Bug entry:** KB-12902
@@ -110,7 +84,6 @@ None.
 Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.
 
 - **KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever:** files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
-- **KB-10408 Deleting the content-takeover user deletes all content it holds:** only an administrator (`userDelete`) can trigger it and nobody gains access; the impact is data loss, rated in **Severity**.
 - **KB-815 `frontendSettings` term counts include unpublished events and locations:** only the number of unpublished records per term is revealed, no content.
 - **KB-819 Event suggestions accept dates that end before they start:** an anonymous caller can store an inconsistent suggestion, which an editor reviews before publishing.
 - **KB-10449 An email address already in use gets only the generic write error in Users and Profile:** the fix only moves where the API's existing "Email already taken" error is shown and discloses nothing new; the three screens need a login (Users: administrator).

@@ -6,7 +6,7 @@
 import { existsSync, mkdtempSync } from "node:fs";
 import { basename, join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { dataExportReadQueryGQL } from "@culturemap/core";
+import { dataExportCreateMutationGQL, dataExportReadQueryGQL } from "@culturemap/core";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { DataExportStatus, PublishStatus } from "../../support/factories";
@@ -263,12 +263,12 @@ describe("XLSX event export: lifecycle and filters", () => {
 });
 
 describe("the filter stored with an export", () => {
-  it("[BUG] KB-13401 an editor's export filtered on the owner's password hash prefix gives the same result for a matching and a non-matching prefix", async () => {
+  it("an editor's export filtered on the owner's password hash prefix gives the same result for a matching and a non-matching prefix", async () => {
     await getFactories().event({ status: PublishStatus.PUBLISHED, ownerId: getBaseline().users.administrator.id });
     const observe = async (prefix: string) => {
-      const id = await createExport({ as: "editor", meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: prefix } } } } });
-      await runExport(id);
       try {
+        const id = await createExport({ as: "editor", meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: prefix } } } } });
+        await runExport(id);
         return ids((await readExportSheet(id)).sheet.data).sort((a, b) => a - b);
       } catch {
         return [];
@@ -276,5 +276,53 @@ describe("the filter stored with an export", () => {
     };
 
     expect(await observe("$2")).toEqual(await observe("not-a-hash-prefix"));
+  });
+
+  it("dataExportCreate refuses a stored filter that the events list refuses and stores no export; a filter the list allows is stored", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+    const create = (meta: Record<string, unknown>) =>
+      api.gql(dataExportCreateMutationGQL, { data: { title: "x", lang: "en", type: "event", meta } }, { as: editor });
+
+    const refused = [
+      await create({ where: { owner: { password: { startsWith: "$2" } } } }),
+      await create({ where: { locations: { some: { owner: { password: { startsWith: "$2" } } } } } }),
+      await create({ orderBy: { owner: { password: "asc" } } }),
+    ];
+    expect(refused.map((r) => r.errors?.[0]?.message)).toEqual(["Invalid where input", "Invalid where input", "Invalid orderBy input"]);
+    expect(await testDb().dataExport.count()).toBe(0);
+
+    const allowed = await create({ where: { status: PublishStatus.PUBLISHED }, orderBy: { updatedAt: "desc" } });
+    expect(allowed.errors).toBeUndefined();
+  });
+
+  it("a contributor's export cannot reach other users through a relation of an own event", async () => {
+    const api = await startTestApi();
+    const res = await api.gql(
+      dataExportCreateMutationGQL,
+      { data: { title: "x", lang: "en", type: "event", meta: { where: { locations: { some: { owner: { password: { startsWith: "$2" } } } } } } } },
+      { as: await api.loginAs("contributor") }
+    );
+    expect(res.errors?.[0]?.message).toBe("Invalid where input");
+  });
+
+  it("a run of an export stored with a refused filter ends in ERROR, writes no file and runs no query on it", async () => {
+    await getFactories().event({ status: PublishStatus.PUBLISHED, ownerId: getBaseline().users.administrator.id });
+    const exp = await getFactories().dataExport({
+      type: "event",
+      status: DataExportStatus.PROCESS,
+      ownerId: getBaseline().users.editor.id,
+      meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: "$2" } } } },
+    });
+
+    const err = await runExport(exp.id);
+
+    expect(err).not.toBeNull();
+    const row = await exportRow(exp.id);
+    expect(row?.status).toBe(DataExportStatus.ERROR);
+    expect(JSON.stringify(row?.errors)).toContain("Invalid where input");
+    expect(JSON.stringify(row?.log ?? [])).not.toContain("Attempting to export");
+    expect(row?.fileId).toBeNull();
+    expect(listSandboxFiles("public/exports")).toEqual([]);
   });
 });

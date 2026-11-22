@@ -51,7 +51,7 @@ model User {
   dataExports DataExport[]
 
   profileImageId Int?
-  profileImage   Image? @relation(fields: [profileImageId], references: [id], name: "profileImage", onDelete: Cascade)
+  profileImage   Image? @relation(fields: [profileImageId], references: [id], name: "profileImage", onDelete: SetNull)
 }
 
 model Location {
@@ -100,7 +100,7 @@ model Location {
   owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   heroImageId Int?
-  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "locationHeroImage", onDelete: Cascade)
+  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "locationHeroImage", onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -150,7 +150,7 @@ model Event {
   terms  Term[]
 
   heroImageId Int?
-  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "eventHeroImage", onDelete: Cascade)
+  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "eventHeroImage", onDelete: SetNull)
 
   fullText String? @default("")
 
@@ -292,7 +292,7 @@ model Tour {
   path        Json
 
   heroImageId Int?
-  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "tourHeroImage", onDelete: Cascade)
+  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "tourHeroImage", onDelete: SetNull)
 
   status Int
 
@@ -327,14 +327,14 @@ model TourStop {
   images Image[]
 
   loactionId Int
-  location   Location? @relation(fields: [loactionId], references: [id], onDelete: Cascade)
+  location   Location? @relation(fields: [loactionId], references: [id], onDelete: Restrict)
 
 
   tourId Int?
   tour   Tour? @relation(fields: [tourId], references: [id])
 
   heroImageId Int?
-  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "tourStopHeroImage", onDelete: Cascade)
+  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "tourStopHeroImage", onDelete: SetNull)
 
   fullText String @default("")
 
@@ -364,7 +364,7 @@ model Page {
   metaDesc_en  String @default("")
   
   heroImageId Int?
-  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "pageHeroImage", onDelete: Cascade)
+  heroImage   Image? @relation(fields: [heroImageId], references: [id], name: "pageHeroImage", onDelete: SetNull)
 
   status Int
 

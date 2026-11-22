@@ -1,7 +1,9 @@
+import httpStatus from "http-status";
 import { Location, Prisma } from "@prisma/client";
 import { PublishStatus } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
+import { ApiError } from "../utils";
 import { getPrismaClient } from "../db/client";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared";
@@ -183,6 +185,19 @@ const locationDeclaration: ModelDeclaration<Location> = {
 
       return Object.keys(include).length > 0 ? include : undefined;
     },
+  },
+
+  inUseMessage: "You cannot delete the location as tour stops still use it",
+
+  // a location that a tour stop uses stays; the check and the delete are one transaction
+  beforeDelete: async (id, tx) => {
+    const stopCount = await tx.tourStop.count({ where: { loactionId: id } });
+
+    if (stopCount > 0)
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        `You cannot delete the location as ${stopCount} tour stop(s) still use it`
+      );
   },
 };
 

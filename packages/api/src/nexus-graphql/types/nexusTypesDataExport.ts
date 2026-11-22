@@ -23,7 +23,7 @@ import { authorizationRejected } from "../../errors";
 
 import { DEFAULT_PAGE_SIZE } from "../../config";
 
-import { daoDataExport } from "../../dao";
+import { daoDataExport, daoDataExportCheckFilters } from "../../dao";
 import type { Prisma } from "@prisma/client";
 import {
   DataExportStatus,
@@ -216,6 +216,9 @@ export const DataExportMutations = extendType({
         ),
 
       async resolve(...[, args, ctx]) {
+        // the stored filter runs later, so it gets the list rules now
+        daoDataExportCheckFilters(ctx.ability, args.data.type, args.data.meta);
+
         const location = await daoDataExport.create(ctx.ability, {
           ...args.data,
           lang: args.data?.lang ?? "en",

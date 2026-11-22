@@ -193,7 +193,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** the English label is "Owner" (owner decision Q16, plan round two §4.3 default).
 - **Class:** I18N, FORM-UI
 - **Module:** admin-app
-- **Where:** `apps/backend/src/locales/en/translation.json › module.forms.field.label.author`; used by `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm`, `Locations/forms/ModuleForm.tsx › ModuleForm`, `Tours/forms/TourForm.tsx › TourForm`, `Pages/forms/PageForm.tsx › PageForm`
+- **Where:** `apps/backend/src/locales/en/translation.json › module.forms.field.label.author`; used by `apps/backend/src/components/forms/FieldOwnerSelect.tsx › FieldOwnerSelect` (the owner select of the event, location, tour and page forms)
 - **Proven by:** `apps/backend/test/browser/admin/owner-select.browser.test.tsx › [BUG] KB-601 the owner select on the event form is labelled 'Owner'`
 - **Note:** round-one tests (`apps/backend/test/browser/events/update.browser.test.tsx`, `update-save.browser.test.tsx`, `apps/backend/test/browser/smoke/events-form-selectors.browser.test.tsx`, `e2e/tests/smoke/login.spec.ts`) and the support README find the owner combobox by the name "Tour author"; they need updating with the fix.
 

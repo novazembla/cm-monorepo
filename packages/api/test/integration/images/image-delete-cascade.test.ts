@@ -69,7 +69,7 @@ async function heroImageIds(rows: Awaited<ReturnType<typeof contentWithHeroImage
 }
 
 describe("deleting a connected Image row", () => {
-  it("[BUG] D2 deleting hero image rows keeps the event, location, page, tour and tour stop; their heroImageId becomes null", async () => {
+  it("deleting hero image rows keeps the event, location, page, tour and tour stop; their heroImageId becomes null", async () => {
     const { images, rows } = await contentWithHeroImages();
 
     for (const id of images) await testDb().image.delete({ where: { id } });
@@ -78,7 +78,7 @@ describe("deleting a connected Image row", () => {
     expect(await heroImageIds(rows)).toEqual({ event: null, location: null, page: null, tour: null, tourStop: null });
   });
 
-  it("[BUG] D2 deleting a user's profile image row keeps the user and the user's content; profileImageId becomes null", async () => {
+  it("deleting a user's profile image row keeps the user and the user's content; profileImageId becomes null", async () => {
     const f = getFactories();
     const user = await f.user({ role: "contributor" });
     const { id: imageId } = await f.image({ ownerId: getBaseline().users.editor.id, type: "profile" });
@@ -93,7 +93,7 @@ describe("deleting a connected Image row", () => {
     expect(await testDb().event.findUnique({ where: { id: ownEvent.id } })).not.toBeNull();
   });
 
-  it("[BUG] D2 a housekeeping run that removes a DELETED image still connected as hero image keeps the event", async () => {
+  it("a housekeeping run that removes a DELETED image still connected as hero image keeps the event", async () => {
     const { editor } = getBaseline().users;
     const ev = await getFactories().event({ ownerId: editor.id, heroImage: true });
     const heroImageId = (await testDb().event.findUnique({ where: { id: ev.id } }))!.heroImageId!;

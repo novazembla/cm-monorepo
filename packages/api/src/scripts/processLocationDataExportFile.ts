@@ -11,7 +11,9 @@ import {
   DataExportStatus,
   PublishStatus,
   dataImportHeadersLocation,
+  defineAbilityFor,
 } from "@culturemap/core";
+import { daoDataExportCheckFilters } from "../dao/dataExport";
 import { daoSharedGetTranslatedSelectColumns } from "../dao/shared";
 import Excel from "exceljs";
 
@@ -242,6 +244,14 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
 
       if (!apiUser || !apiUser.permissions.includes("locationReadOwn"))
         throw Error("Access denied");
+
+      // an export stored earlier, or by a caller whose rights changed, runs
+      // only with a filter that the list of its type allows for its owner
+      daoDataExportCheckFilters(
+        defineAbilityFor(apiUser),
+        "location",
+        exportInDb.meta
+      );
 
       logger.info(`Export id: ${exportInDb.id} found to be valid for export`);
 

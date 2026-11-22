@@ -17,7 +17,7 @@ async function existingOwner(row: { ownerId: number } | null): Promise<number | 
 }
 
 describe("userDelete of the content-takeover user", () => {
-  it("[BUG] KB-10408 deleting the user flagged ownsContentOnDelete keeps that user's location, event and page, each with an existing owner", async () => {
+  it("deleting the user flagged ownsContentOnDelete keeps that user's location, event and page, each with an existing owner", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const takeover = await f.user({ role: "contributor", ownsContentOnDelete: true });
@@ -44,5 +44,33 @@ describe("userDelete of the content-takeover user", () => {
       page: await existingOwner(await testDb().page.findUnique({ where: { id: page.id } })),
     };
     expect(after).toEqual({ location: expect.any(Number), event: expect.any(Number), page: expect.any(Number) });
+  });
+
+  it("deleting the flagged user hands the content to the deleting administrator", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const takeover = await f.user({ role: "contributor", ownsContentOnDelete: true });
+    const location = await f.location({ ownerId: takeover.id });
+    const admin = await api.loginAs("administrator");
+
+    const res = await api.gql(USER_DELETE, { id: takeover.id }, { as: admin });
+
+    expect(res.errors).toBeUndefined();
+    expect((await testDb().location.findUnique({ where: { id: location.id } }))?.ownerId).toBe(admin.user.id);
+    expect(await testDb().user.findUnique({ where: { id: takeover.id } })).toBeNull();
+  });
+
+  it("deleting another user still hands the content to the flagged user", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const takeover = await f.user({ role: "contributor", ownsContentOnDelete: true });
+    const leaving = await f.user({ role: "contributor" });
+    const location = await f.location({ ownerId: leaving.id });
+    const admin = await api.loginAs("administrator");
+
+    const res = await api.gql(USER_DELETE, { id: leaving.id }, { as: admin });
+
+    expect(res.errors).toBeUndefined();
+    expect((await testDb().location.findUnique({ where: { id: location.id } }))?.ownerId).toBe(takeover.id);
   });
 });

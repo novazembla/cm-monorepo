@@ -16,6 +16,7 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startMailCapture } from "../../support/mail";
 import { setPublicRegistration } from "../../support/public-registration";
+import { AUTH_LOGIN } from "../auth/documents";
 import { USER_CREATE, USER_PROFILE_UPDATE, USER_SIGNUP, USER_UPDATE, accessFor, createInput, updateInput } from "./documents";
 
 const SCOPE = "backend";
@@ -30,7 +31,7 @@ const countIgnoringCase = async (email: string) =>
   (await testDb().user.findMany({ select: { email: true } })).filter((u) => u.email.toLowerCase() === email.toLowerCase()).length;
 
 describe("e-mail addresses that differ only in case", () => {
-  it("[BUG] KB-10801 a signup with the upper-case variant of a taken address is refused as taken (U-B1)", async () => {
+  it("a signup with the upper-case variant of a taken address is refused as taken (U-B1)", async () => {
     const api = await startTestApi();
     await setPublicRegistration(true);
     const res = await api.gql(USER_SIGNUP, {
@@ -41,7 +42,7 @@ describe("e-mail addresses that differ only in case", () => {
     expect(await countIgnoringCase("editor@test.local")).toBe(1);
   });
 
-  it("[BUG] KB-10801 userCreate with the upper-case variant of a taken address is refused as taken (U-B1)", async () => {
+  it("userCreate with the upper-case variant of a taken address is refused as taken (U-B1)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const res = await api.gql(USER_CREATE, { scope: SCOPE, data: createInput({ email: "Editor@test.local" }) }, { as: admin });
@@ -49,7 +50,7 @@ describe("e-mail addresses that differ only in case", () => {
     expect(await countIgnoringCase("editor@test.local")).toBe(1);
   });
 
-  it("[BUG] KB-10801 changing an address to the upper-case variant of another user's address is refused, in the profile and in userUpdate (U-B1)", async () => {
+  it("changing an address to the upper-case variant of another user's address is refused, in the profile and in userUpdate (U-B1)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const admin = await api.loginAs("administrator");
@@ -71,5 +72,41 @@ describe("e-mail addresses that differ only in case", () => {
     }).toEqual({ profile: "Email already taken", userUpdate: "Email already taken" });
     expect(await countIgnoringCase("editor@test.local")).toBe(1);
     expect(getBaseline().users.editor.email).toBe("editor@test.local");
+  });
+
+  it("an address with % or _ in it is not taken because it matches the pattern of a stored address", async () => {
+    const api = await startTestApi();
+    await setPublicRegistration(true);
+    const res = await api.gql(USER_SIGNUP, {
+      scope: SCOPE,
+      data: { firstName: "Muster", lastName: "Konto", email: "e_itor@test.local", password: "a-long-password-1", acceptedTerms: true },
+    });
+    expect(res.errors).toBeUndefined();
+    expect(await countIgnoringCase("e_itor@test.local")).toBe(1);
+
+    const admin = await api.loginAs("administrator");
+    const wildcard = await api.gql(USER_CREATE, { scope: SCOPE, data: createInput({ email: "%@test.local" }) }, { as: admin });
+    expect(wildcard.errors).toBeUndefined();
+  });
+
+  it("a login with an address that only matches a stored address as a pattern is refused", async () => {
+    const api = await startTestApi();
+    const res = await api.gql(AUTH_LOGIN, { scope: SCOPE, email: "e_itor@test.local", password: "pw-editor" });
+    expect(res.errors?.length ?? 0).toBeGreaterThan(0);
+    expect(res.data?.authLogin ?? null).toBeNull();
+  });
+
+  it("[BUG] KB-13801 the database refuses a second user whose address differs from a stored one only in letter case", async () => {
+    const base = getBaseline().users.editor;
+    const row = {
+      firstName: "Zwei",
+      lastName: "Konto",
+      email: "Editor@test.local",
+      password: "x",
+      role: "contributor",
+      acceptedTerms: true,
+    };
+    expect(base.email).toBe("editor@test.local");
+    await expect(testDb().user.create({ data: row })).rejects.toThrow();
   });
 });

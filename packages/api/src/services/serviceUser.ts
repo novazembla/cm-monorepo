@@ -164,8 +164,10 @@ export const userDelete = async (
   if (Number.isNaN(userId))
     throw new ApiError(httpStatus.UNPROCESSABLE_ENTITY, "Invalid input data");
 
+  // the user who is deleted cannot take over the content: it would go with them
   const contentOwner = await daoUserQueryFirst(defineSystemAbility(), {
     ownsContentOnDelete: true,
+    id: { not: userId },
   });
 
   let contentOwnerId = null;
@@ -173,7 +175,8 @@ export const userDelete = async (
     contentOwnerId = contentOwner?.id;
   }
 
-  if (!contentOwnerId && apiUserId) contentOwnerId = apiUserId;
+  if (!contentOwnerId && apiUserId && apiUserId !== userId)
+    contentOwnerId = apiUserId;
 
   if (!contentOwnerId)
     throw new ApiError(
