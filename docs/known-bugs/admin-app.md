@@ -987,16 +987,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-15804 a mapped taxonomy that shows the required message also shows a visible required star`
 - **Note:** star and rule agree here (both required), so the pattern `star-hardcoded-not-schema` does not describe it; the star is hard-coded as `isRequired={true}`, like the copies that pattern lists, and the picker could be added to its row by the owner.
 
-### KB-15805 The CSV uploader's file input has no accessible name
-- **Severity:** low
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **What the code does:** the uploader renders `<FormLabel htmlFor={id}>` with the label "CSV File" (id `file`), but no element carries that id: the file input sits next to the drop area without an `id`. The label names nothing, so the input has no accessible name and cannot be found by its label.
-- **What it should do:** the label is linked to the file input: `getByLabelText("CSV File")` resolves to it.
-- **Where:** `apps/backend/src/components/forms/FieldFileUpload.tsx › FieldFileUploader` (label `htmlFor={id}`, `<input … {...getInputProps()} />` without `id`)
-- **Proven by:** `apps/backend/test/browser/uploads/csv-upload.browser.test.tsx › [BUG] KB-15805 the CSV uploader's file input is found by its label 'CSV File'`
-- **Note:** the browser test helpers (`uploads/helpers.ts › csvFileInput`) find the input through the labelled field until this is fixed.
-
 ### KB-15806 The German image uploader hint says "eine Bild"
 - **Severity:** low
 - **Class:** I18N

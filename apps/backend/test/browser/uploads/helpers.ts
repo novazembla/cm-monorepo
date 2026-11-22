@@ -32,11 +32,7 @@ export const updateButton = () => page.getByRole("button", { name: "Update", exa
 /** An image uploader's file input inside `scope` (label "Image", "Image *" when required); only while its slot is empty. */
 export const imageInput = (scope: { getByLabelText: typeof page.getByLabelText } = page) => scope.getByLabelText(/^Image\s*\*?$/).first();
 
-/**
- * The CSV uploader's file input. Its label ("CSV File") points at an id that no element carries
- * (KB-15805), so the input has no accessible name: it is found as the file input inside the labelled
- * field. After the fix, `getByLabelText("CSV File")` is the lookup.
- */
+/** The CSV uploader's file input, found as the file input inside the labelled field (the label is "CSV File", "CSV File *" as required). */
 export const csvFileInput = () => {
   const label = [...document.querySelectorAll("label")].find((l) => l.textContent?.includes("CSV File"));
   return label?.closest('[role="group"]')?.querySelector<HTMLElement>('input[type="file"]') ?? null;

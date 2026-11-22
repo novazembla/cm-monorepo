@@ -198,7 +198,7 @@ export const SCOPES = {
   "chakra-wp4": { ranges: block(162) },
   "chakra-wp5": { ids: ["UI-11", "UI-4", "KB-11901", "KB-11902"], ranges: block(163) },
   "chakra-wp6": { ranges: block(164) },
-  "chakra-wp7": { ranges: block(165) },
+  "chakra-wp7": { ids: ["KB-15805"], ranges: block(165) },
   "chakra-wp8": { ranges: block(166) },
   "chakra-wpv": { ranges: block(167) },
   "chakra-wp9": { ranges: block(168) },

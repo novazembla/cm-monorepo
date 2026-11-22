@@ -87,7 +87,7 @@ describe("CSV upload hint", () => {
     await expect.element(page.getByText("Drag & drop a file here, or click to select one"), BUG_ASSERT).toBeVisible();
   });
 
-  it("[BUG] KB-15805 the CSV uploader's file input is found by its label 'CSV File'", async () => {
+  it("the CSV uploader's file input is found by its label 'CSV File'", async () => {
     renderWithProviders(<EventImportUpdate />, {
       ...importUpdateRoute("event"),
       handlers: importHandlers({ type: "event", import: importFixture("event", DataImportStatus.CREATED) }),
@@ -95,7 +95,7 @@ describe("CSV upload hint", () => {
     await expect.element(page.getByRole("textbox", { name: "Title" })).toHaveValue("Event import");
     await expect.poll(csvFileInput).toBeTruthy();
 
-    await expect.poll(() => page.getByLabelText("CSV File").all().map((l) => l.element()), BUG_ASSERT).toEqual([csvFileInput()]);
+    await expect.poll(() => page.getByLabelText(/^CSV File\s*\*?$/).all().map((l) => l.element())).toEqual([csvFileInput()]);
   });
 
   it("[BUG] KB-15806 the German image uploader hint says 'ein Bild'", async () => {
