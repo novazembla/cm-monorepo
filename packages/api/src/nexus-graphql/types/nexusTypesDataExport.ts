@@ -15,8 +15,6 @@ import {
 import httpStatus from "http-status";
 import { ApiError } from "../../utils";
 
-import { GQLJson } from "./nexusTypesShared";
-
 import { authorizeAbility, requestedPageSize } from "../helpers";
 import type { NexusResolverContext } from "../context";
 import { authorizationRejected } from "../../errors";
@@ -100,11 +98,11 @@ export const DataExportQueries = extendType({
           default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
         where: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
       },

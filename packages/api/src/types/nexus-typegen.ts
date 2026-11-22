@@ -14,7 +14,7 @@ declare global {
      */
     date<FieldName extends string>(fieldName: FieldName, opts?: core.CommonInputFieldConfig<TypeName, FieldName>): void // "DateTime";
     /**
-     * A field whose value conforms to the standard internet email address format as specified in RFC822: https://www.w3.org/Protocols/rfc822/.
+     * A field whose value conforms to the standard internet email address format as specified in HTML Spec: https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address.
      */
     email<FieldName extends string>(fieldName: FieldName, opts?: core.CommonInputFieldConfig<TypeName, FieldName>): void // "EmailAddress";
     /**
@@ -34,7 +34,7 @@ declare global {
      */
     date<FieldName extends string>(fieldName: FieldName, ...opts: core.ScalarOutSpread<TypeName, FieldName>): void // "DateTime";
     /**
-     * A field whose value conforms to the standard internet email address format as specified in RFC822: https://www.w3.org/Protocols/rfc822/.
+     * A field whose value conforms to the standard internet email address format as specified in HTML Spec: https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address.
      */
     email<FieldName extends string>(fieldName: FieldName, ...opts: core.ScalarOutSpread<TypeName, FieldName>): void // "EmailAddress";
     /**
@@ -345,7 +345,6 @@ export interface NexusGenObjects {
     isImported?: boolean | null; // Boolean
     lastEventDate?: NexusGenScalars['DateTime'] | null; // DateTime
     locations?: Array<NexusGenRootTypes['Location'] | null> | null; // [Location]
-    meta?: NexusGenScalars['JSON'] | null; // JSON
     organiser?: string | null; // String
     ownerId: number; // Int!
     primaryTerms?: Array<NexusGenRootTypes['Term'] | null> | null; // [Term]

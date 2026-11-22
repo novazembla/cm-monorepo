@@ -1,6 +1,7 @@
 /// <reference path="../types/nexus-typegen.ts" />
 
-import { makeSchema, fieldAuthorizePlugin } from "nexus";
+import { makeSchema } from "nexus";
+import { fieldAuthorizePlugin } from "nexus/dist/plugins/fieldAuthorizePlugin";
 import type { core } from "nexus";
 
 import { join } from "path";

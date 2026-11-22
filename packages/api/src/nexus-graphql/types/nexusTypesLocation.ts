@@ -16,8 +16,6 @@ import {
 import httpStatus from "http-status";
 import { ApiError } from "../../utils";
 
-import { GQLJson } from "./nexusTypesShared";
-
 import {
   authorizeApiUser,
   apiUserCan,
@@ -154,11 +152,11 @@ export const LocationQueries = extendType({
           default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
         where: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
       },
@@ -209,7 +207,7 @@ export const LocationQueries = extendType({
 
       args: {
         where: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
       },

@@ -94,7 +94,9 @@ export const authorizeRefusal = ({
   return apiGraphQLError(error.message, "UNAUTHENTICATED");
 };
 
-type RaisedError = GraphQLError & {
+// `extensions` and `originalError` are re-typed loosely: Apollo Server 3 puts
+// an `exception` object into the extensions that GraphQL 16's typings do not know.
+type RaisedError = Omit<GraphQLError, "extensions" | "originalError"> & {
   extensions?: Record<string, any>;
   originalError?: Error & {
     originalError?: Error;

@@ -15,8 +15,6 @@ import {
 import httpStatus from "http-status";
 import { ApiError } from "../../utils";
 
-import { GQLJson } from "./nexusTypesShared";
-
 import { authorizeApiUser, requestedPageSize } from "../helpers";
 
 import { DEFAULT_PAGE_SIZE } from "../../config";
@@ -88,11 +86,11 @@ export const TaxonomyQueries = extendType({
           default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
         where: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
       },

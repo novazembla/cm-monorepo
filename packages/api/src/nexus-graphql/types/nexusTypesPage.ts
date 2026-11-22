@@ -15,8 +15,6 @@ import {
 import httpStatus from "http-status";
 import { ApiError } from "../../utils";
 
-import { GQLJson } from "./nexusTypesShared";
-
 import {
   authorizeApiUser,
   requestedPageSize,
@@ -92,11 +90,11 @@ export const PageQueries = extendType({
           default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
         where: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
       },

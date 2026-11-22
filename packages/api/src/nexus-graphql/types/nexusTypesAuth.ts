@@ -18,7 +18,7 @@ import {
   tokenClearRefreshToken,
 } from "../../services/serviceToken";
 import { authorizeApiUser, isCurrentApiUser } from "../helpers";
-import { BooleanResult, GQLEmailAddress } from "./nexusTypesShared";
+import { BooleanResult } from "./nexusTypesShared";
 
 import { logger } from "../../services/serviceLogging";
 
@@ -78,7 +78,7 @@ export const AuthMutations = extendType({
         scope: nonNull(stringArg()),
         email: nonNull(
           arg({
-            type: GQLEmailAddress,
+            type: "EmailAddress",
           })
         ),
         password: nonNull(stringArg()),
@@ -172,7 +172,7 @@ export const AuthMutations = extendType({
         scope: nonNull(stringArg()),
         email: nonNull(
           arg({
-            type: GQLEmailAddress,
+            type: "EmailAddress",
           })
         ),
       },

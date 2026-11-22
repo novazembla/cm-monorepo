@@ -34,7 +34,6 @@ import {
   tokenProcessRefreshToken,
   tokenClearRefreshToken,
 } from "../../services/serviceToken";
-import { GQLJson } from "./nexusTypesShared";
 import { ApiError } from "../../utils";
 import {
   authorizeAbility,
@@ -133,11 +132,11 @@ export const UserQueries = extendType({
           default: DEFAULT_PAGE_SIZE,
         }),
         orderBy: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
         where: arg({
-          type: GQLJson,
+          type: "JSON",
           default: undefined,
         }),
       },
