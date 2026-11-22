@@ -150,6 +150,8 @@ kbd{background:#3f3f46;border-radius:3px;padding:0 4px}
 :root{--note-h:230px}
 #note{height:calc(var(--note-h) - 20px);margin:8px 10px;background:#fff;border:1px solid #ccc;display:flex;gap:8px;padding:8px;box-sizing:border-box}
 #note.collapsed{display:none}
+#note .main{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+#notehead{font-weight:600;font-size:13px}
 #note textarea{flex:1;font:inherit;resize:none;padding:6px}
 #note .side{width:45%;display:flex;flex-direction:column;gap:6px}
 #drop{flex:1;border:2px dashed #a1a1aa;border-radius:6px;overflow:auto;padding:6px;display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start;color:#71717a}
@@ -183,7 +185,8 @@ kbd{background:#3f3f46;border-radius:3px;padding:0 4px}
 </header>
 <div class="wrap"><div id="views" class="views"></div></div>
 <div id="note">
- <textarea id="text" placeholder="Comment for this shot (why rejected, what is wrong, what it should look like). Paste screenshots with Cmd+V here or in the box on the right."></textarea>
+ <div class="main"><div id="notehead"></div>
+ <textarea id="text" placeholder="Comment for this shot (why rejected, what is wrong, what it should look like). Paste screenshots with Cmd+V here or in the box on the right."></textarea></div>
  <div class="side">
   <div id="drop">Paste (Cmd+V), drop or <label style="text-decoration:underline;cursor:pointer">choose<input id="pick" type="file" accept="image/*" multiple hidden></label> images</div>
   <span id="saved"></span>
@@ -206,12 +209,14 @@ function loadAll(){return new Promise(res=>{const out={};const c=tx("readonly").
 let saveTimer;
 function persist(name){const r=st.rec[name];tx("readwrite").put(r,name);$("saved").textContent="saved "+new Date().toLocaleTimeString();updateCount()}
 function rec(){const n=shots[st.i].name;return st.rec[n]||(st.rec[n]={verdict:null,text:"",images:[]})}
-function updateCount(){const v=Object.values(st.rec);$("count").textContent=v.filter(r=>r.verdict==="approve").length+" approved · "+v.filter(r=>r.verdict==="reject").length+" rejected · "+(shots.length-v.filter(r=>r.verdict).length)+" open"}
+function labelOf(i){const s=shots[i],r=st.rec[s.name];const v=r&&r.verdict==="approve"?"✓ ":r&&r.verdict==="reject"?"✗ ":"· ";const c=r&&(r.text.trim()||r.images.length)?" 💬":"";return v+(i+1)+". "+s.name+c}
+function updateNav(){[...$("nav").options].forEach((o,i)=>{o.text=labelOf(i)})}
+function updateCount(){updateNav();const v=Object.values(st.rec);$("count").textContent=v.filter(r=>r.verdict==="approve").length+" approved · "+v.filter(r=>r.verdict==="reject").length+" rejected · "+(shots.length-v.filter(r=>r.verdict).length)+" open"}
 
 function scale(img){if(st.zoom==="fit"){img.style.width="100%"}else{img.style.width=(img.naturalWidth*st.zoom)+"px"}}
 function syncScroll(els){els.forEach(a=>a.addEventListener("scroll",()=>{els.forEach(b=>{if(b!==a){b.scrollTop=a.scrollTop;b.scrollLeft=a.scrollLeft}})}))}
 function pane(kind,src,on){return '<div class="pane'+(on?' on':'')+'"><h3>'+kind+' <a href="'+src+'" target="_blank">open full size</a></h3><div class="scroll"><a href="'+src+'" target="_blank"><img src="'+src+'"></a></div></div>'}
-function renderNote(){const r=rec();$("text").value=r.text;const d=$("drop");d.querySelectorAll("figure").forEach(f=>f.remove());
+function renderNote(){const r=rec();$("notehead").textContent="Comment for "+(st.i+1)+". "+shots[st.i].name;$("text").value=r.text;const d=$("drop");d.querySelectorAll("figure").forEach(f=>f.remove());
  r.images.forEach((src,k)=>{const f=document.createElement("figure");f.innerHTML='<img src="'+src+'"><button title="remove">×</button>';
   f.querySelector("img").onclick=()=>{$("bigimg").src=src;$("big").style.display="block"};
   f.querySelector("button").onclick=()=>{r.images.splice(k,1);persist(shots[st.i].name);renderNote()};d.appendChild(f)});}
