@@ -236,9 +236,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** medium
 - **Class:** FORM-UI
 - **Module:** admin-app
-- **What the code does:** `FieldSelect` replaces react-select's `onChange` with `setValue(name, value.value)` and never calls `settings.onChange`. The DashBoard passes a `settings.onChange` that clears the highlight's `id` and `item` when its type changes; it never runs. After a change from Event to Location the row keeps showing the event (measured). From the code: the item search keeps sending the `events` query (`searchQueryGQL` is chosen from `getValues` at render, and the bare `setValue` does not re-render the form), and a save stores the row as `type: "location"` with the event's id and item, so the public `homepage` query looks up a location with the event's id. The DashBoard is the only `FieldSelect` user that passes `settings.onChange` (no copies); `FieldSelectSettings.onChange` is typed as a DOM `ChangeEventHandler`, not react-select's `(value, meta)`.
+- **What the code does:** `FieldSelect` gives its `SelectCombobox` an `onChange` that only calls `setValue(name, value, { shouldDirty: true })` and never calls `settings.onChange`. The DashBoard passes a `settings.onChange` that clears the highlight's `id` and `item` when its type changes; it never runs. After a change from Event to Location the row keeps showing the event (measured). From the code: the item search keeps sending the `events` query (`searchQueryGQL` is chosen from `getValues` at render, and the bare `setValue` does not re-render the form), and a save stores the row as `type: "location"` with the event's id and item, so the public `homepage` query looks up a location with the event's id. The DashBoard is the only `FieldSelect` user that passes `settings.onChange` (no copies); `FieldSelectSettings.onChange` is typed as a DOM `ChangeEventHandler`, not as the combobox's value callback.
 - **What it should do:** changing a highlight's type clears its item, and the item search switches to the new type (owner, AG-D5 Q11).
-- **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (the `onChange` passed to react-select); `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (the type `FieldSelect` with `settings.onChange`, `searchGQL` from `getValues`)
+- **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (the `onChange` passed to `SelectCombobox`); `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (the type `FieldSelect` with `settings.onChange`, `searchGQL` from `getValues`)
 - **Proven by:** `apps/backend/test/browser/dashboard/homepage.browser.test.tsx › [BUG] KB-11601 changing a highlight's type from Event to Location clears its item and the item search sends the locations query AG-DB4`
 
 ### KB-11602 A homepage highlight row without an item is saved
@@ -967,11 +967,11 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:** `e2e/tests/admin/mobile-layout.spec.ts › [BUG] KB-15802 the Homepage screen at 390 px wide does not scroll sideways`
 - **Note:** seen in `mobile.visual.spec.ts` (mv2, mv3). Other screens at this width are not pictured and not checked.
 
-### KB-15803 The mapped taxonomy picker shows the library's "Select..." for two of the five taxonomies
+### KB-15803 The mapped taxonomy picker shows the untranslated "Select..." for two of the five taxonomies
 - **Severity:** low
 - **Class:** FORM-UI, I18N
 - **Module:** admin-app
-- **What the code does:** when the saved `taxMapping` setting has no value for the type of institution or the type of organisation, `getFormComponentProps` falls back to `fieldDefs.defaultValue.type`, which does not exist (the default object has `typeOfInstitution` and `typeOfOrganisation`). The select gets no value, matches no option and shows react-select's own untranslated placeholder "Select...", while the other three show "Please choose a taxonomy".
+- **What the code does:** when the saved `taxMapping` setting has no value for the type of institution or the type of organisation, `getFormComponentProps` falls back to `fieldDefs.defaultValue.type`, which does not exist (the default object has `typeOfInstitution` and `typeOfOrganisation`). The select gets no value, matches no option and shows the untranslated fallback placeholder "Select..." of `FieldSelect`, while the other three show "Please choose a taxonomy".
 - **What it should do:** the five mapped taxonomies behave alike: an unset one shows "Please choose a taxonomy" (translated), in English and German.
 - **Where:** `apps/backend/src/config/settings.ts › settingFields` (`taxMapping.getFormComponentProps`, `defaultValue.type`); `apps/backend/src/components/forms/MappedTaxonomiesPicker.tsx › MappedTaxonomiesPicker` (the select has no `placeholder`)
 - **Proven by:** `apps/backend/test/browser/form-messages-other/settings-dashboard.browser.test.tsx › [BUG] KB-15803 a mapped taxonomy without a saved choice shows 'Please choose a taxonomy', not the library's 'Select...'`

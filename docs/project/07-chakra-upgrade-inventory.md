@@ -1,6 +1,6 @@
 # 07 – Chakra UI upgrade inventory (`apps/backend`)
 
-Status: Chakra 2 baseline (2026-11-22). The tree runs `@chakra-ui/react` 2.10.10 on React 18.3.1; the counts in §0 and §1.1–§1.5 were taken again on this tree. §1.3 (style-prop patterns) and §2–§4 were not recounted: they stay as written for the Chakra 1 tree and are re-measured by the upgrade round's own steps.
+Status: done (round chakra, 2026-11-23). The admin app runs `@chakra-ui/react` 3.38.0 (Ark UI 5.40.0, `@emotion/react` 11.14.0, one copy each) on React 18.3.1. The theme is `theme/system.ts` with `theme/palettes.ts` (`createSystem`, `globalCss`); `framer-motion`, `@emotion/styled`, `@chakra-ui/icons`, `@hacknug/react-icons`, `react-select`, `downshift`, `react-highlight-words`, `react-dropzone`, `react-spinners`, `@datepicker-react/styled`, `styled-components` and `sass` are gone; the replacements are `SelectCombobox`, `SingleDatePicker`, `FileUpload`, `Spinner` and the Chakra `Combobox`. The counts and tables in §0–§4 are the measurements of the Chakra 2 tree taken before the round; the current tree is described in [`04-backend-admin.md`](./04-backend-admin.md).
 
 Scope: the React admin SPA in `apps/backend/src` (285 `.ts`/`.tsx` files). Architecture, provider tree, module walkthroughs and e2e selector notes are in [`04-backend-admin.md`](./04-backend-admin.md) and are not repeated here.
 
