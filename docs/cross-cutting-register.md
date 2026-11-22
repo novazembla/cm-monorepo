@@ -29,7 +29,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## ACCESS
 
-- events – checked: bug (EV-5, EV-6, EV-7, EV-8, S6, F34 closed, KB-802) | not checked (single-record reads of related content by anonymous callers) – from KB-10201 | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- events – checked: bug (EV-5 closed, EV-6 closed, EV-7 closed, EV-8 closed, S6, F34 closed, KB-802) | not checked (single-record reads of related content by anonymous callers) – from KB-10201 | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - locations – checked: bug (KB-306, KB-307, KB-308, S6, F34 closed, KB-802, KB-9102, KB-9301, KB-9302, XLS-6) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - tours – checked: bug (S10, S6, F34 closed, KB-301, KB-309, KB-310, KB-311, KB-802, KB-803, KB-9102, KB-10101, KB-10102, KB-10201) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - pages – checked: bug (KB-312, KB-313, KB-314, S6, F34 closed, KB-802, KB-10405, KB-10406, KB-10407) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
@@ -46,7 +46,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## RAW-INPUT
 
-- events – checked: bug (EV-7, D5, D7, S6, KB-802)
+- events – checked: bug (EV-7 closed, D5, D7, S6, KB-802)
 - locations – checked: bug (F20, F22, S6, KB-802, KB-9306, KB-9401, KB-12701) | suspected (packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations, locationCreate: nested owner.create) – from KB-10407
 - tours – checked: bug (S6, KB-802) | suspected (packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourMutations, tourCreate: nested owner.create) – from KB-10407
 - pages – checked: bug (S6, KB-802, KB-10407)
@@ -262,10 +262,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - EV-2 – I18N – module: events
 - EV-3 – QUERY – module: events
 - EV-4 – DERIVED-DATA – module: events
-- EV-5 – ACCESS – module: events
-- EV-6 – ACCESS – module: events
-- EV-7 – ACCESS, RAW-INPUT – module: events
-- EV-8 – ACCESS – module: events
 - D5 – DATETIME, RAW-INPUT – module: events
 - D7 – I18N, RAW-INPUT – module: events
 - F28 – QUERY, OUTPUT – module: events

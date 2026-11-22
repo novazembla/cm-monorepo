@@ -189,5 +189,14 @@ The owner answered on 2026-11-21.
   - WP6: a refused logout by a logged-in caller answering `UNAUTHENTICATED` (against U-D7) is recorded as a new bug, not fixed in WP6.
   - WP6: `smoke/interleave.test.ts` (KB-1 call site) awaited the login while the token delete was held, i.e. it pinned the un-awaited delete; it now releases the hold first and asserts the login waits for it (test purpose unchanged: the call site can be held).
   - WP6: two older production leaks found by the review (the error fallback echoes `name message`; an error thrown inside an authorize callback reaches the client as UNAUTHENTICATED with its raw message) are recorded as bugs, not fixed in WP6.
+- **WP7 defaults (design note `work/api/design-WP7.md` §11):**
+  - a contributor's restricted status, foreign owner or `isImported: true` is rejected with FORBIDDEN, not silently corrected (except API-D4: an own PUBLISHED record saved unchanged goes to FORREVIEW);
+  - an unchanged restricted non-published status (REJECTED, SUGGESTION, IMPORTED) re-sent by its owner stays;
+  - any `owner` input other than `{ connect: { id } }` answers BAD_USER_INPUT "Invalid owner input" for every role (WP10 aligns); a non-editor's `connect` to another user is refused with FORBIDDEN;
+  - build config: the API and core typings scripts compile with `--module esnext --moduleResolution bundler` (API source imports `@casl/prisma/runtime`); the CASL `paths` live only in `packages/api/tsconfig.json` (in `tsconfig.eslint.json` they leaked into the e2e tsx runtime) – WP19/WP21 must keep this in mind;
+  - the published-only read applies to every caller without the model's Read/ReadOwn permission (contributors keep seeing only their own records);
+  - SEC-5 moves to UI-11 (low);
+  - the admin FORREVIEW display is proven with an editor and a mocked answer (contributors have no Update button until WP14);
+  - the public suggestion create and the owner handover on user delete run under the system ability.
 - **Alternative:** ask the owner first (blocked the round).
 - **Undo:** per point; the spinner and i18n changes are one line per screen / config.

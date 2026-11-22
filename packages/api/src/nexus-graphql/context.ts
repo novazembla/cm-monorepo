@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
-import { AuthenticatedApiUser } from "@culturemap/core";
+import { defineAbilityFor } from "@culturemap/core";
+import type { AppAbility, AuthenticatedApiUser } from "@culturemap/core";
 
 import { parse } from "graphql";
 
@@ -15,6 +16,8 @@ export interface NexusResolverContext {
   req: Request;
   res: Response;
   apiUser: AuthenticatedApiUser | null;
+  /** what the caller may do: the rules of an accepted access token, else those of a guest */
+  ability: AppAbility;
   queryStartsWith: string;
   tokenInfo: {
     accessTokenProvided: boolean;
@@ -81,6 +84,7 @@ export const context = async ({
     res,
     queryStartsWith,
     apiUser,
+    ability: defineAbilityFor(validAccessTokenProvided ? auth.apiUser : null),
     auth,
     tokenInfo: {
       accessTokenProvided,

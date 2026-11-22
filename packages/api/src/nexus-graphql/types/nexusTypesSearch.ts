@@ -16,7 +16,7 @@ import type { NexusGenObjects } from "../../types/nexus-typegen";
 // import { authorizeApiUser } from "../helpers";
 
 import {
-  daoEventSelectQuery,
+  daoEvent,
   daoLocationSelectQuery,
   daoPageSelectQuery,
   daoSharedGetTranslatedSelectColumns,
@@ -24,7 +24,7 @@ import {
   daoTourSelectQuery,
 } from "../../dao";
 // import { PublishStatus, ImageStatus } from "@culturemap/core";
-import { PublishStatus } from "@culturemap/core";
+import { PublishStatus, defineAbilityFor } from "@culturemap/core";
 
 import { htmlToTrimmedString } from "../../utils";
 // import { getSettings } from "../../services/serviceSetting";
@@ -206,15 +206,15 @@ export const SearchQueries = extendType({
         if (modules.includes("event")) {
           console.log("module", "event");
 
-          const events = await daoEventSelectQuery(
-            {
+          const events = await daoEvent.query(defineAbilityFor(null), {
+            where: {
               status: PublishStatus.PUBLISHED,
               lastEventDate: {
                 gt: new Date(new Date().setHours(0, 0, 0, 0)),
               },
               ...query,
             },
-            {
+            select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns([
                 "title",
@@ -257,12 +257,12 @@ export const SearchQueries = extendType({
                 },
               },
             },
-            {
+            orderBy: {
               [`title_${args.lang}`]: "asc",
             },
-            0,
-            25
-          );
+            pageIndex: 0,
+            pageSize: 25,
+          });
 
           if (events && events.length > 0) {
             const items = events.map((evnt: any) => ({

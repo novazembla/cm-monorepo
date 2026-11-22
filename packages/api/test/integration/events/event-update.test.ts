@@ -2,7 +2,8 @@
  * WP1 – `eventUpdate` (test plan Appendix A, E21–E30, E40; 02 §3.3 "`eventUpdate`").
  * Payloads in the Update.tsx shape (documents.ts#updatePayload), starting from the
  * form state the SPA would load (helpers.ts#formStateOf).
- * Permission cases of Q18/Q21/Q22 are in event-permissions.test.ts.
+ * Permission cases of Q18/Q21/Q22 are in event-permissions.test.ts (an owner's save of a PUBLISHED event
+ * sends it back to review: E48; an editor keeps it PUBLISHED).
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";

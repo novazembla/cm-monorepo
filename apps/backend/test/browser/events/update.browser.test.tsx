@@ -7,18 +7,21 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Update from "~/modules/Events/Update";
+import type { GqlHandler } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, eventFixture, getSwitch, savedToasts, savedToastsAddedSince, toggleSwitch, updateQueryResult, updateRoute } from "./fixtures";
 
 const okUpdate = (vars: Record<string, any>) => ({ data: { eventUpdate: { id: vars.id } } });
 
 // saving a published event fires 8 cache-warming fetches; keep them off the network
-const renderUpdate = (opts: { user?: "editor" | "contributor" | "administrator"; event?: Record<string, unknown> } = {}) => {
+const renderUpdate = (
+  opts: { user?: "editor" | "contributor" | "administrator"; event?: Record<string, unknown>; eventUpdate?: GqlHandler } = {}
+) => {
   mockWindowFetch();
   return renderWithProviders(<Update />, {
     ...updateRoute(),
     user: opts.user ?? "editor",
-    handlers: { event: updateQueryResult(opts.event ?? eventFixture()), eventUpdate: okUpdate },
+    handlers: { event: updateQueryResult(opts.event ?? eventFixture()), eventUpdate: opts.eventUpdate ?? okUpdate },
   });
 };
 
@@ -172,5 +175,45 @@ describe("Events Update: contributor", () => {
         return el === null ? "absent" : el.disabled ? "disabled" : "enabled";
       }, BUG_ASSERT)
       .not.toBe("enabled");
+  });
+});
+
+describe("Events Update: the status after a save", () => {
+  const answerFORREVIEW = (vars: Record<string, any>) => ({
+    data: {
+      eventUpdate: {
+        id: vars.id,
+        ownerId: 2,
+        title: { de: "Jazzabend", en: "Jazz night" },
+        slug: { de: "jazzabend", en: "jazz-night" },
+        status: PublishStatus.FORREVIEW,
+        description: { de: "", en: "" },
+        socialMedia: {},
+      },
+    },
+  });
+
+  it("the next save sends the status the API answered to the first one, not the one that was sent (a save of a published event can go back to review)", async () => {
+    const r = renderUpdate({ event: eventFixture({ status: PublishStatus.PUBLISHED }), eventUpdate: answerFORREVIEW });
+    await expect.element(titleDe()).toHaveValue("Jazzabend");
+
+    await page.getByRole("button", { name: "Update" }).click();
+    await expect.poll(() => r.apollo.callsOf("eventUpdate")).toHaveLength(1);
+    expect(r.apollo.lastCall("eventUpdate")?.variables.data.status).toBe(PublishStatus.PUBLISHED);
+
+    await expect.element(page.getByRole("button", { name: "Update" })).toBeEnabled();
+    await page.getByRole("button", { name: "Update" }).click();
+    await expect.poll(() => r.apollo.callsOf("eventUpdate")).toHaveLength(2);
+    expect(r.apollo.lastCall("eventUpdate")?.variables.data.status).toBe(PublishStatus.FORREVIEW);
+  });
+
+  it("the Publish status select shows the status the API answered after a save", async () => {
+    const r = renderUpdate({ event: eventFixture({ status: PublishStatus.PUBLISHED }), eventUpdate: answerFORREVIEW });
+    await expect.element(titleDe()).toHaveValue("Jazzabend");
+
+    await page.getByRole("button", { name: "Update" }).click();
+    await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
+
+    await expect.element(page.getByText("For review", { exact: true })).toBeVisible();
   });
 });

@@ -215,7 +215,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS
 - **Module:** users
 - **Security:** SEC-12903 – low – the raw text of a failing authorization check (for example a database failure) reaches the client; the code `UNAUTHENTICATED` also makes the admin app start a token refresh for a server fault.
-- **What the code does:** `authorizeRefusal` turns every error thrown inside an `authorize` callback that is not one of the known refusals into `UNAUTHENTICATED` with the error's own message. A failing `daoEventQueryCount` in the `eventUpdate` callback is answered as `UNAUTHENTICATED` with the database error's text.
+- **What the code does:** `authorizeRefusal` turns every error thrown inside an `authorize` callback that is not one of the known refusals into `UNAUTHENTICATED` with the error's own message. A failing `daoLocationQueryCount` in the `locationUpdate` callback is answered as `UNAUTHENTICATED` with the database error's text.
 - **What it should do:** only the known refusals (refresh hint, rejected, `false`) are answered as authentication errors; any other error is answered as an internal error with a generic message and no authentication code.
 - **Where:** `packages/api/src/errors/index.ts › authorizeRefusal` (last return)
 - **Proven by:** `packages/api/test/integration/auth/error-leaks.test.ts › internal failures [BUG] KB-12903 a failing authorize callback answers a generic internal error, not UNAUTHENTICATED with the text of the failure`

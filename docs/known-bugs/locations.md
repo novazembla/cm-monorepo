@@ -19,7 +19,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS
 - **Module:** locations
 - **Pattern:** `relation-json-passthrough`, `content-upsert-role-fields`
-- **Security:** SEC-301 – critical – a contributor makes themselves administrator with `locationUpdate` on an own location and `owner: { update: { role: "administrator" } }` (measured 2026-11-19; same pass-through as EV-7).
+- **Security:** SEC-301 – critical – a contributor makes themselves administrator with `locationUpdate` on an own location and `owner: { update: { role: "administrator" } }` (measured 2026-11-19; `owner` is untyped JSON that reaches Prisma unchanged).
 - **What the code does:** `locationUpdate` passes the client's `owner` JSON unchanged to Prisma, so nested writes to the owner's user record run.
 - **What it should do:** a non-editor's `owner` input cannot write to any user record; the role stays unchanged.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationUpdate`); `packages/api/src/dao/location.ts › daoLocationUpdate`
@@ -30,7 +30,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS
 - **Module:** locations
 - **Pattern:** `content-upsert-role-fields`
-- **Security:** SEC-302 – high – a contributor hands an own location to any other user with `owner: { connect: { id } }` (as EV-5 for events).
+- **Security:** SEC-302 – high – a contributor hands an own location to any other user with `owner: { connect: { id } }`.
 - **What the code does:** `locationCreate` and `locationUpdate` take the owner from the client's `owner` JSON for every caller.
 - **What it should do:** for a non-editor the owner stays the caller; `owner.connect` to another user is ignored or rejected.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationCreate`, `locationUpdate`)
@@ -43,7 +43,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS
 - **Module:** locations
 - **Pattern:** `content-upsert-role-fields`
-- **Security:** SEC-303 – high – a contributor publishes an own DRAFT location, skipping editorial review (as EV-6 for events).
+- **Security:** SEC-303 – high – a contributor publishes an own DRAFT location, skipping editorial review.
 - **What the code does:** `locationCreate` and `locationUpdate` store the client's `status` for every caller.
 - **What it should do:** a non-editor cannot set PUBLISHED; the status stays DRAFT.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations` (`locationCreate`, `locationUpdate`)

@@ -150,6 +150,7 @@ const Update = () => {
     handleSubmit,
     reset,
     setError,
+    resetField,
     watch,
     formState: { isSubmitting, isDirty },
   } = formMethods;
@@ -273,10 +274,6 @@ const Update = () => {
     setIsNavigatingAway(false);
     try {
       if (appUser) {
-        const pullAfterUpdate =
-          data.status === PublishStatus.PUBLISHED ||
-          newData.status === PublishStatus.PUBLISHED;
-
         const heroImage =
           newData.heroImage &&
           !isNaN(newData.heroImage) &&
@@ -318,7 +315,7 @@ const Update = () => {
           }, []);
         }
 
-        const { errors } = await firstMutation(parseInt(router.query.id, 10), {
+        const { data: saved, errors } = await firstMutation(parseInt(router.query.id, 10), {
           owner: {
             connect: {
               id: newData.ownerId,
@@ -373,6 +370,16 @@ const Update = () => {
               keepValues: true,
             }
           );
+
+          // the API decides the stored status (an owner's save of a published event goes back to review)
+          const savedStatus = saved?.eventUpdate?.status ?? newData.status;
+          // as the new default too, so the saved status is not a pending change
+          resetField("status", { defaultValue: savedStatus });
+
+          const pullAfterUpdate =
+            data.status === PublishStatus.PUBLISHED ||
+            savedStatus === PublishStatus.PUBLISHED;
+
           if (pullAfterUpdate) {
             try {
               const urls = [

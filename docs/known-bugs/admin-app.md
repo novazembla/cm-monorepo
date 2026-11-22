@@ -103,7 +103,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
 - **What the code does:** the status options Suggestion, Imported and Imported with warning(s) carry no role restriction.
-- **Security:** see SEC-5 (main entry EV-5); the API side is EV-6.
+- **Security:** see SEC-5 (main entry UI-11); the API refuses such a save.
 - **What it should do:** a non-editor may choose only Draft, For review and (own event) Trashed (Q18).
 - **Where:** `apps/backend/src/components/forms/FieldPublishStatusSelect.tsx › FieldPublishStatusSelect` (`options`)
 - **Proven by:**
@@ -116,7 +116,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
 - **What the code does:** the switch "This event is automatically imported and updated" is rendered and enabled for every role on update.
-- **Security:** see SEC-5 (main entry EV-5); the API side is EV-8.
+- **Security:** see SEC-5 (main entry UI-11); the API refuses such a save.
 - **What it should do:** a contributor may not set `isImported` (Q21): the switch is absent or disabled for contributors.
 - **Where:** `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (`isImported` switch on update)
 - **Proven by:** `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-10 a contributor cannot change the 'automatically imported' switch on their own event`
@@ -126,7 +126,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
 - **What the code does:** the options Rejected, Published and Trashed get `disabled: !appUser.has("editor")`. react-select 5 reads `isDisabled`, so the flag has no effect: a contributor can choose Published and Rejected. Affects every module using `FieldPublishStatusSelect`.
-- **Security:** see SEC-5 (main entry EV-5); the API side is EV-6.
+- **Security:** SEC-5 – low – a contributor can choose Published or Rejected in the status select (and the related controls of KB-3, UI-9, UI-10); the API refuses such a save, so the effect is a refused request and a misleading screen until the admin screens use the shared ability.
 - **What it should do:** for a contributor, Published and Rejected are disabled (plan UI-c9, Q18).
 - **Where:** `apps/backend/src/components/forms/FieldPublishStatusSelect.tsx › FieldPublishStatusSelect` (`disabled` on the Rejected, Published and Trashed options)
 - **Proven by:**
@@ -139,7 +139,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
 - **What the code does:** `ModuleForm` passes `isDisabled` to `FieldSelect`, which forwards it only to the Chakra `FormControl`. The react-select `<Select>` does not get it, so the combobox stays usable. `FieldSelect` is shared, so other forms are affected too.
-- **Security:** judged not a security issue on its own: the API rejects `eventUpdate` of a foreign event for contributors (owner count in `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventMutations`, `authorize` of `eventUpdate`), and `locationUpdate` of a foreign location the same way (owner count in `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations`, `authorize` of `locationUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (API side EV-5).
+- **Security:** judged not a security issue on its own: the API rejects `eventUpdate` of a foreign event for contributors (the event data layer checks the owner, `packages/api/src/dao/model.ts › defineModelDao`), and `locationUpdate` of a foreign location the same way (owner count in `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations`, `authorize` of `locationUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (the API refuses it).
 - **What it should do:** the owner select is disabled for a contributor on another user's event or location (plan UI-c10, locations plan L-UI12), and on every tour, own ones included (`TourForm` enables it for editors only, the intended rule of pattern `owner-select-condition`; tours round T-UI11; owner, 2026-11-20, T-D7).
 - **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`isDisabled` reaches only the `FormControl`); `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` and `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
 - **Proven by:**
@@ -240,9 +240,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Note:** measured: the resolved Textarea `outline` variant has `bg: "inherit"` (Chakra's default), not the app's `#fff`/`gray.400` that Input gets; Textarea is a single-part component, so the `field` key is ignored. The misplaced colour-mode value is `"dark"`, while the app is designed light; moving it under `config` unchanged would switch the app to dark mode. The test asserts only where the keys sit, not the value.
 
 ### KB-3 Owner select is enabled for a contributor on their own event
-- **Severity:** medium (same impact class as UI-12; today it works, because the API accepts the owner change, EV-5)
-- **What the code does:** `ModuleForm` enables the owner select when the user is an editor or the event's owner. A contributor therefore sees an enabled owner select on their own event and can hand the event to another user.
-- **Security:** see SEC-5 (main entry EV-5); the API side is EV-5.
+- **Severity:** medium (same impact class as UI-12)
+- **What the code does:** `ModuleForm` enables the owner select when the user is an editor or the event's owner. A contributor therefore sees an enabled owner select on their own event and can pick another user as the owner (the API refuses that save).
+- **Security:** see SEC-5 (main entry UI-11); the API refuses the owner change.
 - **What it should do:** the owner select is disabled for every non-editor, including on their own event (owner decision Q17, plan round two §4.2).
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
@@ -294,7 +294,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Pattern:** `owner-select-condition`
 - **Where:** `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
 - **Proven by:** `apps/backend/test/browser/admin/owner-select.browser.test.tsx › [BUG] KB-603 the owner select is disabled for a contributor on their own location`
-- **Note:** like KB-3, the test also needs UI-12 fixed (`FieldSelect` does not pass `isDisabled` to react-select). Whether `locationUpdate` accepts the owner change from a contributor (API side, like EV-5) was not checked (register ACCESS, locations).
+- **Note:** like KB-3, the test also needs UI-12 fixed (`FieldSelect` does not pass `isDisabled` to react-select). Whether `locationUpdate` accepts the owner change from a contributor (API side; the event data layer refuses it for events) was not checked (register ACCESS, locations).
 
 ### KB-604 Owner select is enabled for a contributor on their own page
 - **Severity:** medium (same as KB-3)

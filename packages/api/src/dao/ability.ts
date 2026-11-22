@@ -1,0 +1,115 @@
+import httpStatus from "http-status";
+import lodash from "lodash";
+import { ForbiddenError } from "@casl/ability";
+import { accessibleBy } from "@casl/prisma/runtime";
+import { caslSubject, readsPublishedOnly } from "@culturemap/core";
+import type { AppAbility, AppAction, AppSubjectName } from "@culturemap/core";
+
+import { authorizationRejected } from "../errors";
+import { ApiError } from "../utils/ApiError";
+
+/**
+ * The Prisma `where` of the rows the caller may `action` on `model`, or `null`
+ * when the caller may not do it on any row.
+ *
+ * The `null` is mandatory: a rule set without a matching rule gives
+ * `{ OR: [] }`, and inside an `AND` that returns every row.
+ */
+export const abilityWhere = (
+  ability: AppAbility,
+  action: AppAction,
+  model: AppSubjectName
+): Record<string, any> | null => {
+  if (!ability.can(action, model)) return null;
+
+  try {
+    return (accessibleBy(ability, action) as any).ofType(model) ?? {};
+  } catch (err) {
+    if (err instanceof ForbiddenError) return null;
+    throw err;
+  }
+};
+
+/** True for the `where` of a caller who may do it on every row. */
+export const isUnrestricted = (where: Record<string, any>): boolean =>
+  Object.keys(where).length === 0;
+
+/** Joins `where` parts with AND and leaves out the empty ones. */
+export const andWhere = (
+  ...parts: Array<Record<string, any> | undefined | null>
+) => {
+  const used = parts.filter(
+    (part): part is Record<string, any> => !!part && !isUnrestricted(part)
+  );
+
+  if (used.length === 0) return {};
+  if (used.length === 1) return used[0];
+  return { AND: used };
+};
+
+/** What the read rules of one model do with a client `where`. */
+export const readShape = (ability: AppAbility, model: AppSubjectName) => {
+  const rules = ability.rulesFor("read", model);
+  const conditionsOf = (rule: typeof rules[number]) =>
+    (rule.conditions ?? {}) as Record<string, unknown>;
+
+  return {
+    /** the caller reads the published records only: the rules decide `status` */
+    publishedOnly: readsPublishedOnly(ability, model),
+    /** a grant is bound to the owner: the rules decide `owner` */
+    ownRecordsOnly: rules.some(
+      (rule) => !rule.inverted && "ownerId" in conditionsOf(rule)
+    ),
+    /** a refusal on `status`: the rules decide `status` */
+    statusHidden: rules.some(
+      (rule) => rule.inverted && "status" in conditionsOf(rule)
+    ),
+  };
+};
+
+/**
+ * A write to a row the caller may not touch: an existing row means refused
+ * (what the client sees as "Access Denied"), no row means "Not found".
+ */
+export const refusedOrMissing = async (
+  delegate: { findUnique: (args: any) => Promise<unknown> },
+  id: number
+): Promise<never> => {
+  const row = await delegate.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  if (row) throw authorizationRejected();
+  throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+};
+
+/** True when Prisma found no row for a write that carries an ability `where`. */
+export const isRecordNotFound = (err: unknown): boolean =>
+  (err as { code?: string } | null)?.code === "P2025";
+
+/**
+ * Checks a write against the rules: the record rule on the row before the
+ * write (on the row after a create, whose defaults carry no owner), then the
+ * field rules of every column whose value changes. A refusal throws what the
+ * client sees as "Access Denied".
+ */
+export const assertCan = (
+  ability: AppAbility,
+  action: Exclude<AppAction, "read">,
+  model: AppSubjectName,
+  before: Record<string, unknown>,
+  after: Record<string, unknown>
+): void => {
+  const record = (row: Record<string, unknown>) => caslSubject(model, row);
+
+  if (!ability.can(action, record(action === "create" ? after : before)))
+    throw authorizationRejected();
+
+  Object.keys(after)
+    .filter((field) => !lodash.isEqual(before[field], after[field]))
+    .forEach((field) => {
+      if (!ability.can(action, record(after), field))
+        throw authorizationRejected();
+    });
+};

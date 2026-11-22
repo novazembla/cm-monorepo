@@ -1,6 +1,6 @@
 import { User, Prisma } from "@prisma/client";
 import httpStatus from "http-status";
-import { AppScopes, RoleNames } from "@culturemap/core";
+import { AppScopes, RoleNames, defineSystemAbility } from "@culturemap/core";
 
 import {
   daoUserCreate,
@@ -167,7 +167,7 @@ export const userDelete = async (
     );
 
   await daoLocationChangeOwner(userId, contentOwnerId);
-  await daoEventChangeOwner(userId, contentOwnerId);
+  await daoEventChangeOwner(defineSystemAbility(), userId, contentOwnerId);
   await daoTourChangeOwner(userId, contentOwnerId);
   await daoTourStopChangeOwner(userId, contentOwnerId);
   await daoPageChangeOwner(userId, contentOwnerId);

@@ -1,4 +1,4 @@
-import { useFormContext, Controller } from "react-hook-form";
+import { useFormContext, useWatch, Controller } from "react-hook-form";
 import { PublishStatus, PermissionNames } from "@culturemap/core";
 import { useTranslation } from "react-i18next";
 
@@ -81,6 +81,18 @@ export const FieldPublishStatusSelect = ({
 
   const defaultStatus =
     status === PublishStatus.AUTODRAFT ? PublishStatus.DRAFT : status;
+
+  // the select shows the status held by the form, so a status the API stored
+  // after a save (not the one that was chosen) is shown too
+  const formStatus = useWatch({ control, name });
+  const formStatusNumber =
+    formStatus === undefined || formStatus === null || formStatus === ""
+      ? defaultStatus
+      : Number(formStatus);
+  const shownStatus =
+    formStatusNumber === PublishStatus.AUTODRAFT
+      ? PublishStatus.DRAFT
+      : formStatusNumber;
   return (
     <FormControl id={id} isInvalid={flattenedErrors[name]?.message} isRequired>
       <FormLabel htmlFor={id} mb="0.5">
@@ -98,8 +110,8 @@ export const FieldPublishStatusSelect = ({
                 borderColor: "var(--chakra-colors-gray-400)",
               }),
             }}
-            defaultValue={options.find((v) => v.value === defaultStatus)}
             {...field}
+            value={options.find((v) => v.value === shownStatus)}
             placeholder={t(
               "PublishStatus.select.placeholder",
               "Please choose a publish status"

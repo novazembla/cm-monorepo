@@ -1,19 +1,15 @@
-import httpStatus from "http-status";
 import { Event, EventDate, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import { PublishStatus, filteredOutputByBlacklist } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
 import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
+import { authorizationRejected } from "../errors";
 
-import {
-  daoSharedCheckSlugUnique,
-  daoSharedGenerateFullText,
-  daoSharedMapJsonToTranslatedColumns,
-  daoSharedGetTranslatedSelectColumns,
-} from ".";
-
-const prisma = getPrismaClient();
+import { daoSharedGetTranslatedSelectColumns } from "./shared";
+import { abilityWhere, readShape } from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
 export const daoEventFullTextKeys = [
   "title",
@@ -29,86 +25,10 @@ export const daoEventTranslatedColumns = [
   "metaDesc",
 ];
 
-export const daoEventCheckSlugUnique = async (
-  slug: Record<string, string>,
-  uniqueInObject: boolean,
-  id?: number
-): Promise<{ ok: boolean; errors: Record<string, boolean> }> => {
-  return daoSharedCheckSlugUnique(
-    prisma.event.findMany,
-    slug,
-    uniqueInObject,
-    id
-  );
-};
-
-export const daoEventQuery = async (
-  where: Prisma.EventWhereInput,
-  include: Prisma.EventInclude | undefined,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<Event[]> => {
-  const events: Event[] = await prisma.event.findMany({
-    where,
-    include,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
-
-  return filteredOutputByBlacklist(
-    events,
-    getApiConfig().db.privateJSONDataKeys.event
-  );
-};
-
-export const daoEventSelectQuery = async (
-  where: Prisma.EventWhereInput,
-  select: Prisma.EventSelect,
-  orderBy?: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize * 3
-): Promise<Event[]> => {
-  const events = await prisma.event.findMany({
-    where,
-    select,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
-
-  return filteredOutputByBlacklist(
-    events,
-    getApiConfig().db.privateJSONDataKeys.event
-  );
-};
-
-export const daoEventQueryFirst = async (
-  where: Prisma.EventWhereInput,
-  include: Prisma.EventInclude | undefined
-): Promise<Event> => {
-  const event = await prisma.event.findFirst({
-    where,
-    include,
-    take: 1000,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    event,
-    getApiConfig().db.privateJSONDataKeys.event
-  );
-};
-
-export const daoEventQueryCount = async (
-  where: Prisma.EventWhereInput
-): Promise<number> => {
-  return prisma.event.count({
-    where,
-  });
-};
-
+/** firstEventDate and lastEventDate follow the dates of the event */
 export const daoEventUpdateBeginAndEnd = async (id: number) => {
+  const prisma = getPrismaClient();
+
   const eventDates: EventDate[] = await prisma.eventDate.findMany({
     where: {
       eventId: id,
@@ -131,219 +51,244 @@ export const daoEventUpdateBeginAndEnd = async (id: number) => {
   }
 };
 
-export const daoEventCreate = async (
-  data: Prisma.EventCreateInput
-): Promise<Event> => {
-  const result = await daoSharedCheckSlugUnique(
-    prisma.event.findMany,
-    (data as any).slug
-  );
+const eventDeclaration: ModelDeclaration<Event> = {
+  model: "Event",
+  delegate: (client = getPrismaClient()) => client.event,
+  scalarFields: Object.values(Prisma.EventScalarFieldEnum),
+  privateKeysScope: "event",
+  translatedColumns: daoEventTranslatedColumns,
+  fullTextKeys: daoEventFullTextKeys,
+  slug: { uniqueInObject: true },
+  jsonColumns: ["meta", "socialMedia"],
+  owner: { relation: "owner", column: "ownerId" },
+  createDefaults: { isImported: false },
+  reviewOnSave: true,
 
-  if (!result.ok)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
-    );
+  // a caller whose rules decide `status` or `owner` cannot narrow those keys
+  // with the client filter: the client key is dropped and the rules apply
+  readOverrides: (clientWhere, ability) => {
+    const shape = readShape(ability, "Event");
+    const where = { ...clientWhere };
 
-  let createData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoEventTranslatedColumns
-  );
+    if (shape.publishedOnly || shape.statusHidden) delete where.status;
+    if (shape.ownRecordsOnly) delete where.owner;
 
-  const event: Event = await prisma.event.create({
-    data: {
-      ...createData,
-      fullText: daoSharedGenerateFullText(
-        createData,
-        daoEventFullTextKeys,
-        daoEventTranslatedColumns
-      ),
+    return where;
+  },
+
+  includes: {
+    list: (fields, view) => {
+      let include: Prisma.EventInclude = {};
+
+      if (fields.has("terms")) {
+        include = {
+          ...include,
+          terms: {
+            select: {
+              id: true,
+              taxonomyId: true,
+              color: true,
+              colorDark: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+          primaryTerms: {
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+        };
+      }
+
+      if (fields.has("dates")) {
+        include = {
+          ...include,
+          dates: {
+            select: {
+              id: true,
+              date: true,
+              begin: true,
+              end: true,
+            },
+            orderBy: {
+              date: "asc",
+            },
+          },
+        };
+      }
+
+      if (fields.has("locations")) {
+        include = {
+          ...include,
+          locations: {
+            ...(view === "public"
+              ? {
+                  where: {
+                    status: PublishStatus.PUBLISHED,
+                  },
+                }
+              : {}),
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns(["title", "description"]),
+              lat: true,
+              lng: true,
+            },
+          },
+        };
+      }
+
+      return Object.keys(include).length > 0 ? include : undefined;
     },
-  });
 
-  if (event) await daoEventUpdateBeginAndEnd(event.id);
+    single: (fields, view) => {
+      let include: Prisma.EventInclude = {};
 
-  return filteredOutputByBlacklistOrNotFound(
-    event,
-    getApiConfig().db.privateJSONDataKeys.event
-  );
-};
+      if (fields.has("terms"))
+        include = {
+          ...include,
+          terms: {
+            select: {
+              id: true,
+              taxonomyId: true,
+              iconKey: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+          primaryTerms: {
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+        };
 
-export const daoEventGetById = async (
-  id: number,
-  include?: Prisma.EventInclude | undefined
-): Promise<Event> => {
-  const event: Event | null = await prisma.event.findUnique({
-    where: { id },
-    include,
-  });
+      if (fields.has("heroImage"))
+        include = {
+          ...include,
+          heroImage: {
+            select: {
+              id: true,
+              status: true,
+              meta: true,
+              cropPosition: true,
+              ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+            },
+          },
+        };
 
-  return filteredOutputByBlacklistOrNotFound(
-    event,
-    getApiConfig().db.privateJSONDataKeys.event
-  );
-};
+      if (fields.has("dates"))
+        include = {
+          ...include,
+          dates: {
+            select: {
+              id: true,
+              date: true,
+              begin: true,
+              end: true,
+            },
+            orderBy: {
+              date: "asc",
+            },
+          },
+        };
 
-export const daoEventUpdate = async (
-  id: number,
-  data: Prisma.EventUpdateInput
-): Promise<Event> => {
-  const result = await daoSharedCheckSlugUnique(
-    prisma.event.findMany,
-    (data as any).slug,
-    true,
-    id
-  );
+      if (fields.has("locations"))
+        include = {
+          ...include,
+          locations: {
+            ...(view === "public"
+              ? {
+                  where: {
+                    status: PublishStatus.PUBLISHED,
+                  },
+                }
+              : {}),
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns([
+                "title",
+                "description",
+                "slug",
+              ]),
+              lat: true,
+              lng: true,
+              primaryTerms: true,
+              terms: true,
+              heroImage: {
+                select: {
+                  id: true,
+                  status: true,
+                  meta: true,
+                  cropPosition: true,
+                  ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+                },
+              },
+            },
+          },
+        };
 
-  if (!result.ok)
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      `Slug is not unique in [${Object.keys(result.errors).join(",")}]`
-    );
-
-  let updateData = daoSharedMapJsonToTranslatedColumns(
-    data,
-    daoEventTranslatedColumns
-  );
-
-  const event: Event = await prisma.event.update({
-    data: {
-      ...updateData,
-      fullText: daoSharedGenerateFullText(
-        updateData,
-        daoEventFullTextKeys,
-        daoEventTranslatedColumns
-      ),
+      return Object.keys(include).length > 0 ? include : undefined;
     },
-    where: {
-      id,
-    },
-  });
+  },
 
-  if (event) await daoEventUpdateBeginAndEnd(event.id);
+  afterWrite: (event) => daoEventUpdateBeginAndEnd(event.id),
 
-  return filteredOutputByBlacklistOrNotFound(
-    event,
-    getApiConfig().db.privateJSONDataKeys.event
-  );
-};
-
-export const daoEventDelete = async (id: number): Promise<Event> => {
-  await prisma.eventDate.deleteMany({
-    where: {
-      event: {
-        id,
+  beforeDelete: async (id, tx) => {
+    await tx.eventDate.deleteMany({
+      where: {
+        event: {
+          id,
+        },
       },
-    },
-  });
-
-  const event: Event = await prisma.event.delete({
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    event,
-    getApiConfig().db.privateJSONDataKeys.event
-  );
+    });
+  },
 };
 
+/** query, count, getById, getFirst, create, update and delete of events: every call takes the caller's ability */
+export const daoEvent = defineModelDao<Event>(eventDeclaration);
+
+/** the dates of an event the caller may read (none for another event) */
 export const daoEventGetDatesById = async (
+  ability: AppAbility,
   id: number
 ): Promise<EventDate[]> => {
-  const eventDates: EventDate[] = await prisma.eventDate.findMany({
+  const readWhere = abilityWhere(ability, "read", "Event");
+  if (readWhere === null) return [];
+
+  const eventDates: EventDate[] = await getPrismaClient().eventDate.findMany({
     where: {
       event: {
         id,
+        AND: [readWhere],
       },
     },
   });
 
-  return filteredOutputByBlacklistOrNotFound(
+  return filteredOutputByBlacklist(
     eventDates,
     getApiConfig().db.privateJSONDataKeys.event
   );
 };
 
-export const daoEventDeleteDatesByIds = async (
-  dateId: number,
-  ids: number[]
-): Promise<number> => {
-  const { count } = await prisma.eventDate.deleteMany({
-    where: {
-      event: {
-        id: dateId,
-      },
-      id: {
-        in: ids,
-      },
-    },
-  });
-
-  return count;
-};
-
-export const daoEventGetBySlug = async (
-  slug: string,
-  include?: Prisma.EventInclude | undefined
-): Promise<Event> => {
-  const config = getApiConfig();
-
-  const event = await prisma.event.findFirst({
-    where: {
-      OR: config?.activeLanguages.map((lang) => ({
-        [`slug_${lang}`]: slug,
-      })),
-    },
-
-    include: {
-      ...include,
-      terms: {
-        select: {
-          id: true,
-          ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-        },
-      },
-      dates: {
-        select: {
-          date: true,
-          begin: true,
-          end: true,
-        },
-        orderBy: {
-          date: "asc",
-        },
-      },
-
-      locations: {
-        select: {
-          id: true,
-          ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
-          lat: true,
-          lng: true,
-        },
-      },
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    event,
-    getApiConfig().db.privateJSONDataKeys.event
-  );
-};
-
+/** hands the events of one user to another; the caller needs the right to update them */
 export const daoEventChangeOwner = async (
+  ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number
 ): Promise<number> => {
-  const result = await prisma.event.updateMany({
+  const updateWhere = abilityWhere(ability, "update", "Event");
+  if (updateWhere === null) throw authorizationRejected();
+
+  const result = await getPrismaClient().event.updateMany({
     data: {
       ownerId: newOwnerId,
     },
 
     where: {
       ownerId: oldOwnerId,
+      AND: [updateWhere],
     },
   });
 
@@ -351,17 +296,8 @@ export const daoEventChangeOwner = async (
 };
 
 const defaults = {
+  daoEvent,
   daoEventChangeOwner,
-  daoEventQuery,
-  daoEventQueryFirst,
-  daoEventQueryCount,
-  daoEventGetById,
-  daoEventGetBySlug,
-  daoEventCheckSlugUnique,
-  daoEventCreate,
-  daoEventUpdate,
-  daoEventDelete,
-  daoEventSelectQuery,
   daoEventGetDatesById,
 };
 

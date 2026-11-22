@@ -1,10 +1,11 @@
 import { Event, Prisma } from "@prisma/client";
-import { daoEventGetDatesById, daoEventUpdate } from "../dao";
-import { daoUserQueryFirst, daoEventCreate, daoImageUpdate } from "../dao";
+import { daoEvent, daoEventGetDatesById } from "../dao";
+import { daoUserQueryFirst, daoImageUpdate } from "../dao";
 import httpStatus from "http-status";
 import { ApiError } from "../utils";
 import { logger } from "./serviceLogging";
-import { PublishStatus } from "@culturemap/core";
+import { PublishStatus, defineSystemAbility } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 // import { getPrismaClient } from "../db/client";
 // import {
 //   geocodingGetAddressCandidates,
@@ -14,8 +15,12 @@ import { getApiConfig } from "../config";
 import { sendEmail } from "./serviceEmail";
 import { getSettings } from "./serviceSetting";
 
-export const eventUpdate = async (id: number, data: any): Promise<Event> => {
-  const currentEventDates = await daoEventGetDatesById(id);
+export const eventUpdate = async (
+  ability: AppAbility,
+  id: number,
+  data: any
+): Promise<Event> => {
+  const currentEventDates = await daoEventGetDatesById(ability, id);
 
   // TODO: ANY!
   const updateArgs: Prisma.EventUpdateInput = {
@@ -78,7 +83,7 @@ export const eventUpdate = async (id: number, data: any): Promise<Event> => {
       return acc;
     }, updateArgs.dates);
 
-  const event: Event = await daoEventUpdate(id, {
+  const event: Event = await daoEvent.update(ability, id, {
     ...data,
     ...updateArgs,
   });
@@ -143,7 +148,8 @@ export const eventSuggestionCreate = async (data: any): Promise<Event> => {
     );
   }
 
-  const event = await daoEventCreate({
+  // the suggester is not logged in: the service sets owner and status itself
+  const event = await daoEvent.create(defineSystemAbility(), {
     ...data,
     socialMedia: {
       website: data?.meta?.website,

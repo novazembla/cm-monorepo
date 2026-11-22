@@ -1,7 +1,6 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import { PublishStatus } from "@culturemap/core";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 import dedent from "dedent";
 import {
@@ -16,22 +15,15 @@ import {
 } from "nexus";
 import httpStatus from "http-status";
 import { ApiError } from "../../utils";
+import { abilityWhere, isUnrestricted } from "../../dao/ability";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
+import { authorizeApiUser, requestedPageSize } from "../helpers";
 
 import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 
-import {
-  daoEventQuery,
-  daoEventQueryCount,
-  daoEventQueryFirst,
-  daoEventCreate,
-  daoEventDelete,
-  daoSharedMapTranslatedColumnsInRowToJson,
-  daoSharedGetTranslatedSelectColumns,
-} from "../../dao";
+import { daoEvent, daoSharedMapTranslatedColumnsInRowToJson } from "../../dao";
 
 import {
   eventSuggestionCreate,
@@ -154,38 +146,13 @@ export const EventQueries = extendType({
 
       async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
+        const resultFields = pRI?.fieldsByTypeName?.EventQueryResult as any;
 
         let totalCount;
         let events;
-        let include: Prisma.EventInclude = {};
-        let where: Prisma.EventWhereInput = args.where;
 
-        if (!apiUserCan(ctx, "eventReadOwn")) {
-          where = {
-            ...where,
-            status: PublishStatus.PUBLISHED,
-          };
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where = {
-              ...where,
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            };
-          }
-          if (!apiUserCan(ctx, "eventRead")) {
-            where = {
-              ...where,
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            };
-          }
-        }
-
-        if ((pRI?.fieldsByTypeName?.EventQueryResult as any)?.totalCount) {
-          totalCount = await daoEventQueryCount(where);
+        if (resultFields?.totalCount) {
+          totalCount = await daoEvent.count(ctx.ability, args.where);
 
           if (totalCount === 0)
             return {
@@ -194,85 +161,19 @@ export const EventQueries = extendType({
             };
         }
 
-        if (
-          (pRI?.fieldsByTypeName?.EventQueryResult as any)?.events
-            ?.fieldsByTypeName?.Event?.terms
-        ) {
-          include = {
-            ...include,
-            terms: {
-              select: {
-                id: true,
-                taxonomyId: true,
-                color: true,
-                colorDark: true,
-                ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-              },
-            },
-            primaryTerms: {
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-              },
-            },
-          };
-        }
-
-        if (
-          (pRI?.fieldsByTypeName?.EventQueryResult as any)?.events
-            ?.fieldsByTypeName?.Event?.dates
-        ) {
-          include = {
-            ...include,
-            dates: {
-              select: {
-                id: true,
-                date: true,
-                begin: true,
-                end: true,
-              },
-              orderBy: {
-                date: "asc",
-              },
-            },
-          };
-        }
-
-        if (
-          (pRI?.fieldsByTypeName?.EventQueryResult as any)?.events
-            ?.fieldsByTypeName?.Event?.locations
-        ) {
-          include = {
-            ...include,
-            locations: {
-              ...(!apiUserCan(ctx, "eventReadOwn")
-                ? {
-                    where: {
-                      status: PublishStatus.PUBLISHED,
-                    },
-                  }
-                : {}),
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns([
-                  "title",
-                  "description",
-                ]),
-                lat: true,
-                lng: true,
-              },
-            },
-          };
-        }
-
-        if ((pRI?.fieldsByTypeName?.EventQueryResult as any)?.events)
-          events = await daoEventQuery(
-            where,
-            Object.keys(include).length > 0 ? include : undefined,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
+        if (resultFields?.events) {
+          const fields = new Set(
+            Object.keys(resultFields.events.fieldsByTypeName?.Event ?? {})
           );
+
+          events = await daoEvent.query(ctx.ability, {
+            where: args.where,
+            include: daoEvent.includeFor("list", ctx.ability, fields),
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
+        }
 
         return {
           totalCount,
@@ -296,41 +197,7 @@ export const EventQueries = extendType({
         const config = getApiConfig();
         const pRI = parseResolveInfo(info);
 
-        let where: Prisma.EventWhereInput[] = [];
-        let include: Prisma.EventInclude = {};
-
-        if ((pRI?.fieldsByTypeName?.Event as any)?.terms)
-          include = {
-            ...include,
-            terms: {
-              select: {
-                id: true,
-                taxonomyId: true,
-                iconKey: true,
-                ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-              },
-            },
-            primaryTerms: {
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-              },
-            },
-          };
-
-        if ((pRI?.fieldsByTypeName?.Event as any)?.heroImage)
-          include = {
-            ...include,
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                cropPosition: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          };
+        const where: Prisma.EventWhereInput[] = [];
 
         if (args.slug && args.slug.trim() !== "") {
           where.push({
@@ -340,92 +207,24 @@ export const EventQueries = extendType({
           });
         }
 
-        if ((pRI?.fieldsByTypeName?.Event as any)?.dates)
-          include = {
-            ...include,
-            dates: {
-              select: {
-                id: true,
-                date: true,
-                begin: true,
-                end: true,
-              },
-              orderBy: {
-                date: "asc",
-              },
-            },
-          };
-
-        if ((pRI?.fieldsByTypeName?.Event as any)?.locations)
-          include = {
-            ...include,
-            locations: {
-              ...(!apiUserCan(ctx, "eventReadOwn")
-                ? {
-                    where: {
-                      status: PublishStatus.PUBLISHED,
-                    },
-                  }
-                : {}),
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns([
-                  "title",
-                  "description",
-                  "slug",
-                ]),
-                lat: true,
-                lng: true,
-                primaryTerms: true,
-                terms: true,
-                heroImage: {
-                  select: {
-                    id: true,
-                    status: true,
-                    meta: true,
-                    cropPosition: true,
-                    ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-                  },
-                },
-              },
-            },
-          };
-
         if (args.id) {
           where.push({
             id: args.id,
           });
         }
 
-        if (!apiUserCan(ctx, "eventReadOwn")) {
-          where.push({
-            status: PublishStatus.PUBLISHED,
-          });
-        } else {
-          if (!apiUserCan(ctx, "canAccessTrash")) {
-            where.push({
-              status: {
-                not: { in: [PublishStatus.TRASHED, PublishStatus.DELETED] },
-              },
-            });
-          }
-          if (!apiUserCan(ctx, "eventRead")) {
-            where.push({
-              owner: {
-                id: ctx?.apiUser?.id ?? 0,
-              },
-            });
-          }
-        }
-
-        if (Object.keys(where).length > 0) {
-          return daoEventQueryFirst(
-            where.length > 1 ? { AND: where } : where.shift() ?? {},
-            Object.keys(include).length > 0 ? include : undefined
-          );
-        } else {
+        // without id and slug only a caller who sees every event gets "not found"
+        const readWhere = abilityWhere(ctx.ability, "read", "Event");
+        if (where.length === 0 && readWhere && isUnrestricted(readWhere))
           throw new ApiError(httpStatus.NOT_FOUND, "Not found");
-        }
+
+        const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Event ?? {}));
+
+        return daoEvent.getFirst(
+          ctx.ability,
+          where.length > 1 ? { AND: where } : where.shift() ?? {},
+          { include: daoEvent.includeFor("single", ctx.ability, fields) }
+        );
       },
     });
   },
@@ -505,9 +304,9 @@ export const EventMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "eventCreate"),
 
-      async resolve(...[, args]) {
+      async resolve(...[, args, ctx]) {
         // the input allows isImported: null, Prisma only takes a boolean or nothing (then its default applies)
-        const event = await daoEventCreate({
+        const event = await daoEvent.create(ctx.ability, {
           ...args.data,
           isImported: args.data.isImported ?? undefined,
         });
@@ -530,23 +329,11 @@ export const EventMutations = extendType({
         data: nonNull("EventUpsertInput"),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "eventUpdateOwn")) return false;
+      // the data layer decides whether the caller may update this event
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "eventUpdateOwn"),
 
-        if (apiUserCan(ctx, "eventUpdate")) return true;
-
-        const count = await daoEventQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const event = await eventUpdate(args.id, args.data);
+      async resolve(...[, args, ctx]) {
+        const event = await eventUpdate(ctx.ability, args.id, args.data);
 
         if (!event)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
@@ -562,23 +349,11 @@ export const EventMutations = extendType({
         id: nonNull(intArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        if (!authorizeApiUser(ctx, "eventDeleteOwn")) return false;
+      // the data layer decides whether the caller may delete this event
+      authorize: (...[, , ctx]) => authorizeApiUser(ctx, "eventDeleteOwn"),
 
-        if (apiUserCan(ctx, "eventDelete")) return true;
-
-        const count = await daoEventQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const event = await daoEventDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const event = await daoEvent.delete(ctx.ability, args.id);
 
         if (!event)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");

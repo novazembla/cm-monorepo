@@ -191,3 +191,13 @@ describe("Tours Update: contributor on an own tour", () => {
     await expect.element(option("Rejected"), BUG_ASSERT).toBeDisabled();
   });
 });
+
+describe("Tours Update: status select", () => {
+  it("a tour stored as AUTODRAFT shows Draft in the Publish status select", async () => {
+    renderUpdate({ tour: tourFixture({ status: PublishStatus.AUTODRAFT }) });
+    await expect.element(titleDe()).toHaveValue(tourFixture().title.de);
+
+    await expect.element(page.getByText("Draft", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Please choose a publish status")).not.toBeInTheDocument();
+  });
+});

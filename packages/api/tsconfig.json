@@ -1,7 +1,12 @@
 {
   "extends": "../../tsconfig.eslint.json",
   "compilerOptions": {
-    "baseUrl": "./"
+    "baseUrl": "./",
+    "paths": {
+      "*": ["dist/*"],
+      "@casl/ability": ["../../node_modules/@casl/ability/dist/types/index.d.ts"],
+      "@casl/prisma/runtime": ["../../node_modules/@casl/prisma/dist/types/runtime.d.ts"]
+    }
   },
   "exclude": [
     "../../node_modules",

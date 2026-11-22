@@ -42,8 +42,9 @@ describe("privateJSONDataKeys from the site config", () => {
     const prismaRow = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(prismaRow?.fullText).toBeTruthy();
 
-    const { daoEventGetById } = await import("../../../src/dao/event");
-    const out = (await daoEventGetById(ev.id)) as Record<string, unknown>;
+    const { daoEvent } = await import("../../../src/dao/event");
+    const { defineSystemAbility } = await import("@culturemap/core");
+    const out = (await daoEvent.getById(defineSystemAbility(), ev.id)) as Record<string, unknown>;
     expect(out).not.toHaveProperty("fullText");
   });
 });

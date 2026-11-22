@@ -74,9 +74,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS, RAW-INPUT
 - **Module:** pages
 - **Pattern:** `relation-json-passthrough`, `content-upsert-role-fields`
-- **Security:** SEC-10407 – critical – a contributor creates a new administrator account with `pageCreate` and `owner: { create: { email, password, role: "administrator", … } }` (measured 2026-11-20: the new user is created; as EV-7's create path for events).
+- **Security:** SEC-10407 – critical – a contributor creates a new administrator account with `pageCreate` and `owner: { create: { email, password, role: "administrator", … } }` (measured 2026-11-20: the new user is created).
 - **What the code does:** `pageCreate` passes the client's `owner` JSON unchanged to `daoPageCreate`, which hands it to `prisma.page.create`, so a nested `owner.create` creates a user with any role.
-- **What it should do:** a non-editor's `owner` input cannot create or write to any user record; nested writes other than `connect` to the caller are rejected (same rule as EV-7 and KB-312).
+- **What it should do:** a non-editor's `owner` input cannot create or write to any user record; nested writes other than `connect` to the caller are rejected (same rule as KB-312).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageUpsertInput` (`owner: JSON!`), `› PageMutations` (`pageCreate`); `packages/api/src/dao/page.ts › daoPageCreate`
 - **Proven by:** `packages/api/test/integration/pages-create-roles/page-create-roles.test.ts › [BUG] KB-10407 a contributor cannot create an administrator via pageCreate owner.create (rejected, no new user)`
 

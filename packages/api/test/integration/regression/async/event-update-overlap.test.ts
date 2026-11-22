@@ -42,7 +42,7 @@ describe("eventUpdate: two overlapping saves of one event", () => {
   it("a save that runs completely while another save waits to write leaves firstEventDate and lastEventDate at the first and last stored date", async () => {
     const { ev, save, first, second } = await twoSaves();
     const eventDao = await apiModule<typeof import("../../../../src/dao/event")>("dao/event");
-    const hold = holdCall(eventDao, "daoEventUpdate"); // the first save has read the current dates, its write waits
+    const hold = holdCall(eventDao.daoEvent, "update"); // the first save has read the current dates, its write waits
 
     const firstSave = save(first);
     await hold.reached;
@@ -79,7 +79,7 @@ describe("eventUpdate: two overlapping saves of one event", () => {
   it("[BUG] KB-842 when two saves overlap, the event keeps only the dates of the save sent second", async () => {
     const { ev, save, first, second } = await twoSaves();
     const eventDao = await apiModule<typeof import("../../../../src/dao/event")>("dao/event");
-    const hold = holdCall(eventDao, "daoEventUpdate"); // the first save has read the current dates, its write waits
+    const hold = holdCall(eventDao.daoEvent, "update"); // the first save has read the current dates, its write waits
 
     const firstSave = save(first);
     await hold.reached;

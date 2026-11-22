@@ -1,18 +1,19 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 
 import { objectType, extendType } from "nexus";
-import { PublishStatus, ImageStatus } from "@culturemap/core";
+import { PublishStatus, ImageStatus, defineAbilityFor } from "@culturemap/core";
 
 import {
   daoLocationSelectQuery,
   daoTourSelectQuery,
-  daoEventSelectQuery,
+  daoEvent,
   daoSharedMapTranslatedColumnsInRowToJson,
   daoSharedGetTranslatedSelectColumns,
   daoPageGetById,
 } from "../../dao";
 
 import { htmlToTrimmedString, htmlToText } from "../../utils";
+import { getApiConfig } from "../../config";
 import { getSettings } from "../../services/serviceSetting";
 
 export const Homepage = objectType({
@@ -429,14 +430,14 @@ export const HomepageQuery = extendType({
           );
 
           if (cEvents?.length) {
-            const events = await daoEventSelectQuery(
-              {
+            const events = await daoEvent.query(defineAbilityFor(null), {
+              where: {
                 id: {
                   in: cEvents.map((l: any) => l.id),
                 },
                 status: PublishStatus.PUBLISHED,
               },
-              {
+              select: {
                 id: true,
                 ...daoSharedGetTranslatedSelectColumns([
                   "title",
@@ -506,10 +507,11 @@ export const HomepageQuery = extendType({
                   },
                 },
               },
-              {
+              orderBy: {
                 id: "asc",
-              }
-            );
+              },
+              pageSize: getApiConfig().db.defaultPageSize * 3,
+            });
 
             if (events?.length) {
               mappedHighlights = events.reduce((acc, item: any) => {

@@ -28,26 +28,22 @@ describe("internal failures", () => {
   it("[BUG] KB-12903 a failing authorize callback answers a generic internal error, not UNAUTHENTICATED with the text of the failure", async () => {
     const api = await startTestApi();
     const editorId = getBaseline().users.editor.id;
-    const event = await getFactories().event({ ownerId: editorId });
+    const location = await getFactories().location({ ownerId: editorId });
     const contributor = await api.loginAs("contributor");
     failCall(
-      await apiModule<typeof import("../../../src/dao/event")>("dao/event"),
-      "daoEventQueryCount",
+      await apiModule<typeof import("../../../src/dao/location")>("dao/location"),
+      "daoLocationQueryCount",
       { error: new Error(INTERNAL) }
     );
 
     const res = await api.gql(
-      `mutation ($id: Int!, $data: EventUpsertInput!) { eventUpdate(id: $id, data: $data) { id } }`,
+      `mutation ($id: Int!, $data: LocationUpsertInput!) { locationUpdate(id: $id, data: $data) { id } }`,
       {
-        id: event.id,
+        id: location.id,
         data: {
           title: { de: "x" },
           slug: { de: "x" },
           status: 1,
-          address: "a",
-          isFree: true,
-          organiser: "o",
-          ticketFee: "0",
           owner: { connect: { id: editorId } },
         },
       },
