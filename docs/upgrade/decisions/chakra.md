@@ -1,0 +1,75 @@
+# Decisions log – Chakra UI 3 round (CK-D…)
+
+Part of the decisions log (index: `docs/testing/decisions-log.md`). These decisions answer the owner questions of `docs/upgrade/plan-chakra.md` §5. They hold for the Chakra round.
+
+The owner answered on 2026-11-22.
+
+### CK-D1 The plan lives in `docs/upgrade/plan-chakra.md` (owner, 2026-11-22)
+- **What:** the draft written in `docs/plans/` moves to `docs/upgrade/plan-chakra.md` (runbook §12).
+- **Alternative:** keep it in `docs/plans/`.
+- **Undo:** move the file back.
+
+### CK-D2 The Chakra 2 look is kept (owner, 2026-11-22)
+- **What:**
+  - WP3 re-declares the Chakra 2 design in the Chakra 3 theme:
+    - the gray scale and `wine` with semantic tokens;
+    - radii, shadows, fonts;
+    - breakpoints with `base: "0em"`;
+    - global styles, layer styles;
+    - recipes for the components `theme/chakra.components.ts` overrides;
+    - the WP31 line-height fixes.
+  - Only the replaced widgets may look different, and the owner approves each differing shot in WP-V.
+- **Alternative:** adopt the Chakra 3 default look (every page changes).
+- **Undo:** drop the re-declared tokens and recipes from the theme.
+
+### CK-D3 "Homepage / Startseite" is the admin route `/homepage` (owner, 2026-11-22)
+- **What:** the requested homepage shots show the module `DashBoard` at `/homepage` (navigation "Startseite"). The seed includes the mission-statement page, so F8 (404 without it) does not turn the shot into an error screen.
+- **Alternative:** –
+- **Undo:** –
+
+### CK-D4 A mobile screenshot set at 390×844 (owner, 2026-11-22)
+- **What:** WP0b adds `mobile.visual.spec.ts`: login, and homepage with the sidebar closed and open, at 390×844.
+- **Alternative:** desktop shots only (1280×900).
+- **Undo:** delete the spec and its baselines.
+
+### CK-D5 The new Chakra 2 baselines are taken at the start of the Chakra round (owner, 2026-11-22)
+- **What:**
+  - WP0a checks the 48 existing baselines, and WP0b adds the new shots. Both run on the Chakra 2 tree after the API round's handover, not inside the API round.
+  - The commit with the complete Chakra 2 baselines gets the tag `chakra2-visual-reference`, and a copy of the PNGs goes to `work/chakra/chakra2-reference/`.
+- **Alternative:** take them now, inside the API round (outside its plan).
+- **Undo:** –
+
+### CK-D6 Select boxes keep filtering by typing: react-select → fixed-option `Combobox` (owner, 2026-11-22)
+- **What:**
+  - `FieldSelect`, `FieldPublishStatusSelect` and `FieldImageCropPositionSelect` become a Chakra `Combobox` with a fixed collection: filter by typing, no free text. This is today's react-select behaviour.
+  - The `downshift` autocompletes become an async `Combobox`.
+  - The `combobox` role and `chooseInSelect` stay as they are.
+- **Alternative:** Chakra `Select` (first-letter jump only, no filtering).
+- **Undo:** swap the three wrappers to `Select`.
+
+### CK-D7 Bugs closed in this round (owner, 2026-11-22)
+- **What:**
+  - WP3 closes A11, A9, KB-9505 and KB-10403 (pattern `autocomplete-debounce-per-render`).
+  - WP5 closes UI-11 and UI-4. The `FieldTextEditor` `shouldDirty` fix joins WP5.
+  - All other admin-app entries stay open and pinned, including KB-5 and UI-20 in `AdminTable`.
+- **Alternative:** close none and only port the code.
+- **Undo:** per bug, revert the fix; the `[BUG]` test and the entry come back.
+
+### CK-D8 Chakra AI skills installed and committed; no MCP server (owner, 2026-11-22)
+- **What:**
+  - WP0c installs `chakra-ui-builder`, `chakra-ui-migrate` and `chakra-ui-refactor` from `https://github.com/chakra-ui/chakra-ui/tree/main/skills`, first into a scratch directory.
+  - Every file is read before they move under `.claude/skills/`. The source commit is pinned and recorded, and the skills are committed with WP0c.
+  - Briefs state that `CLAUDE.md`, the bug policy, the runbook and the plan take precedence over the skills.
+  - The Chakra MCP server is not added.
+- **Alternative:** a local install only; also add the MCP server.
+- **Undo:** delete `.claude/skills/chakra-ui-*`.
+
+### CK-D9 `sass` is removed (owner, 2026-11-22)
+- **What:** WP8 moves `apps/backend/src/index.scss` into the theme (`globalCss` and recipes), then deletes the file and the `sass` dependency.
+- **Alternative:** keep `index.scss` and `sass`.
+- **Undo:** revert WP8.
+
+### CK-D10 The Chakra 3 version is the `latest` release at WP0a (owner, 2026-11-22)
+- **What:** WP0a records the `latest` `@chakra-ui/react` 3.x release (3.38.0 on 2026-11-22) and its `@ark-ui/react` version, and WP3 pins both exactly.
+- **Alternative:** pin 3.38.0 now.
+- **Undo:** –
