@@ -2,6 +2,8 @@
 /**
  * Builds a local review page for visual screenshot differences.
  * Usage:
+ *   node scripts/visual-review/build-page.mjs
+ *     the same as below with the page work/review/index.html (the usual call);
  *   node scripts/visual-review/build-page.mjs <out.html>
  *     takes the newest Playwright run under test-results/ that has screenshot differences,
  *     copies its -expected/-actual/-diff PNGs into <out dir>/shots/ and writes the page there;
@@ -30,6 +32,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const USAGE = `usage:
+  node scripts/visual-review/build-page.mjs                          newest run with differences -> work/review/index.html
   node scripts/visual-review/build-page.mjs <out.html>               newest run under test-results/ with screenshot differences
   node scripts/visual-review/build-page.mjs <dir> [out.html]         PNGs found in <dir> (default page: <dir>/index.html)
   node scripts/visual-review/build-page.mjs --from <dir> <out.html>  PNGs from <dir>, copied next to the page`;
@@ -98,8 +101,7 @@ if (fromAt !== -1) {
   root = resolve(args[0]);
   out = resolve(args[1] ?? join(root, "index.html"));
 } else if (!args[0] || args[0].endsWith(".html")) {
-  if (!args[0]) fail("name the page to write, e.g. work/review/index.html");
-  out = resolve(args[0]);
+  out = resolve(args[0] ?? join(REPO_ROOT, "work/review/index.html"));
   const run = newestRunWithDiffs();
   if (!run)
     fail(
@@ -264,4 +266,6 @@ document.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].include
 openDb().then(d=>{db=d;return loadAll()}).then(all=>{st.rec=all;updateCount();render()});
 </script>`;
 writeFileSync(out, html);
-console.log(`visual review page: ${out} (${list.length} shots)`);
+console.log(
+  `visual review page (${list.length} shots) – open in your browser:\n  file://${out}`
+);

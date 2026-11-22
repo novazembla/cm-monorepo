@@ -5,7 +5,8 @@ Two scripts for the owner's review of screenshot differences (Playwright `toHave
 ## 1. Build the review page
 
 ```sh
-node scripts/visual-review/build-page.mjs work/review/index.html          # newest run with differences
+node scripts/visual-review/build-page.mjs                                 # the usual call: newest run → work/review/index.html
+node scripts/visual-review/build-page.mjs work/review/index.html          # the same, page named
 node scripts/visual-review/build-page.mjs --from <dir> work/review/index.html
 node scripts/visual-review/build-page.mjs <dir> [out.html]
 ```
