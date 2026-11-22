@@ -141,6 +141,9 @@ foo@bar:~$ npm run dev
 # Running the tests
 The tests need Docker (Testcontainers starts a throwaway Postgres; your development database is never used, and every variable the code reads is set explicitly, so no value from `.env` takes effect) and, once, a Chromium for Playwright: `npx playwright install chromium`. `npm run test:unit`, `npm run test:integration`, `npm run test:browser` and `npm run test:e2e` run one layer each. `npm run test:all` runs everything, including the known-defect `[BUG]` tests, and ends with a summary of expected `[BUG]` failures and real regressions. The open bugs and their `[BUG]` tests are listed in `docs/known-bugs.md` (rules: `docs/testing/bug-policy.md`); `node scripts/test/check-bugs.mjs` checks the tests against that list (`--summary` prints the counts). `npm run verify` is the upgrade gate (types, all non-`[BUG]` tests, typegen check). The helper inventory in `packages/api/test/support/README.md`.
 
+## Screenshot tests and the visual review
+`npm run test:e2e:visual` compares the admin app's screens with the stored screenshots (per platform, under `e2e/tests/__screenshots__/`); it is not part of `test:all` or `verify`. Baselines are never updated blindly: the differing shots are reviewed by the owner first. `node scripts/visual-review/build-page.mjs <dir with the -expected/-actual/-diff PNGs> <out.html>` builds a local review page (side by side, flip, overlay, zoom, approve/reject with comments and pasted screenshots); its "Download review" file is turned into a Markdown list with `node scripts/visual-review/extract.mjs <file> <out dir>`. Only approved shots get new baselines. Details: `scripts/visual-review/README.md`.
+
 # The following packages are currently locked to a certain version as compile errors make an update impossible
 
 - @chakra-ui/react                    1.6.9 cm-monorepo
