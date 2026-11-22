@@ -4,7 +4,7 @@
  *
  * `child_process` is mocked for the whole file: the crons would otherwise really spawn
  * `node packages/api/dist/scripts/*.js`. The fake records command, arguments and options.
- * Ages are written into the DB directly (`updatedAt` is set by the engine on the real clock),
+ * Ages are written into the DB directly (`updatedAt` is set by the Prisma client to "now"),
  * always as the last setup step.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";

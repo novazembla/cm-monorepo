@@ -35,7 +35,7 @@ describe("R2 WP0 smoke: N1 sitemaps", () => {
 
 describe("R2 WP0 smoke: N2 trash purge / clear items", () => {
   it("cronDbClearItems can be called for one run", async () => {
-    // last date two days ago (real clock: @updatedAt is set by the DB engine, see the clock smoke)
+    // last date two days ago (no clock frozen here; see the clock smoke for @updatedAt)
     const ev = await getFactories().event({ title: "Past event", dates: [{ day: toBerlinDay(ago(days(2))) }] } as any);
     const { cronDbClearItems } = await apiModule<typeof import("../../../src/cron-jobs/cronDbClearItems")>("cron-jobs/cronDbClearItems");
     await cronDbClearItems();

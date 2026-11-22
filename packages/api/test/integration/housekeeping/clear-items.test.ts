@@ -2,7 +2,7 @@
  * Daily clean-up `cronDbClearItems` (one run called directly): trashing of expired events,
  * the trash purge and the homepage highlights clean-up. Gaps next to `jobs/trash-purge.test.ts`.
  *
- * Ages are written into the DB directly (`updatedAt` is set by the engine on the real clock)
+ * Ages are written into the DB directly (`updatedAt` is set by the Prisma client to "now")
  * and always as the last setup step: any later Prisma write would reset them. A TRASHED row
  * that is expected to survive is younger than 7 days, so the case holds before and after the
  * purge limit is corrected. Highlight cases that pass today use only published items whose

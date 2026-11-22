@@ -22,7 +22,9 @@
     // Run by `npm run generate:schema`.
     "packages/api/src/scripts/generateSchema.ts",
     // Ambient `declare module` files, picked up by tsc and never imported.
-    "packages/api/src/types/missing/*.ts"
+    "packages/api/src/types/missing/*.ts",
+    // Visual-review tools, run by hand (scripts/visual-review/README.md).
+    "scripts/visual-review/*.mjs"
   ],
 
   "supportEntry": [

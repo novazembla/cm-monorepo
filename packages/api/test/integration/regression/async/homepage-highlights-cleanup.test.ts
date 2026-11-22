@@ -5,8 +5,7 @@
  *
  * The clock is frozen at noon Berlin time of the real today: at noon Berlin and UTC are on
  * the same calendar day, so "tomorrow" is the same day in both, and the event's last day
- * is still ahead in either reading. Prisma's `@updatedAt` follows the real clock, so a
- * frozen date far from today would make the trash purge remove rows the test needs.
+ * is still ahead in either reading.
  * One highlighted event ended three days ago: dropping it makes the job rewrite the
  * setting, so the order of the kept highlights is really checked.
  */

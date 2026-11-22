@@ -7,7 +7,7 @@
  * deletes their files). No normal test here keeps orphaned stops or images alive.
  *
  * Ages are written into the DB directly and as the last setup step (Prisma's `@updatedAt` is set
- * on the real clock). A trashed tour that must survive is 3 days old, one that must go 91 days,
+ * to "now" on every write). A trashed tour that must survive is 3 days old, one that must go 91 days,
  * so the cases hold before and after the purge limit is corrected.
  */
 import { describe, expect, it } from "vitest";

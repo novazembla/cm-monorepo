@@ -3,8 +3,8 @@
  * last date has passed and purges trashed content. Intended rule (owner decision): trashed
  * content is purged after 90 days, and the code and its log messages agree.
  *
- * The clock is frozen at the real "now": Prisma's `@updatedAt` is set by the engine on the
- * real clock, so the trash age is written into the DB directly (`updatedAt`), not waited for.
+ * The clock is frozen at the real "now": Prisma's `@updatedAt` is set to "now" on every
+ * write, so the trash age is written into the DB directly (`updatedAt`), not waited for.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { PublishStatus } from "@culturemap/core";
