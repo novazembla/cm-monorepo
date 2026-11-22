@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+/**
+ * Builds a local review page for visual screenshot differences.
+ * Usage: node scripts/visual-review/build-page.mjs <dir with *-expected/-actual/-diff.png (searched recursively)> [out.html]
+ * The page links the PNGs relatively, so open it from the same folder tree (file://).
+ * Per shot: side by side, one image at a time (tabs), flip (expected <-> actual toggling),
+ * overlay slider, and a zoom (fit, 50 %–800 %) with synchronised scrolling of all panes.
+ * Keyboard: j/k next/previous shot, f flip, 1/2/3 expected/actual/diff, +/- zoom, 0 fit,
+ * a approve, r reject, c comment panel. Each shot has a comment: text plus pasted (Cmd+V), dropped
+ * or chosen screenshots; stored in the browser's IndexedDB per page, so a reload keeps them.
+ * "Download review" saves one JSON file (verdicts, comments, images as data URLs);
+ * `node scripts/visual-review/extract.mjs <that file> <out dir>` turns it into review.md + PNG files.
+ */
+import { readdirSync, statSync, writeFileSync } from "node:fs";
+import { join, relative, dirname, resolve } from "node:path";
+
+const root = resolve(process.argv[2] ?? ".");
+const out = resolve(process.argv[3] ?? join(root, "index.html"));
+
+const walk = (d) =>
+  readdirSync(d).flatMap((n) => {
+    const p = join(d, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+
+const shots = new Map();
+for (const f of walk(root)) {
+  const m = f.match(/^(.*)-(expected|actual|diff)\.png$/);
+  if (!m) continue;
+  const key = m[1];
+  const s = shots.get(key) ?? { name: key.split("/").pop(), dir: dirname(f) };
+  s[m[2]] = relative(dirname(out), f);
+  shots.set(key, s);
+}
+const list = [...shots.values()].sort((a, b) => a.name.localeCompare(b.name));
+const data = JSON.stringify(list);
+
+const html = `<!doctype html><meta charset="utf-8"><title>Visual review (${
+  list.length
+} shots)</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:0;background:#f4f4f5}
+header{position:sticky;top:0;background:#18181b;color:#fff;padding:8px 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:2}
+header button,header select{font:inherit}
+#nav{max-width:320px}
+.wrap{padding:10px 10px 0}
+.views{display:flex;gap:8px}
+.pane{flex:1;min-width:0;background:#fff;border:1px solid #ccc}
+.pane h3{margin:0;padding:4px 8px;font-size:13px;background:#e4e4e7;display:flex;justify-content:space-between}
+.scroll{overflow:auto;height:calc(100vh - 140px - var(--note-h));position:relative}
+.scroll img{display:block;image-rendering:pixelated}
+.single .pane:not(.on){display:none}
+#overlay{position:relative}
+#overlay img{position:absolute;left:0;top:0}
+.ok{color:#16a34a}.no{color:#dc2626}
+kbd{background:#3f3f46;border-radius:3px;padding:0 4px}
+:root{--note-h:230px}
+#note{height:calc(var(--note-h) - 20px);margin:8px 10px;background:#fff;border:1px solid #ccc;display:flex;gap:8px;padding:8px;box-sizing:border-box}
+#note.collapsed{display:none}
+#note textarea{flex:1;font:inherit;resize:none;padding:6px}
+#note .side{width:45%;display:flex;flex-direction:column;gap:6px}
+#drop{flex:1;border:2px dashed #a1a1aa;border-radius:6px;overflow:auto;padding:6px;display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start;color:#71717a}
+#drop.over{border-color:#2563eb;background:#eff6ff}
+#drop figure{margin:0;position:relative}
+#drop figure img{height:120px;border:1px solid #ccc;cursor:zoom-in;display:block}
+#drop figure button{position:absolute;top:2px;right:2px}
+#saved{font-size:12px;color:#71717a}
+#big{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:9;overflow:auto;cursor:zoom-out}
+#big img{display:block;margin:20px auto;max-width:none}
+</style>
+<header>
+ <select id="nav"></select>
+ <span id="pos"></span>
+ <label>View <select id="mode">
+  <option value="side">side by side</option><option value="single">one at a time</option>
+  <option value="flip">flip expected ↔ actual</option><option value="overlay">overlay slider</option></select></label>
+ <span id="tabs"></span>
+ <label>Zoom <select id="zoom"><option value="fit">fit width</option>
+  ${[0.5, 1, 1.5, 2, 3, 4, 6, 8]
+    .map((z) => `<option value="${z}">${z * 100} %</option>`)
+    .join("")}</select></label>
+ <label id="flipctl" hidden>every <input id="flipms" type="number" value="700" step="100" style="width:5em"> ms</label>
+ <label id="ovctl" hidden>actual <input id="ov" type="range" min="0" max="100" value="50"></label>
+ <button id="approve">approve (a)</button><button id="reject">reject (r)</button>
+ <span id="verdict"></span>
+ <button id="togglenote">comment panel (c)</button>
+ <button id="export">Download review</button>
+ <span id="count"></span>
+ <span style="opacity:.7"><kbd>j</kbd>/<kbd>k</kbd> shot · <kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> zoom · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> image · <kbd>f</kbd> flip · click an image to open it full size</span>
+</header>
+<div class="wrap"><div id="views" class="views"></div></div>
+<div id="note">
+ <textarea id="text" placeholder="Comment for this shot (why rejected, what is wrong, what it should look like). Paste screenshots with Cmd+V here or in the box on the right."></textarea>
+ <div class="side">
+  <div id="drop">Paste (Cmd+V), drop or <label style="text-decoration:underline;cursor:pointer">choose<input id="pick" type="file" accept="image/*" multiple hidden></label> images</div>
+  <span id="saved"></span>
+ </div>
+</div>
+<div id="big"><img id="bigimg"></div>
+<script>
+const shots=${data};
+const REVIEW_ID=${JSON.stringify(out)};
+const KINDS=["expected","actual","diff"];
+const st={i:0,mode:"side",zoom:"fit",tab:"actual",timer:null,rec:{}};
+const $=id=>document.getElementById(id);
+shots.forEach((s,i)=>$("nav").add(new Option((i+1)+". "+s.name,i)));
+
+// storage: IndexedDB (pasted screenshots are too big for localStorage), one record per shot
+let db;
+function openDb(){return new Promise((res,rej)=>{const r=indexedDB.open("visual-review:"+REVIEW_ID,1);r.onupgradeneeded=()=>r.result.createObjectStore("shots");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function tx(mode){return db.transaction("shots",mode).objectStore("shots")}
+function loadAll(){return new Promise(res=>{const out={};const c=tx("readonly").openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue()}else res(out)}})}
+let saveTimer;
+function persist(name){const r=st.rec[name];tx("readwrite").put(r,name);$("saved").textContent="saved "+new Date().toLocaleTimeString();updateCount()}
+function rec(){const n=shots[st.i].name;return st.rec[n]||(st.rec[n]={verdict:null,text:"",images:[]})}
+function updateCount(){const v=Object.values(st.rec);$("count").textContent=v.filter(r=>r.verdict==="approve").length+" approved · "+v.filter(r=>r.verdict==="reject").length+" rejected · "+(shots.length-v.filter(r=>r.verdict).length)+" open"}
+
+function scale(img){if(st.zoom==="fit"){img.style.width="100%"}else{img.style.width=(img.naturalWidth*st.zoom)+"px"}}
+function syncScroll(els){els.forEach(a=>a.addEventListener("scroll",()=>{els.forEach(b=>{if(b!==a){b.scrollTop=a.scrollTop;b.scrollLeft=a.scrollLeft}})}))}
+function pane(kind,src,on){return '<div class="pane'+(on?' on':'')+'"><h3>'+kind+' <a href="'+src+'" target="_blank">open full size</a></h3><div class="scroll"><a href="'+src+'" target="_blank"><img src="'+src+'"></a></div></div>'}
+function renderNote(){const r=rec();$("text").value=r.text;const d=$("drop");d.querySelectorAll("figure").forEach(f=>f.remove());
+ r.images.forEach((src,k)=>{const f=document.createElement("figure");f.innerHTML='<img src="'+src+'"><button title="remove">×</button>';
+  f.querySelector("img").onclick=()=>{$("bigimg").src=src;$("big").style.display="block"};
+  f.querySelector("button").onclick=()=>{r.images.splice(k,1);persist(shots[st.i].name);renderNote()};d.appendChild(f)});}
+function render(){
+ clearInterval(st.timer);const s=shots[st.i];$("nav").value=st.i;$("pos").textContent=(st.i+1)+" / "+shots.length;
+ const v=$("views");v.className="views"+(st.mode==="single"?" single":"");
+ $("flipctl").hidden=st.mode!=="flip";$("ovctl").hidden=st.mode!=="overlay";
+ $("tabs").innerHTML=st.mode==="single"?KINDS.map(k=>'<button data-k="'+k+'"'+(k===st.tab?' style="font-weight:bold"':'')+'>'+k+'</button>').join(""):"";
+ if(st.mode==="side"||st.mode==="single"){v.innerHTML=KINDS.filter(k=>s[k]).map(k=>pane(k,s[k],k===st.tab)).join("");}
+ else if(st.mode==="flip"){v.innerHTML=pane("expected",s.expected,true);
+  let show=0;const img=v.querySelector("img"),h=v.querySelector("h3");
+  st.timer=setInterval(()=>{show^=1;img.src=show?s.actual:s.expected;h.firstChild.textContent=show?"actual ":"expected ";},+$("flipms").value||700);}
+ else{v.innerHTML='<div class="pane on" style="flex:1"><h3>overlay: left of the line expected, right of it actual</h3><div class="scroll"><div id="overlay"><img id="oe" src="'+s.expected+'"><img id="oa" src="'+s.actual+'"></div></div></div>';
+  const oa=$("oa"),oe=$("oe");const clip=()=>{oa.style.clipPath="inset(0 0 0 "+$("ov").value+"%)"};clip();$("ov").oninput=clip;
+  oe.onload=()=>{$("overlay").style.height=oe.getBoundingClientRect().height+"px"};}
+ v.querySelectorAll("img").forEach(img=>{if(img.complete)scale(img);img.onload=((o)=>function(){scale(this);o&&o.call(this)})(img.onload);});
+ syncScroll([...v.querySelectorAll(".scroll")]);
+ const d=rec().verdict;$("verdict").innerHTML=d?(d==="approve"?'<b class="ok">approved</b>':'<b class="no">rejected</b>'):"undecided";
+ $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{st.tab=b.dataset.k;render()});
+ renderNote();
+}
+function go(n){st.i=(n+shots.length)%shots.length;render()}
+function zoomStep(dir){const zs=["fit","0.5","1","1.5","2","3","4","6","8"];let i=zs.indexOf(String(st.zoom));i=Math.max(0,Math.min(zs.length-1,i+dir));st.zoom=zs[i]==="fit"?"fit":+zs[i];$("zoom").value=zs[i];document.querySelectorAll("#views img").forEach(scale);if(st.mode==="overlay")$("overlay").style.height=$("oe").getBoundingClientRect().height+"px"}
+function setNote(open){$("note").classList.toggle("collapsed",!open);document.documentElement.style.setProperty("--note-h",open?"230px":"0px")}
+function decide(v){rec().verdict=v;persist(shots[st.i].name);render();if(v==="reject"){setNote(true);$("text").focus()}}
+function addFiles(files){const r=rec(),name=shots[st.i].name;[...files].filter(f=>f.type.startsWith("image/")).forEach(f=>{const fr=new FileReader();fr.onload=()=>{r.images.push(fr.result);persist(name);renderNote()};fr.readAsDataURL(f)})}
+function pasteHandler(e){const files=[...(e.clipboardData?.items||[])].filter(i=>i.kind==="file"&&i.type.startsWith("image/")).map(i=>i.getAsFile());if(files.length){e.preventDefault();addFiles(files)}}
+$("text").addEventListener("input",()=>{rec().text=$("text").value;clearTimeout(saveTimer);const n=shots[st.i].name;saveTimer=setTimeout(()=>persist(n),300)});
+$("text").addEventListener("paste",pasteHandler);
+document.addEventListener("paste",e=>{if(e.target!==$("text"))pasteHandler(e)});
+const dr=$("drop");dr.addEventListener("dragover",e=>{e.preventDefault();dr.classList.add("over")});dr.addEventListener("dragleave",()=>dr.classList.remove("over"));
+dr.addEventListener("drop",e=>{e.preventDefault();dr.classList.remove("over");addFiles(e.dataTransfer.files)});
+$("pick").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+$("big").onclick=()=>{$("big").style.display="none"};
+$("nav").onchange=e=>go(+e.target.value);
+$("mode").onchange=e=>{st.mode=e.target.value;render()};
+$("zoom").onchange=e=>{st.zoom=e.target.value==="fit"?"fit":+e.target.value;render()};
+$("flipms").onchange=render;
+$("approve").onclick=()=>decide("approve");$("reject").onclick=()=>decide("reject");
+$("togglenote").onclick=()=>setNote($("note").classList.contains("collapsed"));
+$("export").onclick=()=>{
+ const review={page:REVIEW_ID,exported:new Date().toISOString(),shots:shots.map(s=>({name:s.name,expected:s.expected,actual:s.actual,diff:s.diff,...(st.rec[s.name]||{verdict:null,text:"",images:[]})}))};
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(review)],{type:"application/json"}));
+ a.download="visual-review-"+new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")+".json";a.click();};
+document.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
+ if(e.key==="Escape"){$("big").style.display="none";return}
+ const k=e.key;if("jk+=-0f123arc".includes(k)&&!e.metaKey&&!e.ctrlKey&&!e.altKey)e.preventDefault();else return;
+ if(k==="j")go(st.i+1);else if(k==="k")go(st.i-1);else if(k==="+"||k==="=")zoomStep(1);else if(k==="-")zoomStep(-1);
+ else if(k==="0"){st.zoom="fit";$("zoom").value="fit";render()}else if(k==="f"){st.mode=st.mode==="flip"?"side":"flip";$("mode").value=st.mode;render()}
+ else if("123".includes(k)){st.mode="single";$("mode").value="single";st.tab=KINDS[+k-1];render()}else if(k==="a")decide("approve");else if(k==="r")decide("reject");
+ else if(k==="c")setNote($("note").classList.contains("collapsed"));});
+openDb().then(d=>{db=d;return loadAll()}).then(all=>{st.rec=all;updateCount();render()});
+</script>`;
+writeFileSync(out, html);
+console.log(`visual review page: ${out} (${list.length} shots)`);
