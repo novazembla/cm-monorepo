@@ -301,3 +301,124 @@ export async function usersSeveralPages(f: Factories, o: { extra?: number } = {}
   }
   return { users, total: extra + 4, pageSize: 30, pages: Math.ceil((extra + 4) / 30) };
 }
+
+/** The "Veranstaltungsart" taxonomy of the baseline is mapped already; these four complete the settings' taxonomy mapping. */
+async function mappedTaxonomies(f: Factories, base: Baseline) {
+  const institution = await f.taxonomy({ name: "Einrichtungsart", nameEn: "Type of institution", modules: ["location"], terms: ["Museum", "Galerie"] });
+  const organisation = await f.taxonomy({ name: "Trägerart", nameEn: "Type of organisation", modules: ["location"], terms: ["Verein", "Stiftung"] });
+  const audience = await f.taxonomy({ name: "Zielgruppe", nameEn: "Target audience", modules: ["event"], terms: ["Kinder", "Erwachsene"] });
+  const accessibility = await f.taxonomy({ name: "Barrierefreiheit", nameEn: "Accessibility", modules: ["location"], terms: ["Rollstuhlgerecht", "Induktionsschleife"] });
+  return { institution, organisation, audience, accessibility, eventType: { id: base.eventType.taxonomyId } };
+}
+
+/**
+ * The homepage settings as the Homepage screen stores them (scope "homepage"; visual round of the Chakra upgrade):
+ * - the mission-statement page "Über das Projekt" (published) chosen as `missionStatementPage`: without that page the public
+ *   site answers 404 and the screen would picture an error state;
+ * - three highlights, one of each type (event "Sommerfest am See", location "Kulturhaus Mitte", tour "Stadtrundgang Mitte"),
+ *   plus a second event "Sommerkonzert im Park" that only the autocomplete finds;
+ * - mission statement and meta description in both languages.
+ * The highlight items carry the label the autocomplete stored (`{ id, label }`).
+ */
+export async function homepageSeeded(f: Factories, base: Baseline) {
+  const at = (h: number) => new Date(SEED_UPDATED_AT + h * HOUR);
+  const page = await f.page({ title: "Über das Projekt", updatedAt: at(1) });
+  const fest = await f.event({ title: "Sommerfest am See", ownerId: base.users.editor.id, termIds: [base.eventType.terms[0].id], updatedAt: at(2) });
+  const konzert = await f.event({ title: "Sommerkonzert im Park", ownerId: base.users.editor.id, termIds: [base.eventType.terms[0].id], updatedAt: at(3) });
+  const location = await f.location({ title: "Kulturhaus Mitte", updatedAt: at(4) });
+  const tour = await f.tour({ title: "Stadtrundgang Mitte", updatedAt: at(5) });
+  const item = (id: number, label: string) => ({ id, label });
+  await f.setting({ scope: "homepage", key: "missionStatementPage", json: item(page.id, "Über das Projekt") });
+  await f.setting({
+    scope: "homepage",
+    key: "highlights",
+    json: [
+      { type: "event", id: fest.id, item: item(fest.id, "Sommerfest am See") },
+      { type: "location", id: location.id, item: item(location.id, "Kulturhaus Mitte") },
+      { type: "tour", id: tour.id, item: item(tour.id, "Stadtrundgang Mitte") },
+    ],
+  });
+  await f.setting({
+    scope: "homepage",
+    key: "missionStatement",
+    json: {
+      de: "<p>Wir zeigen, was die Kultur der Stadt zu bieten hat: Orte, Veranstaltungen und Rundgänge an einem Platz.</p>",
+      en: "<p>We show what the city's culture has to offer: places, events and tours in one place.</p>",
+    },
+  });
+  await f.setting({
+    scope: "homepage",
+    key: "metaDesc",
+    json: { de: "Kultur in der Stadt: Orte, Veranstaltungen und Rundgänge.", en: "Culture in the city: places, events and tours." },
+  });
+  return { page, events: { fest, konzert }, location, tour };
+}
+
+/**
+ * The settings of the Settings screen (scope "settings") with every field filled and the taxonomy mapping complete
+ * (four more taxonomies are created for it), so the index shows values and the update form validates.
+ * With `{ mapping: false }` the mapping stays as the baseline has it (the event type only): saving the update form then
+ * fails on the four missing taxonomies.
+ */
+export async function settingsSeeded(f: Factories, base: Baseline, o: { mapping?: boolean } = {}) {
+  const html = (de: string, en: string) => ({ de: `<p>${de}</p>`, en: `<p>${en}</p>` });
+  await f.setting({ key: "contactEmail", json: "kontakt@example.test" });
+  await f.setting({ key: "contactInfo", json: "<p>Kulturverwaltung, Beispielstraße 1, 10115 Berlin</p>" });
+  await f.setting({ key: "suggestionsIntro", json: html("Schlagen Sie einen Ort vor.", "Suggest a location.") });
+  await f.setting({ key: "suggestionsIntroEvent", json: html("Schlagen Sie eine Veranstaltung vor.", "Suggest an event.") });
+  await f.setting({ key: "suggestionsTandCInfo", json: html("Ich stimme den Bedingungen zu.", "I agree to the terms.") });
+  await f.setting({ key: "suggestionsMetaDesc", json: { de: "Orte vorschlagen", en: "Suggest locations" } });
+  await f.setting({ key: "quickSearchInfo", json: html("Suchen Sie nach Orten und Veranstaltungen.", "Search for places and events.") });
+  await f.setting({ key: "defaultMetaDesc", json: html("Kultur in der Stadt.", "Culture in the city.") });
+  await f.setting({ key: "centerOfGravity", json: { lat: 52.518415, lng: 13.407183 } });
+  if (o.mapping === false) return { taxonomies: undefined };
+  const taxonomies = await mappedTaxonomies(f, base);
+  await f.setting({
+    key: "taxMapping",
+    json: {
+      typeOfInstitution: String(taxonomies.institution.id),
+      typeOfOrganisation: String(taxonomies.organisation.id),
+      targetAudience: String(taxonomies.audience.id),
+      eventType: String(base.eventType.taxonomyId),
+      accessibility: String(taxonomies.accessibility.id),
+    },
+  });
+  return { taxonomies };
+}
+
+/**
+ * Pages for the Pages screens: "Über das Projekt", "Impressum", "Datenschutz", "Barrierefreiheit", "Kontakt" (published,
+ * the first three) with fixed updatedAt (June 2025, newest = last); "Kontakt" is a draft. Owner: the editor.
+ */
+export async function pagesList(f: Factories, base: Baseline) {
+  const titles = ["Über das Projekt", "Impressum", "Datenschutz", "Barrierefreiheit", "Kontakt"];
+  const pages: { id: number; title: string }[] = [];
+  for (const [k, title] of titles.entries()) {
+    const slug = title.toLowerCase().replace(/ü/g, "ue").replace(/[^a-z]+/g, "-");
+    const { id } = await f.page({
+      title,
+      slug: { de: slug, en: `${slug}-en` },
+      status: title === "Kontakt" ? PublishStatus.DRAFT : PublishStatus.PUBLISHED,
+      ownerId: base.users.editor.id,
+      updatedAt: new Date(SEED_UPDATED_AT + (k + 1) * HOUR),
+    });
+    pages.push({ id, title });
+  }
+  return { pages };
+}
+
+/**
+ * Taxonomies for the Taxonomies screens: the baseline's "Veranstaltungsart" (three terms) plus the four taxonomies of the
+ * settings' mapping (two terms each) and "Schlagworte" (event and location, six terms, collects a primary term).
+ */
+export async function taxonomiesList(f: Factories, base: Baseline) {
+  const mapped = await mappedTaxonomies(f, base);
+  const tags = await f.taxonomy({
+    name: "Schlagworte",
+    nameEn: "Keywords",
+    modules: ["event", "location"],
+    collectPrimaryTerm: true,
+    terms: ["Jazz", "Klassik", "Kinderprogramm", "Open Air", "Führung", "Workshop"],
+  });
+  return { ...mapped, tags };
+}

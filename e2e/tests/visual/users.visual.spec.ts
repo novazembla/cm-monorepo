@@ -2,8 +2,8 @@
  * Users screenshot baselines for the Chakra upgrade (project "visual", never in the gate; baselines are generated on the
  * owner's machine). Page shots are full-page shots; the delete dialog is an element shot.
  *
- * U-V1 Login after an empty submit, and after a wrong password; U-V2 PasswordRequest with an invalid e-mail, and the "Thank you"
- * state; U-V3 PasswordReset after an empty submit, with a short password and a mismatch, and the success state; U-V4
+ * U-V1 Login untouched, with the e-mail field focused (the one deliberate focus shot), after an empty submit, and after a
+ * wrong password; U-V2 PasswordRequest untouched, with an invalid e-mail, and the "Thank you" state; U-V3 PasswordReset after an empty submit, with a short password and a mismatch, and the success state; U-V4
  * EmailConfirmation confirmed, with an error while logged in (button "Request a new verification email"), and with an error
  * while logged out (text "Please login to request another verification email"); U-V5 NotFound (logged in: a logged-out visitor is sent to /login); U-V6 Users list with 69 users
  * (three pages; users have no export); U-V7 Users Create after an empty submit, with invalid values, and with an e-mail that
@@ -25,6 +25,7 @@ import { resetAndSeed, e2eDb, waitForToken } from "../../support/db";
 import { loginAs, loginWithSession } from "../../support/auth";
 import { VISUAL_NOW, usersSeveralPages } from "../../support/scenarios";
 import { API_URL } from "../../paths";
+import { shootOpen } from "../../support/visual";
 import { openProfile, openUsersList, userRow } from "../users/helpers";
 
 const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.001 } as const;
@@ -77,6 +78,30 @@ async function verifyTokenOfEditor(request: APIRequestContext, editor: { id: num
 }
 
 test.describe("Users screenshots @users @visual", () => {
+  test("login, untouched form (U-V1)", async ({ page }) => {
+    await resetAndSeed();
+    await page.goto("/login");
+    await expect(page.getByRole("button", { name: "Login" })).toBeVisible();
+    await shoot(page, "uv1-login-initial.png");
+  });
+
+  test("login, e-mail field focused (U-V1)", async ({ page }) => {
+    await resetAndSeed();
+    await page.goto("/login");
+    await expect(page.getByRole("button", { name: "Login" })).toBeVisible();
+    await page.getByLabel("Email Address").focus();
+    await expect(page.getByLabel("Email Address")).toBeFocused();
+    // no blur: the focus ring is what this shot pictures
+    await shootOpen(page, "uv1-login-focus.png");
+  });
+
+  test("password request, untouched form (U-V2)", async ({ page }) => {
+    await resetAndSeed();
+    await page.goto("/forgot-password");
+    await expect(page.getByRole("button", { name: "Request reset link" })).toBeVisible();
+    await shoot(page, "uv2-password-request-initial.png");
+  });
+
   test("login after an empty submit (U-V1)", async ({ page }) => {
     await resetAndSeed();
     await page.goto("/login");

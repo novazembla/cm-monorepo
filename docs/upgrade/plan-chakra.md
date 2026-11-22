@@ -339,6 +339,9 @@ This step is atomic: the app only compiles when all of it is done.
 - **Tests:** the 4 test files that import Chakra 2 (including the support files `render.tsx` and `session.tsx`) are rewritten against v3 with the same intent (runbook §8, implementation-coupled; the reviewer confirms). The A11 theme unit test likewise.
 - **Shots:** expected to match except the autocompletes and the toast. Every diff goes to `work/chakra/WP3-visual.md`.
 - **Closes (CK-D7):** A11 (theme rewritten), A9 (toaster and dialog rewritten), KB-9505 and KB-10403 (pattern `autocomplete-debounce-per-render`, Combobox rewrite; the pattern row is closed too).
+- **Keeps for the WP0b visual specs (accessible names, plan §1):**
+  - the header menu trigger keeps the user's full name as its accessible name (today it comes from the Chakra 2 `Avatar`'s `aria-label`; Chakra 3 `Avatar.Fallback` renders only the initials, so `Menu.Trigger` needs an `aria-label`);
+  - the two autocompletes keep the input names "Search item" (homepage highlights) and "Search" (location address) on the `Combobox.Input`.
 
 ### WP4 – `react-spinners` → `Spinner` · Sonnet · dependency
 
@@ -374,6 +377,7 @@ This step is atomic: the app only compiles when all of it is done.
   - the package files.
 - **Closes:** none.
 - The KB-606 test stays as it is.
+- **Keeps:** a click into the date field opens the calendar, as today (`openOnClick`; Ark opens only from the trigger by default). The e2e specs and `wv3-event-datepicker-open` open it this way.
 
 ### WP7 – `react-dropzone` → `FileUpload` · Sonnet · dependency
 
@@ -381,6 +385,7 @@ This step is atomic: the app only compiles when all of it is done.
 - **Owns:** the two files, their upload helpers, the package files.
 - **Closes:** none.
 - Keeps: the upload browser tests in `test/browser/uploads`; the `admin-save-during-upload` pattern tests stay as they are (not closed here).
+- **Keeps:** the field label ("Image", "CSV File") stays linked to the file input (`FileUpload.HiddenInput` gets the id the label points to); `wv4`/`wv5` find the input by that label.
 
 ### WP8 – `index.scss` → `globalCss` / recipes, `sass` removed (CK-D9) · Sonnet · dependency
 
