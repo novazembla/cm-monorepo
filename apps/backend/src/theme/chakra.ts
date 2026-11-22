@@ -19,7 +19,9 @@ const themeConfig = {
   components,
   breakpoints: {
     // 16px default font size * ...em
-    mn: "0rem", // 0px - aka "Mobile Narrow"
+    // Chakra 2 no longer adds "base" itself (createBreakpoints did); a second 0 breakpoint sorts
+    // before it, always matches and useBreakpointValue({ base, t }) then returns nothing
+    base: "0em", // 0px - aka "Mobile Narrow"
     sm: "22rem", // ~360px < Chakra requirement don't use
     m: "22rem", // ~360px - aka "Mobile"
     md: "30rem", // ~480px < Chakra requirement don't use

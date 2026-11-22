@@ -265,7 +265,7 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
     async user(o: {
       role?: Role; email?: string; password?: string; firstName?: string; lastName?: string;
       ownsEventImports?: boolean; ownsSubmittedSuggestions?: boolean; ownsContentOnDelete?: boolean;
-      emailVerified?: boolean; userBanned?: boolean;
+      emailVerified?: boolean; userBanned?: boolean; updatedAt?: Date;
     } = {}) {
       const i = next("user");
       const email = o.email ?? `user${i}@factory.test.local`;
@@ -286,6 +286,7 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
           ownsSubmittedSuggestions: o.ownsSubmittedSuggestions ?? false,
           ownsContentOnDelete: o.ownsContentOnDelete ?? false,
           fullText: ` ${firstName} ${lastName} ${email}`,
+          ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
       return { id: row.id, email, password };

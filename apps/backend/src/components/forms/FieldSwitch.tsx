@@ -47,6 +47,7 @@ export const FieldSwitch = ({
             return (
             <Switch
               display="flex"
+              alignItems="center"
               mt="1"
               onChange={onChange}
               onBlur={onBlur}

@@ -27,6 +27,21 @@ export const components = {
       }
     }
   },
+  // Chakra 2 sets lineHeight "normal" on error and helper texts; keep the inherited (taller) one
+  Form: {
+    baseStyle: {
+      helperText: {
+        lineHeight: "inherit",
+      },
+    },
+  },
+  FormError: {
+    baseStyle: {
+      text: {
+        lineHeight: "inherit",
+      },
+    },
+  },
   Divider: {
     baseStyle: {
       borderColor: "gray.300",
@@ -93,6 +108,10 @@ export const components = {
   },
   Switch: {
     baseStyle: {
+      // Chakra 2 sets lineHeight 0 on the switch root, which squashes the label
+      container: {
+        lineHeight: "normal",
+      },
       track: {
         bg:"gray.400",
         _invalid: {

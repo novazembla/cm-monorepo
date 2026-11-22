@@ -280,6 +280,9 @@ export async function tourWithStops(
 export async function usersSeveralPages(f: Factories, o: { extra?: number } = {}) {
   const extra = o.extra ?? 65;
   const users: { id: number; n: number; email: string; firstName: string; lastName: string }[] = [];
+  // one second apart, newest last: the list sorts by updatedAt, and rows created in the same
+  // millisecond would come back in any order
+  const start = Date.now();
   for (let n = 1; n <= extra; n++) {
     const firstName = `Vorname ${pad(n)}`;
     const lastName = `Nachname ${pad(n)}`;
@@ -292,6 +295,7 @@ export async function usersSeveralPages(f: Factories, o: { extra?: number } = {}
       password: "pw-nutzer",
       emailVerified: n % 5 !== 0,
       userBanned: n % 11 === 0,
+      updatedAt: new Date(start + n * 1000),
     });
     users.push({ id, n, email, firstName, lastName });
   }

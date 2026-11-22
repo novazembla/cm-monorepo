@@ -101,7 +101,7 @@ const EditorMenuBarButton = ({
 );
 
 const EditorMenuBarSeparator = () => (
-  <Box h="20px" w="1px" bg="gray.300" mx="5" />
+  <Box h="20px" w="1px" bg="gray.300" mx="0" />
 );
 
 const EditorMenuBar = ({
