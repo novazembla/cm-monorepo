@@ -1,7 +1,6 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 import { parseResolveInfo } from "graphql-parse-resolve-info";
 import { PublishStatus } from "@culturemap/core";
-import type { Prisma } from ".prisma/client";
 
 import dedent from "dedent";
 import {
@@ -19,9 +18,14 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
+import {
+  authorizeApiUser,
+  apiUserCan,
+  requestedPageSize,
+  singleRecordWhere,
+} from "../helpers";
 
-import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
+import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import {
   daoTour,
@@ -221,32 +225,15 @@ export const TourQueries = extendType({
 
       // resolve(root, args, ctx, info)
       async resolve(...[, args, ctx, info]) {
-        const config = getApiConfig();
         const pRI = parseResolveInfo(info);
 
-        const where: Prisma.TourWhereInput[] = [];
-
-        if (args.slug && args.slug.trim() !== "") {
-          where.push({
-            OR: config?.activeLanguages.map((lang) => ({
-              [`slug_${lang}`]: args.slug,
-            })),
-          });
-        }
-
-        if (args.id) {
-          where.push({
-            id: args.id,
-          });
-        }
+        const where = singleRecordWhere(args);
 
         const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Tour ?? {}));
 
-        return daoTour.getFirst(
-          ctx.ability,
-          where.length > 1 ? { AND: where } : where.shift() ?? {},
-          { include: daoTour.includeFor("single", ctx.ability, fields) }
-        );
+        return daoTour.getFirst(ctx.ability, where, {
+          include: daoTour.includeFor("single", ctx.ability, fields),
+        });
       },
     });
   },

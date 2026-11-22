@@ -30,7 +30,7 @@ describe("quickSearch", () => {
     expect(events?.items).toEqual([{ id: ev.id }]);
   });
 
-  it("[BUG] F35 an unknown lang is rejected as a client input error, not passed to the database", async () => {
+  it("an unknown lang is rejected as a client input error, not passed to the database", async () => {
     const api = await startTestApi();
     await getFactories().event({ title: "Orgelnacht" });
 
@@ -43,7 +43,7 @@ describe("quickSearch", () => {
     }
   });
 
-  it("[BUG] F35 termIds limits the results to events with those terms (or the argument is removed)", async () => {
+  it("termIds limits the results to events with those terms (or the argument is removed)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const [konzert, theater] = getBaseline().eventType.terms;
@@ -60,7 +60,7 @@ describe("quickSearch", () => {
     }
   });
 
-  it("[BUG] F35 a search writes nothing to the console", async () => {
+  it("a search writes nothing to the console", async () => {
     const api = await startTestApi();
     await getFactories().event({ title: "Orgelnacht" });
     const log = vi.spyOn(console, "log");

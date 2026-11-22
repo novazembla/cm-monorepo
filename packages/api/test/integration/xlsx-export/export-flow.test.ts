@@ -261,3 +261,20 @@ describe("XLSX event export: lifecycle and filters", () => {
     }).toEqual({ processing: DataExportStatus.PROCESSING, processed: DataExportStatus.PROCESSED });
   });
 });
+
+describe("the filter stored with an export", () => {
+  it("[BUG] KB-13401 an editor's export filtered on the owner's password hash prefix gives the same result for a matching and a non-matching prefix", async () => {
+    await getFactories().event({ status: PublishStatus.PUBLISHED, ownerId: getBaseline().users.administrator.id });
+    const observe = async (prefix: string) => {
+      const id = await createExport({ as: "editor", meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: prefix } } } } });
+      await runExport(id);
+      try {
+        return ids((await readExportSheet(id)).sheet.data).sort((a, b) => a - b);
+      } catch {
+        return [];
+      }
+    };
+
+    expect(await observe("$2")).toEqual(await observe("not-a-hash-prefix"));
+  });
+});

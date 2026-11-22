@@ -73,20 +73,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Round users
 
-### KB-10701 The server enforces no password rules
-- **Severity:** low
-- **Class:** RAW-INPUT
-- **Module:** users
-- **Security:** SEC-10701 – low – an attacker who gets an account created or reset (an open signup, an administrator-created account, a stolen reset mail) sets a trivially guessable password such as an empty string or one character, which the admin app's form rules (minimum ten characters) never reach because the API accepts the call directly.
-- **What the code does:** `authPasswordReset`, `userSignup`, `userCreate` and `userProfilePasswordUpdate` take `password` as a plain `String!` and hash whatever arrives. A password of nine characters, or an empty one, is stored and works for login. Only the admin app's Yup schemas check the length.
-- **What it should do:** the four operations refuse a password shorter than the admin app's minimum of ten characters, with the same answer for each (the rule lives next to the hashing, not only in the form).
-- **Where:** `packages/api/src/services/serviceAuth.ts › authResetPassword`; `packages/api/src/services/serviceUser.ts › userRegister`, `userCreate`, `userProfilePasswordUpdate`; `packages/api/src/dao/user.ts › daoUserCreate`, `daoUserUpdate`
-- **Proven by:**
-  - `packages/api/test/integration/users-auth/reset-verify-tokens.test.ts › [BUG] KB-10701 a reset with a password shorter than ten characters is refused (U-A32)`
-  - `packages/api/test/integration/users-auth/signup.test.ts › [BUG] KB-10701 a signup with a password shorter than ten characters is refused (U-A44)`
-  - `packages/api/test/integration/users-crud/profile.test.ts › [BUG] KB-10701 a password of 9 characters is refused (U-B20)`
-  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10701 userCreate with a password of 9 characters is refused (U-B22)`
-
 ### KB-10702 The operations that send mail have no rate limit
 - **Severity:** low
 - **Class:** ACCESS
@@ -100,18 +86,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten password requests for one address the eleventh within a minute is refused (U-A46)`
   - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten verification requests for one user the eleventh within a minute is refused (U-A46)`
   - `packages/api/test/integration/users-auth/mail-rate-limit.test.ts › [BUG] KB-10702 after ten signups from one client the eleventh within a minute is refused (U-A46)`
-
-### KB-10704 An unknown `scope` gives mail links that start with `undefined`
-- **Severity:** low
-- **Class:** RAW-INPUT
-- **Module:** users
-- **What the code does:** `scope` is a plain string. The mail builders read `apiConfig.baseUrl[scope]`; for a value that is not a configured scope the link becomes `undefined/reset-password/?token=…` or `undefined/email-confirmation/?token=…`, and the call answers success. The same happens through `authPasswordRequest`, `authRequestEmailVerificationEmail` and `userSignup`.
-- **What it should do:** an unknown scope is refused and no token row and no mail are created.
-- **Where:** `packages/api/src/services/serviceEmail.ts › sendResetPasswordEmail`, `sendEmailConfirmationEmail`; `packages/api/src/nexus-graphql/types/nexusTypesAuth.ts › AuthMutations` (`authPasswordRequest`, `authRequestEmailVerificationEmail`); `packages/api/src/services/serviceUser.ts › userRegister`
-- **Proven by:**
-  - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a password request with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
-  - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a verification request with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
-  - `packages/api/test/integration/users-auth/auth-mails.test.ts › [BUG] KB-10704 a signup with an unknown scope is refused and sends no mail with an undefined link (U-A45)`
 
 ### KB-10801 E-mail addresses that differ only in letter case are separate accounts
 - **Severity:** medium
@@ -134,30 +108,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** list every user with the given roles.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`adminUsers`); `packages/api/src/dao/user.ts › daoUserQuery`
 - **Proven by:** `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10803 with 501 staff users the list holds all of them plus the baseline users (U-B7)`
-
-### KB-10804 `userCreate` and `userUpdate` take any role string and any e-mail text
-- **Severity:** low
-- **Class:** RAW-INPUT
-- **Module:** users
-- **What the code does:** `UserCreateInput` and `UserUpdateInput` declare `role` and `email` as plain strings. `userCreate` stores role `bogus`, `refresh` or `api` (names that exist only as token roles) and the e-mail `not-an-email`; `userUpdate` accepts the same. `UserProfileUpdateInput` and `UserSignupInput` use the `EmailAddress` scalar and do not have the problem.
-- **What it should do:** only `administrator`, `editor`, `contributor` and `user` are accepted as role, and the e-mail must be a valid address (the type the profile and signup inputs already use).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserCreateInput`, `UserUpdateInput`; `packages/api/src/services/serviceUser.ts › userCreate`, `userUpdate`
-- **Proven by:**
-  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10804 a role that is not one of the user roles is refused (U-B31)`
-  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10804 an e-mail address that is not an address is refused (U-B31)`
-  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10804 userUpdate refuses a role that is not one of the user roles and an e-mail that is not an address (U-B31)`
-
-### KB-10806 An administrator can read stored tokens through `users(where)`
-- **Severity:** low
-- **Class:** ACCESS, QUERY
-- **Module:** users
-- **Security:** SEC-10806 – low – an administrator recovers another user's stored tokens (refresh, reset and verification tokens) character by character with `startsWith` filters, and can then act as that user.
-- **What the code does:** `users` passes the client's `where` JSON unchanged to Prisma, so the relation `tokens: { some: { token: { startsWith } } }` is allowed; the total count tells whether the prefix matches. The same holds for the `password` column (bcrypt hash prefix). Same oracle as S6 for the public lists, here for the stored token text and the password hash.
-- **What it should do:** same rule as S6: the filter is refused or ignored, so a matching and a non-matching prefix give the same answer.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`users`); `packages/api/src/dao/user.ts › daoUserQuery`, `daoUserQueryCount`
-- **Proven by:**
-  - `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10806 an administrator's filter on the stored token text gives the same answer for a matching and a non-matching prefix (U-B8)`
-  - `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10806 an administrator's filter on the stored password hash gives the same answer for a matching and a non-matching prefix (U-B8)`
 
 ### KB-12901 A refused logout by a logged-in caller gets the not-logged-in code
 - **Severity:** low

@@ -17,6 +17,7 @@ const dataImportDeclaration: ModelDeclaration<DataImport> = {
   scalarFields: Object.values(Prisma.DataImportScalarFieldEnum),
   privateKeysScope: "all",
   jsonColumns: ["log", "errors", "mapping", "warnings"],
+  unchangeable: ["type"],
   owner: { relation: "owner", column: "ownerId" },
 };
 

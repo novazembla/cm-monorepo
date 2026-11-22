@@ -11,6 +11,7 @@ import {
   defineSystemAbility,
 } from "@culturemap/core";
 
+import { parseOrReject, passwordRule } from "../dao/allowlist";
 import { AuthPayload } from "../types/auth";
 import { apiGraphQLError } from "../errors";
 
@@ -38,6 +39,7 @@ import { tokenVersionOf } from "../auth/authenticateRequest";
 import { logger } from "./serviceLogging";
 
 import {
+  assertMailScope,
   sendResetPasswordEmail,
   sendEmailConfirmationEmail,
 } from "./serviceEmail";
@@ -47,6 +49,8 @@ export const authSendEmailConfirmationEmail = async (
   userId: number,
   email: string
 ) => {
+  assertMailScope(scope);
+
   const emailVerificationToken = await tokenGenerateVerifyEmailToken(
     scope,
     userId
@@ -206,6 +210,8 @@ export const authRequestPasswordResetEmail = async (
   scope: AppScopes,
   email: string
 ): Promise<boolean> => {
+  assertMailScope(scope);
+
   try {
     const userInDB = await daoUserGetByEmail(email);
 
@@ -254,6 +260,9 @@ export const authResetPassword = async (
   password: string,
   token: string
 ): Promise<boolean> => {
+  // a password that is too short is refused as it is everywhere else, and the token stays usable
+  parseOrReject(passwordRule, password, "password");
+
   try {
     const tokenPayload = await tokenVerifyInDB(
       token,

@@ -43,13 +43,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 9 failing `[BUG] S3` tests in `packages/api/test/integration/uploads/upload-input.test.ts` (8), `packages/api/test/integration/uploads/upload-rate-limit.test.ts` (1)
 - **Fix:** intended behaviour: a 50 MB upload to `/image` or `/suggestionImage` is rejected, and so is one to `/file` or `/import` (50 MB there is the test's pick of an abusive size, not an owner decision); an HTML or SVG file posted as an image is rejected; nothing is stored; 11 `/suggestionImage` requests from one client within one minute get at least one 429 (plan round two §4.1). Intended (owner, q12): `/suggestionImage` stays public (needed to suggest events and locations), with a size limit, an image-only filter, a rate limit and a server-set owner. The owner is already server-set today (`packages/api/src/services/serviceImage.ts › suggestionImageCreate`).
 
-### SEC-11 Anonymous filters on raw Prisma input
-- **Bug entry:** S6
-- **Attacker can:** without logging in, pass raw Prisma `where` to public list queries and filter on relations, e.g. `owner.email` (does this address have an account?) and `owner.password` with `startsWith` (bcrypt hash prefix).
-- **Verified:** tested (2026-11-19): anonymous `events`, `locations`, `tours`, `pages` and `images` give `totalCount` 1 for `owner.email` = a registered address and 0 for an unregistered one; `owner.password startsWith "$2"` vs. a non-matching prefix gives 1 vs. 0 on `events` (bcrypt hash prefix oracle confirmed); `taxonomies` and `terms` the same through relations. README S6.
-- **Test:** 8 failing `[BUG] S6` tests in `packages/api/test/integration/auth/public-filters.test.ts` (8)
-- **Fix:** intended behaviour: an anonymous caller cannot filter on fields it cannot read; the request is rejected or the filter is ignored (plan §4.1).
-
 ### SEC-18 Rows without Event ID are not rejected (they overwrite one shared event)
 - **Bug entry:** CSV-1
 - **Attacker can:** anyone allowed to import (editors and above; contributors can no longer import) changes and unpublishes an event of another owner: every row with an empty Event ID, from any file or user, hashes to the same value and rewrites the same event.
@@ -57,18 +50,19 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 2 failing `[BUG] CSV-1` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (2)
 - **Fix:** intended behaviour: reject such rows with a warning; no event is created or changed (owner, Q9).
 
-### SEC-201 Clients can rewrite the server file paths in image `meta`, and housekeeping deletes those files
-- **Bug entry:** KB-202
-- **Attacker can:** a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted.
-- **Test:** 1 failing `[BUG] KB-202` test in `packages/api/test/integration/images/image-meta-paths.test.ts` (1)
-- **Fix:** intended behaviour: the file paths in `meta` are set by the server only; a client cannot change them, so housekeeping only ever deletes the image's own uploaded files.
-
 ### SEC-13302 An upload's `connectWith` can overwrite the status, type, meta and nanoid that the server sets
 - **Bug entry:** KB-13302
-- **Attacker can:** send `connectWith: { status: 6 }`, `{ type: "suggestion" }` or `{ meta: { originalFilePath: "<any path>" } }` in the upload form of `/image` or `/file` (anonymously while S1 is open, else with any upload right): the key is spread over the values the server sets and the layer accepts every column. Inferred, not tested: a status of DELETED lets the housekeeping run delete the image without disconnecting it, which deletes the content it is the hero image of (D2); a rewritten `meta.originalFilePath` is unlinked by that run (KB-202); `type: "suggestion"` makes the image a takeover target for public suggestions (KB-13301).
-- **Verified:** tested (2026-11-22) for `/image` with `status`, `type` and `meta`: the stored row has the client's values. The consequences are inferred from D2, KB-202 and KB-13301.
+- **Attacker can:** send `connectWith: { status: 6 }`, `{ type: "suggestion" }` or `{ meta: { originalFilePath: "<any path>" } }` in the upload form of `/image` or `/file` (anonymously while S1 is open, else with any upload right): the key is spread over the values the server sets and the layer accepts every column. Inferred, not tested: a status of DELETED lets the housekeeping run delete the image without disconnecting it, which deletes the content it is the hero image of (D2); a rewritten `meta.originalFilePath` is unlinked by that run (`imageUpdate` refuses a client `meta`, but this upload key still writes it); `type: "suggestion"` makes the image a takeover target for public suggestions (KB-13301).
+- **Verified:** tested (2026-11-22) for `/image` with `status`, `type` and `meta`: the stored row has the client's values. The consequences are inferred from D2 and KB-13301 and from the housekeeping run unlinking `meta.originalFilePath`.
 - **Test:** 1 failing `[BUG] KB-13302` test in `packages/api/test/integration/uploads/upload-access.test.ts` (1)
 - **Fix:** intended behaviour: `connectWith` carries only the relation keys of the upload (by `connect`); the server-set columns cannot be overwritten.
+
+### SEC-13401 The filter stored with an export runs as raw Prisma input
+- **Bug entry:** KB-13401
+- **Attacker can:** any role that may create an event export, contributors included, stores `meta.where` with `dataExportCreate` and recovers the bcrypt hash prefix of any user who owns an event, character by character, from which rows the export contains; a contributor, whose export is limited only by the top-level `owner` key, reaches other users through relations (e.g. an own event linked to a published location and `locations.some.owner.password.startsWith`); the same works for other columns of users that no list offers.
+- **Verified:** tested (2026-11-22): an export of an administrator's event with `where: { owner: { password: { startsWith: "$2" } } }` contains the event, the same export with a non-matching prefix contains nothing.
+- **Test:** 1 failing `[BUG] KB-13401` test in `packages/api/test/integration/xlsx-export/export-flow.test.ts` (1)
+- **Fix:** intended behaviour: the stored filter is checked with the same `where` and `orderBy` rules as the list query of the export's type for the caller who created it, when the export is created and when the script runs.
 
 ---
 
@@ -83,8 +77,8 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 
 ### SEC-17 Anonymous `imageStatus` exposes internal image meta
 - **Bug entry:** S13
-- **Attacker can:** without logging in, read `imageStatus` (raw `meta` with absolute server paths) and query `images` with any `where` (S6). `contactEmail` is public (owner decision API-D8).
-- **Verified:** tested (2026-11-19), see What the code does; the `images` part is tested under S6. README S13.
+- **Attacker can:** without logging in, read `imageStatus` (raw `meta` with absolute server paths). `contactEmail` is public (owner decision API-D8).
+- **Verified:** tested (2026-11-19), see What the code does. README S13.
 - **Test:** 1 failing `[BUG] S13` test in `packages/api/test/integration/auth/public-output.test.ts` (1)
 - **Fix:** intended behaviour: anonymous `imageStatus` does not return these internal fields (plan §4.1); `imageStatus.meta` exposes at most the safe keys the `Image.meta` resolver uses.
 
@@ -157,12 +151,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 3 failing `[BUG] KB-9102` tests in `packages/api/test/integration/locations/location-delete.test.ts` (2), `packages/api/test/integration/housekeeping/clear-items.test.ts` (1)
 - **Fix:** intended behaviour: deleting a location is refused while a tour stop uses it; nothing is deleted (owner answer QL-4). The purge skips such a location.
 
-### SEC-10701 The server enforces no password rules
-- **Bug entry:** KB-10701
-- **Attacker can:** an attacker who gets an account created or reset (an open signup, an administrator-created account, a stolen reset mail) sets a trivially guessable password such as an empty string or one character, which the admin app's form rules (minimum ten characters) never reach because the API accepts the call directly.
-- **Test:** 4 failing `[BUG] KB-10701` tests in `packages/api/test/integration/users-auth/reset-verify-tokens.test.ts` (1), `packages/api/test/integration/users-auth/signup.test.ts` (1), `packages/api/test/integration/users-crud/profile.test.ts` (1), `packages/api/test/integration/users-crud/users-admin.test.ts` (1)
-- **Fix:** intended behaviour: the four operations refuse a password shorter than the admin app's minimum of ten characters, with the same answer for each (the rule lives next to the hashing, not only in the form).
-
 ### SEC-10702 The operations that send mail have no rate limit
 - **Bug entry:** KB-10702
 - **Attacker can:** flood any address with reset or verification mails (the mails carry the site's name and sender address), or create accounts without limit when signup is open; the cost falls on the mail account and on the victim's inbox.
@@ -174,12 +162,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Attacker can:** an attacker registers a case variant of a known address (when signup is open, or as a user the administrator creates) and can lock its owner out of login and password reset, because both look the address up without regard to case and take the first match.
 - **Test:** 3 failing `[BUG] KB-10801` tests in `packages/api/test/integration/users-crud/email-case.test.ts` (3)
 - **Fix:** intended behaviour: an address is taken when any user has it in any letter case; the four operations answer "Email already taken".
-
-### SEC-10806 An administrator can read stored tokens through `users(where)`
-- **Bug entry:** KB-10806
-- **Attacker can:** an administrator recovers another user's stored tokens (refresh, reset and verification tokens) character by character with `startsWith` filters, and can then act as that user.
-- **Test:** 2 failing `[BUG] KB-10806` tests in `packages/api/test/integration/users-crud/users-query.test.ts` (2)
-- **Fix:** intended behaviour: same rule as S6: the filter is refused or ignored, so a matching and a non-matching prefix give the same answer.
 
 ### SEC-12902 An unexpected server error reaches the client with its own text
 - **Bug entry:** KB-12902

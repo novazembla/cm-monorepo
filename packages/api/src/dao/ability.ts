@@ -34,6 +34,10 @@ export const abilityWhere = (
 export const isUnrestricted = (where: Record<string, any>): boolean =>
   Object.keys(where).length === 0;
 
+/** True for the ability of the system itself (cron jobs, scripts): it filters with its own `where`, no client sent it. */
+export const isSystemAbility = (ability: AppAbility): boolean =>
+  ability.can("manage", "all");
+
 /** Joins `where` parts with AND and leaves out the empty ones. */
 export const andWhere = (
   ...parts: Array<Record<string, any> | undefined | null>

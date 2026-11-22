@@ -243,7 +243,7 @@ describe("userProfilePasswordUpdate", () => {
     expect((await read(fresh.accessToken)).data?.userProfileRead?.id).toBe(u.id);
   });
 
-  it("[BUG] KB-10701 a password of 9 characters is refused (U-B20)", async () => {
+  it("a password of 9 characters is refused (U-B20)", async () => {
     const api = await startTestApi();
     const u = await getFactories().user({ role: "contributor", password: "old-password-123" });
     const res = await api.gql(USER_PROFILE_PASSWORD_UPDATE, { scope: SCOPE, id: u.id, password: "123456789" }, await accessFor(u.id));

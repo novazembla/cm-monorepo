@@ -40,8 +40,8 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS, RAW-INPUT, FILES
 - **Module:** images-files
 - **Pattern:** `upload-connect-with`
-- **Security:** SEC-13302 – high – send `connectWith: { status: 6 }`, `{ type: "suggestion" }` or `{ meta: { originalFilePath: "<any path>" } }` in the upload form of `/image` or `/file` (anonymously while S1 is open, else with any upload right): the key is spread over the values the server sets and the layer accepts every column. Inferred, not tested: a status of DELETED lets the housekeeping run delete the image without disconnecting it, which deletes the content it is the hero image of (D2); a rewritten `meta.originalFilePath` is unlinked by that run (KB-202); `type: "suggestion"` makes the image a takeover target for public suggestions (KB-13301).
-  - **Verified:** tested (2026-11-22) for `/image` with `status`, `type` and `meta`: the stored row has the client's values. The consequences are inferred from D2, KB-202 and KB-13301.
+- **Security:** SEC-13302 – high – send `connectWith: { status: 6 }`, `{ type: "suggestion" }` or `{ meta: { originalFilePath: "<any path>" } }` in the upload form of `/image` or `/file` (anonymously while S1 is open, else with any upload right): the key is spread over the values the server sets and the layer accepts every column. Inferred, not tested: a status of DELETED lets the housekeeping run delete the image without disconnecting it, which deletes the content it is the hero image of (D2); a rewritten `meta.originalFilePath` is unlinked by that run (`imageUpdate` refuses a client `meta`, but this upload key still writes it); `type: "suggestion"` makes the image a takeover target for public suggestions (KB-13301).
+  - **Verified:** tested (2026-11-22) for `/image` with `status`, `type` and `meta`: the stored row has the client's values. The consequences are inferred from D2 and KB-13301 and from the housekeeping run unlinking `meta.originalFilePath`.
 - **What the code does:** `imageCreate` and `fileCreate` spread `connectWith` after `type`, `status`, `meta` and `nanoid`, and the data layer accepts every column of the model.
 - **What it should do:** `connectWith` carries only the relation keys of the upload (by `connect`); the server-set columns cannot be overwritten.
 - **Where:** `packages/api/src/services/serviceImage.ts › imageCreate`; `packages/api/src/services/serviceFile.ts › fileCreate`
@@ -76,9 +76,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT, RAW-INPUT
 - **Module:** images-files
 - **Pattern:** `image-meta-public-keys`
-- **Security:** SEC-17 – medium – without logging in, read `imageStatus` (raw `meta` with absolute server paths) and query `images` with any `where` (S6). `contactEmail` is public (owner decision API-D8).
-  - **Verified:** tested (2026-11-19), see What the code does; the `images` part is tested under S6. README S13.
-- **What the code does:** anonymous `imageStatus` returns the stored image `meta` unfiltered, including `originalFilePath` (absolute server path) and `uploadFolder`. The `images` part (any `where`, e.g. on `owner.email`) is proven under S6.
+- **Security:** SEC-17 – medium – without logging in, read `imageStatus` (raw `meta` with absolute server paths). `contactEmail` is public (owner decision API-D8).
+  - **Verified:** tested (2026-11-19), see What the code does. README S13.
+- **What the code does:** anonymous `imageStatus` returns the stored image `meta` unfiltered, including `originalFilePath` (absolute server path) and `uploadFolder`.
 - **What it should do:** anonymous `imageStatus` does not return these internal fields (plan §4.1); `imageStatus.meta` exposes at most the safe keys the `Image.meta` resolver uses.
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesImage.ts › ImageQueries.imageStatus`
 - **Proven by:** `packages/api/test/integration/auth/public-output.test.ts › [BUG] S13 anonymous imageStatus does not return internal image meta (server paths)`

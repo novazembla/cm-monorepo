@@ -124,7 +124,7 @@ describe("users (administrator list)", () => {
     expect(stored?.fullText).toContain("editor@test.local");
   });
 
-  it("[BUG] KB-10806 an administrator's filter on the stored token text gives the same answer for a matching and a non-matching prefix (U-B8)", async () => {
+  it("an administrator's filter on the stored token text gives the same answer for a matching and a non-matching prefix (U-B8)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const editor = getBaseline().users.editor;
@@ -138,7 +138,7 @@ describe("users (administrator list)", () => {
     expect(matching).toEqual(other);
   });
 
-  it("[BUG] KB-10806 an administrator's filter on the stored password hash gives the same answer for a matching and a non-matching prefix (U-B8)", async () => {
+  it("an administrator's filter on the stored password hash gives the same answer for a matching and a non-matching prefix (U-B8)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const count = async (prefix: string) => {

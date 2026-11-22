@@ -8,6 +8,8 @@ import {
   stringArg,
 } from "nexus";
 
+import { z } from "zod";
+
 import type { NexusGenObjects } from "../../types/nexus-typegen";
 
 // import httpStatus from "http-status";
@@ -26,6 +28,8 @@ import {
 // import { PublishStatus, ImageStatus } from "@culturemap/core";
 import { PublishStatus, defineAbilityFor } from "@culturemap/core";
 
+import { getApiConfig } from "../../config";
+import { parseOrReject } from "../../dao/allowlist";
 import { htmlToTrimmedString } from "../../utils";
 // import { getSettings } from "../../services/serviceSetting";
 
@@ -91,11 +95,23 @@ export const SearchQueries = extendType({
       },
 
       async resolve(...[, args]) {
+        // the language names the column to sort by: only an active one is a column
+        parseOrReject(
+          z.enum(getApiConfig().activeLanguages as [string, ...string[]]),
+          args.lang,
+          "lang"
+        );
+
+        const termIds = args.termIds?.filter(
+          (id): id is number => typeof id === "number"
+        );
+        const withTerms = termIds?.length
+          ? { terms: { some: { id: { in: termIds } } } }
+          : {};
+
         const parsedQuery = args.search.trim().split(" ");
         const modules = args.modules ?? [];
         const result: NexusGenObjects["SearchResult"][] = [];
-
-        console.log("Modules", modules);
         const query =
           parsedQuery.length === 1
             ? {
@@ -113,10 +129,10 @@ export const SearchQueries = extendType({
                 })),
               };
         if (modules.includes("location")) {
-          console.log("module", "location");
           const locations = await daoLocation.query(defineAbilityFor(null), {
             where: {
               status: PublishStatus.PUBLISHED,
+              ...withTerms,
               ...query,
             },
             select: {
@@ -204,14 +220,13 @@ export const SearchQueries = extendType({
           }
         }
         if (modules.includes("event")) {
-          console.log("module", "event");
-
           const events = await daoEvent.query(defineAbilityFor(null), {
             where: {
               status: PublishStatus.PUBLISHED,
               lastEventDate: {
                 gt: new Date(new Date().setHours(0, 0, 0, 0)),
               },
+              ...withTerms,
               ...query,
             },
             select: {
@@ -299,8 +314,6 @@ export const SearchQueries = extendType({
           }
         }
         if (modules.includes("page")) {
-          console.log("module", "page");
-
           const pages = await daoPage.query(defineAbilityFor(null), {
             where: {
               status: PublishStatus.PUBLISHED,
@@ -352,8 +365,6 @@ export const SearchQueries = extendType({
         }
         /// tour stop count ... TODO:
         if (modules.includes("tour")) {
-          console.log("module", "tour");
-
           const tours = await daoTour.query(defineAbilityFor(null), {
             where: {
               status: PublishStatus.PUBLISHED,

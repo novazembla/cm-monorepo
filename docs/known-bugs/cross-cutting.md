@@ -45,7 +45,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 events returns the heroImage of a listed event`
   - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 events returns the slug of an event's locations`
   - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 EventDate timestamp fields, where the type declares them, carry a value`
-- **Note:** the part "`event` with no args returns the first published event" is EV-3.
+- **Note:** the part "`event` with no args returns the first published event" is fixed.
 
 ### KB-305 A slug used in the other language by another record is not detected
 - **Severity:** low
@@ -204,35 +204,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Other API areas
 
-### S6 Anonymous filters on raw Prisma input
-- **Severity:** high
-- **Class:** RAW-INPUT, ACCESS, QUERY
-- **Module:** events, locations, tours, pages, images-files, taxonomies
-- **Security:** SEC-11 – high – without logging in, pass raw Prisma `where` to public list queries and filter on relations, e.g. `owner.email` (does this address have an account?) and `owner.password` with `startsWith` (bcrypt hash prefix).
-  - **Verified:** tested (2026-11-19): anonymous `events`, `locations`, `tours`, `pages` and `images` give `totalCount` 1 for `owner.email` = a registered address and 0 for an unregistered one; `owner.password startsWith "$2"` vs. a non-matching prefix gives 1 vs. 0 on `events` (bcrypt hash prefix oracle confirmed); `taxonomies` and `terms` the same through relations. README S6.
-- **What the code does:** anonymous `events`, `locations`, `tours`, `pages`, `images`, `taxonomies` and `terms` pass the client's `where` to Prisma. A filter on `owner.email` or `owner.password` (`startsWith`), directly or through relations (`terms.some.events.some.owner`), changes `totalCount`, so it is an oracle for registered emails and bcrypt hash prefixes. The `users` list is not affected (it needs `userRead`).
-- **What it should do:** an anonymous caller cannot filter on fields it cannot read; the request is rejected or the filter is ignored (plan §4.1).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventQueries.events`, `nexusTypesLocation.ts › LocationQueries.locations`, `nexusTypesTour.ts › TourQueries.tours`, `nexusTypesPage.ts › PageQueries.pages`, `nexusTypesImage.ts › ImageQueries.images`, `nexusTypesTaxonomy.ts › TaxonomyQueries.taxonomies`, `nexusTypesTerm.ts › TermQueries.terms` (all list resolvers with `where: JSON`)
-- **Proven by:**
-  - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous taxonomies: a filter through terms and events on owner.email gives the same answer for a registered and an unregistered address`
-  - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous terms: a filter through events on owner.email gives the same answer for a registered and an unregistered address`
-  - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous events: a filter on owner.email gives the same answer for a registered and an unregistered address`
-  - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous locations: a filter on owner.email gives the same answer for a registered and an unregistered address`
-  - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous tours: a filter on owner.email gives the same answer for a registered and an unregistered address`
-  - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous pages: a filter on owner.email gives the same answer for a registered and an unregistered address`
-  - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous images: a filter on owner.email gives the same answer for a registered and an unregistered address`
-  - `packages/api/test/integration/auth/public-filters.test.ts › [BUG] S6 anonymous events: a filter on the owner's password hash prefix gives the same answer for a matching and a non-matching prefix`
-
-### KB-202 Clients can rewrite the server file paths in image `meta`, and housekeeping deletes those files
-- **Severity:** high
-- **Class:** ACCESS, FILES, RAW-INPUT
-- **Module:** images-files, scripts-jobs
-- **Security:** SEC-201 – high – a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted.
-- **What the code does:** `imageUpdate` writes the client's `meta` JSON as is (`ImageUpdateInput.meta`), including the server paths `originalFilePath` and `uploadFolder`. The housekeeping run unlinks `meta.originalFilePath` (or `<public><uploadFolder>/<size file>`) of every DELETED image. Measured: a file in the sandbox outside the upload folders is deleted.
-- **What it should do:** the file paths in `meta` are set by the server only; a client cannot change them, so housekeeping only ever deletes the image's own uploaded files.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesImage.ts › imageUpdate`; `packages/api/src/dao/image.ts › daoImage.update`; `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun`
-- **Proven by:** `packages/api/test/integration/images/image-meta-paths.test.ts › [BUG] KB-202 a contributor who rewrites originalFilePath of an own image and deletes it cannot make housekeeping delete another file`
-
 ### KB-817 Events disappear from public lists and homepage highlights on the morning of their last day
 - **Severity:** medium
 - **Class:** DATETIME
@@ -301,18 +272,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** each tour item carries `countTourStops`, the number of the tour's stops (0 for a tour without stops).
 - **Where:** `packages/api/src/nexus-graphql/types/nexusTypesSearch.ts › SearchQueries` (`quickSearch`, tour branch)
 - **Proven by:** `packages/api/test/integration/tours-api/tour-quicksearch.test.ts › [BUG] KB-10105 quickSearch tour items carry countTourStops, the number of the tour's stops (T-A26)`
-
-### F33 `pageSize > 500` uses different sizes for `skip` and `take`
-- **Severity:** low
-- **What the code does:** `skip` uses the unclamped page size, `take` the clamped one, so pages overlap or skip rows.
-- **What it should do:** clamp once and use the same value for both.
-- **Class:** QUERY
-- **Module:** events, locations, pages, tours, users, taxonomies, import-export, images-files
-- **Where:** the list DAOs, e.g. `packages/api/src/dao/model.ts › defineModelDao` (`query`) (same `skip`/`take` in the tour, tour stop, user, taxonomy, term, image, dataImport and dataExport DAOs)
-- **Proven by:**
-  - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the events after the first 500 (events)`
-  - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the locations after the first 500 (locations)`
-  - `packages/api/test/integration/content/pagination.test.ts › [BUG] F33 page 1 of pageSize 501 returns the pages after the first 500 (pages)`
 
 ### KB-813 Tour stops in the `tours` list and in homepage tour highlights are not ordered by number
 - **Severity:** low

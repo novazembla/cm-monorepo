@@ -28,7 +28,7 @@ vi.mock("child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn
 vi.mock("node:child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
 
 describe("image meta file paths", () => {
-  it("[BUG] KB-202 a contributor who rewrites originalFilePath of an own image and deletes it cannot make housekeeping delete another file", async () => {
+  it("a contributor who rewrites originalFilePath of an own image and deletes it cannot make housekeeping delete another file", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     const victim = sandboxPath("not-an-upload.txt");
@@ -61,4 +61,31 @@ describe("image meta file paths", () => {
 
     expect(await testDb().image.findUnique({ where: { id } })).toBeNull();
   });
+
+  it("a contributor cannot change any server-set key of the meta of an own image (uploadFolder, availableSizes, originalFilePath), and the image stays as it was", async () => {
+    const api = await startTestApi();
+    const contributor = await api.loginAs("contributor");
+    const { id } = await getFactories().image({ ownerId: contributor.user.id });
+    const before = await testDb().image.findUnique({ where: { id } });
+    const meta = before!.meta as Record<string, unknown>;
+
+    const answers: unknown[] = [];
+    for (const changed of [{ uploadFolder: "/../../etc" }, { availableSizes: { x: { url: "/../../etc/hosts" } } }, { originalFilePath: "/etc/hosts" }, { injected: true }]) {
+      const res = await api.gql(IMAGE_UPDATE, { id, data: { ownerId: contributor.user.id, meta: { ...meta, ...changed } } }, { as: contributor });
+      answers.push([res.errors?.[0]?.message, res.errors?.[0]?.extensions?.code]);
+    }
+    expect(answers).toEqual(Array(4).fill(["Invalid meta input", "BAD_USER_INPUT"]));
+    expect((await testDb().image.findUnique({ where: { id } }))?.meta).toEqual(before!.meta);
+  });
+
+  it("the server itself (system ability) still writes the meta of an image, as the upload and the conversion do", async () => {
+    await startTestApi();
+    const { id } = await getFactories().image();
+    const { defineSystemAbility } = await import("@culturemap/core");
+    const imageDao = await apiModule<typeof import("../../../src/dao/image")>("dao/image");
+    await imageDao.daoImage.update(defineSystemAbility(), id, { meta: { originalFilePath: "/tmp/server-set.jpg" } });
+
+    expect(((await testDb().image.findUnique({ where: { id } }))?.meta as { originalFilePath: string }).originalFilePath).toBe("/tmp/server-set.jpg");
+  });
 });
+

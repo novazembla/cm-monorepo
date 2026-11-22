@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
+import { PublishStatus } from "../../support/factories";
 import { contentPage, contentTour } from "./helpers";
 
 describe("the 404 answer used as reference", () => {
@@ -21,7 +22,7 @@ describe("the 404 answer used as reference", () => {
 });
 
 describe("tour without arguments", () => {
-  it("[BUG] F29 tour without id or slug (anonymous) answers Not found, not the first published tour", async () => {
+  it("tour without id or slug (anonymous) answers Not found, not the first published tour", async () => {
     const api = await startTestApi();
     await contentTour();
     await contentTour();
@@ -31,7 +32,7 @@ describe("tour without arguments", () => {
     expect(res.errors?.[0]?.message).toBe("Not found");
   });
 
-  it("[BUG] F29 tour without id or slug (editor) answers Not found, not the first tour", async () => {
+  it("tour without id or slug (editor) answers Not found, not the first tour", async () => {
     const api = await startTestApi();
     await contentTour();
     const editor = await api.loginAs("editor");
@@ -61,7 +62,7 @@ describe("location and page without arguments", () => {
     expect(res.errors?.[0]?.message).toBe("Not found");
   });
 
-  it("[BUG] KB-302 location without id or slug (anonymous) answers Not found, not an arbitrary published location", async () => {
+  it("location without id or slug (anonymous) answers Not found, not an arbitrary published location", async () => {
     const api = await startTestApi();
     await getFactories().location();
     await getFactories().location();
@@ -80,7 +81,7 @@ describe("location and page without arguments", () => {
     expect(res.errors?.[0]?.message).toBe("Not found");
   });
 
-  it("[BUG] KB-303 page without id or slug (anonymous) answers Not found, not an arbitrary published page", async () => {
+  it("page without id or slug (anonymous) answers Not found, not an arbitrary published page", async () => {
     const api = await startTestApi();
     await contentPage();
     await contentPage();
@@ -138,4 +139,58 @@ describe("setting(id)", () => {
     // the field is declared as a list; the answer holds exactly the requested row
     expect([res.data?.setting].flat()).toEqual([{ id: row!.id, key: "taxMapping", value: row!.value }]);
   });
+});
+
+describe("single-record reads without criteria: event, location, page and tour answer Not found for every caller", () => {
+  const seed = async () => {
+    const f = getFactories();
+    const editorId = getBaseline().users.editor.id;
+    const contributorId = getBaseline().users.contributor.id;
+    for (const ownerId of [editorId, contributorId]) {
+      await f.event({ status: PublishStatus.PUBLISHED, ownerId });
+      await f.location({ status: PublishStatus.PUBLISHED, ownerId });
+      await contentPage({ ownerId, status: PublishStatus.PUBLISHED });
+      await contentTour({ ownerId, status: PublishStatus.PUBLISHED });
+    }
+  };
+
+  it.each([
+    ["event", "anonymous", undefined],
+    ["event", "contributor", "contributor"],
+    ["event", "editor", "editor"],
+    ["location", "contributor", "contributor"],
+    ["location", "editor", "editor"],
+    ["page", "contributor", "contributor"],
+    ["tour", "contributor", "contributor"],
+    ["tour", "administrator", "administrator"],
+  ] as const)("%s without arguments (%s)", async (name, _who, role) => {
+    const api = await startTestApi();
+    await seed();
+    const session = role ? await api.loginAs(role) : undefined;
+
+    const res = await api.gql(
+      `query { ${name} { id } }`,
+      {},
+      session ? { as: session } : undefined
+    );
+    expect([res.data?.[name] ?? null, res.errors?.[0]?.message]).toEqual([
+      null,
+      "Not found",
+    ]);
+  });
+
+  it.each(["event", "location", "page", "tour"])(
+    "%s with a blank slug and no id answers Not found, with an id or a slug it finds the record",
+    async (name) => {
+      const api = await startTestApi();
+      await seed();
+      const blank = await api.gql(`query { ${name}(slug: "   ") { id } }`);
+      const byId = await api.gql(
+        `query ($id: Int!) { ${name}(id: $id) { id } }`,
+        { id: 1 }
+      );
+      expect(blank.errors?.[0]?.message).toBe("Not found");
+      expect(byId.errors).toBeUndefined();
+    }
+  );
 });

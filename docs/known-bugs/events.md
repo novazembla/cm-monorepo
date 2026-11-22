@@ -14,17 +14,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/dao/event.ts › daoEventUpdateBeginAndEnd`
 - **Proven by:** `packages/api/test/integration/events/event-update.test.ts › [BUG] EV-1 removing all dates clears firstEventDate and lastEventDate`
 
-### EV-3 `event` without id or slug returns an arbitrary event
-- **Also:** README F28 (one part; rest see F28 below)
-- **Severity:** low
-- **Class:** QUERY
-- **Module:** events
-- **Pattern:** `single-record-criteria-guard`
-- **What the code does:** for anonymous callers the visibility filter `{ status: PUBLISHED }` is always pushed into `where`. The "no criteria → 404" guard (`Object.keys(where).length > 0` on an array) therefore never fires. `query { event { id } }` returns whichever published event Postgres returns first. The same happens for contributors (owner filter).
-- **What it should do:** without `id` and without a non-blank `slug`, the query returns an error (404) for every caller, as it already does for editors.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesEvent.ts › EventQueries` (`event` resolver: visibility filter pushed into `where`, then the "no criteria" guard)
-- **Proven by:** `packages/api/test/integration/events/event-read.test.ts › [BUG] EV-3 event without id or slug (anonymous) returns an error, not an arbitrary published event`
-
 ### EV-4 Partial update rebuilds `fullText` from partial data
 - **Also:** README D13 (event part; user part see D13 below)
 - **Severity:** low

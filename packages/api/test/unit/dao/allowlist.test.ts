@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
 import type { z } from "zod";
 import { defineSystemAbility } from "@culturemap/core";
-import { allowlist, parseOrReject, parseSuggestionInput, relation, suggestionInput } from "../../../src/dao/allowlist";
+import { allowlist, mailScopeRule, parseFilters, parseOrReject, parseSuggestionInput, passwordRule, relation, suggestionInput, userRoleRule } from "../../../src/dao/allowlist";
 import {
   daoDataExport,
   daoDataImport,
@@ -206,3 +206,76 @@ describe("every model of the layer refuses the relations that the allowlist does
     });
   });
 });
+
+describe("where and orderBy of the reads", () => {
+  const filtered = Object.entries(allowlist).filter(([, a]) => a.filters) as Array<[Prisma.ModelName, Required<typeof allowlist.User>]>;
+  const classes = ["public", "editorial"] as const;
+
+  /** the keys of the object a (lazy) where schema describes */
+  const keysOf = (schema: z.ZodType): string[] => {
+    const def = (schema as any)._zod.def;
+    if (def.type === "lazy") return keysOf(def.getter());
+    return Object.keys(def.shape ?? {});
+  };
+
+  it("lists the models that have where and orderBy, so the checks below are not empty", () => {
+    expect(filtered.map(([model]) => model).sort()).toEqual(["DataExport", "DataImport", "Event", "Image", "Location", "Page", "Taxonomy", "Term", "Tour", "User"]);
+  });
+
+  it.each(filtered.flatMap(([model]) => classes.map((c) => [model, c] as const)))("%s (%s): every object of where and orderBy is strict", (model, callerClass) => {
+    const { where, orderBy } = allowlist[model].filters!;
+    const seen = new Set<unknown>();
+    const objects: any[] = [];
+    const visit = (schema: z.ZodType) => {
+      if (seen.has(schema)) return;
+      seen.add(schema);
+      const def = (schema as any)._zod.def;
+      if (def.type === "object") objects.push(def);
+      if (def.type === "lazy") visit(def.getter());
+      Object.values(def.shape ?? {}).forEach((child) => visit(child as z.ZodType));
+      [def.innerType, def.element, def.in, def.out].filter(Boolean).forEach(visit);
+      (def.options ?? []).forEach(visit);
+    };
+    visit(where[callerClass]);
+    visit(orderBy[callerClass]);
+
+    expect(objects.length).toBeGreaterThan(0);
+    objects.forEach((def) => expect(def.catchall?._zod.def.type).toBe("never"));
+  });
+
+  it.each(filtered.flatMap(([model]) => classes.map((c) => [model, c] as const)))("%s (%s): every listed column and relation exists in the Prisma model, none is private", (model, callerClass) => {
+    const fields = Prisma.dmmf.datamodel.models.find((m) => m.name === model)!.fields.map((f) => f.name);
+    const listed = keysOf(allowlist[model].filters!.where[callerClass]).filter((key) => !["AND", "OR", "NOT"].includes(key));
+
+    listed.forEach((key) => expect(fields, `${model}.${key}`).toContain(key));
+    ["password", "tokenVersion", "tokens", "meta", "log", "mapping"].forEach((private_) => expect(listed).not.toContain(private_));
+  });
+
+  it("a visitor's class never lists the owner or an owner column on the models that have a status", () => {
+    for (const model of ["Event", "Location", "Tour", "Page"] as const) {
+      const listed = keysOf(allowlist[model].filters!.where.public);
+      expect(listed).not.toContain("owner");
+      expect(listed).not.toContain("ownerId");
+    }
+  });
+
+  it("a relation filter reaches the columns of the related row and no further relation", () => {
+    const { filters } = allowlist.Event;
+    const nested = { terms: { some: { events: { some: { id: 1 } } } } };
+
+    expect(() => parseFilters(filters!, "public", { where: { terms: { some: { id: 1 } } } })).not.toThrow();
+    expect(() => parseFilters(filters!, "public", { where: nested })).toThrow("Invalid where input");
+    expect(() => parseFilters(filters!, "editorial", { where: { owner: { id: 1 } } })).not.toThrow();
+    expect(() => parseFilters(filters!, "editorial", { where: { owner: { email: "a@b.c" } } })).toThrow("Invalid where input");
+  });
+
+  it("the password rule, the role rule and the mail scope rule", () => {
+    expect(["", "123456789"].map((v) => passwordRule.safeParse(v).success)).toEqual([false, false]);
+    expect(passwordRule.safeParse("1234567890").success).toBe(true);
+    expect(["administrator", "editor", "contributor", "user"].every((v) => userRoleRule.safeParse(v).success)).toBe(true);
+    expect(["refresh", "api", "bogus", "Editor"].some((v) => userRoleRule.safeParse(v).success)).toBe(false);
+    expect(["frontend", "backend"].every((v) => mailScopeRule.safeParse(v).success)).toBe(true);
+    expect(mailScopeRule.safeParse("bogus").success).toBe(false);
+  });
+});
+

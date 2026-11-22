@@ -78,10 +78,10 @@ describe("formatError branch (b): the nexus authorization rejection", () => {
 });
 
 describe("formatError branch (a): Prisma errors", () => {
-  it("a where filter with an unknown field is answered with Bad request and no Prisma text (U-A50)", async () => {
+  it("a where filter with an invalid date is answered with Bad request and no Prisma text (U-A50)", async () => {
     const api = await startTestApi();
     const token = await makeToken({ userId: getBaseline().users.administrator.id, type: "access" });
-    const res = await api.gql(`query { users(where: { bogusField: 1 }) { totalCount } }`, {}, { token });
+    const res = await api.gql(`query { users(where: { createdAt: "not a date" }) { totalCount } }`, {}, { token });
     expect(res.errors).toHaveLength(1);
     expect(res.errors![0].message).toBe("Bad request");
     expect(JSON.stringify(res)).not.toMatch(/prisma/i);

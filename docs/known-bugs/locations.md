@@ -4,16 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Other API areas
 
-### KB-302 `location` without id or slug returns an arbitrary published location
-- **Severity:** low
-- **Class:** QUERY
-- **Module:** locations
-- **Pattern:** `single-record-criteria-guard`
-- **What the code does:** as in EV-3, the visibility filter is pushed into `where` for anonymous callers, so the "no criteria → 404" guard (`Object.keys(where).length > 0` on an array) never fires and `query { location { id } }` returns the first published location.
-- **What it should do:** without `id` and without a non-blank `slug`, the query answers 404 for every caller, as it already does for editors.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationQueries` (`location` resolver)
-- **Proven by:** `packages/api/test/integration/content/single-queries.test.ts › [BUG] KB-302 location without id or slug (anonymous) answers Not found, not an arbitrary published location`
-
 ### KB-315 Partial location update rebuilds `fullText` from partial data
 - **Severity:** low
 - **Class:** DERIVED-DATA

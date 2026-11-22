@@ -129,7 +129,7 @@ describe("authPasswordRequest mail", () => {
     expect(await mail.messages(editor.email)).toEqual([]);
   });
 
-  it("[BUG] KB-10704 a password request with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
+  it("a password request with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "bogus", email: editor.email });
@@ -177,7 +177,7 @@ describe("authRequestEmailVerificationEmail mail", () => {
     expect((await testDb().user.findUnique({ where: { id: u.id } }))?.emailVerified).toBe(true);
   });
 
-  it("[BUG] KB-10704 a verification request with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
+  it("a verification request with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const token = await makeToken({ userId: editor.id, type: "access" });
@@ -228,7 +228,7 @@ describe("userSignup mail", () => {
     expect(await mailsToAfterSentinel(data.email)).toEqual([]);
   });
 
-  it("[BUG] KB-10704 a signup with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
+  it("a signup with an unknown scope is refused and sends no mail with an undefined link (U-A45)", async () => {
     const api = await startTestApi();
     await setPublicRegistration(true);
     const res = await api.gql(USER_SIGNUP, { scope: "bogus", data: { ...data, email: "signup-bogus@test.local" } });

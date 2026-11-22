@@ -21,6 +21,7 @@ import { refreshWithCookie } from "../auth/documents";
 import {
   USER_CREATE,
   USER_PROFILE_READ,
+  USER_PROFILE_PASSWORD_UPDATE,
   USER_UPDATE,
   accessFor,
   createInput,
@@ -131,7 +132,7 @@ describe("userCreate", () => {
     expect(await testDb().user.count()).toBe(before);
   });
 
-  it("[BUG] KB-10804 a role that is not one of the user roles is refused (U-B31)", async () => {
+  it("a role that is not one of the user roles is refused (U-B31)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const outcome: Record<string, string> = {};
@@ -143,7 +144,7 @@ describe("userCreate", () => {
     expect(outcome).toEqual({ bogus: "refused", refresh: "refused", api: "refused" });
   });
 
-  it("[BUG] KB-10804 an e-mail address that is not an address is refused (U-B31)", async () => {
+  it("an e-mail address that is not an address is refused (U-B31)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const res = await api.gql(USER_CREATE, { scope: SCOPE, data: createInput({ email: "not-an-email" }) }, { as: admin });
@@ -151,7 +152,7 @@ describe("userCreate", () => {
     expect(await testDb().user.count({ where: { email: "not-an-email" } })).toBe(0);
   });
 
-  it("[BUG] KB-10804 userUpdate refuses a role that is not one of the user roles and an e-mail that is not an address (U-B31)", async () => {
+  it("userUpdate refuses a role that is not one of the user roles and an e-mail that is not an address (U-B31)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const target = await getFactories().user({ role: "contributor" });
@@ -163,7 +164,7 @@ describe("userCreate", () => {
     });
   });
 
-  it("[BUG] KB-10701 userCreate with a password of 9 characters is refused (U-B22)", async () => {
+  it("userCreate with a password of 9 characters is refused (U-B22)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const res = await api.gql(USER_CREATE, { scope: SCOPE, data: createInput({ email: "short.password@example.test", password: "123456789" }) }, { as: admin });
@@ -349,3 +350,72 @@ describe("userUpdate", () => {
   });
 });
 
+
+describe("the input rules of the user operations: one answer for every operation", () => {
+  const code = (res: { errors?: Array<{ message: string; extensions?: { code?: string } }> }) => [res.errors?.[0]?.message, res.errors?.[0]?.extensions?.code];
+  const refusedAs = (field: string) => [`Invalid ${field} input`, "BAD_USER_INPUT"];
+
+  it("a password under ten characters (nine characters, empty) gets the same answer from userCreate and userProfilePasswordUpdate; ten characters are accepted by both", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const u = await getFactories().user({ role: "contributor", password: "old-password-123" });
+    const own = await accessFor(u.id);
+
+    const answers: unknown[] = [];
+    for (const password of ["123456789", ""]) {
+      answers.push(code(await api.gql(USER_CREATE, { scope: SCOPE, data: createInput({ email: "short@example.test", password }) }, { as: admin })));
+      answers.push(code(await api.gql(USER_PROFILE_PASSWORD_UPDATE, { scope: SCOPE, id: u.id, password }, own)));
+    }
+    expect(answers).toEqual([refusedAs("password"), refusedAs("password"), refusedAs("password"), refusedAs("password")]);
+    expect(await testDb().user.count({ where: { email: "short@example.test" } })).toBe(0);
+    await expect(api.login(u.email, "")).rejects.toThrow(/login failed/);
+    expect((await api.login(u.email, "old-password-123")).user.id).toBe(u.id);
+
+    const created = await api.gql(USER_CREATE, { scope: SCOPE, data: createInput({ email: "ten@example.test", password: "1234567890" }) }, { as: admin });
+    const changed = await api.gql(USER_PROFILE_PASSWORD_UPDATE, { scope: SCOPE, id: u.id, password: "abcdefghij" }, own);
+    expect([created.errors, changed.errors]).toEqual([undefined, undefined]);
+    expect((await api.login("ten@example.test", "1234567890")).user.email).toBe("ten@example.test");
+  });
+
+  it("the role is one of administrator, editor, contributor and user, in exactly that spelling", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const target = await getFactories().user({ role: "user" });
+    const seen: Record<string, string> = {};
+    for (const role of ["administrator", "editor", "contributor", "user", "Administrator", "preview", "test", ""]) {
+      const res = await api.gql(USER_UPDATE, { scope: SCOPE, id: target.id, data: updateInput({ email: target.email, role }) }, { as: admin });
+      seen[role] = res.errors?.length ? (code(res)[0] as string) : "accepted";
+    }
+    expect(seen).toEqual({
+      administrator: "accepted",
+      editor: "accepted",
+      contributor: "accepted",
+      user: "accepted",
+      Administrator: "Invalid role input",
+      preview: "Invalid role input",
+      test: "Invalid role input",
+      "": "Invalid role input",
+    });
+  });
+
+  it("an address that is not one is refused by userUpdate; the stored address stays", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const target = await getFactories().user({ role: "contributor" });
+    const res = await api.gql(USER_UPDATE, { scope: SCOPE, id: target.id, data: updateInput({ email: "a b@c", role: "contributor" }) }, { as: admin });
+    expect(code(res)).toEqual(refusedAs("email"));
+    expect((await testDb().user.findUnique({ where: { id: target.id } }))?.email).toBe(target.email);
+  });
+
+  it("an unknown scope refuses userCreate before the user is stored, and userUpdate before the new address is stored; both send no mail", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const target = await getFactories().user({ role: "contributor" });
+    const created = await api.gql(USER_CREATE, { scope: "bogus", data: createInput({ email: "scope@example.test" }) }, { as: admin });
+    const moved = await api.gql(USER_UPDATE, { scope: "bogus", id: target.id, data: updateInput({ email: "moved@example.test", role: "contributor" }) }, { as: admin });
+    expect([code(created), code(moved)]).toEqual([refusedAs("scope"), refusedAs("scope")]);
+    expect(await testDb().user.count({ where: { email: { in: ["scope@example.test", "moved@example.test"] } } })).toBe(0);
+    expect(await mail.messages("scope@example.test")).toEqual([]);
+    expect(await mail.messages("moved@example.test")).toEqual([]);
+  });
+});

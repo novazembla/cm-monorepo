@@ -102,7 +102,7 @@ describe("authPasswordReset", () => {
     expect(await canLogin(banned.email, banned.password)).toBe(false);
   });
 
-  it("[BUG] KB-10701 a reset with a password shorter than ten characters is refused (U-A32)", async () => {
+  it("a reset with a password shorter than ten characters is refused (U-A32)", async () => {
     const f = getFactories();
     const nine = await f.user({ role: "editor" });
     const empty = await f.user({ role: "editor" });
@@ -114,6 +114,24 @@ describe("authPasswordReset", () => {
     expect(emptyRes.data?.authPasswordReset ?? null).toBeNull();
     expect(await canLogin(nine.email, nine.password)).toBe(true);
     expect(await canLogin(empty.email, empty.password)).toBe(true);
+  });
+
+  it("a refused short password answers like every other password refusal and leaves the token usable; exactly ten characters work with the same token", async () => {
+    const u = await getFactories().user({ role: "editor" });
+    const token = await makeToken({
+      userId: u.id,
+      type: "resetPassword",
+      row: true,
+    });
+    const refused = await settleTokenDeletes(() => reset(token, "abcdefghi"));
+    expect([
+      refused.errors?.[0]?.message,
+      refused.errors?.[0]?.extensions?.code,
+    ]).toEqual(["Invalid password input", "BAD_USER_INPUT"]);
+
+    const accepted = await settleTokenDeletes(() => reset(token, "abcdefghij"));
+    expect(accepted.data.authPasswordReset.result).toBe(true);
+    expect(await canLogin(u.email, "abcdefghij")).toBe(true);
   });
 });
 

@@ -93,7 +93,7 @@ describe("event(slug) and event without arguments", () => {
     expect(hidden.data ?? null).toBeNull();
   });
 
-  it("[BUG] EV-3 event without id or slug (anonymous) returns an error, not an arbitrary published event", async () => {
+  it("event without id or slug (anonymous) returns an error, not an arbitrary published event", async () => {
     const api = await startTestApi();
     const f = getFactories();
     await f.event({ status: PublishStatus.PUBLISHED, title: "Irgendein Event" });

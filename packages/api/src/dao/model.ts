@@ -1,4 +1,5 @@
 import httpStatus from "http-status";
+import lodash from "lodash";
 import { Prisma } from "@prisma/client";
 import {
   PublishStatus,
@@ -12,7 +13,13 @@ import { authorizationRejected } from "../errors";
 import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
 import type { CulturemapScopes } from "../config";
-import { allowlist, invalidInput, parseOrReject } from "./allowlist";
+import {
+  allowlist,
+  invalidInput,
+  pageArgs,
+  parseFilters,
+  parseOrReject,
+} from "./allowlist";
 import type { RelationAction } from "./allowlist";
 import { assertCanLink } from "./link";
 import {
@@ -25,6 +32,7 @@ import {
   andWhere,
   assertCan,
   isRecordNotFound,
+  isSystemAbility,
   isUnrestricted,
   readShape,
   refusedOrMissing,
@@ -66,6 +74,10 @@ export interface ModelDeclaration<R extends Row = Row> {
     /** the parent row, or null when there is none */
     load: (id: number) => Promise<Row | null>;
   };
+  /** columns a caller may send on an update only with the value stored: it never changes them (e.g. the type of an import) */
+  unchangeable?: string[];
+  /** columns only the server writes (e.g. the file paths in an image's `meta`): a caller other than the system may send them only with the value stored, and not at all on a create */
+  serverWritten?: string[];
   /** the row a create starts from, e.g. `{ isImported: false }` */
   createDefaults?: Partial<R>;
   /** an owner's save of a published record sends it back to review */
@@ -266,12 +278,58 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     });
   };
 
+  /**
+   * The `where` and `orderBy` a caller sent, checked against what the
+   * caller's class may filter and sort by. The system (cron jobs, scripts)
+   * builds its own and is not checked; so is a model that no client filters.
+   */
+  const guardFilters = (
+    ability: AppAbility,
+    input: { where?: unknown; orderBy?: unknown }
+  ) => {
+    const { filters } = allowlist[d.prismaModel];
+    if (!filters || isSystemAbility(ability)) return;
+
+    parseFilters(
+      filters,
+      readShape(ability, d.model).publishedOnly ? "public" : "editorial",
+      input
+    );
+  };
+
+  /** refuses the columns a caller may not set: `unchangeable` and `serverWritten` keep their stored value */
+  const guardFixedColumns = (
+    ability: AppAbility,
+    input: Row,
+    stored: Row | null
+  ) => {
+    const fixed = [
+      ...(d.unchangeable ?? []),
+      ...(isSystemAbility(ability) ? [] : d.serverWritten ?? []),
+    ];
+
+    fixed.forEach((column) => {
+      if (input[column] === undefined) return;
+      if (stored && lodash.isEqual(input[column], stored[column])) return;
+      if (!stored && d.unchangeable?.includes(column)) return;
+
+      throw invalidInput(column);
+    });
+  };
+
   const pageOf = (pageIndex?: number, pageSize?: number) => {
-    const size = pageSize ?? getApiConfig().db.defaultPageSize;
-    return {
-      skip: (pageIndex ?? 0) * size,
-      take: Math.min(size, getApiConfig().db.maxPageSize),
-    };
+    const { defaultPageSize, maxPageSize } = getApiConfig().db;
+
+    parseOrReject(pageArgs.shape.pageIndex, pageIndex ?? 0, "pageIndex");
+    parseOrReject(
+      pageArgs.shape.pageSize,
+      pageSize ?? defaultPageSize,
+      "pageSize"
+    );
+
+    const size = Math.min(pageSize ?? defaultPageSize, maxPageSize);
+
+    return { skip: (pageIndex ?? 0) * size, take: size };
   };
 
   /** runs the follow-up work of a write; its row, when it returns one, is the answer */
@@ -358,6 +416,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         unbounded?: true;
       } = {}
     ): Promise<R[]> {
+      guardFilters(ability, a);
+
       const where = readWhere(ability, a.where);
       if (where === null) return [];
 
@@ -375,6 +435,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       ability: AppAbility,
       clientWhere?: Where | null
     ): Promise<number> {
+      guardFilters(ability, { where: clientWhere });
+
       const where = readWhere(ability, clientWhere);
       if (where === null) return 0;
 
@@ -386,6 +448,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       clientWhere: Where | null | undefined,
       a: { include?: any; select?: any } = {}
     ): Promise<R> {
+      guardFilters(ability, { where: clientWhere });
+
       const where = readWhere(ability, clientWhere);
       if (where === null) throw notFound();
 
@@ -417,6 +481,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       const ownerId = d.owner ? ownerIdOf(data[d.owner.relation]) : undefined;
 
       guardInput(data, "create");
+      guardFixedColumns(ability, data, null);
 
       let before = { ...d.createDefaults } as Row;
       let after: Row = {
@@ -502,6 +567,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         after.status = PublishStatus.FORREVIEW;
         input.status = PublishStatus.FORREVIEW;
       }
+
+      guardFixedColumns(ability, input, stored);
 
       assertCan(ability, "update", d.model, before, after);
 

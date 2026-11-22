@@ -71,15 +71,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (`connectWith` parsing; attach and overwrite); `packages/api/src/services/serviceFile.ts › fileCreate`
 - **Proven by:** `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-8 a second editor cannot attach a CSV to the first editor's import via connectWith; the import stays unchanged (D25)`
 
-### KB-401 `dataImportUpdate` overwrites the stored `type` with the client's `type`
-- **Severity:** low
-- **Class:** ACCESS, RAW-INPUT
-- **Module:** import-export
-- **What the code does:** `dataImportUpdate` spreads `data` (including the required `type`) into the update, so any caller who may update an import can change its stored type. The housekeeping job picks the import script (event or location) by that type. Measured: a "location" import becomes an "event" import.
-- **What it should do:** keep the stored type; refuse or ignore a different `type` on update.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataImport.ts › DataImportMutations (dataImportUpdate resolve)`
-- **Proven by:** `packages/api/test/integration/import-export-r2/access.test.ts › [BUG] KB-401 dataImportUpdate cannot change the stored type of an import`
-
 ### D12 Import/export delete does not await the file delete
 - **Severity:** low
 - **Class:** ASYNC, FILES
@@ -226,6 +217,19 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:** `packages/api/test/integration/import-export-r2/csv-import.test.ts › [BUG] KB-405 a run refused because the import is not in PROCESS leaves its log, warnings and errors untouched`
 
 ## XLSX export
+
+
+### KB-13401 The filter stored with an export runs as raw Prisma input
+- **Severity:** high
+- **Class:** RAW-INPUT, ACCESS, QUERY
+- **Module:** import-export
+- **Pattern:** `export-meta-where-raw`
+- **Security:** SEC-13401 – high – any role that may create an event export, contributors included, stores `meta.where` with `dataExportCreate` and recovers the bcrypt hash prefix of any user who owns an event, character by character, from which rows the export contains; a contributor, whose export is limited only by the top-level `owner` key, reaches other users through relations (e.g. an own event linked to a published location and `locations.some.owner.password.startsWith`); the same works for other columns of users that no list offers.
+  - **Verified:** tested (2026-11-22): an export of an administrator's event with `where: { owner: { password: { startsWith: "$2" } } }` contains the event, the same export with a non-matching prefix contains nothing.
+- **What the code does:** `dataExportCreate` stores the client's `meta` JSON. `processEventDataExportFile` and `processLocationDataExportFile` read `meta.where` and pass it unchecked to Prisma on the shared client, so the list allowlist (`where` of the `events` and `locations` queries) does not apply. A caller without `eventRead` gets only the `owner` key forced to their own id; every other key stays as sent.
+- **What it should do:** the stored filter is checked with the same `where` and `orderBy` rules as the list query of the export's type for the caller who created it, when the export is created and when the script runs.
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataExport.ts › DataExportMutations` (`dataExportCreate`); `packages/api/src/scripts/processEventDataExportFile.ts › doChores`; `packages/api/src/scripts/processLocationDataExportFile.ts › doChores`
+- **Proven by:** `packages/api/test/integration/xlsx-export/export-flow.test.ts › the filter stored with an export [BUG] KB-13401 an editor's export filtered on the owner's password hash prefix gives the same result for a matching and a non-matching prefix`
 
 ### XLS-1 Export run on a non-PROCESS export overwrites its status with ERROR
 - **Also:** README D4 (the visible consequence for exports; the import side is CSV-4)

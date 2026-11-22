@@ -26,6 +26,7 @@ import { AuthPayload } from "../types/auth";
 
 import { tokenGenerateAuthTokens, tokenEndUserTokens } from "./serviceToken";
 import { authSendEmailConfirmationEmail } from "./serviceAuth";
+import { assertMailScope } from "./serviceEmail";
 import { ApiError, TokenTypes } from "../utils";
 import { getApiConfig } from "../config";
 
@@ -37,6 +38,8 @@ export const userRegister = async (
 
   if (!apiConfig.enablePublicRegistration)
     throw new ApiError(httpStatus.FORBIDDEN, "Access denied");
+
+  assertMailScope(scope);
 
   if (!data.acceptedTerms)
     throw new ApiError(
@@ -76,6 +79,8 @@ export const userCreate = async (
   scope: AppScopes,
   data: Prisma.UserCreateInput
 ): Promise<User> => {
+  assertMailScope(scope);
+
   if (!data.acceptedTerms)
     throw new ApiError(
       httpStatus.UNPROCESSABLE_ENTITY,
@@ -105,6 +110,7 @@ export const userUpdate = async (
     data.email &&
     (data.email as string).toLowerCase() !== userInDb.email.toLowerCase()
   ) {
+    assertMailScope(scope);
     newEmailAddress = true;
     dbData = {
       ...dbData,

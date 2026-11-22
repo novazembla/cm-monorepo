@@ -53,7 +53,7 @@ describe("import/export permissions: the record's stored type", () => {
     }).toEqual({ readReturnedExport: false, deleteSucceeded: false, exportStillThere: true });
   });
 
-  it("[BUG] KB-401 dataImportUpdate cannot change the stored type of an import", async () => {
+  it("dataImportUpdate cannot change the stored type of an import", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const imp = await getFactories().dataImport({ type: "location", status: DataImportStatus.CREATED });
@@ -66,6 +66,20 @@ describe("import/export permissions: the record's stored type", () => {
 
     // the stored type decides which import script the housekeeping job starts
     expect((await testDb().dataImport.findUnique({ where: { id: imp.id } }))?.type).toBe("location");
+  });
+
+  it("dataImportUpdate refuses a different type as a whole (the title stays too) and accepts the stored type, as the admin form sends it", async () => {
+    const api = await startTestApi();
+    const editor = await api.loginAs("editor");
+    const imp = await getFactories().dataImport({ type: "location", status: DataImportStatus.CREATED, title: "first" });
+
+    const refused = await api.gql(dataImportUpdateMutationGQL, { id: imp.id, data: { title: "renamed", type: "event", status: DataImportStatus.CREATED } }, { as: editor });
+    expect([refused.errors?.[0]?.message, refused.errors?.[0]?.extensions?.code]).toEqual(["Invalid type input", "BAD_USER_INPUT"]);
+    expect((await testDb().dataImport.findUnique({ where: { id: imp.id } }))?.title).toBe("first");
+
+    const same = await api.gql(dataImportUpdateMutationGQL, { id: imp.id, data: { title: "renamed", type: "location", status: DataImportStatus.CREATED } }, { as: editor });
+    expect(same.errors).toBeUndefined();
+    expect(await testDb().dataImport.findUnique({ where: { id: imp.id } })).toMatchObject({ title: "renamed", type: "location" });
   });
 });
 

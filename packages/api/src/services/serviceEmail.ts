@@ -1,3 +1,4 @@
+import { mailScopeRule, parseOrReject } from "../dao/allowlist";
 import nodemailer from "nodemailer";
 import { AppScopes } from "@culturemap/core";
 
@@ -29,6 +30,10 @@ if (process.env.NODE_ENV !== "test") {
       )
     );
 }
+
+/** refuses a scope no site belongs to, before a token or a mail is made for it */
+export const assertMailScope = (scope: string): void =>
+  parseOrReject(mailScopeRule, scope, "scope");
 
 export const sendEmail = (to: string, subject: string, text: string) => {
   const apiConfig = getApiConfig();

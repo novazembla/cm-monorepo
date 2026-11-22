@@ -70,9 +70,22 @@ describe("userSignup", () => {
     expect(await userCount("signup-new@test.local")).toBe(0);
   });
 
-  it("[BUG] KB-10701 a signup with a password shorter than ten characters is refused (U-A44)", async () => {
+  it("a signup with a password shorter than ten characters is refused (U-A44)", async () => {
     const res = await signup(data({ password: "abcdefghi" }));
     expect(res.data?.userSignup ?? null).toBeNull();
     expect(await userCount("signup-new@test.local")).toBe(0);
+  });
+
+  it("an empty password is refused with the same answer as a short one; exactly ten characters are accepted", async () => {
+    const empty = await signup(data({ password: "" }));
+    expect([
+      empty.errors?.[0]?.message,
+      empty.errors?.[0]?.extensions?.code,
+    ]).toEqual(["Invalid password input", "BAD_USER_INPUT"]);
+    expect(await userCount("signup-new@test.local")).toBe(0);
+
+    const ten = await signup(data({ password: "abcdefghij" }));
+    expect(ten.errors).toBeUndefined();
+    expect(await userCount("signup-new@test.local")).toBe(1);
   });
 });

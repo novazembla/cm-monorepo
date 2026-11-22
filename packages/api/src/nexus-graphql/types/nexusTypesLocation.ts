@@ -12,14 +12,18 @@ import {
   arg,
   list,
 } from "nexus";
-import type { Prisma } from "@prisma/client";
 
 import httpStatus from "http-status";
 import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
+import {
+  authorizeApiUser,
+  apiUserCan,
+  requestedPageSize,
+  singleRecordWhere,
+} from "../helpers";
 
 import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 
@@ -27,7 +31,6 @@ import {
   daoLocation,
   daoSharedMapTranslatedColumnsInRowToJson,
 } from "../../dao";
-import { abilityWhere, isUnrestricted } from "../../dao/ability";
 
 import { locationSuggestionCreate } from "../../services/serviceLocation";
 
@@ -242,39 +245,17 @@ export const LocationQueries = extendType({
 
       // resolve(root, args, ctx, info)
       async resolve(...[, args, ctx, info]) {
-        const config = getApiConfig();
         const pRI = parseResolveInfo(info);
 
-        const where: Prisma.LocationWhereInput[] = [];
-
-        if (args.slug && args.slug.trim() !== "") {
-          where.push({
-            OR: config?.activeLanguages.map((lang) => ({
-              [`slug_${lang}`]: args.slug,
-            })),
-          });
-        }
-
-        if (args.id) {
-          where.push({
-            id: args.id,
-          });
-        }
-
-        // without id and slug only a caller who sees every location gets "not found"
-        const readWhere = abilityWhere(ctx.ability, "read", "Location");
-        if (where.length === 0 && readWhere && isUnrestricted(readWhere))
-          throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+        const where = singleRecordWhere(args);
 
         const fields = new Set(
           Object.keys(pRI?.fieldsByTypeName?.Location ?? {})
         );
 
-        return daoLocation.getFirst(
-          ctx.ability,
-          where.length > 1 ? { AND: where } : where.shift() ?? {},
-          { include: daoLocation.includeFor("single", ctx.ability, fields) }
-        );
+        return daoLocation.getFirst(ctx.ability, where, {
+          include: daoLocation.includeFor("single", ctx.ability, fields),
+        });
       },
     });
   },

@@ -4,16 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Other API areas
 
-### KB-303 `page` without id or slug returns an arbitrary published page
-- **Severity:** low
-- **Class:** QUERY
-- **Module:** pages
-- **Pattern:** `single-record-criteria-guard`
-- **What the code does:** the same guard as in EV-3 and KB-302: for anonymous callers `query { page { id } }` returns the first published page.
-- **What it should do:** without `id` and without a non-blank `slug`, the query answers 404 for every caller.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesPage.ts › PageQueries` (`page` resolver)
-- **Proven by:** `packages/api/test/integration/content/single-queries.test.ts › [BUG] KB-303 page without id or slug (anonymous) answers Not found, not an arbitrary published page`
-
 ### KB-317 Partial page update rebuilds `fullText` from partial data
 - **Severity:** low
 - **Class:** DERIVED-DATA

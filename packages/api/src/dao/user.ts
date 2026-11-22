@@ -19,6 +19,12 @@ import {
   isUnrestricted,
   refusedOrMissing,
 } from "./ability";
+import {
+  emailRule,
+  parseOrReject,
+  passwordRule,
+  userRoleRule,
+} from "./allowlist";
 import { defineModelDao } from "./model";
 import type { ModelDeclaration } from "./model";
 
@@ -40,8 +46,18 @@ const delegate = () => userDeclaration.delegate();
 
 const privateKeys = () => getApiConfig().db.privateJSONDataKeys.user;
 
-const hashPassword = (password: string) =>
-  bcrypt.hash(password, getApiConfig().security.saltRounds);
+/** a password is stored as a hash, and only when it has the length the forms ask for */
+const hashPassword = (password: string) => {
+  parseOrReject(passwordRule, password, "password");
+
+  return bcrypt.hash(password, getApiConfig().security.saltRounds);
+};
+
+/** the role and the address of an account, when they are given */
+const checkAccountInput = (data: { role?: unknown; email?: unknown }) => {
+  if (data.role !== undefined) parseOrReject(userRoleRule, data.role, "role");
+  if (data.email !== undefined) parseOrReject(emailRule, data.email, "email");
+};
 
 export const daoUserCheckIsEmailTaken = async (
   email: string,
@@ -72,13 +88,16 @@ export const daoUserCreate = async (
   ability: AppAbility,
   data: Prisma.UserCreateInput
 ): Promise<User> => {
+  checkAccountInput(data);
+  const password = await hashPassword(data.password);
+
   if (await daoUserCheckIsEmailTaken(data.email)) {
     throw new ApiError(httpStatus.BAD_REQUEST, "Email already taken");
   }
 
   return daoUser.create(ability, {
     ...data,
-    password: await hashPassword(data.password),
+    password,
   });
 };
 
@@ -133,14 +152,17 @@ export const daoUserUpdate = async (
   ability: AppAbility,
   id: number,
   data: Prisma.UserUpdateInput
-): Promise<User> =>
-  daoUser.update(
+): Promise<User> => {
+  checkAccountInput(data);
+
+  return daoUser.update(
     ability,
     id,
-    data.password
+    data.password !== undefined
       ? { ...data, password: await hashPassword(data.password as string) }
       : data
   );
+};
 
 /** Ends every access and refresh token of the user that was issued before now. */
 export const daoUserBumpTokenVersion = async (id: number): Promise<number> => {

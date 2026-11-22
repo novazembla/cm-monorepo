@@ -1,6 +1,5 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import type { Prisma } from "@prisma/client";
 
 import dedent from "dedent";
 import {
@@ -15,13 +14,16 @@ import {
 } from "nexus";
 import httpStatus from "http-status";
 import { ApiError } from "../../utils";
-import { abilityWhere, isUnrestricted } from "../../dao/ability";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, requestedPageSize } from "../helpers";
+import {
+  authorizeApiUser,
+  requestedPageSize,
+  singleRecordWhere,
+} from "../helpers";
 
-import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
+import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import { daoEvent, daoSharedMapTranslatedColumnsInRowToJson } from "../../dao";
 
@@ -194,37 +196,15 @@ export const EventQueries = extendType({
 
       // resolve(root, args, ctx, info)
       async resolve(...[, args, ctx, info]) {
-        const config = getApiConfig();
         const pRI = parseResolveInfo(info);
 
-        const where: Prisma.EventWhereInput[] = [];
-
-        if (args.slug && args.slug.trim() !== "") {
-          where.push({
-            OR: config?.activeLanguages.map((lang) => ({
-              [`slug_${lang}`]: args.slug,
-            })),
-          });
-        }
-
-        if (args.id) {
-          where.push({
-            id: args.id,
-          });
-        }
-
-        // without id and slug only a caller who sees every event gets "not found"
-        const readWhere = abilityWhere(ctx.ability, "read", "Event");
-        if (where.length === 0 && readWhere && isUnrestricted(readWhere))
-          throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+        const where = singleRecordWhere(args);
 
         const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Event ?? {}));
 
-        return daoEvent.getFirst(
-          ctx.ability,
-          where.length > 1 ? { AND: where } : where.shift() ?? {},
-          { include: daoEvent.includeFor("single", ctx.ability, fields) }
-        );
+        return daoEvent.getFirst(ctx.ability, where, {
+          include: daoEvent.includeFor("single", ctx.ability, fields),
+        });
       },
     });
   },

@@ -1,6 +1,5 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import type { Prisma } from "@prisma/client";
 
 import dedent from "dedent";
 import {
@@ -18,12 +17,15 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, requestedPageSize } from "../helpers";
+import {
+  authorizeApiUser,
+  requestedPageSize,
+  singleRecordWhere,
+} from "../helpers";
 
-import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
+import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import { daoPage, daoSharedMapTranslatedColumnsInRowToJson } from "../../dao";
-import { abilityWhere, isUnrestricted } from "../../dao/ability";
 
 export const Page = objectType({
   name: "Page",
@@ -151,37 +153,15 @@ export const PageQueries = extendType({
 
       // resolve(root, args, ctx, info)
       async resolve(...[, args, ctx, info]) {
-        const config = getApiConfig();
         const pRI = parseResolveInfo(info);
 
-        const where: Prisma.PageWhereInput[] = [];
-
-        if (args.slug && args.slug.trim() !== "") {
-          where.push({
-            OR: config?.activeLanguages.map((lang) => ({
-              [`slug_${lang}`]: args.slug,
-            })),
-          });
-        }
-
-        if (args.id) {
-          where.push({
-            id: args.id,
-          });
-        }
-
-        // without id and slug only a caller who sees every page gets "not found"
-        const readWhere = abilityWhere(ctx.ability, "read", "Page");
-        if (where.length === 0 && readWhere && isUnrestricted(readWhere))
-          throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+        const where = singleRecordWhere(args);
 
         const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Page ?? {}));
 
-        return daoPage.getFirst(
-          ctx.ability,
-          where.length > 1 ? { AND: where } : where.shift() ?? {},
-          { include: daoPage.includeFor("single", ctx.ability, fields) }
-        );
+        return daoPage.getFirst(ctx.ability, where, {
+          include: daoPage.includeFor("single", ctx.ability, fields),
+        });
       },
     });
   },

@@ -4,19 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Other API areas
 
-### F29 `tour` without arguments returns the first tour
-- **Severity:** low
-- **What the code does:** the `tour` query has no "no criteria → 404" guard and returns the first tour.
-- **What it should do:** return 404 without id or slug, as `event` should (EV-3).
-- **Class:** QUERY
-- **Module:** tours
-- **Pattern:** `single-record-criteria-guard`
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesTour.ts › TourQueries` (`tour` resolver)
-- **Proven by:**
-  - `packages/api/test/integration/content/single-queries.test.ts › [BUG] F29 tour without id or slug (anonymous) answers Not found, not the first published tour`
-  - `packages/api/test/integration/content/single-queries.test.ts › [BUG] F29 tour without id or slug (editor) answers Not found, not the first tour`
-- **Note:** the README part "`tourDelete` error message says terms" is in `packages/api/src/dao/tour.ts › tourDeclaration` (`beforeDelete`) ("You cannot delete the tour as it still has … terms", thrown when the tour still has stops); the resolver in `nexusTypesTour.ts › TourMutations` only adds "Delete failed". The message is not part of this entry.
-
 ### KB-316 Partial tour update rebuilds `fullText` from partial data
 - **Severity:** low
 - **Class:** DERIVED-DATA

@@ -50,6 +50,7 @@ const imageDeclaration: ModelDeclaration<Image> = {
   scalarFields: Object.values(Prisma.ImageScalarFieldEnum),
   privateKeysScope: "image",
   owner: { relation: "owner", column: "ownerId" },
+  serverWritten: ["meta"],
   afterDelete: removeImageFiles,
 };
 
