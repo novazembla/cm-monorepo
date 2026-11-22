@@ -19,7 +19,7 @@ import { getBaseline, getFactories, testDb } from "../../support/db";
 import { createExportOfType, createImportOfType, DataImportStatus } from "./helpers";
 
 describe("import/export permissions: the record's stored type", () => {
-  it("[BUG] S15 an editor cannot read or delete an administrator's import stored as type \"user\" by sending type \"event\"", async () => {
+  it("an editor cannot read or delete an administrator's import stored as type \"user\" by sending type \"event\"", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const editor = await api.loginAs("editor");
@@ -36,7 +36,7 @@ describe("import/export permissions: the record's stored type", () => {
     }).toEqual({ readReturnedImport: false, deleteSucceeded: false, importStillThere: true });
   });
 
-  it("[BUG] S15 an editor cannot read or delete an administrator's export stored as type \"user\" by sending type \"event\"", async () => {
+  it("an editor cannot read or delete an administrator's export stored as type \"user\" by sending type \"event\"", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const editor = await api.loginAs("editor");

@@ -1,12 +1,12 @@
-import { File } from "@prisma/client";
+import type { File } from "@prisma/client";
 import httpStatus from "http-status";
 import { mkdir } from "fs/promises";
-import type { ApiFileMetaInformation } from "@culturemap/core";
+import type { AppAbility, ApiFileMetaInformation } from "@culturemap/core";
 import { FileStatus } from "@culturemap/core";
 import { ApiError } from "../utils";
 import { getApiConfig } from "../config";
 import { nanoid } from "nanoid";
-import { daoFileCreate } from "../dao";
+import { daoFile } from "../dao";
 import { logger } from "./serviceLogging";
 
 export const fileGetUploadInfo = async (
@@ -44,12 +44,13 @@ export const fileGetUploadInfo = async (
 };
 
 export const fileCreate = async (
+  ability: AppAbility,
   ownerId: number,
   fileNanoId: string,
   meta: ApiFileMetaInformation,
   connectWith?: any
 ): Promise<File> => {
-  const file: File = await daoFileCreate({
+  const file: File = await daoFile.create(ability, {
     owner: {
       connect: {
         id: ownerId,

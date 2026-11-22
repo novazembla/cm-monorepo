@@ -7,6 +7,7 @@ import { nanoid } from "nanoid";
 import { logger } from "../services/serviceLogging";
 import { fileCreate, fileGetUploadInfo } from "../services/serviceFile";
 
+import { defineSystemAbility } from "@culturemap/core";
 import { ApiError } from "../utils";
 import { authenticateRequest } from "../auth/authenticateRequest";
 import { createFileMetaInfo } from ".";
@@ -82,6 +83,7 @@ export const postFile = async (
           }
 
           const file = await fileCreate(
+            defineSystemAbility(),
             parseInt(req.body.ownerId, 10),
             fileNanoId,
             metainfo,

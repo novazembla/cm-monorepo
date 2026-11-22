@@ -1,15 +1,15 @@
-import { DataExport } from "@prisma/client";
+import type { DataExport } from "@prisma/client";
 import httpStatus from "http-status";
 import { ApiError } from "../utils";
-import {
-  daoDataExportGetById,
-  daoFileSetToDelete,
-  daoDataExportDelete,
-} from "../dao";
-import { DataExportStatus } from "@culturemap/core";
+import { daoDataExport, daoFileSetToDelete } from "../dao";
+import { DataExportStatus, defineSystemAbility } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
-export const dataExportDelete = async (id: number): Promise<DataExport> => {
-  const dataExportInDb: DataExport = await daoDataExportGetById(id);
+export const dataExportDelete = async (
+  ability: AppAbility,
+  id: number
+): Promise<DataExport> => {
+  const dataExportInDb: DataExport = await daoDataExport.getById(ability, id);
 
   if (!dataExportInDb)
     throw new ApiError(
@@ -23,9 +23,11 @@ export const dataExportDelete = async (id: number): Promise<DataExport> => {
       "DataExport could not be deleted"
     );
 
-  if (dataExportInDb?.fileId) daoFileSetToDelete(dataExportInDb?.fileId);
+  // the right to delete the export covers its file
+  if (dataExportInDb?.fileId)
+    daoFileSetToDelete(defineSystemAbility(), dataExportInDb?.fileId);
 
-  return daoDataExportDelete(id);
+  return daoDataExport.delete(ability, id);
 };
 
 export default dataExportDelete;

@@ -1,12 +1,12 @@
-import { Image } from "@prisma/client";
+import type { Image } from "@prisma/client";
 import httpStatus from "http-status";
 import { mkdir } from "fs/promises";
-import type { ApiImageMetaInformation } from "@culturemap/core";
-import { ImageStatus } from "@culturemap/core";
+import type { AppAbility, ApiImageMetaInformation } from "@culturemap/core";
+import { ImageStatus, defineSystemAbility } from "@culturemap/core";
 import { ApiError } from "../utils";
 import { getApiConfig } from "../config";
 import { nanoid } from "nanoid";
-import { daoImageCreate, daoUserQueryFirst } from "../dao";
+import { daoImage, daoUserQueryFirst } from "../dao";
 import { logger } from "./serviceLogging";
 
 export const imageGetUploadInfo = async (): Promise<{
@@ -43,13 +43,14 @@ export const imageGetUploadInfo = async (): Promise<{
 };
 
 export const imageCreate = async (
+  ability: AppAbility,
   ownerId: number,
   imageNanoId: string,
   meta: ApiImageMetaInformation,
   type: "image" | "profile" | "suggestion" = "image",
   connectWith?: any
 ): Promise<Image> => {
-  const image: Image = await daoImageCreate({
+  const image: Image = await daoImage.create(ability, {
     owner: {
       connect: {
         id: ownerId,
@@ -85,7 +86,7 @@ export const suggestionImageCreate = async (
   imageNanoId: string,
   meta: ApiImageMetaInformation
 ): Promise<Image> => {
-  const imageOwner = await daoUserQueryFirst({
+  const imageOwner = await daoUserQueryFirst(defineSystemAbility(), {
     ownsSubmittedSuggestions: true,
   });
 
@@ -97,7 +98,9 @@ export const suggestionImageCreate = async (
     );
   }
 
+  // the suggester is not logged in
   const image = await imageCreate(
+    defineSystemAbility(),
     imageOwner.id,
     imageNanoId,
     meta,

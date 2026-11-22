@@ -15,11 +15,14 @@ export const UserForm = ({
   // errors,
   action,
   validationSchema,
+  isOwnUser = false,
 }: {
   data?: any;
   errors?: any;
   validationSchema: any;
   action: "create" | "update";
+  /** the signed-in user edits their own record: the API refuses a ban and a change of role, so the form does not offer them */
+  isOwnUser?: boolean;
 }) => {
   const { t } = useTranslation();
   const { watch } = useFormContext();
@@ -85,39 +88,41 @@ export const UserForm = ({
           }}
         />
       </FieldRow>
-      <FieldRow>
-        <FieldSelect
-          name="role"
-          id="role"
-          label={t("module.users.forms.update.field.label.role", "User role")}
-          isRequired={yupIsFieldRequired("role", validationSchema)}
-          options={[
-            {
-              value: "user",
-              label: t("role.user", "User"),
-            },
-            {
-              value: "contributor",
-              label: t("role.contributor", "Contributor"),
-            },
-            {
-              value: "editor",
-              label: t("role.editor", "Editor"),
-            },
-            {
-              value: "administrator",
-              label: t("role.administrator", "Administrator"),
-            },
-          ]}
-          settings={{
-            defaultValue: data?.role,
-            placeholder: t(
-              "module.users.forms.update.field.placeholder.role",
-              "Please choose the user's role"
-            ),
-          }}
-        />
-      </FieldRow>
+      {!isOwnUser && (
+        <FieldRow>
+          <FieldSelect
+            name="role"
+            id="role"
+            label={t("module.users.forms.update.field.label.role", "User role")}
+            isRequired={yupIsFieldRequired("role", validationSchema)}
+            options={[
+              {
+                value: "user",
+                label: t("role.user", "User"),
+              },
+              {
+                value: "contributor",
+                label: t("role.contributor", "Contributor"),
+              },
+              {
+                value: "editor",
+                label: t("role.editor", "Editor"),
+              },
+              {
+                value: "administrator",
+                label: t("role.administrator", "Administrator"),
+              },
+            ]}
+            settings={{
+              defaultValue: data?.role,
+              placeholder: t(
+                "module.users.forms.update.field.placeholder.role",
+                "Please choose the user's role"
+              ),
+            }}
+          />
+        </FieldRow>
+      )}
       {action === "create" && (
         <>
           <FieldRow>
@@ -191,7 +196,10 @@ export const UserForm = ({
               )}
             </span>
           }
-          isRequired={yupIsFieldRequired("ownsContentOnDelete", validationSchema)}
+          isRequired={yupIsFieldRequired(
+            "ownsContentOnDelete",
+            validationSchema
+          )}
         />
       </FieldRow>
 
@@ -206,11 +214,14 @@ export const UserForm = ({
               )}
             </span>
           }
-          isRequired={yupIsFieldRequired("ownsSubmittedSuggestions", validationSchema)}
+          isRequired={yupIsFieldRequired(
+            "ownsSubmittedSuggestions",
+            validationSchema
+          )}
         />
       </FieldRow>
 
-      {action === "update" && (
+      {action === "update" && !isOwnUser && (
         <FieldRow
           isDangerZone={
             userBanned

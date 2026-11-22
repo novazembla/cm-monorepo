@@ -1,12 +1,10 @@
 // fallow-ignore-file unused-file
-import Prisma from "@prisma/client";
 import bcrypt from "bcrypt";
 
+import { createPrismaClient } from "../src/db/client";
 import { slugify } from "../src/utils";
 
-const { PrismaClient } = Prisma;
-
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 // mapOuteBouds [ East/South, North/West ] corners
 const categories = [

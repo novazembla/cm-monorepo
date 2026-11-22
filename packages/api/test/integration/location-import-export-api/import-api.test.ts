@@ -56,7 +56,7 @@ describe("dataImportCreate type location", () => {
     expect(await testDb().dataImport.count()).toBe(0);
   });
 
-  it("[BUG] IO-4 a contributor cannot create a location import: FORBIDDEN, nothing written (L-IO3)", async () => {
+  it("a contributor cannot create a location import: FORBIDDEN, nothing written (L-IO3)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
@@ -93,7 +93,7 @@ describe("dataImports / dataImportRead type location", () => {
     );
   });
 
-  it("[BUG] IO-4 a contributor cannot list location imports: FORBIDDEN (L-IO3)", async () => {
+  it("a contributor cannot list location imports: FORBIDDEN (L-IO3)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     await seedImports();
@@ -104,7 +104,7 @@ describe("dataImports / dataImportRead type location", () => {
     expect(res.data?.dataImports ?? null).toBeNull();
   });
 
-  it("[BUG] IO-4 a contributor can read neither an own nor a foreign location import (L-IO3)", async () => {
+  it("a contributor can read neither an own nor a foreign location import (L-IO3)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     const f = getFactories();

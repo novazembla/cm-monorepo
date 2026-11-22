@@ -126,16 +126,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/users-crud/email-case.test.ts › [BUG] KB-10801 userCreate with the upper-case variant of a taken address is refused as taken (U-B1)`
   - `packages/api/test/integration/users-crud/email-case.test.ts › [BUG] KB-10801 changing an address to the upper-case variant of another user's address is refused, in the profile and in userUpdate (U-B1)`
 
-### KB-10802 `adminUsers` lists the names of all staff to every signed-in account
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **Security:** SEC-10802 – low – a self-registered account (role `user`) lists the id, first name and last name of every administrator, editor and contributor.
-- **What the code does:** `adminUsers` authorises with `accessAsAuthenticatedUser`, a permission every role holds, including the plain role `user`. The list serves the author selects of the content forms, which a plain user cannot open.
-- **What it should do:** refuse the role `user`; contributors and above keep it (they need it for author selects).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`adminUsers` authorize)
-- **Proven by:** `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10802 a user with the plain role user is refused (U-B6)`
-
 ### KB-10803 `adminUsers` stops at 500 users
 - **Severity:** low
 - **Class:** QUERY
@@ -157,18 +147,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10804 an e-mail address that is not an address is refused (U-B31)`
   - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10804 userUpdate refuses a role that is not one of the user roles and an e-mail that is not an address (U-B31)`
 
-### KB-10805 An administrator can ban or demote themselves
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **What the code does:** `userUpdate` authorises with `userUpdate` only, with no check on the target. An administrator can set `userBanned: true` or a lower role on their own account; the ban also deletes their tokens. If they are the last administrator, nobody can manage users any more. `userDelete` has the guard (`isNotCurrentApiUser`); `userUpdate` has not.
-- **What it should do:** a self-ban and a self-demotion are refused and nothing changes (owner decision U-D3).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserMutations` (`userUpdate` authorize); `packages/api/src/services/serviceUser.ts › userUpdate`
-- **Proven by:**
-  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10805 an administrator cannot ban themselves (U-B32)`
-  - `packages/api/test/integration/users-crud/users-admin.test.ts › [BUG] KB-10805 an administrator cannot demote themselves (U-B32)`
-  - `apps/backend/test/browser/users/update.browser.test.tsx › [BUG] KB-10805 the Update screen of the own user offers no ban switch and no role change (U-UI46)`
-
 ### KB-10806 An administrator can read stored tokens through `users(where)`
 - **Severity:** low
 - **Class:** ACCESS, QUERY
@@ -180,16 +158,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10806 an administrator's filter on the stored token text gives the same answer for a matching and a non-matching prefix (U-B8)`
   - `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-10806 an administrator's filter on the stored password hash gives the same answer for a matching and a non-matching prefix (U-B8)`
-
-### KB-11305 A contributor gets the whole staff list from `adminUsers`
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** users
-- **Security:** SEC-11305 – low – a contributor reads the names of all administrators, editors and contributors (id, first and last name).
-- **What the code does:** `adminUsers` returns every user of the asked roles to any signed-in account with `accessAsAuthenticatedUser`. The admin app needs it only to show the author in the Author field of the Update screens; a contributor may edit only their own content and may not change its author (pattern `owner-select-condition`, T-D7).
-- **What it should do:** for a contributor, `adminUsers` returns only the contributor's own row, whatever roles are asked for (owner answer 2.3 B, decisions U-D7, U-D8). The Author field then shows only the contributor; the forms keep their publish-status field because the list still loads. Editors and administrators keep the full list. (Role `user`: KB-10802.)
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesUser.ts › UserQueries` (`adminUsers`, `resolve`)
-- **Proven by:** `packages/api/test/integration/users-crud/users-query.test.ts › [BUG] KB-11305 a contributor gets only their own row (id and names), whatever roles are asked for (U-B5)`
 
 ### KB-12901 A refused logout by a logged-in caller gets the not-logged-in code
 - **Severity:** low
@@ -215,7 +183,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS
 - **Module:** users
 - **Security:** SEC-12903 – low – the raw text of a failing authorization check (for example a database failure) reaches the client; the code `UNAUTHENTICATED` also makes the admin app start a token refresh for a server fault.
-- **What the code does:** `authorizeRefusal` turns every error thrown inside an `authorize` callback that is not one of the known refusals into `UNAUTHENTICATED` with the error's own message. A failing `daoDataImportQueryCount` in the `dataImportRead` callback of a contributor is answered as `UNAUTHENTICATED` with the database error's text.
+- **What the code does:** `authorizeRefusal` turns every error thrown inside an `authorize` callback that is not one of the known refusals into `UNAUTHENTICATED` with the error's own message. A failing `daoUserQueryFirst` in the `userProfileImageDelete` callback of a contributor (it looks up the user of the profile image) is answered as `UNAUTHENTICATED` with the database error's text.
 - **What it should do:** only the known refusals (refresh hint, rejected, `false`) are answered as authentication errors; any other error is answered as an internal error with a generic message and no authentication code.
 - **Where:** `packages/api/src/errors/index.ts › authorizeRefusal` (last return)
 - **Proven by:** `packages/api/test/integration/auth/error-leaks.test.ts › internal failures [BUG] KB-12903 a failing authorize callback answers a generic internal error, not UNAUTHENTICATED with the text of the failure`

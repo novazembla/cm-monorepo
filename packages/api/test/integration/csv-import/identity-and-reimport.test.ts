@@ -94,7 +94,7 @@ describe("CSV import: re-import of an existing Event ID", () => {
     expect(events[0].ownerId).toBe(base.users.administrator.id);
   });
 
-  it("[BUG] CSV-7 a contributor's import does not change another owner's PUBLISHED CSV event with the same Event ID", async () => {
+  it("a contributor's import does not change another owner's PUBLISHED CSV event with the same Event ID", async () => {
     const base = getBaseline();
     const foreign = await getFactories().event({
       title: { de: "Veröffentlicht", en: "Published by editor" },
@@ -119,6 +119,40 @@ describe("CSV import: re-import of an existing Event ID", () => {
       eventCount: 1,
       importStatus: DataImportStatus.ERROR,
     });
+  });
+
+  it("a contributor's import over the contributor's own CSV event with the same Event ID changes nothing and ends in ERROR (imports are for editors)", async () => {
+    const base = getBaseline();
+    const own = await getFactories().event({
+      title: { de: "Eigene Veranstaltung", en: "Own event" },
+      slug: { de: "eigene-veranstaltung", en: "own-event" },
+      ownerId: base.users.contributor.id,
+      status: PublishStatus.FORREVIEW,
+      importedEventHash: csvEventHash("csv-shared-1"),
+      meta: { eventId: "csv-shared-1", eventLocationId: "" },
+    });
+    const before = await eventSnapshot(own.id);
+    const { importId } = await seedImport({ csv: "events-existing-id.csv", ownerId: base.users.contributor.id });
+
+    await runImportSettled(importId);
+
+    expect({
+      event: await eventSnapshot(own.id),
+      eventCount: await testDb().event.count(),
+      importStatus: (await importRow(importId))?.status,
+    }).toEqual({ event: before, eventCount: 1, importStatus: DataImportStatus.ERROR });
+  });
+
+  it("a contributor's import of a new Event ID creates no event and ends in ERROR (imports are for editors)", async () => {
+    const base = getBaseline();
+    const { importId } = await seedImport({ csv: "events-en-basic.csv", ownerId: base.users.contributor.id });
+
+    await runImportSettled(importId);
+
+    expect({
+      eventCount: await testDb().event.count(),
+      importStatus: (await importRow(importId))?.status,
+    }).toEqual({ eventCount: 0, importStatus: DataImportStatus.ERROR });
   });
 
   it("[BUG] CSV-8 rows sharing an Event ID become one event carrying the dates of all rows", async () => {

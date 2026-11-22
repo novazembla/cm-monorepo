@@ -240,10 +240,10 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high
 - **Class:** ACCESS, FILES, RAW-INPUT
 - **Module:** images-files, scripts-jobs
-- **Security:** SEC-201 – high – a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted. With S7 the same works on any image; with S11 anonymously.
+- **Security:** SEC-201 – high – a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted. The same works anonymously through S11.
 - **What the code does:** `imageUpdate` writes the client's `meta` JSON as is (`ImageUpdateInput.meta`), including the server paths `originalFilePath` and `uploadFolder`. The housekeeping run unlinks `meta.originalFilePath` (or `<public><uploadFolder>/<size file>`) of every DELETED image. Measured: a file in the sandbox outside the upload folders is deleted.
 - **What it should do:** the file paths in `meta` are set by the server only; a client cannot change them, so housekeeping only ever deletes the image's own uploaded files.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesImage.ts › imageUpdate`; `packages/api/src/dao/image.ts › daoImageUpdate`; `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun`
+- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesImage.ts › imageUpdate`; `packages/api/src/dao/image.ts › daoImage.update`; `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun`
 - **Proven by:** `packages/api/test/integration/images/image-meta-paths.test.ts › [BUG] KB-202 a contributor who rewrites originalFilePath of an own image and deletes it cannot make housekeeping delete another file`
 
 ### KB-817 Events disappear from public lists and homepage highlights on the morning of their last day
@@ -548,17 +548,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** keep slugs and status of an existing location; only new locations start as IMPORTED/IMPORTEDWARNINGS. Title and other content are updated. Same rule as CSV-6 (owner answer Q8; for locations owner answer QL-A1).
 - **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › processDataImportedRow` (slugs in `sharedData`; update branch incl. status)
 - **Proven by:** `packages/api/test/integration/location-import/reimport-and-ownership.test.ts › [BUG] KB-9301 re-import of a location an editor PUBLISHED updates the description but keeps slugs and status (L-CSV16)`
-
-### KB-9302 Location import script checks no rights (contributor imports overwrite foreign locations)
-- **Severity:** high
-- **Class:** ACCESS
-- **Module:** locations, import-export
-- **Pattern:** `import-row-owner-unchecked`
-- **Security:** see SEC-4 (main entry IO-4): with a contributor account (the import API is open to contributors, IO-4), a location import overwrites another owner's PUBLISHED location whose titles match a CSV row: description and other columns replaced, slugs regenerated, status set to IMPORTED (unpublished, KB-9301); the import ends PROCESSED. The event copy is CSV-7.
-  - **Verified:** tested (2026-11-19) with an import owned by the contributor, seeded through factories (the API side is IO-4): the editor's PUBLISHED location was changed as described; the import ended PROCESSED.
-- **What it should do:** imports are for editors and above; a contributor's import changes no location of another owner and ends in ERROR. An editor's import may update any location and keeps its owner (correct today, L-CSV18). Same rule as CSV-7 (owner answer Q14; for locations owner answer QL-A2).
-- **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (import loaded without a role check), `› processDataImportedRow` (lookup by `title_de` + `title_en` only; update branch)
-- **Proven by:** `packages/api/test/integration/location-import/reimport-and-ownership.test.ts › [BUG] KB-9302 a contributor's import does not change another owner's PUBLISHED location with the same titles and ends in ERROR (L-CSV17)`
 
 ### KB-9303 An unknown term in a location import does not mark the location IMPORTEDWARNINGS
 - **Severity:** low

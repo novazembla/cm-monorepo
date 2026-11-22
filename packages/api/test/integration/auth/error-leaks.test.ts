@@ -13,8 +13,8 @@ describe("internal failures", () => {
   it("[BUG] KB-12902 a failing resolver answers a generic message, not the text of the internal error", async () => {
     const api = await startTestApi();
     failCall(
-      await apiModule<typeof import("../../../src/dao/term")>("dao/term"),
-      "daoTermQuery",
+      (await apiModule<typeof import("../../../src/dao/term")>("dao/term")).daoTerm,
+      "getFirst",
       { error: new Error(INTERNAL) }
     );
 
@@ -28,14 +28,14 @@ describe("internal failures", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     failCall(
-      await apiModule<typeof import("../../../src/dao/dataImport")>("dao/dataImport"),
-      "daoDataImportQueryCount",
+      await apiModule<typeof import("../../../src/dao/user")>("dao/user"),
+      "daoUserQueryFirst",
       { error: new Error(INTERNAL) }
     );
 
-    // a contributor has no right to read every location import: the callback counts their own
+    // the callback looks up the user of the profile image before it decides
     const res = await api.gql(
-      `query ($id: Int!) { dataImportRead(id: $id, type: "location") { id } }`,
+      `mutation ($id: Int!) { userProfileImageDelete(scope: "backend", id: $id) { result } }`,
       { id: 1 },
       { as: contributor }
     );

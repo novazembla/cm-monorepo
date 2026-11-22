@@ -1,160 +1,87 @@
 import { DataImport, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import { DataImportStatus } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
+import { authorizationRejected } from "../errors";
 import { filteredOutputByBlacklistOrNotFound } from "../utils";
 import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
+import { abilityWhere, andWhere } from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
-const prisma = getPrismaClient();
-
-export const daoDataImportQuery = async (
-  where: Prisma.DataImportWhereInput,
-  include: Prisma.DataImportInclude | undefined,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<DataImport[]> => {
-  const dataImports: DataImport[] = await prisma.dataImport.findMany({
-    where,
-    include,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
-
-  return filteredOutputByBlacklist(
-    dataImports,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
+const dataImportDeclaration: ModelDeclaration<DataImport> = {
+  model: "DataImport",
+  delegate: (client = getPrismaClient()) => client.dataImport,
+  scalarFields: Object.values(Prisma.DataImportScalarFieldEnum),
+  privateKeysScope: "all",
+  jsonColumns: ["log", "errors", "mapping", "warnings"],
+  owner: { relation: "owner", column: "ownerId" },
 };
 
-export const daoDataImportQueryFirst = async (
-  where: Prisma.DataImportWhereInput,
-  include: Prisma.DataImportInclude | undefined
-): Promise<DataImport> => {
-  const dataImportInDb = await prisma.dataImport.findFirst({
-    where,
-    include,
+/** query, count, getById, getFirst, create, update, delete and changeOwner of imports: every call takes the caller's ability */
+export const daoDataImport = defineModelDao<DataImport>(dataImportDeclaration);
+
+/** the import that waits longest to be processed, or null */
+export const daoDataImportNextToProcess = async (
+  ability: AppAbility
+): Promise<DataImport | null> => {
+  const policy = abilityWhere(ability, "read", "DataImport");
+  if (policy === null) throw authorizationRejected();
+
+  const dataImport = await dataImportDeclaration.delegate().findFirst({
+    where: andWhere({ status: { in: [DataImportStatus.PROCESS] } }, policy),
+    orderBy: {
+      updatedAt: "asc",
+    },
   });
 
-  return filteredOutputByBlacklistOrNotFound(
-    dataImportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
+  return dataImport
+    ? filteredOutputByBlacklistOrNotFound(
+        dataImport,
+        getApiConfig().db.privateJSONDataKeys.all
+      )
+    : null;
 };
 
-export const daoDataImportQueryCount = async (
-  where: Prisma.DataImportWhereInput
+/** every import that has not been touched since `before`, with its file */
+export const daoDataImportQueryExpired = (
+  ability: AppAbility,
+  before: Date
+): Promise<Array<DataImport & { file: { id: number } | null }>> =>
+  daoDataImport.query(ability, {
+    where: { updatedAt: { lt: before } },
+    include: { file: true },
+    unbounded: true,
+  }) as Promise<any>;
+
+/** deletes every import that has not been touched since `before` */
+export const daoDataImportDeleteExpired = async (
+  ability: AppAbility,
+  before: Date
 ): Promise<number> => {
-  return prisma.dataImport.count({
-    where,
-  });
-};
+  const policy = abilityWhere(ability, "delete", "DataImport");
+  if (policy === null) throw authorizationRejected();
 
-export const daoDataImportCreate = async (
-  data: Prisma.DataImportCreateInput
-): Promise<DataImport> => {
-  const dataImportInDb: DataImport = await prisma.dataImport.create({
-    data,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    dataImportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataImportGetById = async (
-  id: number,
-  include?: Prisma.DataImportInclude | undefined
-): Promise<DataImport> => {
-  const dataImportInDb: DataImport | null = await prisma.dataImport.findUnique({
-    where: { id },
-    include,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    dataImportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataImportUpdate = async (
-  id: number,
-  data: Prisma.DataImportUpdateInput
-): Promise<DataImport> => {
-  const dataImportInDb: DataImport = await prisma.dataImport.update({
-    data,
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    dataImportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataImportGetStatusById = async (
-  id: number
-): Promise<DataImport> => {
-  const dataImportInDb = await prisma.dataImport.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      status: true,
-      mapping: true,
-      log: true,
-      errors: true,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    dataImportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataImportDelete = async (id: number): Promise<DataImport> => {
-  const term: DataImport = await prisma.dataImport.delete({
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    term,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataImportChangeOwner = async (
-  oldOwnerId: number,
-  newOwnerId: number
-): Promise<number> => {
-  const result = await prisma.dataImport.updateMany({
-    data: {
-      ownerId: newOwnerId,
-    },
-
-    where: {
-      ownerId: oldOwnerId,
-    },
+  const result = await dataImportDeclaration.delegate().deleteMany({
+    where: andWhere({ updatedAt: { lt: before } }, policy),
   });
 
   return result.count;
 };
 
+export const daoDataImportChangeOwner = (
+  ability: AppAbility,
+  oldOwnerId: number,
+  newOwnerId: number
+): Promise<number> =>
+  daoDataImport.changeOwner(ability, oldOwnerId, newOwnerId);
+
 const defaults = {
+  daoDataImport,
+  daoDataImportNextToProcess,
+  daoDataImportQueryExpired,
+  daoDataImportDeleteExpired,
   daoDataImportChangeOwner,
-  daoDataImportQuery,
-  daoDataImportQueryFirst,
-  daoDataImportQueryCount,
-  daoDataImportGetById,
-  daoDataImportCreate,
-  daoDataImportUpdate,
-  daoDataImportDelete,
-  daoDataImportGetStatusById,
 };
 export default defaults;

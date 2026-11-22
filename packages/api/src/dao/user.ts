@@ -1,17 +1,46 @@
 import bcrypt from "bcrypt";
 import httpStatus from "http-status";
 import { User, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import {
+  caslSubject,
+  defineSystemAbility,
+  filteredOutputByBlacklist,
+} from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
 import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
+import { authorizationRejected } from "../errors";
 import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
 import { daoImageSetToDelete } from "./image";
-import { daoSharedGenerateFullText } from "./shared";
-
-const prisma = getPrismaClient();
+import {
+  abilityWhere,
+  isRecordNotFound,
+  isUnrestricted,
+  refusedOrMissing,
+} from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
 export const daoUserFullTextKeys = ["email", "firstName", "lastName"];
+
+const userDeclaration: ModelDeclaration<User> = {
+  model: "User",
+  delegate: (client = getPrismaClient()) => client.user,
+  scalarFields: Object.values(Prisma.UserScalarFieldEnum),
+  privateKeysScope: "user",
+  fullTextKeys: daoUserFullTextKeys,
+};
+
+/** query, count, getById, getFirst, create, update and delete of users: every call takes the caller's ability */
+export const daoUser = defineModelDao<User>(userDeclaration);
+
+const delegate = () => userDeclaration.delegate();
+
+const privateKeys = () => getApiConfig().db.privateJSONDataKeys.user;
+
+const hashPassword = (password: string) =>
+  bcrypt.hash(password, getApiConfig().security.saltRounds);
 
 export const daoUserCheckIsEmailTaken = async (
   email: string,
@@ -30,90 +59,44 @@ export const daoUserCheckIsEmailTaken = async (
     };
   }
 
-  const count = await prisma.user.count({
+  const count = await delegate().count({
     where,
   });
 
   return count > 0;
 };
 
+/** a new user: the email is free and the password is stored as a hash */
 export const daoUserCreate = async (
+  ability: AppAbility,
   data: Prisma.UserCreateInput
 ): Promise<User> => {
   if (await daoUserCheckIsEmailTaken(data.email)) {
     throw new ApiError(httpStatus.BAD_REQUEST, "Email already taken");
   }
 
-  const user: User = await prisma.user.create({
-    data: {
-      ...data,
-      password: await bcrypt.hash(
-        data.password,
-        getApiConfig().security.saltRounds
-      ),
-      fullText: daoSharedGenerateFullText(data, daoUserFullTextKeys),
-    },
+  return daoUser.create(ability, {
+    ...data,
+    password: await hashPassword(data.password),
   });
-
-  return filteredOutputByBlacklistOrNotFound(
-    user,
-    getApiConfig().db.privateJSONDataKeys.user
-  );
 };
 
-export const daoUserQuery = async (
-  where: Prisma.UserWhereInput,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<User[]> => {
-  const users: User[] = await prisma.user.findMany({
-    where,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
-
-  return filteredOutputByBlacklist(
-    users,
-    getApiConfig().db.privateJSONDataKeys.user
-  );
-};
-
+/** the first user that matches, or null */
 export const daoUserQueryFirst = async (
+  ability: AppAbility,
   where: Prisma.UserWhereInput,
   include?: Prisma.UserInclude | undefined
-): Promise<User> => {
-  const user = await prisma.user.findFirst({
-    where,
-    include,
-  });
+): Promise<User | null> =>
+  (await daoUser.query(ability, { where, include, pageSize: 1 }))[0] ?? null;
 
-  return filteredOutputByBlacklist(
-    user,
-    getApiConfig().db.privateJSONDataKeys.user
-  );
-};
+export const daoUserGetById = (
+  ability: AppAbility,
+  id: number
+): Promise<User> => daoUser.getById(ability, id);
 
-export const daoUserQueryCount = async (
-  where: Prisma.UserWhereInput
-): Promise<number> => {
-  return prisma.user.count({
-    where,
-  });
-};
-
-export const daoUserGetById = async (id: number): Promise<User> => {
-  const user: User | null = await prisma.user.findUnique({ where: { id } });
-
-  return filteredOutputByBlacklistOrNotFound(
-    user,
-    getApiConfig().db.privateJSONDataKeys.user
-  );
-};
-
+/** the user of an email address, whatever its case; for the sign-in and mail flows */
 export const daoUserGetByEmail = async (email: string): Promise<User> => {
-  const user: User | null = await prisma.user.findFirst({
+  const user: User | null = await delegate().findFirst({
     where: {
       email: {
         equals: email,
@@ -122,17 +105,15 @@ export const daoUserGetByEmail = async (email: string): Promise<User> => {
     },
   });
 
-  return filteredOutputByBlacklistOrNotFound(
-    user,
-    getApiConfig().db.privateJSONDataKeys.user
-  );
+  return filteredOutputByBlacklistOrNotFound(user, privateKeys());
 };
 
+/** the user of a matching email and password, or null; the sign-in has no caller yet */
 export const daoUserGetByLogin = async (
   email: string,
   password: string
 ): Promise<User | null> => {
-  const user: User | null = await prisma.user.findFirst({
+  const user: User | null = await delegate().findFirst({
     where: {
       email: {
         equals: email,
@@ -143,46 +124,26 @@ export const daoUserGetByLogin = async (
 
   if (!user || !(await bcrypt.compare(password, user.password))) return null;
 
-  return filteredOutputByBlacklist(
-    user,
-    getApiConfig().db.privateJSONDataKeys.user
-  );
+  return filteredOutputByBlacklist(user, privateKeys());
 };
 
+/** a new password is stored as a hash */
 export const daoUserUpdate = async (
+  ability: AppAbility,
   id: number,
   data: Prisma.UserUpdateInput
-): Promise<User> => {
-  let updateData = data;
-
-  if (data.password)
-    updateData = {
-      ...data,
-      password: await bcrypt.hash(
-        data.password as string,
-        getApiConfig().security.saltRounds
-      ),
-    };
-
-  const user: User = await prisma.user.update({
-    data: {
-      ...updateData,
-      fullText: daoSharedGenerateFullText(data, daoUserFullTextKeys),
-    },
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    user,
-    getApiConfig().db.privateJSONDataKeys.user
+): Promise<User> =>
+  daoUser.update(
+    ability,
+    id,
+    data.password
+      ? { ...data, password: await hashPassword(data.password as string) }
+      : data
   );
-};
 
 /** Ends every access and refresh token of the user that was issued before now. */
 export const daoUserBumpTokenVersion = async (id: number): Promise<number> => {
-  const { tokenVersion } = await prisma.user.update({
+  const { tokenVersion } = await delegate().update({
     where: { id },
     data: { tokenVersion: { increment: 1 } },
     select: { tokenVersion: true },
@@ -191,54 +152,76 @@ export const daoUserBumpTokenVersion = async (id: number): Promise<number> => {
   return tokenVersion;
 };
 
-export const daoUserDelete = async (id: number): Promise<User> => {
-  const user: User = await prisma.user.delete({
-    where: {
-      id,
-    },
+/**
+ * The names the author lists of the content forms show. What the caller sees
+ * is decided by the rules: staff see every user of the asked roles, a
+ * contributor sees only themselves.
+ */
+export const daoUserQueryAuthors = async (
+  ability: AppAbility,
+  roles: string[]
+): Promise<User[]> => {
+  const policy = abilityWhere(ability, "read", "Author");
+  if (policy === null) throw authorizationRejected();
+
+  const users: User[] = await delegate().findMany({
+    where: isUnrestricted(policy) ? { role: { in: roles } } : policy,
+    orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+    take: Math.min(10000, getApiConfig().db.maxPageSize),
   });
 
-  return filteredOutputByBlacklistOrNotFound(
-    user,
-    getApiConfig().db.privateJSONDataKeys.user
-  );
+  return filteredOutputByBlacklist(users, privateKeys());
 };
 
+/** lets go of the profile image of a user; the caller needs the right to update that user */
 export const daoUserProfileImageDelete = async (
+  ability: AppAbility,
   imageId: number,
   userId: number
 ): Promise<User> => {
-  const user: User = await prisma.user.update({
-    data: {
-      profileImage: {
-        disconnect: true,
+  const policy = abilityWhere(ability, "update", "User");
+  if (policy === null) throw authorizationRejected();
+
+  const stored = await delegate().findUnique({ where: { id: userId } });
+  if (!stored) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+
+  if (!ability.can("update", caslSubject("User", stored)))
+    throw authorizationRejected();
+
+  let user: User;
+  try {
+    user = await delegate().update({
+      data: {
+        profileImage: {
+          disconnect: true,
+        },
       },
-    },
-    where: {
-      id: userId,
-    },
-  });
+      where: isUnrestricted(policy)
+        ? { id: userId }
+        : { id: userId, AND: [policy] },
+    });
+  } catch (err) {
+    if (isRecordNotFound(err)) return refusedOrMissing(delegate(), userId);
+    throw err;
+  }
 
   // TODO: take over content to first administrator or deleting user ...
-  await daoImageSetToDelete(imageId);
+  // letting go of the image is part of the profile action, not a right to delete images
+  await daoImageSetToDelete(defineSystemAbility(), imageId);
 
-  return filteredOutputByBlacklistOrNotFound(
-    user,
-    getApiConfig().db.privateJSONDataKeys.user
-  );
+  return filteredOutputByBlacklistOrNotFound(user, privateKeys());
 };
 
 const defaults = {
+  daoUser,
   daoUserCreate,
-  daoUserQuery,
-  daoUserQueryCount,
+  daoUserQueryFirst,
   daoUserGetById,
   daoUserGetByLogin,
   daoUserGetByEmail,
   daoUserUpdate,
   daoUserBumpTokenVersion,
-  daoUserDelete,
-  daoUserQueryFirst,
+  daoUserQueryAuthors,
   daoUserProfileImageDelete,
   daoUserCheckIsEmailTaken,
 };

@@ -76,6 +76,8 @@ export interface ModelDeclaration<R extends Row = Row> {
   afterWrite?: (row: R, action: "create" | "update") => Promise<R | void>;
   /** runs in the same transaction as the delete: a refused delete leaves its work undone */
   beforeDelete?: (id: number, tx: any) => Promise<void>;
+  /** runs after the row is gone, e.g. to remove its files; the deleted row is passed */
+  afterDelete?: (row: R) => Promise<void>;
 }
 
 /**
@@ -299,6 +301,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         orderBy?: any;
         pageIndex?: number;
         pageSize?: number;
+        /** every matching row, for the few-rows models and housekeeping; no page */
+        unbounded?: true;
       } = {}
     ): Promise<R[]> {
       const where = readWhere(ability, a.where);
@@ -308,7 +312,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         where,
         ...(a.select ? { select: a.select } : { include: a.include }),
         orderBy: a.orderBy,
-        ...pageOf(a.pageIndex, a.pageSize),
+        ...(a.unbounded ? {} : pageOf(a.pageIndex, a.pageSize)),
       });
 
       return output(rows);
@@ -481,6 +485,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         if (isRecordNotFound(err)) return refusedOrMissing(d.delegate(), id);
         throw err;
       }
+
+      if (d.afterDelete) await d.afterDelete(row);
 
       return outputOrNotFound(row);
     },

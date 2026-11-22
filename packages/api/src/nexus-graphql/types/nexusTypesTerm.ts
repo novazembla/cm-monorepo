@@ -23,15 +23,7 @@ import { authorizeApiUser, requestedPageSize } from "../helpers";
 
 import { DEFAULT_PAGE_SIZE } from "../../config";
 
-import {
-  daoTermsQuery,
-  daoTermQuery,
-  daoTermCreate,
-  daoTermUpdate,
-  daoTermDelete,
-  daoTermsQueryCount,
-  daoSharedMapTranslatedColumnsInRowToJson,
-} from "../../dao";
+import { daoTerm, daoSharedMapTranslatedColumnsInRowToJson } from "../../dao";
 
 const { pick } = lodash;
 
@@ -97,14 +89,17 @@ export const TermQueries = extendType({
         }),
       },
 
-      async resolve(...[, args, , info]) {
+      async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
 
         let totalCount;
         let terms;
 
         if ((pRI?.fieldsByTypeName?.TermQueryResult as any)?.totalCount) {
-          totalCount = await daoTermsQueryCount(args.taxonomyId, args.where);
+          totalCount = await daoTerm.count(ctx.ability, {
+            ...args.where,
+            taxonomyId: args.taxonomyId,
+          });
 
           if (totalCount === 0)
             return {
@@ -114,13 +109,12 @@ export const TermQueries = extendType({
         }
 
         if ((pRI?.fieldsByTypeName?.TermQueryResult as any)?.terms)
-          terms = await daoTermsQuery(
-            args.taxonomyId,
-            args.where,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
-          );
+          terms = await daoTerm.query(ctx.ability, {
+            where: { ...args.where, taxonomyId: args.taxonomyId },
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
 
         return {
           totalCount,
@@ -137,7 +131,7 @@ export const TermQueries = extendType({
       },
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args, , info]) {
+      async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
 
         let include = {};
@@ -148,7 +142,11 @@ export const TermQueries = extendType({
           };
         }
 
-        const term = await daoTermQuery({ id: args.id }, include);
+        const term = await daoTerm.getFirst(
+          ctx.ability,
+          { id: args.id },
+          { include }
+        );
 
         if (!term) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
 
@@ -198,8 +196,8 @@ export const TermMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "taxCreate"),
 
-      async resolve(...[, args]) {
-        const term = await daoTermCreate({
+      async resolve(...[, args, ctx]) {
+        const term = await daoTerm.create(ctx.ability, {
           ...(pick(args.data, [
             "name",
             "slug",
@@ -234,8 +232,8 @@ export const TermMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "taxUpdate"),
 
-      async resolve(...[, args]) {
-        const term = await daoTermUpdate(args.id, {
+      async resolve(...[, args, ctx]) {
+        const term = await daoTerm.update(ctx.ability, args.id, {
           ...(pick(args.data, [
             "name",
             "slug",
@@ -263,8 +261,8 @@ export const TermMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "taxDelete"),
 
-      async resolve(...[, args]) {
-        const term = await daoTermDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const term = await daoTerm.delete(ctx.ability, args.id);
 
         if (!term)
           throw new ApiError(

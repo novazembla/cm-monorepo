@@ -10,7 +10,7 @@ import { mountGraphQL } from "./server";
 import { app, addTerminatingErrorHandlingToApp } from "./app";
 import { getApiConfig } from "./config";
 import { logger } from "./services/serviceLogging";
-import { getPrismaClient } from "./db/client";
+import { prismaDisconnect } from "./db/client";
 import {
   cronDbClearItems,
   cronDbHouseKeeping,
@@ -23,8 +23,6 @@ export const startApi = async () => {
   const apiConfig = getApiConfig();
   if (app) {
     try {
-      const prisma = getPrismaClient();
-
       // start the GraphQL server and attach it to the express app
       const graphql = await mountGraphQL(app);
 
@@ -129,10 +127,8 @@ export const startApi = async () => {
             logger.info("Stopped Apollo Server");
           },
           () => {
-            if (prisma) {
-              prisma.$disconnect();
-              logger.info("Disconnected prisma client");
-            }
+            prismaDisconnect();
+            logger.info("Disconnected prisma client");
           },
         ],
       });

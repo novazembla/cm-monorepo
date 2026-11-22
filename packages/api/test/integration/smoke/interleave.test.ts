@@ -66,7 +66,7 @@ describe("R2 WP0 smoke: interleaving on real call sites", () => {
     const fileDao = await apiModule<typeof import("../../../src/dao/file")>("dao/file");
     const hold = holdCall(fileDao, "daoFileSetToDelete");
     const res = api.gql("mutation ($id: Int!) { dataImportDelete(id: $id, type: \"event\") { result } }", { id: imp.id }, { as: editor });
-    const [fileId] = await hold.reached;
+    const [, fileId] = await hold.reached; // (ability, file id)
     expect(fileId).toBe(file.id);
     expect((await testDb().file.findUnique({ where: { id: file.id } }))?.status).not.toBe(FileStatus.DELETED);
     hold.release();

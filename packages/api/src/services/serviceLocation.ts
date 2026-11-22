@@ -1,10 +1,9 @@
-import { Location } from "@prisma/client";
-import { daoUserQueryFirst, daoLocation, daoImageUpdate } from "../dao";
+import type { Location } from "@prisma/client";
+import { daoUserQueryFirst, daoLocation, daoImage } from "../dao";
 import httpStatus from "http-status";
 import { ApiError } from "../utils";
 import { logger } from "./serviceLogging";
 import { PublishStatus, defineSystemAbility } from "@culturemap/core";
-import { getPrismaClient } from "../db/client";
 import {
   geocodingGetAddressCandidates,
   geocodingGetBestMatchingLocation,
@@ -50,9 +49,7 @@ Ihr ${apiConfig.appName} Team`;
 export const locationSuggestionCreate = async (
   data: any
 ): Promise<Location> => {
-  const prisma = getPrismaClient();
-
-  const locationOwner = await daoUserQueryFirst({
+  const locationOwner = await daoUserQueryFirst(defineSystemAbility(), {
     ownsSubmittedSuggestions: true,
   });
 
@@ -64,10 +61,7 @@ export const locationSuggestionCreate = async (
     );
   }
 
-  const geoCodeCandidates = await geocodingGetAddressCandidates(
-    data.address,
-    prisma
-  );
+  const geoCodeCandidates = await geocodingGetAddressCandidates(data.address);
   const point = geocodingGetBestMatchingLocation(
     geoCodeCandidates,
     data?.address?.postCode ?? ""
@@ -99,7 +93,8 @@ export const locationSuggestionCreate = async (
   });
 
   if (location?.id && data?.heroImage?.connect?.id) {
-    await daoImageUpdate(data?.heroImage?.connect?.id, {
+    // the suggester is not logged in: taking the image over is part of the suggestion
+    await daoImage.update(defineSystemAbility(), data?.heroImage?.connect?.id, {
       ...data?.heroImage?.update,
       type: "image",
     });

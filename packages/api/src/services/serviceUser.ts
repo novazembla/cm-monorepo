@@ -1,10 +1,11 @@
-import { User, Prisma } from "@prisma/client";
+import type { User, Prisma } from "@prisma/client";
 import httpStatus from "http-status";
-import { AppScopes, RoleNames, defineSystemAbility } from "@culturemap/core";
+import { defineSystemAbility } from "@culturemap/core";
+import type { AppAbility, AppScopes, RoleNames } from "@culturemap/core";
 
 import {
+  daoUser,
   daoUserCreate,
-  daoUserDelete,
   daoUserUpdate,
   daoUserBumpTokenVersion,
   daoUserGetById,
@@ -43,7 +44,8 @@ export const userRegister = async (
       "Please accept our terms and conditions"
     );
 
-  const user: User = await daoUserCreate(data);
+  // a visitor who signs up is not logged in: the registration is its own right
+  const user: User = await daoUserCreate(defineSystemAbility(), data);
 
   if (user) {
     await authSendEmailConfirmationEmail(scope, user.id, user.email);
@@ -70,6 +72,7 @@ export const userRegister = async (
 };
 
 export const userCreate = async (
+  ability: AppAbility,
   scope: AppScopes,
   data: Prisma.UserCreateInput
 ): Promise<User> => {
@@ -79,7 +82,7 @@ export const userCreate = async (
       "Please accept our terms and conditions"
     );
 
-  const user: User = await daoUserCreate(data);
+  const user: User = await daoUserCreate(ability, data);
 
   if (user) await authSendEmailConfirmationEmail(scope, user.id, user.email);
 
@@ -87,11 +90,13 @@ export const userCreate = async (
 };
 
 export const userUpdate = async (
+  ability: AppAbility,
   scope: string,
   id: number,
   data: Prisma.UserUpdateInput
 ): Promise<User> => {
-  const userInDb = await daoUserGetById(id);
+  // only to compare the email: the update below checks the caller's rights
+  const userInDb = await daoUserGetById(defineSystemAbility(), id);
 
   let newEmailAddress = false;
   let dbData = data;
@@ -109,7 +114,7 @@ export const userUpdate = async (
       throw new ApiError(httpStatus.BAD_REQUEST, "Email already taken");
   }
 
-  const user: User = await daoUserUpdate(id, dbData);
+  const user: User = await daoUserUpdate(ability, id, dbData);
 
   // a banned user loses every token, a new password ends the sessions:
   // tokens issued so far stop counting, then the stored ones go
@@ -134,14 +139,18 @@ export const userUpdate = async (
   return user;
 };
 
-export const userRead = async (id: number): Promise<User> => {
+export const userRead = async (
+  ability: AppAbility,
+  id: number
+): Promise<User> => {
   if (Number.isNaN(id))
     throw new ApiError(httpStatus.UNPROCESSABLE_ENTITY, "Invalid input data");
 
-  return daoUserGetById(id);
+  return daoUserGetById(ability, id);
 };
 
 export const userDelete = async (
+  ability: AppAbility,
   scope: string,
   userId: number,
   apiUserId?: number
@@ -149,7 +158,7 @@ export const userDelete = async (
   if (Number.isNaN(userId))
     throw new ApiError(httpStatus.UNPROCESSABLE_ENTITY, "Invalid input data");
 
-  const contentOwner = await daoUserQueryFirst({
+  const contentOwner = await daoUserQueryFirst(defineSystemAbility(), {
     ownsContentOnDelete: true,
   });
 
@@ -171,29 +180,31 @@ export const userDelete = async (
   await daoTourChangeOwner(defineSystemAbility(), userId, contentOwnerId);
   await daoTourStopChangeOwner(defineSystemAbility(), userId, contentOwnerId);
   await daoPageChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoImageChangeOwner(userId, contentOwnerId);
-  await daoDataImportChangeOwner(userId, contentOwnerId);
-  await daoDataExportChangeOwner(userId, contentOwnerId);
-  await daoFileChangeOwner(userId, contentOwnerId);
+  await daoImageChangeOwner(defineSystemAbility(), userId, contentOwnerId);
+  await daoDataImportChangeOwner(defineSystemAbility(), userId, contentOwnerId);
+  await daoDataExportChangeOwner(defineSystemAbility(), userId, contentOwnerId);
+  await daoFileChangeOwner(defineSystemAbility(), userId, contentOwnerId);
 
   await tokenEndUserTokens(userId, Object.values(TokenTypes));
 
-  return daoUserDelete(userId);
+  return daoUser.delete(ability, userId);
 };
 
 export const userProfileUpdate = async (
+  ability: AppAbility,
   scope: string,
   id: number,
   data: Prisma.UserUpdateInput
-): Promise<User> => userUpdate(scope, id, data);
+): Promise<User> => userUpdate(ability, scope, id, data);
 
 export const userProfilePasswordUpdate = async (
+  ability: AppAbility,
   scope: string,
   id: number,
   password: string
 ): Promise<User> => {
   // userUpdate ends the user's sessions when a password is set
-  return userUpdate(scope, id, { password });
+  return userUpdate(ability, scope, id, { password });
 };
 
 const defaults = {

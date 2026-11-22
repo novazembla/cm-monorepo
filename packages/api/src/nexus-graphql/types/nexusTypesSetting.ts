@@ -15,8 +15,8 @@ import { filteredOutputByWhitelist } from "@culturemap/core";
 import { BooleanResult } from "./nexusTypesShared";
 import {
   daoSettingQuery,
-  daoSettingGetById,
-  daoTaxonomySelectQuery,
+  daoSetting,
+  daoTaxonomy,
   daoSharedGetTranslatedSelectColumns,
 } from "../../dao";
 import { settingUpsertSettings } from "../../services/serviceSetting";
@@ -67,8 +67,8 @@ export const SettingsQuery = extendType({
       },
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
-        const settings = await daoSettingQuery({
+      async resolve(...[, args, ctx]) {
+        const settings = await daoSettingQuery(ctx.ability, {
           scope: args.scope,
         });
         return filteredOutputByWhitelist(settings, FIELD_KEYS_SETTING, "value");
@@ -85,8 +85,8 @@ export const SettingsQuery = extendType({
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "settingRead"),
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
-        const setting = daoSettingGetById(args.id);
+      async resolve(...[, args, ctx]) {
+        const setting = daoSetting.getById(ctx.ability, args.id);
 
         return filteredOutputByWhitelist(setting, FIELD_KEYS_SETTING, "value");
       },
@@ -95,15 +95,15 @@ export const SettingsQuery = extendType({
     t.field("frontendSettings", {
       type: "FrontendSettings",
 
-      async resolve() {
-        const settingsInDb = await daoSettingQuery({
+      async resolve(...[, , ctx]) {
+        const settingsInDb = await daoSettingQuery(ctx.ability, {
           scope: "settings",
         });
 
         const settings = parseSettings(settingsInDb);
 
-        const taxonomies = await daoTaxonomySelectQuery(
-          {
+        const taxonomies = await daoTaxonomy.query(ctx.ability, {
+          where: {
             id: {
               in: settings?.taxMapping
                 ? Object.keys(settings.taxMapping).reduce(
@@ -116,7 +116,7 @@ export const SettingsQuery = extendType({
                 : [],
             },
           },
-          {
+          select: {
             id: true,
             ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
 
@@ -134,8 +134,7 @@ export const SettingsQuery = extendType({
               },
             },
           },
-          undefined
-        );
+        });
         return {
           centerOfGravity: settings?.centerOfGravity,
           taxMapping: settings?.taxMapping,
@@ -188,10 +187,11 @@ export const SettingUpdateMutation = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "settingUpdate"),
 
-      async resolve(...[, args]) {
+      async resolve(...[, args, ctx]) {
         let result = false;
 
-        if (args?.data) result = await settingUpsertSettings(args.data);
+        if (args?.data)
+          result = await settingUpsertSettings(ctx.ability, args.data);
 
         if (!result)
           throw new ApiError(

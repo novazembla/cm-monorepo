@@ -1,10 +1,14 @@
 import { Setting, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import type { PrismaClient } from "@prisma/client";
+import type { AppAbility } from "@culturemap/core";
+
+import { authorizationRejected } from "../errors";
 import { filteredOutputByBlacklistOrNotFound } from "../utils";
+import { filteredOutputByBlacklist } from "@culturemap/core";
 import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
-
-const prisma = getPrismaClient();
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
 export type SettingUpdateData = {
   key: string;
@@ -12,49 +16,59 @@ export type SettingUpdateData = {
   value: any;
 };
 
-export const daoSettingQuery = async (
+const settingDeclaration: ModelDeclaration<Setting> = {
+  model: "Setting",
+  delegate: (client = getPrismaClient()) => client.setting,
+  scalarFields: Object.values(Prisma.SettingScalarFieldEnum),
+  privateKeysScope: "all",
+};
+
+/** query, count, getById, getFirst, create, update and delete of settings: every call takes the caller's ability */
+export const daoSetting = defineModelDao<Setting>(settingDeclaration);
+
+/** the settings of one scope (or any other filter), ordered by key */
+export const daoSettingQuery = (
+  ability: AppAbility,
   where: Prisma.SettingWhereInput
-): Promise<Setting[]> => {
-  const settings: Setting[] = await prisma.setting.findMany({
+): Promise<Setting[]> =>
+  daoSetting.query(ability, {
     where,
-    orderBy: {
-      key: "asc",
-    },
+    orderBy: { key: "asc" },
+    unbounded: true,
   });
+
+/**
+ * The setting stored under a key, or null. The key is unique, so it names one
+ * row; the client is optional for callers that work on a client of their own.
+ */
+export const daoSettingGetByKey = async (
+  ability: AppAbility,
+  key: string,
+  client?: PrismaClient
+): Promise<Setting | null> => {
+  if (!ability.can("read", "Setting")) throw authorizationRejected();
+
+  const setting: Setting | null = await settingDeclaration
+    .delegate(client)
+    .findFirst({ where: { key } });
+
   return filteredOutputByBlacklist(
-    settings,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoSettingGetById = async (id: number): Promise<Setting> => {
-  const setting: Setting | null = await prisma.setting.findUnique({
-    where: { id },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
     setting,
     getApiConfig().db.privateJSONDataKeys.all
   );
 };
 
-export const daoSettingGetByKey = async (key: string): Promise<Setting> => {
-  const setting: Setting | null = await prisma.setting.findFirst({
-    where: { key },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    setting,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
+/** writes one setting, creating it when the key is new; needs the right to create and to update */
 export const daoSettingUpsert = async (
+  ability: AppAbility,
   key: string,
   createData: Prisma.SettingCreateInput,
   updateData: Prisma.SettingUpdateInput
 ): Promise<Setting> => {
-  const setting: Setting = await prisma.setting.upsert({
+  if (!ability.can("create", "Setting") || !ability.can("update", "Setting"))
+    throw authorizationRejected();
+
+  const setting: Setting = await settingDeclaration.delegate().upsert({
     create: createData,
     update: updateData,
     where: {
@@ -69,8 +83,8 @@ export const daoSettingUpsert = async (
 };
 
 const defaults = {
+  daoSetting,
   daoSettingQuery,
-  daoSettingGetById,
   daoSettingGetByKey,
   daoSettingUpsert,
 };

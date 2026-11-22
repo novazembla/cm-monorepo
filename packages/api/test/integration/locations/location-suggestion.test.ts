@@ -130,7 +130,7 @@ describe("suggestion nested writes to users", () => {
     expect((await testDb().user.findUnique({ where: { id: owner.id } }))?.role).toBe("editor");
   });
 
-  it("[BUG] KB-801 an anonymous location suggestion cannot change password and role of the suggestions owner through heroImage.update.owner.update (L-A45)", async () => {
+  it("an anonymous location suggestion cannot change password and role of the suggestions owner through heroImage.update.owner.update (L-A45)", async () => {
     const f = getFactories();
     const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
     const { id: imageId } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });

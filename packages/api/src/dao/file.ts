@@ -1,24 +1,82 @@
+import { unlinkSync } from "fs";
+import httpStatus from "http-status";
 import { File, Prisma } from "@prisma/client";
+import { FileStatus, caslSubject } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
-import { FileStatus } from "@culturemap/core";
-
-import { filteredOutputByBlacklistOrNotFound } from "../utils";
+import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
+import { authorizationRejected } from "../errors";
 import { getApiConfig } from "../config";
-
 import { getPrismaClient } from "../db/client";
-
-const prisma = getPrismaClient();
+import { logger } from "../services/serviceLogging";
+import {
+  abilityWhere,
+  andWhere,
+  isRecordNotFound,
+  isUnrestricted,
+  refusedOrMissing,
+} from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
 export const daoFileTranslatedColumns = ["alt", "credits"];
 
-export const daoFileGetById = async (
-  id: number,
-  include?: Prisma.FileInclude | undefined
+/** Removes the file a row points at; a missing file is logged, never an error. */
+const removeStoredFile = async (file: File) => {
+  const meta = file?.meta as any;
+  if (!meta?.originalFilePath) return;
+
+  try {
+    unlinkSync(`${meta.originalFilePath}`);
+  } catch (err: any) {
+    logger.error(`[CRON:dbHousekeeping]: file delete error - ${err.message}`);
+  }
+};
+
+const fileDeclaration: ModelDeclaration<File> = {
+  model: "File",
+  delegate: (client = getPrismaClient()) => client.file,
+  scalarFields: Object.values(Prisma.FileScalarFieldEnum),
+  privateKeysScope: "all",
+  owner: { relation: "owner", column: "ownerId" },
+  afterDelete: removeStoredFile,
+};
+
+/** query, count, getById, getFirst, create, update, delete and changeOwner of files: every call takes the caller's ability */
+export const daoFile = defineModelDao<File>(fileDeclaration);
+
+const setToDeleteData = {
+  status: FileStatus.DELETED,
+  dataImports: {
+    set: [],
+  },
+};
+
+/** marks a file deleted and lets go of its imports; the housekeeping removes the file */
+export const daoFileSetToDelete = async (
+  ability: AppAbility,
+  id: number
 ): Promise<File> => {
-  const file: File | null = await prisma.file.findUnique({
-    where: { id },
-    include,
-  });
+  const policy = abilityWhere(ability, "delete", "File");
+  if (policy === null) throw authorizationRejected();
+
+  const delegate = fileDeclaration.delegate();
+  const stored = await delegate.findUnique({ where: { id } });
+  if (!stored) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+
+  if (!ability.can("delete", caslSubject("File", stored)))
+    throw authorizationRejected();
+
+  let file;
+  try {
+    file = await delegate.update({
+      where: isUnrestricted(policy) ? { id } : { id, AND: [policy] },
+      data: setToDeleteData,
+    });
+  } catch (err) {
+    if (isRecordNotFound(err)) return refusedOrMissing(delegate, id);
+    throw err;
+  }
 
   return filteredOutputByBlacklistOrNotFound(
     file,
@@ -26,110 +84,33 @@ export const daoFileGetById = async (
   );
 };
 
-export const daoFileCreate = async (
-  data: Prisma.FileCreateInput
-): Promise<File> => {
-  const file: File = await prisma.file.create({
-    data,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    file,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoFileUpdate = async (
-  id: number,
-  data: Prisma.FileUpdateInput
-): Promise<File> => {
-  const file: File = await prisma.file.update({
-    data,
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    file,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoFileDelete = async (id: number): Promise<File> => {
-  const file: File = await prisma.file.delete({
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    file,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoFileSetToDelete = async (id: number): Promise<File> => {
-  const file: File = await prisma.file.update({
-    data: {
-      status: FileStatus.DELETED,
-
-      dataImports: {
-        set: [],
-      },
-    },
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    file,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoFileGetStatusById = async (id: number): Promise<File> => {
-  const file = await prisma.file.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      status: true,
-      meta: true,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    file,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoFileChangeOwner = async (
-  oldOwnerId: number,
-  newOwnerId: number
+/** marks the files of expired imports and exports deleted */
+export const daoFileSetManyToDelete = async (
+  ability: AppAbility,
+  ids: number[]
 ): Promise<number> => {
-  const result = await prisma.file.updateMany({
-    data: {
-      ownerId: newOwnerId,
-    },
+  const policy = abilityWhere(ability, "delete", "File");
+  if (policy === null) throw authorizationRejected();
 
-    where: {
-      ownerId: oldOwnerId,
-    },
+  const result = await fileDeclaration.delegate().updateMany({
+    data: { status: FileStatus.DELETED },
+    where: andWhere({ id: { in: ids } }, policy),
   });
 
   return result.count;
 };
 
+export const daoFileChangeOwner = (
+  ability: AppAbility,
+  oldOwnerId: number,
+  newOwnerId: number
+): Promise<number> => daoFile.changeOwner(ability, oldOwnerId, newOwnerId);
+
 const defaults = {
-  daoFileChangeOwner,
-  daoFileGetById,
-  daoFileCreate,
-  daoFileUpdate,
-  daoFileDelete,
+  daoFile,
   daoFileSetToDelete,
-  daoFileGetStatusById,
+  daoFileSetManyToDelete,
+  daoFileChangeOwner,
   daoFileTranslatedColumns,
 };
 

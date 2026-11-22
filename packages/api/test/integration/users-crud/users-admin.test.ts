@@ -330,7 +330,7 @@ describe("userUpdate", () => {
     expect(res.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
   });
 
-  it("[BUG] KB-10805 an administrator cannot ban themselves (U-B32)", async () => {
+  it("an administrator cannot ban themselves (U-B32)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const me = getBaseline().users.administrator;
@@ -339,7 +339,7 @@ describe("userUpdate", () => {
     expect(await testDb().user.findUnique({ where: { id: me.id } })).toMatchObject({ userBanned: false, role: "administrator" });
   });
 
-  it("[BUG] KB-10805 an administrator cannot demote themselves (U-B32)", async () => {
+  it("an administrator cannot demote themselves (U-B32)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const me = getBaseline().users.administrator;

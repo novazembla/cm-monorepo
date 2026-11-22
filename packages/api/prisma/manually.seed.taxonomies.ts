@@ -1,11 +1,8 @@
 // fallow-ignore-file unused-file
-import { default as PrismaComplete } from "@prisma/client";
-
+import { createPrismaClient } from "../src/db/client";
 import { slugify } from "../src/utils";
 
-const { PrismaClient } = PrismaComplete;
-
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const categories = [
   ["Begegnungsstätten", "Community Places"],

@@ -1,160 +1,87 @@
 import { DataExport, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist } from "@culturemap/core";
+import { DataExportStatus } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
+import { authorizationRejected } from "../errors";
 import { filteredOutputByBlacklistOrNotFound } from "../utils";
 import { getApiConfig } from "../config";
 import { getPrismaClient } from "../db/client";
+import { abilityWhere, andWhere } from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
 
-const prisma = getPrismaClient();
-
-export const daoDataExportQuery = async (
-  where: Prisma.DataExportWhereInput,
-  include: Prisma.DataExportInclude | undefined,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<DataExport[]> => {
-  const dataExports: DataExport[] = await prisma.dataExport.findMany({
-    where,
-    include,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
-
-  return filteredOutputByBlacklist(
-    dataExports,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
+const dataExportDeclaration: ModelDeclaration<DataExport> = {
+  model: "DataExport",
+  delegate: (client = getPrismaClient()) => client.dataExport,
+  scalarFields: Object.values(Prisma.DataExportScalarFieldEnum),
+  privateKeysScope: "all",
+  jsonColumns: ["log", "errors", "meta"],
+  owner: { relation: "owner", column: "ownerId" },
 };
 
-export const daoDataExportQueryFirst = async (
-  where: Prisma.DataExportWhereInput,
-  include: Prisma.DataExportInclude | undefined
-): Promise<DataExport> => {
-  const dataExportInDb = await prisma.dataExport.findFirst({
-    where,
-    include,
+/** query, count, getById, getFirst, create, update, delete and changeOwner of exports: every call takes the caller's ability */
+export const daoDataExport = defineModelDao<DataExport>(dataExportDeclaration);
+
+/** the export that waits longest to be processed, or null */
+export const daoDataExportNextToProcess = async (
+  ability: AppAbility
+): Promise<DataExport | null> => {
+  const policy = abilityWhere(ability, "read", "DataExport");
+  if (policy === null) throw authorizationRejected();
+
+  const dataExport = await dataExportDeclaration.delegate().findFirst({
+    where: andWhere({ status: { in: [DataExportStatus.PROCESS] } }, policy),
+    orderBy: {
+      updatedAt: "asc",
+    },
   });
 
-  return filteredOutputByBlacklistOrNotFound(
-    dataExportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
+  return dataExport
+    ? filteredOutputByBlacklistOrNotFound(
+        dataExport,
+        getApiConfig().db.privateJSONDataKeys.all
+      )
+    : null;
 };
 
-export const daoDataExportQueryCount = async (
-  where: Prisma.DataExportWhereInput
+/** every export that has not been touched since `before`, with its file */
+export const daoDataExportQueryExpired = (
+  ability: AppAbility,
+  before: Date
+): Promise<Array<DataExport & { file: { id: number } | null }>> =>
+  daoDataExport.query(ability, {
+    where: { updatedAt: { lt: before } },
+    include: { file: true },
+    unbounded: true,
+  }) as Promise<any>;
+
+/** deletes every export that has not been touched since `before` */
+export const daoDataExportDeleteExpired = async (
+  ability: AppAbility,
+  before: Date
 ): Promise<number> => {
-  return prisma.dataExport.count({
-    where,
-  });
-};
+  const policy = abilityWhere(ability, "delete", "DataExport");
+  if (policy === null) throw authorizationRejected();
 
-export const daoDataExportCreate = async (
-  data: Prisma.DataExportCreateInput
-): Promise<DataExport> => {
-  const dataExportInDb: DataExport = await prisma.dataExport.create({
-    data,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    dataExportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataExportGetById = async (
-  id: number,
-  include?: Prisma.DataExportInclude | undefined
-): Promise<DataExport> => {
-  const dataExportInDb: DataExport | null = await prisma.dataExport.findUnique({
-    where: { id },
-    include,
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    dataExportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataExportUpdate = async (
-  id: number,
-  data: Prisma.DataExportUpdateInput
-): Promise<DataExport> => {
-  const dataExportInDb: DataExport = await prisma.dataExport.update({
-    data,
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    dataExportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataExportGetStatusById = async (
-  id: number
-): Promise<DataExport> => {
-  const dataExportInDb = await prisma.dataExport.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      status: true,
-      meta: true,
-      log: true,
-      errors: true,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    dataExportInDb,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataExportDelete = async (id: number): Promise<DataExport> => {
-  const term: DataExport = await prisma.dataExport.delete({
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    term,
-    getApiConfig().db.privateJSONDataKeys.all
-  );
-};
-
-export const daoDataExportChangeOwner = async (
-  oldOwnerId: number,
-  newOwnerId: number
-): Promise<number> => {
-  const result = await prisma.dataExport.updateMany({
-    data: {
-      ownerId: newOwnerId,
-    },
-
-    where: {
-      ownerId: oldOwnerId,
-    },
+  const result = await dataExportDeclaration.delegate().deleteMany({
+    where: andWhere({ updatedAt: { lt: before } }, policy),
   });
 
   return result.count;
 };
 
+export const daoDataExportChangeOwner = (
+  ability: AppAbility,
+  oldOwnerId: number,
+  newOwnerId: number
+): Promise<number> =>
+  daoDataExport.changeOwner(ability, oldOwnerId, newOwnerId);
+
 const defaults = {
+  daoDataExport,
+  daoDataExportNextToProcess,
+  daoDataExportQueryExpired,
+  daoDataExportDeleteExpired,
   daoDataExportChangeOwner,
-  daoDataExportQuery,
-  daoDataExportQueryFirst,
-  daoDataExportQueryCount,
-  daoDataExportGetById,
-  daoDataExportCreate,
-  daoDataExportUpdate,
-  daoDataExportDelete,
-  daoDataExportGetStatusById,
 };
 export default defaults;

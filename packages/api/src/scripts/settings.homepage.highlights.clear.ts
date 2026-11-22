@@ -1,9 +1,7 @@
 import logger from "../services/serviceLogging";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import Prisma from "@prisma/client";
-
-import { getApiConfig } from "../config";
+import { createPrismaClient } from "../db/client";
 import { isMainModule } from "../utils/isMainModule";
 
 let log: string[] = [];
@@ -16,18 +14,9 @@ const doChores = async () => {
   errors = [];
   warnings = [];
 
-  const apiConfig = getApiConfig();
-
-  const { PrismaClient } = Prisma;
-  const prisma = new PrismaClient({
+  const prisma = createPrismaClient({
+    connectionLimit: 1,
     log: ["query", "info", "warn", "error"],
-    datasources: {
-      db: {
-        url: `${apiConfig.db.url}${
-          apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
-        }connection_limit=1`,
-      },
-    },
   });
 
   try {

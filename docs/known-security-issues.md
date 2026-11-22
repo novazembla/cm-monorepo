@@ -20,9 +20,9 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 
 ### SEC-2 Uploads take owner and relations from the request
 - **Bug entry:** S2 (also: IO-7)
-- **Attacker can:** pass `ownerId` and a `connectWith` JSON in the upload form data; both are spread into the Prisma `create`, `connectWith` after `owner`. With a session: set another user's profile image (`/profileImage` with that user's `ownerId`), create an image owned by the administrator, attach an image as hero image of a foreign event or a file to a foreign import, replace the owner (`owner.connect`) or create a new user with any role (`owner.create`). Without logging in (S1), `connectWith.owner.create` of a user with `role: "administrator"` and a bcrypt hash as `password` creates an administrator account that can log in: anonymous administrator account creation.
+- **Attacker can:** pass `ownerId` and a `connectWith` JSON in the upload form data; both are spread into the Prisma `create`. The data layer now rejects a nested `owner.create`/`owner.update`, but every other relation in `connectWith` still reaches Prisma unchecked. With a session: set another user's profile image (`/profileImage` with that user's `ownerId`), create an image owned by the administrator (`ownerId`), attach an image as hero image of a foreign event or a file to a foreign import. Without logging in (S1), a nested create through another relation, e.g. `profileImageUsers.create` of a user with `role: "administrator"` and a bcrypt hash as `password`, creates an administrator account that can log in (inferred from the code: the layer checks only `owner`; not tested).
 - **Verified:** tested (2026-11-19), including the anonymous `owner.create`; that the created administrator can log in was checked once by hand. Rated critical (raised from high by the orchestrator on 2026-11-19) because of the anonymous administrator account creation. The `/import` parts are IO-7 and IO-8. README S1, S2.
-- **Test:** 7 failing `[BUG] S2` tests in `packages/api/test/integration/uploads/upload-access.test.ts` (7)
+- **Test:** 5 failing `[BUG] S2` tests in `packages/api/test/integration/uploads/upload-access.test.ts` (5)
 - **Fix:** intended behaviour: the owner comes from the session; a form `ownerId` is ignored or rejected; `connectWith` cannot replace the owner, create records, or attach the upload to another user's records (owner, Q12, Q24; plan round two §4.1).
 
 ### SEC-3 `POST /import` works without login, including attaching to a foreign import
@@ -34,9 +34,9 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 
 ### SEC-801 Anonymous suggestions pass nested writes to user records (`terms`, `heroImage.update`)
 - **Bug entry:** KB-801
-- **Attacker can:** without logging in, create an administrator account or take over the suggestions owner's account through the public `eventSuggestion` and location `suggestion` mutations. Path 1, `terms`: `terms: { create: [{ name_de: "x", slug_de: "x", taxonomy: { connect: { id: 1 } }, locations: { create: [{ status: 0, owner: { create: { email: "a@example.org", firstName: "a", lastName: "a", password: "<bcrypt hash>", role: "administrator", emailVerified: true } } }] } }] }` in `eventSuggestion` creates a user with any role and a password hash the caller chose; in the location `suggestion` this shape is rejected by Prisma, and the same nested create goes through `terms.create[].primaryTermsLocations.create[]` instead. Path 2, `heroImage.update`: after uploading a suggestion image (public `/suggestionImage`, owned by the user flagged `ownsSubmittedSuggestions`), `heroImage: { connect: { id: <that image> }, update: { owner: { update: { password: "<bcrypt hash>", role: "administrator" } } } }` sets that staff account's password and role. Simpler payloads create terms, taxonomies or locations without an account.
-- **Verified:** tested (2026-11-19) for `eventSuggestion` and the location `suggestion`, anonymous: path 1 creates the administrator user, path 2 sets the suggestions owner's role to administrator and replaces the password hash. For the location `suggestion`, path 1 must go through `primaryTermsLocations` (or `events`) instead of `locations`: a term created from a location does not offer the `locations` back-relation (Prisma rejects it, answered "Bad request"), so `terms: { create: [{ …, primaryTermsLocations: { create: [{ status: 0, owner: { create: { … role: "administrator" } } }] } }] }` is the working payload. Originally inferred from code and schema (cross-cutting sweep). Neither mutation has an `authorize`. `eventSuggestionCreate` and `locationSuggestionCreate` spread the client's input into `daoEvent.create`/`daoLocation.create` and replace only `heroImage`, `status`, `owner` (plus `isImported`, `socialMedia` on events), so `terms` reaches Prisma unchanged; in the schema `Term.locations` → `Location.owner` (required `User`) accepts a nested `create`. `heroImage.update` is passed to `daoImageUpdate` as `data`, and `Image.owner` is a required `User` relation that accepts a nested `update`. S11 covers writes to the image's own columns only; its fix ("may still take over its own suggestion image") would leave path 2 open.
-- **Test:** 4 failing `[BUG] KB-801` tests in `packages/api/test/integration/images/suggestion-nested-writes.test.ts` (2), `packages/api/test/integration/locations/location-suggestion.test.ts` (2)
+- **Attacker can:** without logging in, create an administrator account through the public `eventSuggestion` and location `suggestion` mutations, or change a staff account. Path 1, `terms`: `terms: { create: [{ name_de: "x", slug_de: "x", taxonomy: { connect: { id: 1 } }, locations: { create: [{ status: 0, owner: { create: { email: "a@example.org", firstName: "a", lastName: "a", password: "<bcrypt hash>", role: "administrator", emailVerified: true } } }] } }] }` in `eventSuggestion` creates a user with any role and a password hash the caller chose; in the location `suggestion` the same nested create goes through `terms.create[].primaryTermsLocations.create[]`. Path 2, `heroImage.update`: the direct `owner.update` is now rejected by the data layer, which checks only the `owner` relation of the image; the image's other relations still pass unchecked, e.g. `heroImage: { connect: { id: <suggestion image> }, update: { profileImageUsers: { update: { where: { id: <staff user> }, data: { password: "<bcrypt hash>", role: "administrator" } } } } }` (inferred from the code; not tested) sets a staff account's password and role if that account's profile image is the suggestion image, and nested creates through `heroImageEvents` and the like create records.
+- **Verified:** tested (2026-11-19) for `eventSuggestion` and the location `suggestion`, anonymous: path 1 creates the administrator user, path 2 sets the suggestions owner's role to administrator and replaces the password hash. For the location `suggestion`, path 1 must go through `primaryTermsLocations` (or `events`) instead of `locations`: a term created from a location does not offer the `locations` back-relation (Prisma rejects it, answered "Bad request"), so `terms: { create: [{ …, primaryTermsLocations: { create: [{ status: 0, owner: { create: { … role: "administrator" } } }] } }] }` is the working payload. Originally inferred from code and schema (cross-cutting sweep). Neither mutation has an `authorize`. `eventSuggestionCreate` and `locationSuggestionCreate` spread the client's input into `daoEvent.create`/`daoLocation.create` and replace only `heroImage`, `status`, `owner` (plus `isImported`, `socialMedia` on events), so `terms` reaches Prisma unchanged; in the schema `Term.locations` → `Location.owner` (required `User`) accepts a nested `create`. `heroImage.update` is passed to `daoImage.update` as `data`, and `Image.owner` is a required `User` relation that accepts a nested `update`. S11 covers writes to the image's own columns only; its fix ("may still take over its own suggestion image") would leave path 2 open.
+- **Test:** 2 failing `[BUG] KB-801` tests in `packages/api/test/integration/images/suggestion-nested-writes.test.ts` (1), `packages/api/test/integration/locations/location-suggestion.test.ts` (1)
 - **Fix:** intended behaviour: a public suggestion can only connect existing terms by id and set the alt text, credits and crop position of its own suggestion image; every other nested operation is rejected and nothing is written (plan round two §4.1; escalation is not intended, owner Q18).
 
 ### SEC-802 Relation JSON inputs of content mutations pass nested writes to Prisma (`heroImage`, `images`, `terms`, `primaryTerms`, `locations`)
@@ -49,13 +49,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 ---
 
 ## High
-
-### SEC-4 Contributors have import access via the API
-- **Bug entry:** IO-4 (also: KB-9302, IO-6, CSV-6, CSV-7, UI-8, KB-9501)
-- **Attacker can:** with a contributor account, create, list and read event and location imports and run a CSV import over other users' events or locations: the import operations check event or location permissions that contributors hold (the permission is built from the client's `type`, SEC-19); the import script checks neither the import owner's permissions nor event ownership, finds events by the hash of the Event ID only, then regenerates slugs and sets status IMPORTED (CSV-7, CSV-6); the location import script does the same with locations, found by German and English title (KB-9302, KB-9301). The import screens are reachable by URL (UI-8, KB-9501).
-- **Verified:** tested (2026-11-19): a contributor's import overwrote another owner's PUBLISHED event with the same Event ID (title, slugs, dates replaced, status → IMPORTED), and the import ended PROCESSED (CSV-7). Tests: this entry (API), CSV-7 and CSV-6 (script), UI-8 (admin routes); README S20, A4, D9.
-- **Test:** 6 failing `[BUG] IO-4` tests in `packages/api/test/integration/data-import-export/data-import-api.test.ts` (3), `packages/api/test/integration/location-import-export-api/import-api.test.ts` (3)
-- **Fix:** intended behaviour: imports are for editors and above (owner, Q14): a contributor can neither create, list nor read imports. Exports stay open to contributors, limited to their own events (correct today). A re-import keeps slugs and status (Q8, CSV-6).
 
 ### SEC-7 Public suggestions can rewrite any image
 - **Bug entry:** S11
@@ -78,23 +71,16 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 8 failing `[BUG] S6` tests in `packages/api/test/integration/auth/public-filters.test.ts` (8)
 - **Fix:** intended behaviour: an anonymous caller cannot filter on fields it cannot read; the request is rejected or the filter is ignored (plan §4.1).
 
-### SEC-12 Image update and delete without ownership check
-- **Bug entry:** S7
-- **Attacker can:** with a contributor account, update or delete any image. `imageUpdate` writes `meta`, which holds `originalFilePath`; the housekeeping cron later unlinks those paths, so a contributor can delete any file the API user may write (KB-202).
-- **Verified:** tested (2026-11-19): a contributor's `imageUpdate` takes over an editor's image (owner and `meta`), and `imageDelete` marks an editor's event hero image DELETED. The `authorize` checks only `imageUpdateOwn`/`imageDeleteOwn`, without an owner count. That the housekeeping run unlinks a rewritten `originalFilePath` is tested on an own image (KB-202). README S7.
-- **Test:** 2 failing `[BUG] S7` tests in `packages/api/test/integration/images/image-mutations.test.ts` (2)
-- **Fix:** intended behaviour: updating or deleting another user's image without editor rights is rejected, and the image stays unchanged (plan round two §4.1).
-
 ### SEC-18 Rows without Event ID are not rejected (they overwrite one shared event)
 - **Bug entry:** CSV-1
-- **Attacker can:** anyone allowed to import (today including contributors, SEC-4) changes and unpublishes an event of another owner: every row with an empty Event ID, from any file or user, hashes to the same value and rewrites the same event.
+- **Attacker can:** anyone allowed to import (editors and above; contributors can no longer import) changes and unpublishes an event of another owner: every row with an empty Event ID, from any file or user, hashes to the same value and rewrites the same event.
 - **Verified:** tested (2026-11-19): an older PUBLISHED event of another owner carrying the empty-ID hash was overwritten (title, dates, status → IMPORTED); within one file, later empty-ID rows overwrote the earlier one without a warning. Rated high (was medium): another owner's published event is overwritten and unpublished, i.e. data loss in normal use. README D8.
 - **Test:** 2 failing `[BUG] CSV-1` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (2)
 - **Fix:** intended behaviour: reject such rows with a warning; no event is created or changed (owner, Q9).
 
 ### SEC-201 Clients can rewrite the server file paths in image `meta`, and housekeeping deletes those files
 - **Bug entry:** KB-202
-- **Attacker can:** a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted. With S7 the same works on any image; with S11 anonymously.
+- **Attacker can:** a contributor (any account with `imageUpdateOwn`) sets `meta.originalFilePath` (or `uploadFolder`) of an own image to any path, deletes the image, and the next housekeeping run unlinks that file: any file the API process may write can be deleted. The same works anonymously through S11.
 - **Test:** 1 failing `[BUG] KB-202` test in `packages/api/test/integration/images/image-meta-paths.test.ts` (1)
 - **Fix:** intended behaviour: the file paths in `meta` are set by the server only; a client cannot change them, so housekeeping only ever deletes the image's own uploaded files.
 
@@ -108,13 +94,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Verified:** tested (2026-11-19): after 10 wrong passwords in a row for one account, the 11th attempt with the correct password (same second) still gets an access token. README S9.
 - **Test:** 1 failing `[BUG] S9` test in `packages/api/test/integration/auth/login-rate.test.ts` (1)
 - **Fix:** intended behaviour: after 10 wrong passwords for one account, the 11th attempt within the same minute is refused, even with the correct password (plan §4.1).
-
-### SEC-16 `dataImportFileDelete` ownership check uses the File id
-- **Bug entry:** IO-1
-- **Attacker can:** with a contributor account, delete another user's import file when one of the caller's own imports has the same numeric id as that file: the check looks up a DataImport by the File id. Measured: the editor's import is then reset to CREATED and its mapping and log are cleared.
-- **Verified:** tested (2026-11-19).
-- **Test:** 1 failing `[BUG] IO-1` test in `packages/api/test/integration/data-import-export/data-import-api.test.ts` (1)
-- **Fix:** intended behaviour: a contributor cannot delete the file of another user's import, even when an own import has the file's id; contributors have no import access at all (owner, Q14).
 
 ### SEC-17 Anonymous `imageStatus` exposes internal image meta
 - **Bug entry:** S13
@@ -146,6 +125,13 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 
 ## Low
 
+### SEC-4 Re-import resets slugs and status of an existing event
+- **Bug entry:** CSV-6 (also: IO-6, UI-8, KB-9501)
+- **Attacker can:** an editor's CSV re-import of an existing Event ID regenerates the event's slugs (its public URLs change) and sets its status back to IMPORTED, which unpublishes an event that another editor had PUBLISHED. A contributor can no longer run an import: imports need the right to update every record of the type, and the import script runs under the rights of the import's owner, so it changes no record that owner may not update.
+- **Verified:** read (2026-11-22): the update branch of `processDataImportedRow` writes the new slugs and the IMPORTED status; the access rule is checked in `doChores` and per row.
+- **Test:** 2 failing `[BUG] CSV-6` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (1), `packages/api/test/integration/import-export-r2/csv-import.test.ts` (1)
+- **Fix:** intended behaviour: keep slugs and status of existing events; only new events start as IMPORTED/IMPORTEDWARNINGS (Q8). Title and other content are updated. Terms an editor added by hand are kept (owner default Q9, plan round two §4.3); today `terms: { set: … }` replaces them with the row's event types.
+
 ### SEC-5 Status options marked disabled are selectable
 - **Bug entry:** UI-11 (also: UI-9, UI-10, KB-3)
 - **Attacker can:** a contributor can choose Published or Rejected in the status select (and the related controls of KB-3, UI-9, UI-10); the API refuses such a save, so the effect is a refused request and a misleading screen until the admin screens use the shared ability.
@@ -158,13 +144,6 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Verified:** tested (2026-11-19) for event and location exports: an anonymous `GET /exports/<file>` (no token, no cookie) answers 200 with the xlsx. Rated low (moved from medium on 2026-11-18, owner Q23) because the file names are not guessable. README S8.
 - **Test:** 2 failing `[BUG] XLS-6` tests in `packages/api/test/integration/xlsx-export/export-download.test.ts` (1), `packages/api/test/integration/location-export/export-download.test.ts` (1)
 - **Fix:** intended behaviour: export downloads require login (owner, Q23).
-
-### SEC-19 Import/export permission derived from the client's `type`
-- **Bug entry:** S15
-- **Attacker can:** choose which permission is checked (`<type>Create`, `<type>ReadOwn`, …) by sending a different `type`; it is not compared with the record's stored type. The concrete consequence today: with `type` "event" the import operations check `eventCreate`/`eventReadOwn`/`eventUpdateOwn`, which contributors hold, so contributors get import access (IO-4, SEC-4). No other abuse found.
-- **Verified:** tested (2026-11-19), see What the code does; both calls succeed and the record is deleted. `dataImportUpdate` also overwrites the stored type from the client (KB-401). The IO-4 consequence is tested there. README S15.
-- **Test:** 2 failing `[BUG] S15` tests in `packages/api/test/integration/import-export-r2/access.test.ts` (2)
-- **Fix:** intended behaviour: check the permission of the record's stored `type` (plan round two §4.1); imports are for editors and above (Q14).
 
 ### SEC-20 Password reset reveals registered emails
 - **Bug entry:** S16
@@ -224,23 +203,11 @@ Verification: **tested** = confirmed by failing `[BUG]` tests (listed under Test
 - **Test:** 3 failing `[BUG] KB-10801` tests in `packages/api/test/integration/users-crud/email-case.test.ts` (3)
 - **Fix:** intended behaviour: an address is taken when any user has it in any letter case; the four operations answer "Email already taken".
 
-### SEC-10802 `adminUsers` lists the names of all staff to every signed-in account
-- **Bug entry:** KB-10802
-- **Attacker can:** a self-registered account (role `user`) lists the id, first name and last name of every administrator, editor and contributor.
-- **Test:** 1 failing `[BUG] KB-10802` test in `packages/api/test/integration/users-crud/users-query.test.ts` (1)
-- **Fix:** intended behaviour: refuse the role `user`; contributors and above keep it (they need it for author selects).
-
 ### SEC-10806 An administrator can read stored tokens through `users(where)`
 - **Bug entry:** KB-10806
 - **Attacker can:** an administrator recovers another user's stored tokens (refresh, reset and verification tokens) character by character with `startsWith` filters, and can then act as that user.
 - **Test:** 2 failing `[BUG] KB-10806` tests in `packages/api/test/integration/users-crud/users-query.test.ts` (2)
 - **Fix:** intended behaviour: same rule as S6: the filter is refused or ignored, so a matching and a non-matching prefix give the same answer.
-
-### SEC-11305 A contributor gets the whole staff list from `adminUsers`
-- **Bug entry:** KB-11305
-- **Attacker can:** a contributor reads the names of all administrators, editors and contributors (id, first and last name).
-- **Test:** 1 failing `[BUG] KB-11305` test in `packages/api/test/integration/users-crud/users-query.test.ts` (1)
-- **Fix:** intended behaviour: for a contributor, `adminUsers` returns only the contributor's own row, whatever roles are asked for (owner answer 2.3 B, decisions U-D7, U-D8). The Author field then shows only the contributor; the forms keep their publish-status field because the list still loads. Editors and administrators keep the full list. (Role `user`: KB-10802.)
 
 ### SEC-12902 An unexpected server error reaches the client with its own text
 - **Bug entry:** KB-12902

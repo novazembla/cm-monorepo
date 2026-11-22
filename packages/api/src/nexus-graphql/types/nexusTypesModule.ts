@@ -35,8 +35,8 @@ export const ModuleQuery = extendType({
       type: "Module",
 
       // resolve(root, args, ctx, info)
-      async resolve() {
-        const modules = await daoModuleQueryAll();
+      async resolve(...[, , ctx]) {
+        const modules = await daoModuleQueryAll(ctx.ability);
 
         return filteredOutputByWhitelist(modules, FIELD_KEYS_SETTING, ["name"]);
       },
@@ -50,9 +50,10 @@ export const ModuleQuery = extendType({
       },
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
+      async resolve(...[, args, ctx]) {
         // V2, you can't really sort JSON fields
         const module = await daoModuleGetWithTaxonomiesByKey(
+          ctx.ability,
           {
             key: args.key,
           },

@@ -1,100 +1,58 @@
-import { PublishStatus } from "@culturemap/core";
+import { defineSystemAbility } from "@culturemap/core";
 
 import { logger } from "../services/serviceLogging";
-import { getPrismaClient } from "../db/client";
-
-const prisma = getPrismaClient();
+import {
+  daoEvent,
+  daoEventTrashExpired,
+  daoEventPurgeTrashed,
+  daoTrashedPurge,
+  daoSetting,
+} from "../dao";
 
 export async function cronDbClearItems() {
   logger.info("[CRON:dbClearItems]: starting cron job");
   try {
-    const countEventsTrashed = await prisma.event.updateMany({
-      data: {
-        status: PublishStatus.TRASHED,
-      },
-      where: {
-        isImported: false,
-        status: {
-          not: PublishStatus.TRASHED,
-        },
-        lastEventDate: {
-          // delete all events that had their last event yesterday
-          lt: new Date(new Date().getTime() - 1000 * 60 * 60 * 24),
-        },
-      },
-    });
+    const system = defineSystemAbility();
+
+    const countEventsTrashed = await daoEventTrashExpired(system);
 
     logger.info(
-      `[CRON:dbClearItems]: Set ${countEventsTrashed.count} expired events to trashed`
+      `[CRON:dbClearItems]: Set ${countEventsTrashed} expired events to trashed`
     );
 
-    const countEventsCleared = await prisma.event.deleteMany({
-      where: {
-        status: PublishStatus.TRASHED,
-        OR: [
-          {
-            updatedAt: {
-              lt: new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 7),
-            },
-          },
-          {
-            lastEventDate: {
-              lt: new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 7),
-            },
-          },
-        ],
-      },
-    });
+    const countEventsCleared = await daoEventPurgeTrashed(system);
 
     logger.info(
-      `[CRON:dbClearItems]: Purged ${countEventsCleared.count} events that have been trashed 90 days ago`
+      `[CRON:dbClearItems]: Purged ${countEventsCleared} events that have been trashed 90 days ago`
     );
 
-    const countPagesCleared = await prisma.page.deleteMany({
-      where: {
-        status: PublishStatus.TRASHED,
-        updatedAt: {
-          lt: new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 7),
+    const countPagesCleared = await daoTrashedPurge(system, "Page");
+
+    logger.info(
+      `[CRON:dbClearItems]: Purged ${countPagesCleared} pages that have been trashed 90 days ago`
+    );
+
+    const countLocationsCleared = await daoTrashedPurge(system, "Location");
+
+    logger.info(
+      `[CRON:dbClearItems]: Purged ${countLocationsCleared} locations that have been trashed 90 days ago`
+    );
+
+    const countToursCleared = await daoTrashedPurge(system, "Tour");
+
+    logger.info(
+      `[CRON:dbClearItems]: Purged ${countToursCleared} tours that have been trashed 90 days ago`
+    );
+
+    const setting = (
+      await daoSetting.query(system, {
+        where: {
+          scope: "homepage",
+          key: "highlights",
         },
-      },
-    });
-
-    logger.info(
-      `[CRON:dbClearItems]: Purged ${countPagesCleared.count} pages that have been trashed 90 days ago`
-    );
-
-    const countLocationsCleared = await prisma.location.deleteMany({
-      where: {
-        status: PublishStatus.TRASHED,
-        updatedAt: {
-          lt: new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 7),
-        },
-      },
-    });
-
-    logger.info(
-      `[CRON:dbClearItems]: Purged ${countLocationsCleared.count} locations that have been trashed 90 days ago`
-    );
-
-    const countToursCleared = await prisma.tour.deleteMany({
-      where: {
-        status: PublishStatus.TRASHED,
-        updatedAt: {
-          lt: new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 7),
-        },
-      },
-    });
-
-    logger.info(
-      `[CRON:dbClearItems]: Purged ${countToursCleared.count} tours that have been trashed 90 days ago`
-    );
-
-    const setting = await prisma.setting.findFirst({
-      where: {
-        scope: "homepage",
-        key: "highlights",
-      },
-    });
+        pageSize: 1,
+      })
+    )[0];
 
     if (setting && Array.isArray((setting as any)?.value?.json)) {
       const stillActiveHiglights = (
@@ -103,9 +61,12 @@ export async function cronDbClearItems() {
             let flag = true;
 
             if (highlight.type === "event") {
-              const event = await prisma.event.findUnique({
-                where: { id: highlight.id },
-              });
+              const event = (
+                await daoEvent.query(system, {
+                  where: { id: highlight.id },
+                  pageSize: 1,
+                })
+              )[0];
 
               if (
                 event &&
@@ -129,14 +90,9 @@ export async function cronDbClearItems() {
             (setting as any)?.value?.json.length - stillActiveHiglights.length
           } highlight(s) from homepage settings`
         );
-        await prisma.setting.update({
-          data: {
-            value: {
-              json: stillActiveHiglights,
-            },
-          },
-          where: {
-            id: setting.id,
+        await daoSetting.update(system, setting.id, {
+          value: {
+            json: stillActiveHiglights,
           },
         });
       }

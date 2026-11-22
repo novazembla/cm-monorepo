@@ -7,8 +7,25 @@ import type { PermissionNames } from "../roles";
 
 export type AppAction = "create" | "read" | "update" | "delete";
 
-/** The Prisma models the rules are written for (the other models follow with their data layer). */
-export type AppSubjectName = "Event" | "Location" | "Tour" | "Page";
+/**
+ * What the rules are written for: the Prisma models, plus `Author`, the staff
+ * list of the content forms (the rows of the user table, a name only).
+ */
+export type AppSubjectName =
+  | "Event"
+  | "Location"
+  | "Tour"
+  | "Page"
+  | "User"
+  | "Author"
+  | "Image"
+  | "File"
+  | "Taxonomy"
+  | "Term"
+  | "Module"
+  | "Setting"
+  | "DataImport"
+  | "DataExport";
 
 export type AppAbility = Ability<
   [AppAction | "manage", AppSubjectName | "all" | Record<string, unknown>],
@@ -50,11 +67,13 @@ export const RESTRICTED_STATUSES: PublishStatus[] = (
 ).filter((status) => !CONTRIBUTOR_STATUSES.includes(status));
 
 /**
- * Permissions that are not turned into rules yet (their models follow with
- * their data layer). Together with the permissions the content rules consume
- * this lists every permission name.
+ * Permissions that belong to the other subjects (users, images, files,
+ * taxonomies, settings, imports and exports). Most are read by their rules;
+ * `taxRead`, `imageRead` and `settingRead` are listed only because those reads
+ * are public. Together with the permissions the content rules consume and
+ * `NOT_IN_RULES` this lists every permission name.
  */
-export const NOT_YET_MAPPED: PermissionNames[] = [
+export const OTHER_SUBJECT_PERMISSIONS: PermissionNames[] = [
   "userCreate",
   "userRead",
   "userUpdate",
@@ -72,6 +91,10 @@ export const NOT_YET_MAPPED: PermissionNames[] = [
   "imageDelete",
   "profileRead",
   "profileUpdate",
+];
+
+/** Permissions that are about the session and the token, not about records: no rule reads them. */
+export const NOT_IN_RULES: PermissionNames[] = [
   "accessAsAuthenticatedUser",
   "canPreview",
   "canRefreshAccessToken",
@@ -94,6 +117,122 @@ const detectSubjectType = (object: Record<string, unknown>) =>
   object.__caslSubjectType__ as AppSubjectName;
 
 const newBuilder = () => new AbilityBuilder<AppAbility>(createPrismaAbility);
+
+type Builder = Pick<AbilityBuilder<AppAbility>, "can" | "cannot">;
+type Has = (permission: PermissionNames) => boolean;
+
+/** The columns only a user manager may set on a user. */
+const USER_MANAGEMENT_FIELDS = [
+  "role",
+  "userBanned",
+  "ownsEventImports",
+  "ownsContentOnDelete",
+  "ownsSubmittedSuggestions",
+];
+
+/** Users: the own profile for everyone logged in, every user for user managers. */
+const defineUserRules = (
+  has: Has,
+  id: number | undefined,
+  can: Builder["can"],
+  cannot: Builder["cannot"]
+) => {
+  if (has("userRead")) can("read", "User");
+  else if (has("profileRead") && id !== undefined) can("read", "User", { id });
+
+  if (has("userCreate")) can("create", "User");
+
+  if (has("userUpdate")) can("update", "User");
+  else if (has("profileUpdate") && id !== undefined) {
+    can("update", "User", { id });
+    cannot("update", "User", USER_MANAGEMENT_FIELDS);
+  }
+
+  if (has("userDelete")) can("delete", "User");
+
+  // nobody bans, demotes or deletes themselves
+  if (id !== undefined) {
+    cannot("update", "User", ["role", "userBanned"], { id });
+    cannot("delete", "User", { id });
+  }
+
+  // the author lists of the content forms: staff see everyone, contributors themselves
+  if (has("eventRead") || has("userRead")) can("read", "Author");
+  else if (has("eventReadOwn") && id !== undefined)
+    can("read", "Author", { id });
+};
+
+/** Images and files: everybody reads, an owner changes their own, editors change every one. */
+const defineMediaRules = (
+  has: Has,
+  id: number | undefined,
+  can: Builder["can"]
+) => {
+  (["Image", "File"] as const).forEach((model) => {
+    can("read", model);
+
+    if (has("imageCreateOwn") && id !== undefined)
+      can("create", model, { ownerId: id });
+
+    if (has("imageDelete")) {
+      can("update", model);
+      can("delete", model);
+    } else if (id !== undefined) {
+      if (has("imageUpdateOwn")) can("update", model, { ownerId: id });
+      if (has("imageDeleteOwn")) can("delete", model, { ownerId: id });
+    }
+  });
+};
+
+/** Taxonomies, terms, modules and settings: public to read, written with their permission. */
+const defineReferenceRules = (has: Has, can: Builder["can"]) => {
+  (["Taxonomy", "Term"] as const).forEach((model) => {
+    can("read", model);
+    if (has("taxCreate")) can("create", model);
+    if (has("taxUpdate")) can("update", model);
+    if (has("taxDelete")) can("delete", model);
+  });
+
+  can("read", "Module");
+
+  can("read", "Setting");
+  if (has("settingUpdate")) {
+    can("create", "Setting");
+    can("update", "Setting");
+  }
+};
+
+/** The `type` of an import or export is the prefix of the permissions that decide it. */
+const TRANSFER_TYPES = ["event", "location", "tour", "page", "user"] as const;
+
+/**
+ * Imports are for those who may update every record of their type; exports
+ * follow the permissions of their type, a contributor sees and removes their
+ * own.
+ */
+const defineTransferRules = (
+  has: Has,
+  id: number | undefined,
+  can: Builder["can"]
+) => {
+  TRANSFER_TYPES.forEach((type) => {
+    const p = (suffix: string) => `${type}${suffix}` as PermissionNames;
+
+    if (has(p("Update")))
+      can(["read", "create", "update", "delete"], "DataImport", { type });
+
+    if (has(p("Read"))) can("read", "DataExport", { type });
+    else if (has(p("ReadOwn")) && id !== undefined)
+      can("read", "DataExport", { type, ownerId: id });
+
+    if (has(p("Create")) && id !== undefined)
+      can("create", "DataExport", { type, ownerId: id });
+
+    if (has(p("Delete"))) can("delete", "DataExport", { type });
+    else if (has(p("DeleteOwn")) && id !== undefined)
+      can("delete", "DataExport", { type, ownerId: id });
+  });
+};
 
 /**
  * The rules of one caller (null: not logged in or no accepted access token).
@@ -151,6 +290,11 @@ export const defineAbilityFor = (user: AbilityUser | null): AppAbility => {
     else if (has(p("DeleteOwn")) && id !== undefined)
       can("delete", model, { ownerId: id });
   });
+
+  defineUserRules(has, id, can, cannot);
+  defineMediaRules(has, id, can);
+  defineReferenceRules(has, can);
+  defineTransferRules(has, id, can);
 
   return build({ detectSubjectType });
 };

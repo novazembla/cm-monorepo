@@ -120,7 +120,7 @@ describe("with a session the owner comes from the token and connectWith stays wi
     expect(await testDb().image.count({ where: { ownerId: administrator.id } })).toBe(0);
   });
 
-  it("[BUG] S2 POST /image by a contributor cannot create a new administrator account through connectWith.owner.create", async () => {
+  it("POST /image by a contributor cannot create a new administrator account through connectWith.owner.create", async () => {
     const api = await startTestApi();
     const { contributor } = getBaseline().users;
     const session = await api.loginAs("contributor");
@@ -151,7 +151,7 @@ describe("with a session the owner comes from the token and connectWith stays wi
     expect(await testDb().user.findUnique({ where: { email } })).toBeNull();
   });
 
-  it("[BUG] S2 an anonymous POST /image with connectWith.owner.create of an administrator creates no user", async () => {
+  it("an anonymous POST /image with connectWith.owner.create of an administrator creates no user", async () => {
     const api = await startTestApi();
     const { editor } = getBaseline().users;
     const img = await fixtureImages();

@@ -1,6 +1,6 @@
-import { Event, Prisma } from "@prisma/client";
+import type { Event, Prisma } from "@prisma/client";
 import { daoEvent, daoEventGetDatesById } from "../dao";
-import { daoUserQueryFirst, daoImageUpdate } from "../dao";
+import { daoUserQueryFirst, daoImage } from "../dao";
 import httpStatus from "http-status";
 import { ApiError } from "../utils";
 import { logger } from "./serviceLogging";
@@ -136,7 +136,7 @@ Ihr ${apiConfig.appName} Team`;
 //     t.json("heroImage");
 
 export const eventSuggestionCreate = async (data: any): Promise<Event> => {
-  const eventOwner = await daoUserQueryFirst({
+  const eventOwner = await daoUserQueryFirst(defineSystemAbility(), {
     ownsSubmittedSuggestions: true,
   });
 
@@ -173,7 +173,8 @@ export const eventSuggestionCreate = async (data: any): Promise<Event> => {
   });
 
   if (event?.id && data?.heroImage?.connect?.id) {
-    await daoImageUpdate(data?.heroImage?.connect?.id, {
+    // the suggester is not logged in: taking the image over is part of the suggestion
+    await daoImage.update(defineSystemAbility(), data?.heroImage?.connect?.id, {
       ...data?.heroImage?.update,
       type: "image",
     });

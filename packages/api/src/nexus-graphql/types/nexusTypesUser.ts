@@ -1,7 +1,7 @@
 /// <reference path="../../types/nexus-typegen.ts" />
 
 import dedent from "dedent";
-import { User as PrismaTypeUser } from "@prisma/client";
+import type { User as PrismaTypeUser } from "@prisma/client";
 
 import {
   objectType,
@@ -15,7 +15,11 @@ import {
   interfaceType,
 } from "nexus";
 import httpStatus from "http-status";
-import { AppScopes, filteredOutputByWhitelist } from "@culturemap/core";
+import {
+  filteredOutputByWhitelist,
+  defineSystemAbility,
+} from "@culturemap/core";
+import type { AppScopes } from "@culturemap/core";
 
 import {
   userRegister,
@@ -33,6 +37,7 @@ import {
 import { GQLJson } from "./nexusTypesShared";
 import { ApiError } from "../../utils";
 import {
+  authorizeAbility,
   authorizeApiUser,
   isCurrentApiUser,
   isNotCurrentApiUser,
@@ -40,10 +45,10 @@ import {
 } from "../helpers";
 import { DEFAULT_PAGE_SIZE, getApiConfig } from "../../config";
 import {
-  daoUserQuery,
-  daoUserQueryCount,
+  daoUser,
+  daoUserQueryAuthors,
   daoUserQueryFirst,
-  daoImageGetById,
+  daoImage,
   daoUserProfileImageDelete,
 } from "../../dao";
 
@@ -91,9 +96,9 @@ export const ProfileUser = objectType({
     t.field("profileImage", {
       type: "Image",
 
-      async resolve(...[parent]) {
+      async resolve(...[parent, , ctx]) {
         if (parent?.profileImageId)
-          return daoImageGetById(parent.profileImageId);
+          return daoImage.getById(ctx.ability, parent.profileImageId);
 
         return null;
       },
@@ -139,17 +144,17 @@ export const UserQueries = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "userRead"),
 
-      async resolve(...[, args, , info]) {
-        const totalCount = await daoUserQueryCount(args.where);
+      async resolve(...[, args, ctx, info]) {
+        const totalCount = await daoUser.count(ctx.ability, args.where);
         let users: PrismaTypeUser[] = [];
 
         if (totalCount)
-          users = await daoUserQuery(
-            args.where,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
-          );
+          users = await daoUser.query(ctx.ability, {
+            where: args.where,
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
 
         return {
           totalCount,
@@ -167,19 +172,13 @@ export const UserQueries = extendType({
         roles: nonNull(list(stringArg())),
       },
 
-      authorize: (...[, , ctx]) =>
-        authorizeApiUser(ctx, "accessAsAuthenticatedUser"),
+      // the staff may list everyone, a contributor sees themselves, the plain role user nobody
+      authorize: (...[, , ctx]) => authorizeAbility(ctx, "read", "Author"),
 
-      async resolve(...[, args]) {
-        const users = await daoUserQuery(
-          {
-            role: {
-              in: (args.roles ?? []) as string[],
-            },
-          },
-          [{ firstName: "asc" }, { lastName: "asc" }],
-          0,
-          10000
+      async resolve(...[, args, ctx]) {
+        const users = await daoUserQueryAuthors(
+          ctx.ability,
+          (args.roles ?? []) as string[]
         );
 
         return filteredOutputByWhitelist(users, [
@@ -201,8 +200,8 @@ export const UserQueries = extendType({
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "userRead"),
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
-        return userRead(args.id);
+      async resolve(...[, args, ctx]) {
+        return userRead(ctx.ability, args.id);
       },
     });
 
@@ -218,8 +217,8 @@ export const UserQueries = extendType({
         authorizeApiUser(ctx, "profileRead") && isCurrentApiUser(ctx, args.id),
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
-        return userRead(args.id);
+      async resolve(...[, args, ctx]) {
+        return userRead(ctx.ability, args.id);
       },
     });
   },
@@ -316,8 +315,9 @@ export const UserMutations = extendType({
         authorizeApiUser(ctx, "profileUpdate") &&
         isCurrentApiUser(ctx, args.id),
 
-      async resolve(...[, args]) {
+      async resolve(...[, args, ctx]) {
         const user = await userProfileUpdate(
+          ctx.ability,
           args.scope as AppScopes,
           args.id,
           args.data
@@ -343,8 +343,9 @@ export const UserMutations = extendType({
         authorizeApiUser(ctx, "profileUpdate") &&
         isCurrentApiUser(ctx, args.id),
 
-      async resolve(...[, args, { res }]) {
+      async resolve(...[, args, { res, ability }]) {
         const user = await userProfilePasswordUpdate(
+          ability,
           args.scope as AppScopes,
           args.id,
           args.password
@@ -369,8 +370,12 @@ export const UserMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "userCreate"),
 
-      async resolve(...[, args]) {
-        const user = await userCreate(args.scope as AppScopes, args.data);
+      async resolve(...[, args, ctx]) {
+        const user = await userCreate(
+          ctx.ability,
+          args.scope as AppScopes,
+          args.data
+        );
 
         if (!user)
           throw new ApiError(
@@ -393,8 +398,9 @@ export const UserMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "userUpdate"),
 
-      async resolve(...[, args]) {
+      async resolve(...[, args, ctx]) {
         const user = await userUpdate(
+          ctx.ability,
           args.scope as AppScopes,
           args.id,
           args.data
@@ -416,7 +422,10 @@ export const UserMutations = extendType({
       },
 
       authorize: async (...[, args, ctx]) => {
-        const user = await daoUserQueryFirst({ profileImageId: args.id });
+        // finds whose image it is; whether the caller may touch it is decided below
+        const user = await daoUserQueryFirst(defineSystemAbility(), {
+          profileImageId: args.id,
+        });
 
         if (user) {
           return (
@@ -430,6 +439,7 @@ export const UserMutations = extendType({
 
       async resolve(...[, args, ctx]) {
         const user = await daoUserProfileImageDelete(
+          ctx.ability,
           args.id,
           ctx?.apiUser?.id ?? 0
         );
@@ -458,6 +468,7 @@ export const UserMutations = extendType({
 
       async resolve(...[, args, ctx]) {
         const user = await userDelete(
+          ctx.ability,
           args.scope as AppScopes,
           args.id,
           ctx?.apiUser?.id ?? 0

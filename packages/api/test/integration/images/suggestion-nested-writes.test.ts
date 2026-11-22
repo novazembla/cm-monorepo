@@ -77,7 +77,7 @@ describe("eventSuggestion nested writes to users", () => {
     expect(await testDb().user.count()).toBe(usersBefore);
   });
 
-  it("[BUG] KB-801 an anonymous eventSuggestion cannot change password and role of the suggestions owner through heroImage.update.owner.update", async () => {
+  it("an anonymous eventSuggestion cannot change password and role of the suggestions owner through heroImage.update.owner.update", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });

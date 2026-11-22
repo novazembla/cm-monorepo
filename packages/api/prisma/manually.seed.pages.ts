@@ -1,13 +1,11 @@
 // fallow-ignore-file unused-file
-import PrismaComplete from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { LoremIpsum } from "lorem-ipsum";
+import { createPrismaClient } from "../src/db/client";
 import { slugify } from "../src/utils";
 
-const { PrismaClient } = PrismaComplete;
-
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const lorem = new LoremIpsum({
   sentencesPerParagraph: {

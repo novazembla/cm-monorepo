@@ -22,13 +22,7 @@ import { authorizeApiUser, requestedPageSize } from "../helpers";
 import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import {
-  daoTaxonomyQuery,
-  daoTaxonomyQueryCount,
-  daoTaxonomyQueryFirst,
-  // daoTaxonomyGetTerms,
-  daoTaxonomyCreate,
-  daoTaxonomyUpdate,
-  daoTaxonomyDelete,
+  daoTaxonomy,
   daoSharedMapTranslatedColumnsInRowToJson,
 } from "../../dao";
 
@@ -103,7 +97,7 @@ export const TaxonomyQueries = extendType({
         }),
       },
 
-      async resolve(...[, args, , info]) {
+      async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
 
         let totalCount;
@@ -111,7 +105,7 @@ export const TaxonomyQueries = extendType({
         let include = {};
 
         if ((pRI?.fieldsByTypeName?.TaxonomyQueryResult as any)?.totalCount) {
-          totalCount = await daoTaxonomyQueryCount(args.where);
+          totalCount = await daoTaxonomy.count(ctx.ability, args.where);
 
           if (totalCount === 0)
             return {
@@ -143,13 +137,13 @@ export const TaxonomyQueries = extendType({
           };
 
         if ((pRI?.fieldsByTypeName?.TaxonomyQueryResult as any)?.taxonomies)
-          taxonomies = await daoTaxonomyQuery(
-            args.where,
-            Object.keys(include).length > 0 ? include : undefined,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
-          );
+          taxonomies = await daoTaxonomy.query(ctx.ability, {
+            where: args.where,
+            include: Object.keys(include).length > 0 ? include : undefined,
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
 
         return {
           totalCount,
@@ -166,7 +160,7 @@ export const TaxonomyQueries = extendType({
       },
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args, , info]) {
+      async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
 
         let include = {};
@@ -178,11 +172,12 @@ export const TaxonomyQueries = extendType({
           };
         }
 
-        const taxonomy = await daoTaxonomyQueryFirst(
+        const taxonomy = await daoTaxonomy.getFirst(
+          ctx.ability,
           {
             id: args.id,
           },
-          Object.keys(include).length > 0 ? include : undefined
+          { include: Object.keys(include).length > 0 ? include : undefined }
         );
 
         return taxonomy;
@@ -218,8 +213,8 @@ export const TaxonomyMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "taxCreate"),
 
-      async resolve(...[, args]) {
-        const taxonomy = await daoTaxonomyCreate(args.data);
+      async resolve(...[, args, ctx]) {
+        const taxonomy = await daoTaxonomy.create(ctx.ability, args.data);
 
         if (!taxonomy)
           throw new ApiError(
@@ -241,8 +236,12 @@ export const TaxonomyMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "taxUpdate"),
 
-      async resolve(...[, args]) {
-        const taxonomy = await daoTaxonomyUpdate(args.id, args.data);
+      async resolve(...[, args, ctx]) {
+        const taxonomy = await daoTaxonomy.update(
+          ctx.ability,
+          args.id,
+          args.data
+        );
 
         if (!taxonomy)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
@@ -260,8 +259,8 @@ export const TaxonomyMutations = extendType({
 
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "taxDelete"),
 
-      async resolve(...[, args]) {
-        const taxonomy = await daoTaxonomyDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const taxonomy = await daoTaxonomy.delete(ctx.ability, args.id);
 
         if (!taxonomy)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");

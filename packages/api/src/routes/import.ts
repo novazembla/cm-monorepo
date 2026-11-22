@@ -13,12 +13,8 @@ import { ApiError } from "../utils";
 import { authenticateRequest } from "../auth/authenticateRequest";
 // import { authAuthenticateUserByToken } from "../services/serviceAuth";
 import { dataImportParseInitialCsv } from "../services/serviceDataImport";
-import {
-  daoFileGetById,
-  daoDataImportUpdate,
-  daoDataImportGetById,
-} from "../dao";
-import { DataImportStatus } from "@culturemap/core";
+import { daoFile, daoDataImport } from "../dao";
+import { DataImportStatus, defineSystemAbility } from "@culturemap/core";
 
 const storagePrivate = multer.diskStorage({
   destination: async (_req: Request, _file, cb) => {
@@ -96,7 +92,11 @@ export const postDataImportFile = async (
 
           const importId = connectWith?.dataImports?.connect?.id;
           let importInDb;
-          if (importId) importInDb = await daoDataImportGetById(importId);
+          if (importId)
+            importInDb = await daoDataImport.getById(
+              defineSystemAbility(),
+              importId
+            );
 
           if (!importInDb)
             throw new ApiError(
@@ -114,6 +114,7 @@ export const postDataImportFile = async (
 
           if (initialParseResult.errors.length === 0) {
             const file = await fileCreate(
+              defineSystemAbility(),
               parseInt(req.body.ownerId, 10),
               fileNanoId,
               metainfo,
@@ -121,9 +122,11 @@ export const postDataImportFile = async (
             );
 
             if (file) {
-              const fileInDb: any = await daoFileGetById(file.id, {
-                dataImports: true,
-              });
+              const fileInDb: any = await daoFile.getById(
+                defineSystemAbility(),
+                file.id,
+                { include: { dataImports: true } }
+              );
 
               if (
                 fileInDb &&
@@ -133,7 +136,7 @@ export const postDataImportFile = async (
                 const ids = fileInDb?.dataImports.map((imp: any) => imp.id);
 
                 if (ids && ids.length > 0)
-                  await daoDataImportUpdate(ids[0], {
+                  await daoDataImport.update(defineSystemAbility(), ids[0], {
                     log: initialParseResult.log,
                     errors: initialParseResult.errors,
                     warnings: initialParseResult.warnings,

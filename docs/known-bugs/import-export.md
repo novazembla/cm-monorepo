@@ -4,17 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## dataImport / dataExport API and REST upload
 
-### IO-1 `dataImportFileDelete` ownership check uses the File id
-- **Also:** README S12
-- **Severity:** medium
-- **Class:** ACCESS
-- **Module:** import-export
-- **Security:** SEC-16 – medium – with a contributor account, delete another user's import file when one of the caller's own imports has the same numeric id as that file: the check looks up a DataImport by the File id. Measured: the editor's import is then reset to CREATED and its mapping and log are cleared.
-  - **Verified:** tested (2026-11-19).
-- **What it should do:** a contributor cannot delete the file of another user's import, even when an own import has the file's id; contributors have no import access at all (owner, Q14).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataImport.ts › DataImportMutations` (`dataImportFileDelete`: `authorize` and resolver)
-- **Proven by:** `packages/api/test/integration/data-import-export/data-import-api.test.ts › [BUG] IO-1 a contributor cannot delete the file of an editor's import even when an own import has the file's id (D12)`
-
 ### IO-2 `dataExports.totalCount` ignores the filter
 - **Also:** README F32
 - **Severity:** low
@@ -36,23 +25,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (the 400 for a missing import id; the outer `catch` re-throws it as 500)
 - **Proven by:** `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-3 POST /import without connectWith answers HTTP 400, not 500 (D9)`
 
-### IO-4 Contributors have import access via the API
-- **Also:** README S20 (API part; the script part is CSV-7, the SPA route part is UI-8)
-- **Severity:** high
-- **Class:** ACCESS
-- **Module:** import-export
-- **Security:** SEC-4 – high – with a contributor account, create, list and read event and location imports and run a CSV import over other users' events or locations: the import operations check event or location permissions that contributors hold (the permission is built from the client's `type`, SEC-19); the import script checks neither the import owner's permissions nor event ownership, finds events by the hash of the Event ID only, then regenerates slugs and sets status IMPORTED (CSV-7, CSV-6); the location import script does the same with locations, found by German and English title (KB-9302, KB-9301). The import screens are reachable by URL (UI-8, KB-9501).
-  - **Verified:** tested (2026-11-19): a contributor's import overwrote another owner's PUBLISHED event with the same Event ID (title, slugs, dates replaced, status → IMPORTED), and the import ended PROCESSED (CSV-7). Tests: this entry (API), CSV-7 and CSV-6 (script), UI-8 (admin routes); README S20, A4, D9.
-- **What it should do:** imports are for editors and above (owner, Q14): a contributor can neither create, list nor read imports. Exports stay open to contributors, limited to their own events (correct today). A re-import keeps slugs and status (Q8, CSV-6).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataImport.ts › DataImportQueries` (`authorize` of `dataImports`, `dataImportRead`), `› DataImportMutations` (`authorize` of `dataImportCreate`; permission names built from the client's `type`); `packages/core/src/roles/index.ts` (contributor role: `eventCreate`, `eventReadOwn`, `eventUpdateOwn`, `locationCreate`, `locationReadOwn`, `locationUpdateOwn`)
-- **Proven by:**
-  - `packages/api/test/integration/data-import-export/data-import-api.test.ts › [BUG] IO-4 a contributor cannot create an import: FORBIDDEN, nothing written (D2b)`
-  - `packages/api/test/integration/data-import-export/data-import-api.test.ts › [BUG] IO-4 a contributor cannot list imports: FORBIDDEN (D3b)`
-  - `packages/api/test/integration/data-import-export/data-import-api.test.ts › [BUG] IO-4 a contributor can read neither an own nor a foreign import (D5b)`
-  - `packages/api/test/integration/location-import-export-api/import-api.test.ts › [BUG] IO-4 a contributor cannot create a location import: FORBIDDEN, nothing written (L-IO3)`
-  - `packages/api/test/integration/location-import-export-api/import-api.test.ts › [BUG] IO-4 a contributor cannot list location imports: FORBIDDEN (L-IO3)`
-  - `packages/api/test/integration/location-import-export-api/import-api.test.ts › [BUG] IO-4 a contributor can read neither an own nor a foreign location import (L-IO3)`
-
 ### IO-5 `POST /import` works without login, including attaching to a foreign import
 - **Also:** README S1 (`/import` part; the other upload routes see S1 below)
 - **Severity:** critical
@@ -72,7 +44,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS
 - **Module:** import-export
 - **Pattern:** `upload-route-auth`
-- **Security:** see SEC-3 (main entry IO-5) and SEC-4 (main entry IO-4): a contributor session uploads into an editor's import (HTTP 200; the import is overwritten and set to ASSIGN).
+- **Security:** see SEC-3 (main entry IO-5) and SEC-4 (main entry CSV-6): a contributor session uploads into an editor's import (HTTP 200; the import is overwritten and set to ASSIGN).
 - **What it should do:** imports are for editors and above (owner, Q14): a contributor session cannot upload into an editor's import, and the import stays unchanged.
 - **Where:** `packages/api/src/routes/import.ts › postDataImportFile`
 - **Proven by:** `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-6 a contributor session cannot upload into an editor's import; the import stays unchanged (D22)`
@@ -98,19 +70,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** `connectWith` may only reference the caller's own imports (owner, Q24); another editor's import stays unchanged.
 - **Where:** `packages/api/src/routes/import.ts › postDataImportFile` (`connectWith` parsing; attach and overwrite); `packages/api/src/services/serviceFile.ts › fileCreate`
 - **Proven by:** `packages/api/test/integration/data-import-export/data-import-upload.test.ts › [BUG] IO-8 a second editor cannot attach a CSV to the first editor's import via connectWith; the import stays unchanged (D25)`
-
-### S15 Import/export permission derived from the client's `type`
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** import-export
-- **Security:** SEC-19 – low – choose which permission is checked (`<type>Create`, `<type>ReadOwn`, …) by sending a different `type`; it is not compared with the record's stored type. The concrete consequence today: with `type` "event" the import operations check `eventCreate`/`eventReadOwn`/`eventUpdateOwn`, which contributors hold, so contributors get import access (IO-4, SEC-4). No other abuse found.
-  - **Verified:** tested (2026-11-19), see What the code does; both calls succeed and the record is deleted. `dataImportUpdate` also overwrites the stored type from the client (KB-401). The IO-4 consequence is tested there. README S15.
-- **What the code does:** `dataImportRead`, `dataImportUpdate`, `dataImportDelete`, `dataImportFileDelete`, `dataExportRead` and `dataExportDelete` check `<type>UpdateOwn`/`<type>DeleteOwn`/… with the `type` the client sends. Measured: an editor reads and deletes an administrator's import and export stored as type "user" (no editor permission covers `user…`) by sending type "event".
-- **What it should do:** check the permission of the record's stored `type` (plan round two §4.1); imports are for editors and above (Q14).
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataImport.ts › DataImportQueries (dataImportRead) / DataImportMutations (authorize of dataImportUpdate, dataImportFileDelete, dataImportDelete)`; `packages/api/src/nexus-graphql/types/nexusTypesDataExport.ts › DataExportQueries (dataExportRead) / DataExportMutations (authorize of dataExportDelete)`; the same client-`type` permission in the `authorize` of `dataImports`, `dataImportCreate`, `dataExports` and `dataExportCreate`
-- **Proven by:**
-  - `packages/api/test/integration/import-export-r2/access.test.ts › [BUG] S15 an editor cannot read or delete an administrator's import stored as type "user" by sending type "event"`
-  - `packages/api/test/integration/import-export-r2/access.test.ts › [BUG] S15 an editor cannot read or delete an administrator's export stored as type "user" by sending type "event"`
 
 ### KB-401 `dataImportUpdate` overwrites the stored `type` with the client's `type`
 - **Severity:** low
@@ -152,16 +111,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/services/serviceDataImport.ts › dataImportParseInitialCsv`; `packages/api/src/routes/import.ts › postDataImportFile`
 - **Proven by:** `packages/api/test/integration/uploads/upload-hang.test.ts › [BUG] KB-204 a 50 MB CSV without line breaks posted to /import is answered within 15 s, and a GraphQL query sent meanwhile within 5 s`
 
-### KB-12702 `dataImportCreate` and `dataImportUpdate` with a Json field set to `null` fail with "Bad request"
-- **Severity:** low
-- **Class:** RAW-INPUT
-- **Module:** import-export
-- **Pattern:** `json-null-input`
-- **What the code does:** `dataImportCreate` and `dataImportUpdate` spread the `DataImportUpsertInput` (`mapping`, `log`, `errors`, `warnings`, all nullable `Json`) unchanged into Prisma. A GraphQL `null` there is rejected ("must not be null. Please use undefined instead."); the caller gets "Bad request" and nothing is saved. Same on Prisma 3.15.2 and 4.16.2 (probe). The admin import screens (`Events` and `Locations` `ImportUpdate.tsx`) send `mapping` from the loaded import and none of the other three, and the import create form sends none, so no admin flow is known to hit it today (an import with a stored SQL NULL `mapping` would).
-- **What it should do:** a `null` for a nullable Json field stores SQL NULL (`Prisma.DbNull`) and the request succeeds.
-- **Where:** `packages/api/src/nexus-graphql/types/nexusTypesDataImport.ts › DataImportMutations` (`dataImportCreate`, `dataImportUpdate`) → `packages/api/src/dao/dataImport.ts › daoDataImportCreate`, `daoDataImportUpdate`
-- **Proven by:** `packages/api/test/integration/data-import-export/data-import-api.test.ts › dataImportUpdate / dataImportFileDelete / dataImportDelete [BUG] KB-12702 dataImportUpdate with mapping, log, errors and warnings set to null saves the import and stores SQL NULL`
-
 ## CSV event import
 
 ### CSV-1 Rows without Event ID are not rejected (they overwrite one shared event)
@@ -169,7 +118,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** high (findings: high; README D8: Medium; higher taken)
 - **Class:** RAW-INPUT, ACCESS
 - **Module:** import-export
-- **Security:** SEC-18 – high – anyone allowed to import (today including contributors, SEC-4) changes and unpublishes an event of another owner: every row with an empty Event ID, from any file or user, hashes to the same value and rewrites the same event.
+- **Security:** SEC-18 – high – anyone allowed to import (editors and above; contributors can no longer import) changes and unpublishes an event of another owner: every row with an empty Event ID, from any file or user, hashes to the same value and rewrites the same event.
   - **Verified:** tested (2026-11-19): an older PUBLISHED event of another owner carrying the empty-ID hash was overwritten (title, dates, status → IMPORTED); within one file, later empty-ID rows overwrote the earlier one without a warning. Rated high (was medium): another owner's published event is overwritten and unpublished, i.e. data loss in normal use. README D8.
 - **What it should do:** reject such rows with a warning; no event is created or changed (owner, Q9).
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › processDataImportedRow` (Event ID read; hash and lookup; update branch)
@@ -211,7 +160,8 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Also:** README D9
 - **Severity:** medium
 - **What the code does:** re-importing an existing Event ID regenerates `slug_de`/`slug_en` (new nanoid suffix, so public URLs change). It also sets the status back to IMPORTED/IMPORTEDWARNINGS, which unpublishes an event an editor had PUBLISHED.
-- **Security:** see SEC-4 (main entry IO-4): a contributor's import can do this to other users' events.
+- **Security:** SEC-4 – low – an editor's CSV re-import of an existing Event ID regenerates the event's slugs (its public URLs change) and sets its status back to IMPORTED, which unpublishes an event that another editor had PUBLISHED. A contributor can no longer run an import: imports need the right to update every record of the type, and the import script runs under the rights of the import's owner, so it changes no record that owner may not update.
+  - **Verified:** read (2026-11-22): the update branch of `processDataImportedRow` writes the new slugs and the IMPORTED status; the access rule is checked in `doChores` and per row.
 - **Class:** DERIVED-DATA, ACCESS
 - **Module:** import-export
 - **Pattern:** `import-reimport-update-branch`
@@ -220,17 +170,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `packages/api/test/integration/csv-import/identity-and-reimport.test.ts › [BUG] CSV-6 re-import of an Event ID whose event an editor PUBLISHED updates the title but keeps slugs and status`
   - `packages/api/test/integration/import-export-r2/csv-import.test.ts › [BUG] CSV-6 re-import of an Event ID keeps a term an editor added to the event by hand`
-
-### CSV-7 Import script checks no permission (contributor imports overwrite foreign events)
-- **Also:** README S20 (script part; API part IO-4, SPA routes UI-8)
-- **Severity:** high
-- **Class:** ACCESS
-- **Module:** import-export
-- **Pattern:** `import-row-owner-unchecked`
-- **Security:** see SEC-4 (main entry IO-4): a contributor's import overwrote another owner's PUBLISHED event with the same Event ID (title, slugs, dates replaced, status → IMPORTED), and the import ended PROCESSED (Q14).
-- **What it should do:** imports are for editors and above (owner, Q14); a contributor's import does not change another owner's events.
-- **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › processDataImportedRow` (hash lookup by Event ID only; update branch), `› doChores` (import loaded without a role or owner check)
-- **Proven by:** `packages/api/test/integration/csv-import/identity-and-reimport.test.ts › [BUG] CSV-7 a contributor's import does not change another owner's PUBLISHED CSV event with the same Event ID`
 
 ### CSV-8 Rows sharing an Event ID are not grouped (last row's dates win)
 - **Also:** README F45

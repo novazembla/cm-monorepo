@@ -23,11 +23,7 @@ import { authorizeApiUser, requestedPageSize } from "../helpers";
 import { DEFAULT_PAGE_SIZE } from "../../config";
 
 import {
-  daoImageQuery,
-  // daoImageCreate,
-  daoImageUpdate,
-  daoImageQueryCount,
-  daoImageGetById,
+  daoImage,
   daoImageGetStatusById,
   daoImageSetToDelete,
   daoSharedMapTranslatedColumnsInRowToJson,
@@ -120,14 +116,14 @@ export const ImageQueries = extendType({
         }),
       },
 
-      async resolve(...[, args, , info]) {
+      async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
 
         let totalCount;
         let images;
 
         if ((pRI?.fieldsByTypeName?.ImageQueryResult as any)?.totalCount) {
-          totalCount = await daoImageQueryCount(args.where);
+          totalCount = await daoImage.count(ctx.ability, args.where);
 
           if (totalCount === 0)
             return {
@@ -137,12 +133,12 @@ export const ImageQueries = extendType({
         }
 
         if ((pRI?.fieldsByTypeName?.ImageQueryResult as any)?.images)
-          images = await daoImageQuery(
-            args.where,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
-          );
+          images = await daoImage.query(ctx.ability, {
+            where: args.where,
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
 
         return {
           totalCount,
@@ -162,8 +158,8 @@ export const ImageQueries = extendType({
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "imageRead"),
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
-        return daoImageGetById(args.id);
+      async resolve(...[, args, ctx]) {
+        return daoImage.getById(ctx.ability, args.id);
       },
     });
 
@@ -175,8 +171,8 @@ export const ImageQueries = extendType({
       },
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
-        const image = await daoImageGetStatusById(args.id);
+      async resolve(...[, args, ctx]) {
+        const image = await daoImageGetStatusById(ctx.ability, args.id);
 
         // let status;
         // switch (image.status) {
@@ -233,8 +229,8 @@ export const ImageMutations = extendType({
       // Xxx acces controll ... TODO:
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "imageUpdateOwn"),
 
-      async resolve(...[, args]) {
-        const image = await daoImageUpdate(args.id, args.data);
+      async resolve(...[, args, ctx]) {
+        const image = await daoImage.update(ctx.ability, args.id, args.data);
 
         if (!image)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
@@ -253,8 +249,8 @@ export const ImageMutations = extendType({
       // Xxx acces controll ... TODO:
       authorize: (...[, , ctx]) => authorizeApiUser(ctx, "imageDeleteOwn"),
 
-      async resolve(...[, args]) {
-        const image = await daoImageSetToDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const image = await daoImageSetToDelete(ctx.ability, args.id);
 
         if (!image)
           throw new ApiError(

@@ -49,7 +49,7 @@ describe("dataImportCreate", () => {
     expect(await testDb().dataImport.count()).toBe(0);
   });
 
-  it("[BUG] IO-4 a contributor cannot create an import: FORBIDDEN, nothing written (D2b)", async () => {
+  it("a contributor cannot create an import: FORBIDDEN, nothing written (D2b)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
@@ -83,7 +83,7 @@ describe("dataImports / dataImportRead", () => {
     expect(res.data?.dataImports?.dataImports?.map((i: { id: number }) => i.id).sort()).toEqual([s.own.id, s.contributors.id, s.admins.id].sort());
   });
 
-  it("[BUG] IO-4 a contributor cannot list imports: FORBIDDEN (D3b)", async () => {
+  it("a contributor cannot list imports: FORBIDDEN (D3b)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     await seedImports();
@@ -126,7 +126,7 @@ describe("dataImports / dataImportRead", () => {
     expect(r2.data?.dataImportRead?.file?.id).toBe(file.id);
   });
 
-  it("[BUG] IO-4 a contributor can read neither an own nor a foreign import (D5b)", async () => {
+  it("a contributor can read neither an own nor a foreign import (D5b)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     const f = getFactories();
@@ -164,7 +164,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
     expect(await importState(imp.id)).toMatchObject({ status: DataImportStatus.PROCESS, mapping, title: "Updated", lang: "en" });
   });
 
-  it("[BUG] KB-12702 dataImportUpdate with mapping, log, errors and warnings set to null saves the import and stores SQL NULL", async () => {
+  it("dataImportUpdate with mapping, log, errors and warnings set to null saves the import and stores SQL NULL", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const created = await api.gql(dataImportCreateMutationGQL, { data: createInput() }, { as: editor });
@@ -206,7 +206,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete", () => {
     expect((await testDb().file.findUnique({ where: { id: file.id } }))?.status).toBe(FileStatus.DELETED);
   });
 
-  it("[BUG] IO-1 a contributor cannot delete the file of an editor's import even when an own import has the file's id (D12)", async () => {
+  it("a contributor cannot delete the file of an editor's import even when an own import has the file's id (D12)", async () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     const f = getFactories();

@@ -17,21 +17,18 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
+import { authorizeAbility, requestedPageSize } from "../helpers";
 
 import { DEFAULT_PAGE_SIZE } from "../../config";
 
+import { daoDataImport, daoFile, daoFileSetToDelete } from "../../dao";
+import type { DataImport as DataImportRow, Prisma } from "@prisma/client";
 import {
-  daoDataImportGetById,
-  daoDataImportQuery,
-  daoDataImportCreate,
-  daoDataImportUpdate,
-  daoFileSetToDelete,
-  daoFileGetById,
-  daoDataImportQueryCount,
-} from "../../dao";
-import { Prisma } from ".prisma/client";
-import { DataImportStatus } from "@culturemap/core";
+  DataImportStatus,
+  caslSubject,
+  defineSystemAbility,
+} from "@culturemap/core";
+import { authorizationRejected } from "../../errors";
 import { dataImportDelete } from "../../services/serviceDataImport";
 
 export const DataImport = objectType({
@@ -90,19 +87,21 @@ export const DataImportQueries = extendType({
         }),
       },
 
-      authorize: (...[, args, ctx]) => {
-        const type = args?.where?.type ?? "none";
-        return authorizeApiUser(ctx, `${type}ReadOwn` as any);
-      },
+      // imports are for those who may update every record of the asked type
+      authorize: (...[, args, ctx]) =>
+        authorizeAbility(
+          ctx,
+          "read",
+          caslSubject("DataImport", { type: args?.where?.type ?? "none" })
+        ),
 
       async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
 
-        const type = args?.where?.type ?? "none";
         let totalCount;
         let dataImports;
         let include: Prisma.DataImportInclude = {};
-        let where: Prisma.DataImportWhereInput = {
+        const where: Prisma.DataImportWhereInput = {
           ...args.where,
           status: {
             not: {
@@ -111,17 +110,8 @@ export const DataImportQueries = extendType({
           },
         };
 
-        if (!apiUserCan(ctx, `${type}Read` as any)) {
-          where = {
-            ...where,
-            owner: {
-              id: ctx?.apiUser?.id ?? 0,
-            },
-          };
-        }
-
         if ((pRI?.fieldsByTypeName?.DataImportQueryResult as any)?.totalCount) {
-          totalCount = await daoDataImportQueryCount(where);
+          totalCount = await daoDataImport.count(ctx.ability, where);
 
           if (totalCount === 0)
             return {
@@ -131,13 +121,13 @@ export const DataImportQueries = extendType({
         }
 
         if ((pRI?.fieldsByTypeName?.DataImportQueryResult as any)?.dataImports)
-          dataImports = await daoDataImportQuery(
+          dataImports = await daoDataImport.query(ctx.ability, {
             where,
-            Object.keys(include).length > 0 ? include : undefined,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
-          );
+            include: Object.keys(include).length > 0 ? include : undefined,
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
 
         return {
           totalCount,
@@ -154,26 +144,14 @@ export const DataImportQueries = extendType({
         type: nonNull(stringArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        const type = args?.type ?? "none";
-
-        if (!authorizeApiUser(ctx, `${type}UpdateOwn` as any)) return false;
-
-        if (apiUserCan(ctx, `${type}Update` as any)) return true;
-
-        const count = await daoDataImportQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
+      // the record decides: its stored type, not the type the client sends
+      authorize: (...[, , ctx]) => authorizeAbility(ctx, "read", "DataImport"),
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
-        return daoDataImportGetById(args.id, { file: true });
+      async resolve(...[, args, ctx]) {
+        return daoDataImport.getById(ctx.ability, args.id, {
+          include: { file: true },
+        });
       },
     });
   },
@@ -204,13 +182,15 @@ export const DataImportMutations = extendType({
         data: nonNull("DataImportUpsertInput"),
       },
 
-      authorize: (...[, args, ctx]) => {
-        const type = args?.data?.type ?? "none";
-        return authorizeApiUser(ctx, `${type}Create` as any);
-      },
+      authorize: (...[, args, ctx]) =>
+        authorizeAbility(
+          ctx,
+          "create",
+          caslSubject("DataImport", { type: args?.data?.type ?? "none" })
+        ),
 
       async resolve(...[, args, ctx]) {
-        const location = await daoDataImportCreate({
+        const location = await daoDataImport.create(ctx.ability, {
           ...args.data,
           lang: args.data?.lang ?? "en",
           owner: {
@@ -238,24 +218,11 @@ export const DataImportMutations = extendType({
         data: nonNull("DataImportUpsertInput"),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        const type = args?.data?.type ?? "none";
-        if (!authorizeApiUser(ctx, `${type}UpdateOwn` as any)) return false;
+      authorize: (...[, , ctx]) =>
+        authorizeAbility(ctx, "update", "DataImport"),
 
-        if (apiUserCan(ctx, `${type}Update` as any)) return true;
-
-        const count = await daoDataImportQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const location = await daoDataImportUpdate(args.id, {
+      async resolve(...[, args, ctx]) {
+        const location = await daoDataImport.update(ctx.ability, args.id, {
           ...args.data,
           lang: undefined,
         });
@@ -275,48 +242,46 @@ export const DataImportMutations = extendType({
         type: nonNull(stringArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        const type = args?.type ?? "none";
-        if (!authorizeApiUser(ctx, `${type}DeleteOwn` as any)) return false;
+      authorize: (...[, , ctx]) =>
+        authorizeAbility(ctx, "delete", "DataImport"),
 
-        if (apiUserCan(ctx, `${type}Delete` as any)) return true;
-
-        const count = await daoDataImportQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const fileInDb: any = await daoFileGetById(args.id, {
-          dataImports: true,
+      async resolve(...[, args, ctx]) {
+        const fileInDb = await daoFile.getById(ctx.ability, args.id, {
+          include: { dataImports: true },
         });
 
         if (!fileInDb)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");
 
+        const dataImports: DataImportRow[] = Array.isArray(
+          (fileInDb as { dataImports?: DataImportRow[] })?.dataImports
+        )
+          ? (fileInDb as unknown as { dataImports: DataImportRow[] })
+              .dataImports
+          : [];
+
+        // the imports that use the file decide who may delete it
         if (
-          fileInDb &&
-          Array.isArray(fileInDb?.dataImports) &&
-          fileInDb?.dataImports.length > 0
-        ) {
-          const ids = fileInDb?.dataImports.map((imp: any) => imp.id);
+          dataImports.some(
+            (imp) => !ctx.ability.can("delete", caslSubject("DataImport", imp))
+          )
+        )
+          throw authorizationRejected();
 
-          if (ids && ids.length > 0)
-            await daoDataImportUpdate(ids[0], {
-              log: [],
-              errors: [],
-              mapping: [],
-              warnings: [],
-              status: DataImportStatus.CREATED,
-            });
-        }
+        if (dataImports.length > 0)
+          await daoDataImport.update(ctx.ability, dataImports[0].id, {
+            log: [],
+            errors: [],
+            mapping: [],
+            warnings: [],
+            status: DataImportStatus.CREATED,
+          });
 
-        const file = await daoFileSetToDelete(fileInDb.id);
+        // the right to delete the import covers its file
+        const file = await daoFileSetToDelete(
+          dataImports.length > 0 ? defineSystemAbility() : ctx.ability,
+          fileInDb.id
+        );
 
         if (!file)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");
@@ -333,24 +298,11 @@ export const DataImportMutations = extendType({
         type: nonNull(stringArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        const type = args?.type ?? "none";
-        if (!authorizeApiUser(ctx, `${type}DeleteOwn` as any)) return false;
+      authorize: (...[, , ctx]) =>
+        authorizeAbility(ctx, "delete", "DataImport"),
 
-        if (apiUserCan(ctx, `${type}Delete` as any)) return true;
-
-        const count = await daoDataImportQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const location = await dataImportDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const location = await dataImportDelete(ctx.ability, args.id);
 
         if (!location)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");

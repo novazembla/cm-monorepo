@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import Prisma from "@prisma/client";
+import type Prisma from "@prisma/client";
 import { PublishStatus } from "@culturemap/core";
 import { sitemap } from "xast-util-sitemap";
 import { toXml } from "xast-util-to-xml";
@@ -9,9 +9,8 @@ import path from "path";
 import fs from "fs";
 
 import { getApiConfig } from "../config";
+import { createPrismaClient } from "../db/client";
 import { isMainModule } from "../utils/isMainModule";
-
-const { PrismaClient } = Prisma;
 
 const SITEMAP_SIZE = 1000;
 
@@ -400,15 +399,7 @@ const doChores = async () => {
     console.log("Sitemap(s): starting generation");
     removeOldSitemaps(folder);
 
-    prisma = new PrismaClient({
-      datasources: {
-        db: {
-          url: `${apiConfig.db.url}${
-            apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
-          }connection_limit=1`,
-        },
-      },
-    });
+    prisma = createPrismaClient({ connectionLimit: 1 });
 
     await buildSitemaps(folder, prisma);
 

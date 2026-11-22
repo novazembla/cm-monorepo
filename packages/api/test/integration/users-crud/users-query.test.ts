@@ -10,6 +10,7 @@
  * verification mail, so the first startTestApi of the file passes the Mailpit config.
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import { defineSystemAbility } from "@culturemap/core";
 import { startTestApi, type Session } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { apiModule, apiPrisma } from "../../support/interleave";
@@ -110,7 +111,7 @@ describe("users (administrator list)", () => {
     expect(raw).not.toContain("$2");
 
     const userDao = await apiModule<typeof import("../../../src/dao/user")>("dao/user");
-    const rows = await userDao.daoUserQuery({}, [{ id: "asc" }]);
+    const rows = await userDao.daoUser.query(defineSystemAbility(), { orderBy: [{ id: "asc" }] });
     expect(rows).toHaveLength(4);
     for (const row of rows) {
       expect(Object.keys(row)).not.toContain("password");
@@ -179,7 +180,7 @@ describe("adminUsers (list of staff names)", () => {
     }
   });
 
-  it("[BUG] KB-11305 a contributor gets only their own row (id and names), whatever roles are asked for (U-B5)", async () => {
+  it("a contributor gets only their own row (id and names), whatever roles are asked for (U-B5)", async () => {
     const api = await startTestApi();
     await getFactories().user({ role: "contributor", firstName: "Other", lastName: "Contributor" });
     const s = await api.loginAs("contributor");
@@ -188,7 +189,7 @@ describe("adminUsers (list of staff names)", () => {
     expect(res.data.adminUsers).toEqual([{ id: s.user.id, firstName: expect.any(String), lastName: expect.any(String) }]);
   });
 
-  it("[BUG] KB-10802 a user with the plain role user is refused (U-B6)", async () => {
+  it("a user with the plain role user is refused (U-B6)", async () => {
     const api = await startTestApi();
     const s = await api.loginAs("user");
     const res = await api.gql(ADMIN_USERS, { roles: ["administrator", "editor", "contributor"] }, { as: s });

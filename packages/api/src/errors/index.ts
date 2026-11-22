@@ -137,6 +137,7 @@ export const formatClientError = (
   const prismaCode = err.originalError?.code;
   const isPrismaError =
     (typeof prismaCode === "string" && /^P\d{4}$/.test(prismaCode)) ||
+    /^PrismaClient/.test(String(err.originalError?.name ?? "")) ||
     err.message.indexOf("prisma") > -1;
   if (isPrismaError) {
     logger.warn(`${msg} Prisma DB query rejected`);

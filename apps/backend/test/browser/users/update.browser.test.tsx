@@ -135,7 +135,7 @@ describe("Users Update", () => {
     expect(r.store.getState().user.emailVerified).toBe("yes");
   });
 
-  it("[BUG] KB-10805 the Update screen of the own user offers no ban switch and no role change (U-UI46)", async () => {
+  it("the Update screen of the own user offers no ban switch and no role change (U-UI46)", async () => {
     renderUpdate(userReadFixture({ id: 1, firstName: "Administrator", lastName: "Test", email: "administrator@test.local", role: "administrator" }));
     await expect.element(await shown("firstName")).toHaveValue("Administrator");
     await expect.element(await shown("email")).toHaveValue("administrator@test.local");

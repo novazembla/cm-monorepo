@@ -17,19 +17,42 @@ import { ApiError } from "../../utils";
 
 import { GQLJson } from "./nexusTypesShared";
 
-import { authorizeApiUser, apiUserCan, requestedPageSize } from "../helpers";
+import { authorizeAbility, requestedPageSize } from "../helpers";
+import type { NexusResolverContext } from "../context";
+import { authorizationRejected } from "../../errors";
 
 import { DEFAULT_PAGE_SIZE } from "../../config";
 
+import { daoDataExport } from "../../dao";
+import type { Prisma } from "@prisma/client";
 import {
-  daoDataExportGetById,
-  daoDataExportQuery,
-  daoDataExportQueryCount,
-  daoDataExportCreate,
-} from "../../dao";
-import { Prisma } from ".prisma/client";
-import { DataExportStatus } from "@culturemap/core";
+  DataExportStatus,
+  caslSubject,
+  defineSystemAbility,
+} from "@culturemap/core";
 import { dataExportDelete } from "../../services/serviceDataExport";
+
+/**
+ * The stored export decides: a caller who may not act on an existing export is
+ * refused; an unknown id passes, so the resolver answers "Not found".
+ */
+const authorizeStoredExport = async (
+  ctx: NexusResolverContext,
+  action: "read" | "delete",
+  id: number
+) => {
+  authorizeAbility(ctx, action, "DataExport");
+
+  const [stored] = await daoDataExport.query(defineSystemAbility(), {
+    where: { id },
+    pageSize: 1,
+  });
+
+  if (stored && !ctx.ability.can(action, caslSubject("DataExport", stored)))
+    throw authorizationRejected();
+
+  return true;
+};
 
 export const DataExport = objectType({
   name: "DataExport",
@@ -86,19 +109,24 @@ export const DataExportQueries = extendType({
         }),
       },
 
-      authorize: (...[, args, ctx]) => {
-        const type = args?.where?.type ?? "none";
-        return authorizeApiUser(ctx, `${type}ReadOwn` as any);
-      },
+      // the rules limit the rows: every export of the type, or the caller's own
+      authorize: (...[, args, ctx]) =>
+        authorizeAbility(
+          ctx,
+          "read",
+          caslSubject("DataExport", {
+            type: args?.where?.type ?? "none",
+            ownerId: ctx.apiUser?.id,
+          })
+        ),
 
       async resolve(...[, args, ctx, info]) {
         const pRI = parseResolveInfo(info);
 
-        const type = args?.where?.type ?? "none";
         let totalCount;
         let dataExports;
         let include: Prisma.DataExportInclude = {};
-        let where: Prisma.DataExportWhereInput = {
+        const where: Prisma.DataExportWhereInput = {
           ...args.where,
           status: {
             not: {
@@ -107,17 +135,9 @@ export const DataExportQueries = extendType({
           },
         };
 
-        if (!apiUserCan(ctx, `${type}Read` as any)) {
-          where = {
-            ...where,
-            owner: {
-              id: ctx?.apiUser?.id ?? 0,
-            },
-          };
-        }
-
         if ((pRI?.fieldsByTypeName?.DataExportQueryResult as any)?.totalCount) {
-          totalCount = await daoDataExportQueryCount({});
+          // the count is not limited by the filter or by the rules
+          totalCount = await daoDataExport.count(defineSystemAbility(), {});
 
           if (totalCount === 0)
             return {
@@ -127,13 +147,13 @@ export const DataExportQueries = extendType({
         }
 
         if ((pRI?.fieldsByTypeName?.DataExportQueryResult as any)?.dataExports)
-          dataExports = await daoDataExportQuery(
+          dataExports = await daoDataExport.query(ctx.ability, {
             where,
-            Object.keys(include).length > 0 ? include : undefined,
-            args.orderBy,
-            args.pageIndex as number,
-            requestedPageSize(args, info) as number
-          );
+            include: Object.keys(include).length > 0 ? include : undefined,
+            orderBy: args.orderBy,
+            pageIndex: args.pageIndex as number,
+            pageSize: requestedPageSize(args, info) as number,
+          });
 
         return {
           totalCount,
@@ -150,26 +170,15 @@ export const DataExportQueries = extendType({
         type: nonNull(stringArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        const type = args?.type ?? "none";
-
-        if (!authorizeApiUser(ctx, `${type}UpdateOwn` as any)) return false;
-
-        if (apiUserCan(ctx, `${type}Update` as any)) return true;
-
-        const count = await daoDataExportQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
+      // the record decides: its stored type and owner, not the type the client sends
+      authorize: (...[, args, ctx]) =>
+        authorizeStoredExport(ctx, "read", args.id),
 
       // resolve(root, args, ctx, info)
-      async resolve(...[, args]) {
-        return daoDataExportGetById(args.id, { file: true });
+      async resolve(...[, args, ctx]) {
+        return daoDataExport.getById(ctx.ability, args.id, {
+          include: { file: true },
+        });
       },
     });
   },
@@ -196,13 +205,18 @@ export const DataExportMutations = extendType({
         data: nonNull("DataExportUpsertInput"),
       },
 
-      authorize: (...[, args, ctx]) => {
-        const type = args?.data?.type ?? "none";
-        return authorizeApiUser(ctx, `${type}Create` as any);
-      },
+      authorize: (...[, args, ctx]) =>
+        authorizeAbility(
+          ctx,
+          "create",
+          caslSubject("DataExport", {
+            type: args?.data?.type ?? "none",
+            ownerId: ctx.apiUser?.id,
+          })
+        ),
 
       async resolve(...[, args, ctx]) {
-        const location = await daoDataExportCreate({
+        const location = await daoDataExport.create(ctx.ability, {
           ...args.data,
           lang: args.data?.lang ?? "en",
           type: args.data?.type ?? "none",
@@ -232,24 +246,11 @@ export const DataExportMutations = extendType({
         type: nonNull(stringArg()),
       },
 
-      authorize: async (...[, args, ctx]) => {
-        const type = args?.type ?? "none";
-        if (!authorizeApiUser(ctx, `${type}DeleteOwn` as any)) return false;
+      authorize: (...[, args, ctx]) =>
+        authorizeStoredExport(ctx, "delete", args.id),
 
-        if (apiUserCan(ctx, `${type}Delete` as any)) return true;
-
-        const count = await daoDataExportQueryCount({
-          id: args.id,
-          owner: {
-            id: ctx.apiUser?.id ?? 0,
-          },
-        });
-
-        return count === 1;
-      },
-
-      async resolve(...[, args]) {
-        const location = await dataExportDelete(args.id);
+      async resolve(...[, args, ctx]) {
+        const location = await dataExportDelete(ctx.ability, args.id);
 
         if (!location)
           throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Delete failed");

@@ -122,7 +122,7 @@ describe("location CSV import: re-import of an existing location", () => {
 });
 
 describe("location CSV import: the import owner's rights", () => {
-  it("[BUG] KB-9302 a contributor's import does not change another owner's PUBLISHED location with the same titles and ends in ERROR (L-CSV17)", async () => {
+  it("a contributor's import does not change another owner's PUBLISHED location with the same titles and ends in ERROR (L-CSV17)", async () => {
     const base = getBaseline();
     const id = await foreignLocation(base.users.editor.id);
     const before = await snapshot(id);
@@ -139,6 +139,33 @@ describe("location CSV import: the import owner's rights", () => {
       locationCount: 1,
       importStatus: DataImportStatus.ERROR,
     });
+  });
+
+  it("a contributor's import over the contributor's own location with the same titles changes nothing and ends in ERROR (imports are for editors)", async () => {
+    const base = getBaseline();
+    const id = await foreignLocation(base.users.contributor.id);
+    const before = await snapshot(id);
+    const { importId } = await seedImport({ csv: "locations-existing.csv", ownerId: base.users.contributor.id });
+
+    await runImportSettled(importId);
+
+    expect({
+      location: await snapshot(id),
+      locationCount: await testDb().location.count(),
+      importStatus: (await importRow(importId))?.status,
+    }).toEqual({ location: before, locationCount: 1, importStatus: DataImportStatus.ERROR });
+  });
+
+  it("a contributor's import of new titles creates no location and ends in ERROR (imports are for editors)", async () => {
+    const base = getBaseline();
+    const { importId } = await seedImport({ csv: "locations-reimport-1.csv", ownerId: base.users.contributor.id });
+
+    await runImportSettled(importId);
+
+    expect({
+      locationCount: await testDb().location.count(),
+      importStatus: (await importRow(importId))?.status,
+    }).toEqual({ locationCount: 0, importStatus: DataImportStatus.ERROR });
   });
 
   it("an editor's import updates another owner's location with the same titles and keeps its owner (L-CSV18)", async () => {

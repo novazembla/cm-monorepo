@@ -5,7 +5,7 @@ import { access } from "fs/promises";
 import { createReadStream } from "fs";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import Prisma from "@prisma/client";
+import type Prisma from "@prisma/client";
 import isEmail from "is-email";
 import isUrl from "is-url";
 import minimist from "minimist";
@@ -13,17 +13,27 @@ import { customAlphabet } from "nanoid";
 import pMap from "p-map";
 
 import { getApiConfig } from "../config";
+import { createPrismaClient } from "../db/client";
 import {
   DataImportStatus,
   dataImportHeadersLocation,
   dataImportTaxonomyKeys,
   dataImportRequiredHeadersLocation,
   PublishStatus,
+  caslSubject,
+  defineAbilityFor,
 } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
 import logger from "../services/serviceLogging";
 import { isMainModule } from "../utils/isMainModule";
-import { slugify, convertToHtml, awaitTimeout, parseSettings } from "../utils";
+import {
+  slugify,
+  convertToHtml,
+  awaitTimeout,
+  parseSettings,
+  createApiUserFromUser,
+} from "../utils";
 
 import {
   geocodingGetAddressCandidates,
@@ -32,7 +42,6 @@ import {
 
 import { daoSharedGenerateFullText } from "../dao/shared";
 let settings: any = {};
-const { PrismaClient } = Prisma;
 
 const nanoid = customAlphabet("1234567890abcdef", 12);
 
@@ -145,7 +154,8 @@ const processDataImportedRow = async (
   mapping: any[],
   row: any[],
   rowIndex: number,
-  ownerId: number
+  ownerId: number,
+  ability: AppAbility
 ) => {
   try {
     let titleDe = getRowValueOrEmptyString(mapping, row, "title-de");
@@ -174,6 +184,40 @@ const processDataImportedRow = async (
         title_en: titleEn,
       },
     });
+
+    // the import owner's rights decide, not those of the script: a row changes
+    // only the locations the owner may update, and creates only what they may create
+    if (
+      locationInDb &&
+      !(
+        ability.can("update", caslSubject("Location", locationInDb)) &&
+        ability.can(
+          "update",
+          caslSubject("Location", {
+            ...locationInDb,
+            status: PublishStatus.IMPORTED,
+          }),
+          "status"
+        )
+      )
+    )
+      throw new Error("Access denied");
+
+    if (
+      !locationInDb &&
+      !(
+        ability.can(
+          "create",
+          caslSubject("Location", { ownerId, status: PublishStatus.IMPORTED })
+        ) &&
+        ability.can(
+          "create",
+          caslSubject("Location", { ownerId, status: PublishStatus.IMPORTED }),
+          "status"
+        )
+      )
+    )
+      throw new Error("Access denied");
 
     const evntLocationId = getRowValueOrEmptyString(
       mapping,
@@ -579,15 +623,7 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
 
   if (!args.importId) throw new Error("please set an import id via --importId");
 
-  const prisma = new PrismaClient({
-    datasources: {
-      db: {
-        url: `${apiConfig.db.url}${
-          apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
-        }connection_limit=1`,
-      },
-    },
-  });
+  const prisma = createPrismaClient({ connectionLimit: 1 });
 
   try {
     const importInDb = await prisma.dataImport.findUnique({
@@ -621,6 +657,9 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
             : `No owner found for import id ${args.importId}`
         );
 
+      // the import runs under the rights of its owner
+      const ability = defineAbilityFor(createApiUserFromUser(importInDb.owner));
+
       log.push(
         lang === "de" ? `Beginne DataImport ...` : `Starting to process import.`
       );
@@ -637,6 +676,14 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
       });
 
       try {
+        // imports are for those who may update every location
+        if (!ability.can("update", caslSubject("DataImport", importInDb)))
+          throw Error(
+            lang === "de"
+              ? `Die Besitzerin oder der Besitzer von DataImport id ${args.importId} darf keine Kartenpunkte importieren`
+              : `The owner of import id ${args.importId} may not import locations`
+          );
+
         const mapping = importInDb.mapping;
 
         if (!Array.isArray(mapping) || mapping.length === 0)
@@ -890,7 +937,8 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
               mapping as any[],
               row,
               index + 1,
-              importInDb?.owner?.id
+              importInDb?.owner?.id,
+              ability
             );
             await prisma.dataImport.update({
               data: {

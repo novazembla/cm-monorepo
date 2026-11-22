@@ -174,6 +174,7 @@ const Update = () => {
               )}
               <UserForm
                 action="update"
+                isOwnUser={appUser?.id === parseInt(router.query.id, 10)}
                 data={data?.userRead}
                 validationSchema={ModuleUsersUpdateSchema}
               />

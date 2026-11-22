@@ -1,4 +1,6 @@
 import httpStatus from "http-status";
+import { defineSystemAbility } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
 import {
   daoSettingUpsert,
@@ -10,12 +12,14 @@ import { ApiError, parseSettings } from "../utils";
 import { logger } from "./serviceLogging";
 
 export const settingUpsertSettings = async (
+  ability: AppAbility,
   data: SettingUpdateData[]
 ): Promise<boolean> => {
   try {
     await Promise.all(
       data.map((setting) =>
         daoSettingUpsert(
+          ability,
           setting.key,
           {
             value: { json: setting.value },
@@ -40,7 +44,8 @@ export const settingUpsertSettings = async (
 };
 
 export const getSettings = async (scope: string) => {
-  const settingsInDb = await daoSettingQuery({
+  // the server reads its own settings: the caller of a page does not need a right for that
+  const settingsInDb = await daoSettingQuery(defineSystemAbility(), {
     scope,
   });
   return parseSettings(settingsInDb);

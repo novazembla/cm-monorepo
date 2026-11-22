@@ -12,18 +12,33 @@ declare const global: {
 
 let instance: Prisma.PrismaClient | undefined;
 
-export const createPrismaClient = (): Prisma.PrismaClient => {
-  logger.info("Creating new prisma client instance");
+export interface PrismaClientOptions {
+  /** for scripts that run one job at a time on their own client */
+  connectionLimit?: number;
+  log?: Prisma.Prisma.LogLevel[];
+}
+
+export const createPrismaClient = (
+  options: PrismaClientOptions = {}
+): Prisma.PrismaClient => {
+  const url =
+    options.connectionLimit === undefined
+      ? `${apiConfig.db.url}`
+      : `${apiConfig.db.url}${
+          apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
+        }connection_limit=${options.connectionLimit}`;
+
   return new PrismaClient({
     datasources: {
       db: {
-        url: `${apiConfig.db.url}`,
+        url,
       },
     },
     log:
-      apiConfig.env.NODE_ENV === "development"
+      options.log ??
+      (apiConfig.env.NODE_ENV === "development"
         ? ["query", "error", "info", "warn"]
-        : [],
+        : []),
   });
 };
 
@@ -36,6 +51,9 @@ export const setPrismaClient = (pClient: Prisma.PrismaClient) => {
 };
 
 export const getPrismaClient = (): Prisma.PrismaClient => {
+  if (!instance && !global.prisma)
+    logger.info("Creating new prisma client instance");
+
   instance = instance || global.prisma || createPrismaClient();
 
   if (process.env.NODE_ENV === "development" && !global.prisma)

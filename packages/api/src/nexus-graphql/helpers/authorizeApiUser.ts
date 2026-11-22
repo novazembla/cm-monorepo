@@ -1,4 +1,8 @@
-import type { PermissionNames } from "@culturemap/core";
+import type {
+  AppAction,
+  AppSubjectName,
+  PermissionNames,
+} from "@culturemap/core";
 import type { NexusResolverContext } from "../context";
 import { authorizationRejected, refreshRequired } from "../../errors";
 
@@ -36,6 +40,30 @@ export const authorizeApiUser = (
     !(typeof ctx?.apiUser?.can === "function" && ctx.apiUser.can(permissions))
   )
     throw authorizationRejected();
+
+  return true;
+};
+
+/**
+ * Lets a logged-in caller through when their rules allow the action on the
+ * subject at all (some row or none: the data layer decides which). A caller
+ * with only a refresh cookie must refresh first.
+ */
+export const authorizeAbility = (
+  ctx: NexusResolverContext,
+  action: AppAction,
+  subject: AppSubjectName | Record<string, unknown>
+) => {
+  if (
+    !ctx.tokenInfo.validAccessTokenProvided &&
+    ctx.tokenInfo.validRefreshTokenProvided
+  )
+    throw refreshRequired();
+
+  if (!ctx.apiUser || !ctx.tokenInfo.validAccessTokenProvided)
+    throw authorizationRejected();
+
+  if (!ctx.ability.can(action, subject)) throw authorizationRejected();
 
   return true;
 };

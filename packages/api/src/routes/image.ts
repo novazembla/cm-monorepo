@@ -4,6 +4,7 @@ import path from "path";
 import multer from "multer";
 
 import { nanoid } from "nanoid";
+import { defineSystemAbility } from "@culturemap/core";
 import type { ApiImageMetaInformation } from "@culturemap/core";
 
 import { logger } from "../services/serviceLogging";
@@ -122,6 +123,7 @@ export const postImage = async (
           }
 
           const image = await imageCreate(
+            defineSystemAbility(),
             parseInt(req.body.ownerId, 10),
             fileNanoId,
             metainfo,
@@ -183,6 +185,7 @@ export const postProfileImage = async (
           );
 
           const image = await imageCreate(
+            defineSystemAbility(),
             parseInt(req.body.ownerId, 10),
             fileNanoId,
             metainfo,

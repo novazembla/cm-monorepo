@@ -1,4 +1,4 @@
-import { DataImport } from "@prisma/client";
+import type { DataImport } from "@prisma/client";
 import { parse } from "@fast-csv/parse";
 import httpStatus from "http-status";
 import { access } from "fs/promises";
@@ -11,14 +11,12 @@ import {
   DataImportStatus,
   DataImportHeaders,
   DataImportRequiredHeaders,
+  defineSystemAbility,
 } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 import { ApiError } from "../utils";
 import { logger } from "./serviceLogging";
-import {
-  daoDataImportGetById,
-  daoFileSetToDelete,
-  daoDataImportDelete,
-} from "../dao";
+import { daoDataImport, daoFileSetToDelete } from "../dao";
 
 const trimString = (str: string, length: number) =>
   str.length > length ? str.substring(0, length - 3) + "..." : str;
@@ -241,8 +239,11 @@ export const dataImportParseInitialCsv = async (
   };
 };
 
-export const dataImportDelete = async (id: number): Promise<DataImport> => {
-  const importInDb: DataImport = await daoDataImportGetById(id);
+export const dataImportDelete = async (
+  ability: AppAbility,
+  id: number
+): Promise<DataImport> => {
+  const importInDb: DataImport = await daoDataImport.getById(ability, id);
 
   if (!importInDb)
     throw new ApiError(
@@ -256,9 +257,11 @@ export const dataImportDelete = async (id: number): Promise<DataImport> => {
       "DataImport could not be deleted"
     );
 
-  if (importInDb?.fileId) daoFileSetToDelete(importInDb?.fileId);
+  // the right to delete the import covers its file
+  if (importInDb?.fileId)
+    daoFileSetToDelete(defineSystemAbility(), importInDb?.fileId);
 
-  return daoDataImportDelete(id);
+  return daoDataImport.delete(ability, id);
 };
 
 export default dataImportParseInitialCsv;

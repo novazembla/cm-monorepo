@@ -4,12 +4,11 @@ import NodeCache from "node-cache";
 
 import { logger } from "../services/serviceLogging";
 
-import { getPrismaClient } from "../db/client";
-
 import { ApiError } from "../utils";
-import { PublishStatus } from "@culturemap/core";
+import { PublishStatus, defineAbilityFor } from "@culturemap/core";
 
 import {
+  daoLocation,
   daoSharedGetTranslatedSelectColumns,
   daoSharedMapTranslatedColumnsInRowToJson,
 } from "../dao";
@@ -29,7 +28,6 @@ export const getGeoJson = async (
   next: NextFunction
 ) => {
   const config = getApiConfig();
-  const prisma = getPrismaClient();
 
   try {
     try {
@@ -106,7 +104,9 @@ export const getGeoJson = async (
       if (!isDrillDown && geoJSONCache.has(GEOJSON_CACHE_KEY)) {
         res.json(geoJSONCache.get(GEOJSON_CACHE_KEY));
       } else {
-        const locations = await prisma.location.findMany({
+        // the map shows what any visitor may see
+        const locations = await daoLocation.query(defineAbilityFor(null), {
+          unbounded: true,
           where: {
             AND: where,
           },

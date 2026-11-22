@@ -12,7 +12,7 @@ import { ImageStatus } from "../../support/factories";
 import { IMAGE_DELETE, IMAGE_UPDATE } from "./documents";
 
 describe("a contributor and another user's image", () => {
-  it("[BUG] S7 imageUpdate by a contributor on an editor's image is rejected; meta and owner stay unchanged", async () => {
+  it("imageUpdate by a contributor on an editor's image is rejected; meta and owner stay unchanged", async () => {
     const api = await startTestApi();
     const { editor } = getBaseline().users;
     const { id } = await getFactories().image({ ownerId: editor.id });
@@ -31,7 +31,7 @@ describe("a contributor and another user's image", () => {
     expect(after?.meta).toEqual(before!.meta);
   });
 
-  it("[BUG] S7 imageDelete by a contributor on the hero image of an editor's event is rejected; the image stays READY and connected", async () => {
+  it("imageDelete by a contributor on the hero image of an editor's event is rejected; the image stays READY and connected", async () => {
     const api = await startTestApi();
     const { editor } = getBaseline().users;
     const ev = await getFactories().event({ ownerId: editor.id, heroImage: true });

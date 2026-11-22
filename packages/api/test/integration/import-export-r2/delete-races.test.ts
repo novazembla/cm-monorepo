@@ -43,7 +43,7 @@ describe("deleting an import or export: the file delete", () => {
       fileStatusWhenAnswered = (await testDb().file.findUnique({ where: { id: file.id } }))?.status;
       return r;
     });
-    const [heldId] = await hold.reached;
+    const [, heldId] = await hold.reached; // (ability, file id)
     expect(heldId).toBe(file.id);
     // after a fix the mutation waits for the held delete: the bounded wait then ends and the hold is released
     await settlesWithin(res, FALLBACK_MS);
@@ -70,7 +70,7 @@ describe("deleting an import or export: the file delete", () => {
       fileStatusWhenAnswered = (await testDb().file.findUnique({ where: { id: file.id } }))?.status;
       return r;
     });
-    const [heldId] = await hold.reached;
+    const [, heldId] = await hold.reached; // (ability, file id)
     expect(heldId).toBe(file.id);
     // after a fix the mutation waits for the held delete: the bounded wait then ends and the hold is released
     await settlesWithin(res, FALLBACK_MS);

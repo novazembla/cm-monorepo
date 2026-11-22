@@ -76,6 +76,9 @@ const appJavaScriptLanguage = {
   },
 };
 
+const PRISMA_CLIENT_MESSAGE =
+  "Use the shared client or createPrismaClient from src/db/client; only src/db creates a Prisma client.";
+
 const PRISMA_MESSAGE =
   "Use the data access layer in src/dao. Value imports of the Prisma client are allowed only inside src/db and src/dao (type imports are fine).";
 
@@ -108,12 +111,13 @@ export default [
   { files: within(APP_DIRS, JS), rules: { ...rules.appJsReplacements } },
   // generated typings are not linted
   { ignores: ["packages/api/src/**/nexus-typegen.ts"] },
-  // no Prisma client outside the data layer (warning until the layer is complete)
+  // no Prisma client outside the data layer: value imports of the client only in src/db and src/dao,
+  // and a client of one's own (new PrismaClient) only in src/db
   {
     files: ["packages/api/src/**/*.{ts,js}"],
     rules: {
       "no-restricted-imports": [
-        "warn",
+        "error",
         {
           paths: [
             { name: "@prisma/client", message: PRISMA_MESSAGE, allowTypeImports: true },
@@ -122,9 +126,16 @@ export default [
           patterns: [{ group: ["@prisma/client/*", ".prisma/client/*"], message: PRISMA_MESSAGE, allowTypeImports: true }],
         },
       ],
+      "no-restricted-syntax": [
+        "error",
+        "WithStatement",
+        { selector: "NewExpression[callee.name='PrismaClient']", message: PRISMA_CLIENT_MESSAGE },
+        { selector: "NewExpression[callee.property.name='PrismaClient']", message: PRISMA_CLIENT_MESSAGE },
+      ],
     },
   },
   { files: ["packages/api/src/db/**", "packages/api/src/dao/**"], rules: { "no-restricted-imports": "off" } },
+  { files: ["packages/api/src/db/**"], rules: { "no-restricted-syntax": ["error", "WithStatement"] } },
 
   // admin app
   {

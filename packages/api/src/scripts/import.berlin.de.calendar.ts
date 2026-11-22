@@ -8,9 +8,11 @@ import dedent from "dedent";
 import logger from "../services/serviceLogging";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import Prisma, { DataImport } from "@prisma/client";
+import type Prisma from "@prisma/client";
+import type { DataImport } from "@prisma/client";
 
 import { getApiConfig } from "../config";
+import { createPrismaClient } from "../db/client";
 
 import { slugify, convertToHtml, isObject, parseSettings } from "../utils";
 import { isMainModule } from "../utils/isMainModule";
@@ -328,16 +330,7 @@ function mapBarrierefreiheitIDsToTermIds(ids: string[]) {
 const doChores = async () => {
   const apiConfig = getApiConfig();
 
-  const { PrismaClient } = Prisma;
-  const prisma = new PrismaClient({
-    datasources: {
-      db: {
-        url: `${apiConfig.db.url}${
-          apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
-        }connection_limit=1`,
-      },
-    },
-  });
+  const prisma = createPrismaClient({ connectionLimit: 1 });
 
   try {
     const client = axios.create();

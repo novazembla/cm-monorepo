@@ -1,12 +1,15 @@
 import httpStatus from "http-status";
-import { User } from "@prisma/client";
+import type { User } from "@prisma/client";
 import { JwtPayload } from "jsonwebtoken";
 import type {
   RoleNames,
   AppScopes,
   AuthenticatedApiUser,
 } from "@culturemap/core";
-import { createAuthenticatedApiUser } from "@culturemap/core";
+import {
+  createAuthenticatedApiUser,
+  defineSystemAbility,
+} from "@culturemap/core";
 
 import { AuthPayload } from "../types/auth";
 import { apiGraphQLError } from "../errors";
@@ -158,6 +161,7 @@ export const authRefresh = async (scope: string, refreshToken: string) => {
     );
 
     const user: User = await daoUserGetById(
+      defineSystemAbility(),
       (tokenPayload as JwtPayload).user.id
     );
     if (!user) {
@@ -227,7 +231,7 @@ export const authRequestEmailVerificationEmail = async (
   userId: number
 ): Promise<boolean> => {
   try {
-    const userInDb = await daoUserGetById(userId);
+    const userInDb = await daoUserGetById(defineSystemAbility(), userId);
 
     if (userInDb)
       return await authSendEmailConfirmationEmail(
@@ -261,9 +265,12 @@ export const authResetPassword = async (
       "user" in (tokenPayload as JwtPayload) &&
       "id" in (tokenPayload as JwtPayload).user
     ) {
-      const user = await daoUserGetById((tokenPayload as JwtPayload).user.id);
+      const user = await daoUserGetById(
+        defineSystemAbility(),
+        (tokenPayload as JwtPayload).user.id
+      );
 
-      await daoUserUpdate(user.id, { password });
+      await daoUserUpdate(defineSystemAbility(), user.id, { password });
 
       // the sessions of the user end: tokens issued so far stop counting
       await daoUserBumpTokenVersion(user.id);
@@ -299,9 +306,13 @@ export const authVerifyEmail = async (token: string) => {
       await tokenEndUserTokens((tokenPayload as JwtPayload).user.id, [
         TokenTypes.VERIFY_EMAIL,
       ]);
-      await daoUserUpdate((tokenPayload as JwtPayload).user.id, {
-        emailVerified: true,
-      });
+      await daoUserUpdate(
+        defineSystemAbility(),
+        (tokenPayload as JwtPayload).user.id,
+        {
+          emailVerified: true,
+        }
+      );
 
       return true;
     }

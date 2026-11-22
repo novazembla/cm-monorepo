@@ -1,54 +1,69 @@
+import { unlinkSync } from "fs";
 import { Image, Prisma } from "@prisma/client";
-import { filteredOutputByBlacklist, ImageStatus } from "@culturemap/core";
+import httpStatus from "http-status";
+import { ImageStatus, caslSubject } from "@culturemap/core";
+import type { AppAbility } from "@culturemap/core";
 
-import { filteredOutputByBlacklistOrNotFound } from "../utils";
 import { getApiConfig } from "../config";
-
 import { getPrismaClient } from "../db/client";
+import { logger } from "../services/serviceLogging";
+import {
+  abilityWhere,
+  andWhere,
+  isRecordNotFound,
+  isUnrestricted,
+  refusedOrMissing,
+} from "./ability";
+import { defineModelDao } from "./model";
+import type { ModelDeclaration } from "./model";
+import { authorizationRejected } from "../errors";
+import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
 
-const prisma = getPrismaClient();
+/** Removes the files an image row points at; a missing file is logged, never an error. */
+const removeImageFiles = async (image: Image) => {
+  const meta = image?.meta as any;
+  if (!meta) return;
 
-export const daoImageQuery = async (
-  where: Prisma.ImageWhereInput,
-  orderBy: any,
-  pageIndex: number = 0,
-  pageSize: number = getApiConfig().db.defaultPageSize
-): Promise<Image[]> => {
-  const images: Image[] = await prisma.image.findMany({
-    where,
-    orderBy,
-    skip: pageIndex * pageSize,
-    take: Math.min(pageSize, getApiConfig().db.maxPageSize),
-  });
+  const apiConfig = getApiConfig();
 
-  return filteredOutputByBlacklist(
-    images,
-    getApiConfig().db.privateJSONDataKeys.image
-  );
+  try {
+    if (meta?.availableSizes) {
+      const uploadPath = `${apiConfig.baseDir}/${apiConfig.publicDir}${meta.uploadFolder}/`;
+
+      Object.keys(meta.availableSizes).forEach((size) => {
+        const fileName = meta.availableSizes[size].url.split("/").pop();
+        unlinkSync(`${uploadPath}${fileName}`);
+      });
+    } else if (meta?.originalFilePath) {
+      unlinkSync(meta?.originalFilePath);
+    }
+  } catch (err: any) {
+    logger.error(`[CRON:dbHousekeeping]: image delete error - ${err.message}`);
+  }
 };
 
-export const daoImageQueryCount = async (
-  where: Prisma.ImageWhereInput
-): Promise<number> => {
-  return prisma.image.count({
-    where,
-  });
+const imageDeclaration: ModelDeclaration<Image> = {
+  model: "Image",
+  delegate: (client = getPrismaClient()) => client.image,
+  scalarFields: Object.values(Prisma.ImageScalarFieldEnum),
+  privateKeysScope: "image",
+  owner: { relation: "owner", column: "ownerId" },
+  afterDelete: removeImageFiles,
 };
 
-export const daoImageGetById = async (id: number): Promise<Image> => {
-  const image: Image | null = await prisma.image.findUnique({
-    where: { id },
-  });
+/** query, count, getById, getFirst, create, update, delete and changeOwner of images: every call takes the caller's ability */
+export const daoImage = defineModelDao<Image>(imageDeclaration);
 
-  return filteredOutputByBlacklistOrNotFound(
-    image,
-    getApiConfig().db.privateJSONDataKeys.image
-  );
-};
+/** only what the upload status screen needs */
+export const daoImageGetStatusById = async (
+  ability: AppAbility,
+  id: number
+): Promise<Image> => {
+  const where = abilityWhere(ability, "read", "Image");
+  if (where === null) throw authorizationRejected();
 
-export const daoImageGetStatusById = async (id: number): Promise<Image> => {
-  const image = await prisma.image.findUnique({
-    where: { id },
+  const image = await imageDeclaration.delegate().findFirst({
+    where: andWhere({ id }, where),
     select: {
       id: true,
       status: true,
@@ -62,12 +77,42 @@ export const daoImageGetStatusById = async (id: number): Promise<Image> => {
   );
 };
 
-export const daoImageCreate = async (
-  data: Prisma.ImageCreateInput
+/** marks an image deleted and lets go of everything that used it; the housekeeping removes the files */
+export const daoImageSetToDelete = async (
+  ability: AppAbility,
+  id: number
 ): Promise<Image> => {
-  const image: Image = await prisma.image.create({
-    data,
-  });
+  const policy = abilityWhere(ability, "delete", "Image");
+  if (policy === null) throw authorizationRejected();
+
+  const delegate = imageDeclaration.delegate();
+  const stored = await delegate.findUnique({ where: { id } });
+  if (!stored) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+
+  if (!ability.can("delete", caslSubject("Image", stored)))
+    throw authorizationRejected();
+
+  let image;
+  try {
+    image = await delegate.update({
+      where: isUnrestricted(policy) ? { id } : { id, AND: [policy] },
+      data: {
+        status: ImageStatus.DELETED,
+        events: { set: [] },
+        tourStops: { set: [] },
+        locations: { set: [] },
+        profileImageUsers: { set: [] },
+        heroImagePages: { set: [] },
+        heroImageEvents: { set: [] },
+        heroImageTours: { set: [] },
+        heroImageTourStops: { set: [] },
+        heroImageLocations: { set: [] },
+      },
+    });
+  } catch (err) {
+    if (isRecordNotFound(err)) return refusedOrMissing(delegate, id);
+    throw err;
+  }
 
   return filteredOutputByBlacklistOrNotFound(
     image,
@@ -75,106 +120,17 @@ export const daoImageCreate = async (
   );
 };
 
-export const daoImageUpdate = async (
-  id: number,
-  data: Prisma.ImageUpdateInput
-): Promise<Image> => {
-  const image: Image = await prisma.image.update({
-    data,
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    image,
-    getApiConfig().db.privateJSONDataKeys.image
-  );
-};
-
-export const daoImageDelete = async (id: number): Promise<Image> => {
-  const image: Image = await prisma.image.delete({
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    image,
-    getApiConfig().db.privateJSONDataKeys.image
-  );
-};
-
-export const daoImageSetToDelete = async (id: number): Promise<Image> => {
-  const image: Image = await prisma.image.update({
-    data: {
-      status: ImageStatus.DELETED,
-      events: {
-        set: [],
-      },
-      tourStops: {
-        set: [],
-      },
-      locations: {
-        set: [],
-      },
-      profileImageUsers: {
-        set: [],
-      },
-      heroImagePages: {
-        set: [],
-      },
-      heroImageEvents: {
-        set: [],
-      },
-      heroImageTours: {
-        set: [],
-      },
-      heroImageTourStops: {
-        set: [],
-      },
-      heroImageLocations: {
-        set: [],
-      },
-    },
-    where: {
-      id,
-    },
-  });
-
-  return filteredOutputByBlacklistOrNotFound(
-    image,
-    getApiConfig().db.privateJSONDataKeys.image
-  );
-};
-
-export const daoImageChangeOwner = async (
+export const daoImageChangeOwner = (
+  ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number
-): Promise<number> => {
-  const result = await prisma.image.updateMany({
-    data: {
-      ownerId: newOwnerId,
-    },
-
-    where: {
-      ownerId: oldOwnerId,
-    },
-  });
-
-  return result.count;
-};
+): Promise<number> => daoImage.changeOwner(ability, oldOwnerId, newOwnerId);
 
 const defaults = {
-  daoImageChangeOwner,
-  daoImageQuery,
-  daoImageQueryCount,
-  daoImageGetById,
-  daoImageCreate,
-  daoImageUpdate,
-  daoImageDelete,
+  daoImage,
   daoImageSetToDelete,
   daoImageGetStatusById,
+  daoImageChangeOwner,
 };
 
 export default defaults;

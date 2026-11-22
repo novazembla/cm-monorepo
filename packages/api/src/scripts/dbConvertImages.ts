@@ -2,7 +2,6 @@
 import sharp from "sharp";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import Prisma from "@prisma/client";
 import type {
   ApiImageMetaInformation,
   ApiImageSizeInfo,
@@ -12,6 +11,7 @@ import { ImageStatus } from "@culturemap/core";
 
 import logger from "../services/serviceLogging";
 import { getApiConfig } from "../config";
+import { createPrismaClient } from "../db/client";
 import { isMainModule } from "../utils/isMainModule";
 
 const createImageSizeWebP = async (
@@ -92,16 +92,7 @@ const doChores = async () => {
 
   // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
   logger.info("Creating prisma client");
-  const { PrismaClient } = Prisma;
-  const prisma = new PrismaClient({
-    datasources: {
-      db: {
-        url: `${apiConfig.db.url}${
-          apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
-        }connection_limit=1`,
-      },
-    },
-  });
+  const prisma = createPrismaClient({ connectionLimit: 1 });
 
   try {
     let count = 0;

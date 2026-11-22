@@ -2,10 +2,11 @@ import dotenv from "dotenv";
 import fs from "fs";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import Prisma from "@prisma/client";
+import type Prisma from "@prisma/client";
 import minimist from "minimist";
 
 import { getApiConfig } from "../config";
+import { createPrismaClient } from "../db/client";
 import { DataExportStatus, PublishStatus } from "@culturemap/core";
 import { daoSharedGetTranslatedSelectColumns } from "../dao/shared";
 import Excel from "exceljs";
@@ -21,8 +22,6 @@ const customNanoId = customAlphabet(
   "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGIJKLMNOPQRSTUVW",
   24
 );
-
-const { PrismaClient } = Prisma;
 
 dotenv.config();
 
@@ -168,15 +167,7 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
 
   if (!args.exportId) throw new Error("please set an import id via --exportId");
 
-  const prisma = new PrismaClient({
-    datasources: {
-      db: {
-        url: `${apiConfig.db.url}${
-          apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
-        }connection_limit=1`,
-      },
-    },
-  });
+  const prisma = createPrismaClient({ connectionLimit: 1 });
 
   try {
     const exportInDb = await prisma.dataExport.findUnique({

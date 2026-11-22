@@ -1,27 +1,18 @@
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import Prisma from "@prisma/client";
+import type Prisma from "@prisma/client";
 
-import { getApiConfig } from "../config";
+import { createPrismaClient } from "../db/client";
 // import { geocodingGetCenterOfGravity } from "../utils/geocoding";
 
 import { PublishStatus } from "@culturemap/core";
 
-const { PrismaClient } = Prisma;
-
 const doChores = async () => {
-  const apiConfig = getApiConfig();
   let prisma: Prisma.PrismaClient | undefined;
 
   try {
-    prisma = new PrismaClient({
+    prisma = createPrismaClient({
+      connectionLimit: 1,
       log: ["query", "info", "warn", "error"],
-      datasources: {
-        db: {
-          url: `${apiConfig.db.url}${
-            apiConfig.db.url.indexOf("?") > -1 ? "&" : "?"
-          }connection_limit=1`,
-        },
-      },
     });
 
     let where: any = [

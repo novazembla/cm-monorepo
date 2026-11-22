@@ -86,13 +86,13 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:** `apps/backend/test/browser/events/import-export.browser.test.tsx › [BUG] UI-7 PROCESSED without a file says that no events matched and no file was created`
 
 ### UI-8 Contributors can open the import screens by URL
-- **Also:** README A4; README S20 (SPA route part; API part IO-4, script part CSV-7)
-- **Severity:** medium (findings: medium; README A4: Low; higher taken. README S20 is High for the whole row, mainly because of the API and script parts IO-4 and CSV-7. This SPA part keeps the findings rating.)
+- **Also:** README A4; README S20 (SPA route part; the API and script parts are fixed: imports need the right to update every record of the type)
+- **Severity:** medium (findings: medium; README A4: Low; higher taken. README S20 was High for the whole row, mainly because of the API and script parts, which are fixed. This SPA part keeps the findings rating.)
 - **Class:** ACCESS
 - **Module:** admin-app
 - **Pattern:** `admin-import-route-permission`
 - **What the code does:** the routes `/events/import`, `/events/import/create` and `/events/import/:id` require `locationCreate`, which contributors have. A contributor who enters the URL gets the import list and the create form. The "Imports" button is hidden from them (`eventRead`), so only direct URLs reach the screens.
-- **Security:** see SEC-4 (main entry IO-4); the API side (IO-4) is the real boundary.
+- **Security:** see SEC-4 (main entry CSV-6); the API refuses a contributor's import operations, so the screen gives no access.
 - **What it should do:** imports are for editors and above (Q14). A contributor gets no import screen.
 - **Where:** `apps/backend/src/modules/Events/moduleRoutes.ts › moduleRoutes` (the three import routes, `userCan: "locationCreate"`); `packages/core/src/roles/index.ts`
 - **Proven by:** `e2e/tests/events/contributor.spec.ts › [BUG] UI-8 contributor opening the import routes by URL gets no import screen`
@@ -334,7 +334,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `admin-import-route-permission`
 - **What the code does:** the "Imports" button on the Locations list requires `locationCreate`, which contributors have, so a contributor sees it (the Events list hides it behind `eventRead`). The routes `/locations/import`, `/locations/import/create` and `/locations/import/:id` require `locationCreate` too, so a contributor gets the import list, the upload form and the mapping screen.
-- **Security:** see SEC-4 (main entry IO-4); the API side (IO-4) is the real boundary.
+- **Security:** see SEC-4 (main entry CSV-6); the API refuses a contributor's import operations, so the screen gives no access.
 - **What it should do:** imports are for editors and above: a contributor gets no "Imports" button and no Locations import screen (same rule as UI-8, owner answer Q14, QL-A6).
 - **Where:** `apps/backend/src/modules/Locations/Index.tsx › Index` (`buttonList`, "Imports" with `userCan: "locationCreate"`); `apps/backend/src/modules/Locations/moduleRoutes.ts › moduleRoutes` (the three import routes, `userCan: "locationCreate"`)
 - **Proven by:**
