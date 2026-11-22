@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import {
+  backButtonAccessRules,
+  updateButtonAccessRules,
+} from "~/config/moduleaccessrules";
 import type * as yup from "yup";
 import { object, boolean, mixed, number } from "yup";
 import pick from "lodash/pick";
@@ -430,7 +434,7 @@ const Update = () => {
       type: "back",
       to: moduleRootPath,
       label: t("module.button.cancel", "Cancel"),
-      userCan: "eventRead",
+      ...backButtonAccessRules("Event", data?.event),
     },
     {
       type: "link",
@@ -449,7 +453,7 @@ const Update = () => {
       type: "submit",
       isLoading: isSubmitting,
       label: t("module.button.update", "Update"),
-      userCan: "eventUpdate",
+      ...updateButtonAccessRules("Event", data?.event, true),
       isDisabled: !!error,
     },
   ];

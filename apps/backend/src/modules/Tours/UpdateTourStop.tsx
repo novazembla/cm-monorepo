@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import {
+  backButtonAccessRules,
+  updateButtonAccessRules,
+} from "~/config/moduleaccessrules";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -205,13 +209,13 @@ const UpdateTourStop = () => {
       type: "back",
       to: `${moduleRootPath}/update/${parseInt(router.query.tourId, 10)}`,
       label: t("module.button.cancel", "Cancel"),
-      userCan: "tourRead",
+      ...backButtonAccessRules("Tour"),
     },
     {
       type: "submit",
       isLoading: isSubmitting,
       label: t("module.button.update", "Update"),
-      userCan: "tourUpdate",
+      ...updateButtonAccessRules("Tour"),
       isDisabled: !!error,
     },
   ];

@@ -1,5 +1,6 @@
 import { useFormContext, useWatch, Controller } from "react-hook-form";
 import { PublishStatus, PermissionNames } from "@culturemap/core";
+import type { AppSubjectName } from "@culturemap/core";
 import { useTranslation } from "react-i18next";
 
 import { FormControl, FormLabel } from "@chakra-ui/react";
@@ -7,8 +8,15 @@ import { FormControl, FormLabel } from "@chakra-ui/react";
 import Select from "react-select";
 
 import { FieldErrorMessage, flattenErrors } from ".";
-import { useAuthentication } from "~/hooks";
+import { useAbility, abilityAllows, useAuthentication } from "~/hooks";
 import { reactSelectTheme } from "~/theme";
+
+const SUBJECT_OF_MODULE: Record<string, AppSubjectName> = {
+  event: "Event",
+  location: "Location",
+  tour: "Tour",
+  page: "Page",
+};
 
 export const FieldPublishStatusSelect = ({
   status,
@@ -20,6 +28,7 @@ export const FieldPublishStatusSelect = ({
   ownerId: number;
 }) => {
   const [appUser] = useAuthentication();
+  const ability = useAbility();
   const { t } = useTranslation();
 
   const name = "status";
@@ -34,17 +43,29 @@ export const FieldPublishStatusSelect = ({
     setValue,
   } = useFormContext();
 
+  // the stati an import or the system sets are not for those who may not update every record
+  const mayChoose = (value: PublishStatus) =>
+    abilityAllows(ability, {
+      action: "update",
+      subject: SUBJECT_OF_MODULE[module],
+      record: { ownerId, status: value },
+      field: "status",
+    });
+
   const options = [
     {
       value: PublishStatus.SUGGESTION,
+      isDisabled: !mayChoose(PublishStatus.SUGGESTION),
       label: t("publish.status.suggestion", "Suggestion"),
     },
     {
       value: PublishStatus.IMPORTED,
+      isDisabled: !mayChoose(PublishStatus.IMPORTED),
       label: t("publish.status.imported", "Imported"),
     },
     {
       value: PublishStatus.IMPORTEDWARNINGS,
+      isDisabled: !mayChoose(PublishStatus.IMPORTEDWARNINGS),
       label: t("publish.status.importedwarning", "Imported with warning(s)"),
     },
     {

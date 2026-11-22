@@ -185,7 +185,7 @@ describe("Locations Update: status options, owner select and buttons by role", (
     await expect.element(option("Rejected"), BUG_ASSERT).toBeDisabled();
   });
 
-  it("[BUG] UI-9 a contributor on an own location cannot choose Suggestion, Imported or Imported with warning(s) (L-UI10)", async () => {
+  it("a contributor on an own location cannot choose Suggestion, Imported or Imported with warning(s) (L-UI10)", async () => {
     renderUpdate({ user: "contributor", location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
@@ -211,7 +211,7 @@ describe("Locations Update: status options, owner select and buttons by role", (
     await expect.element(page.getByRole("combobox", { name: OWNER_SELECT_NAME })).toBeEnabled();
   });
 
-  it("[BUG] UI-12 the owner select is disabled for a contributor on another user's location (L-UI12)", async () => {
+  it("the owner select is disabled for a contributor on another user's location (L-UI12)", async () => {
     renderUpdate({ user: "contributor", location: locationFixture({ ownerId: 2 }) });
     await expect.element(titleDe()).toHaveValue("Haus am See");
     await expect.element(page.getByRole("combobox", { name: OWNER_SELECT_NAME })).toBeVisible();

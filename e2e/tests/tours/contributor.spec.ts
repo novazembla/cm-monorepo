@@ -47,7 +47,7 @@ test.describe("Tours as contributor @tours", () => {
     await expect(page.getByText("Admin Tour")).toHaveCount(0);
   });
 
-  test("[BUG] KB-10401 a contributor edits an own tour and saves it (T-P9)", async ({ page }) => {
+  test("a contributor edits an own tour and saves it (T-P9)", async ({ page }) => {
     const own = await editableTour(f, {
       title: "Meine Tour",
       slug: { de: "meine-tour", en: "my-tour" },

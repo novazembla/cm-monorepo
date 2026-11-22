@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { backButtonAccessRules } from "~/config/moduleaccessrules";
 import type * as yup from "yup";
 import { object, boolean, mixed, number } from "yup";
 import { useTranslation } from "react-i18next";
@@ -260,7 +261,7 @@ const Create = () => {
       type: "back",
       to: moduleRootPath,
       label: t("module.button.cancel", "Cancel"),
-      userCan: "locationRead",
+      ...backButtonAccessRules("Location"),
     },
     {
       type: "submit",

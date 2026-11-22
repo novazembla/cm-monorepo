@@ -147,7 +147,7 @@ describe("Tours Update: cache warming after saving", () => {
 describe("Tours Update: contributor on an own tour", () => {
   const ownTour = () => tourFixture({ ownerId: CONTRIBUTOR_ID, status: PublishStatus.DRAFT });
 
-  it("[BUG] KB-10401 a contributor sees the Update button on an own tour and saving sends tourUpdate (T-UI8)", async () => {
+  it("a contributor sees the Update button on an own tour and saving sends tourUpdate (T-UI8)", async () => {
     const r = renderUpdate({ user: "contributor", tour: ownTour() });
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
     await expect.element(page.getByText("Stop 3")).toBeVisible();
@@ -157,11 +157,18 @@ describe("Tours Update: contributor on an own tour", () => {
     await expect.poll(() => lastUpdateData(r)?.owner).toEqual({ connect: { id: CONTRIBUTOR_ID } });
   });
 
-  it("[BUG] KB-10404 a contributor gets the Cancel button on the Update screen of an own tour (T-UI10)", async () => {
+  it("a contributor gets the Cancel button on the Update screen of an own tour (T-UI10)", async () => {
     renderUpdate({ user: "contributor", tour: ownTour() });
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
 
     await expect.element(cancelEntry(), BUG_ASSERT).toBeVisible();
+  });
+
+  it("an editor can use the author select on an own-by-contributor tour (control)", async () => {
+    renderUpdate({ user: "editor", tour: tourFixture({ ownerId: CONTRIBUTOR_ID }) });
+    await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
+
+    await expect.element(page.getByRole("combobox", { name: /^(Tour author|Owner)$/ })).toBeEnabled();
   });
 
   it("an editor gets the Cancel button on the Update screen (control for T-UI10)", async () => {
@@ -171,7 +178,7 @@ describe("Tours Update: contributor on an own tour", () => {
     await expect.element(cancelEntry()).toBeVisible();
   });
 
-  it("[BUG] UI-12 the author select is disabled for a contributor on an own tour (T-UI11)", async () => {
+  it("the author select is disabled for a contributor on an own tour (T-UI11)", async () => {
     renderUpdate({ user: "contributor", tour: ownTour() });
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
     await expect.element(ownerSelect()).toBeVisible();

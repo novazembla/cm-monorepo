@@ -3,7 +3,7 @@ import { Box, Flex, Heading, Link, HStack, Button } from "@chakra-ui/react";
 import { NavLink } from "react-router-dom";
 import { ChevronRightIcon } from "@chakra-ui/icons";
 import type { ModuleAccessRules } from "~/types";
-import { useAuthentication } from "~/hooks";
+import { useAbility, abilityAllows, useAuthentication } from "~/hooks";
 interface BreadcrumbElement {
   title: string | React.ReactNode;
   path?: string;
@@ -74,6 +74,7 @@ export const ModuleSubNav = ({
 }) => {
   // TODO: improve look on mobile
   const [appUser] = useAuthentication();
+  const ability = useAbility();
 
   let permissisionedButtonList: React.ReactNode[] = [];
 
@@ -86,6 +87,9 @@ export const ModuleSubNav = ({
       if (button.userIs && !appUser?.has(button.userIs)) return pButtonList;
 
       if (button.userCan && !appUser?.can(button.userCan)) return pButtonList;
+
+      if (button.userMay && !abilityAllows(ability, button.userMay))
+        return pButtonList;
 
       let buttonProps: ButtonListRenderElement = {
         key: `bl-${index}`,

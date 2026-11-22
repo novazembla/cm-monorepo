@@ -27,7 +27,7 @@ import {
   FieldMultiLangInput,
   FieldMultiLangTextEditor,
   FieldTextEditor,
-  FieldSelect,
+  FieldOwnerSelect,
   FieldPublishStatusSelect,
   FieldRow,
   FieldSingleImage,
@@ -42,7 +42,7 @@ import {
 import { HiOutlineTrash } from "react-icons/hi";
 import { MdPlusOne } from "react-icons/md";
 
-import { useAuthentication } from "~/hooks";
+import { useAbility, abilityAllows } from "~/hooks";
 import { getMultilangValue } from "~/utils";
 import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
 
@@ -81,7 +81,7 @@ export const ModuleForm = ({
   // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setActiveUploadCounter?: Function;
 }) => {
-  const [appUser] = useAuthentication();
+  const ability = useAbility();
   const [isOpenFieldArray, setIsOpenFieldArray] = useState<
     Record<string, boolean>
   >({});
@@ -119,28 +119,10 @@ export const ModuleForm = ({
               />
             </FieldRow>
             <FieldRow>
-              <FieldSelect
-                name="ownerId"
-                id="ownerId"
-                label={t("module.forms.field.label.author", "Author")}
-                isRequired={true}
-                options={data.adminUsers.map((authUser: any) => ({
-                  value: authUser.id,
-                  label: `${authUser.firstName} ${authUser.lastName}`,
-                }))}
-                isDisabled={
-                  !(
-                    appUser &&
-                    (appUser.has("editor") || data.event.ownerId === appUser.id)
-                  )
-                }
-                settings={{
-                  defaultValue: data.event.ownerId,
-                  placeholder: t(
-                    "module.forms.field.placeholder.author",
-                    "Please choose the author"
-                  ),
-                }}
+              <FieldOwnerSelect
+                subject="Event"
+                record={data.event}
+                users={data.adminUsers}
               />
             </FieldRow>
           </TwoColFieldRow>
@@ -248,6 +230,14 @@ export const ModuleForm = ({
                 </span>
               }
               isRequired={yupIsFieldRequired("isImported", validationSchema)}
+              isDisabled={
+                !abilityAllows(ability, {
+                  action: "update",
+                  subject: "Event",
+                  record: data?.event,
+                  field: "isImported",
+                })
+              }
             />
           </FieldRow>
         )}

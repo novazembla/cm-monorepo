@@ -24,7 +24,7 @@ export interface FieldSelectSettings {
 }
 
 export interface FieldSelectOption {
-  value: string;
+  value: string | number;
   label: string;
   disabled?: boolean;
 }
@@ -95,6 +95,9 @@ export const FieldSelect = ({
                 ...styles,
                 borderColor:  "var(--chakra-colors-gray-400)",
               }),
+              // react-select hides the input while disabled, which also removes the combobox
+              // (and its name) from the accessibility tree: keep it there
+              input: (styles: any) => ({ ...styles, visibility: "visible" }),
             }}
             defaultValue={options.find(
               (v) => v.value === settings?.defaultValue
@@ -102,6 +105,7 @@ export const FieldSelect = ({
             {...field}
             {...fieldProps}
             options={options}
+            isDisabled={isDisabled}
             onChange={(value: any) => {
               setValue(name, value.value);
             }}

@@ -1,6 +1,7 @@
 // Need more? Try https://usehooks.com
 
 export * from "./useAuthentication";
+export * from "./useAbility";
 export * from "./useAuthTabWideLogInOutReload";
 export * from "./useApolloClient";
 export * from "./useConfig";

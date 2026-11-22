@@ -1,4 +1,5 @@
 import type { RoutePrivateParams } from "~/types";
+import { importAccessRules } from "~/config/moduleaccessrules";
 
 import Create from "./Create";
 import Update from "./Update";
@@ -24,21 +25,21 @@ export const moduleRoutes: RoutePrivateParams[] = [
     path: `${moduleRootPath}/import`,
     component: Import,
     exact: true,
-    userCan: "locationCreate",
+    ...importAccessRules("location"),
   },
   {
     key: "importcreate",
     path: `${moduleRootPath}/import/create`,
     component: ImportCreate,
     exact: true,
-    userCan: "locationCreate",
+    ...importAccessRules("location"),
   },
   {
     key: "importupdate",
     path: `${moduleRootPath}/import/:id`,
     component: ImportUpdate,
     exact: true,
-    userCan: "locationCreate",
+    ...importAccessRules("location"),
   },
   {
     key: "exports",

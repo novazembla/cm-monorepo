@@ -14,6 +14,7 @@ export const toursQueryGQL = gql`
         slug
         status
         orderNumber
+        ownerId
         tourStopCount
       }
       totalCount

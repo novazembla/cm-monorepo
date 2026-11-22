@@ -43,7 +43,7 @@ const fillCreate = async () => {
 };
 
 describe("Pages Update: contributor on an own page", () => {
-  it("[BUG] KB-11802 a contributor sees the Update button on an own page and saving sends pageUpdate AG-PG3", async () => {
+  it("a contributor sees the Update button on an own page and saving sends pageUpdate AG-PG3", async () => {
     const r = renderUpdate("contributor", ownPage());
     await expect.element(titleDe()).toHaveValue("Impressum");
 
@@ -61,7 +61,7 @@ describe("Pages Update: contributor on an own page", () => {
 });
 
 describe("Pages: Cancel button", () => {
-  it("[BUG] KB-11803 a contributor gets the Cancel button on the Create screen AG-PG4", async () => {
+  it("a contributor gets the Cancel button on the Create screen AG-PG4", async () => {
     renderCreate("contributor");
     await expect.element(titleDe()).toBeVisible();
     await expect.element(button("Save draft")).toBeVisible();
@@ -69,7 +69,7 @@ describe("Pages: Cancel button", () => {
     await expect.element(cancelEntry(), BUG_ASSERT).toBeVisible();
   });
 
-  it("[BUG] KB-11803 a contributor gets the Cancel button on the Update screen of an own page AG-PG4", async () => {
+  it("a contributor gets the Cancel button on the Update screen of an own page AG-PG4", async () => {
     renderUpdate("contributor", ownPage());
     await expect.element(titleDe()).toHaveValue("Impressum");
 

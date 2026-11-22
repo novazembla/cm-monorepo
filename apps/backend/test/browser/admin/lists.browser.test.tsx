@@ -126,7 +126,7 @@ describe("Admin lists", () => {
       await expect.element(view, BUG_ASSERT).not.toHaveAttribute("href");
     });
 
-    it("[BUG] KB-605 a contributor can edit and delete their own tour on the tours list", async () => {
+    it("a contributor can edit and delete their own tour on the tours list", async () => {
       renderWithProviders(<ToursIndex />, {
         route: "/tours",
         path: "/tours",

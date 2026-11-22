@@ -6,6 +6,7 @@ export * from "./LocationPicker";
 export * from "./TextEditor";
 export * from "./FieldInput";
 export * from "./FieldSelect";
+export * from "./FieldOwnerSelect";
 export * from "./FieldRow";
 export * from "./FieldMultiLangInput";
 export * from "./FieldMultiLangTextEditor";

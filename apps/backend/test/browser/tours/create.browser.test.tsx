@@ -92,7 +92,7 @@ describe("Tours Create", () => {
     await expect.element(cancelEntry()).toBeVisible();
   });
 
-  it("[BUG] KB-10404 a contributor gets the Cancel button on the Create screen (T-UI10)", async () => {
+  it("a contributor gets the Cancel button on the Create screen (T-UI10)", async () => {
     renderCreate({ user: "contributor" });
     await expect.element(textbox("Title (de)")).toBeVisible();
     await expect.element(button("Save")).toBeVisible();

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   FieldMultiLangInput,
   FieldMultiLangTextEditor,
-  FieldSelect,
+  FieldOwnerSelect,
   FieldPublishStatusSelect,
   FieldRow,
   LocationPicker,
@@ -15,7 +15,6 @@ import {
   FieldInput,
 } from "~/components/forms";
 import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
-import { useAuthentication } from "~/hooks";
 
 import { yupIsFieldRequired } from "~/validation";
 
@@ -35,7 +34,6 @@ export const ModuleForm = ({
   setActiveUploadCounter?: Function;
   clearAlternatives?: () => void;
 }) => {
-  const [appUser] = useAuthentication();
 
   const { t } = useTranslation();
   const { register } = useFormContext();
@@ -65,29 +63,10 @@ export const ModuleForm = ({
               />
             </FieldRow>
             <FieldRow>
-              <FieldSelect
-                name="ownerId"
-                id="ownerId"
-                label={t("module.forms.field.label.author", "Author")}
-                isRequired={true}
-                options={data.adminUsers.map((authUser: any) => ({
-                  value: authUser.id,
-                  label: `${authUser.firstName} ${authUser.lastName}`,
-                }))}
-                isDisabled={
-                  !(
-                    appUser &&
-                    (appUser.has("editor") ||
-                      data.location.ownerId === appUser.id)
-                  )
-                }
-                settings={{
-                  defaultValue: data.location.ownerId,
-                  placeholder: t(
-                    "module.forms.field.placeholder.author",
-                    "Please choose the author"
-                  ),
-                }}
+              <FieldOwnerSelect
+                subject="Location"
+                record={data.location}
+                users={data.adminUsers}
               />
             </FieldRow>
           </TwoColFieldRow>

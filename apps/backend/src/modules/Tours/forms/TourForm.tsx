@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Divider, Alert, AlertIcon, chakra } from "@chakra-ui/react";
 import {
   FieldMultiLangInput,
-  FieldSelect,
+  FieldOwnerSelect,
   FieldHidden,
   FieldPublishStatusSelect,
   FieldRow,
@@ -12,7 +12,6 @@ import {
   FieldMultiLangTextEditor,
   FieldSingleImage,
 } from "~/components/forms";
-import { useAuthentication } from "~/hooks";
 import { yupIsFieldRequired } from "~/validation";
 import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
 
@@ -31,7 +30,6 @@ export const TourForm = ({
   setActiveUploadCounter?: Function;
 }) => {
   const { t } = useTranslation();
-  const [appUser] = useAuthentication();
   return (
     <>
       {action === "create" && (
@@ -96,33 +94,15 @@ export const TourForm = ({
             <FieldRow>
               <FieldPublishStatusSelect
                 ownerId={data?.tour.ownerId}
-                module="page"
+                module="tour"
                 status={data?.tour?.status}
               />
             </FieldRow>
             <FieldRow>
-              <FieldSelect
-                name="ownerId"
-                id="ownerId"
-                label={t("module.forms.field.label.author", "Author")}
-                isDisabled={
-                  !(
-                    appUser &&
-                    (appUser.has("editor") || data.ownerId === appUser.id)
-                  )
-                }
-                isRequired={true}
-                options={(data?.adminUsers ?? []).map((authUser: any) => ({
-                  value: authUser.id,
-                  label: `${authUser.firstName} ${authUser.lastName}`,
-                }))}
-                settings={{
-                  defaultValue: data?.tour?.ownerId,
-                  placeholder: t(
-                    "module.forms.field.placeholder.author",
-                    "Please choose the author"
-                  ),
-                }}
+              <FieldOwnerSelect
+                subject="Tour"
+                record={data?.tour}
+                users={data?.adminUsers}
               />
             </FieldRow>
           </TwoColFieldRow>

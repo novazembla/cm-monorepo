@@ -4,14 +4,13 @@ import { useTranslation } from "react-i18next";
 import {
   FieldMultiLangInput,
   FieldMultiLangTextEditor,
-  FieldSelect,
+  FieldOwnerSelect,
   FieldRow,
   FieldPublishStatusSelect,
   TwoColFieldRow,
   FieldSingleImage,
 } from "~/components/forms";
 import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
-import { useAuthentication } from "~/hooks";
 
 export const PageForm = ({
   data,
@@ -27,7 +26,6 @@ export const PageForm = ({
   // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   setActiveUploadCounter?: Function;
 }) => {
-  const [appUser] = useAuthentication();
   const { t } = useTranslation();
   const { register } = useFormContext();
 
@@ -47,28 +45,10 @@ export const PageForm = ({
               />
             </FieldRow>
             <FieldRow>
-              <FieldSelect
-                name="ownerId"
-                id="ownerId"
-                label={t("module.forms.field.label.author", "Author")}
-                isDisabled={
-                  !(
-                    appUser &&
-                    (appUser.has("editor") || data.page.ownerId === appUser.id)
-                  )
-                }
-                isRequired={true}
-                options={data.adminUsers.map((authUser: any) => ({
-                  value: authUser.id,
-                  label: `${authUser.firstName} ${authUser.lastName}`,
-                }))}
-                settings={{
-                  defaultValue: data.page.ownerId,
-                  placeholder: t(
-                    "module.forms.field.placeholder.author",
-                    "Please choose the author"
-                  ),
-                }}
+              <FieldOwnerSelect
+                subject="Page"
+                record={data.page}
+                users={data.adminUsers}
               />
             </FieldRow>
           </TwoColFieldRow>

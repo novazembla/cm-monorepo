@@ -90,7 +90,7 @@ const renderPage = (role: "editor" | "contributor", ownerId: number) =>
   });
 
 describe("Owner select: events", () => {
-  it("[BUG] KB-3 the owner select is disabled for a contributor on their own event", async () => {
+  it("the owner select is disabled for a contributor on their own event", async () => {
     renderEvent("contributor", CONTRIBUTOR_ID);
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     await expect.element(ownerSelect()).toBeVisible();
@@ -108,7 +108,7 @@ describe("Owner select: events", () => {
 });
 
 describe("Owner select: locations", () => {
-  it("[BUG] KB-603 the owner select is disabled for a contributor on their own location", async () => {
+  it("the owner select is disabled for a contributor on their own location", async () => {
     renderLocation("contributor", CONTRIBUTOR_ID);
     await expect.element(titleDe()).toHaveValue("Kulturhaus");
     await expect.element(ownerSelect()).toBeVisible();
@@ -125,7 +125,7 @@ describe("Owner select: locations", () => {
 });
 
 describe("Owner select: pages", () => {
-  it("[BUG] KB-604 the owner select is disabled for a contributor on their own page", async () => {
+  it("the owner select is disabled for a contributor on their own page", async () => {
     renderPage("contributor", CONTRIBUTOR_ID);
     await expect.element(titleDe()).toHaveValue("Impressum");
     await expect.element(ownerSelect()).toBeVisible();

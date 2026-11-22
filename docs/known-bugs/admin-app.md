@@ -4,19 +4,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Admin SPA
 
-### UI-1 Contributor has no Update button on their own event
-- **Also:** README A1
-- **Severity:** medium
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **Pattern:** `admin-update-submit-permission`
-- **What the code does:** the submit button in the sub-navigation requires `eventUpdate`, which only editors and administrators have. A contributor may open the update screen of an own event (route requires `eventUpdateOwn`) but cannot save it.
-- **What it should do:** a contributor sees the "Update" button on an own event and can save it.
-- **Where:** `apps/backend/src/modules/Events/Update.tsx › Update` (`buttonList`, submit button with `userCan: "eventUpdate"`); route in `apps/backend/src/modules/Events/moduleRoutes.ts › moduleRoutes`
-- **Proven by:**
-  - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-1 a contributor sees the Update button on their own event`
-  - `e2e/tests/events/contributor.spec.ts › [BUG] UI-1 contributor can save an own event (Update button present)`
-
 ### UI-2 Cache warming reads `data.status` (unpublishing does not refresh the site)
 - **Also:** README A6
 - **Severity:** low
@@ -85,67 +72,18 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/modules/Events/Export.tsx › Export` (PROCESSED alert)
 - **Proven by:** `apps/backend/test/browser/events/import-export.browser.test.tsx › [BUG] UI-7 PROCESSED without a file says that no events matched and no file was created`
 
-### UI-8 Contributors can open the import screens by URL
-- **Also:** README A4; README S20 (SPA route part; the API and script parts are fixed: imports need the right to update every record of the type)
-- **Severity:** medium (findings: medium; README A4: Low; higher taken. README S20 was High for the whole row, mainly because of the API and script parts, which are fixed. This SPA part keeps the findings rating.)
-- **Class:** ACCESS
-- **Module:** admin-app
-- **Pattern:** `admin-import-route-permission`
-- **What the code does:** the routes `/events/import`, `/events/import/create` and `/events/import/:id` require `locationCreate`, which contributors have. A contributor who enters the URL gets the import list and the create form. The "Imports" button is hidden from them (`eventRead`), so only direct URLs reach the screens.
-- **Security:** see SEC-4 (main entry CSV-6); the API refuses a contributor's import operations, so the screen gives no access.
-- **What it should do:** imports are for editors and above (Q14). A contributor gets no import screen.
-- **Where:** `apps/backend/src/modules/Events/moduleRoutes.ts › moduleRoutes` (the three import routes, `userCan: "locationCreate"`); `packages/core/src/roles/index.ts`
-- **Proven by:** `e2e/tests/events/contributor.spec.ts › [BUG] UI-8 contributor opening the import routes by URL gets no import screen`
-
-### UI-9 Contributor can choose Suggestion, Imported, Imported with warning(s)
-- **Also:** README A13
-- **Severity:** medium (findings: medium; README A13: Low; higher taken)
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **What the code does:** the status options Suggestion, Imported and Imported with warning(s) carry no role restriction.
-- **Security:** see SEC-5 (main entry UI-11); the API refuses such a save.
-- **What it should do:** a non-editor may choose only Draft, For review and (own event) Trashed (Q18).
-- **Where:** `apps/backend/src/components/forms/FieldPublishStatusSelect.tsx › FieldPublishStatusSelect` (`options`)
-- **Proven by:**
-  - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-9 a contributor on their own event can choose only Draft, For review and Trashed`
-  - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-9 a contributor on an own location cannot choose Suggestion, Imported or Imported with warning(s) (L-UI10)`
-
-### UI-10 Contributor sees and can change the `isImported` switch
-- **Also:** README A14
-- **Severity:** low
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **What the code does:** the switch "This event is automatically imported and updated" is rendered and enabled for every role on update.
-- **Security:** see SEC-5 (main entry UI-11); the API refuses such a save.
-- **What it should do:** a contributor may not set `isImported` (Q21): the switch is absent or disabled for contributors.
-- **Where:** `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (`isImported` switch on update)
-- **Proven by:** `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-10 a contributor cannot change the 'automatically imported' switch on their own event`
-
 ### UI-11 Status options marked disabled are selectable
 - **Severity:** medium
 - **Class:** ACCESS, FORM-UI
 - **Module:** admin-app
 - **What the code does:** the options Rejected, Published and Trashed get `disabled: !appUser.has("editor")`. react-select 5 reads `isDisabled`, so the flag has no effect: a contributor can choose Published and Rejected. Affects every module using `FieldPublishStatusSelect`.
-- **Security:** SEC-5 – low – a contributor can choose Published or Rejected in the status select (and the related controls of KB-3, UI-9, UI-10); the API refuses such a save, so the effect is a refused request and a misleading screen until the admin screens use the shared ability.
+- **Security:** SEC-5 – low – a contributor can choose Published or Rejected in the status select; the API refuses such a save, so the effect is a refused request and a misleading screen.
 - **What it should do:** for a contributor, Published and Rejected are disabled (plan UI-c9, Q18).
 - **Where:** `apps/backend/src/components/forms/FieldPublishStatusSelect.tsx › FieldPublishStatusSelect` (`disabled` on the Rejected, Published and Trashed options)
 - **Proven by:**
   - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected`
   - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected on an own location (L-UI9)`
   - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] UI-11 a contributor cannot choose Published or Rejected on an own tour (T-UI11)`
-
-### UI-12 Owner select is not disabled for a contributor on another user's event or location
-- **Severity:** medium
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **What the code does:** `ModuleForm` passes `isDisabled` to `FieldSelect`, which forwards it only to the Chakra `FormControl`. The react-select `<Select>` does not get it, so the combobox stays usable. `FieldSelect` is shared, so other forms are affected too.
-- **Security:** judged not a security issue on its own: the API rejects `eventUpdate` of a foreign event for contributors (the event data layer checks the owner, `packages/api/src/dao/model.ts › defineModelDao`), and `locationUpdate` of a foreign location the same way (owner count in `packages/api/src/nexus-graphql/types/nexusTypesLocation.ts › LocationMutations`, `authorize` of `locationUpdate`), so the UI defect gives no extra access. The owner change on own events is KB-3 (the API refuses it).
-- **What it should do:** the owner select is disabled for a contributor on another user's event or location (plan UI-c10, locations plan L-UI12), and on every tour, own ones included (`TourForm` enables it for editors only, the intended rule of pattern `owner-select-condition`; tours round T-UI11; owner, 2026-11-20, T-D7).
-- **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (`isDisabled` reaches only the `FormControl`); `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` and `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
-- **Proven by:**
-  - `apps/backend/test/browser/events/update.browser.test.tsx › [BUG] UI-12 the owner select is disabled for a contributor on another user's event`
-  - `apps/backend/test/browser/locations/update.browser.test.tsx › [BUG] UI-12 the owner select is disabled for a contributor on another user's location (L-UI12)`
-  - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] UI-12 the author select is disabled for a contributor on an own tour (T-UI11)`
 
 ### UI-13 Saved import does not list unassigned required columns after loading
 - **Also:** README A3 (same root cause as UI-6)
@@ -203,7 +141,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] A8 a contributor can delete their own export on the locations exports list (L-UI32)`
   - `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] A8 "View import" on a contributor's own location export is disabled and is not a link (L-UI32)`
   - `apps/backend/test/browser/tours/index.browser.test.tsx › [BUG] A8 after a delete the tours list is refetched with the list query's variables only (T-UI3)`
-- **Note:** e2e P15 used to click the "disabled" View link; it now opens the export by URL. `AdminTableActionButtonEdit` renders a disabled Edit action the same way (a router link with `disabled`); the owner's answer covers only View, so the Edit case is not listed as a bug. The same missing `ownerId` on the tours list is KB-605.
+- **Note:** e2e P15 used to click the "disabled" View link; it now opens the export by URL. `AdminTableActionButtonEdit` renders a disabled Edit action the same way (a router link with `disabled`); the owner's answer covers only View, so the Edit case is not listed as a bug.
 
 ### A9 Toast status ignored, dialog buttons hard-coded in English
 - **Severity:** low
@@ -239,18 +177,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/unit/theme/chakra-theme.test.ts › [BUG] A11 the colour-mode settings sit under config, where Chakra reads them`
 - **Note:** measured: the resolved Textarea `outline` variant has `bg: "inherit"` (Chakra's default), not the app's `#fff`/`gray.400` that Input gets; Textarea is a single-part component, so the `field` key is ignored. The misplaced colour-mode value is `"dark"`, while the app is designed light; moving it under `config` unchanged would switch the app to dark mode. The test asserts only where the keys sit, not the value.
 
-### KB-3 Owner select is enabled for a contributor on their own event
-- **Severity:** medium (same impact class as UI-12)
-- **What the code does:** `ModuleForm` enables the owner select when the user is an editor or the event's owner. A contributor therefore sees an enabled owner select on their own event and can pick another user as the owner (the API refuses that save).
-- **Security:** see SEC-5 (main entry UI-11); the API refuses the owner change.
-- **What it should do:** the owner select is disabled for every non-editor, including on their own event (owner decision Q17, plan round two §4.2).
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **Pattern:** `owner-select-condition`
-- **Where:** `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
-- **Proven by:** `apps/backend/test/browser/admin/owner-select.browser.test.tsx › [BUG] KB-3 the owner select is disabled for a contributor on their own event`
-- **Note:** the test turns green only when UI-12 is fixed too: `FieldSelect` does not pass `isDisabled` on to react-select, so even a correct condition leaves the combobox enabled. The same condition in the Locations and Pages forms is KB-603 and KB-604. The Tours form checks `data.ownerId`, which is always undefined (the owner is `data.tour.ownerId`), so its condition is already "editors only", by accident; its combobox is still enabled because of UI-12.
-
 ### KB-5 Keyword search loses its accessible name once text is typed
 - **Severity:** low
 - **What the code does:** after typing, the "Clear selected element" button appears inside the `<label>` that wraps the keyword input. The textbox then no longer has the accessible name "Keyword search".
@@ -285,38 +211,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/admin/lists.browser.test.tsx › [BUG] KB-602 the delete dialog for an event does not ask about deleting 'the user'`
 - **Note:** round-one `apps/backend/test/browser/events/index.browser.test.tsx` (UI-c22) finds the group as "Pulication status" and the button as "Filtern"; it needs updating with the fix (`e2e/tests/events/helpers.ts` already accepts "Filter" or "Filtern"). The German typo "Pulikationsstatus" was found while checking Q19.
 
-### KB-603 Owner select is enabled for a contributor on their own location
-- **Severity:** medium (same as KB-3)
-- **What the code does:** the Locations form enables the owner select when the user is an editor or the location's owner, like the Events form (KB-3). A contributor sees an enabled owner select on their own location and can hand it to another user.
-- **What it should do:** the owner select is disabled for every non-editor, including on their own location (owner decision Q17, plan round two §4.2, applied to every module with an owner select).
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **Pattern:** `owner-select-condition`
-- **Where:** `apps/backend/src/modules/Locations/forms/ModuleForm.tsx › ModuleForm` (`isDisabled` of the owner `FieldSelect`)
-- **Proven by:** `apps/backend/test/browser/admin/owner-select.browser.test.tsx › [BUG] KB-603 the owner select is disabled for a contributor on their own location`
-- **Note:** like KB-3, the test also needs UI-12 fixed (`FieldSelect` does not pass `isDisabled` to react-select). Whether `locationUpdate` accepts the owner change from a contributor (API side; the event data layer refuses it for events) was not checked (register ACCESS, locations).
-
-### KB-604 Owner select is enabled for a contributor on their own page
-- **Severity:** medium (same as KB-3)
-- **What the code does:** the Pages form enables the owner select when the user is an editor or the page's owner, like the Events form (KB-3). A contributor sees an enabled owner select on their own page and can hand it to another user.
-- **What it should do:** the owner select is disabled for every non-editor, including on their own page (owner decision Q17, plan round two §4.2, applied to every module with an owner select).
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **Pattern:** `owner-select-condition`
-- **Where:** `apps/backend/src/modules/Pages/forms/PageForm.tsx › PageForm` (`isDisabled` of the owner `FieldSelect`)
-- **Proven by:** `apps/backend/test/browser/admin/owner-select.browser.test.tsx › [BUG] KB-604 the owner select is disabled for a contributor on their own page`
-- **Note:** like KB-3, the test also needs UI-12 fixed. Whether `pageUpdate` accepts the owner change from a contributor (API side) was not checked (register ACCESS, pages).
-
-### KB-605 Tours list does not recognise a contributor's own tours
-- **Severity:** medium
-- **What the code does:** the tours list's Edit and Delete actions for contributors depend on `ownerId` of the row (`tourUpdateOwn`/`tourDeleteOwn`), but `toursQueryGQL` does not select `ownerId`. A contributor's own tours therefore show a disabled Delete button and an Edit link marked `disabled` (the same pattern as the import/export lists in A8).
-- **What it should do:** select `ownerId` in the tours list query, so a contributor can edit and delete an own tour from the list.
-- **Class:** ACCESS, QUERY, FORM-UI
-- **Module:** admin-app
-- **Where:** `packages/core/src/graphql/queries/tourQueriesGQL.ts › toursQueryGQL`; `apps/backend/src/modules/Tours/Index.tsx › Index` (`canEdit`, `canDelete`)
-- **Proven by:** `apps/backend/test/browser/admin/lists.browser.test.tsx › [BUG] KB-605 a contributor can edit and delete their own tour on the tours list`
-- **Note:** the events, locations and pages list queries select `ownerId`; the pages list is pinned by `apps/backend/test/browser/admin/lists.browser.test.tsx › a contributor can edit and delete their own page on the pages list (control)`.
-
 ### KB-606 Cloning a date row across a clock change shifts begin and end by one hour
 - **Severity:** low
 - **What the code does:** "Clone current line" adds 24 hours to the row's date, begin and end. Across the spring or autumn clock change in Berlin this moves the new row's times by one hour (10:00–18:00 on Saturday 2030-03-30 becomes 11:00–19:00 on Sunday; 10:00–18:00 on 2030-10-26 becomes 09:00–17:00). The new row's `date` is still the next day's midnight, because the date cell resets it on render. The shifted times are saved without a warning.
@@ -327,19 +221,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/admin/event-dates.browser.test.tsx › [BUG] KB-606 cloning a row across the spring clock change keeps the begin and end times`
   - `apps/backend/test/browser/admin/event-dates.browser.test.tsx › [BUG] KB-606 cloning a row across the autumn clock change keeps the begin and end times`
-
-### KB-9501 Contributors reach the Locations import button and routes
-- **Severity:** medium (same as UI-8)
-- **Class:** ACCESS
-- **Module:** admin-app
-- **Pattern:** `admin-import-route-permission`
-- **What the code does:** the "Imports" button on the Locations list requires `locationCreate`, which contributors have, so a contributor sees it (the Events list hides it behind `eventRead`). The routes `/locations/import`, `/locations/import/create` and `/locations/import/:id` require `locationCreate` too, so a contributor gets the import list, the upload form and the mapping screen.
-- **Security:** see SEC-4 (main entry CSV-6); the API refuses a contributor's import operations, so the screen gives no access.
-- **What it should do:** imports are for editors and above: a contributor gets no "Imports" button and no Locations import screen (same rule as UI-8, owner answer Q14, QL-A6).
-- **Where:** `apps/backend/src/modules/Locations/Index.tsx › Index` (`buttonList`, "Imports" with `userCan: "locationCreate"`); `apps/backend/src/modules/Locations/moduleRoutes.ts › moduleRoutes` (the three import routes, `userCan: "locationCreate"`)
-- **Proven by:**
-  - `apps/backend/test/browser/locations/index.browser.test.tsx › [BUG] KB-9501 a contributor sees Exports but not Imports (L-UI26)`
-  - `e2e/tests/locations/contributor.spec.ts › [BUG] KB-9501 a contributor opening the Locations import routes by URL gets no import screen (L-P13)`
 
 ### KB-9502 Choosing an address search result or a geocoding alternative does not mark the location form dirty
 - **Severity:** low
@@ -411,28 +292,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** when the page was published before the save or is published after it, the frontend URLs are requested after a successful save (same rule as UI-2 / KB-9503 / KB-10402 (owner answer Q18)).
 - **Where:** `apps/backend/src/modules/Pages/Update.tsx › Update` (`onSubmit`, `pullAfterUpdate`)
 - **Proven by:** `apps/backend/test/browser/pages/update-save.browser.test.tsx › [BUG] KB-11801 changing a published page to Draft and saving also requests the frontend URLs AG-PG2`
-
-### KB-11802 Contributor cannot save an own page (no Update button)
-- **Severity:** medium
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **Pattern:** `admin-update-submit-permission`
-- **What the code does:** the submit button in the sub-navigation of the Pages Update screen requires `pageUpdate`, which only editors and administrators have. A contributor may open the update screen of an own page (route requires `pageUpdateOwn`) but gets no "Update" button and cannot save.
-- **What it should do:** a contributor sees the "Update" button on an own page, and saving sends `pageUpdate` (same rule as UI-1 / KB-10401 (owner answer Q18)).
-- **Where:** `apps/backend/src/modules/Pages/Update.tsx › Update` (`buttonList`, submit button with `userCan: "pageUpdate"`); route in `apps/backend/src/modules/Pages/moduleRoutes.ts › moduleRoutes`
-- **Proven by:** `apps/backend/test/browser/pages/contributor.browser.test.tsx › [BUG] KB-11802 a contributor sees the Update button on an own page and saving sends pageUpdate AG-PG3`
-
-### KB-11803 Contributors get no Cancel button on the Pages create and update screens
-- **Severity:** low
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **Pattern:** `admin-back-button-permission`
-- **What the code does:** the Cancel (back) button in the sub-navigation of the Pages Create and Update screens requires `pageRead`, which only editors and administrators have. A contributor, who may open these screens (`pageCreate`, `pageUpdateOwn`), gets no Cancel button and has to leave through the breadcrumb or the main navigation.
-- **What it should do:** a contributor gets the Cancel button on every screen they may open (same rule as KB-10404 (owner answer Q18)).
-- **Where:** `apps/backend/src/modules/Pages/Create.tsx › Create`, `apps/backend/src/modules/Pages/Update.tsx › Update` (`buttonList`, back button with `userCan: "pageRead"`)
-- **Proven by:**
-  - `apps/backend/test/browser/pages/contributor.browser.test.tsx › [BUG] KB-11803 a contributor gets the Cancel button on the Create screen AG-PG4`
-  - `apps/backend/test/browser/pages/contributor.browser.test.tsx › [BUG] KB-11803 a contributor gets the Cancel button on the Update screen of an own page AG-PG4`
 
 ### KB-11601 Changing a homepage highlight's type keeps its item and searches the old type
 - **Severity:** medium
@@ -526,19 +385,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Tours round
 
-### KB-10401 Contributor cannot save an own tour or tour stop (no Update button)
-- **Severity:** medium
-- **Class:** ACCESS, FORM-UI
-- **Module:** admin-app
-- **Pattern:** `admin-update-submit-permission`
-- **What the code does:** the submit button in the sub-navigation of the Tours Update screen and of the UpdateTourStop screen requires `tourUpdate`, which only editors and administrators have. A contributor may open the update screen of an own tour and of its stops (routes require `tourUpdateOwn`) but gets no "Update" button and cannot save.
-- **What it should do:** a contributor sees the "Update" button on an own tour and on the stops of an own tour, and saving sends `tourUpdate` / `tourStopUpdate` (same rule as UI-1).
-- **Where:** `apps/backend/src/modules/Tours/Update.tsx › Update` (`buttonList`, submit button with `userCan: "tourUpdate"`); `apps/backend/src/modules/Tours/UpdateTourStop.tsx › UpdateTourStop` (same); routes in `apps/backend/src/modules/Tours/moduleRoutes.ts › moduleRoutes`
-- **Proven by:**
-  - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] KB-10401 a contributor sees the Update button on an own tour and saving sends tourUpdate (T-UI8)`
-  - `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10401 a contributor sees the Update button on a stop of an own tour and saving sends tourStopUpdate (T-UI8)`
-  - `e2e/tests/tours/contributor.spec.ts › [BUG] KB-10401 a contributor edits an own tour and saves it (T-P9)`
-
 ### KB-10402 Tours cache warming reads `data.status` (unpublishing does not refresh the site)
 - **Severity:** low
 - **Class:** FORM-UI
@@ -558,20 +404,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** one search, for the text in the box, once typing stops (a debounce that survives renders; same rule as KB-9505).
 - **Where:** `apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete` (`findItemsButChill`); users `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (location field), `apps/backend/src/modules/Tours/forms/TourStopForm.tsx › TourStopForm` (location field), `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (two fields)
 - **Proven by:** `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10403 typing into the stop's location search sends one search, for the full text, once typing stops (T-UI15)`
-
-### KB-10404 Contributors get no Cancel button on the Tours create and update screens
-- **Severity:** low
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **Pattern:** `admin-back-button-permission`
-- **What the code does:** the Cancel (back) button in the sub-navigation of the Tours Create, Update, CreateTourStop and UpdateTourStop screens requires `tourRead`, which only editors and administrators have. A contributor, who may open these screens (`tourCreate`, `tourUpdateOwn`), gets no Cancel button and has to leave through the breadcrumb or the main navigation. The Locations Update screen uses `locationReadOwn`.
-- **What it should do:** a contributor gets the Cancel button on every screen they may open; Locations rule (owner, 2026-11-20, T-D7).
-- **Where:** `apps/backend/src/modules/Tours/Create.tsx › Create`, `apps/backend/src/modules/Tours/Update.tsx › Update`, `apps/backend/src/modules/Tours/CreateTourStop.tsx › CreateTourStop`, `apps/backend/src/modules/Tours/UpdateTourStop.tsx › UpdateTourStop` (`buttonList`, back button with `userCan: "tourRead"`)
-- **Proven by:**
-  - `apps/backend/test/browser/tours/create.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the Create screen (T-UI10)`
-  - `apps/backend/test/browser/tours/update.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the Update screen of an own tour (T-UI10)`
-  - `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the CreateTourStop screen (T-UI10)`
-  - `apps/backend/test/browser/tours/stops.browser.test.tsx › [BUG] KB-10404 a contributor gets the Cancel button on the UpdateTourStop screen (T-UI10)`
 
 ## Form error messages – content forms (2026-11-20)
 

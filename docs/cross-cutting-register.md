@@ -42,7 +42,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (S11 closed, KB-801 closed, KB-13301)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson: published content only › an unpublished location matching the search word appears in neither quickSearch nor /geojson?s=)
 - scripts-jobs – checked: bug (KB-202 closed, KB-9102)
-- admin-app – checked: bug (UI-1, UI-8, UI-9, UI-10, UI-11, UI-12, A8, KB-3, KB-603, KB-604, KB-605, KB-9501, KB-10401, KB-11002 closed, KB-11006, KB-11802)
+- admin-app – checked: bug (UI-1 closed, UI-8 closed, UI-9 closed, UI-10 closed, UI-11, UI-12 closed, A8, KB-3 closed, KB-603 closed, KB-604 closed, KB-605 closed, KB-9501 closed, KB-10401 closed, KB-11002 closed, KB-11006, KB-11802 closed)
 
 ## RAW-INPUT
 
@@ -178,7 +178,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (F28)
 - search-geojson – checked: bug (F35 closed, F38, KB-10105) | not checked (the other quickSearch item fields) – from KB-10105
 - scripts-jobs – checked: bug (BD-4, KB-9701, KB-10304)
-- admin-app – checked: bug (KB-816, UI-20, UI-22 closed, A8, KB-605)
+- admin-app – checked: bug (KB-816, UI-20, UI-22 closed, A8, KB-605 closed)
 
 ## OUTPUT
 
@@ -201,7 +201,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 - events – checked: correct (string columns NOT NULL with "" defaults; no test) – from KB-9601
 - locations – not applicable (admin screens are module admin-app)
-- tours – checked: bug (KB-10401, KB-10402, KB-10404; entries filed under module admin-app) | not checked – from KB-9601
+- tours – checked: bug (KB-10401 closed, KB-10402, KB-10404 closed; entries filed under module admin-app) | not checked – from KB-9601
 - pages – suspected (apps/backend/src/modules/Pages/Update.tsx › Update, pullAfterUpdate) | not checked – from KB-9503 | not checked – from KB-9601 | suspected (apps/backend/src/modules/Pages/Create.tsx, Pages/Update.tsx › buttonList, back button `pageRead`) – from KB-10404
 - users – not applicable (admin screens are module admin-app)
 - taxonomies – not applicable (admin screens are module admin-app)
@@ -212,7 +212,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – not applicable (submitted by the public frontend, not in this repository; reviewed in admin-app)
 - search-geojson – not applicable (no form)
 - scripts-jobs – not applicable (no form)
-- admin-app – checked: bug (UI-1, UI-2, UI-3, UI-4, UI-5, UI-6, UI-7, UI-9, UI-10, UI-11, UI-12, UI-13, UI-20, A5, A8, A9, A11, KB-3, KB-5, KB-601, KB-603, KB-604, KB-605, KB-606, KB-9502, KB-9503, KB-9504, KB-9505, KB-9506, KB-9601, KB-10401, KB-10402, KB-10403, KB-10404, KB-11005, KB-11007, KB-11009, KB-11101, KB-11501, KB-11502, KB-11601, KB-11602, KB-11801, KB-11802, KB-11803, KB-11901, KB-11902, KB-11903, KB-12001, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006, KB-12101, KB-12102, KB-12103, KB-12104, KB-13601) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
+- admin-app – checked: bug (UI-1 closed, UI-2, UI-3, UI-4, UI-5, UI-6, UI-7, UI-9 closed, UI-10 closed, UI-11, UI-12 closed, UI-13, UI-20, A5, A8, A9, A11, KB-3 closed, KB-5, KB-601, KB-603 closed, KB-604 closed, KB-605 closed, KB-606, KB-9502, KB-9503, KB-9504, KB-9505, KB-9506, KB-9601, KB-10401 closed, KB-10402, KB-10403, KB-10404 closed, KB-11005, KB-11007, KB-11009, KB-11101, KB-11501, KB-11502, KB-11601, KB-11602, KB-11801, KB-11802 closed, KB-11803 closed, KB-11901, KB-11902, KB-11903, KB-12001, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006, KB-12101, KB-12102, KB-12103, KB-12104, KB-13601) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404 closed | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## Classes added in round two (accepted by the orchestrator, R2-D11)
 
@@ -297,18 +297,13 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-404 – OUTPUT – module: import-export
 - KB-405 – JOB-STATUS – module: import-export
 - KB-406 – OUTPUT – module: import-export, locations
-- UI-1 – ACCESS, FORM-UI – module: admin-app
 - UI-2 – FORM-UI – module: admin-app
 - UI-3 – FORM-UI – module: admin-app
 - UI-4 – FORM-UI – module: admin-app
 - UI-5 – FORM-UI, DATETIME – module: admin-app
 - UI-6 – FORM-UI, JOB-STATUS – module: admin-app
 - UI-7 – FORM-UI, JOB-STATUS – module: admin-app
-- UI-8 – ACCESS – module: admin-app
-- UI-9 – ACCESS, FORM-UI – module: admin-app
-- UI-10 – ACCESS, FORM-UI – module: admin-app
 - UI-11 – ACCESS, FORM-UI – module: admin-app
-- UI-12 – ACCESS, FORM-UI – module: admin-app
 - UI-13 – FORM-UI – module: admin-app
 - UI-20 – FORM-UI, QUERY – module: admin-app
 - UI-21 – I18N – module: admin-app
@@ -317,13 +312,9 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - A9 – I18N, FORM-UI – module: admin-app
 - A10 – I18N – module: admin-app
 - A11 – FORM-UI – module: admin-app
-- KB-3 – ACCESS, FORM-UI – module: admin-app
 - KB-5 – FORM-UI – module: admin-app
 - KB-601 – I18N, FORM-UI – module: admin-app
 - KB-602 – I18N – module: admin-app
-- KB-603 – ACCESS, FORM-UI – module: admin-app
-- KB-604 – ACCESS, FORM-UI – module: admin-app
-- KB-605 – ACCESS, QUERY, FORM-UI – module: admin-app
 - KB-606 – DATETIME, FORM-UI – module: admin-app
 - IO-9 – QUERY, TOOLING – module: import-export, tours, users, images-files
 - F41 – RAW-INPUT – module: search-geojson
@@ -375,7 +366,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-9305 – DERIVED-DATA – module: locations, import-export
 - KB-9306 – JOB-STATUS, RAW-INPUT, DERIVED-DATA, OUTPUT – module: locations, import-export
 - KB-9401 – JOB-STATUS, RAW-INPUT – module: locations, import-export
-- KB-9501 – ACCESS – module: admin-app
 - KB-9502 – FORM-UI – module: admin-app
 - KB-9503 – FORM-UI – module: admin-app
 - KB-9504 – FORM-UI, JOB-STATUS – module: admin-app
@@ -401,10 +391,8 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-10302 – DERIVED-DATA – module: tours, scripts-jobs
 - KB-10303 – OUTPUT – module: tours, homepage
 - KB-10304 – QUERY, OUTPUT – module: tours, scripts-jobs
-- KB-10401 – ACCESS, FORM-UI – module: admin-app
 - KB-10402 – FORM-UI – module: admin-app
 - KB-10403 – ASYNC, FORM-UI – module: admin-app
-- KB-10404 – FORM-UI – module: admin-app
 - KB-10702 – ACCESS – module: users
 - KB-12901 – ACCESS – module: users
 - KB-12902 – OUTPUT – module: users
@@ -435,8 +423,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-11701 – I18N – module: admin-app
 - KB-11702 – I18N – module: admin-app
 - KB-11801 – FORM-UI – module: admin-app
-- KB-11802 – ACCESS, FORM-UI – module: admin-app
-- KB-11803 – FORM-UI – module: admin-app
 - KB-11901 – FORM-UI, JOB-STATUS – module: admin-app
 - KB-11902 – FORM-UI, JOB-STATUS – module: admin-app
 - KB-11903 – DATETIME, FORM-UI – module: admin-app

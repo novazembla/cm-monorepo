@@ -150,7 +150,7 @@ describe("Tour stop screens: buttons by role", () => {
     await expect.element(cancelEntry()).toBeVisible();
   });
 
-  it("[BUG] KB-10404 a contributor gets the Cancel button on the CreateTourStop screen (T-UI10)", async () => {
+  it("a contributor gets the Cancel button on the CreateTourStop screen (T-UI10)", async () => {
     renderCreateStop("contributor");
     await expect.element(textbox("Title (de)")).toBeVisible();
     await expect.element(button("Save")).toBeVisible();
@@ -158,14 +158,14 @@ describe("Tour stop screens: buttons by role", () => {
     await expect.element(cancelEntry(), BUG_ASSERT).toBeVisible();
   });
 
-  it("[BUG] KB-10404 a contributor gets the Cancel button on the UpdateTourStop screen (T-UI10)", async () => {
+  it("a contributor gets the Cancel button on the UpdateTourStop screen (T-UI10)", async () => {
     renderUpdateStop({ user: "contributor" });
     await expect.element(textbox("Title (de)")).toHaveValue("Halt 1");
 
     await expect.element(cancelEntry(), BUG_ASSERT).toBeVisible();
   });
 
-  it("[BUG] KB-10401 a contributor sees the Update button on a stop of an own tour and saving sends tourStopUpdate (T-UI8)", async () => {
+  it("a contributor sees the Update button on a stop of an own tour and saving sends tourStopUpdate (T-UI8)", async () => {
     const r = renderUpdateStop({ user: "contributor" });
     await expect.element(textbox("Title (de)")).toHaveValue("Halt 1");
 

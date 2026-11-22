@@ -128,7 +128,7 @@ describe("Events Update: status options and owner by role", () => {
     await expect.element(option("Rejected"), BUG_ASSERT).toBeDisabled();
   });
 
-  it("[BUG] UI-9 a contributor on their own event can choose only Draft, For review and Trashed", async () => {
+  it("a contributor on their own event can choose only Draft, For review and Trashed", async () => {
     renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
@@ -139,8 +139,8 @@ describe("Events Update: status options and owner by role", () => {
   });
 
   // UI-c10: written as a normal test, fails on current code (FieldSelect passes isDisabled to the
-  // FormControl only, not to react-select) -> [BUG] UI-12.
-  it("[BUG] UI-12 the owner select is disabled for a contributor on another user's event", async () => {
+  // FormControl only, not to react-select).
+  it("the owner select is disabled for a contributor on another user's event", async () => {
     renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 2 }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     await expect.element(page.getByRole("combobox", { name: "Tour author" })).toBeVisible();
@@ -157,14 +157,33 @@ describe("Events Update: status options and owner by role", () => {
 });
 
 describe("Events Update: contributor", () => {
-  it("[BUG] UI-1 a contributor sees the Update button on their own event", async () => {
+  it("a contributor sees the Update button on their own event", async () => {
     renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
     await expect.element(page.getByRole("button", { name: "Update" }), BUG_ASSERT).toBeVisible();
   });
 
-  it("[BUG] UI-10 a contributor cannot change the 'automatically imported' switch on their own event", async () => {
+  it("an editor can change the 'automatically imported' switch (control)", async () => {
+    renderUpdate({ user: "editor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    await expect.element(titleDe()).toHaveValue("Jazzabend");
+
+    await expect.element(getSwitch("This event is automatically imported and updated")).toBeEnabled();
+  });
+
+  it("a contributor opening an event they may not read sees no Update button", async () => {
+    mockWindowFetch();
+    renderWithProviders(<Update />, {
+      ...updateRoute(),
+      user: "contributor",
+      handlers: { event: { errors: [{ message: "Access Denied" }], data: { event: null, adminUsers: [], moduleTaxonomies: [] } } },
+    });
+    await expect.element(page.getByRole("link", { name: "Cancel" })).toBeVisible();
+
+    await expect.element(page.getByRole("button", { name: "Update" })).not.toBeInTheDocument();
+  });
+
+  it("a contributor cannot change the 'automatically imported' switch on their own event", async () => {
     renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 

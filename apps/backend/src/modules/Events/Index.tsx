@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { importAccessRules } from "~/config/moduleaccessrules";
 import { useTranslation } from "react-i18next";
 import { eventDeleteMutationGQL, PublishStatus } from "@culturemap/core";
 import { useQuery, gql } from "@apollo/client";
@@ -234,7 +235,7 @@ const Index = () => {
       type: "navigation",
       to: `${moduleRootPath}/import`,
       label: t("module.locations.menuitem.imports", "Imports"),
-      userCan: "eventRead",
+      ...importAccessRules("event"),
     },
     {
       type: "navigation",

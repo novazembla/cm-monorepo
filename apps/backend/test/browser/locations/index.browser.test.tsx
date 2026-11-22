@@ -172,7 +172,7 @@ describe("Locations list", () => {
     await expect.element(page.getByRole("link", { name: "Exports", exact: true })).toBeVisible();
   });
 
-  it("[BUG] KB-9501 a contributor sees Exports but not Imports (L-UI26)", async () => {
+  it("a contributor sees Exports but not Imports (L-UI26)", async () => {
     renderIndex({ user: "contributor", totalCount: 69 });
     await expect.element(row(/House by the lake/)).toBeVisible();
 

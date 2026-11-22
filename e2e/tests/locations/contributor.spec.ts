@@ -54,7 +54,7 @@ test.describe("Locations as contributor @locations", () => {
     expect(row).toMatchObject({ title_de: "Beitrag Ort Eins geändert", ownerId: base.users.contributor.id, status: PublishStatus.DRAFT });
   });
 
-  test("[BUG] KB-9501 a contributor opening the Locations import routes by URL gets no import screen (L-P13)", async ({ page }) => {
+  test("a contributor opening the Locations import routes by URL gets no import screen (L-P13)", async ({ page }) => {
     await openLocationsList(page, 2);
     const denied = page.getByRole("heading", { name: "Access denied" });
 

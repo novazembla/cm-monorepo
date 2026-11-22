@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { backButtonAccessRules } from "~/config/moduleaccessrules";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -112,7 +113,7 @@ const Create = () => {
       type: "back",
       to: moduleRootPath,
       label: t("module.button.cancel", "Cancel"),
-      userCan: "pageRead",
+      ...backButtonAccessRules("Page"),
     },
     {
       type: "submit",

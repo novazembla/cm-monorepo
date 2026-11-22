@@ -31,7 +31,7 @@ test.describe("Events as contributor @events", () => {
     }
   });
 
-  test("[BUG] UI-1 contributor can save an own event (Update button present)", async ({ page }) => {
+  test("contributor can save an own event (Update button present)", async ({ page }) => {
     await openEventsList(page, 2);
     await openEventFromList(page, "Beitrag Eins", owners.contributor.ids[0]);
     // precondition: the update form of the own event is shown, the user is still logged in
@@ -40,7 +40,7 @@ test.describe("Events as contributor @events", () => {
     await expect(page.getByRole("button", { name: "Update", exact: true })).toBeVisible({ timeout: 2_000 });
   });
 
-  test("[BUG] UI-8 contributor opening the import routes by URL gets no import screen", async ({ page }) => {
+  test("contributor opening the import routes by URL gets no import screen", async ({ page }) => {
     await openEventsList(page, 2);
     const denied = page.getByRole("heading", { name: "Access denied" });
 
