@@ -14,18 +14,26 @@ import {
   Input,
   Field,
 } from "@chakra-ui/react";
-import { useEditor, EditorContent, Editor, Content } from "@tiptap/react";
-import Placeholder from "@tiptap/extension-placeholder";
+import {
+  useEditor,
+  useEditorState,
+  EditorContent,
+  Editor,
+  Content,
+} from "@tiptap/react";
+import {
+  Dropcursor,
+  Gapcursor,
+  Placeholder,
+  UndoRedo,
+} from "@tiptap/extensions";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import Bold from "@tiptap/extension-bold";
 import Link from "@tiptap/extension-link";
 import Document from "@tiptap/extension-document";
-import Dropcursor from "@tiptap/extension-dropcursor";
-import Gapcursor from "@tiptap/extension-gapcursor";
 import HardBreak from "@tiptap/extension-hard-break";
 
-import History from "@tiptap/extension-history";
 import Italic from "@tiptap/extension-italic";
 
 import {
@@ -50,10 +58,8 @@ import { VscMultipleWindows } from "react-icons/vsc";
 import { useTranslation } from "react-i18next";
 
 // import Blockquote, { BlockquoteOptions } from "@tiptap/extension-blockquote";
-import BulletList from "@tiptap/extension-bullet-list";
+import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list";
 import Heading from "@tiptap/extension-heading";
-import ListItem from "@tiptap/extension-list-item";
-import OrderedList from "@tiptap/extension-ordered-list";
 
 export type TextEditorTypes = "full" | "basic" | "nomenu";
 
@@ -118,6 +124,20 @@ const EditorMenuBar = ({
   const [newTabActive, setNewTabActive] = useState(false);
 
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  // The host component does not re-render on editor transactions, so the
+  // toolbar subscribes to the state it shows.
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      isH2: e.isActive("heading", { level: 2 }),
+      isH3: e.isActive("heading", { level: 3 }),
+      isBold: e.isActive("bold"),
+      isItalic: e.isActive("italic"),
+      isLink: e.isActive("link"),
+      selectionEmpty: e.state.selection.empty,
+    }),
+  });
 
   const { t } = useTranslation();
 
@@ -213,26 +233,26 @@ const EditorMenuBar = ({
               <EditorMenuBarButton
                 icon={<RiH2 />}
                 label={
-                  editor.isActive("heading", { level: 2 })
+                  state.isH2
                     ? t("editor.button.removeH2", "Remove H3 format")
                     : t("editor.button.addH2", "Format as H2")
                 }
                 onClick={() =>
                   editor.chain().focus().toggleHeading({ level: 2 }).run()
                 }
-                isActive={editor.isActive("heading", { level: 2 })}
+                isActive={state.isH2}
               />
               <EditorMenuBarButton
                 icon={<RiH3 />}
                 label={
-                  editor.isActive("heading", { level: 3 })
+                  state.isH3
                     ? t("editor.button.removeH3", "Remove H3 format")
                     : t("editor.button.addH3", "Format as H3")
                 }
                 onClick={() =>
                   editor.chain().focus().toggleHeading({ level: 3 }).run()
                 }
-                isActive={editor.isActive("heading", { level: 3 })}
+                isActive={state.isH3}
               />
             </>
           )}
@@ -240,22 +260,22 @@ const EditorMenuBar = ({
           <EditorMenuBarButton
             icon={<RiBold />}
             label={
-              editor.isActive("bold")
+              state.isBold
                 ? t("editor.button.unbold", "Remove bold text format")
                 : t("editor.button.bold", "Format text bold")
             }
             onClick={() => editor.chain().focus().toggleBold().run()}
-            isActive={editor.isActive("bold")}
+            isActive={state.isBold}
           />
           <EditorMenuBarButton
             icon={<RiItalic />}
             label={
-              editor.isActive("italic")
+              state.isItalic
                 ? t("editor.button.unitalic", "Remove italic text format")
                 : t("editor.button.italic", "Format text italic")
             }
             onClick={() => editor.chain().focus().toggleItalic().run()}
-            isActive={editor.isActive("italic")}
+            isActive={state.isItalic}
           />
 
           <EditorMenuBarSeparator />
@@ -307,7 +327,7 @@ const EditorMenuBar = ({
           <EditorMenuBarButton
             icon={<RiLink />}
             isDisabled={
-              editor.view.state.selection.empty && !editor.isActive("link")
+              state.selectionEmpty && !state.isLink
             }
             label={t("editor.button.link", "Add link")}
             onClick={
@@ -321,10 +341,10 @@ const EditorMenuBar = ({
                 setShowLinkEditScreen(true);
               }
             }
-            isActive={editor.isActive("link")}
+            isActive={state.isLink}
           />
 
-          {editor.isActive("link") && (
+          {state.isLink && (
             <EditorMenuBarButton
               icon={<RiLinkUnlink />}
               label={t("editor.button.unlink", "Remove link")}
@@ -367,7 +387,7 @@ export const TextEditor = ({
   extensions.push(Dropcursor, Gapcursor);
   extensions.push(Bold, Italic, Heading);
   extensions.push(BulletList, OrderedList, ListItem);
-  extensions.push(History);
+  extensions.push(UndoRedo);
   extensions.push(
     Link.configure({
       openOnClick: false,
@@ -384,6 +404,9 @@ export const TextEditor = ({
 
   const editor = useEditor({
     editable: true,
+    // Create the editor during the first render, so the toolbar and the badge
+    // never see a missing editor (the app renders only in the browser).
+    immediatelyRender: true,
     extensions,
     content,
     editorProps: {
@@ -407,6 +430,14 @@ export const TextEditor = ({
     },
   });
 
+  // The badge shows the document's content size less the open/close tokens of
+  // the first paragraph, so an empty editor reads 0; the markup of further
+  // blocks and of hard breaks counts too.
+  const characterCount = useEditorState({
+    editor,
+    selector: ({ editor: e }) => (e ? e.state.doc.content.size - 2 : 0),
+  });
+
   if (!editor) return <></>;
 
   return (
@@ -428,14 +459,14 @@ export const TextEditor = ({
           <Badge
             variant="subtle"
             colorPalette={
-              editor.getCharacterCount() > maxLength ? "red" : "green"
+              characterCount > maxLength ? "red" : "green"
             }
           >
             {t(
               "editor.count.characters",
               "{{count}}/{{maxLength}} characters",
               {
-                count: editor.getCharacterCount(),
+                count: characterCount,
                 maxLength,
               }
             )}

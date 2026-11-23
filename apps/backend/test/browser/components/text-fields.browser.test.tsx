@@ -270,6 +270,22 @@ describe("TextEditor: character count (AD-E3)", () => {
     await expect.element(offersEnEditor().getByText(/^1\/750 characters?$/)).toBeVisible();
   });
 
+  // The badge counts the document's content size, not only the typed text: every further paragraph and every hard
+  // break adds markup to the count.
+  it("two paragraphs 'a' and 'b' count as 4/750 (AD-E3)", async () => {
+    renderUpdate();
+    await offersEn().click();
+    await userEvent.keyboard("a{Enter}b");
+    await expect.element(offersEnEditor().getByText(/^4\/750 characters?$/)).toBeVisible();
+  });
+
+  it("'one', a hard break and 'two' count as 7/750 (AD-E3)", async () => {
+    renderUpdate();
+    await offersEn().click();
+    await userEvent.keyboard("one{Shift>}{Enter}{/Shift}two");
+    await expect.element(offersEnEditor().getByText(/^7\/750 characters?$/)).toBeVisible();
+  });
+
   // The word after the count is wrong in German today (an English word); only the count is pinned here.
   it("in German the badge counts one character as 1/750 and two as 2/750 (AD-E3)", async () => {
     mockWindowFetch();

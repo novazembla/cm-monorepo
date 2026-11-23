@@ -122,7 +122,7 @@ All new tests are green on today's code and pin today's behaviour. The behaviour
   - `components/forms/TextEditor.tsx`.
 - **Breaking changes and how each is handled:**
   - History → UndoRedo; Dropcursor, Gapcursor and Placeholder come from `@tiptap/extensions`;
-  - `editor.getCharacterCount()` → the `CharacterCount` extension. It counts the same text as today (KB-10414 and KB-10424 stay red by assertion);
+  - `editor.getCharacterCount()` (gone in v3) → **as done:** the same formula read directly, `doc.content.size - 2`, through `useEditorState`. The `CharacterCount` extension counts only text and would change the badge for several blocks or hard breaks; pinned by the multi-block count tests (KB-10414 and KB-10424 stay red by assertion);
   - `shouldRerenderOnTransaction` is false by default → `EditorMenuBar` reads its state through `useEditorState`, or the option is set to true;
   - `immediatelyRender: true`, set explicitly;
   - check the Link `HTMLAttributes` override and `linkOnPaste` against v3.
