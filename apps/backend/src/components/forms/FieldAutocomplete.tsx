@@ -73,7 +73,7 @@ export const FieldAutocomplete = ({
   const collection = useMemo(
     () =>
       createListCollection({
-        items: data ? (latest.current.processSearchResult(data) as any[]) : [],
+        items: data ? latest.current.processSearchResult(data) : [],
         itemToString: (item: any) => latest.current.resultItemToString(item),
         itemToValue: (item: any) => `${item.title}|${item.lat}|${item.lng}`,
       }),
