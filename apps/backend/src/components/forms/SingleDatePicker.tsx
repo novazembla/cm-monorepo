@@ -1,6 +1,6 @@
 import { Box, DatePicker, Portal, parseDate, useDatePickerContext } from "@chakra-ui/react";
-import i18n from "i18next";
 import type { ComponentProps } from "react";
+import { useTranslation } from "react-i18next";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -19,10 +19,14 @@ const toCalendarDate = (d: Date) =>
 
 const fromCalendarDate = (c: CalendarDay) => c.toDate(browserTimeZone());
 
-const formatDate = (d: CalendarDay) =>
-  `${pad(d.day)}/${pad(d.month)}/${pad(d.year % 100)}`;
+// German writes dd.MM.yy, English dd/MM/yy; the locale also names months, weekdays and day buttons
+const localeOf = (language: string) =>
+  language === "de" ? { locale: "de-DE", separator: "." } : { locale: "en-GB", separator: "/" };
 
-// two-digit years are 20yy
+const formatDate = (d: CalendarDay, separator: string) =>
+  [pad(d.day), pad(d.month), pad(d.year % 100)].join(separator);
+
+// two-digit years are 20yy; "/" and "." are read in both languages
 const parseText = (text: string) => {
   const m = /^\s*(\d{1,2})[/.](\d{1,2})[/.](\d{2}|\d{4})\s*$/.exec(text);
   if (!m) return undefined;
@@ -58,11 +62,11 @@ const CalendarIcon = () => (
 const cellBorder = "1px solid {colors.gray.300}";
 
 // month name, previous and next buttons; the stock header also shows the year
-const MonthHeader = () => {
+const MonthHeader = ({ locale }: { locale: string }) => {
   const picker = useDatePickerContext();
   const start = picker.visibleRange.start;
   const month = new Date(start.year, start.month - 1, 1).toLocaleString(
-    i18n.language,
+    locale,
     { month: "long" }
   );
   return (
@@ -104,7 +108,7 @@ const MonthHeader = () => {
 };
 
 // the stock day table writes the weekday as one letter, the admin shows the short name
-const DayTable = () => {
+const DayTable = ({ locale }: { locale: string }) => {
   const picker = useDatePickerContext();
   const visibleMonth = picker.visibleRange.start.month;
   return (
@@ -128,7 +132,7 @@ const DayTable = () => {
             >
               {weekDay.value
                 .toDate(browserTimeZone())
-                .toLocaleString(i18n.language, { weekday: "short" })}
+                .toLocaleString(locale, { weekday: "short" })}
             </DatePicker.TableHeader>
           ))}
         </DatePicker.TableRow>
@@ -200,15 +204,17 @@ const DateInput = ({
   placeholder,
   current,
   commit,
+  separator,
 }: {
   label: string;
   placeholder?: string;
   current: CalendarDay | undefined;
   commit: (date: CalendarDay) => void;
+  separator: string;
 }) => {
   const picker = useDatePickerContext();
   const showCurrent = (input: HTMLInputElement) => {
-    input.value = current ? formatDate(current) : "";
+    input.value = current ? formatDate(current, separator) : "";
   };
 
   return (
@@ -254,7 +260,7 @@ const DateInput = ({
           return;
         }
         if (!current || typed.compare(current) !== 0) commit(typed);
-        input.value = formatDate(typed);
+        input.value = formatDate(typed, separator);
       }}
     />
   );
@@ -274,6 +280,8 @@ export const SingleDatePicker = ({
   placeholder?: string;
   id?: string;
 }) => {
+  const { t, i18n } = useTranslation();
+  const { locale, separator } = localeOf(i18n.language);
   const current = value ? toCalendarDate(value) : undefined;
 
   return (
@@ -283,12 +291,19 @@ export const SingleDatePicker = ({
         const picked = details.value[0];
         if (picked) onChange(fromCalendarDate(picked));
       }}
-      // the field is typed as dd/MM/yy in both languages, so the calendar keeps the "/" separator of this locale;
-      // month and weekday names come from the app language
-      locale="en-GB"
+      locale={locale}
+      translations={{
+        content: t("forms.datepicker.calendar", "calendar"),
+        dayCell: (day) =>
+          day.selected
+            ? t("forms.datepicker.selectedDay", "Selected date. {{date}}", { date: day.valueText })
+            : t("forms.datepicker.chooseDay", "Choose {{date}}", { date: day.valueText }),
+        prevTrigger: () => t("forms.datepicker.previousMonth", "Switch to previous month"),
+        nextTrigger: () => t("forms.datepicker.nextMonth", "Switch to next month"),
+      }}
       startOfWeek={1}
       timeZone={browserTimeZone()}
-      format={(date) => formatDate(date)}
+      format={(date) => formatDate(date, separator)}
       // text that is not a date keeps the previous date, and none when there was none
       parse={(text) => parseText(text) ?? current}
       ids={id ? { input: () => id } : undefined}
@@ -317,6 +332,7 @@ export const SingleDatePicker = ({
           placeholder={placeholder}
           current={current}
           commit={(date) => onChange(fromCalendarDate(date))}
+          separator={separator}
         />
       </DatePicker.Control>
       <Portal>
@@ -332,8 +348,8 @@ export const SingleDatePicker = ({
             w="auto"
           >
             <DatePicker.View view="day">
-              <MonthHeader />
-              <DayTable />
+              <MonthHeader locale={locale} />
+              <DayTable locale={locale} />
             </DatePicker.View>
           </DatePicker.Content>
         </DatePicker.Positioner>

@@ -162,7 +162,6 @@ export const ApiImage = ({
         border="2px solid"
         bg="gray.100"
         borderColor="gray.100"
-        minH="200"
         h="100%"
         p="4"
         textAlign="center"

@@ -100,21 +100,46 @@ To confirm by the owner: (1) the A11 colour-mode test now checks "no colour-mode
    - 8 shots (hv1–hv4, mv2, mv3, tv7, tv10; 2004 / 2684 px): the textarea look of the A11 fix. Approve → regenerate the `homepage`, `mobile`, `tours` visual specs (`-u` per spec).
    - wv5 (960 px), wv8 (5381 px): the spinner is a ring instead of a disc / three dots. Approve → regenerate `widgets`; or ask for the old disc look (one small component).
    Until then plan §7 "every visual shot matches an owner-approved baseline" stays open.
+
+OWNER: ALL CHANGES ARE FINE/ACCEPTED
+DONE: the 10 shots regenerated with `--update-snapshots=changed` (only those 10 changed), commit `b5a362f`.
 2. KB-11901 / KB-11902 closed outside the plan (§3). Reopen?
+OWNER: NO THAT'S OKAY
+
 3. The WP0b screenshots and the steps were accepted by the orchestrator (CK-D11); WP2, WP4 got no separate Opus review (small diffs).
+OWNER: THAT'S OKAY
+
 4. Date field: the calendar opens on focus through a synthetic input click (Chakra has no open-on-focus); day-button names are English in both languages, as before. Localise them?
+OWNER: PLEASE LOCALIZE THEM
+DONE: the calendar takes the app language: day buttons ("Choose …" / "… auswählen", "Selected date. …" / "Ausgewähltes Datum: …"), previous/next month and the calendar label come from `forms.datepicker.*`; the date in the name is formatted in the app locale. English names are unchanged.
+
 5. `/` is the date separator in German as well (`dd/MM/yy`, plan choice); month and weekday names are German.
+OWNER: IF YOU CAN USE DD.MM.YY for German. 
+DONE: German shows and types `dd.MM.yy` (locale `de-DE`), English keeps `dd/MM/yy`; typed text with either separator is read in both languages. The German case in `date-keyboard.browser.test.tsx` now checks `dd.MM.yy` and the German names (owner decision).
+
 6. The drop area now shows a focus ring (the old one hid it).
+OWNER: NO THAT'S OKAY
+
 7. `docs/testing/bug-policy.md` §I18N still uses A9 (now closed) as its example; policy text changes only with you.
+OWNER: PLEASE UPDATE THE POLICY. USE A GENERIC EXAMPLE. NOT A CONCRETE REFERENCE THAT MIGHT BE CLOSED
+DONE: every class in §3.5 had ID examples (several closed, e.g. UI-4 under FORM-UI), so all 13 now carry one generic example instead of IDs.
 
 All collected points with context: `work/chakra-open-points.md`.
 
 ## 13. Leads for the next round
 - `docs/project/04-backend-admin.md` still has pre-Chakra facts from earlier rounds (React 17 / `ReactDOM.render`, react-router 5.3.0, `react-beautiful-dnd` while the code uses `@hello-pangea/dnd`, Apollo 3.4, "no test runner").
 - `lint-staged` globs in `apps/backend/package.json` still name `scss`.
+OWNER: PLEASE REMOVE
+DONE: both globs read `{js,jsx,ts,tsx,json,css,md}`.
 - `FieldSelectSettings` props `onChange`, `key`, `name`, `className`, `valid` are unused (G-2; KB-11601 is the open bug).
 - `MappedTaxonomiesPicker` has a hard-coded required flag: candidate member of the `star-hardcoded-not-schema` pattern row (not added).
+OWNER: PLEASE EXPLAIN THAT
+ANSWER: the settings field "taxMapping" (`config/settings.ts`) renders `MappedTaxonomiesPicker`, which gives each of its five selects `isRequired={true}` by hand. The star is therefore not read from the field's yup schema, the way the `star-hardcoded-not-schema` pattern describes. Today it is not a bug: the schema marks all five as `required()`, so star and rule agree. It only becomes one if someone makes a mapping optional in the schema, because the star would stay. So it is a candidate (same cause), not a member (no wrong behaviour), and no entry or test was added. The fix would be the pattern's generic one: derive the star from the schema.
+
 - Unitless sizes (`minH="200"`) are ignored by Chakra 2 and 3 alike; cleanup if wanted.
+OWNER: CLEAN UP PLEASE 
+DONE: the six values no browser applied were removed: `mb="0.2"` ×2 (`MapLocation`), `minH="200"` (`ApiImage`), `w="22"` (`AdminTable` sort icon), `w="100"` (`DashBoard`), `height="220"` (`EmailConfirmation`). They were removed, not converted to px, so the look stays the same.
+
 - Remaining third-party selectors in tests: leaflet, drag and drop, tiptap.
 
 ## 14. Not verified for this handover

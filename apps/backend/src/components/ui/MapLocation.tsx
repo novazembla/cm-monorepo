@@ -135,14 +135,14 @@ export const MapLocation = ({
         </AspectRatio>
       </Box>
       <Box>
-        <Text fontSize="md" mb="0.2" fontWeight="normal">
+        <Text fontSize="md" fontWeight="normal">
           {t("form.geolocation.lat.label", "Latitude")}
           <br />
         </Text>
 
         <Text>{format(lat)}</Text>
 
-        <Text fontSize="md" mb="0.2" fontWeight="normal">
+        <Text fontSize="md" fontWeight="normal">
           {t("form.geolocation.lng.label", "Longitude")}
         </Text>
 

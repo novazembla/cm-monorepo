@@ -1,7 +1,8 @@
 /**
  * Round `chakra`: the date field of an event date row (modules/Events/forms/ModuleForm.tsx) from the keyboard.
  * The calendar opens when the field gets the focus; ArrowDown moves into the day grid; Escape closes it;
- * Tab leaves for the Begin field. Typed text is kept only when it is a date.
+ * Tab leaves for the Begin field. Typed text is kept only when it is a date. German writes dd.MM.yy and
+ * names months, weekdays and day buttons in German; English writes dd/MM/yy.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -15,14 +16,14 @@ const dateInput = () => page.getByRole("textbox", { name: dateLabel, exact: true
 const beginInput = () => page.getByRole("textbox", { name: "Begin", exact: true });
 const dayButton = (name: string) => page.getByRole("button", { name, exact: true });
 
-const renderUpdate = async () => {
+const renderUpdate = async (shown = "01/05/30") => {
   mockWindowFetch();
   renderWithProviders(<Update />, {
     ...updateRoute(),
     user: "editor",
     handlers: { event: updateQueryResult(eventFixture()), eventUpdate: (v) => ({ data: { eventUpdate: { id: v.id } } }) },
   });
-  await expect.element(dateInput()).toHaveValue("01/05/30");
+  await expect.element(dateInput()).toHaveValue(shown);
 };
 
 afterEach(() => {
@@ -68,15 +69,26 @@ describe("Event date row: the date field from the keyboard", () => {
     await expect.element(dateInput()).toHaveValue("04/05/30");
   });
 
-  it("in German the date is typed with a slash and shown as dd/MM/yy, the names are German", async () => {
+  it("in German the date is typed and shown as dd.MM.yy, month, weekday and day-button names are German", async () => {
     await i18n.changeLanguage("de");
     dateLabel = "Datum";
-    await renderUpdate();
-    await userEvent.fill(dateInput(), "05/05/30");
+    await renderUpdate("01.05.30");
+    await userEvent.fill(dateInput(), "05.05.30");
     await userEvent.tab();
-    await expect.element(dateInput()).toHaveValue("05/05/30");
+    await expect.element(dateInput()).toHaveValue("05.05.30");
     await userEvent.click(dateInput());
     await expect.element(page.getByText("Mai", { exact: true })).toBeVisible();
     await expect.element(page.getByText(/^Mo\.?$/)).toBeVisible();
+    await expect.element(dayButton("Ausgewähltes Datum: Sonntag, 5. Mai 2030")).toBeVisible();
+    await expect.element(dayButton("Freitag, 3. Mai 2030 auswählen")).toBeVisible();
+    await expect.element(dayButton("Vorheriger Monat")).toBeVisible();
+    await expect.element(dayButton("Nächster Monat")).toBeVisible();
+  });
+
+  it("in English the previous and next buttons keep their English names", async () => {
+    await renderUpdate();
+    (dateInput().element() as HTMLElement).focus();
+    await expect.element(dayButton("Switch to previous month")).toBeVisible();
+    await expect.element(dayButton("Switch to next month")).toBeVisible();
   });
 });

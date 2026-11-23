@@ -846,7 +846,7 @@ export const AdminTable = ({
                       }
                     >
                       {column.render("Header")}
-                      <chakra.span w="22" pl="1">
+                      <chakra.span pl="1">
                         {column.isSorted ? (
                           column.isSortedDesc ? (
                             <Icon

@@ -305,7 +305,6 @@ const Update = () => {
                             borderColor="gray.300"
                             pb="3"
                             mb="3"
-                            w="100"
                             justifyContent="space-between"
                           >
                             <Box minW="150px">

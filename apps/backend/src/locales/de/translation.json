@@ -192,6 +192,13 @@
           "notfound": "Nichts gefunden"
         }
       }
+    },
+    "datepicker": {
+      "calendar": "Kalender",
+      "chooseDay": "{{date}} auswählen",
+      "selectedDay": "Ausgewähltes Datum: {{date}}",
+      "previousMonth": "Vorheriger Monat",
+      "nextMonth": "Nächster Monat"
     }
   },
   "general": {

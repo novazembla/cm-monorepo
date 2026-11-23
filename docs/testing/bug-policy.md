@@ -88,19 +88,19 @@ A bug may stay without a test only with an exemption. Its entry then reads `**Pr
 Most bugs are not specific to one module. A missing ownership check on events probably also exists on locations, tours and pages. The same goes for a time-zone mistake in one import and the same date code elsewhere. Each bug therefore belongs to one or more **classes**, and every class is checked across **all modules**, not only where it was first found.
 
 **Classes** (WP0 seeds them; an agent may propose a new one to the orchestrator):
-- **ACCESS** – role checks, owner taken from the request, writes to foreign records, nested writes through JSON inputs, owner and status fields in forms. Examples: EV-5…8, IO-1, IO-4…8, S1, S2, S7, S10, S11, S15, UI-1, UI-9, UI-10, UI-12, KB-3.
-- **RAW-INPUT** – raw Prisma `where` or `data` input from the client, and missing input validation. Examples: EV-7, S6, F37.
-- **DATETIME** – time zones, DST, date ranges, begin/end order, derived first/last dates. Examples: EV-1, BD-2, BD-3, BD-13, UI-5, D5, D3.
-- **I18N** – missing translations, wrong-language fallbacks, hard-coded labels. Examples: EV-2, BD-9, XLS-3, UI-21, A9.
-- **ASYNC** – un-awaited promises, races, missing locks or transactions. Examples: KB-1, D4, D11, D12, D14, F30, UI-22.
-- **JOB-STATUS** – status and exit codes of imports, exports and jobs. Examples: CSV-4, XLS-1, BD-11, BD-12, KB-4, F4.
-- **FILES** – public storage, cleanup order, paths, downloads without login. Examples: S1, S3, XLS-2, XLS-6, F25, SEC-13.
-- **DERIVED-DATA** – derived fields rebuilt wrongly (`fullText`, slugs, counts). Examples: EV-4, D13, CSV-6, IO-2.
-- **QUERY** – arguments, pagination, filters and not-found handling. Examples: EV-3, F29, F31, F33, F38.
-- **OUTPUT** – internal data in API output. Examples: S13, S18, KB-2.
-- **FORM-UI** – dirty state, validation and accessible names in the admin app. Examples: UI-4, UI-5, KB-5, A5.
-- **CONFIG** – site config and environment read wrongly or not at all. Examples: BD-6, S5, F6, F7, F36, KB-2.
-- **TOOLING** – repo scripts, lint, formatting, hooks, seed imports, stale exported documents. Examples: IO-9, F9, F43, F44, KB-6.
+- **ACCESS** – role checks, owner taken from the request, writes to foreign records, nested writes through JSON inputs, owner and status fields in forms. Example: a contributor can save a record owned by another user, or set a status only an editor may set.
+- **RAW-INPUT** – raw Prisma `where` or `data` input from the client, and missing input validation. Example: a list query passes a client-supplied `where` object to Prisma unchecked.
+- **DATETIME** – time zones, DST, date ranges, begin/end order, derived first/last dates. Example: a date saved near midnight shows up one day early after a time-zone conversion.
+- **I18N** – missing translations, wrong-language fallbacks, hard-coded labels. Example: a German screen shows an English button label because the text is hard-coded instead of translated.
+- **ASYNC** – un-awaited promises, races, missing locks or transactions. Example: a job reports success before the promise that writes its file has settled.
+- **JOB-STATUS** – status and exit codes of imports, exports and jobs. Example: an import that failed on every row still ends with status "done" and exit code 0.
+- **FILES** – public storage, cleanup order, paths, downloads without login. Example: a file deleted from the database stays readable under its public URL.
+- **DERIVED-DATA** – derived fields rebuilt wrongly (`fullText`, slugs, counts). Example: renaming a record leaves its search text with the old title.
+- **QUERY** – arguments, pagination, filters and not-found handling. Example: a page size of 0 returns every row instead of none or an error.
+- **OUTPUT** – internal data in API output. Example: a user query returns the password hash.
+- **FORM-UI** – dirty state, validation and accessible names in the admin app. Example: changing a select does not mark the form as changed, so leaving the page loses the edit without a warning.
+- **CONFIG** – site config and environment read wrongly or not at all. Example: a setting saved in the admin is ignored because the code reads an environment default instead.
+- **TOOLING** – repo scripts, lint, formatting, hooks, seed imports, stale exported documents. Example: a lint script reports success without checking any file.
 
 **Modules** that every class is checked against. Use exactly these names in `**Module:**` bullets and in the register: `events`, `locations`, `tours` (incl. tour stops), `pages`, `users` (incl. profile), `taxonomies` (incl. terms), `settings`, `homepage` (incl. highlights), `import-export`, `images-files`, `suggestions`, `search-geojson`, `scripts-jobs`, `admin-app` (admin app screens).
 
