@@ -38,7 +38,8 @@ import { render, cleanup, type RenderResult } from "@testing-library/react";
 import { afterEach, beforeEach, expect } from "vitest";
 import { ChakraProvider } from "@chakra-ui/react";
 import { Provider } from "react-redux";
-import { ApolloProvider, type ApolloClient } from "@apollo/client";
+import type { ApolloClient } from "@apollo/client";
+import { ApolloProvider } from "@apollo/client/react";
 import { MemoryRouter, Route } from "react-router-dom";
 
 import { store } from "~/redux/store";
@@ -88,6 +89,8 @@ export interface SessionRequest {
   variables: Record<string, any>;
   /** The `authorization` header sent with the request ("Bearer …"), or undefined. */
   authorization?: string;
+  /** The `accept` header sent with the request, or undefined. */
+  accept?: string;
   /** 1-based number of this request among the requests of the same operation. */
   n: number;
 }
@@ -106,7 +109,7 @@ export interface SessionRenderResult extends RenderResult {
 
 export interface SessionMode {
   readonly store: typeof store;
-  readonly client: ApolloClient<any>;
+  readonly client: ApolloClient;
   readonly calls: SessionRequest[];
   readonly otherRequests: string[];
   callsOf(operationName: string): SessionRequest[];
@@ -145,7 +148,7 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
   let fallback: SessionHandlers = { ...(o.fallback ?? {}) };
   const calls: SessionRequest[] = [];
   const otherRequests: string[] = [];
-  let client: ApolloClient<any> | null = null;
+  let client: ApolloClient | null = null;
   let rendered: RenderResult | null = null;
 
   const pick = (name: string, n: number): SessionHandler | undefined => {
@@ -158,7 +161,7 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
     const operationName = body.operationName ?? "(anonymous)";
     const n = calls.filter((c) => c.operationName === operationName).length + 1;
     const variables = JSON.parse(JSON.stringify(body.variables ?? {}));
-    calls.push({ operationName, variables, authorization: headerOf(init, "authorization"), n });
+    calls.push({ operationName, variables, authorization: headerOf(init, "authorization"), accept: headerOf(init, "accept"), n });
     const h = pick(operationName, n);
     if (!h) {
       console.warn(`[session mode] no handler for operation "${operationName}"`);

@@ -35,7 +35,8 @@ import {
 } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
-import { useQuery, gql } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -149,7 +150,7 @@ const Update = () => {
     ModuleLocationUpdateSchema
   );
 
-  const { data, loading, error } = useQuery(locationAndContentAuthorsQueryGQL, {
+  const { data, loading, error } = useQuery<any>(locationAndContentAuthorsQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
     },

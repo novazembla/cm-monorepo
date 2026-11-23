@@ -218,7 +218,7 @@ All new tests are green on today's code and pin today's behaviour. The behaviour
 - **Keeps:** every list-screen browser test and e2e list spec (sort, page size, paging, back keeps the table state P6, selection, delete).
 - **Test changes expected:** `test/unit/admin-table-utils.test.ts`, rewritten at behaviour level if its helpers change shape (reviewer confirms the intent).
 - **At-risk `[BUG]`:** KB-15601, UI-20.
-- **Gates:** `verify:step`, `verify:build`, visual run (the list shots).
+- **Gates:** targeted gate per §7 (UG-D12), `verify:build`, visual run (the list shots).
 
 ### WP7 React 19 · Opus design note first, then Sonnet · groundwork · dependency · alone
 - **Changes:**
@@ -282,6 +282,10 @@ Answered by the owner on 2026-11-23 (`docs/upgrade/decisions/admin-deps.md`):
   - The two groundwork steps (WP4, WP5) follow, each after its design note.
   - React 19 is last, once every blocker is gone.
   - Each design note is written while the previous step is in review (runbook UG-D9).
+- **Follow-up after WP10 (owner, 2026-11-23): a short "session flow" fix round,** its own plan and decision prefix, started after this round's handover.
+  - Scope: KB-11003 (retry only network and 5xx failures of queries), KB-11006 and KB-12302 (the login returns the user where they were, via `state.from`), KB-11005 (signup logs the user in), KB-11004 (a tab closed mid-refresh).
+  - Builds on AD-D11 (logout with `clearStore()`) and the router 7 tree from WP5.
+  - Not part of this round's gate; the handover names it as the next round.
 - **Gate tier** (UG-D12): full `verify:step` for WP4, WP5, WP7 and WP10; targeted gate (types, Vitest unit + browser, e2e of the step's areas, ledger, `check-bugs`, `verify:build`) for WP3 (`@events|@locations|@tours|@users`), WP6 (`@events|@locations|@tours|@users` lists) and WP8 (all e2e, no integration). Review and fixes come before the gate.
 - **Run alone:** WP0a and every dependency step (WP1–WP8). Only WP0b runs in parallel, and only its agent 1 runs Playwright.
 - **Agents:**

@@ -27,7 +27,8 @@ import {
 import { Separator } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
-import { useQuery, gql } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -87,7 +88,7 @@ const Update = () => {
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
 
-  const { data, loading, error } = useQuery(pageAndContentAuthorsQueryGQL, {
+  const { data, loading, error } = useQuery<any>(pageAndContentAuthorsQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
     },

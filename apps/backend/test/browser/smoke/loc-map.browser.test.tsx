@@ -129,7 +129,7 @@ describe("Locations harness smoke: list handlers", () => {
       await expect.poll(() => r.apollo.callsOf("locationDelete").length).toBe(1);
       expect(r.apollo.callsOf("locationDelete")[0].variables).toMatchObject({ id: 21 });
 
-      const created = await r.apollo.client.mutate({ mutation: locationCreateMutationGQL, variables: { data: { status: 1 } } });
+      const created = await r.apollo.client.mutate<any>({ mutation: locationCreateMutationGQL, variables: { data: { status: 1 } } });
       expect(created.data.locationCreate.id).toBe(99);
 
       // every operation the screen sent had a handler

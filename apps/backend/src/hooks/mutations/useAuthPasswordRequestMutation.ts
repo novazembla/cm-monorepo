@@ -1,11 +1,12 @@
 import { authPasswordRequestMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 import { useConfig } from "~/hooks";
 
 export const useAuthPasswordRequestMutation = () => {
   const config = useConfig();
-  const [mutation, mutationResults] = useMutation(authPasswordRequestMutationGQL);
+  const [mutation, mutationResults] = useMutation<any>(authPasswordRequestMutationGQL);
 
   const execute = (email: string) => {
     return mutation({
@@ -13,7 +14,7 @@ export const useAuthPasswordRequestMutation = () => {
         scope: config.scope,
         email,
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

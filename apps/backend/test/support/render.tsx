@@ -37,7 +37,7 @@ import i18n from "i18next";
 import { ChakraProvider } from "@chakra-ui/react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
-import { ApolloProvider } from "@apollo/client";
+import { ApolloProvider } from "@apollo/client/react";
 import { MemoryRouter, Route } from "react-router-dom";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 

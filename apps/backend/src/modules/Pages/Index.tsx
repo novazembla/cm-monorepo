@@ -5,7 +5,7 @@ import {
   pageDeleteMutationGQL,
   PublishStatus,
 } from "@culturemap/core";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useForm, FormProvider } from "react-hook-form";
 
 import {
@@ -130,13 +130,7 @@ const Index = () => {
     resetFilter,
   ]);
 
-  const { loading, error, data, previousData, refetch } = useQuery(pagesQueryGQL, {
-    onCompleted: () => {
-      setIsRefetching(false);
-    },
-    onError: () => {
-      setIsRefetching(false);
-    },
+  const { loading, error, data, previousData, refetch } = useQuery<any>(pagesQueryGQL, {
     notifyOnNetworkStatusChange: true,
     variables: adminTableCreateQueryVariables(
       tableState,
@@ -145,6 +139,11 @@ const Index = () => {
       config.activeLanguages
     ),
   });
+
+  // the refetch indicator ends when the list query settles, with rows or with an error
+  useEffect(() => {
+    if (!loading) setIsRefetching(false);
+  }, [loading]);
 
   const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(

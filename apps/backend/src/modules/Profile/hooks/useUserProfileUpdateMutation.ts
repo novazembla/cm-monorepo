@@ -1,11 +1,12 @@
 import { userProfileUpdateMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 import { useConfig } from "~/hooks";
 
 export const useUserProfileUpdateMutation = () => {
   const config = useConfig();
-  const [mutation, mutationResults] = useMutation(userProfileUpdateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(userProfileUpdateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
@@ -16,7 +17,7 @@ export const useUserProfileUpdateMutation = () => {
         scope: config.scope,
         data,
       }
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

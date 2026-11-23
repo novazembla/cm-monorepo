@@ -51,3 +51,22 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **Test:** `apps/backend/test/unit/i18n-init.test.ts` AD-I6, adapted under this decision (before: `language` became "fr").
 - **Related, not a behaviour change:** i18next 27 treats an empty string in a language file as missing (`returnEmptyString` default false). WP2 sets `returnEmptyString: true` in the app and the test rig to keep the old behaviour (two empty German keys of KB-10447 would otherwise show the raw key); pinned by AD-I7.
 - **Undo:** remove `supportedLngs` from `apps/backend/src/i18n.ts` and restore the old AD-I6 assertion.
+
+### AD-D10 Active navigation links follow react-router 7 (owner, 2026-11-23)
+- **What:** WP5 takes react-router 7's active-link rules. (a) Links that match exactly (the Sidebar "Homepage" item, the header logo) are no longer marked active on a URL with a trailing slash (`/homepage/`). (b) The Not Found page's home link is no longer marked as the current page (`aria-current`, class `active`) on every path, only on `/`. No style reads these states today.
+- **Test:** WP5 pins both with green browser tests.
+- **Alternative:** custom active checks that keep v5's behaviour.
+- **Undo:** a custom `isActive` check in `Sidebar.tsx`, `Header.tsx` and `NotFound.tsx`.
+
+### AD-D11 The logout clears Apollo's cache without re-sending queries (owner, 2026-11-23)
+- **What:** `services/user.ts › logout` uses `client.clearStore()` instead of `client.resetStore()`. The logout no longer re-sends the queries on screen without a token, and requests still waiting when the session ends are cancelled. They no longer get an error delivered first: the screen that asked is replaced by the login page anyway.
+- **Pinned behaviour** (test `shell/session-apollo` U-UI32, rewritten under this decision):
+  - every waiting request settles: it is cancelled or fails, it never hangs;
+  - no unhandled rejection;
+  - one refresh and one logout;
+  - no request after the logout;
+  - the user ends on the login page.
+- **Follow-on (WP4 review):** `clearStore()` would also cancel the always-mounted public settings query on a start without a session. `SettingsLoader` therefore sends it again after every clear (`client.onClearStore`). Pinned by `settings/loader-clear-store.browser.test.tsx`. U-UI32 also checks that a mounted query leaves its loading state, and it fails with `resetStore()` restored.
+- **Before:** "the query that asked still ends with an error". That held on Apollo 3 only because of the order in which `resetStore()` ran.
+- **Alternative:** keep `resetStore()` and deliver the refresh error to the waiting requests before the logout. That depends on timing.
+- **Undo:** restore `resetStore()` in `logout` and the old U-UI32 assertion.

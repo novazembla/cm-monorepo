@@ -6,10 +6,11 @@ import {
   tourReorderTourStopsMutationGQL,
   tourStopDeleteMutationGQL,
 } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useTourCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation(tourCreateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(tourCreateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
@@ -18,13 +19,13 @@ export const useTourCreateMutation = () => {
       variables: {
         data,
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };
 
 export const useTourUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation(tourUpdateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(tourUpdateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
@@ -34,13 +35,13 @@ export const useTourUpdateMutation = () => {
         id,
         data
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };
 
 export const useTourReorderTourStopsMutation =() => {
-  const [mutation, mutationResults] = useMutation(
+  const [mutation, mutationResults] = useMutation<any>(
     tourReorderTourStopsMutationGQL,
     {
       // onCompleted: (data) => {},
@@ -53,13 +54,13 @@ export const useTourReorderTourStopsMutation =() => {
         id,
         data
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };
 
 export const useTourStopCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation(tourStopCreateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(tourStopCreateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
@@ -68,13 +69,13 @@ export const useTourStopCreateMutation = () => {
       variables: {
         data,
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };
 
 export const useTourStopUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation(tourStopUpdateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(tourStopUpdateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
@@ -84,7 +85,7 @@ export const useTourStopUpdateMutation = () => {
         id,
         data,
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };
@@ -92,14 +93,14 @@ export const useTourStopUpdateMutation = () => {
 
 /** @public */
 export const useTourStopDeleteMutation = () => {
-  const [mutation, mutationResults] = useMutation(tourStopDeleteMutationGQL);
+  const [mutation, mutationResults] = useMutation<any>(tourStopDeleteMutationGQL);
 
   const execute = (id: number) => {
     return mutation({
       variables: {
         id
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

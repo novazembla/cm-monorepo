@@ -4,7 +4,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { gql, useQuery } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { DangerZoneAlertDialog } from "~/components/ui/DangerZoneAlertDialog";
 import { renderWithProviders } from "../../support/render";
 
@@ -37,7 +38,7 @@ describe("WP0 smoke: browser", () => {
       }
     `;
     const Comp = () => {
-      const { data } = useQuery(Q, { variables: { where: { status: 4 } } });
+      const { data } = useQuery<any>(Q, { variables: { where: { status: 4 } } });
       return <p>Total: {data?.events?.totalCount ?? "…"}</p>;
     };
     const r = renderWithProviders(<Comp />, { handlers: { smokeEvents: { data: { events: { totalCount: 7 } } } } });

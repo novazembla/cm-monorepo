@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLazyQuery, DocumentNode } from "@apollo/client";
+import { DocumentNode } from "@apollo/client";
+import { useLazyQuery } from "@apollo/client/react";
 import {
   Box,
   Combobox,
@@ -50,7 +51,7 @@ export const FieldAutocomplete = ({
   const [inputValue, setInputValue] = useState("");
   const lastSearch = useRef("");
 
-  const [findItems, { loading, data, error }] = useLazyQuery(searchQueryGQL, {
+  const [findItems, { loading, data, error }] = useLazyQuery<any>(searchQueryGQL, {
     fetchPolicy: "no-cache",
   });
 

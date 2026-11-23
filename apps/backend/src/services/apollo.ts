@@ -1,13 +1,15 @@
 import {
-  from,
   ApolloClient,
   InMemoryCache,
   ApolloLink,
+  CombinedGraphQLErrors,
   Observable,
   HttpLink,
+  ServerError,
+  ServerParseError,
 } from "@apollo/client";
 import { authRefreshMutationGQL } from "@culturemap/core";
-import { onError } from "@apollo/client/link/error";
+import { ErrorLink } from "@apollo/client/link/error";
 import { RetryLink } from "@apollo/client/link/retry";
 
 import { authentication, user } from ".";
@@ -16,7 +18,7 @@ import { getAppConfig, AppConfig } from "~/config";
 
 const config = getAppConfig();
 
-export let client: ApolloClient<any> | null = null;
+export let client: ApolloClient | null = null;
 
 const authLink = new ApolloLink((operation, forward) => {
   // retrieve access token from memory
@@ -54,13 +56,17 @@ export const refreshSession = (): Promise<string> => {
 
       if (!client) throw new Error("Can't refresh session");
 
-      const { data }: any = await client.mutate({
+      const { data, error }: any = await client.mutate({
         fetchPolicy: "no-cache",
         mutation: authRefreshMutationGQL,
         variables: {
           scope: config.scope,
         },
       });
+
+      // a network or HTTP failure of the refresh ends the session like a thrown error;
+      // a GraphQL error leaves no tokens and is caught below
+      if (error && !CombinedGraphQLErrors.is(error)) throw error;
 
       if (
         data?.authRefresh?.tokens?.access &&
@@ -99,79 +105,74 @@ export const refreshSession = (): Promise<string> => {
   return refreshing;
 };
 
-// Log any GraphQL errors or network error that occurred
-const retryWithRefreshTokenLink = onError(
-  ({ graphQLErrors, /* networkError, */ operation, forward }) => {
+const isRefreshAnswer = (error: {
+  message: string;
+  extensions?: Record<string, unknown>;
+}) =>
+  // an "Access Denied" (FORBIDDEN) answer reaches the screen that asked:
+  // the session is kept, only a failed refresh ends it
+  error.message === "Authentication failed (maybe refresh)" &&
+  error.extensions?.code === "UNAUTHENTICATED";
+
+const retryWithRefreshTokenLink = new ErrorLink(
+  ({ error, operation, forward }) => {
     // the refresh itself never waits for a refresh
     if (operation.operationName === "authRefresh") return;
 
-    if (graphQLErrors) {
-      const observables: Observable<any>[] = graphQLErrors.reduce(
-        (observables, graphQLError) => {
-          const { message, extensions } = graphQLError;
-          // an "Access Denied" (FORBIDDEN) answer reaches the screen that asked:
-          // the session is kept, only a failed refresh ends it
-          if (
-            message === "Authentication failed (maybe refresh)" &&
-            extensions?.code === "UNAUTHENTICATED"
-          ) {
-            const observable = new Observable((observer) => {
-              const sent = operation.getContext().headers?.authorization;
-              const current = authentication.getAuthToken();
+    if (!CombinedGraphQLErrors.is(error) || !error.errors.some(isRefreshAnswer))
+      return;
 
-              const repeat = (token: string) => {
-                operation.setContext(({ headers = {} }) => ({
-                  headers: {
-                    ...headers,
-                    authorization: `Bearer ${token}`,
-                  },
-                }));
+    return new Observable<ApolloLink.Result>((observer) => {
+      const sent = operation.getContext().headers?.authorization;
+      const current = authentication.getAuthToken();
 
-                forward(operation).subscribe({
-                  next: observer.next.bind(observer),
-                  error: observer.error.bind(observer),
-                  complete: observer.complete.bind(observer),
-                });
-              };
+      const repeat = (token: string) => {
+        operation.setContext(({ headers = {} }) => ({
+          headers: {
+            ...headers,
+            authorization: `Bearer ${token}`,
+          },
+        }));
 
-              // another operation's refresh finished after this one was sent:
-              // its new token is the answer, no second refresh
-              if (current && sent !== `Bearer ${current.token}`) {
-                repeat(current.token);
-                return;
-              }
+        forward(operation).subscribe(observer);
+      };
 
-              refreshSession().then(repeat, (error) => observer.error(error));
-            });
-            observables.push(observable);
-          }
-          return observables;
-        },
-        [] as Observable<any>[]
+      // another operation's refresh finished after this one was sent:
+      // its new token is the answer, no second refresh
+      if (current && sent !== `Bearer ${current.token}`) {
+        repeat(current.token);
+        return;
+      }
+
+      refreshSession().then(repeat, (refreshError) =>
+        observer.error(refreshError)
       );
-
-      if (observables.length) return observables.shift();
-    }
+    });
   }
 );
 
-const errorLink = onError(({ graphQLErrors, networkError }) => {
-  if (graphQLErrors) {
-    graphQLErrors.forEach((err) =>
+// Log any GraphQL errors or network error that occurred
+const errorLink = new ErrorLink(({ error }) => {
+  if (CombinedGraphQLErrors.is(error)) {
+    error.errors.forEach((err) =>
       console.log(
         err,
         `[GQLError error]: ${err.message} ${err?.extensions?.code ?? ""}`
       )
     );
+  } else {
+    console.log(`[Network error]: ${error}`);
   }
-
-  if (networkError) console.log(`[Network error]: ${networkError}`);
 });
+
+const statusOf = (error: unknown) =>
+  ServerError.is(error) || ServerParseError.is(error)
+    ? error.statusCode
+    : undefined;
 
 const createApolloClient = (settings: AppConfig) => {
   return new ApolloClient({
-    ssrMode: typeof window === "undefined",
-    link: from([
+    link: ApolloLink.from([
       authLink,
       retryWithRefreshTokenLink,
       new RetryLink({
@@ -183,17 +184,14 @@ const createApolloClient = (settings: AppConfig) => {
         attempts: {
           max: 3,
           retryIf: (error /*, _operation */) => {
+            const code = parseInt(String(statusOf(error)), 10);
             console.log(
               error,
-              `Will retry C:${parseInt(error.statusCode, 10)} ${
-                !!error &&
-                ![400, 403, 404].includes(parseInt(error.statusCode, 10))
+              `Will retry C:${code} ${
+                !!error && ![400, 403, 404].includes(code)
               }`
             );
-            return (
-              !!error &&
-              ![400, 403, 404].includes(parseInt(error.statusCode, 10))
-            );
+            return !!error && ![400, 403, 404].includes(code);
           },
         },
       }),
@@ -201,6 +199,10 @@ const createApolloClient = (settings: AppConfig) => {
       new HttpLink({
         uri: settings.apiGraphQLUrl, // Server URL (must be absolute)
         credentials: "include", // Additional fetch() options like `credentials` or `headers`
+        // "*/*" makes the API answer "application/json", so HTTP error answers stay network
+        // errors that the retry link can see; the default of this client makes the API answer
+        // in a content type that turns them into GraphQL results and changes which are retried
+        headers: { accept: "*/*" },
       }),
     ]),
     cache: new InMemoryCache({

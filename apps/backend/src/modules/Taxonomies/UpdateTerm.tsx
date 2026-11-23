@@ -23,7 +23,7 @@ import {
 import { Separator, Spinner } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, termQueryGQL } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -49,7 +49,7 @@ const UpdateTerm = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
 
-  const { data, loading, error } = useQuery(termQueryGQL, {
+  const { data, loading, error } = useQuery<any>(termQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
     },

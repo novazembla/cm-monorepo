@@ -1,8 +1,9 @@
 import { authVerifyEmailMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useAuthVerifyEmailMutation = () => {
-  const [mutation, mutationResults] = useMutation(authVerifyEmailMutationGQL);
+  const [mutation, mutationResults] = useMutation<any>(authVerifyEmailMutationGQL);
 
   // full login function
   const execute = (token: string) => {
@@ -10,7 +11,7 @@ export const useAuthVerifyEmailMutation = () => {
       variables: {
         token,
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

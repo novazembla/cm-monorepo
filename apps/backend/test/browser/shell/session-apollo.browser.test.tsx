@@ -12,16 +12,33 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { gql, useQuery } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useSelector } from "react-redux";
 import { authentication, user } from "~/services";
 import { forbidden, httpAnswer, unauthenticated, useSessionMode } from "../../support/session";
+import { TestAppRoutes } from "../../support/routes";
 import { userHandlers, userListItem } from "../../support/data";
 import { BUG_ASSERT } from "../form-messages-other/helpers";
 
 const FIRST = gql`
   query firstProbe {
     firstProbe
+  }
+`;
+const MOUNTED = gql`
+  query mountedProbe {
+    mountedProbe
+  }
+`;
+/** A query that stays mounted through the logout (outside the private routes) and shows when it is no longer loading. */
+const MountedQuery = () => {
+  const { loading, error, data } = useQuery<any>(MOUNTED);
+  return <p>{loading ? "mounted-loading" : error || data ? "mounted-settled" : "mounted-idle"}</p>;
+};
+const PROBE_MUTATION = gql`
+  mutation probeMutation {
+    probeMutation
   }
 `;
 const SECOND = gql`
@@ -31,8 +48,8 @@ const SECOND = gql`
 `;
 /** Two queries that start together, as the queries of one screen do. */
 const TwoQueries = () => {
-  const a = useQuery(FIRST);
-  const b = useQuery(SECOND);
+  const a = useQuery<any>(FIRST);
+  const b = useQuery<any>(SECOND);
   return (
     <p>
       {a.data?.firstProbe ?? "…"} {b.data?.secondProbe ?? "…"}
@@ -48,7 +65,7 @@ const TwoQueriesWhileLoggedIn = () => {
 
 /** One query that shows "query-failed" once the link chain has given up. */
 const OneQuery = () => {
-  const a = useQuery(FIRST);
+  const a = useQuery<any>(FIRST);
   return <p>{a.error ? "query-failed" : (a.data?.firstProbe ?? "…")}</p>;
 };
 
@@ -118,28 +135,59 @@ describe("Apollo link chain", () => {
     expect(localStorage.getItem("loginStatus")).toBe("logged-out");
   });
 
-  it("a refused refresh leaves no unhandled promise rejection, and the query that asked still ends with an error (U-UI32)", async () => {
+  it("a refused refresh settles every waiting request, leaves no unhandled rejection, logs out once and sends nothing afterwards (U-UI32)", async () => {
     const unhandled: string[] = [];
     const collect = (event: PromiseRejectionEvent) => unhandled.push(String(event.reason));
     window.addEventListener("unhandledrejection", collect);
     try {
-      session.setHandlers({ firstProbe: unauthenticated({ firstProbe: null }), authRefresh: REFRESH_REFUSED });
+      session.setHandlers({
+        users: [unauthenticated({ users: null })],
+        firstProbe: unauthenticated({ firstProbe: null }),
+        probeMutation: unauthenticated({ probeMutation: null }),
+        mountedProbe: unauthenticated({ mountedProbe: null }),
+        authRefresh: REFRESH_REFUSED,
+      });
       await session.loginAs("administrator");
-      const logout = vi.spyOn(user, "logout");
+      let callsAtLogout = -1;
+      const callThrough = user.logout.bind(user);
+      const logout = vi.spyOn(user, "logout").mockImplementation(async () => {
+        callsAtLogout = session.calls.length;
+        return callThrough();
+      });
       try {
-        // the query stays mounted while the logout resets the store, so it is refetched during the logout
-        session.render({ ui: <OneQuery /> });
+        const r = session.render({
+          route: "/users",
+          ui: (
+            <>
+              <TestAppRoutes />
+              <MountedQuery />
+            </>
+          ),
+        });
+        // a query and a mutation wait for the same refresh as the screen's own query
+        const waitingQuery = session.client.query<any>({ query: FIRST });
+        const waitingMutation = session.client.mutate<any>({ mutation: PROBE_MUTATION });
 
-        await expect.element(page.getByText("query-failed"), { timeout: 10000 }).toBeVisible();
+        // every waiting request settles (a hanging promise would time the test out)
+        const [query, mutation] = await Promise.allSettled([waitingQuery, waitingMutation]);
+        // measured: the store clear rejects the waiting query, and the waiting mutation resolves with an error;
+        // the test only needs both to be settled
+        expect(["rejected", "fulfilled"]).toContain(query.status);
+        expect(["rejected", "fulfilled"]).toContain(mutation.status);
+        // the query hook that stays mounted leaves its loading state too
+        await expect.element(page.getByText("mounted-settled")).toBeVisible();
+        await expect.poll(() => r.history.location.pathname, { timeout: 10000 }).toBe("/login");
         expect(logout).toHaveBeenCalledTimes(1);
+        // the browser reports a rejection nobody listens to after the microtask queue has run dry
+        await new Promise((done) => setTimeout(done, 500));
+
+        expect(session.callsOf("authRefresh")).toHaveLength(1);
+        expect(callsAtLogout).toBeGreaterThan(-1);
+        expect(session.calls).toHaveLength(callsAtLogout);
+        expect(unhandled).toEqual([]);
       } finally {
         logout.mockRestore();
       }
-      // the browser reports a rejection nobody listens to after the microtask queue has run dry
-      await new Promise((done) => setTimeout(done, 500));
-
-      expect(session.callsOf("authRefresh")).toHaveLength(1);
-      expect(unhandled).toEqual([]);
     } finally {
       window.removeEventListener("unhandledrejection", collect);
     }

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { usersQueryGQL, userDeleteMutationGQL } from "@culturemap/core";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { Badge } from "@chakra-ui/react";
 
 import {
@@ -70,19 +70,18 @@ const Index = () => {
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
 
-  const { loading, error, data, previousData, refetch } = useQuery(
+  const { loading, error, data, previousData, refetch } = useQuery<any>(
     usersQueryGQL,
     {
-      onCompleted: () => {
-        setIsRefetching(false);
-      },
-      onError: () => {
-        setIsRefetching(false);
-      },
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(tableState),
     }
   );
+
+  // the refetch indicator ends when the list query settles, with rows or with an error
+  useEffect(() => {
+    if (!loading) setIsRefetching(false);
+  }, [loading]);
 
   const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(

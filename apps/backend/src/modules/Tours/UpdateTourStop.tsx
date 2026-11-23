@@ -31,7 +31,7 @@ import {
   tourStopReadQueryGQL,
 } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -64,7 +64,7 @@ const UpdateTourStop = () => {
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
 
-  const { data, loading, error } = useQuery(tourStopReadQueryGQL, {
+  const { data, loading, error } = useQuery<any>(tourStopReadQueryGQL, {
     variables: {
       id: parseInt(router.query.tourStopId, 10),
     },

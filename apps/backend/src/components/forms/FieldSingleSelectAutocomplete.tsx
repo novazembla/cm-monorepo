@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useLazyQuery, DocumentNode } from "@apollo/client";
+import { DocumentNode } from "@apollo/client";
+import { useLazyQuery } from "@apollo/client/react";
 import { useFormContext } from "react-hook-form";
 
 import {
@@ -59,7 +60,7 @@ export const FieldSingleSelectAutocomplete = ({
   const lastSearch = useRef("");
   const [currentItem, setCurrentItem] = useState<any>();
 
-  const [findItems, { loading, data, error }] = useLazyQuery(searchQueryGQL, {
+  const [findItems, { loading, data, error }] = useLazyQuery<any>(searchQueryGQL, {
     fetchPolicy: "no-cache",
   });
 

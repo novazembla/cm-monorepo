@@ -17,7 +17,8 @@
  * and are recorded too (check `calls` when a screen shows a read error).
  * Normally used through renderWithProviders(ui, { handlers }).
  */
-import { ApolloClient, ApolloLink, InMemoryCache, Observable, type FetchResult, type Operation } from "@apollo/client";
+import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
+import { Observable } from "rxjs";
 import { print } from "graphql";
 
 export interface RecordedCall {
@@ -29,11 +30,11 @@ export interface RecordedCall {
 export type GqlHandlerResult = { data?: any; errors?: { message: string; extensions?: Record<string, unknown> }[] };
 export type GqlHandler =
   | GqlHandlerResult
-  | ((variables: Record<string, any>, operation: Operation) => GqlHandlerResult | Promise<GqlHandlerResult>);
+  | ((variables: Record<string, any>, operation: ApolloLink.Operation) => GqlHandlerResult | Promise<GqlHandlerResult>);
 export type GqlHandlers = Record<string, GqlHandler>;
 
 export interface TestApollo {
-  client: ApolloClient<any>;
+  client: ApolloClient;
   calls: RecordedCall[];
   callsOf(operationName: string): RecordedCall[];
   lastCall(operationName: string): RecordedCall | undefined;
@@ -47,26 +48,27 @@ export function createTestApollo(initial: GqlHandlers = {}): TestApollo {
 
   const link = new ApolloLink(
     (operation) =>
-      new Observable<FetchResult>((observer) => {
+      new Observable<ApolloLink.Result>((observer) => {
+        const name = operation.operationName ?? "";
         const call: RecordedCall = {
-          operationName: operation.operationName,
+          operationName: name,
           variables: JSON.parse(JSON.stringify(operation.variables ?? {})),
           query: print(operation.query),
         };
         calls.push(call);
-        const h = handlers[operation.operationName];
+        const h = handlers[name];
         let cancelled = false;
         Promise.resolve()
           .then(() => {
             if (!h) {
-              console.warn(`[test apollo] no handler for operation "${operation.operationName}"`);
-              return { errors: [{ message: `No test handler for ${operation.operationName}` }] } as GqlHandlerResult;
+              console.warn(`[test apollo] no handler for operation "${name}"`);
+              return { errors: [{ message: `No test handler for ${name}` }] } as GqlHandlerResult;
             }
             return typeof h === "function" ? h(call.variables, operation) : h;
           })
           .then((result) => {
             if (cancelled) return;
-            observer.next(result as FetchResult);
+            observer.next(result as ApolloLink.Result);
             observer.complete();
           })
           .catch((err) => {
@@ -80,7 +82,7 @@ export function createTestApollo(initial: GqlHandlers = {}): TestApollo {
 
   const client = new ApolloClient({
     link,
-    cache: new InMemoryCache({ addTypename: false }),
+    cache: new InMemoryCache(),
     defaultOptions: {
       watchQuery: { fetchPolicy: "network-only", errorPolicy: "all" },
       query: { fetchPolicy: "network-only", errorPolicy: "all" },

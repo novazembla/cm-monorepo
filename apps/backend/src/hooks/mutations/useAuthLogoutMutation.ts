@@ -1,8 +1,9 @@
 import { authLogoutMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useAuthLogoutMutation = () => {
-  const [mutation, mutationResults] = useMutation(authLogoutMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(authLogoutMutationGQL, {
     // onCompleted: async (data) => {
     // },
   });
@@ -13,7 +14,7 @@ export const useAuthLogoutMutation = () => {
       variables: {
         userId,
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

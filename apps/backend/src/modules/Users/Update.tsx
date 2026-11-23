@@ -25,7 +25,7 @@ import { userProfileUpdate } from "~/redux/slices/user";
 import { Separator } from "@chakra-ui/react";
 import { userReadQueryGQL, filteredOutputByWhitelist } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -46,7 +46,7 @@ const Update = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
 
-  const { data, loading, error } = useQuery(userReadQueryGQL, {
+  const { data, loading, error } = useQuery<any>(userReadQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
       scope: config.scope,

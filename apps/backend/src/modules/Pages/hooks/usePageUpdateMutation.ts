@@ -1,8 +1,9 @@
 import { pageUpdateMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const usePageUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation(pageUpdateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(pageUpdateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
@@ -12,7 +13,7 @@ export const usePageUpdateMutation = () => {
         id,
         data,
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

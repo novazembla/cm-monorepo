@@ -33,7 +33,8 @@ import {
 import { Separator } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
-import { useQuery, gql } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -111,7 +112,7 @@ const Update = () => {
 
   const modules = useModules();
 
-  const { data, loading, error } = useQuery(tourAndContentAuthorsQueryGQL, {
+  const { data, loading, error } = useQuery<any>(tourAndContentAuthorsQueryGQL, {
     variables: {
       id: parseInt(router.query.tourId, 10),
     },

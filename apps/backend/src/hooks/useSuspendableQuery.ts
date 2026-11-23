@@ -1,10 +1,10 @@
 // fallow-ignore-file unused-file
-import { ApolloQueryResult } from "@apollo/client";
+import type { ApolloClient } from "@apollo/client";
 import { useApolloClient } from ".";
 
-const suspend = <TData = any>(promise: Promise<ApolloQueryResult<TData>>) => {
+const suspend = <TData = any>(promise: Promise<ApolloClient.QueryResult<TData>>) => {
   let status = "pending";
-  let response: ApolloQueryResult<TData>;
+  let response: ApolloClient.QueryResult<TData>;
 
   const suspender = promise.then(
     (res) => {

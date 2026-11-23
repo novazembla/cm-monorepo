@@ -1,7 +1,7 @@
 import React from "react";
 import { settingsQueryGQL } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { Stat, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
@@ -91,7 +91,7 @@ const Index = () => {
     getSettingsFieldDefinitions();
   const { t } = useTranslation();
 
-  const { data, loading, error } = useQuery(settingsQueryGQL, {
+  const { data, loading, error } = useQuery<any>(settingsQueryGQL, {
     variables: {
       scope: "settings",
     },

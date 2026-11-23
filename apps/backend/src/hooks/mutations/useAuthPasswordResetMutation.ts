@@ -1,8 +1,9 @@
 import { authPasswordResetMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useAuthPasswordResetMutation = () => {
-  const [mutation, mutationResults] = useMutation(authPasswordResetMutationGQL);
+  const [mutation, mutationResults] = useMutation<any>(authPasswordResetMutationGQL);
 
   const execute = (password: string, token: string) => {
     return mutation({
@@ -10,7 +11,7 @@ export const useAuthPasswordResetMutation = () => {
         password,
         token
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

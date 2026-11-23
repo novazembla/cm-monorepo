@@ -1,5 +1,6 @@
 import { authLoginMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 import { useAuthentication, useConfig } from "~/hooks";
 import { authentication } from "~/services";
 
@@ -7,7 +8,7 @@ export const useAuthLoginMutation = () => {
   const config = useConfig();
   const [, { login, logout }] = useAuthentication();
 
-  const [mutation, mutationResults] = useMutation(authLoginMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(authLoginMutationGQL, {
     onCompleted: (data) => {
       if (
         data?.authLogin?.tokens?.access &&
@@ -40,7 +41,7 @@ export const useAuthLoginMutation = () => {
         email,
         password,
       },
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

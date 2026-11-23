@@ -1,6 +1,7 @@
 import { useEffect, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { gql, useQuery } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import { AlertBox } from "~/components/ui";
 import {
@@ -42,7 +43,7 @@ export const AlertEmailVerification = () => {
 
   const [appUser, { isLoggedIn }] = useAuthentication();
 
-  const { data, error } = useQuery(GET_EMAIL_VERIFICATION_STATUS, {
+  const { data, error } = useQuery<any>(GET_EMAIL_VERIFICATION_STATUS, {
     skip: !isLoggedIn() || emailVerified === "yes",
     variables: {
       scope: config.scope,

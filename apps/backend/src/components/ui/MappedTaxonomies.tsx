@@ -1,4 +1,4 @@
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { taxonomiesQueryGQL } from "@culturemap/core";
 import { Box, Flex } from "@chakra-ui/react";
 import { MultiLangValue } from "~/components/ui";
@@ -16,7 +16,7 @@ const options = [
 
 export const MappedTaxonomies = ({ ...props }: { props: any }) => {
   const { t, i18n } = useTranslation();
-  const { data } = useQuery(taxonomiesQueryGQL, {
+  const { data } = useQuery<any>(taxonomiesQueryGQL, {
     variables: {
       orderBy: {
         [`name_${i18n.language}`]: "asc",

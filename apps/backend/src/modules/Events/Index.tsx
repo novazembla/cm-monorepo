@@ -2,7 +2,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { importAccessRules } from "~/config/moduleaccessrules";
 import { useTranslation } from "react-i18next";
 import { eventDeleteMutationGQL, PublishStatus } from "@culturemap/core";
-import { useQuery, gql } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import type * as yup from "yup";
@@ -187,15 +188,9 @@ const Index = () => {
     resetFilter,
   ]);
 
-  const { loading, error, data, previousData, refetch } = useQuery(
+  const { loading, error, data, previousData, refetch } = useQuery<any>(
     eventsQueryGQL,
     {
-      onCompleted: () => {
-        setIsRefetching(false);
-      },
-      onError: () => {
-        setIsRefetching(false);
-      },
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(
         tableState,
@@ -205,6 +200,11 @@ const Index = () => {
       ),
     }
   );
+
+  // the refetch indicator ends when the list query settles, with rows or with an error
+  useEffect(() => {
+    if (!loading) setIsRefetching(false);
+  }, [loading]);
 
   const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(

@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { DocumentNode, useMutation } from "@apollo/client";
+import { DocumentNode } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 import {
   useConfig,
   useSuccessfullyDeletedToast,
@@ -33,7 +35,7 @@ export const useDeleteByIdButton = (
   const [appUser] = useAuthentication();
   const config = useConfig();
   const [deleteMutation, { loading, error, data }] =
-    useMutation(deleteMutationGQL);
+    useMutation<any>(deleteMutationGQL);
   const successfullyDeletedToast = useSuccessfullyDeletedToast();
   const [dZAD, setDZAD] = useState<dZADState>({
     open: false,
@@ -61,13 +63,13 @@ export const useDeleteByIdButton = (
   const onDeleteYes = async () => {
     try {
       if (appUser) {
-        const { errors } = await deleteMutation({
+        const { errors } = withGraphQLErrors(await deleteMutation({
           variables: {
             id: dZAD.id,
             scope: config.scope,
             ...(typeof options?.additionalDeleteData === "object" ? options?.additionalDeleteData : {}),
           },
-        });
+        }));
         if (!errors) {
 
           if (typeof dZAD.onDelete === "function")

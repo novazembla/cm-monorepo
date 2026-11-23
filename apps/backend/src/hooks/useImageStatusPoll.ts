@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { imageStatusGQL, ImageStatus } from "@culturemap/core";
-import { useLazyQuery } from "@apollo/client";
+import { useLazyQuery } from "@apollo/client/react";
 import type { ApiImageMetaInformation } from "@culturemap/core";
 
 type PollingState = {
@@ -21,11 +21,7 @@ export const useImageStatusPoll = (
 ): [undefined | ImageStatus, undefined | ApiImageMetaInformation] => {
   const [statusInformation, setStatusInformation] = useState(defaultState);
 
-  const [triggerPoll, { data, loading, error }] = useLazyQuery(imageStatusGQL, {
-    variables: {
-      id,
-    },
-  });
+  const [triggerPoll, { data, loading, error }] = useLazyQuery<any>(imageStatusGQL);
 
   let runPoll = true;
 
@@ -77,7 +73,7 @@ export const useImageStatusPoll = (
 
     if (runPoll)
       intervalTimeout = setInterval(() => {
-        triggerPoll();
+        triggerPoll({ variables: { id } });
       }, pollingIntervalMs);
 
     return () => {
@@ -86,7 +82,7 @@ export const useImageStatusPoll = (
       }
         
     };
-  }, [runPoll, triggerPoll]);
+  }, [runPoll, triggerPoll, id]);
 
   return [statusInformation.status, statusInformation.meta];
 };

@@ -26,7 +26,7 @@ import {
 import { Separator } from "@chakra-ui/react";
 import { filteredOutputByWhitelist, taxonomyQueryGQL } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -55,7 +55,7 @@ const Update = () => {
 
   const modules = useModules();
 
-  const { data, loading, error } = useQuery(taxonomyQueryGQL, {
+  const { data, loading, error } = useQuery<any>(taxonomyQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
     },

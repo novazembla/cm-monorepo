@@ -5,7 +5,7 @@ import { Alert, Box, IconButton, List, useClipboard } from "@chakra-ui/react";
 import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { dataExportReadQueryGQL, DataExportStatus } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { FieldRow } from "~/components/forms";
 import {
   ModuleSubNav,
@@ -22,7 +22,7 @@ const Export = () => {
 
   const { t } = useTranslation();
 
-  const { data, loading, error } = useQuery(dataExportReadQueryGQL, {
+  const { data, loading, error } = useQuery<any>(dataExportReadQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
       type: dataImportExportType,

@@ -5,7 +5,7 @@ import {
   dataImportDeleteMutationGQL,
   DataImportStatus,
 } from "@culturemap/core";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -79,13 +79,7 @@ const Import = () => {
       setIsTableStateReset(true);
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
-  const { loading, error, data, previousData, refetch } = useQuery(importsQueryGQL, {
-    onCompleted: () => {
-      setIsRefetching(false);
-    },
-    onError: () => {
-      setIsRefetching(false);
-    },
+  const { loading, error, data, previousData, refetch } = useQuery<any>(importsQueryGQL, {
     notifyOnNetworkStatusChange: true,
     variables: adminTableCreateQueryVariables(
       tableState,
@@ -97,6 +91,11 @@ const Import = () => {
       }
     ),
   });
+
+  // the refetch indicator ends when the list query settles, with rows or with an error
+  useEffect(() => {
+    if (!loading) setIsRefetching(false);
+  }, [loading]);
 
   const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
     useDeleteByIdButton(

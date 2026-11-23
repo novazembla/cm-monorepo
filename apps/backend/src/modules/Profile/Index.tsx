@@ -1,6 +1,6 @@
 import { userProfileReadQueryGQL } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { Stat, Box, Grid } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
@@ -19,7 +19,7 @@ const Index = () => {
   const [appUser] = useAuthentication();
   const { t } = useTranslation();
 
-  const { data, loading, error } = useQuery(userProfileReadQueryGQL, {
+  const { data, loading, error } = useQuery<any>(userProfileReadQueryGQL, {
     variables: {
       id: appUser?.id ?? 0,
       scope: config.scope,

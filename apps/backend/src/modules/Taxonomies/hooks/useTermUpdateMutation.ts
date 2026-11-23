@@ -1,8 +1,9 @@
 import { termUpdateMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useTermUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation(termUpdateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(termUpdateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
@@ -12,7 +13,7 @@ export const useTermUpdateMutation = () => {
         id, 
         data,
       }
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };

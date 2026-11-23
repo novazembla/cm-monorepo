@@ -27,7 +27,7 @@ import {
   dataImportRequiredHeadersLocation,
 } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -48,7 +48,7 @@ const Update = () => {
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
 
-  const { data, loading, error } = useQuery(dataImportReadQueryGQL, {
+  const { data, loading, error } = useQuery<any>(dataImportReadQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
       type: dataImportExportType,

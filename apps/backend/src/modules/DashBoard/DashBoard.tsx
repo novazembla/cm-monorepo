@@ -47,7 +47,7 @@ import {
 } from "@chakra-ui/react";
 import { settingsQueryGQL } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -81,7 +81,7 @@ const Update = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
 
-  const { data, loading, error } = useQuery(settingsQueryGQL, {
+  const { data, loading, error } = useQuery<any>(settingsQueryGQL, {
     variables: {
       scope: "homepage",
     },

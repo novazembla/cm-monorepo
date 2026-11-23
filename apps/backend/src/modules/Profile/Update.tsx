@@ -28,7 +28,7 @@ import {
   filteredOutputByWhitelist,
 } from "@culturemap/core";
 
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
@@ -51,7 +51,7 @@ const Update = () => {
 
   const [disableNavigation, setDisableNavigation] = useState(false);
 
-  const { data, loading, error } = useQuery(userProfileReadQueryGQL, {
+  const { data, loading, error } = useQuery<any>(userProfileReadQueryGQL, {
     variables: {
       id: appUser?.id ?? 0,
       scope: config.scope,

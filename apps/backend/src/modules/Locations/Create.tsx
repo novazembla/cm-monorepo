@@ -7,7 +7,8 @@ import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
-import { useQuery, gql } from "@apollo/client";
+import { gql } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import pick from "lodash/pick";
 
 import {
@@ -76,7 +77,7 @@ const Create = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const { data, loading, error } = useQuery(locationGetTaxonomies, {
+  const { data, loading, error } = useQuery<any>(locationGetTaxonomies, {
     variables: {
       id: parseInt(router.query.id, 10),
     },

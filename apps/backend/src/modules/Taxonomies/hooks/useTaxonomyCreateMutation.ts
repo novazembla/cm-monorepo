@@ -1,8 +1,9 @@
 import { taxonomyCreateMutationGQL } from "@culturemap/core";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useTaxonomyCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation(taxonomyCreateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<any>(taxonomyCreateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
@@ -11,7 +12,7 @@ export const useTaxonomyCreateMutation = () => {
       variables: {
         data,
       }
-    });
+    }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };
