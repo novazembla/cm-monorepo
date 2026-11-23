@@ -30,13 +30,14 @@ const imageInStatus = (status: ImageStatus) => ({
   meta: { ...ready.meta, availableSizes: undefined },
 });
 
-const renderUpdate = (heroImage: Record<string, unknown>, imageStatus: GqlHandler) => {
+const renderUpdate = (heroImage: Record<string, unknown>, imageStatus: GqlHandler, strict = false) => {
   mockWindowFetch();
   return renderWithProviders(<LocationUpdate />, {
     ...locationUpdateRoute(),
     user: "editor",
     handlers: { ...locationHandlers({ location: locationFixture({ heroImage }) }), imageStatus },
     config: NO_MAP,
+    strict,
   });
 };
 
@@ -110,5 +111,53 @@ describe("Locations Update: image processing state", () => {
 
     await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
     expect(r.apollo.callsOf("imageStatus")).toHaveLength(1);
+  });
+
+  describe("under StrictMode", () => {
+    it("a PROCESSING image that still answers PROCESSING is polled again and shows the picture once the second poll answers READY (AG-UP12)", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      let answers = 0;
+      const r = renderUpdate(imageInStatus(ImageStatus.PROCESSING), (v) => {
+        answers += 1;
+        return {
+          data: { imageStatus: { id: v.id, status: answers === 1 ? ImageStatus.PROCESSING : ImageStatus.READY, meta: ready.meta } },
+        };
+      }, true);
+      await expect.element(hero().getByText(PROCESSING)).toBeVisible();
+      await expect.poll(() => vi.getTimerCount()).toBe(1);
+
+      vi.advanceTimersByTime(5_000);
+      await expect.poll(() => r.apollo.callsOf("imageStatus").length).toBe(1);
+      await expect.element(hero().getByText(PROCESSING)).toBeVisible();
+      await expect.element(heroPicture()).not.toBeInTheDocument();
+
+      vi.advanceTimersByTime(5_000);
+      await expect.poll(() => r.apollo.callsOf("imageStatus").length).toBe(2);
+
+      await expect.element(heroPicture()).toBeVisible();
+      expect(r.apollo.callsOf("imageStatus").map((c) => c.variables)).toEqual([{ id: 301 }, { id: 301 }]);
+      await expect.element(hero().getByText(PROCESSING)).not.toBeInTheDocument();
+      expect(heroPicture().element().getAttribute("src")).toBe(ready.meta.availableSizes.original.url);
+    });
+
+    it("an error answer to imageStatus shows the 'could not be processed' text and ends the poll (AG-UP12)", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const r = renderUpdate(imageInStatus(ImageStatus.PROCESSING), { errors: [{ message: "Image not found" }] }, true);
+      await expect.element(hero().getByText(PROCESSING)).toBeVisible();
+      expect(r.apollo.callsOf("imageStatus")).toHaveLength(0);
+      // the poll's interval is the only faked timer
+      await expect.poll(() => vi.getTimerCount()).toBe(1);
+
+      vi.advanceTimersByTime(5_000);
+
+      await expect.poll(() => r.apollo.callsOf("imageStatus").length).toBe(1);
+      await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
+
+      await expect.poll(() => vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(30_000);
+
+      await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
+      expect(r.apollo.callsOf("imageStatus")).toHaveLength(1);
+    });
   });
 });

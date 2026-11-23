@@ -1,0 +1,36 @@
+/**
+ * The session gate wraps the routes inside the same Suspense boundary as the lazily loaded private layout. A login on
+ * /login that moves to a private screen loads that layout for the first time: the boundary hides the gate for a moment
+ * and shows it again. That must not run the gate's mount work a second time (an extra token refresh right after the
+ * login). This is the StrictMode twin of `session-gate-lazy-layout.browser.test.tsx`; each file loads the layout once, so the first load happens inside the test.
+ *
+ * Targets:
+ * - apps/backend/src/components/app/AuthenticationSessionActiveGate.tsx › AuthenticationSessionActiveGate
+ * - apps/backend/src/app/appRoutes.tsx › createAppRoutes (gate and lazy layout in one Suspense boundary)
+ */
+import { describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { useSessionMode } from "../../support/session";
+import { locationHandlers, userHandlers } from "../../support/data";
+import { present } from "../../support/narrow";
+
+const byId = (id: string) => page.elementLocator(present(document.getElementById(id), `#${id}`));
+
+describe("AuthenticationSessionActiveGate with the lazy private layout", () => {
+  const session = useSessionMode();
+
+  it("a login that loads the private layout for the first time sends no authRefresh under StrictMode", async () => {
+    session.setHandlers({ ...locationHandlers(), ...userHandlers({ role: "editor" }) });
+    const r = session.render({ route: "/login", gate: true, strict: true });
+
+    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "someone@test.local");
+    await userEvent.type(byId("password"), "a-password");
+    await page.getByRole("button", { name: "Login", exact: true }).click();
+
+    await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    await expect.element(page.getByRole("heading", { name: "Locations", level: 2 })).toBeVisible();
+    // The extra refresh would start with the first mount of the layout, together with its list query.
+    await expect.poll(() => session.callsOf("locations").length).toBeGreaterThan(0);
+    expect(session.callsOf("authRefresh")).toHaveLength(0);
+  });
+});

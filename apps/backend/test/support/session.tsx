@@ -104,6 +104,8 @@ export interface SessionRenderOptions {
   ui?: React.ReactElement;
   /** An element rendered next to the router, inside the same providers. */
   besides?: React.ReactNode;
+  /** Render inside <StrictMode>, as the app's entry does in development (effects and ref callbacks run twice on mount). Default false. */
+  strict?: boolean;
 }
 
 export interface SessionRenderResult extends RenderResult {
@@ -259,7 +261,8 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
               </Provider>
             <Toaster />
           </ChakraProvider>
-        </ConfigContextProvider>
+        </ConfigContextProvider>,
+        { reactStrictMode: ro.strict === true }
       );
       rendered = result;
       return Object.assign(result, {

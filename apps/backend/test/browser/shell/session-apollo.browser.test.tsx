@@ -350,6 +350,54 @@ describe("Apollo link chain", () => {
     await expect.element(page.getByText("The reset request has failed. Please try again."), { timeout: 10000 }).toBeVisible();
     expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
   });
+
+  describe("under StrictMode", () => {
+    it("an UNAUTHENTICATED answer leads to one authRefresh, and the query is repeated with the new token (U-UI31)", async () => {
+      session.setHandlers({ users: [unauthenticated({ users: null })] });
+      const first = await session.loginAs("administrator");
+      session.render({ route: "/users", strict: true });
+
+      await expect.element(page.getByText("seven@test.local")).toBeVisible();
+      expect(session.callsOf("authRefresh")).toHaveLength(1);
+      expect(session.lastCall("authRefresh")?.variables).toEqual({ scope: "backend" });
+      const users = session.callsOf("users");
+      expect(users).toHaveLength(2);
+      expect(users[0].authorization).toBe(`Bearer ${first.access.token}`);
+      const refreshed = authentication.getAuthToken()?.token;
+      expect(refreshed).not.toBe(first.access.token);
+      expect(users[1].authorization).toBe(`Bearer ${refreshed}`);
+      expect(session.store.getState().user.authenticated).toBe(true);
+    });
+
+    it("a timer refresh in flight and an UNAUTHENTICATED answer share one authRefresh, and the user stays logged in (U-UI33)", async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((ok) => {
+        release = ok;
+      });
+      session.setHandlers({
+        firstProbe: [unauthenticated({ firstProbe: null }), { data: { firstProbe: "first-ok" } }],
+        authRefresh: async () => {
+          await gate;
+          return (userHandlers({ role: "administrator" }).authRefresh as any)({});
+        },
+      });
+      const first = await session.loginAs("administrator");
+
+      // the refresh the timer starts shortly before the token expires
+      const timer = user.refreshToken();
+      await expect.poll(() => session.callsOf("authRefresh").length).toBe(1);
+      session.render({ ui: <OneQuery />, strict: true });
+      await expect.poll(() => session.callsOf("firstProbe").length).toBe(1);
+      release();
+      await timer;
+
+      await expect.element(page.getByText("first-ok")).toBeVisible();
+      expect(session.callsOf("authRefresh")).toHaveLength(1);
+      expect(session.callsOf("firstProbe")[1].authorization).toBe(`Bearer ${authentication.getAuthToken()?.token}`);
+      expect(authentication.getAuthToken()?.token).not.toBe(first.access.token);
+      expect(session.store.getState().user.authenticated).toBe(true);
+    });
+  });
 });
 
 /** What the link chain does with failed requests today (the contract the Apollo upgrade must keep). */

@@ -29,7 +29,7 @@ class LeafletLocationDisplay {
   map: L.Map | undefined;
 
   constructor(
-    refContainer: React.RefObject<HTMLDivElement>,
+    refContainer: React.RefObject<HTMLDivElement | null>,
     mapBounds: [GeoLocation, GeoLocation],
     zoom: number,
     style: string
@@ -83,7 +83,7 @@ export const MapLocation = ({
   const config = useConfig();
 
   const refMapContainer = useRef<HTMLDivElement>(null);
-  const refMap = useRef<LeafletLocationDisplay>();
+  const refMap = useRef<LeafletLocationDisplay>(undefined);
 
   useEffect(() => {
     if (

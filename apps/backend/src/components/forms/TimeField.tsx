@@ -7,8 +7,8 @@ interface Props {
   value?: string;
   onChange?: onChangeType;
   showSeconds?: boolean;
-  input: ReactElement | null;
-  inputRef?: () => HTMLInputElement | null;
+  input: ReactElement<Record<string, unknown>> | null;
+  inputRef?: React.Ref<HTMLInputElement>;
   colon?: string;
   style?: CSSProperties | Record<string, unknown>;
 }

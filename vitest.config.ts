@@ -99,7 +99,6 @@ export default defineConfig({
           include: [
             "react",
             "react-dom",
-            "react-dom/test-utils",
             "react/jsx-dev-runtime",
             "react/jsx-runtime",
             "@chakra-ui/react",

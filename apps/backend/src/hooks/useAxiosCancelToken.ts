@@ -2,7 +2,7 @@ import { useRef, useEffect } from 'react';
 import axios from 'axios';
 
 export const useAxiosCancelToken = () => {
-  const axiosSource = useRef<ReturnType<typeof axios.CancelToken.source>>();
+  const axiosSource = useRef<ReturnType<typeof axios.CancelToken.source>>(undefined);
   const createNewCancelToken = () => {
     axiosSource.current = axios.CancelToken.source();
     return axiosSource.current.token;

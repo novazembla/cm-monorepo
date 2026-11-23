@@ -13,7 +13,7 @@
  * the session mode (support/session.tsx), which renders the same tree.
  *
  * Differences from App.tsx:
- * - a memory router (from the render helper) instead of the browser router; no Helmet, no fonts, no `SettingsLoader`
+ * - a memory router (from the render helper) instead of the browser router; no fonts, no `SettingsLoader`
  *   (the Redux `settings`/`modules` come from the render options; pass `besides: <SettingsLoader />` to run it next to the router); no scrolling on navigation;
  * - `AuthenticationSessionActiveGate` only in session mode (`gate: true`, `sessionGate` of `createAppRoutes`). It calls the singleton `services/user.ts › logout` on mount when no `authRefresh` cookie is
  *   set, which writes `localStorage.loginStatus` and resets the real Apollo client – use it in session mode only.

@@ -23,7 +23,7 @@ export const TourPathEditor = ({
   const { t, i18n } = useTranslation();
 
   const refMapContainer = useRef<HTMLDivElement>(null);
-  const refMap = useRef<LeafletMapGeoman>();
+  const refMap = useRef<LeafletMapGeoman>(undefined);
   const refInitialDataSet = useRef<boolean>(true);
 
   const [geoJSON, setGeoJSON] = useState<any>({});

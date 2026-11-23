@@ -11,7 +11,7 @@ export const TextErrorMessage = ({
   error
 }: {
   error: TypeErrorMessage | string;  
-}): JSX.Element | null => {
+}): React.JSX.Element | null => {
   const { t } = useTranslation();
 
   let message;

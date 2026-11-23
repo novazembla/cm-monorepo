@@ -52,4 +52,17 @@ describe("AuthenticationSessionActiveGate", () => {
     expect(r.history.location.pathname).toBe("/users");
     expect(session.store.getState().user.authenticated).toBe(true);
   });
+
+  describe("under StrictMode", () => {
+    it("with a valid local session it refreshes the token exactly once and keeps the path (U-UI36)", async () => {
+      const first = await session.loginAs("administrator");
+      const r = session.render({ route: "/users", gate: true, strict: true });
+
+      await expect.poll(() => authentication.getAuthToken()?.token).not.toBe(first.access.token);
+      await expect.element(page.getByText("editor@test.local")).toBeVisible();
+      expect(session.callsOf("authRefresh")).toHaveLength(1);
+      expect(r.history.location.pathname).toBe("/users");
+      expect(session.store.getState().user.authenticated).toBe(true);
+    });
+  });
 });

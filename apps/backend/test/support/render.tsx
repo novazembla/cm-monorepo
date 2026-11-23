@@ -20,6 +20,7 @@
  *   r.history.location.pathname           // after navigation
  *   r.store.getState().user
  *   r.container, r.unmount(), r.rerender(ui)
+ *   renderWithProviders(<Update />, { strict: true });             // inside <StrictMode> (default off), rerender stays strict
  *
  *   // config override (merged over the app config, only for this render; only code that reads the
  *   // config through ConfigContext/useConfig sees it – modules importing `config` directly do not):
@@ -72,6 +73,8 @@ export interface RenderOptions {
   emailVerified?: EmailVerifiedState;
   /** An element rendered next to the router, inside the same providers (e.g. `<SettingsLoader />`, which App.tsx also keeps outside the router). */
   besides?: React.ReactNode;
+  /** Render inside <StrictMode>, as the app's entry does in development (effects and ref callbacks run twice on mount). Default false. */
+  strict?: boolean;
 }
 
 export interface RenderWithProvidersResult extends RenderResult {
@@ -214,7 +217,8 @@ export function renderRoutes(routes: RouteObject[], opts: RenderOptions = {}): R
           </Provider>
         <Toaster />
       </ChakraProvider>
-    )
+    ),
+    { reactStrictMode: opts.strict === true }
   );
 
   return Object.assign(result, {

@@ -13,7 +13,7 @@ export class LeafletMapGeoman {
   setGeoJson: (geoJson: any) => void;
 
   constructor(
-    refContainer: React.RefObject<HTMLDivElement>,
+    refContainer: React.RefObject<HTMLDivElement | null>,
     setGeoJson: (geoJson: any) => void,
     topLat: number,
     topLng: number,

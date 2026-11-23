@@ -40,7 +40,7 @@ class LeafletLocationPicker {
   storePoint: (geolocation: GeoLocation) => void;
 
   constructor(
-    refContainer: React.RefObject<HTMLDivElement>,
+    refContainer: React.RefObject<HTMLDivElement | null>,
     storePoint: (geolocation: GeoLocation) => void,
     mapBounds: [GeoLocation, GeoLocation],
     zoom: number,
@@ -149,7 +149,7 @@ export const LocationPicker = ({
   const config = useConfig();
 
   const refMapContainer = useRef<HTMLDivElement>(null);
-  const refMap = useRef<LeafletLocationPicker>();
+  const refMap = useRef<LeafletLocationPicker>(undefined);
 
   const [hideAlternatives, setHideAlternatives] = useState(false);
   const [shouldSetIsDirty, setShouldSetIsDirty] = useState(false);

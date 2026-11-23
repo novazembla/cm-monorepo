@@ -1,7 +1,6 @@
 import React from "react";
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { Helmet } from "react-helmet";
 
 import "@fontsource/raleway/400.css";
 import "@fontsource/raleway/700.css";
@@ -27,10 +26,9 @@ const App = () => {
   return (
     <AppProviders>
       <SettingsLoader />
-      <Helmet>
-        <meta charSet="utf-8" />
-        <title>{config.appName}</title>
-      </Helmet>
+      {/* React hoists these two tags into <head> */}
+      <meta charSet="utf-8" />
+      <title>{config.appName}</title>
       <RouterProvider router={router} useTransitions={false} />
     </AppProviders>
   );

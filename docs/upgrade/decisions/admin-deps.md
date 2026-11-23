@@ -88,3 +88,11 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **Changes:** AD-D7, which had deferred the maps to their own round; plan §1 non-goals, §4, §7 and §8.
 - **Alternative:** a separate maps round (the former AD-D7).
 - **Undo:** drop WP8m from the plan, or `git revert` it.
+
+### AD-D15 Map screens without WebGL2, tile check and attribution (owner, 2026-11-23)
+- **What:** for WP8m (design note `work/admin-deps/design-WP8m.md` Q1–Q3):
+  - without WebGL2 (maplibre 6 throws in its constructor), the location, settings and tour screens keep working without the base map (pin and drawing tools stay usable, as today), and show a visible notice that the map cannot be shown in this browser (new text, en + de). Test written red first;
+  - real tiles are checked by the owner once after WP8m (location, settings and tour maps in the dev server and in a build preview); the orchestrator hands over a short checklist;
+  - the Leaflet attribution prefix stays plain "Leaflet" text, without the flag Leaflet 1.8+ adds.
+- **Alternatives:** skip the base map silently, or accept the crash; agent before/after screenshots, or no tile check; the library's default attribution.
+- **Undo:** `git revert` the WP8m commit parts.

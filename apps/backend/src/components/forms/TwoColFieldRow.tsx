@@ -10,7 +10,7 @@ export const TwoColFieldRow = ({
 }: {
   children: React.ReactNode;
   type?: "multilang" | undefined;
-}): JSX.Element | null => {
+}): React.JSX.Element | null => {
   const gap = useBreakpointValue(gapByBreakpoint);
 
   let props = {
