@@ -282,6 +282,7 @@ Answered by the owner on 2026-11-23 (`docs/upgrade/decisions/admin-deps.md`):
   - The two groundwork steps (WP4, WP5) follow, each after its design note.
   - React 19 is last, once every blocker is gone.
   - Each design note is written while the previous step is in review (runbook UG-D9).
+- **Gate tier** (UG-D12): full `verify:step` for WP4, WP5, WP7 and WP10; targeted gate (types, Vitest unit + browser, e2e of the step's areas, ledger, `check-bugs --final`, `verify:build`) for WP3 (`@events|@locations|@tours|@users`), WP6 (`@events|@locations|@tours|@users` lists) and WP8 (all e2e, no integration). Review and fixes come before the gate.
 - **Run alone:** WP0a and every dependency step (WP1–WP8). Only WP0b runs in parallel, and only its agent 1 runs Playwright.
 - **Agents:**
   - Sonnet implements;

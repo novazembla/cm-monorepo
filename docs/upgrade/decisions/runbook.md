@@ -103,3 +103,11 @@ The owner answered the runbook's questions Q1–Q7 on 2026-11-21.
 - **Alternative:** the orchestrator fetches the guides into `work/` before each step.
 - **Changes:** runbook §5, §13.
 - **Undo:** drop the "Reading the web" bullet in §5 and the UG-D11 line in §13.
+
+### UG-D12 Review before the gate; gates tiered by blast radius (owner, 2026-11-23)
+- **Owner's words:** "i find progress still quite slow. the verification step takes 6 mininutes. don't you think that shallower, diff based tests would be quicker, and a final check at the end could verify all of it?", "could the review and fixes of the review happen before the step verification?" and "okay apply the sequential order from now on. and use the tiered gates?"
+- **What:** (1) the review and its fixes run before the gate, never in parallel with it; (2) small- and medium-radius admin-only steps get a targeted gate: types, Vitest `unit` + `browser`, e2e of the step's areas, ledger and `check-bugs --final` on those reports, `verify:build` after dependency changes; large-radius steps, steps touching `packages/*` and the verification phase keep the full `verify:step`. A doubt in a targeted gate escalates to the full gate.
+- **Why:** in round `admin-deps` a full gate took ~7 min (types 0.5, Vitest 3.3 of which about half the API integration tests the admin round never touches, e2e 3.8); two gates were thrown away because a review finding arrived while they ran. Per-step gates stay (they locate the culprit and give the next agent a green base; a library default reaches beyond the diff), but their size follows the risk.
+- **Not chosen:** coverage-based test selection (needs a per-test coverage map, stale after each change, weakest for library defaults); one gate at the end only (a failure after several library steps needs bisecting with full runs). An import-graph helper (`vitest related`, fallow) is a lead for rounds with contained libraries.
+- **Changes:** runbook §11 steps 6–7, §13.
+- **Undo:** remove the tiers and the order rule from §11 steps 6–7 and the UG-D12 line in §13.
