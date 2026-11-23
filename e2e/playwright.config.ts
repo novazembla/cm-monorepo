@@ -14,7 +14,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { TEST_ENV, TEST_VITE_ENV } from "../packages/api/test/support/env";
-import { API_ENV, API_URL, CWD_DIR, E2E_DIR, FRONTEND_URL, REPO_ROOT, SPA_PORT, SPA_URL } from "./paths";
+import { API_ENV, API_URL, CWD_DIR, E2E_DIR, FRONTEND_URL, REPO_ROOT, SPA_URL } from "./paths";
 
 mkdirSync(CWD_DIR, { recursive: true });
 
