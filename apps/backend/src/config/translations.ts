@@ -48,6 +48,12 @@ export const mixed = {
     values: { path, type },
   }),
 
+  // a null in a field that does not allow it: the same message as a value of the wrong type
+  notNull: ({ path, type }: i18nTranslationProps) => ({
+    key: "validation.mixed.notType",
+    values: { path, type },
+  }),
+
   // t('validation.mixed.defined', 'This field must be defined')
   defined: ({ path }: i18nTranslationProps) => ({
     key: "validation.mixed.defined",

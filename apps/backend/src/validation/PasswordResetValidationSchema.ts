@@ -12,7 +12,7 @@ export const PasswordResetValidationSchema = object().shape({
       "validation.page.passwordreset.pleaseConfirmYourNewPassword"
     )
     // t("validation.page.passwordreset.passwordDoNotMatch", "The passwords do not match")
-    .oneOf([ref("newPassword"), null], "validation.page.passwordreset.passwordDoNotMatch"),
+    .oneOf([ref("newPassword")], "validation.page.passwordreset.passwordDoNotMatch"),
 
 });
 

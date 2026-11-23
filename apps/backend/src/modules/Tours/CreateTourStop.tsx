@@ -58,7 +58,7 @@ const CreateTourStop = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModuleTourStopCreateSchema as any),
+    resolver: yupResolver(ModuleTourStopCreateSchema),
   });
 
   const {

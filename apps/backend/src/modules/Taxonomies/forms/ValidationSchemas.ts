@@ -39,29 +39,29 @@ export const ModuleTermSchema = object().shape(
       iconKey: mixed().when("hasIcons", {
         is: true,
         // t("validation.slug.notahexcolor", "Please provide a valid HEX color (like #a8f or #f9ad9f")
-        then: string().required(),
-        otherwise: string().nullable(),
+        then: () => string().required(),
+        otherwise: () => string().nullable(),
       }),
       berlinDeKey: string().nullable(),
       hasColor: boolean(),
       color: mixed().when("hasColor", {
         is: true,
         // t("validation.slug.notahexcolor", "Please provide a valid HEX color (like #a8f or #f9ad9f")
-        then: string()
+        then: () => string()
           .matches(
             /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/,
             "validation.slug.notahexcolor"
           )
           .required(),
-        otherwise: string().nullable(),
+        otherwise: () => string().nullable(),
       }),
       colorDark: mixed().when("hasColor", {
         is: true,
-        then: string().matches(
+        then: () => string().matches(
           /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/,
           "validation.slug.notahexcolor"
         ),
-        otherwise: string().nullable(),
+        otherwise: () => string().nullable(),
       }),
     }
   )

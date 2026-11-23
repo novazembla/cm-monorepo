@@ -4,8 +4,6 @@
     "paths": {
       "~/*": ["src/*"],
       "@chakra-ui/react/conditions": ["../../node_modules/@chakra-ui/react/dist/types/styled-system/generated/conditions.gen.d.ts"],
-      "react-hook-form": ["../../node_modules/react-hook-form/dist/index.d.ts"],
-      "@hookform/resolvers/yup": ["../../node_modules/@hookform/resolvers/yup/dist/index.d.ts"],
       "is-plain-object": ["../../node_modules/is-plain-object/is-plain-object.d.ts"],
       "vitest/browser": ["../../node_modules/vitest/browser/context.d.ts"]
     }

@@ -7,7 +7,7 @@ export const ModuleDashboardSchema = object().shape({
       ...acc,
       [`missionStatement_${lang}`]:
         lang === defaultLanguage
-          ? string().nonEmptyHtml({ max: 250 }).required()
+          ? string().nonEmptyHtml({ max: 250 }).required("validation.mixed.required")
           : string().html({ max: 250 }),
     }),
     {

@@ -27,3 +27,19 @@ export const flattenErrors = (errors: any) =>
         };
       }, {})
     : {};
+
+/**
+ * Options for the reset that fills an update form with the stored data. The form keeps its registered
+ * fields, so fields that register themselves later (hidden inputs, select helpers) do not add keys that the
+ * new defaults lack. Otherwise react-hook-form reports the form as changed again right after a save.
+ */
+export const resetOnLoadOptions = { keepFieldsRef: true };
+
+/**
+ * After a save: the values in the form become the new defaults, so the leave guard compares against the
+ * saved state and the form counts as unchanged.
+ */
+export const keepSavedValuesAsDefaults = (formMethods: {
+  reset: (values: any, options: { keepDirty: boolean; keepValues: boolean }) => void;
+  getValues: () => any;
+}) => formMethods.reset(formMethods.getValues(), { keepDirty: false, keepValues: true });

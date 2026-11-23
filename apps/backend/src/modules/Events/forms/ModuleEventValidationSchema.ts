@@ -6,11 +6,11 @@ export const ModuleEventCreateSchema = object().shape(
     {
       "title_de": string().required(),
       "slug_de": string().required(),
-      "description_de": string().nonEmptyHtml({ max: 2000 }).required(),
+      "description_de": string().nonEmptyHtml({ max: 2000 }).required("validation.mixed.required"),
       ownerId: number(),
       isImported: boolean(),
       // t("validation.slug.chooselocation", "Please choose a location")
-      locationId: mixed(),
+      locationId: mixed().nullable(),
       status: number(),
       isFree: boolean(),
       // t("validation.slug.ticketFee", "Please state further information regarding the admission fee/costs of the event")
@@ -32,16 +32,16 @@ export const ModuleEventUpdateSchema = ModuleEventCreateSchema.concat(
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
         [`heroImage_credits_${lang}`]:
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
       }),

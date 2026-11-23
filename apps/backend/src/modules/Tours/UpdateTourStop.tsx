@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import {
   backButtonAccessRules,
   updateButtonAccessRules,
@@ -76,7 +77,7 @@ const UpdateTourStop = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModuleTourStopUpdateSchema as any),
+    resolver: yupResolver(ModuleTourStopUpdateSchema),
   });
 
   const {
@@ -110,7 +111,7 @@ const UpdateTourStop = () => {
         config.activeLanguages,
         "heroImage"
       ),
-    });
+    }, resetOnLoadOptions);
   }, [reset, data, config.activeLanguages]);
 
   const onSubmit = async (
@@ -164,13 +165,7 @@ const UpdateTourStop = () => {
 
         if (!errors) {
           successToast();
-          reset(
-            {},
-            {
-              keepDirty: false,
-              keepValues: true,
-            }
-          );
+          keepSavedValuesAsDefaults(formMethods);
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError);
 

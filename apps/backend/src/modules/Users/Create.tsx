@@ -44,7 +44,7 @@ const Create = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModuleUsersCreateSchema as any),
+    resolver: yupResolver(ModuleUsersCreateSchema),
   });
 
   const {

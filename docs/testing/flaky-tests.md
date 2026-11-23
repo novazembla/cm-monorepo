@@ -154,6 +154,16 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** none.
 - **Status:** open.
 
+### FLAKE-14 e2e: the location export job refuses its run because the export is no longer waiting
+
+- **Test:** `e2e/tests/locations/import-export.spec.ts › export: filter, schedule, run the job, open the export, download: file rows = filtered count (L-P11)`.
+- **Error:** `[job-entry] processLocationDataExportFile failed: Export id: 1 is not waiting to be processed (status 4), run refused` (from `e2e/support/jobs.ts › runLocationExportJob`).
+- **First seen:** 2026-11-23 (round `admin-deps`, a WP3 working agent's targeted e2e run of `e2e/tests/{events,locations,tours,users}`; log `work/admin-deps/logs/wp3-e2e3.log`, not committed).
+- **Times seen:** 1; the spec alone passed right after. Not seen in any full run so far.
+- **Cause (suspected):** the export changed status before the test's job run (another job run or a second scheduling of the same export). Not probed; WP3 changed only form validation, not the export flow.
+- **Guard:** none.
+- **Status:** open.
+
 ## Gaps in the records (2026-11-21)
 
 - Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.

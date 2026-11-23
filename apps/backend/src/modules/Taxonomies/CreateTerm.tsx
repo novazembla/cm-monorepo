@@ -57,7 +57,7 @@ const CreateTerm = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModuleTermSchema as any),
+    resolver: yupResolver(ModuleTermSchema),
   });
 
   const {
@@ -66,7 +66,7 @@ const CreateTerm = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  const onSubmit = async (newData: yup.InferType<typeof ModuleTermSchema>) => {
+  const onSubmit = async (newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {

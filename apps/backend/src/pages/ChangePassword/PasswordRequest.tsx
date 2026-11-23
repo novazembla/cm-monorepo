@@ -45,7 +45,7 @@ const PasswordRequest = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(PasswordRequestValidationSchema as any),
+    resolver: yupResolver(PasswordRequestValidationSchema),
   });
   const {
     handleSubmit,

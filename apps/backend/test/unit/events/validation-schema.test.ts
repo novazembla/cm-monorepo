@@ -116,6 +116,10 @@ describe("Events validation schema: update", () => {
     });
   }
 
+  it("a null in an optional text field says which type the field must have (null is not a string)", async () => {
+    expect(await outcomeAt(Update, "website", { ...heroOff, website: null })).toEqual(expectedOutcome("type:string", "website"));
+  });
+
   for (const kind of ["alt", "credits"]) {
     it(`hero image ${kind} text of the default language: required when a hero image is set (when branch), free otherwise`, async () => {
       const path = `heroImage_${kind}_${defaultLanguage}`;

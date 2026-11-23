@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { object, boolean, mixed, number } from "yup";
 import { Link as RouterLink } from "react-router-dom";
@@ -161,7 +162,7 @@ const Update = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(extendedValidationSchema as any),
+    resolver: yupResolver(extendedValidationSchema),
   });
 
   const {
@@ -199,8 +200,8 @@ const Update = () => {
               is: (...args: any[]) => {
                 return !!args.find((a) => a);
               },
-              then: boolean(),
-              otherwise: number()
+              then: () => boolean(),
+              otherwise: () => number()
                 .typeError("validation.array.minOneItem")
                 .required(),
             }),
@@ -282,7 +283,7 @@ const Update = () => {
         config.activeLanguages,
         "heroImage"
       ),
-    });
+    }, resetOnLoadOptions);
   }, [reset, data, config.activeLanguages]);
 
   const onSubmit = async (
@@ -444,13 +445,7 @@ const Update = () => {
               console.error(err);
             }
           }
-          reset(
-            {},
-            {
-              keepDirty: false,
-              keepValues: true,
-            }
-          );
+          keepSavedValuesAsDefaults(formMethods);
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError);
 

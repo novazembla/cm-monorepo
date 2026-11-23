@@ -18,7 +18,7 @@ export const ModuleUsersCreateSchema = ModuleUsersUpdateSchema.concat(
       .required()
       // t("module.users.forms.create.field.confirmPasswordNoMatch", "The passwords do not match")
       .oneOf(
-        [ref("password"), null],
+        [ref("password")],
         "module.users.forms.create.field.confirmPasswordNoMatch"
       ),
   })

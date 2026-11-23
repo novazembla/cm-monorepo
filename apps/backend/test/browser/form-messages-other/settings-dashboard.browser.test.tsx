@@ -227,4 +227,27 @@ describe("DashBoard", () => {
     await expect.element(page.getByText(/Choosing highlights is mandatory/)).toBeVisible();
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
   });
+
+  it("a homepage loaded with no highlight rows shows the highlights message and is not saved", async () => {
+    const r = renderWithProviders(<DashBoard />, {
+      route: "/",
+      path: "/",
+      user: "administrator",
+      handlers: {
+        settings: {
+          data: {
+            settings: [setting(11, "missionStatement", { de: "<p>Mission</p>", en: "<p>Mission</p>" }), setting(12, "highlights", [])],
+            modules: [],
+          },
+        },
+        settingsUpdate: never,
+      },
+    });
+    await expect.element(page.getByText(/No highlights configured/)).toBeVisible();
+
+    await submit().click();
+
+    await expect.element(page.getByText(/Choosing highlights is mandatory/)).toBeVisible();
+    expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+  });
 });

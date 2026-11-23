@@ -38,7 +38,7 @@ const Login = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(UserLoginValidationSchema as any),
+    resolver: yupResolver(UserLoginValidationSchema),
   });
 
   const {

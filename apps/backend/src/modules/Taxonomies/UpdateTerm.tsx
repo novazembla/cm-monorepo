@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -61,7 +62,7 @@ const UpdateTerm = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModuleTermSchema as any),
+    resolver: yupResolver(ModuleTermSchema),
   });
 
   const {
@@ -89,10 +90,10 @@ const UpdateTerm = () => {
       hasColor: !!data?.term?.taxonomy?.hasColor,
       hasReducedVisibilityField: !!data?.term?.taxonomy.hasReducedVisibility,
       collectPrimaryTerm: !!data?.term?.taxonomy?.collectPrimaryTerm,
-    });
+    }, resetOnLoadOptions);
   }, [reset, data, config.activeLanguages]);
 
-  const onSubmit = async (newData: yup.InferType<typeof ModuleTermSchema>) => {
+  const onSubmit = async (newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
@@ -116,13 +117,7 @@ const UpdateTerm = () => {
 
         if (!errors) {
           successToast();
-          reset(
-            {},
-            {
-              keepDirty: false,
-              keepValues: true,
-            }
-          );
+          keepSavedValuesAsDefaults(formMethods);
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError);
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -61,7 +62,7 @@ const Update = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModuleImportUpdateSchema as any),
+    resolver: yupResolver(ModuleImportUpdateSchema),
   });
 
   const {
@@ -93,11 +94,11 @@ const Update = () => {
       file: data.dataImportRead.fileId,
       mapping: data.dataImportRead.mapping,
       ...mappedValues,
-    });
+    }, resetOnLoadOptions);
   }, [reset, data]);
 
   const onSubmit = async (
-    newData: yup.InferType<typeof ModuleImportUpdateSchema>
+    newData: yup.InferType<typeof ModuleImportUpdateSchema> & Record<string, any>
   ) => {
     let newMapping = {};
     if (Array.isArray(newData.mapping))
@@ -121,13 +122,7 @@ const Update = () => {
 
         if (!errors) {
           successToast();
-          reset(
-            {},
-            {
-              keepDirty: false,
-              keepValues: true,
-            }
-          );
+          keepSavedValuesAsDefaults(formMethods);
         } else {
           setHasFormError(true);
         }

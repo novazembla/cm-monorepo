@@ -14,12 +14,12 @@ export const ModuleTourSchemaCreate = object().shape(
         .required(),
       [`teaser_${lang}`]:
         lang === defaultLanguage
-          ? string().nonEmptyHtml({ max: 200 }).required()
+          ? string().nonEmptyHtml({ max: 200 }).required("validation.mixed.required")
           : string().html({ max: 200 }),
 
       [`description_${lang}`]:
         lang === defaultLanguage
-          ? string().nonEmptyHtml().required()
+          ? string().nonEmptyHtml().required("validation.mixed.required")
           : string(),
       [`duration_${lang}`]: string(),
       [`distance_${lang}`]: string(),
@@ -42,16 +42,16 @@ export const ModuleTourSchemaUpdate = ModuleTourSchemaCreate.concat(
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
         [`heroImage_credits_${lang}`]:
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
       }),
@@ -67,11 +67,11 @@ export const ModuleTourStopCreateSchema = object().shape(
       [`title_${lang}`]: string().required(),
       [`teaser_${lang}`]:
       lang === defaultLanguage
-        ? string().nonEmptyHtml({ max: 200 }).required()
+        ? string().nonEmptyHtml({ max: 200 }).required("validation.mixed.required")
         : string().html({ max: 200 }),
       [`description_${lang}`]:
         lang === defaultLanguage
-          ? string().nonEmptyHtml().required()
+          ? string().nonEmptyHtml().required("validation.mixed.required")
           : string(),
     }),
     {
@@ -93,16 +93,16 @@ export const ModuleTourStopUpdateSchema = ModuleTourStopCreateSchema.concat(
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
         [`heroImage_credits_${lang}`]:
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
       }),

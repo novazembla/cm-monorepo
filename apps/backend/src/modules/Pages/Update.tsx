@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import {
   backButtonAccessRules,
   updateButtonAccessRules,
@@ -99,7 +100,7 @@ const Update = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModulePageUpdateSchema as any),
+    resolver: yupResolver(ModulePageUpdateSchema),
   });
 
   const {
@@ -132,7 +133,7 @@ const Update = () => {
         config.activeLanguages,
         "heroImage"
       ),
-    });
+    }, resetOnLoadOptions);
   }, [reset, data, config.activeLanguages]);
 
   const onSubmit = async (
@@ -195,13 +196,7 @@ const Update = () => {
           if (savedStatus !== Number(newData.status))
             setValue("status", savedStatus);
 
-          reset(
-            {},
-            {
-              keepDirty: false,
-              keepValues: true,
-            }
-          );
+          keepSavedValuesAsDefaults(formMethods);
 
           const pullAfterUpdate =
             data.status === PublishStatus.PUBLISHED ||

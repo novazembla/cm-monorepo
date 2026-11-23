@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { backButtonAccessRules } from "~/config/moduleaccessrules";
 import type * as yup from "yup";
+import type { AnyObjectSchema } from "yup";
 import { object, boolean, mixed, number } from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -69,7 +70,7 @@ const Create = () => {
 
   const [firstMutation, firstMutationResults] = useLocationCreateMutation();
   const [hasFormError, setHasFormError] = useState(false);
-  const [extendedValidationSchema, setExtendedValidationSchema] = useState(
+  const [extendedValidationSchema, setExtendedValidationSchema] = useState<AnyObjectSchema>(
     ModuleLocationCreateSchema
   );
 
@@ -103,8 +104,8 @@ const Create = () => {
           is: (...args: any[]) => {
             return !!args.find((a) => a);
           },
-          then: boolean(),
-          otherwise: number()
+          then: () => boolean(),
+          otherwise: () => number()
             .typeError("validation.array.minOneItem")
             .required(),
         }),
@@ -128,7 +129,7 @@ const Create = () => {
     defaultValues: {
       city: config.defaultCity,
     },
-    resolver: yupResolver(extendedValidationSchema as any),
+    resolver: yupResolver(extendedValidationSchema),
   });
 
   const {

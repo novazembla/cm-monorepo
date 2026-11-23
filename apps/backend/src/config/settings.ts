@@ -1,4 +1,4 @@
-import { object, string, number, SchemaOf } from "yup";
+import { object, string, number, ObjectSchema } from "yup";
 import { PartialRecord } from "@culturemap/core";
 
 import { getAppConfig } from "./config";
@@ -17,7 +17,7 @@ export type AppSetting = {
 export type AppSettingField = {
   type: string;
   label: string;
-  validationSchema: SchemaOf<any>;
+  validationSchema: ObjectSchema<any>;
   defaultValue: any;
   required: boolean;
   printComponent?: React.FC<any>;

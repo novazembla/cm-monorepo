@@ -15,7 +15,7 @@ export const ModulePageCreateSchema = object().shape(
       [`intro_${lang}`]: string(),
       [`content_${lang}`]:
         lang === defaultLanguage
-          ? string().nonEmptyHtml().required()
+          ? string().nonEmptyHtml().required("validation.mixed.required")
           : string(),
     }),
     {
@@ -34,16 +34,16 @@ export const ModulePageUpdateSchema = ModulePageCreateSchema.concat(
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
         [`heroImage_credits_${lang}`]:
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
       }),

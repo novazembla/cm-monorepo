@@ -59,6 +59,27 @@ const UNCHANGED: SentSetting[] = [
   { key: "taxMapping", scope: "settings", value: MAPPED },
 ];
 
+describe("Settings Update: the leave guard", () => {
+  it("a loaded, untouched form shows no leave confirmation", async () => {
+    renderUpdate();
+    await formLoaded();
+
+    await expect.poll(() => window.onbeforeunload).toBeNull();
+  });
+
+  it("a changed and saved form shows no leave confirmation afterwards", async () => {
+    const r = renderUpdate();
+    await formLoaded();
+
+    await userEvent.fill(contactEmail(), "office@test.local");
+    await expect.poll(() => window.onbeforeunload).not.toBeNull();
+    await save().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+    await expect.poll(() => window.onbeforeunload).toBeNull();
+  });
+});
+
 describe("Settings Update: what a save sends", () => {
   it("an unchanged save sends every stored setting back unchanged, multilingual values as {de, en} AG-ST1", async () => {
     const r = renderUpdate();

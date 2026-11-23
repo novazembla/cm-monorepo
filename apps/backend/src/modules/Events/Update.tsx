@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import {
   backButtonAccessRules,
   updateButtonAccessRules,
@@ -143,7 +144,7 @@ const Update = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(extendedValidationSchema as any),
+    resolver: yupResolver(extendedValidationSchema),
     defaultValues: {
       dates: [],
       locationId: undefined,
@@ -206,8 +207,8 @@ const Update = () => {
               is: (...args: any[]) => {
                 return !!args.find((a) => a);
               },
-              then: boolean(),
-              otherwise: number()
+              then: () => boolean(),
+              otherwise: () => number()
                 .typeError("validation.array.minOneItem")
                 .required(),
             }),
@@ -271,7 +272,7 @@ const Update = () => {
       website: data?.event?.socialMedia?.website,
       facebook: data?.event?.socialMedia?.facebook,
       instagram: data?.event?.socialMedia?.instagram,
-    });
+    }, resetOnLoadOptions);
   }, [reset, data, config.activeLanguages, setExtendedValidationSchema]);
 
   const onSubmit = async (
@@ -375,13 +376,7 @@ const Update = () => {
           if (savedStatus !== Number(newData.status))
             setValue("status", savedStatus);
 
-          reset(
-            {},
-            {
-              keepDirty: false,
-              keepValues: true,
-            }
-          );
+          keepSavedValuesAsDefaults(formMethods);
 
           const pullAfterUpdate =
             data.status === PublishStatus.PUBLISHED ||

@@ -1,5 +1,5 @@
 import React, { ChangeEventHandler } from "react";
-import { useFormContext, Controller } from "react-hook-form";
+import { useFormContext } from "react-hook-form";
 
 import { VisuallyHidden, Field } from "@chakra-ui/react";
 
@@ -47,7 +47,6 @@ export const FieldSelect = ({
 }) => {
   const {
     formState: { errors },
-    control,
     setValue,
     register,
   } = useFormContext();
@@ -76,23 +75,17 @@ export const FieldSelect = ({
         </Field.Label>
       )}
 
-      <Controller
-        name={`${name}_select`}
-        control={control}
-        render={({ field }) => (
-          <Control
-            id={id}
-            options={options}
-            defaultValue={settings?.defaultValue}
-            // shown when nothing is chosen and the caller gives no text
-            placeholder={settings?.placeholder ?? "Select..."}
-            disabled={isDisabled}
-            onBlur={field.onBlur}
-            onChange={(value) => {
-              setValue(name, value, { shouldDirty: true });
-            }}
-          />
-        )}
+      {/* No Controller around the control: it registered an extra form key without a value, which made the form count as changed again after a save. */}
+      <Control
+        id={id}
+        options={options}
+        defaultValue={settings?.defaultValue}
+        // shown when nothing is chosen and the caller gives no text
+        placeholder={settings?.placeholder ?? "Select..."}
+        disabled={isDisabled}
+        onChange={(value) => {
+          setValue(name, value, { shouldDirty: true });
+        }}
       />
 
       <input

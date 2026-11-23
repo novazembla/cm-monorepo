@@ -11,7 +11,7 @@
     "@fontsource/raleway": "4.5.0",
     "@geoman-io/leaflet-geoman-free": "2.11.3",
     "@hello-pangea/dnd": "18.0.1",
-    "@hookform/resolvers": "2.8.3",
+    "@hookform/resolvers": "7.0.8",
     "@maplibre/maplibre-gl-leaflet": "0.0.15",
     "@reduxjs/toolkit": "2.15.0",
     "@tiptap/extension-bold": "3.35.0",
@@ -37,7 +37,7 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-helmet": "6.1.0",
-    "react-hook-form": "7.29.0",
+    "react-hook-form": "7.92.0",
     "react-i18next": "18.0.3",
     "react-icons": "4.3.1",
     "react-redux": "9.3.1",
@@ -47,7 +47,7 @@
     "redux-localstorage-simple": "2.4.1",
     "regenerator-runtime": "0.14.1",
     "universal-cookie": "7.2.2",
-    "yup": "0.32.9"
+    "yup": "1.7.1"
   },
   "scripts": {
     "build": "tsc && vite build",

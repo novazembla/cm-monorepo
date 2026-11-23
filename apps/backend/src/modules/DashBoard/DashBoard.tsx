@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 
@@ -93,7 +94,7 @@ const Update = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModuleDashboardSchema as any),
+    resolver: yupResolver(ModuleDashboardSchema),
   });
 
   const {
@@ -183,7 +184,8 @@ const Update = () => {
           };
 
         return acc;
-      }, {})
+      }, {}),
+      resetOnLoadOptions
     );
   }, [reset, data, config.activeLanguages]);
 
@@ -225,13 +227,7 @@ const Update = () => {
 
         if (!errors) {
           successToast();
-          reset(
-            {},
-            {
-              keepDirty: false,
-              keepValues: true,
-            }
-          );
+          keepSavedValuesAsDefaults(formMethods);
         } else {
           setHasFormError(true);
         }
@@ -295,7 +291,7 @@ const Update = () => {
                       {fields.map((f: any, index) => {
                         const currentType =
                           watchedHighlights?.[index]?.type ??
-                          getValues(`highlights[${index}].type`);
+                          getValues(`highlights.${index}.type`);
                         const hasItem = !!watchedHighlights?.[index]?.id;
                         let searchGQL = eventsSearchGQL;
 
@@ -315,7 +311,7 @@ const Update = () => {
                           >
                             <Box minW="150px">
                               <FieldSelect
-                                name={`highlights[${index}].type`}
+                                name={`highlights.${index}.type`}
                                 id={`highlights[${index}].type`}
                                 variant="select"
                                 isDisabled={hasItem}
@@ -359,7 +355,7 @@ const Update = () => {
                             </Box>
                             <Box flexGrow={2} px="3">
                               <FieldSingleSelectAutocomplete
-                                name={`highlights[${index}].item`}
+                                name={`highlights.${index}.item`}
                                 id={`highlights[${index}].item`}
                                 label={t(
                                   "module.homepage.forms.field.label.searchitem",
@@ -376,9 +372,9 @@ const Update = () => {
                                     "Please enter a search phrase"
                                   ),
                                   onItemChange: (item: any) => {
-                                    setValue(`highlights[${index}].item`, item);
+                                    setValue(`highlights.${index}.item`, item);
                                     setValue(
-                                      `highlights[${index}].id`,
+                                      `highlights.${index}.id`,
                                       item?.id
                                     );
                                   },
@@ -399,11 +395,11 @@ const Update = () => {
                                   w="50px"
                                   onClick={() => {
                                     setValue(
-                                      `highlights[${index}].id`,
+                                      `highlights.${index}.id`,
                                       undefined
                                     );
                                     setValue(
-                                      `highlights[${index}].type`,
+                                      `highlights.${index}.type`,
                                       undefined
                                     );
 
@@ -478,7 +474,7 @@ const Update = () => {
                     </Box>
                   )}
 
-                  {errors?.highlights?.message && (
+                  {(errors?.highlights?.root?.message ?? errors?.highlights?.message) && (
                     <Box>
                       <TextErrorMessage error="module.homepage.field.highlights.chooseAtLeastOne" />
                     </Box>

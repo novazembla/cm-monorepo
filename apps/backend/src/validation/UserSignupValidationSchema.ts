@@ -30,7 +30,7 @@ export const UserSignupValidationSchema = object().shape({
     )
     // t("validation.page.passwordreset.passwordDoNotMatch", "The passwords do not match")
     .oneOf(
-      [ref("password"), null],
+      [ref("password")],
       "validation.page.passwordreset.passwordDoNotMatch"
     ),
   acceptedTerms: bool().oneOf(

@@ -148,7 +148,7 @@ const Index = () => {
       }, {}),
       and: !!tableState.and,
     },
-    resolver: yupResolver(ModuleDataExportCreateSchema as any),
+    resolver: yupResolver(ModuleDataExportCreateSchema),
   });
 
   const { getValues, reset, handleSubmit } = formMethods;

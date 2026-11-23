@@ -77,8 +77,8 @@ const Create = () => {
         is: (...args: any[]) => {
           return !!args.find((a) => a);
         },
-        then: boolean(),
-        otherwise: number()
+        then: () => boolean(),
+        otherwise: () => number()
           .typeError("validation.array.minOneItem")
           .required("validation.array.minOneItem"),
       }),
@@ -87,7 +87,7 @@ const Create = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ExtendedModuleTaxonomySchema as any),
+    resolver: yupResolver(ExtendedModuleTaxonomySchema),
   });
 
   const {

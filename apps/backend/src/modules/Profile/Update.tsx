@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 
@@ -64,7 +65,7 @@ const Update = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(UserProfileUpdateValidationSchema as any),
+    resolver: yupResolver(UserProfileUpdateValidationSchema),
   });
 
   const {
@@ -79,7 +80,8 @@ const Update = () => {
         "firstName",
         "lastName",
         "email",
-      ])
+      ]),
+      resetOnLoadOptions
     );
   }, [reset, data]);
 
@@ -110,13 +112,7 @@ const Update = () => {
           );
 
           successToast();
-          reset(
-            {},
-            {
-              keepDirty: false,
-              keepValues: true,
-            }
-          );
+          keepSavedValuesAsDefaults(formMethods);
         } else {
           setHasFormError(true);
         }

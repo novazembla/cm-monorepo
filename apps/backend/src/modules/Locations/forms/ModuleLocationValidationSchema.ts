@@ -18,7 +18,9 @@ export const ModuleLocationCreateSchema = object().shape({
     }),
     {
       lat: number().required().latitude(),
-      lng: number().longitude().required(),
+      // yup 1 checks "required" before the other rules; an empty longitude keeps saying what the range rule
+      // said when it ran first
+      lng: number().longitude().required("validation.number.nolongitude"),
       co: string(),
       street1: string().required(),
       street2: string(),
@@ -69,16 +71,16 @@ export const ModuleLocationUpdateSchema = ModuleLocationCreateSchema.concat(
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
         [`heroImage_credits_${lang}`]:
           lang === defaultLanguage
             ? mixed().when("heroImage", {
                 is: (value: any) => value && !isNaN(value) && value > 0,
-                then: string().required(),
-                otherwise: string(),
+                then: () => string().required(),
+                otherwise: () => string(),
               })
             : string(),
       }),
@@ -91,7 +93,7 @@ export const ModuleLocationUpdateSchema = ModuleLocationCreateSchema.concat(
         //     return (value && !isNaN(value) && value > 0)
         //   },
         // ),
-        geoCodingInfo: mixed(),
+        geoCodingInfo: mixed().nullable(),
       } as any
     )
   )

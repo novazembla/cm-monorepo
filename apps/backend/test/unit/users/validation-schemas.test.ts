@@ -34,6 +34,7 @@ let yupIsFieldRequired: (key: string, schema: any) => boolean;
 let passwordMinimumLength: number;
 
 beforeAll(async () => {
+  await import("~/config/translations");
   ({ passwordMinimumLength } = await import("~/config/validation"));
   ({ UserLoginValidationSchema: Login } = await import("~/validation/UserLoginValidationSchema"));
   ({ UserSignupValidationSchema: Signup } = await import("~/validation/UserSignupValidationSchema"));
@@ -79,6 +80,12 @@ describe("UserLoginValidationSchema", () => {
   it("refuses a value that is not an e-mail address (U-UN9)", async () => {
     const errors = await errorsOf(Login, { email: "not-an-email", password: "pw" });
     expect(Object.keys(errors)).toEqual(["email"]);
+  });
+
+  it("refuses an address without a top-level domain, with the e-mail message", async () => {
+    expect(await errorsOf(Login, { email: "a@host", password: "pw" })).toEqual({
+      email: { key: "validation.string.email", values: { path: "email" } },
+    });
   });
 });
 

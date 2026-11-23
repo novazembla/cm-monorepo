@@ -49,7 +49,7 @@ const Create = () => {
 
   const formMethods = useForm<any>({
     mode: "onTouched",
-    resolver: yupResolver(ModulePageCreateSchema as any),
+    resolver: yupResolver(ModulePageCreateSchema),
   });
 
   const {
