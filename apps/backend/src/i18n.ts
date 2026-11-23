@@ -5,14 +5,16 @@ import { resources, activeLanguages, defaultLanguage } from './config/internatio
 const config = {
   resources,
   debug: false,
-  returnNull: false,
-  // A key used without its value renders an empty placeholder. Since i18next 22
-  // the unreplaced "{{name}}" would be kept as text instead.
+  // i18next keeps an unreplaced "{{name}}" as text by default; this renders it empty.
   missingInterpolationHandler: () => "",
+  // An empty string in a language file is shown as empty text, not treated as a
+  // missing key (newer i18next falls back to another language or the raw key).
+  returnEmptyString: true,
 
   lng: defaultLanguage,
   fallbackLng: defaultLanguage,
-  whitelist: activeLanguages,
+  // a language outside the active ones is refused and the texts fall back
+  supportedLngs: activeLanguages,
 
   interpolation: {
     escapeValue: false, // not needed for react as it escapes by default

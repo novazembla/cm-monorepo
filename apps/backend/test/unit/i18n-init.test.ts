@@ -1,13 +1,13 @@
 /**
  * The app's real i18next init (`src/i18n.ts`, not the browser rig's own init): what `t` gives for an unknown key
  * with a default and interpolation, for a missing interpolation value, for a `null` resource value, for the
- * `editor.count.characters` plural pair in both languages, and what a language outside the active ones does today.
+ * `editor.count.characters` plural pair in both languages, and what a language outside the active ones does.
  *
  * Targets:
- * - apps/backend/src/i18n.ts (init options: resources, missingInterpolationHandler, returnNull, fallbackLng)
+ * - apps/backend/src/i18n.ts (init options: resources, missingInterpolationHandler, fallbackLng, supportedLngs)
  *
- * AD-I6 pins that the dead `whitelist` option accepts any language; the upgrade changes that on purpose (supportedLngs)
- * and adapts only that one test, under an owner decision.
+ * AD-I6 pins that `supportedLngs` refuses a language outside the active ones (before, the dead `whitelist` option
+ * accepted any language; the upgrade changed that on purpose, under an owner decision).
  * - apps/backend/src/config/internationalization.ts (resources, activeLanguages)
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -85,15 +85,23 @@ describe("the real i18n init (AD-I)", () => {
     expect(i18n.t("editor.count.characters", "x", { count: 2, maxLength: 750 })).not.toMatch(/character/);
   });
 
+  it("an empty string in the German file is returned as empty text, not as the key or another language (AD-I7)", async () => {
+    await i18n.changeLanguage("de");
+
+    expect(i18n.getResource("de", "translation", "validation.page.passwordreset.passwordDoNotMatch")).toBe("");
+    expect(i18n.t("validation.page.passwordreset.passwordDoNotMatch")).toBe("");
+  });
+
   it("the app's translations are loaded for German and English (AD-I5)", () => {
     expect(i18n.hasResourceBundle("de", "translation")).toBe(true);
     expect(i18n.hasResourceBundle("en", "translation")).toBe(true);
   });
 
-  it("a language outside the active ones is taken over today, and text falls back to English (AD-I6)", async () => {
+  it("a language outside the active ones is refused: the language falls back to the default (English here) and so does the text (AD-I6)", async () => {
     await i18n.changeLanguage("fr");
 
-    expect(i18n.language).toBe("fr");
+    expect(i18n.language).toBe("en");
+    expect(i18n.resolvedLanguage).toBe("en");
     expect(i18n.t("editor.count.characters", "x", { count: 2, maxLength: 750 })).toBe("2/750 characters");
     expect(i18n.t("unit.test.unknown.key", "Bonjour {{name}}", { name: "Ada" })).toBe("Bonjour Ada");
   });

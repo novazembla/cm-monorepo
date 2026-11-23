@@ -19,11 +19,5 @@ export default defineConfig({
     "transComponents": [
       "Trans"
     ]
-  },
-  "types": {
-    "input": [
-      "locales/{{language}}/{{namespace}}.json"
-    ],
-    "output": "src/types/i18next.d.ts"
   }
 });

@@ -45,3 +45,9 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **What:** if WP4's check shows `@apollo/client` resolving the hoisted rxjs 6.6.7 (from the root devDependency `concurrently` 6.3.0), WP4 bumps `concurrently` in the root `package.json` so rxjs 7 is hoisted. Applied only if the check fails.
 - **Alternative:** an npm `overrides` entry for rxjs.
 - **Undo:** restore the root `concurrently` version.
+
+### AD-D9 Only the active languages are accepted (`whitelist` → `supportedLngs`) (owner, plan §6 default, applied in WP2, 2026-11-23)
+- **What:** the dead i18next option `whitelist` became `supportedLngs: activeLanguages`. `changeLanguage` with a language outside EN/DE no longer switches `i18n.language` to it; the language falls back to the default. Visible texts do not change (they fell back before too).
+- **Test:** `apps/backend/test/unit/i18n-init.test.ts` AD-I6, adapted under this decision (before: `language` became "fr").
+- **Related, not a behaviour change:** i18next 27 treats an empty string in a language file as missing (`returnEmptyString` default false). WP2 sets `returnEmptyString: true` in the app and the test rig to keep the old behaviour (two empty German keys of KB-10447 would otherwise show the raw key); pinned by AD-I7.
+- **Undo:** remove `supportedLngs` from `apps/backend/src/i18n.ts` and restore the old AD-I6 assertion.

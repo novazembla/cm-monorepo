@@ -14,6 +14,8 @@ if (!i18n.isInitialized) {
     lng: "en",
     fallbackLng: "en",
     supportedLngs: activeLanguages,
+    // as the app's init: an empty string in a language file stays empty text
+    returnEmptyString: true,
     debug: false,
     interpolation: { escapeValue: false },
   });
