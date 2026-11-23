@@ -91,7 +91,7 @@ test.describe("Events create and edit @events", () => {
 
     // leave and reopen (instead of a reload, see header)
     await openEventForEdit(page, "Sommerkonzert Neu", ev.id);
-    await expect(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("Published");
+    await expect(page.getByRole("combobox", { name: "Publish status" })).toHaveText("Published");
     await expect(dates).toHaveCount(2);
     await expect(dates.nth(0)).toHaveValue("01/05/30");
     await expect(dates.nth(1)).toHaveValue("02/05/30");

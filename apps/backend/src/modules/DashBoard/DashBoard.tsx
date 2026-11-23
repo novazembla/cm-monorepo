@@ -311,6 +311,7 @@ const Update = () => {
                               <FieldSelect
                                 name={`highlights[${index}].type`}
                                 id={`highlights[${index}].type`}
+                                variant="select"
                                 label={t(
                                   "module.homepage.field.type.label",
                                   "Type"

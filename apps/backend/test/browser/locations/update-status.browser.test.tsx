@@ -57,7 +57,7 @@ describe("Locations Update: the status after a save", () => {
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("locationUpdate")).toBeDefined();
 
-    await expect.element(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("For review");
+    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
   });
 });
 
@@ -68,7 +68,7 @@ describe("Locations Update: the leave guard after a save", () => {
 
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("locationUpdate")).toBeDefined();
-    await expect.element(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("For review");
+    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
 
     await expect.poll(() => window.onbeforeunload).toBeNull();
   });

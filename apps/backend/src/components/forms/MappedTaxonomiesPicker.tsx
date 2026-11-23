@@ -58,6 +58,7 @@ export const MappedTaxonomiesPicker = ({ ...props }: { props: any }) => {
               isRequired={true}
               name={o}
               id={o}
+              variant="select"
               label={t("settings.taxMapping.taxonmies.label", "Taxonomies")}
               options={[
                 {

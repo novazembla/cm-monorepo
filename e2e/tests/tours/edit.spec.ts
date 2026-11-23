@@ -48,7 +48,7 @@ test.describe("Tours edit @tours", () => {
     await expect(savedToast(page)).toBeVisible();
 
     await openTourForEdit(page, "Altstadtrunde Neu", t.tour.id);
-    await expect(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("Published");
+    await expect(page.getByRole("combobox", { name: "Publish status" })).toHaveText("Published");
     await expect(textbox(page, "Intro (DE)")).toHaveText("Neuer Anriss");
     await expect(textbox(page, "Duration (de)")).toHaveValue("90 Minuten");
     await expect(textbox(page, "Duration (en)")).toHaveValue("90 minutes");

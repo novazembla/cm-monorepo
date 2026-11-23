@@ -145,3 +145,9 @@ DONE: the six values no browser applied were removed: `mb="0.2"` ×2 (`MapLocati
 ## 14. Not verified for this handover
 - The full visual run after `bd87bb5` (type-only change; last visual run on `1ad62bf`, identical to WP8).
 - No manual browser check of computed styles for the WP8 global rules; editor shots and tests match.
+
+## 15. After the owner review: short fixed lists as selects (CK-D13)
+- New `components/forms/SelectList.tsx` (Chakra Select, no text input, a letter jumps to an option, opens on press, disabled options unreachable by click, keys and typeahead). `FieldSelect` has `variant="select" | "combobox"` (default combobox).
+- Select: Publish status, User role, Homepage highlight Type, Settings taxonomy mapping, image crop position. Combobox unchanged: Author, homepage Item / Mission Statement Page, primary term, CSV column mapping.
+- Test changes (owner decision, not CK-D12): the chosen value is read from the trigger text instead of `toHaveValue` in 9 browser files and 3 e2e specs; e2e `chooseInSelect` clicks the option instead of typing; the KB-15803 helper reads the trigger text (still red by assertion). New: `test/browser/admin/select-list.browser.test.tsx` (10 tests, incl. a contributor never reaching Published/Rejected by typeahead).
+- `verify:step`: 2916 passed, 334 `[BUG]` failing as expected, 0 regressions; visual 72/72 without `-u`.

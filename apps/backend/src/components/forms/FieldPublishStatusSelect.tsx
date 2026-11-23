@@ -7,7 +7,7 @@ import { Field } from "@chakra-ui/react";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 import { useAbility, abilityAllows, useAuthentication } from "~/hooks";
-import { SelectCombobox } from "./SelectCombobox";
+import { SelectList } from "./SelectList";
 
 const SUBJECT_OF_MODULE: Record<string, AppSubjectName> = {
   event: "Event",
@@ -122,7 +122,7 @@ export const FieldPublishStatusSelect = ({
         name={`${name}_select`}
         control={control}
         render={({ field }) => (
-          <SelectCombobox
+          <SelectList
             id={id}
             options={options}
             value={shownStatus}

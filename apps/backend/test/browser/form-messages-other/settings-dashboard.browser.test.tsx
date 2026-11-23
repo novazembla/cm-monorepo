@@ -74,10 +74,7 @@ const contactEmail = () => textbox("Contact email address (receives location sug
 const shownTexts = () =>
   taxonomySelects()
     .all()
-    .map((box) => {
-      const input = box.element() as HTMLInputElement;
-      return input.value || input.placeholder;
-    });
+    .map((box) => box.element().textContent ?? "");
 
 describe("Settings: mapped taxonomies", () => {
   it("[BUG] KB-15803 a mapped taxonomy without a saved choice shows 'Please choose a taxonomy', not the library's 'Select...'", async () => {

@@ -93,6 +93,7 @@ export const UserForm = ({
           <FieldSelect
             name="role"
             id="role"
+            variant="select"
             label={t("module.users.forms.update.field.label.role", "User role")}
             isRequired={yupIsFieldRequired("role", validationSchema)}
             options={[

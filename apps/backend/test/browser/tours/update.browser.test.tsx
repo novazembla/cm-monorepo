@@ -204,6 +204,6 @@ describe("Tours Update: status select", () => {
     renderUpdate({ tour: tourFixture({ status: PublishStatus.AUTODRAFT }) });
     await expect.element(titleDe()).toHaveValue(tourFixture().title.de);
 
-    await expect.element(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("Draft");
+    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("Draft");
   });
 });

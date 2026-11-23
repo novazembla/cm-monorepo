@@ -105,7 +105,7 @@ test.describe("Locations create and edit @locations", () => {
 
     // leave and reopen (instead of a reload)
     await openLocationForEdit(page, "Stadtmuseum Neu", loc.id);
-    await expect(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("Published");
+    await expect(page.getByRole("combobox", { name: "Publish status" })).toHaveText("Published");
     await expect(textbox(page, "Street (1)")).toHaveValue(ADDRESS.street1);
 
     const row = await e2eDb().location.findUnique({ where: { id: loc.id } });

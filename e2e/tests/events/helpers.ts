@@ -56,12 +56,10 @@ export async function openEventForEdit(page: Page, title: string, id?: number) {
   await openEventFromList(page, title, id);
 }
 
-/** Select field: type the option label into the combobox and confirm with Enter. */
+/** Select field: open the list and click the option (works for the selects and for the comboboxes). */
 export async function chooseInSelect(page: Page, comboboxName: string, optionLabel: string) {
-  const box = page.getByRole("combobox", { name: comboboxName });
-  await box.click();
-  await box.fill(optionLabel);
-  await page.keyboard.press("Enter");
+  await page.getByRole("combobox", { name: comboboxName }).click();
+  await page.getByRole("option", { name: optionLabel, exact: true }).click();
 }
 
 export const savedToast = (page: Page) => page.getByText("The data has been saved").first();

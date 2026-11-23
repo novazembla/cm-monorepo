@@ -5,6 +5,7 @@ import { VisuallyHidden, Field } from "@chakra-ui/react";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 import { SelectCombobox } from "./SelectCombobox";
+import { SelectList } from "./SelectList";
 
 export interface FieldSelectSettings {
   onChange?: ChangeEventHandler;
@@ -32,6 +33,7 @@ export const FieldSelect = ({
   options,
   isRequired,
   isDisabled,
+  variant = "combobox",
 }: {
   settings?: FieldSelectSettings;
   id: string;
@@ -40,6 +42,8 @@ export const FieldSelect = ({
   label: string;
   name: string;
   options: FieldSelectOption[];
+  /** "select": a short fixed list, a letter jumps to an option; "combobox": typing narrows the list down */
+  variant?: "select" | "combobox";
 }) => {
   const {
     formState: { errors },
@@ -49,6 +53,7 @@ export const FieldSelect = ({
   } = useFormContext();
 
   const flattenedErrors = flattenErrors(errors);
+  const Control = variant === "select" ? SelectList : SelectCombobox;
 
   return (
     <Field.Root
@@ -75,7 +80,7 @@ export const FieldSelect = ({
         name={`${name}_select`}
         control={control}
         render={({ field }) => (
-          <SelectCombobox
+          <Control
             id={id}
             options={options}
             defaultValue={settings?.defaultValue}

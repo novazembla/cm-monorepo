@@ -420,6 +420,25 @@ const comboboxSlotRecipe = defineSlotRecipe({
   },
 });
 
+// The trigger of the selects looks like the other text fields.
+const selectSlotRecipe = defineSlotRecipe({
+  slots: defaultSlots("select"),
+  variants: {
+    size: {
+      md: {
+        trigger: { textStyle: "app-md-inherit" },
+        content: { textStyle: "app-md-inherit" },
+        item: { textStyle: "app-md-inherit" },
+      },
+    },
+    variant: {
+      outline: {
+        trigger: { ...fieldLook, ...fieldColors, borderWidth: "1px" },
+      },
+    },
+  },
+});
+
 const avatarSlotRecipe = defineSlotRecipe({
   slots: defaultSlots("avatar"),
   variants: {
@@ -853,6 +872,7 @@ export const appConfig = defineConfig({
       menu: menuSlotRecipe,
       avatar: avatarSlotRecipe,
       combobox: comboboxSlotRecipe,
+      select: selectSlotRecipe,
       table: tableSlotRecipe,
       stat: statSlotRecipe,
       list: listSlotRecipe,

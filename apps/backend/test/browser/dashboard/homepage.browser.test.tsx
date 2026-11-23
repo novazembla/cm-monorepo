@@ -114,11 +114,11 @@ it("'add below' inserts a row below the current one and the saved order keeps it
 
 it("[BUG] KB-11601 changing a highlight's type from Event to Location clears its item and the item search sends the locations query AG-DB4", async () => {
   const r = await renderLoaded();
-  await expect.element(typeSelect(0)).toHaveValue("Event");
+  await expect.poll(() => typeSelect(0).element().textContent).toBe("Event");
 
   await typeSelect(0).click();
   await page.getByRole("option", { name: "Location", exact: true }).click();
-  await expect.element(typeSelect(0)).toHaveValue("Location");
+  await expect.poll(() => typeSelect(0).element().textContent).toBe("Location");
 
   await expect.element(page.getByText("Jazz night"), BUG_ASSERT).not.toBeInTheDocument();
   await userEvent.type(searchItem(0), "lake");

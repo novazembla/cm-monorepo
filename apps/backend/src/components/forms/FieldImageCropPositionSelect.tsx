@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Field } from "@chakra-ui/react";
 import { FieldErrorMessage, flattenErrors } from ".";
 
-import { SelectCombobox } from "./SelectCombobox";
+import { SelectList } from "./SelectList";
 
 export const FieldImageCropPositionSelect = ({
   cropPosition,
@@ -63,7 +63,7 @@ export const FieldImageCropPositionSelect = ({
         name={`${name}_select`}
         control={control}
         render={({ field }) => (
-          <SelectCombobox
+          <SelectList
             id={id}
             options={options}
             defaultValue={cropPosition}

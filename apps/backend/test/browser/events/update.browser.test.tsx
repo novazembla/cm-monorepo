@@ -45,7 +45,7 @@ describe("Events Update: load and submit", () => {
     await expect.element(getSwitch("This event is free")).not.toBeChecked();
 
     // select values: the combobox shows the chosen option's label
-    await expect.element(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("Published");
+    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("Published");
     await expect.element(page.getByRole("combobox", { name: "Tour author" })).toHaveValue("Editor Test");
 
     // dates table: one row, 2030-05-01 10:00–18:00 Berlin
@@ -231,6 +231,6 @@ describe("Events Update: the status after a save", () => {
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
 
-    await expect.element(page.getByRole("combobox", { name: "Publish status" })).toHaveValue("For review");
+    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
   });
 });

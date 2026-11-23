@@ -91,3 +91,14 @@ The owner answered on 2026-11-22.
   - Each changed test is listed in the step report and the handover review list (runbook §8); the reviewer checks that the pinned behaviour is the same.
 - **Alternative:** runbook §8 as written (an assertion change needs an owner decision).
 - **Undo:** –
+
+### CK-D13 Short fixed lists are real selects, decided per field (owner, 2026-11-23)
+- **What:**
+  - A field with a short fixed list is a select: no text input, the field shows the chosen label, and typing a letter jumps to the option that starts with it, with the list open or closed. It keeps the `combobox` role and its accessible name.
+  - Select: Publish status, User role, Homepage highlight Type, the Settings taxonomy mapping, and image crop position.
+  - Combobox with type-to-filter (unchanged): Author, Homepage highlight Item and Mission Statement Page, primary term, and the CSV import column mapping.
+  - The rule is set per field, not by option count: Author is short on test data but stays a combobox, and the taxonomy mapping depends on data but is a select.
+  - Disabled options stay unreachable by typeahead too (SEC-5 / UI-11).
+  - Tests that read the value of these fields or typed into them to filter change with the behaviour. They are listed in the step report.
+- **Alternative:** every fixed list stays a combobox (WP5), or the choice is made by option count (fewer than 12 → select).
+- **Undo:** set the field back to `SelectCombobox`.
