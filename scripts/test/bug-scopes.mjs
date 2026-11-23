@@ -207,7 +207,7 @@ export const SCOPES = {
 
   /* round admin-deps (docs/upgrade/plan-admin-deps.md); ids = at-risk [BUG] tests (watch list, no planned closures) */
   "admin-deps-wp0": { ranges: [...block(170), ...block(182), ...block(183)] },
-  "admin-deps-wp1": { ids: ["KB-10414", "KB-10424", "KB-10428", "KB-9502"], ranges: block(171) },
+  "admin-deps-wp1": { ids: ["KB-10414", "KB-10424", "KB-10428", "KB-9502", "KB-17001", "KB-18201", "KB-18301"], ranges: block(171) },
   "admin-deps-wp2": {
     ids: ["KB-11010", "KB-11503", "KB-602", "KB-11701", "KB-11702", "KB-15801", "KB-15803", "KB-15806", "A10"],
     ranges: block(172),
