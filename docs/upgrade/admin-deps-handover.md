@@ -19,7 +19,7 @@ Count check:
 - `[BUG]`: 332 − 14 closed tests (KB-11003 ×7 – one of its eight browser tests was added in WP0b –, KB-11004, KB-11005, KB-11006 ×2, KB-12302, KB-15601, UI-20) + 4 new from WP0b (KB-17001, KB-18201 ×2, KB-18301) = 322. Ledger `work/admin-deps/ledger-wp10/ledger.md`; nothing else differs.
 - passed: grew by the WP0b tests-first set and the new tests of WP4–WP-S.
 
-Commits after the last full run (WP10 ran `verify:step`, `verify`, `verify:build`, `check-bugs --final` on `26ca492`): only this handover (docs).
+Commits after the last full run (WP10 ran `verify:step`, `verify`, `verify:build`, `check-bugs --final` on `26ca492`): `42a9c2f` and the following commit, both docs only (this handover); no re-run needed.
 
 ## 2. Security
 ### Closed
@@ -109,8 +109,34 @@ Config coupling to re-check on the next bumps:
 - AD-D4 leave confirmation kept via `useBlocker`; AD-D6 native `<title>`; AD-D9 only active languages accepted; AD-D10 active links follow router 7; AD-D11 logout uses `clearStore()`.
 - AD-D15 map screens without WebGL2: notice + working tools; attribution without the flag.
 - AD-D16 oldest supported browsers: Chrome/Edge 112, Firefox 116, Safari 17.
-- AD-D17 session flow in this round; **AD-D18 session details decided by the orchestrator while the owner was away – please confirm** (loading views, `Retry-After`, no `authRefresh` retry, signup fix in the hook, role by name).
-- Orchestrator decisions OD-1…OD-14 in `work/admin-deps-questions.md`.
+- AD-D17 session flow in this round; **AD-D18 session details decided by the orchestrator while the owner was away – please confirm**.
+- WP3 behaviour changes (no decision needed unless the owner objects): after a save the leave guard compares against the saved values, so undoing an edit after a save now disarms it (before: stayed armed); a `null` latitude/longitude shows "required" instead of "must not be of the type" (only with broken loaded data).
+
+### 8.1 Decisions the orchestrator took without the owner (please confirm or revert)
+The owner was away from the WP8 commit on. Each row: what, why, how to undo. (Working copy: `work/admin-deps-questions.md`.)
+
+| # | Step | Decision | Why | Undo |
+|---|---|---|---|---|
+| OD-1 | WP7 | Re-locked React: dropped the stale root lock entries (react 18, react-dom 18, @types/react 18, scheduler) and re-ran `npm install`, so one React 19 copy is hoisted. | `npm install -w backend` had left React 18 at the root (two Reacts); `npm dedupe` would have changed 56 unrelated packages. | – (a lockfile fix) |
+| OD-2 | WP7 | Session gate: mount-only ref guard (`AuthenticationSessionActiveGate.tsx`), red-first strict test. | React 19 StrictMode (dev only) re-ran the gate's mount effect on a Suspense reveal → a second `authRefresh` after a login (3 e2e regressions). Production unchanged (verified in react-dom source by the reviewer). | revert the guard; alternative: give `LayoutFull` its own `<Suspense>` (changes the loading view → owner decision, listed below) |
+| OD-3 | WP8 | Install-hygiene rule refined: a nested copy under `apps/backend` is fine for non-singleton packages while other workspaces keep the old root copy (lodash, deepmerge, is-plain-object). | `@culturemap/api`/`core` and tools still use the old versions; bumping them is outside this round. | bump the other workspaces in a later round |
+| OD-4 | WP8 | `vite-plugin-svgr` removed together with its `types` entry in `apps/backend/tsconfig.json`. | Owner: "remove if unused"; the only reference was the type entry, no `?react` imports. | `npm install -w backend -D vite-plugin-svgr@4.5.0` + the types entry |
+| OD-5 | WP8 | `is-plain-object` `paths` entries removed from both backend tsconfigs. | 5.1.0 declares `types` in `exports`; both `tsc` runs clean; removes a path coupling instead of moving it to the nested copy. | re-add the entries |
+| OD-6 | WP7/WP8 | Small review fixes done by the orchestrator: AD-T7 asserts the HTML title swap; the lazy-layout tests use `present()` and wait for the list query; gate comment wording. | review findings, tiny | – |
+| OD-7 | WP8m | Fixed in WP8m (red-first, no entry): the three map screens now remove their Leaflet map on unmount; the WebGL2 check releases its probe context. | Reviewer found that every visit left a WebGL context behind (Chrome drops contexts after ~16 → a base map can go blank). Older than the step, but in the step's owned files and made slightly worse by the probe. | revert the cleanup returns |
+| OD-8 | WP-S | Q1: while a page load's refresh is pending, show only the existing loading icons (gate and `RouteHome`: the light 120 icon; `RoutePrivate`: the full 120 icon). No new text. | design-WP-S Q1 recommendation; no new UI | – |
+| OD-9 | WP-S | Q2: `RoutePrivate` waits (loading view) instead of showing "Access denied" while the refresh runs without a known user. | The entry says the private routes must not decide before the refresh answers. | – |
+| OD-10 | WP-S | Q3: `Retry-After` is honoured on every retried status (seconds or HTTP date; unreadable = absent); above 20 s no retry, the error is delivered; no extra jitter; at most 3 sends. | conservative reading of KB-11003. Note: the API does not expose `Retry-After` cross-origin, so in production the browser cannot read it (an API change, not this round). | – |
+| OD-11 | WP-S | Q4: KB-11005 fixed in `useUserSignupMutation` only (no longer requires the preview token); the core query is unchanged. | plan §1 keeps the shared query as contract; the preview token arrives with the first refresh. | – |
+| OD-12 | WP-S | Q5: no exception for `authRefresh`: as a mutation it is never retried (U-D3/U-D8 as written). | Verified: any network/HTTP failure of `authRefresh` calls `logout()` at once (`services/apollo.ts › refreshSession`), and the API rotates refresh tokens (`serviceAuth.ts › authRefresh` ends the presented session on success). So a retry was only ever useful when the first request never reached the API; after a 502/504 that came back *after* the API refreshed, a retry sends a dead token and logs out anyway. **Consequence:** a transient failure before the API (proxy 502/503, dropped connection) now logs the user out instead of trying up to 3 times. | retry `authRefresh` on a network error without answer and 503 only |
+| OD-13 | WP-S | Q6: KB-11006 by role name (`user` → `/profile`), as U-D3 states. | owner decision wording | – |
+| OD-14 | WP-S | Harness: `httpAnswer` in `test/support/session.tsx` accepts response headers (for `Retry-After` tests). | needed to pin OD-10; additive | – |
+
+| OD-15 | WP8m | Accepted the agent's addition: `TourPathEditor`'s unmount cleanup also clears the 500 ms "dirty" timer and resets its gate, so a StrictMode rebuild behaves like a fresh mount. | mount-only effect; without it a dev rebuild could mark the form dirty early | revert those two lines |
+| OD-16 | WP-S | Fixed a second path of KB-11006 in the step (red first): the tab-wide login listener sent role `user` to `/locations`. The role comes from a module variable (the user of the layout mounted last); the one-line role rule is duplicated next to `RouteHome`'s instead of shared. | same bug, same owner decision U-D3; a module-level listener cannot read the store otherwise | revert the hook change |
+| OD-17 | WP-S | `Retry-After` dates: only the IMF-fixdate form (`Sun, 06 Nov 1994 08:49:37 GMT`) counts; the two obsolete HTTP date forms and odd values ("1.5", "-1") are unreadable = absent. | review: `Date.parse` accepted nonsense and retried at once | accept the obsolete forms |
+| OD-18 | WP-V | Nothing to collect: every changed shot of the round was approved in its step (WP8: 7); WP1, WP5–WP7, WP8m and WP-S ran 72/72 unchanged. | runbook §3 / plan WP-V | – |
+| OD-19 | WP9 | FLAKE-9 gets a note that its cause KB-12302 is fixed; FLAKE-12 stays "fixed" for one round. | bookkeeping | – |
 
 ## 9. Review list of test changes (runbook §8)
 79 files (21 new), 0 tests deleted, 0 skips, 7 baseline updates (owner-approved, f27c383). Full list: `work/admin-deps/verification.md` §12.
@@ -128,7 +154,14 @@ To confirm by the owner: AD-D18 behaviour (session), OD-7 (map cleanup), the WP8
 - `npm ci` (the lockfile changed in WP1–WP8m). No migrations, no new environment variables.
 - The admin build now targets Chrome/Edge 112+, Firefox 116+, Safari 17+ (AD-D16).
 - maplibre's worker is a separate build chunk (`maplibre-gl-worker-*.js`); serve `build/assets` as before.
-- **Real-tile check** after deploy (or before, with `vite preview`): checklist in `work/admin-deps-questions.md`.
+- **Real-tile check** (AD-D15) – agents cannot load the real style (no `.env`, no external network); please check once:
+  Agents cannot load the real style (no `.env`, no external network). Please check once:
+  1. `npm run dev` for the admin with your real `VITE_MAP_JSON`; open **Location Update**, **Settings** (location display) and **Tour Update**.
+  2. Tiles and labels appear; zoom in to the tour map's max zoom (20) – maplibre 6 overscales differently.
+  3. Browser console: no `Worker failed to load`, no style errors. Legacy-expression warnings for the style's 78 old-style `stops` are possible (the style JSON stays unchanged by decision).
+  4. Attribution reads "Leaflet" (no flag) plus "Openstreet Map Contributors".
+  5. Build + `vite preview` of `apps/backend`: the same three screens (the worker is a separate chunk `maplibre-gl-worker-*.js`).
+  6. Optional: a browser without WebGL2 (e.g. Chrome with `--disable-webgl2` or a GPU-less VM) shows the notice above the map and the tools still work.
 
 ## 11. Flakes and noise
 - No flake in the WP10 run (0 unexpected, 0 start-up retries).
@@ -138,7 +171,24 @@ To confirm by the owner: AD-D18 behaviour (session), OD-7 (map cleanup), the WP8
 - Noise: Emotion `:first-child` warnings; ~90 React "key spread" warnings per run (`FieldInput.tsx`, pre-existing, Q-4); Vitest "Failed to resolve dependency … optimizeDeps.include" lines for non-hoisted packages (pre-existing).
 
 ## 12. Open points for the owner
-See `work/admin-deps-questions.md` (Q-1…Q-8): LayoutFull's own Suspense; visual specs waiting for settled pages; the CRA `browserslist` block; the React key warning; the no-WebGL2 notice text; `authRefresh` retry (Q-6); `Retry-After` CORS exposure (Q-7, API); tab-wide landing for a tab that was logged out (Q-8).
+Each with context and a suggestion (working copy: `work/admin-deps-questions.md`).
+
+| # | Topic | Question | Suggestion |
+|---|---|---|---|
+| Q-1 | Shell loading (from OD-2) | Give `LayoutFull` its own `<Suspense>` so the app shell's effects (gate, `RouteAnnouncer`) are not re-run in dev on a reveal? Changes what shows while the layout loads (visual shots). | later round, together with the session-flow round |
+| Q-2 | Visual specs | Make the visual specs wait for the settled page explicitly (H-V1: locked type selects; textareas), so shots stop depending on font-load timing (WP8 showed both baselines caught unsettled pages). | yes, next test round |
+| Q-3 | Browserslist | The CRA `browserslist` block in `apps/backend/package.json` is not read by Vite and contradicts AD-D16. Remove or align it? | remove in the next round (not done in WP10: changes after verification need a new verification) |
+| Q-4 | React key warning | `FieldInput.tsx` spreads `key` into JSX (~90 dev warnings per gate since WP3). One-line fix. | fix in the next round (not done in WP10, same reason) |
+| Q-6 | `authRefresh` retry (OD-12) | Keep "never retry mutations" for `authRefresh` too (a transient proxy failure logs the user out), or allow one retry on a network error without answer / 503? | keep as decided unless logouts are reported |
+| Q-7 | `Retry-After` (OD-10) | The API sets `Retry-After` only on rate-limited mutations and does not expose it via CORS, so the admin cannot read it in production. Expose it (`exposedHeaders`) in a later API round? | yes, API round |
+| Q-8 | Tab-wide login landing | A tab that was logged out when another tab logs in as role `user` still goes to `/locations` (it cannot know the new role). Navigate to `/` and let `RouteHome` decide? Changes U-UI28's pushed path. | yes, in a later session round |
+| Q-5 | WP8m notice text | The no-WebGL2 notice text was drafted by the orchestrator: en "This browser cannot show the background map. You can still use the map tools.", de "Dieser Browser kann die Hintergrundkarte nicht anzeigen. Die Kartenwerkzeuge funktionieren trotzdem." | confirm or reword |
+| Q-9 | fallow | Plan §8 asks for no new `fallow:dead-code` findings; WP10 found two new duplicate-name pairs (`moduleRoutes` from WP5's shared route module, `BUG_ASSERT` in tests). Not fixed after verification. | rename in the next round (exception to the definition of done) |
+| Q-10 | Vite warnings | Vitest prints "Failed to resolve dependency … optimizeDeps.include" for non-hoisted packages (Apollo, RTL, TipTap, react-router). The WP4 note planned a look in WP10; not addressed (harmless, no reload). | look at them with the next build-tool round (Vite 8) |
+
+Also for the owner:
+- **Rule slips by subagents** (each self-reported, no effect on the repo): a WP0b grep printed one line of `apps/backend/.env` (`VITE_DEFAULT_LANGUAGE=de`, no secret); `rm` was chained instead of a standalone call three times (the WP4 design-note agent in `/tmp`, the WP6 table agent, the WP7 agent – each deleting only its own temporary file). Every brief repeats both rules.
+- **Definition-of-done exception:** plan §8 "fallow: no new findings" – two new duplicate-name pairs (Q-9).
 
 ## 13. Leads for the next round
 - react-router 8, TypeScript 7, Vite 8, `eslint-plugin-react-hooks` 7 (AD-D7).
