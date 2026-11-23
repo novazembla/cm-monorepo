@@ -96,3 +96,9 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
   - the Leaflet attribution prefix stays plain "Leaflet" text, without the flag Leaflet 1.8+ adds.
 - **Alternatives:** skip the base map silently, or accept the crash; agent before/after screenshots, or no tile check; the library's default attribution.
 - **Undo:** `git revert` the WP8m commit parts.
+
+### AD-D16 Oldest supported browsers for the admin (owner, 2026-11-23)
+- **What:** query-string 10 (WP8) uses the regular-expression `v` flag, so the admin no longer starts in Chrome/Edge < 112, Firefox < 116 or Safari < 17 (all released in 2023). Accepted: these versions are the admin's floor, set as `build.target` in `apps/backend/vite.config.ts` (`chrome112`, `edge112`, `firefox116`, `safari17`). The tests run only current Chromium and do not check the floor.
+- **Alternatives:** pin query-string 9.5.1 (no `v` flag, same API); replace query-string with `URLSearchParams` in `useRouter`.
+- **Undo:** pin query-string 9.5.1 and drop `build.target`.
+- **Note:** the `browserslist` block in `apps/backend/package.json` (from the old CRA setup) is not read by Vite and does not describe the floor; WP10 or a later round may remove or align it.

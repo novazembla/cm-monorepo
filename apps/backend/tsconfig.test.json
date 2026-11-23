@@ -4,7 +4,6 @@
     "paths": {
       "~/*": ["src/*"],
       "@chakra-ui/react/conditions": ["../../node_modules/@chakra-ui/react/dist/types/styled-system/generated/conditions.gen.d.ts"],
-      "is-plain-object": ["../../node_modules/is-plain-object/is-plain-object.d.ts"],
       "vitest/browser": ["../../node_modules/vitest/browser/context.d.ts"]
     }
   },

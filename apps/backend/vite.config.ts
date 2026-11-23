@@ -15,6 +15,8 @@ export default defineConfig({
   base: '/',
   build: {
     outDir: "build",
+    // Oldest supported browsers: query-string uses the regular-expression `v` flag, which these versions added
+    target: ["chrome112", "edge112", "firefox116", "safari17"],
   },
   plugins: [react()]
 })
