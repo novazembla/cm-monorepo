@@ -232,15 +232,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/modules/Pages/Update.tsx › Update` (`onSubmit`, `pullAfterUpdate`)
 - **Proven by:** `apps/backend/test/browser/pages/update-save.browser.test.tsx › [BUG] KB-11801 changing a published page to Draft and saving also requests the frontend URLs AG-PG2`
 
-### KB-11601 Changing a homepage highlight's type keeps its item and searches the old type
-- **Severity:** medium
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **What the code does:** `FieldSelect` gives its `SelectCombobox` an `onChange` that only calls `setValue(name, value, { shouldDirty: true })` and never calls `settings.onChange`. The DashBoard passes a `settings.onChange` that clears the highlight's `id` and `item` when its type changes; it never runs. After a change from Event to Location the row keeps showing the event (measured). From the code: the item search keeps sending the `events` query (`searchQueryGQL` is chosen from `getValues` at render, and the bare `setValue` does not re-render the form), and a save stores the row as `type: "location"` with the event's id and item, so the public `homepage` query looks up a location with the event's id. The DashBoard is the only `FieldSelect` user that passes `settings.onChange` (no copies); `FieldSelectSettings.onChange` is typed as a DOM `ChangeEventHandler`, not as the combobox's value callback.
-- **What it should do:** changing a highlight's type clears its item, and the item search switches to the new type (owner, AG-D5 Q11).
-- **Where:** `apps/backend/src/components/forms/FieldSelect.tsx › FieldSelect` (the `onChange` passed to `SelectCombobox`); `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (the type `FieldSelect` with `settings.onChange`, `searchGQL` from `getValues`)
-- **Proven by:** `apps/backend/test/browser/dashboard/homepage.browser.test.tsx › [BUG] KB-11601 changing a highlight's type from Event to Location clears its item and the item search sends the locations query AG-DB4`
-
 ### KB-11602 A homepage highlight row without an item is saved
 - **Severity:** low
 - **Class:** FORM-UI

@@ -74,7 +74,9 @@ test.describe("Homepage screenshots @homepage @visual", () => {
     const { base, f } = await resetAndSeed();
     await homepageSeeded(f, base);
     await openHomepage(page, { loaded: true });
-    await page.getByRole("combobox", { name: "Type" }).first().click();
+    // the Type of a row that links to an item is locked, so the shot opens the Type of a new row
+    await page.getByRole("button", { name: "Add highlight" }).click();
+    await page.getByRole("combobox", { name: "Type" }).last().click();
     await expect(page.getByRole("option", { name: "Location", exact: true })).toBeVisible();
     await expect(page.getByRole("option", { name: "Tour", exact: true })).toBeVisible();
     await shootOpen(page, "hv4-homepage-select-open.png");

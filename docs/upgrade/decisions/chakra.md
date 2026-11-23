@@ -102,3 +102,8 @@ The owner answered on 2026-11-22.
   - Tests that read the value of these fields or typed into them to filter change with the behaviour. They are listed in the step report.
 - **Alternative:** every fixed list stays a combobox (WP5), or the choice is made by option count (fewer than 12 → select).
 - **Undo:** set the field back to `SelectCombobox`.
+
+### CK-D14 A homepage highlight's type is locked while the row links to an item (owner, 2026-11-23)
+- **What:** the Type select of a highlight row is disabled as long as the row has an item; clearing the item unlocks it. This replaces the admin-round decision Q11 ("changing the type clears the item"): the type can no longer change under a linked item. On a row without an item the item search follows the chosen type. KB-11601 is closed by it.
+- **Alternative:** Q11 as decided (the type stays free and a change clears the item).
+- **Undo:** drop `isDisabled` on the highlight Type in `DashBoard.tsx`.

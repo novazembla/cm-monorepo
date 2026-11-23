@@ -102,8 +102,13 @@ const Update = () => {
     getValues,
     setValue,
     control,
+    watch,
     formState: { isSubmitting, isDirty, errors },
   } = formMethods;
+
+  // watched so that a row re-renders when its type or item changes: the item search follows the
+  // type, and the type is locked while the row links to an item
+  const watchedHighlights = watch("highlights");
 
   const { fields, remove, swap, insert, append } = useFieldArray({
     control,
@@ -288,9 +293,10 @@ const Update = () => {
                   {fields && fields.length > 0 && (
                     <Box borderTop="1px solid" borderColor="gray.300" pt="2">
                       {fields.map((f: any, index) => {
-                        const currentType = getValues(
-                          `highlights[${index}].type`
-                        );
+                        const currentType =
+                          watchedHighlights?.[index]?.type ??
+                          getValues(`highlights[${index}].type`);
+                        const hasItem = !!watchedHighlights?.[index]?.id;
                         let searchGQL = eventsSearchGQL;
 
                         if (currentType === "location")
@@ -312,6 +318,7 @@ const Update = () => {
                                 name={`highlights[${index}].type`}
                                 id={`highlights[${index}].type`}
                                 variant="select"
+                                isDisabled={hasItem}
                                 label={t(
                                   "module.homepage.field.type.label",
                                   "Type"
@@ -345,16 +352,6 @@ const Update = () => {
                                   return 0;
                                 })}
                                 settings={{
-                                  onChange: () => {
-                                    setValue(
-                                      `highlights[${index}].id`,
-                                      undefined
-                                    );
-                                    setValue(
-                                      `highlights[${index}].item`,
-                                      undefined
-                                    );
-                                  },
                                   hideLabel: true,
                                   defaultValue: f.type ?? defaultType,
                                 }}

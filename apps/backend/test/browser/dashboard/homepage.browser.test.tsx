@@ -112,18 +112,33 @@ it("'add below' inserts a row below the current one and the saved order keeps it
   ]);
 });
 
-it("[BUG] KB-11601 changing a highlight's type from Event to Location clears its item and the item search sends the locations query AG-DB4", async () => {
-  const r = await renderLoaded();
+it("a highlight's type is locked while the row links to an item; clearing the item unlocks it AG-DB4", async () => {
+  await renderLoaded();
   await expect.poll(() => typeSelect(0).element().textContent).toBe("Event");
+  await expect.element(typeSelect(0)).toBeDisabled();
+  await expect.element(typeSelect(1)).toBeDisabled();
 
-  await typeSelect(0).click();
+  const clearItem = page.getByRole("button", { name: "Clear selected element" }).first();
+  await clearItem.click();
+  await expect.element(page.getByText("Jazz night")).not.toBeInTheDocument();
+  await expect.element(typeSelect(0)).toBeEnabled();
+  await expect.element(typeSelect(1)).toBeDisabled();
+});
+
+it("a highlight row without an item can change its type, and the item search then sends the new type's query AG-DB4", async () => {
+  const r = await renderLoaded();
+  await page.getByRole("button", { name: "Add highlight" }).click();
+  const newRow = 3;
+  await expect.element(typeSelect(newRow)).toBeEnabled();
+
+  await typeSelect(newRow).click();
   await page.getByRole("option", { name: "Location", exact: true }).click();
-  await expect.poll(() => typeSelect(0).element().textContent).toBe("Location");
+  await expect.poll(() => typeSelect(newRow).element().textContent).toBe("Location");
 
-  await expect.element(page.getByText("Jazz night"), BUG_ASSERT).not.toBeInTheDocument();
-  await userEvent.type(searchItem(0), "lake");
-  await expect.poll(() => r.apollo.lastCall("locations")?.variables, BUG_ASSERT).toEqual(searchFor("lake"));
-  await expect.element(page.getByRole("option", { name: "House by the lake" }), BUG_ASSERT).toBeVisible();
+  await userEvent.type(searchItem(newRow), "lake");
+  await expect.poll(() => r.apollo.lastCall("locations")?.variables).toEqual(searchFor("lake"));
+  await page.getByRole("option", { name: "House by the lake" }).click();
+  await expect.element(typeSelect(newRow)).toBeDisabled();
 });
 
 it("[BUG] KB-11602 a highlight row without an item is refused on save, with a message on that row AG-DB5", async () => {

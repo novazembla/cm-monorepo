@@ -131,7 +131,7 @@ All collected points with context: `work/chakra-open-points.md`.
 - `lint-staged` globs in `apps/backend/package.json` still name `scss`.
 OWNER: PLEASE REMOVE
 DONE: both globs read `{js,jsx,ts,tsx,json,css,md}`.
-- `FieldSelectSettings` props `onChange`, `key`, `name`, `className`, `valid` are unused (G-2; KB-11601 is the open bug).
+- `FieldSelectSettings` props `onChange`, `key`, `name`, `className`, `valid` are unused (G-2; `onChange` was only passed by the DashBoard, which no longer does since CK-D14).
 - `MappedTaxonomiesPicker` has a hard-coded required flag: candidate member of the `star-hardcoded-not-schema` pattern row (not added).
 OWNER: PLEASE EXPLAIN THAT
 ANSWER: the settings field "taxMapping" (`config/settings.ts`) renders `MappedTaxonomiesPicker`, which gives each of its five selects `isRequired={true}` by hand. The star is therefore not read from the field's yup schema, the way the `star-hardcoded-not-schema` pattern describes. Today it is not a bug: the schema marks all five as `required()`, so star and rule agree. It only becomes one if someone makes a mapping optional in the schema, because the star would stay. So it is a candidate (same cause), not a member (no wrong behaviour), and no entry or test was added. The fix would be the pattern's generic one: derive the star from the schema.
@@ -151,3 +151,8 @@ DONE: the six values no browser applied were removed: `mb="0.2"` ×2 (`MapLocati
 - Select: Publish status, User role, Homepage highlight Type, Settings taxonomy mapping, image crop position. Combobox unchanged: Author, homepage Item / Mission Statement Page, primary term, CSV column mapping.
 - Test changes (owner decision, not CK-D12): the chosen value is read from the trigger text instead of `toHaveValue` in 9 browser files and 3 e2e specs; e2e `chooseInSelect` clicks the option instead of typing; the KB-15803 helper reads the trigger text (still red by assertion). New: `test/browser/admin/select-list.browser.test.tsx` (10 tests, incl. a contributor never reaching Published/Rejected by typeahead).
 - `verify:step`: 2916 passed, 334 `[BUG]` failing as expected, 0 regressions; visual 72/72 without `-u`.
+
+## 16. Highlight type locked while linked (CK-D14)
+- On the homepage, a highlight row's Type is disabled while the row links to an item; clearing the item ("Clear selected element") unlocks it. The rows are watched, so the item search follows a type change on a row without an item.
+- Closes KB-11601 (a type change can no longer keep an item of the old type; the search switches to the new type). Its `[BUG]` test became two green tests in `test/browser/dashboard/homepage.browser.test.tsx` (AG-DB4); entry deleted, register updated. The DashBoard's never-called `settings.onChange` was removed.
+- Visual: hv4 opened the Type of the first (linked) row; it now adds a row and opens that row's Type. The homepage shots show the locked Types in the disabled look: owner approval needed for the changed shots.
