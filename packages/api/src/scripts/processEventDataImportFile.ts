@@ -199,6 +199,23 @@ const processDataImportedRow = async (
     let titleEn = getRowValueOrEmptyString(mapping, row, "title-en");
     let eventId = getRowValueOrEmptyString(mapping, row, "eventId");
 
+    // every row without an Event ID would hash to the same value and update
+    // one shared event, so such rows are skipped and nothing is changed
+    if (eventId === "") {
+      const rowLabel = row["###" as any] ? ` #${row["###" as any]}` : "";
+      const rowTitle = titleDe || titleEn;
+      warnings.push(
+        lang === "de"
+          ? `Zeile${rowLabel} übersprungen: keine Veranstaltungs-ID${
+              rowTitle ? ` („${trimString(rowTitle, 60)}“)` : ""
+            }`
+          : `Skipped row${rowLabel}: no Event ID${
+              rowTitle ? ` ("${trimString(rowTitle, 60)}")` : ""
+            }`
+      );
+      return;
+    }
+
     if (titleDe === "" && titleEn !== "") titleDe = titleEn;
 
     if (titleEn === "" && titleDe !== "") titleEn = titleDe;

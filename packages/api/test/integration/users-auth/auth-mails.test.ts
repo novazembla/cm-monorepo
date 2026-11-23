@@ -17,7 +17,8 @@ import bcrypt from "bcrypt";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { startMailCapture, type MailCapture } from "../../support/mail";
-import { apiModule, failCall } from "../../support/interleave";
+import { apiModule, failCall, holdCall } from "../../support/interleave";
+import { withDeadline } from "../../support/child-api";
 import { setPublicRegistration } from "../../support/public-registration";
 import { makeToken } from "../../support/tokens";
 import { AUTH_PASSWORD_REQUEST, AUTH_REQUEST_VERIFICATION, AUTH_VERIFY_EMAIL } from "../auth/documents";
@@ -68,8 +69,12 @@ describe("authPasswordRequest mail", () => {
     const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
     expect(res.data.authPasswordRequest.result).toBe(true);
 
-    const row = await testDb().token.findFirst({ where: { userId: editor.id, type: "resetPassword" } });
-    expect(row).toBeTruthy();
+    // the token is made after the answer
+    const row = await vi.waitFor(async () => {
+      const found = await testDb().token.findFirst({ where: { userId: editor.id, type: "resetPassword" } });
+      expect(found).toBeTruthy();
+      return found;
+    });
     const minutes = (row!.expires.getTime() - Date.now()) / 60_000;
     expect(Math.abs(minutes - 240)).toBeLessThan(2);
 
@@ -115,6 +120,22 @@ describe("authPasswordRequest mail", () => {
     expect(msg.text).toContain(`To reset your password, click on this link: ${link}`);
     expect(msg.text).toContain("If you did not request any password resets, then ignore this email.");
     expect(msg.text).toContain("CultureMap Test team");
+  });
+
+  it("a request for a registered address answers before its reset token is made, so the answer time does not reveal the address", async () => {
+    const api = await startTestApi();
+    const editor = getBaseline().users.editor;
+    const tokens = await apiModule<typeof import("../../../src/services/serviceToken")>("services/serviceToken");
+    const hold = holdCall(tokens, "tokenGenerateResetPasswordToken");
+
+    const answer = await withDeadline(api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email }), 2_000);
+    hold.release();
+    await hold.settled;
+
+    expect(answer.timedOut ? "no answer within 2 s" : answer.value.data).toEqual({ authPasswordRequest: { result: true } });
+    const [msg] = await mail.waitFor(editor.email);
+    const row = await testDb().token.findFirst({ where: { userId: editor.id, type: "resetPassword" } });
+    expect(msg.text).toContain(`/reset-password/?token=${row!.token}`);
   });
 
   it("a failing mail transport still answers true (U-A24)", async () => {

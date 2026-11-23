@@ -5,7 +5,7 @@
  * 2. URL guard, then writes { databaseUrl, adminUrl, containerId } to e2e/.state.json.
  * 3. Sets TEST_ENV + DATABASE_URL + API_PORT=4499 BEFORE importing the API source.
  * 4. Imports packages/api/src/index.ts (never apps/api/src/index.ts), applies
- *    apps/api/culturemap.js, adds GET /health, calls startApi() – the only place
+ *    packages/api/test/fixtures/site-config/culturemap.js, adds GET /health, calls startApi() – the only place
  *    startApi() runs in the test setup. Crons start, but their spawn targets
  *    (.cwd/packages/api/dist/scripts/*.js) do not exist.
  * 5. Geocoding: Nominatim and HERE stubs on loopback (support/geocoder.ts) are started before
@@ -44,7 +44,7 @@ Object.assign(process.env, TEST_ENV, API_ENV, { DATABASE_URL: databaseUrl, HERE_
 assertTestDatabaseUrl(process.env.DATABASE_URL, adminUrl);
 
 const api: any = await import("../packages/api/src/index.ts");
-const cm: any = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
+const cm: any = await import(resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js"));
 api.config.updateApiConfig(cm.default);
 api.config.updateApiConfig(e2eGeocoderApiConfig(geocoder));
 // the specs log in through the UI many times per user and minute

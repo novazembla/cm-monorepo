@@ -1,6 +1,6 @@
 /**
  * Users round smoke: `setPublicRegistration` switches `enablePublicRegistration` of the running API per test and
- * restores it. Both values are tried on `userSignup`. The value of the site config (`apps/api/culturemap.js`)
+ * restores it. Both values are tried on `userSignup`. The value of the site config (`packages/api/test/fixtures/site-config/culturemap.js`)
  * is `false`, so a test that does not switch sees a refused signup.
  */
 import { describe, expect, it } from "vitest";

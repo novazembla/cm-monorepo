@@ -17,7 +17,7 @@ const SCOPE = "backend";
 const LOGIN_ALL = `mutation ($scope: String!, $email: EmailAddress!, $password: String!) {
   authLogin(scope: $scope, email: $email, password: $password) {
     __typename
-    user { __typename id roles permissions }
+    user { __typename id }
     tokens { __typename access { __typename expires } refresh { __typename expires } preview { __typename expires } }
   }
 }`;
@@ -27,7 +27,7 @@ const LOGIN_REFRESH_TOKEN = `mutation ($scope: String!, $email: EmailAddress!, $
 const REFRESH_ALL = `mutation ($scope: String!) {
   authRefresh(scope: $scope) {
     __typename
-    user { __typename id roles permissions }
+    user { __typename id }
     tokens { __typename access { __typename expires } refresh { __typename expires } preview { __typename expires } }
   }
 }`;
@@ -37,7 +37,7 @@ const PASSWORD_RESET = "mutation ($password: String!, $token: String!) { authPas
 const PROFILE_PASSWORD_UPDATE = `mutation ($scope: String!, $id: Int!, $password: String!) { userProfilePasswordUpdate(scope: $scope, id: $id, password: $password) { id } }`;
 
 describe("authLogin", () => {
-  it("answers the payload of the user: id, tokens with their expiry; the user's roles and permissions are not part of it", async () => {
+  it("answers the payload of the user: id, tokens with their expiry", async () => {
     const api = await startTestApi();
     const { editor } = getBaseline().users;
 
@@ -47,7 +47,7 @@ describe("authLogin", () => {
     expect(res.data).toEqual({
       authLogin: {
         __typename: "AuthPayload",
-        user: { __typename: "AuthUser", id: editor.id, roles: null, permissions: null },
+        user: { __typename: "AuthUser", id: editor.id },
         tokens: {
           __typename: "AuthPayloadTokens",
           access: { __typename: "AuthPayloadToken", expires: expect.any(String) },

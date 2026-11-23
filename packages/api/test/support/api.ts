@@ -16,7 +16,7 @@
  *   await api.close();                                 // optional; db.worker closes it in afterAll
  *
  * Options: startTestApi({ config: { …ApiConfigOverwrite } }) is applied with updateApiConfig
- * after apps/api/culturemap.js (applied by default, as in production; `culturemapConfig: false` skips it).
+ * after packages/api/test/fixtures/site-config/culturemap.js (applied by default, as in production; `culturemapConfig: false` skips it).
  * The GraphQL rate limits are 1000 per minute in the test API (TEST_GRAPHQL_RATE_LIMIT, set between the two);
  * `startTestApi({ rateLimits: "production" })` leaves the config's own values (10 per minute) for the tests of the limits.
  * Docs (`doc`) may be a DocumentNode (e.g. from @culturemap/core) or a query string.
@@ -136,7 +136,7 @@ export function startTestApi(opts: StartTestApiOptions = {}): Promise<TestApi> {
 async function boot(opts: StartTestApiOptions): Promise<TestApi> {
   const config = await import("../../src/config");
   if (opts.culturemapConfig !== false) {
-    const cm = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
+    const cm = await import(resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js"));
     config.updateApiConfig(cm.default);
   }
   if (opts.rateLimits !== "production") config.updateApiConfig({ graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT } as any);

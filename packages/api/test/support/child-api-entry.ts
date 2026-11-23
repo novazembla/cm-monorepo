@@ -6,7 +6,7 @@
  *
  * Input (env, set by the parent): TEST_ENV + DATABASE_URL (the worker's test DB),
  * CM_CHILD_ADMIN_URL (container admin URL for the URL guard), CM_CHILD_CONFIG (JSON
- * ApiConfigOverwrite, optional), CM_CHILD_CULTUREMAP ("0" skips apps/api/culturemap.js),
+ * ApiConfigOverwrite, optional), CM_CHILD_CULTUREMAP ("0" skips packages/api/test/fixtures/site-config/culturemap.js),
  * CM_CHILD_PROCESS_HANDLERS ("0" keeps Node's defaults instead of the production handlers
  * from apps/api/src/processHandlers.ts).
  */
@@ -26,7 +26,7 @@ if (process.env.CM_CHILD_PROCESS_HANDLERS !== "0") {
 
 const config: any = await import("../../src/config");
 if (process.env.CM_CHILD_CULTUREMAP !== "0") {
-  const cm: any = await import(resolve(REPO_ROOT, "apps/api/culturemap.js"));
+  const cm: any = await import(resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js"));
   config.updateApiConfig(cm.default);
 }
 // the GraphQL rate limits are far above what a test sends (a child config may set its own)

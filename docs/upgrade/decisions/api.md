@@ -257,3 +257,22 @@ The owner answered on 2026-11-21.
 - **Why:** owner request; both steps change only `package.json` files and the lockfile, and the sweep needs Nexus gone first – one install and one gate cycle instead of two.
 - **Alternative:** keep WP28 as its own step.
 - **Undo:** restore the WP28 sections of the plan and appendix from git.
+
+### API-D34 Owner answers to the open points of the handover (owner, 2026-11-23)
+- **Source:** `docs/upgrade/api-handover.md` §12, with context and the owner's answers in `work/open-points-api.md` (numbers below are §12's).
+- **Accepted as recommended (no change):** 1 (C1 text from graphql-scalars), 2 (unreasoned `eslint-disable` lines stay until the files are touched), 3 (`globals`), 4 (`pg` and the adapter in the root `package.json`), 7 (KB-13302 test wording confirmed), 8 (upload 429 keeps the connection), 10 (CSV mapping selects disabled after the assign stage), 13 (`authRefresh` exempt), 14 (per-e-mail and per-user limits; anyone can use up a victim's limits), 18 (Pothos layout), 19 (all D29 defaults of WP13a-2 and WP6–WP13), 22 (fallow leftovers), 25 (`.env` values on the server are unquoted and fine). Export links from before the deploy: none exist in production.
+- **Done in the follow-up (2026-11-23):**
+  - 5: `AuthUser.roles` and `AuthUser.permissions` removed from the schema (contract change; no client selected them; C1 snapshot updated, two characterisation tests no longer select them).
+  - 6: CSV stays UTF-8 only; documented in the root `README.md` ("Data import and export").
+  - 9: `trust proxy` = `loopback` (Apache on the same host forwards to 127.0.0.1); red-first test `uploads/upload-rate-limit-proxy.test.ts`. The Apache CORS lines are to be removed (`docs/upgrade/todo-on-deploy.md`); README section "Reverse proxy and CORS".
+  - 11: the password-request success text is neutral in English and German ("If this email address is registered, …" / "Falls diese E-Mail-Adresse registriert ist, …"). Normal tests whose looked-up text changed by this decision: `apps/backend/test/browser/public/password.browser.test.tsx › success sends authPasswordRequest …`, `e2e/tests/users/password-and-mail.spec.ts`, `e2e/tests/visual/users.visual.spec.ts` (the visual shot `uv2-password-request-thanks` was the only differing shot of the visual run, 71/72 matched; owner approved it on 2026-11-23 and only its baseline was updated); new browser test for the German text.
+  - 12 (option c): the password request answers first; the lookup, the token and the mail run after the answer. Red-first test `users-auth/auth-mails.test.ts › a request for a registered address answers before its reset token is made …`. Side effect: a database failure during the request is now only logged (it answered BAD_REQUEST before). Tests that read the reset token right after the request now wait for it (setup only, assertions unchanged): `users-auth/auth-mails.test.ts › … (U-A20)`, `auth/sessions.test.ts` (two tests).
+  - 15: limits plan drafted, `docs/upgrade/plan-limits.md`.
+  - 16: the context-creation path added to KB-12902 with its own `[BUG]` test (`auth/context-failure.test.ts`).
+  - 17: production `DATABASE_URL` points at the local database without `sslmode`; no change needed.
+  - 20: KB-13301 collected in `docs/upgrade/planned-contract-changes.md`.
+  - 21: CSV-1 / SEC-18 fixed: rows without Event ID are skipped with a warning (`processEventDataImportFile.ts`); its two `[BUG]` tests are normal now, entry deleted, security list regenerated.
+  - 23: `scripts/cm_api_deploy.sh` builds before it migrates (and checks `git pull`); `docs/upgrade/todo-on-deploy.md` reminds to upload the script.
+  - 24: `apps/api/culturemap.js` is git-ignored; each server checkout keeps its own copy (owner: no shared file, a failed deploy must leave the live config untouched), the deploy script stops if the build checkout has none and prints the diff to the live copy; the tests and the e2e stack use `packages/api/test/fixtures/site-config/culturemap.js`. The owner removes the file from the index (`git rm --cached apps/api/culturemap.js`) when committing.
+- **Status:** closed 2026-11-23. The owner ran `npm run verify:step` (incl. `npm run test:all`) on the result; it passed. Open for the deploy: `docs/upgrade/todo-on-deploy.md`.
+- **Undo:** per point, in the files named.

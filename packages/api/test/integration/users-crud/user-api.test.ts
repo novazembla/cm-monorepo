@@ -44,7 +44,7 @@ const PROFILE_READ_ALL = `query ($scope: String!, $id: Int!) {
     profileImage { id ownerId nanoid status cropPosition meta orderNumber alt credits createdAt updatedAt } }
 }`;
 const SIGNUP_ALL = `mutation ($scope: String!, $data: UserSignupInput!) {
-  userSignup(scope: $scope, data: $data) { __typename user { __typename id roles permissions } tokens { __typename access { __typename expires } preview { expires } } }
+  userSignup(scope: $scope, data: $data) { __typename user { __typename id } tokens { __typename access { __typename expires } preview { expires } } }
 }`;
 const CREATE_ALL = `mutation ($scope: String!, $data: UserCreateInput!) { userCreate(scope: $scope, data: $data) { ${USER_FIELDS} } }`;
 const PROFILE_UPDATE_ALL = `mutation ($scope: String!, $id: Int!, $data: UserProfileUpdateInput!) {
@@ -274,8 +274,7 @@ describe("userSignup", () => {
     expect(res.data).toEqual({
       userSignup: {
         __typename: "AuthPayload",
-        // the signup payload carries the id only: roles and permissions are not set on it
-        user: { __typename: "AuthUser", id: stored.id, roles: null, permissions: null },
+        user: { __typename: "AuthUser", id: stored.id },
         tokens: { __typename: "AuthPayloadTokens", access: { __typename: "AuthPayloadToken", expires: expect.any(String) }, preview: { expires: expect.any(String) } },
       },
     });

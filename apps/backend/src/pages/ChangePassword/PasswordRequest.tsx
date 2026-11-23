@@ -80,7 +80,7 @@ const PasswordRequest = () => {
           <Text>
             {t(
               "page.passwordrequest.requestInYourEmail",
-              "We've sent you an email with a password request link. Please click the link provided to reset your password."
+              "If this email address is registered, we have sent a link to reset the password to it. Please check your inbox and click the link."
             )}
           </Text>
         </AuthenticationFormContainer>

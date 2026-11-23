@@ -4,7 +4,7 @@
  * Intended behaviour (plan round two §4.1): a public suggestion cannot change an existing image
  * that it did not create.
  *
- * The location suggestion geocodes the address. `apps/api/culturemap.js` selects a real
+ * The location suggestion geocodes the address. `packages/api/test/fixtures/site-config/culturemap.js` selects a real
  * provider, so the file's first (and only) API instance points every provider at a loopback
  * geocoder stub.
  */

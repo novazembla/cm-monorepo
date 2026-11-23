@@ -22,7 +22,7 @@ test.describe("Users password reset, verification and profile @users", () => {
     await page.goto("/forgot-password");
     await page.getByLabel("Email Address").fill(editor.email);
     await page.getByRole("button", { name: "Request reset link" }).click();
-    await expect(page.getByText("We've sent you an email with a password request link", { exact: false })).toBeVisible();
+    await expect(page.getByText("If this email address is registered, we have sent a link to reset the password", { exact: false })).toBeVisible();
 
     const token = await waitForToken(editor.id, "resetPassword");
     await page.goto(`/reset-password?token=${encodeURIComponent(token)}`);

@@ -9,7 +9,7 @@
  * releases the hold first. Today the operation answers at once, so the fallback never decides
  * the outcome.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi, type Session, type TestApi } from "../../support/api";
 import { apiModule, holdCall } from "../../support/interleave";
@@ -41,6 +41,15 @@ async function orderedLogin(api: TestApi, role: "editor" | "administrator"): Pro
   create.restore();
   return s;
 }
+
+
+/** the reset token of a password request: it is made after the request has been answered */
+const resetTokenOf = (userId: number) =>
+  vi.waitFor(async () => {
+    const found = await testDb().token.findFirst({ where: { userId, type: "resetPassword" } });
+    if (!found) throw new Error("no reset token yet");
+    return found;
+  });
 
 describe("login token delete", () => {
   it("a login whose token delete finishes first leaves a usable session", async () => {
@@ -125,7 +134,7 @@ describe("logout and password reset token delete", () => {
     const s = await orderedLogin(api, "editor");
     const req = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
     expect(req.data?.authPasswordRequest?.result).toBe(true);
-    const row = await testDb().token.findFirst({ where: { userId: editor.id, type: "resetPassword" } });
+    const row = await resetTokenOf(editor.id);
     expect(row?.token).toBeTruthy();
 
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
@@ -152,7 +161,7 @@ describe("password reset and tokens issued before", () => {
     expect((await read()).data?.userProfileRead?.id).toBe(editor.id); // premise: the token works before the reset
 
     await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
-    const row = await testDb().token.findFirst({ where: { userId: editor.id, type: "resetPassword" } });
+    const row = await resetTokenOf(editor.id);
     const reset = await api.gql(AUTH_PASSWORD_RESET, { password: "a-new-password-1", token: row!.token });
     expect(reset.data?.authPasswordReset?.result).toBe(true);
 

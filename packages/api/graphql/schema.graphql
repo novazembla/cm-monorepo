@@ -27,12 +27,6 @@ type AuthPayloadTokens {
 type AuthUser {
   """Id of the user"""
   id: Int!
-
-  """The permissions the user might have been given"""
-  permissions: [String]
-
-  """The roles the user might hold"""
-  roles: [String]
 }
 
 type BooleanResult {

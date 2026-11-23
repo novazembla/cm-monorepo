@@ -231,7 +231,7 @@ describe("scripts started by housekeeping use the site config", () => {
   }
 
   it("[BUG] F7 the location import started by housekeeping geocodes with the provider of the site config (here)", async () => {
-    // apps/api/culturemap.js sets geoCodingProvider { autocomplete: "here", import: "here" }
+    // packages/api/test/fixtures/site-config/culturemap.js sets geoCodingProvider { autocomplete: "here", import: "here" }
     expect(await runSpawnedLocationImport()).toEqual({ here: 1, nominatim: 0 });
   });
 

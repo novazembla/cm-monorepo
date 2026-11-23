@@ -210,12 +210,10 @@ export const authRefresh = async (scope: string, refreshToken: string) => {
  * The answer is the same for a registered and an unregistered address, so it
  * does not tell who has an account; the mail goes to the registered address only.
  */
-export const authRequestPasswordResetEmail = async (
+const sendPasswordResetIfRegistered = async (
   scope: AppScopes,
   email: string
-): Promise<boolean> => {
-  assertMailScope(scope);
-
+): Promise<void> => {
   try {
     const userInDB = await daoUserGetByEmail(email);
 
@@ -225,23 +223,29 @@ export const authRequestPasswordResetEmail = async (
     );
 
     sendResetPasswordEmail(scope, email, passwordResetToken);
-
-    return true;
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      error.statusCode === httpStatus.NOT_FOUND
-    ) {
-      // no account for this address: nothing is sent and nothing is said
-      return true;
-    }
+    // no account for this address: nothing is sent
+    if (error instanceof ApiError && error.statusCode === httpStatus.NOT_FOUND)
+      return;
 
+    // the caller has had its answer already; a failure is only logged
     logger.warn(error);
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      "[auth.authRequestPasswordReset] Password reset request failed"
-    );
   }
+};
+
+export const authRequestPasswordResetEmail = async (
+  scope: AppScopes,
+  email: string
+): Promise<boolean> => {
+  assertMailScope(scope);
+
+  // The answer must not tell whether the address is registered, not even by
+  // how long it takes: the lookup, the token and the mail run after it.
+  setImmediate(() => {
+    void sendPasswordResetIfRegistered(scope, email);
+  });
+
+  return true;
 };
 
 export const authRequestEmailVerificationEmail = async (

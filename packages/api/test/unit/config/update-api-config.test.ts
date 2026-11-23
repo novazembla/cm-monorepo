@@ -1,5 +1,5 @@
 /**
- * `updateApiConfig` merges the site config (`apps/api/culturemap.js`) into the API config.
+ * `updateApiConfig` merges the site config (`packages/api/test/fixtures/site-config/culturemap.js`) into the API config.
  * Each test loads a fresh config module, so no state leaks between tests.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,7 +27,7 @@ describe("updateApiConfig", () => {
 
   it("the real site config yields geoCodingRegions without duplicates", async () => {
     const config = await freshConfig();
-    const site = await import("../../../../../apps/api/culturemap.js");
+    const site = await import("../../fixtures/site-config/culturemap.js");
     config.updateApiConfig(site.default as any);
     expect(config.getApiConfig().geoCodingRegions).toEqual(["DEU", "GBR"]);
   });

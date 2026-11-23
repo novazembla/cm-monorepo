@@ -2,7 +2,7 @@
  * Public location `suggestion` (geocoded through HERE) and the public `geocode` query
  * (always Nominatim).
  *
- * `apps/api/culturemap.js` points the geocoders at the real providers, so the file's first
+ * `packages/api/test/fixtures/site-config/culturemap.js` points the geocoders at the real providers, so the file's first
  * (and only) API instance points HERE and Nominatim at loopback stubs and sets both
  * `geoCodingProvider` keys to the stubbed provider (the suggestion reads the autocomplete key).
  *

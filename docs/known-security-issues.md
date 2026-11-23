@@ -17,12 +17,7 @@ None.
 
 ## High
 
-### SEC-18 Rows without Event ID are not rejected (they overwrite one shared event)
-- **Bug entry:** CSV-1
-- **Attacker can:** anyone allowed to import (editors and above; contributors can no longer import) changes and unpublishes an event of another owner: every row with an empty Event ID, from any file or user, hashes to the same value and rewrites the same event.
-- **Verified:** tested (2026-11-19): an older PUBLISHED event of another owner carrying the empty-ID hash was overwritten (title, dates, status → IMPORTED); within one file, later empty-ID rows overwrote the earlier one without a warning. Rated high (was medium): another owner's published event is overwritten and unpublished, i.e. data loss in normal use. README D8.
-- **Test:** 2 failing `[BUG] CSV-1` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (2)
-- **Fix:** intended behaviour: reject such rows with a warning; no event is created or changed (owner, Q9).
+None.
 
 ---
 
@@ -44,7 +39,7 @@ None.
 ### SEC-12902 An unexpected server error reaches the client with its own text
 - **Bug entry:** KB-12902
 - **Attacker can:** a caller who can make a resolver fail (for example while the database is unreachable) reads the internal error's class and message, which can name hosts, tables or library internals.
-- **Test:** 1 failing `[BUG] KB-12902` test in `packages/api/test/integration/auth/error-leaks.test.ts` (1)
+- **Test:** 2 failing `[BUG] KB-12902` tests in `packages/api/test/integration/auth/error-leaks.test.ts` (1), `packages/api/test/integration/auth/context-failure.test.ts` (1)
 - **Fix:** intended behaviour: an error that is not an API, authentication, validation or Prisma error is answered with a generic message and code `INTERNAL_SERVER_ERROR`; the text goes to the log only. (A query that does not parse keeps its syntax message.)
 
 ### SEC-12903 An error inside an `authorize` callback is answered as UNAUTHENTICATED with its raw text

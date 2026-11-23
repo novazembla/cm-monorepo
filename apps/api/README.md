@@ -19,7 +19,7 @@ Never commit real values. `.env.example` in the repo root lists the variables wi
 | Working directory | Must be the repo root. `public`, `csv` and `logs` are resolved against the working directory |
 | Port | `API_PORT`, else `DEV_API_PORT`, else `PORT` |
 | Host | `DEV_HOST`, else `DEV_DEV_HOST`, else `127.0.0.1`. There is no `API_HOST` variable. Put a reverse proxy in front, or set `DEV_HOST` |
-| `trust proxy` | Not set. Behind a reverse proxy the API sees the proxy address as the client address. All visitors then share one bucket for the upload limits and the signup limit. Express also logs `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` once |
+| `trust proxy` | `loopback`. A request from 127.0.0.1 or ::1 (the reverse proxy on the same host) may name the visitor's address in `X-Forwarded-For`; the upload limits and the signup limit then count each visitor on their own. A request from any other address is counted by its own address and its `X-Forwarded-For` is ignored. See [Reverse proxy and CORS](../../README.md#reverse-proxy-and-cors) |
 | Start-up errors | The process logs `The API failed to start` and exits with code 1 (for example an invalid `CORS_ALLOWED_ORIGINS` entry or an invalid site config) |
 | Root URL | `GET /` answers `ok` |
 
@@ -151,7 +151,7 @@ After a fresh clone or `npm ci`, run `npm run package:api:db:generate` before de
 
 `apps/api/src/index.ts` imports `apps/api/culturemap.js` and merges it over the defaults with `config.updateApiConfig(...)` before the app is created. The file is a plain ES module with `export default settings`. `apps/api/culturemap.example.js` is the template.
 
-The file is loaded at run time from `apps/api/`, it is not part of the Babel build. All keys are read once at start, so a change needs a restart of the API. `culturemap.js` is tracked in git, and the deploy script discards local changes (`git stash`, `git stash drop`) before it pulls. Change the tracked file, do not edit it on the server only.
+The file is loaded at run time from `apps/api/`, it is not part of the Babel build. All keys are read once at start, so a change needs a restart of the API. `culturemap.js` is **not** in git (`.gitignore`): copy `culturemap.example.js` to create it. On the server each of the two deploy checkouts keeps its own copy, so the running API keeps its config when a deploy fails. Before a deploy, prepare `cm-api-build/apps/api/culturemap.js` (copy the live one and add what the release needs); the deploy script stops if it is missing and prints how it differs from the live one. To change the config without a deploy, edit `cm-api-live/apps/api/culturemap.js` and restart. The tests and the e2e stack use their own copy, `packages/api/test/fixtures/site-config/culturemap.js`.
 
 Objects are merged deeply: you only name the keys you change. An array you set replaces the default array (checked with the merge settings of the config module), except `privateJSONDataKeys`, which is added to the built-in lists.
 
@@ -207,18 +207,19 @@ The start-up stops with an error when: a kind is unknown, a kind is missing, `ma
 `scripts/cm_api_deploy.sh` is the deploy script of the production server (paths and `monit` are specific to that server). In order:
 
 1. Loads `nvm` and switches to Node 24.
-2. In the build checkout `cm-api-build`: discards local changes (`git stash`, `git stash drop`) and runs `git pull`.
-3. `npm ci` at the repo root. Stops on failure.
-4. Takes `DATABASE_URL` from the environment, else from `.env` in the checkout. Stops before the migration if it is empty.
-5. `npx prisma migrate deploy --config ./packages/api/prisma.config.ts`. Stops on failure. This applies every pending migration.
+2. In the build checkout `cm-api-build`: discards local changes to tracked files (`git stash`, `git stash drop`; the git-ignored site config stays) and runs `git pull`. Stops on failure.
+3. Checks that `apps/api/culturemap.js` exists in the build checkout (stops if not) and prints how it differs from `cm-api-live/apps/api/culturemap.js`.
+4. `npm ci` at the repo root. Stops on failure.
+5. Takes `DATABASE_URL` from the environment, else from `.env` in the checkout. Stops if it is empty.
 6. `npm run build:api`: builds `packages/core`, then `packages/api` (this generates the Prisma client), then `apps/api`. Stops on failure.
-7. `monit stop api`, waits 15 seconds, swaps the folders `cm-api-live` and `cm-api-build` (the new build becomes live), `monit start api`.
-8. Regenerates the sitemaps with `node packages/api/dist/scripts/generateSitemaps.js`.
+7. `npx prisma migrate deploy --config ./packages/api/prisma.config.ts`. Stops on failure. This applies every pending migration. It runs after the build, so a failed build leaves the database untouched.
+8. `monit stop api`, waits 15 seconds, swaps the folders `cm-api-live` and `cm-api-build` (the new build becomes live), `monit start api`.
+9. Regenerates the sitemaps with `node packages/api/dist/scripts/generateSitemaps.js`.
 
 Notes about the script:
 
-* The migration runs before the service is stopped, so the old code runs briefly against the new schema.
-* The script swaps two checkouts, so a `.env` has to exist in both folders (a consequence of the swap, not tested here).
+* The migration runs before the service is stopped, so the old code runs for a few seconds against the new schema. Migrations must stay backward compatible (add, don't remove or rename in the same release).
+* The script swaps two checkouts, so a `.env` and a `apps/api/culturemap.js` have to exist in both folders. After a deploy, `cm-api-build` holds the previous release with its config: copy the live config into it before the next deploy (the script's diff shows if you forgot). (a consequence of the swap, not tested here).
 * Check the output of every step. A step that fails stops the script before the swap, and the old version keeps running.
 
 ### Checklist for every API deploy
@@ -227,7 +228,7 @@ Notes about the script:
 2. Run the pending migrations on every deploy with `prisma migrate deploy`. You do not need to know which ones are pending.
 3. Check `DATABASE_URL`, including `sslmode` (see [TLS](#tls-sslmode)).
 4. Set `CORS_ALLOWED_ORIGINS` (or check that `BASE_URL_FRONTEND` and `BASE_URL_BACKEND` are the right fallback).
-5. After a change to `.env` or to `culturemap.js`, restart the API. The values are read at start. After a code change, build first.
+5. After a change to `.env` or to the site config, restart the API. The values are read at start. After a code change, build first.
 6. Make sure `public/`, `csv/` and `logs/` exist and are writable by the user that runs the API.
 7. After the restart, check `logs/error.log` for lines starting with `Error: missing/wrong .env config`.
 8. For the notes of the current upgrade round, see [docs/upgrade/api-handover.md](../../docs/upgrade/api-handover.md) section 10.

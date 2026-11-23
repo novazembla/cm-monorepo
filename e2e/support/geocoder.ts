@@ -14,7 +14,7 @@
  *
  * Which client uses which stub: the admin address search (`geocode` query) always uses
  * Nominatim; the location suggestion and the location import use HERE (both provider keys are
- * "here", as apps/api/culturemap.js sets them). Default answers: one Berlin point.
+ * "here", as packages/api/test/fixtures/site-config/culturemap.js sets them). Default answers: one Berlin point.
  * Stubs live as long as the e2e API (one per `test:e2e` run); there is no hold() in e2e.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";

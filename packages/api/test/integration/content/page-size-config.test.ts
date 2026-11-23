@@ -1,5 +1,5 @@
 /**
- * The site config's top-level `defaultPageSize` (as `apps/api/culturemap.js` sets it)
+ * The site config's top-level `defaultPageSize` (as `packages/api/test/fixtures/site-config/culturemap.js` sets it)
  * must decide how many events a list returns when the caller sends no `pageSize`.
  *
  * Own file: the GraphQL types are imported at the top, before `startTestApi()` merges

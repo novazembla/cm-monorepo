@@ -70,7 +70,8 @@ Where each setting lives:
 | --- | --- | --- |
 | Environment variables of the API (`DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, mail, JWT, base URLs) | `.env` or process environment | [apps/api/README.md](apps/api/README.md#environment-variables) |
 | Database URL, pool and TLS (`sslmode`), Prisma CLI | `DATABASE_URL` | [apps/api/README.md](apps/api/README.md#database) |
-| Site config of the API (upload limits, rate limits, page sizes, geocoding) | `apps/api/culturemap.js` | [apps/api/README.md](apps/api/README.md#site-config-appsapiculturemapjs) |
+| Site config of the API (upload limits, rate limits, page sizes, geocoding) | `apps/api/culturemap.js` – not in git; copy `apps/api/culturemap.example.js`. On the server each checkout (`cm-api-build`, `cm-api-live`) keeps its own copy | [apps/api/README.md](apps/api/README.md#site-config-appsapiculturemapjs) |
+| Reverse proxy and CORS | web server config, `CORS_ALLOWED_ORIGINS` | [Reverse proxy and CORS](#reverse-proxy-and-cors) |
 | Admin app build variables (`VITE_*`, preview secret) and app settings | shell or `.env` at build time, `apps/backend/src/config/tmpappconfig.ts` | [apps/backend/README.md](apps/backend/README.md#build-time-variables) |
 
 Do not copy real values into the repository. `.env.example` has example values only.
@@ -83,13 +84,15 @@ The deploy scripts are `scripts/cm_api_deploy.sh` and `scripts/cm_backend_deploy
 
 1. Back up the database.
 2. Check `.env`: `DATABASE_URL` (including `sslmode`), `CORS_ALLOWED_ORIGINS`, `BASE_URL_*`, `JWT_SECRET`, mail settings. See [apps/api/README.md](apps/api/README.md#environment-variables).
-3. Run the deploy script. It does, in order: `git pull`, `npm ci` at the repo root, `prisma migrate deploy` (applies every pending migration), `npm run build:api` (generates the Prisma client and builds), stops the service, swaps the build folders, starts the service, regenerates the sitemaps.
-4. Check `logs/error.log` after the restart.
+3. Prepare the site config in the build checkout: `cm-api-build/apps/api/culturemap.js` (start from the live copy, `cm-api-live/apps/api/culturemap.js`, and add what the release needs; `culturemap.example.js` shows every key). The live copy is not touched, so a failed deploy leaves the running API with its config. The deploy stops if the file is missing.
+4. Run the deploy script. It does, in order: `git pull`, checks the site config and shows how it differs from the live one, `npm ci` at the repo root, `npm run build:api` (generates the Prisma client and builds), `prisma migrate deploy` (applies every pending migration; after the build, so a failed build migrates nothing), stops the service, swaps the build folders, starts the service, regenerates the sitemaps.
+5. Check `logs/error.log` after the restart.
 
 Rules for the API:
 
 * Migrations always run with `prisma migrate deploy`, never `migrate dev` or `db push`. Every Prisma CLI call needs `--config ./packages/api/prisma.config.ts` (the `package:api:db:*` npm scripts have it).
-* `.env` and `apps/api/culturemap.js` are read once at start. A change needs a restart.
+* `.env` and the site config are read once at start. A change needs a restart.
+* Migrations must stay backward compatible: the old code runs for a few seconds against the new schema before the service is stopped.
 * `sslmode=prefer` and `require` mean verified TLS with the node-postgres driver. See [TLS](apps/api/README.md#tls-sslmode).
 * `public/`, `csv/` and `logs/` (in the working directory) must be writable.
 
@@ -100,6 +103,77 @@ Rules for the API:
 3. The web server must serve `index.html` for every path that is not a file.
 
 Notes for the current upgrade round (migrations, behaviour changes, new settings): [docs/upgrade/api-handover.md](docs/upgrade/api-handover.md), section 10.
+
+# Reverse proxy and CORS
+
+The API listens on `127.0.0.1` (port from the environment) and is reached through a reverse proxy on the same host, e.g. Apache or nginx. The examples use `api.example.org` (API), `admin.example.org` (admin app) and `www.example.org` (public frontend).
+
+**What the proxy must do**
+
+* Forward every request to the API, e.g. `http://127.0.0.1:3002`.
+* Send the visitor's address in `X-Forwarded-For`. Apache's `mod_proxy` and nginx's `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for` do that. The API trusts this header only from 127.0.0.1/::1 (`trust proxy` = `loopback`), so the rate limits count each visitor on their own. A port that is reachable from outside would not be trusted, so keep the API on the loopback address.
+* Set `X-Forwarded-Proto https` for HTTPS.
+* **Not** add CORS headers. The API answers CORS itself (exact origins from `CORS_ALLOWED_ORIGINS`, `Vary: Origin`, credentials allowed). A web server rule such as `Header set Access-Control-Allow-Origin …` replaces the API's answer and can allow more origins than the list.
+
+Example for Apache (`.htaccess` in the API's document root):
+
+```apache
+DirectoryIndex disabled
+RewriteEngine On
+RewriteBase /
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE application/octet-stream
+    AddOutputFilterByType DEFLATE application/json
+</IfModule>
+
+RewriteCond %{DOCUMENT_ROOT}/%{REQUEST_FILENAME} !-f
+RewriteRule .* http://127.0.0.1:3002%{REQUEST_URI} [proxy]
+RequestHeader set X-Forwarded-Proto "https"
+```
+
+The `RewriteCond` lets the web server answer files that exist in its own document root; everything else goes to the API. Keep the API's `public/` folder (images, export files) **outside** that document root: an export file served by the web server would be readable without a signed link.
+
+**CORS settings of the API** (`.env`):
+
+```
+CORS_ALLOWED_ORIGINS=https://admin.example.org,https://www.example.org
+```
+
+Exact origins, comma separated, no path, no trailing slash, no wildcard. When it is empty, the origins of `BASE_URL_FRONTEND` and `BASE_URL_BACKEND` are used. An invalid entry stops the start-up. Details: [apps/api/README.md](apps/api/README.md#cors).
+
+**Check after a deploy**
+
+```console
+curl -sI -H "Origin: https://admin.example.org" https://api.example.org/graphql | grep -i access-control   # the admin origin, once
+curl -sI -H "Origin: https://other.example.net" https://api.example.org/graphql | grep -i access-control-allow-origin   # nothing
+curl -sI https://api.example.org/exports/export-test.xlsx   # 403 or 404, never 200 without a signed link
+```
+
+# Data import and export
+
+Editors (and roles above) import events and locations from CSV files and export them as Excel files. Both run in the background: the admin app creates the job, the API's housekeeping job (every minute) processes it, and the admin app shows the status, the log, the warnings and the errors.
+
+## Import: what goes in
+
+* **File:** CSV, **UTF-8** text (with or without BOM), separator **`;`**, one header row, at most 10,000 rows and 50 MiB (site config `uploads.import`). In Excel use "Save as → CSV UTF-8". A classic "CSV" export from Excel on Windows (Windows-1252) is refused with "The uploaded file is not a valid CSV file (UTF-8 text with a delimiter)". With English regional settings Excel separates with `,`; such a file is not read correctly.
+* **Columns:** the header names in German or English (case and surrounding spaces do not matter). After the upload the admin app shows the columns it recognised; unknown columns can be assigned by hand before the import runs. The column definitions are in `packages/core/src/utils/import/index.ts`.
+  * **Events**, required: Title (DE or EN) / Veranstaltungstitel, Event ID / Veranstaltungs ID, Description (DE or EN) / Kurzbeschreibung, Event type (1) / Veranstaltungsart (1), Dates (ISO) / Termine (ISO). Optional: Address, Event Location ID, Organiser, Free Event (yes/no), Event type (2)–(10). Dates: comma separated `begin - end` pairs in ISO format, e.g. `2030-07-01T08:00:00.000Z - 2030-07-01T10:00:00.000Z`.
+  * **Locations**, required: Title (DE or EN), Description (DE or EN), Type (primary), Street (1), House number, Post code, City. Optional: agency, further types and audiences, address lines, phone, e-mail, offers, accessibility info, website and social media, berlin.de event location number. The address is geocoded.
+* **Who:** a user who may update every record of the type (editor and above). The import runs with the rights of the user who created it.
+
+## Import: what comes out
+
+* **Events:** a row with a new Event ID creates an event; a row with an Event ID that was imported before updates that event (title, texts, dates, terms). A row **without** Event ID is skipped with a warning. Imported events get the status "Imported" (or "Imported with warnings", e.g. for an unknown Event Location ID) and are not public until an editor publishes them.
+* **Locations:** a row whose German and English titles match an existing location updates it, any other row creates one; status "Imported" as for events.
+* **Report:** the import shows a log (rows processed, records created or updated), warnings (skipped rows, unknown terms or locations) and errors (a row that could not be written; any error gives the import the status "Error").
+* Known limits of the current code are listed in `docs/known-bugs/import-export.md` (e.g. a re-import resets the slugs and the status of an existing event).
+
+## Export: what goes in and what comes out
+
+* **In:** the type (events or locations), the language of the column headers (DE or EN) and the filter of the list screen. The filter is checked with the same rules as the list.
+* **Out:** an Excel file (`.xlsx`, one sheet "Export") with one row per record. Events: ID, publish state, last update, titles, event location ID, location, descriptions, organiser, address, dates (readable and ISO), free entry. Locations: ID, publish state, last update, texts, address, contact, coordinates and image links. The export file is not an import file (e.g. the event export has no Event ID column).
+* **Download:** through a signed link in the admin app, valid for 25 hours (site config `exportDownloadHours`). The file is deleted 24 hours after its last update; then run the export again.
 
 # Running the tests
 The tests need Docker (Testcontainers starts a throwaway Postgres; your development database is never used, and every variable the code reads is set explicitly, so no value from `.env` takes effect) and, once, a Chromium for Playwright: `npx playwright install chromium`. `npm run test:unit`, `npm run test:integration`, `npm run test:browser` and `npm run test:e2e` run one layer each. `npm run test:all` runs everything, including the known-defect `[BUG]` tests, and ends with a summary of expected `[BUG]` failures and real regressions. The open bugs and their `[BUG]` tests are listed in `docs/known-bugs/` (rules: `docs/testing/bug-policy.md`); `node scripts/test/check-bugs.mjs` checks the tests against that list (`--summary` prints the counts). `npm run verify` is the upgrade gate (types, all non-`[BUG]` tests, and `verify:schema`, which prints the GraphQL schema and fails if it differs from the committed `packages/api/graphql/schema.graphql`). The helper inventory in `packages/api/test/support/README.md`.

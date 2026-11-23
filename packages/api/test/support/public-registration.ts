@@ -1,6 +1,6 @@
 /**
  * Switch `enablePublicRegistration` of the running API for one test, with automatic restore.
- * `apps/api/culturemap.js` sets it to `false` (owner decision); `userSignup`'s authorize reads the config per call,
+ * `packages/api/test/fixtures/site-config/culturemap.js` sets it to `false` (owner decision); `userSignup`'s authorize reads the config per call,
  * so a switch takes effect at once and needs no new API.
  *
  *   import { setPublicRegistration } from "../../support/public-registration";

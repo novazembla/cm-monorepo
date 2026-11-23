@@ -47,10 +47,12 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT
 - **Module:** users
 - **Security:** SEC-12902 – low – a caller who can make a resolver fail (for example while the database is unreachable) reads the internal error's class and message, which can name hosts, tables or library internals.
-- **What the code does:** the last branch of `formatClientError` answers any error it does not recognise as `<error name> <error message>`, in every environment. A failing database call whose message does not contain "prisma" reaches the client word for word.
+- **What the code does:** the last branch of `formatClientError` answers any error it does not recognise as `<error name> <error message>`, in every environment. A failing database call whose message does not contain "prisma" reaches the client word for word. The same holds when the request context cannot be built (e.g. the authentication step cannot reach the database): `maskError` wraps the failure as "Context creation failed: <message>" and the client reads "GraphQLError Context creation failed: <message>" with HTTP 500 (the status is intended; the text is the bug).
 - **What it should do:** an error that is not an API, authentication, validation or Prisma error is answered with a generic message and code `INTERNAL_SERVER_ERROR`; the text goes to the log only. (A query that does not parse keeps its syntax message.)
-- **Where:** `packages/api/src/errors/index.ts › formatClientError` (final fallback branch)
-- **Proven by:** `packages/api/test/integration/auth/error-leaks.test.ts › internal failures [BUG] KB-12902 a failing resolver answers a generic message, not the text of the internal error`
+- **Where:** `packages/api/src/errors/index.ts › formatClientError` (final fallback branch); `packages/api/src/yoga/maskError.ts › maskError` (context failure message)
+- **Proven by:**
+  - `packages/api/test/integration/auth/error-leaks.test.ts › internal failures [BUG] KB-12902 a failing resolver answers a generic message, not the text of the internal error`
+  - `packages/api/test/integration/auth/context-failure.test.ts › a failure while building the request context [BUG] KB-12902 does not show the text of the failure to the client`
 
 ### KB-12903 An error inside an `authorize` callback is answered as UNAUTHENTICATED with its raw text
 - **Severity:** low

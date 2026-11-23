@@ -960,7 +960,7 @@
       "form_field_email_label": "Email-Adresse",
       "form_field_email_placeholder": "Geben Sie bitte Ihre Email-Adresse ein",
       "info": "Geben Sie Ihre registrierte E-Mail-Adresse ein, um einen Link zum Zurücksetzen des Passworts per E-Mail anzufordern.",
-      "requestInYourEmail": "Wir haben Ihnen eine E-Mail mit einem Link zur Passwortanforderung gesendet. Bitte klicken Sie auf den bereitgestellten Link, um Ihr Passwort zurückzusetzen.",
+      "requestInYourEmail": "Falls diese E-Mail-Adresse registriert ist, haben wir einen Link zum Zurücksetzen des Passworts an sie gesendet. Bitte prüfen Sie Ihr Postfach und klicken Sie auf den Link.",
       "thankyou": "Vielen dank!",
       "title": "Passwort vergessen?"
     },

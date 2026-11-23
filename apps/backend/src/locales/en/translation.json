@@ -960,7 +960,7 @@
       "form_field_email_label": "Email Address",
       "form_field_email_placeholder": "Please enter your email address",
       "info": "Enter your registered email to request a password reset link via email.",
-      "requestInYourEmail": "We've sent you an email with a password request link. Please click the link provided to reset your password.",
+      "requestInYourEmail": "If this email address is registered, we have sent a link to reset the password to it. Please check your inbox and click the link.",
       "thankyou": "Thank you!",
       "title": "Forgot your password?"
     },

@@ -180,7 +180,7 @@ describe("CSV import: re-import of an existing Event ID", () => {
 });
 
 describe("CSV import: rows that must not create events", () => {
-  it("[BUG] CSV-1 rows with an empty Event ID are rejected with one warning each; valid rows are imported", async () => {
+  it("rows with an empty Event ID are rejected with one warning each; valid rows are imported", async () => {
     const editor = await (await api()).loginAs("editor");
 
     const result = await importCsv({ csv: "events-empty-event-id.csv", as: editor });
@@ -194,7 +194,7 @@ describe("CSV import: rows that must not create events", () => {
     });
   });
 
-  it("[BUG] CSV-1 a row with an empty Event ID leaves an earlier import's event with the empty-ID hash unchanged", async () => {
+  it("a row with an empty Event ID leaves an earlier import's event with the empty-ID hash unchanged", async () => {
     const base = getBaseline();
     const earlier = await getFactories().event({
       title: { de: "Frühere Veranstaltung", en: "Earlier Event" },

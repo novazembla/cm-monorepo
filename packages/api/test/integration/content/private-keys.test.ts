@@ -1,5 +1,5 @@
 /**
- * The site config `apps/api/culturemap.js` lists private keys per content type
+ * The site config `packages/api/test/fixtures/site-config/culturemap.js` lists private keys per content type
  * (`privateJSONDataKeys`, documented as "keys stripped from DAO output"); its test keys
  * are `test2` (location) and `test3` (event). The output blacklist also strips nested
  * object keys, so a test key inside `meta` must not reach an API caller.

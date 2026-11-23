@@ -318,7 +318,7 @@ Variants: `dev:api` (core + api package + api app), `dev:backend` (same as `dev`
 | Script | Steps |
 | --- | --- |
 | `build:api` | `package:core:build` → `package:api:build` (`rimraf packages/api/dist` → `prisma generate` → Babel → `tsc` typings with `--target es2020 --moduleResolution node`) → `app:api:build` (`rimraf apps/api/build` → Babel `apps/api/src → apps/api/build`) |
-| `start:api` | `NODE_ENV=production node ./apps/api/build/index.js` (cwd must be repo root; `apps/api/build/index.js` imports `../culturemap.js` — the site config `apps/api/culturemap.js`, tracked; `culturemap.example.js` is the template) |
+| `start:api` | `NODE_ENV=production node ./apps/api/build/index.js` (cwd must be repo root; `apps/api/build/index.js` imports `../culturemap.js` — the site config `apps/api/culturemap.js`, git-ignored: copy `culturemap.example.js`; the tests and the e2e stack use `packages/api/test/fixtures/site-config/culturemap.js`) |
 | `build:backend` | core build → `npm run build -w backend` (`tsc && vite build` → `apps/backend/build`) with `VITE_*` taken from the shell environment |
 | `build:backend-read-env` | same, but `VITE_API_URL`, `VITE_FRONTEND_URL`, `VITE_PREVIEW_SECRET`, `VITE_MAP_JSON` are grepped out of `.env` (`BASE_URL_API`, `BASE_URL_FRONTEND`, `APP_PREVIEW_SECRET`, `APP_MAP_JSON`) |
 | `app:backend:dev:build`, `app:backend:dev:build:serve` | local build / `npx serve apps/backend/build` |
@@ -329,7 +329,7 @@ The backend build already contains a type-check gate (`tsc` before `vite build`)
 
 All three are bash scripts for a shared Hostsharing-style host (`/home/pacs/…/users/{api,domain}`), use `nvm use 24`, and swap directories (`*-build` ↔ `*-live` via a `*-tmp` rename):
 
-- `cm_api_deploy.sh`: `git stash; git stash drop; git pull` (pull result not checked) → `npm ci` → **`npx prisma migrate deploy` (before the build)** → `npm run build:api` → `monit stop api` → `sleep 15` → swap dirs → `monit start api` → `node packages/api/dist/scripts/generateSitemaps.js` in the live dir.
+- `cm_api_deploy.sh`: `git stash; git stash drop; git pull` (checked) → check the checkout's own `apps/api/culturemap.js` (stops if missing; prints the diff to the live one) → `npm ci` → export `DATABASE_URL` → `npm run build:api` → `npx prisma migrate deploy` (after the build, so a failed build migrates nothing) → `monit stop api` → `sleep 15` → swap dirs → `monit start api` → `node packages/api/dist/scripts/generateSitemaps.js` in the live dir.
 - `cm_backend_deploy.sh`: pull (checked) → `npm ci` → `npm run build:backend-read-env` → swap dirs (static files; no process restart; the web server config is not in the repo).
 - `cm_frontend_deploy.sh`: deploys the separate Next.js public frontend repo (`npx next build`, `monit stop/start frontend`). Not part of this monorepo's code.
 

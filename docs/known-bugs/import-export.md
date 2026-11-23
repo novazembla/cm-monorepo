@@ -37,19 +37,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## CSV event import
 
-### CSV-1 Rows without Event ID are not rejected (they overwrite one shared event)
-- **Also:** README D8
-- **Severity:** high (findings: high; README D8: Medium; higher taken)
-- **Class:** RAW-INPUT, ACCESS
-- **Module:** import-export
-- **Security:** SEC-18 – high – anyone allowed to import (editors and above; contributors can no longer import) changes and unpublishes an event of another owner: every row with an empty Event ID, from any file or user, hashes to the same value and rewrites the same event.
-  - **Verified:** tested (2026-11-19): an older PUBLISHED event of another owner carrying the empty-ID hash was overwritten (title, dates, status → IMPORTED); within one file, later empty-ID rows overwrote the earlier one without a warning. Rated high (was medium): another owner's published event is overwritten and unpublished, i.e. data loss in normal use. README D8.
-- **What it should do:** reject such rows with a warning; no event is created or changed (owner, Q9).
-- **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › processDataImportedRow` (Event ID read; hash and lookup; update branch)
-- **Proven by:**
-  - `packages/api/test/integration/csv-import/identity-and-reimport.test.ts › [BUG] CSV-1 rows with an empty Event ID are rejected with one warning each; valid rows are imported`
-  - `packages/api/test/integration/csv-import/identity-and-reimport.test.ts › [BUG] CSV-1 a row with an empty Event ID leaves an earlier import's event with the empty-ID hash unchanged`
-
 ### CSV-2 Warning status only on the first row with an unknown Event Location ID
 - **Also:** README F16
 - **Severity:** low

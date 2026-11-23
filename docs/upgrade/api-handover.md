@@ -290,6 +290,8 @@ Also: FLAKE-10 (`@prisma/client` runtime missing mid-run) seen once in WP0c. FLA
 
 ## 12. Open points for the owner
 
+**Answered and closed 2026-11-23** (owner answers and follow-up: `docs/upgrade/decisions/api.md › API-D34`; `npm run verify:step` passed). The list below is kept as it was asked.
+
 Each line: the point, then the recommendation. D29 entries are in `docs/upgrade/decisions/api.md`.
 
 1. C1 snapshot changed in WP16 (`EmailAddress` description and `@specifiedBy` URL from graphql-scalars 1.26.0, trailing newline); recorded only as a D29 default. Recommend: accept, no client reads the text.

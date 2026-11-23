@@ -29,14 +29,6 @@ const AuthUser = builder
   .implement({
     fields: (t) => ({
       id: t.exposeInt("id", { nullable: false, description: "Id of the user" }),
-      roles: t.exposeStringList("roles", {
-        nullable: { list: true, items: true },
-        description: "The roles the user might hold",
-      }),
-      permissions: t.exposeStringList("permissions", {
-        nullable: { list: true, items: true },
-        description: "The permissions the user might have been given",
-      }),
     }),
   });
 

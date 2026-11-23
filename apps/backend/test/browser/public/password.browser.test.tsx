@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import i18n from "i18next";
 import PasswordRequest from "~/pages/ChangePassword/PasswordRequest";
 import PasswordReset from "~/pages/ChangePassword/PasswordReset";
 import PasswordHasBeenReset from "~/pages/ChangePassword/PasswordHasBeenReset";
@@ -53,9 +54,21 @@ describe("PasswordRequest", () => {
     await requestButton().click();
 
     await expect.element(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
-    await expect.element(page.getByText("We've sent you an email with a password request link", { exact: false })).toBeVisible();
+    await expect.element(page.getByText("If this email address is registered, we have sent a link to reset the password", { exact: false })).toBeVisible();
     expect(r.apollo.callsOf("authPasswordRequest")).toHaveLength(1);
     expect(r.apollo.lastCall("authPasswordRequest")?.variables).toEqual({ scope: "backend", email: "editor@test.local" });
+  });
+
+  it("the German thank-you text does not say the address is registered", async () => {
+    await i18n.changeLanguage("de");
+    renderRequest();
+    await userEvent.type(textbox("Email-Adresse"), "unbekannt@test.local");
+
+    await page.getByRole("button", { name: "Link zum Zurücksetzen anfordern", exact: true }).click();
+
+    await expect
+      .element(page.getByText("Falls diese E-Mail-Adresse registriert ist, haben wir einen Link zum Zurücksetzen des Passworts an sie gesendet.", { exact: false }))
+      .toBeVisible();
   });
 
   it("an error answer shows the form error and keeps the form (U-UI7)", async () => {

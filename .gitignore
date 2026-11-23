@@ -162,3 +162,6 @@ packages/api/test/fixtures/berlin-de/.raw/
 
 # Prisma client written by `npm run package:api:db:generate`
 packages/api/src/generated/
+
+# site config of an installation (copy apps/api/culturemap.example.js); tests use packages/api/test/fixtures/site-config/culturemap.js
+apps/api/culturemap.js

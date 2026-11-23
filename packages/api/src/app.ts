@@ -42,6 +42,11 @@ export const initializeExpressApp = () => {
 
   assertUploadConfig(apiConfig.uploads);
 
+  // The API listens on the loopback address behind a reverse proxy on the same
+  // host. Only requests from loopback (the proxy) may name the visitor's address
+  // in X-Forwarded-For, so the rate limits count each visitor on their own.
+  app.set("trust proxy", "loopback");
+
   app.use(cookieParser());
   app.use(urlencoded({ extended: false }));
 

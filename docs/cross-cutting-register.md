@@ -37,7 +37,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - taxonomies – checked: bug (S6 closed, KB-804 closed)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
 - homepage – checked: bug (KB-10305 closed) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
-- import-export – checked: bug (IO-1 closed, IO-4 closed, IO-5 closed, IO-6 closed, IO-7 closed, IO-8 closed, S15 closed, CSV-1, CSV-6, CSV-7 closed, XLS-6 closed, KB-401 closed, KB-9301, KB-9302 closed, KB-13401 closed) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import) | suspected (`dataImport…`/`dataExport…` read, update and delete refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
+- import-export – checked: bug (IO-1 closed, IO-4 closed, IO-5 closed, IO-6 closed, IO-7 closed, IO-8 closed, S15 closed, CSV-1 closed, CSV-6, CSV-7 closed, XLS-6 closed, KB-401 closed, KB-9301, KB-9302 closed, KB-13401 closed) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import) | suspected (`dataImport…`/`dataExport…` read, update and delete refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
 - images-files – checked: bug (S1 closed, S2 closed, S7 closed, S11 closed, KB-202 closed, KB-13302 closed)
 - suggestions – checked: bug (S11 closed, KB-801 closed, KB-13301)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson: published content only › an unpublished location matching the search word appears in neither quickSearch nor /geojson?s=)
@@ -54,7 +54,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - taxonomies – checked: bug (S6 closed, KB-804 closed)
 - settings – checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous settings(scope) returns the contact email, which is public)
 - homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlight whose id no longer exists is skipped and the other highlights are returned in order)
-- import-export – checked: bug (IO-3 closed, IO-8 closed, S3 closed, F37 closed, CSV-1, CSV-5, F18, F20, KB-401 closed, KB-9306, KB-9401, KB-12702 closed, KB-13401 closed)
+- import-export – checked: bug (IO-3 closed, IO-8 closed, S3 closed, F37 closed, CSV-1 closed, CSV-5, F18, F20, KB-401 closed, KB-9306, KB-9401, KB-12702 closed, KB-13401 closed)
 - images-files – checked: bug (S2 closed, S3 closed, F37 closed, S11 closed, S13 closed, S6 closed, KB-13302 closed)
 - suggestions – checked: bug (KB-819, S3 closed, S11 closed, KB-801 closed)
 - search-geojson – checked: bug (F41 closed, F35 closed, F38)
@@ -277,7 +277,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - BD-11 – JOB-STATUS – module: scripts-jobs
 - BD-12 – JOB-STATUS, RAW-INPUT – module: scripts-jobs
 - BD-13 – DATETIME – module: scripts-jobs
-- CSV-1 – RAW-INPUT, ACCESS – module: import-export
 - CSV-2 – JOB-STATUS – module: import-export
 - CSV-3 – ASYNC – module: import-export, taxonomies
 - CSV-4 – JOB-STATUS – module: import-export
