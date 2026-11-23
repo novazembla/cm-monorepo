@@ -1,7 +1,7 @@
 import { lazy } from "react";
 
 import { getAppConfig } from "~/config/config";
-import { RouteParams, RoutePrivateParams} from "~/types";
+import { RouteParams, RoutePrivateParams, RoutePrivateModuleParams } from "~/types";
 import { dashboadModuleAccessRules,
   profileModuleAccessRules,
   taxonomiesModuleAccessRules,
@@ -11,6 +11,14 @@ import { dashboadModuleAccessRules,
   locationsModuleAccessRules,
   eventsModuleAccessRules,toursModuleAccessRules, } from "./moduleaccessrules";
 
+import { moduleRoutes as locationsRoutes } from "~/modules/Locations/moduleRoutes";
+import { moduleRoutes as eventsRoutes } from "~/modules/Events/moduleRoutes";
+import { moduleRoutes as profileRoutes } from "~/modules/Profile/moduleRoutes";
+import { moduleRoutes as pagesRoutes } from "~/modules/Pages/moduleRoutes";
+import { moduleRoutes as toursRoutes } from "~/modules/Tours/moduleRoutes";
+import { moduleRoutes as taxonomiesRoutes } from "~/modules/Taxonomies/moduleRoutes";
+import { moduleRoutes as usersRoutes } from "~/modules/Users/moduleRoutes";
+import { moduleRoutes as settingsRoutes } from "~/modules/Settings/moduleRoutes";
 
 // Public
 const Login = lazy(() => import("~/pages/Login/Login"));
@@ -24,7 +32,6 @@ const PasswordHasBeenReset = lazy(
   () => import("~/pages/ChangePassword/PasswordHasBeenReset")
 );
 
-const Profile = lazy(() => import("~/modules/Profile/Profile"));
 const Signup = lazy(() => import("~/pages/Signup/Signup"));
 
 // Public/Private
@@ -34,13 +41,6 @@ const EmailConfirmation = lazy(
 
 // Private
 const DashBoard = lazy(() => import("~/modules/DashBoard/DashBoard"));
-const Users = lazy(() => import("~/modules/Users/Users"));
-const Taxonomies = lazy(() => import("~/modules/Taxonomies/Taxonomies"));
-const Pages = lazy(() => import("~/modules/Pages/Pages"));
-const Tours = lazy(() => import("~/modules/Tours/Tours"));
-const Locations = lazy(() => import("~/modules/Locations/Locations"));
-const Events = lazy(() => import("~/modules/Events/Events"));
-const Settings = lazy(() => import("~/modules/Settings/Settings"));
 
 const config = getAppConfig();
 
@@ -50,7 +50,6 @@ export const routes: RouteParams[] = [
     key: "email-confirmation",
     path: "/email-confirmation",
     component: EmailConfirmation,
-    exact: true,
   },
 ];
 
@@ -59,26 +58,22 @@ export const publicOnlyRoutes: RouteParams[] = [
     key: "login",
     path: "/login",
     component: Login,
-    exact: true,
   },
 
   {
     key: "forgot-password",
     path: "/forgot-password",
     component: PasswordRequest,
-    exact: true,
   },
   {
     key: "reset-password",
     path: "/reset-password",
     component: PasswordReset,
-    exact: true,
   },
   {
     key: "password-has-been-reset",
     path: "/password-has-been-reset",
     component: PasswordHasBeenReset,
-    exact: true,
   },
 ];
 
@@ -87,82 +82,68 @@ if (config.enableOpenRegistration) {
     key: "register",
     path: "/register",
     component: Signup,
-    exact: true,
   });
 }
 
-export const privateRoutes: RoutePrivateParams[] = [
+export const privateRoutes: (RoutePrivateParams | RoutePrivateModuleParams)[] = [
   {
     key: "homepage",
     path: "/homepage",
     component: DashBoard,
-    exact: true,
     ...dashboadModuleAccessRules,
   },
   {
     key: "locations",
     path: "/locations",
-    component: Locations,
-    exact: false,
+    children: locationsRoutes,
     ...locationsModuleAccessRules,
   },
   {
     key: "events",
     path: "/events",
-    component: Events,
-    exact: false,
+    children: eventsRoutes,
     ...eventsModuleAccessRules,
   },
   {
     key: "profile",
     path: "/profile",
-    component: Profile,
-    exact: false,
+    children: profileRoutes,
     ...profileModuleAccessRules,
   },
   {
     key: "pages",
     path: "/pages",
-    component: Pages,
-    exact: false,
+    children: pagesRoutes,
     ...pagesModuleAccessRules,
   },
   {
     key: "tours",
     path: "/tours",
-    component: Tours,
-    exact: false,
+    children: toursRoutes,
     ...toursModuleAccessRules,
   },
   {
     key: "taxonomies",
     path: "/taxonomies",
-    component: Taxonomies,
-    exact: false,
+    children: taxonomiesRoutes,
     ...taxonomiesModuleAccessRules,
   },
   {
     key: "users",
     path: "/users",
-    component: Users,
-    exact: false,
+    children: usersRoutes,
     ...usersModuleAccessRules,
   },
   {
     key: "settings",
     path: "/settings",
-    component: Settings,
-    exact: false,
+    children: settingsRoutes,
     ...settingsModuleAccessRules,
   },
 ];
 
 export const getRoutesPathsArray = (): string[] => {
   return routes.map((route) => route.path);
-};
-
-export const getPrivateRoutesPathsArray = (): string[] => {
-  return privateRoutes.map((route) => route.path);
 };
 
 export const getPublicOnlyRoutesPathsArray = (): string[] => {

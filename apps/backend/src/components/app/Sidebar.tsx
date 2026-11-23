@@ -11,7 +11,7 @@ import {
 import { RiCalendarEventLine } from "react-icons/ri";
 import { IoSettingsOutline } from "react-icons/io5";
 import { MdClose } from "react-icons/md";
-import { NavLink } from "react-router-dom";
+import { NavLink } from "react-router";
 import {
   Box,
   Link,
@@ -75,8 +75,7 @@ const NavItem = ({
         asChild
       >
         <NavLink
-          exact={exact}
-          activeClassName="active"
+          end={exact}
           to={path}
           key={path}
           onClick={onClick}

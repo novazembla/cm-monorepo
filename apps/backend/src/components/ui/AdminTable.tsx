@@ -10,7 +10,7 @@ import "regenerator-runtime";
 // import 'regenerator-runtime/runtime';
 
 import { DataImportStatus, PublishStatus } from "@culturemap/core";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "react-router";
 import {
   Box,
   Table,

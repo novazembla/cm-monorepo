@@ -70,3 +70,8 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **Before:** "the query that asked still ends with an error". That held on Apollo 3 only because of the order in which `resetStore()` ran.
 - **Alternative:** keep `resetStore()` and deliver the refresh error to the waiting requests before the logout. That depends on timing.
 - **Undo:** restore `resetStore()` in `logout` and the old U-UI32 assertion.
+
+### AD-D12 UI-20 is fixed inside WP6 (owner, 2026-11-23)
+- **What:** WP6 rewrites `AdminTable`, and with it fixes UI-20. The keyword search's clear button and Reset cancel the pending (debounced) keyword update, so the old keyword is not applied again. Proof red-first: new browser tests, and the existing e2e `[BUG]` test run on the rewritten table before the fix. The closure follows runbook §7: the entry is deleted, the e2e test gets its normal title, and the register is updated.
+- **Alternative:** leave UI-20 open; WP6 upgrades only.
+- **Undo:** `git revert` of the fix commit lines in `AdminTable.tsx`; restore the entry and the `[BUG]` title.

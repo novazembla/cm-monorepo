@@ -1,4 +1,5 @@
-import { useHistory } from "react-router-dom";
+import { useEffect } from "react";
+import { useNavigate } from "react-router";
 import { useTypedSelector } from ".";
 
 type TypeLoginStatus = "logged-in" | "logged-out";
@@ -6,6 +7,10 @@ type TypeLoginStatus = "logged-in" | "logged-out";
 export const STORAGE_ITEM_NAME = "loginStatus";
 
 let eventAttached = false;
+
+// The storage listener is attached once per window; it navigates through the
+// router of the layout that was mounted last.
+let navigateTo: ((to: string) => void) | null = null;
 
 export const setTabWideAccessStatus = (loginStatus: TypeLoginStatus) => {
   if (typeof window !== "undefined") {
@@ -16,7 +21,13 @@ export const setTabWideAccessStatus = (loginStatus: TypeLoginStatus) => {
 export const useAuthTabWideLogInOutReload = () => {
   const authenticated = useTypedSelector(({ user }) => user.authenticated);
   const status = authenticated ? "logged-in":"logged-out";
-  const history = useHistory();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    navigateTo = (to: string) => {
+      void navigate(to);
+    };
+  }, [navigate]);
 
   if (typeof window !== "undefined" && !eventAttached) {
     eventAttached = true;
@@ -26,7 +37,7 @@ export const useAuthTabWideLogInOutReload = () => {
         if (event.newValue === "logged-out") {
           document.location.reload();
         } else {
-          history.push("/locations");
+          navigateTo?.("/locations");
         }
       }
     });

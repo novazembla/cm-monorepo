@@ -9,3 +9,5 @@ export * from "./RoutePublic";
 export * from "./Sidebar";
 export * from "./SettingsLoader";
 export * from "./AuthenticationSessionActiveGate";
+export * from "./RouteAnnouncer";
+export * from "./RethrowRouteError";

@@ -106,6 +106,18 @@ describe("Sidebar", () => {
     expect(active.map((a) => (a.textContent ?? "").trim())).toEqual(["Events"]);
   });
 
+  it("the Homepage link is the current page on /homepage", async () => {
+    renderWithProviders(<Sidebar />, { route: "/homepage", user: "editor" });
+    await expect.element(page.getByRole("link", { name: "Homepage" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("the Homepage link is not the current page on /homepage/ (trailing slash)", async () => {
+    renderWithProviders(<Sidebar />, { route: "/homepage/", user: "editor" });
+    await expect.element(page.getByRole("link", { name: "Homepage" })).toBeVisible();
+    expect(page.getByRole("link", { name: "Homepage" }).element().hasAttribute("aria-current")).toBe(false);
+    expect(page.getByRole("link", { name: "Homepage" }).element().classList.contains("active")).toBe(false);
+  });
+
   it("a click on a link navigates to its module (U-UI23)", async () => {
     const r = renderWithProviders(<Sidebar />, { route: "/locations", user: "editor" });
 
@@ -139,6 +151,16 @@ describe("Sidebar", () => {
     renderWithProviders(<Sidebar />, { route: "/locations", user: null });
 
     expect(page.getByRole("link").elements()).toHaveLength(0);
+  });
+});
+
+describe("Not Found page", () => {
+  it("its link home is not marked as the current page on an unknown path", async () => {
+    renderAppRoutes({ route: "/no-such-page", user: null });
+
+    await expect.element(page.getByRole("link", { name: "Go back to home screen" })).toBeVisible();
+    expect(page.getByRole("link", { name: "Go back to home screen" }).element().hasAttribute("aria-current")).toBe(false);
+    expect(page.getByRole("link", { name: "Go back to home screen" }).element().classList.contains("active")).toBe(false);
   });
 });
 

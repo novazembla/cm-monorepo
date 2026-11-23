@@ -1,27 +1,16 @@
-import React from "react";
-import { Route, Redirect } from "react-router-dom";
+import { useMemo } from "react";
+import { Navigate, useLocation } from "react-router";
 import { useAuthentication } from "~/hooks";
-import type { AppRouteProps } from "~/types";
+import type { RouteCompontent } from "~/types";
 
-export const RoutePublic = (props: AppRouteProps) => {
-  const [, { isLoggedIn } ] = useAuthentication();
-  const { component: Component, ...restProps } = props;
-  
-  if (!Component) return null;
-  
+export const RoutePublic = ({ component: Component }: { component: RouteCompontent }) => {
+  const [, { isLoggedIn }] = useAuthentication();
+  const location = useLocation();
+  const state = useMemo(() => ({ from: location }), [location]);
+
   return !isLoggedIn() ? (
-    <Route {...restProps} component={Component} />
+    <Component />
   ) : (
-    <Route
-      {...restProps}
-      render={(routeRenderProps) => (
-        <Redirect
-          to={{
-            pathname: "/",
-            state: { from: routeRenderProps.location },
-          }}
-        />
-      )}
-    />
+    <Navigate replace to="/" state={state} />
   );
 };

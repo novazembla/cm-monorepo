@@ -1,24 +1,22 @@
 import { useMemo } from "react";
-import {
-  useParams,
-  useLocation,
-  useHistory,
-  useRouteMatch,
-} from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router";
 import queryString from "query-string";
 
 export function useRouter() {
   const params = useParams();
   const location = useLocation();
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
   // Return our custom router object
   // Memoize so that a new object is only returned if something changes
   return useMemo(() => {
     return {
       // For convenience add push(), replace(), pathname at top level
-      push: history.push,
-      replace: history.replace,
+      push: (to: string) => {
+        void navigate(to);
+      },
+      replace: (to: string) => {
+        void navigate(to, { replace: true });
+      },
       pathname: location.pathname,
       // Merge params and parsed query string into single "query" object
       // so that they can be used interchangeably.
@@ -27,11 +25,9 @@ export function useRouter() {
         ...queryString.parse(location.search), // Convert string to object
         ...params,
       } as any,
-      // Include match, location, history objects so we have
+      // Include the location object so we have
       // access to extra React Router functionality if needed.
-      match,
       location,
-      history,
     };
-  }, [params, match, location, history]);
+  }, [params, location, navigate]);
 }

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { object, boolean, mixed, number } from "yup";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";

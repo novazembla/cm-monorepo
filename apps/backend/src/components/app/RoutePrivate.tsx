@@ -1,39 +1,34 @@
-import { Route, Redirect } from "react-router-dom";
+import { useMemo } from "react";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { useAbility, abilityAllows, useAuthentication } from "~/hooks";
 import type { AppRouteProps } from "~/types";
 import { ModulePageAccessDenied } from "~/components/modules";
 
-export const RoutePrivate = (props: AppRouteProps) => {
+/**
+ * Guards a route: a visitor who is not logged in goes to the login (the original
+ * location is passed as `state.from`), a user without the right sees "access denied". A module
+ * route has no screen of its own and renders its child route instead.
+ */
+export const RoutePrivate = ({
+  component: Component,
+  userIs,
+  userCan,
+  userMay,
+}: AppRouteProps) => {
   const [appUser, { isLoggedIn }] = useAuthentication();
   const ability = useAbility();
-  const { component: Component, ...restProps } = props;
+  const location = useLocation();
+  // a stable object: the redirect effect depends on it
+  const state = useMemo(() => ({ from: location }), [location]);
 
-  if (!Component) return null;
-  
-  if (isLoggedIn()) {
-    if (props.userIs && !appUser?.has(props.userIs))
-      return <Route {...restProps} component={ModulePageAccessDenied} />;
+  if (!isLoggedIn()) return <Navigate replace to="/login" state={state} />;
 
-    if (props.userCan && !appUser?.can(props.userCan))
-      return <Route {...restProps} component={ModulePageAccessDenied} />;
+  if (userIs && !appUser?.has(userIs)) return <ModulePageAccessDenied />;
 
-    if (props.userMay && !abilityAllows(ability, props.userMay))
-      return <Route {...restProps} component={ModulePageAccessDenied} />;
+  if (userCan && !appUser?.can(userCan)) return <ModulePageAccessDenied />;
 
-    return <Route {...restProps} component={Component} />;
-  } else {
-    return (
-      <Route
-        {...restProps}
-        render={(routeRenderProps) => (
-          <Redirect
-            to={{
-              pathname: "/login",
-              state: { from: routeRenderProps.location },
-            }}
-          />
-        )}
-      />
-    );
-  }
+  if (userMay && !abilityAllows(ability, userMay))
+    return <ModulePageAccessDenied />;
+
+  return Component ? <Component /> : <Outlet />;
 };

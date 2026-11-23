@@ -1,8 +1,9 @@
 /**
  * Tab-wide login status: a `storage` event for `loginStatus` with "logged-in" sends the page to /locations.
  * The "logged-out" branch reloads the document and cannot be stubbed in Chromium, so it is not dispatched here.
- * This file holds the only test of the listener: the listener keeps the history of the first layout that mounted
- * it, so the first test of the file is the one that renders a layout and dispatches the event.
+ * This file holds the only test of the listener: the listener is attached once per window and navigates through
+ * the router of the layout that mounted it last (each mounted layout refreshes its navigate function), so the test
+ * renders a layout and dispatches the event while it is mounted.
  *
  * Targets:
  * - apps/backend/src/hooks/useAuthTabWideLogInOutReload.ts › useAuthTabWideLogInOutReload (storage listener, logged-in branch)

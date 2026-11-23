@@ -8,7 +8,7 @@ import {
   Button,
   Icon,
 } from "@chakra-ui/react";
-import { NavLink } from "react-router-dom";
+import { NavLink } from "react-router";
 import { MdChevronRight } from "react-icons/md";
 import type { ModuleAccessRules } from "~/types";
 import { useAbility, abilityAllows, useAuthentication } from "~/hooks";

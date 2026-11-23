@@ -7,10 +7,10 @@
  * (app system) with the Toaster, a FRESH Redux store per render
  * (same reducers, no localStorage persistence) preloaded with the user, modules
  * and settings, ApolloProvider with the recording client (support/apollo.ts),
- * MemoryRouter (react-router 5). i18n is initialised in setup/i18n.ts ("en").
+ * a memory data router (react-router 7, `RouterProvider`). i18n is initialised in setup/i18n.ts ("en").
  *
  *   const r = renderWithProviders(<Update />, {
- *     route: "/events/update/12", path: "/events/update/:id",   // path -> <Route path>, so useParams works
+ *     route: "/events/update/12", path: "/events/update/:id",   // path -> the route pattern around `ui` (a prefix match), so useParams works
  *     user: "editor",                                             // Role | AuthenticatedAppUserData | null (logged out)
  *     handlers: { event: { data: {...} }, eventUpdate: (v) => ({ data: { eventUpdate: { id: 12 } } }) },
  *     modules, settings: settingsState({ taxMapping: { eventType: "1" } }), language: "de",
@@ -38,7 +38,8 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { ApolloProvider } from "@apollo/client/react";
-import { MemoryRouter, Route } from "react-router-dom";
+import { createMemoryRouter, type Location, type RouteObject, type Router as DataRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 
 import * as slices from "~/redux/slices";
@@ -68,12 +69,79 @@ export interface RenderOptions {
   config?: Partial<AppConfig>;
   /** Redux `user.emailVerified` (opt-in; default "yes" logged in, "unknown" logged out). */
   emailVerified?: EmailVerifiedState;
+  /** An element rendered next to the router, inside the same providers (e.g. `<SettingsLoader />`, which App.tsx also keeps outside the router). */
+  besides?: React.ReactNode;
 }
 
 export interface RenderWithProvidersResult extends RenderResult {
   apollo: TestApollo;
   store: ReturnType<typeof createTestStore>;
-  history: { location: { pathname: string; search: string }; push(path: string): void; goBack(): void; entries?: unknown[] };
+  history: TestHistory;
+}
+
+/** The view of the router that tests read as `r.history`. */
+export interface TestHistory {
+  readonly location: Location;
+  push(path: string): void;
+  goBack(): void;
+  listen(fn: (location: Location) => void): () => void;
+  readonly entries: Location[];
+}
+
+/** `r.history` on top of a data router: the live location, push, goBack, the visited entries and a location listener. */
+export function historyOf(router: DataRouter): TestHistory {
+  const entries: Location[] = [router.state.location];
+  let index = 0;
+  let last = router.state.location;
+  const listeners = new Set<(location: Location) => void>();
+  router.subscribe((state) => {
+    // the router swaps the location object only when a navigation completes
+    if (state.location === last) return;
+    last = state.location;
+    if (state.historyAction === "PUSH") {
+      entries.splice(index + 1);
+      entries.push(state.location);
+      index = entries.length - 1;
+    } else if (state.historyAction === "REPLACE") {
+      entries[index] = state.location;
+    } else {
+      index = Math.max(0, entries.findIndex((e) => e.key === state.location.key));
+    }
+    listeners.forEach((fn) => fn(state.location));
+  });
+  return {
+    get location() {
+      return router.state.location;
+    },
+    push: (path: string) => {
+      void router.navigate(path);
+    },
+    goBack: () => {
+      void router.navigate(-1);
+    },
+    listen: (fn) => {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+    get entries() {
+      return entries.slice();
+    },
+  };
+}
+
+/**
+ * The routes around a screen under test: with a `path` the screen sits on that pattern (a prefix match, as the old
+ * `<Route path>` was; "/" matches everything), without one it stays mounted across navigations.
+ */
+function routesAround(ui: React.ReactElement, path?: string): RouteObject[] {
+  if (!path) return [{ path: "*", element: ui }];
+  const prefix = path === "/" ? "*" : path.replace(/\/+$/, "") + "/*";
+  return [
+    { path: prefix, element: ui },
+    { path: "*", element: null },
+  ];
 }
 
 export type EmailVerifiedState = "yes" | "no" | "unknown";
@@ -107,6 +175,11 @@ export function createTestStore(preloaded: {
 }
 
 export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions = {}): RenderWithProvidersResult {
+  return renderRoutes(routesAround(ui, opts.path), opts);
+}
+
+/** The same render with a route tree instead of one screen (the app's real routes, see routes.tsx). */
+export function renderRoutes(routes: RouteObject[], opts: RenderOptions = {}): RenderWithProvidersResult {
   const user = opts.user === undefined ? appUser("editor") : typeof opts.user === "string" ? appUser(opts.user) : opts.user;
   const store = createTestStore({
     user,
@@ -117,8 +190,8 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
   const apollo = createTestApollo(opts.handlers ?? {});
   if (opts.language && i18n.language !== opts.language) void i18n.changeLanguage(opts.language);
 
-  const historyRef: { current: any } = { current: null };
-  const content = opts.path ? <Route path={opts.path}>{ui}</Route> : ui;
+  const router = createMemoryRouter(routes, { initialEntries: [opts.route ?? "/"] });
+  const history = historyOf(router);
 
   const withConfig = (children: React.ReactElement) =>
     opts.config ? (
@@ -132,15 +205,8 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
       <ChakraProvider value={system}>
           <Provider store={store}>
             <ApolloProvider client={apollo.client}>
-              <MemoryRouter initialEntries={[opts.route ?? "/"]}>
-                <Route
-                  render={({ history }) => {
-                    historyRef.current = history;
-                    return null;
-                  }}
-                />
-                {content}
-              </MemoryRouter>
+              <RouterProvider router={router} useTransitions={false} />
+              {opts.besides}
             </ApolloProvider>
           </Provider>
         <Toaster />
@@ -151,9 +217,7 @@ export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions 
   return Object.assign(result, {
     apollo,
     store,
-    get history() {
-      return historyRef.current;
-    },
+    history,
   }) as RenderWithProvidersResult;
 }
 

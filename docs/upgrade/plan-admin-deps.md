@@ -214,7 +214,7 @@ All new tests are green on today's code and pin today's behaviour. The behaviour
 - **Gates:** `verify:step`, `verify:build`, visual run.
 
 ### WP6 @tanstack/react-table 9.3.1 (AD-D1) · Sonnet · dependency · alone
-- **Changes:** `components/ui/AdminTable.tsx`, `admin-table-utils.ts`; the column definitions of the 11 screens (`accessor` → `accessorKey`/`accessorFn`, `Header` → `header`, `Cell` → `cell`); sorting, paging and row selection on the v9 APIs. `react-table`, `@types/react-table` and `src/@types/react-table-config.d.ts` are removed.
+- **Changes:** `components/ui/AdminTable.tsx`, `admin-table-utils.ts`; the column definitions of the 11 screens (`accessor` → `accessorKey`/`accessorFn`, `Header` → `header`, `Cell` → `cell`); sorting and paging on the v9 APIs (the app has no row selection, only a TODO comment; none is added – design note WP6 Q1); UI-20 is fixed in this step (AD-D12). `react-table`, `@types/react-table` and `src/@types/react-table-config.d.ts` are removed.
 - **Keeps:** every list-screen browser test and e2e list spec (sort, page size, paging, back keeps the table state P6, selection, delete).
 - **Test changes expected:** `test/unit/admin-table-utils.test.ts`, rewritten at behaviour level if its helpers change shape (reviewer confirms the intent).
 - **At-risk `[BUG]`:** KB-15601, UI-20.
@@ -283,7 +283,7 @@ Answered by the owner on 2026-11-23 (`docs/upgrade/decisions/admin-deps.md`):
   - React 19 is last, once every blocker is gone.
   - Each design note is written while the previous step is in review (runbook UG-D9).
 - **Follow-up after WP10 (owner, 2026-11-23): a short "session flow" fix round,** its own plan and decision prefix, started after this round's handover.
-  - Scope: KB-11003 (retry only network and 5xx failures of queries), KB-11006 and KB-12302 (the login returns the user where they were, via `state.from`), KB-11005 (signup logs the user in), KB-11004 (a tab closed mid-refresh).
+  - Scope: KB-11003 (retry only network and 5xx failures of queries), KB-11006 (role `user` lands on `/profile` after the login instead of Access denied, U-D3; `/locations` stays the target for every other role), KB-12302 (a reload shortly after the login, before the store saved it, must stay on the current screen instead of bouncing via `/login` to `/locations`), KB-11005 (signup logs the user in), KB-11004 (a tab closed mid-refresh).
   - Builds on AD-D11 (logout with `clearStore()`) and the router 7 tree from WP5.
   - Not part of this round's gate; the handover names it as the next round.
 - **Gate tier** (UG-D12): full `verify:step` for WP4, WP5, WP7 and WP10; targeted gate (types, Vitest unit + browser, e2e of the step's areas, ledger, `check-bugs`, `verify:build`) for WP3 (`@events|@locations|@tours|@users`), WP6 (`@events|@locations|@tours|@users` lists) and WP8 (all e2e, no integration). Review and fixes come before the gate.

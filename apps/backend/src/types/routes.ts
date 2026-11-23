@@ -1,6 +1,4 @@
 
-import { RouteProps } from "react-router-dom";
-
 import type {
   AppAction,
   AppSubjectName,
@@ -23,13 +21,12 @@ export interface AbilityQuestion {
   requireRecord?: boolean;
 }
 
-export type RouteCompontent = React.FC | React.FC<{ id: number }> | React.FC<{ key: string }>
+export type RouteCompontent = React.ComponentType
 
 export interface RouteParams {
   key: string;
   path: string;
   component: RouteCompontent;
-  exact: boolean;
 }
 
 /** @public */
@@ -51,6 +48,14 @@ export interface ModuleAccessRules {
 
 export interface RoutePrivateParams extends RouteParams, ModuleAccessRules {}
 
-export interface AppRouteProps extends RouteProps, ModuleAccessRules {
+/** A module with its own screens: its guard renders the matching child route */
+export interface RoutePrivateModuleParams extends ModuleAccessRules {
   key: string;
+  path: string;
+  children: RoutePrivateParams[];
+}
+
+/** What a route guard needs: the access rules and, for a leaf route, the screen to show */
+export interface AppRouteProps extends ModuleAccessRules {
+  component?: RouteCompontent;
 }

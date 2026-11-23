@@ -9,7 +9,7 @@
  *   it("…", async () => {
  *     session.setHandlers({ ...userHandlers(), users: [{ errors: [UNAUTHENTICATED_ERROR], data: { users: null } }, undefined] });
  *     await session.loginAs("administrator");                 // what a successful authLogin does: tokens + user.login
- *     const r = session.render({ route: "/users" });          // TestAppRoutes (gate: true adds the session gate)
+ *     const r = session.render({ route: "/users" });          // the app routes (gate: true adds the session gate)
  *     await expect.poll(() => session.callsOf("users").length).toBe(2);
  *     session.callsOf("users")[1].authorization              // "Bearer <token>" sent with that request
  *     session.store.getState().user, r.history.location.pathname
@@ -40,7 +40,8 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { Provider } from "react-redux";
 import type { ApolloClient } from "@apollo/client";
 import { ApolloProvider } from "@apollo/client/react";
-import { MemoryRouter, Route } from "react-router-dom";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 
 import { store } from "~/redux/store";
 import { initializeClient } from "~/services/apollo";
@@ -53,8 +54,8 @@ import { STORAGE_ITEM_NAME } from "~/hooks/useAuthTabWideLogInOutReload";
 
 import type { GqlHandler, GqlHandlerResult } from "./apollo";
 import type { Role } from "./data";
-import { mockWindowFetch } from "./render";
-import { TestAppRoutes } from "./routes";
+import { mockWindowFetch, historyOf, type TestHistory } from "./render";
+import { createAppRoutes } from "~/app/appRoutes";
 import { fakeAuthTokens, type FakeAuthTokens, type FakeAuthTokensOptions } from "./tokens";
 
 /** The key redux-localstorage-simple saves the whole store under (default namespace, no `states`). */
@@ -101,10 +102,12 @@ export interface SessionRenderOptions {
   gate?: boolean;
   /** Render this element instead of the route table (inside the same providers and router). */
   ui?: React.ReactElement;
+  /** An element rendered next to the router, inside the same providers. */
+  besides?: React.ReactNode;
 }
 
 export interface SessionRenderResult extends RenderResult {
-  history: { location: { pathname: string; search: string; state?: any }; push(path: string): void; goBack(): void };
+  history: TestHistory;
 }
 
 export interface SessionMode {
@@ -238,21 +241,20 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
     },
     render: (ro = {}) => {
       if (!client) throw new Error("session mode: render only inside a test");
-      const historyRef: { current: any } = { current: null };
+      const router = createMemoryRouter(
+        ro.ui
+          ? [{ path: "*", element: ro.ui }]
+          : createAppRoutes({ sessionGate: ro.gate ?? false, scrollOnNavigate: false }),
+        { initialEntries: [ro.route ?? "/"] }
+      );
+      const history = historyOf(router);
       const result = render(
         <ConfigContextProvider>
           <ChakraProvider value={system}>
               <Provider store={store}>
                 <ApolloProvider client={client}>
-                  <MemoryRouter initialEntries={[ro.route ?? "/"]}>
-                    <Route
-                      render={({ history }) => {
-                        historyRef.current = history;
-                        return null;
-                      }}
-                    />
-                    {ro.ui ?? <TestAppRoutes gate={ro.gate ?? false} />}
-                  </MemoryRouter>
+                  <RouterProvider router={router} useTransitions={false} />
+                  {ro.besides}
                 </ApolloProvider>
               </Provider>
             <Toaster />
@@ -261,9 +263,7 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
       );
       rendered = result;
       return Object.assign(result, {
-        get history() {
-          return historyRef.current;
-        },
+        history,
       }) as SessionRenderResult;
     },
   };

@@ -1,7 +1,7 @@
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 import { createAuthenticatedAppUser } from "@culturemap/core";
 
-import { useHistory } from "react-router";
+import { useNavigate } from "react-router";
 import { useConfig, useTypedSelector } from "~/hooks";
 
 import { user, authentication } from "~/services";
@@ -14,7 +14,7 @@ export const useAuthentication = () => {
       ? createAuthenticatedAppUser(appUserData, "backend")
       : null;
 
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const isLoggedIn = (): boolean => {
     return (authenticated && appUserData !== null) || user.isRefreshing();
@@ -30,7 +30,7 @@ export const useAuthentication = () => {
 
   const logoutAndRedirect = async (path = "/login") => {
     const result = await user.logout();
-    history.push(path);
+    void navigate(path);
     return result;
   };
 

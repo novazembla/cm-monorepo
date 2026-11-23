@@ -17,7 +17,6 @@ import { useQuery } from "@apollo/client/react";
 import { useSelector } from "react-redux";
 import { authentication, user } from "~/services";
 import { forbidden, httpAnswer, unauthenticated, useSessionMode } from "../../support/session";
-import { TestAppRoutes } from "../../support/routes";
 import { userHandlers, userListItem } from "../../support/data";
 import { BUG_ASSERT } from "../form-messages-other/helpers";
 
@@ -157,12 +156,7 @@ describe("Apollo link chain", () => {
       try {
         const r = session.render({
           route: "/users",
-          ui: (
-            <>
-              <TestAppRoutes />
-              <MountedQuery />
-            </>
-          ),
+          besides: <MountedQuery />,
         });
         // a query and a mutation wait for the same refresh as the screen's own query
         const waitingQuery = session.client.query<any>({ query: FIRST });

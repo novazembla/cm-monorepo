@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type * as yup from "yup";
-import { Link as RouterLink, useHistory } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useTranslation } from "react-i18next";
@@ -39,7 +39,7 @@ const Signup = () => {
   const [isFormEmailError, setIsFormEmailError] = useState(false);
 
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const disableForm = firstMutationResults.loading;
 
@@ -61,7 +61,7 @@ const Signup = () => {
     try {
       const { errors } = await firstMutation(data);
       if (!errors) {
-        history.push("/");
+        void navigate("/");
       } else {
         if (errors[0].message === "Email already taken")
           setIsFormEmailError(true);

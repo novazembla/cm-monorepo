@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useHistory, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 
 import { user } from "~/services";
 
@@ -10,7 +10,7 @@ export const AuthenticationSessionActiveGate = ({
   children: React.ReactNode;
   publicRoutesPaths: string[];
 }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export const AuthenticationSessionActiveGate = ({
     if (!user.isLocalSessionValid()) {
       processLogout();
 
-      if (!publicRoutesPaths.includes(pathname.endsWith('/') ? pathname.slice(0, -1) : pathname)) history.push("/login");
+      if (!publicRoutesPaths.includes(pathname.endsWith('/') ? pathname.slice(0, -1) : pathname)) void navigate("/login");
     } else {
       refreshToken();
     }

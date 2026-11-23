@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { NavLink, useHistory } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { HiOutlineLogout } from "react-icons/hi";
@@ -25,7 +25,7 @@ const menuLinkStyling = {
 };
 
 export const Header = (/* props */) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const [logoutMutation] = useAuthLogoutMutation();
   const [appUser, { logoutAndRedirect }] = useAuthentication();
   const { t } = useTranslation();
@@ -81,7 +81,7 @@ export const Header = (/* props */) => {
               textDecoration="none !important"
               asChild
             >
-              <NavLink exact to="/locations">
+              <NavLink end to="/locations">
                 CultureMap
               </NavLink>
             </Link>
@@ -124,7 +124,7 @@ export const Header = (/* props */) => {
               <Menu.Item
                 value="item-0"
                 gap="2"
-                onSelect={() => history.push("/profile")}
+                onSelect={() => void navigate("/profile")}
                 _hover={menuLinkStyling}
                 _highlighted={menuLinkStyling}
                 _focus={menuLinkStyling}

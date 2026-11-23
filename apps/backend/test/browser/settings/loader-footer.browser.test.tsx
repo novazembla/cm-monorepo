@@ -15,7 +15,7 @@ import { page } from "vitest/browser";
 import { SettingsLoader } from "~/components/app/SettingsLoader";
 import { Footer } from "~/components/app/Footer";
 import { renderWithProviders } from "../../support/render";
-import { TestAppRoutes } from "../../support/routes";
+import { renderAppRoutes } from "../../support/routes";
 import {
   SETTINGS_VALUES,
   defaultModules,
@@ -64,19 +64,14 @@ describe("SettingsLoader", () => {
 
 describe("a failed settings load", () => {
   const renderWithFailedLoad = (settings: Parameters<typeof settingsQueryHandler>[0] | any, config?: { mapStyleUrl: string }) =>
-    renderWithProviders(
-      <>
-        <SettingsLoader />
-        <TestAppRoutes />
-      </>,
-      {
-        ...locationUpdateRoute(),
-        user: "administrator",
-        handlers: { ...locationHandlers(), settings },
-        settings: settingsState({ ...SETTINGS_VALUES }),
-        ...(config ? { config } : {}),
-      }
-    );
+    renderAppRoutes({
+      ...locationUpdateRoute(),
+      user: "administrator",
+      handlers: { ...locationHandlers(), settings },
+      settings: settingsState({ ...SETTINGS_VALUES }),
+      ...(config ? { config } : {}),
+      besides: <SettingsLoader />,
+    });
 
   const screenRendered = async (r: ReturnType<typeof renderWithFailedLoad>) => {
     await expect.element(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue("Haus am See");

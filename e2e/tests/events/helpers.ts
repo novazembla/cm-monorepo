@@ -93,8 +93,11 @@ export async function checkFilter(page: Page, name: string) {
  */
 export async function enterSpaUrl(page: Page, path: string) {
   await page.evaluate((p) => {
-    window.history.pushState({}, "", p);
-    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+    // a state of the router's own shape (with an `idx`), so a later push and a blocked Back keep working
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    const state = { usr: null, key: Math.random().toString(36).slice(2, 10), idx: idx + 1 };
+    window.history.pushState(state, "", p);
+    window.dispatchEvent(new PopStateEvent("popstate", { state }));
   }, path);
   await expect(page).toHaveURL(new RegExp(`${path.replace(/[/]/g, "\\/")}$`));
 }
