@@ -113,6 +113,7 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Test fixed:** U-P10 now waits for the persisted login before `page.reload()` (same as the KB-11004 test), so it tests the normal reload; `--repeat-each=5` passed 5 of 5.
 - **Correction (2026-11-22, WP13a-2):** under React 18 the two dispatches of `login` are batched and the test stays red; the logged-out render is the first render, before `AuthenticationSessionActiveGate` starts the refresh in its effect. The KB-12302 entry names the corrected cause.
 - **Status:** closed as a flake – moved to the bug list as KB-12302; the bug stays open until the private routes wait for the refresh (see the entry).
+- **KB-12302 fixed (2026-11-23, round `admin-deps` WP-S):** the gate shows a loading view until the refresh has started and the private routes wait for it; the browser test is green under its intended-behaviour title. U-P10 could drop its wait for the persisted login in a later test round (it now passes without it by design); kept as is.
 
 ### FLAKE-10 Full run: `@prisma/client` runtime missing in the middle of a run
 
