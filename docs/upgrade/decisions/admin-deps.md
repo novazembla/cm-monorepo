@@ -102,3 +102,8 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **Alternatives:** pin query-string 9.5.1 (no `v` flag, same API); replace query-string with `URLSearchParams` in `useRouter`.
 - **Undo:** pin query-string 9.5.1 and drop `build.target`.
 - **Note:** the `browserslist` block in `apps/backend/package.json` (from the old CRA setup) is not read by Vite and does not describe the floor; WP10 or a later round may remove or align it.
+
+### AD-D17 Session flow fixes in this round (owner, 2026-11-23)
+- **What:** the session-flow follow-up (KB-11003, KB-11006, KB-12302, KB-11005, KB-11004), first planned as its own round after WP10, becomes step WP-S of this round, after WP8m and before WP-V, WP9 and WP10, so the round's verification covers it. Targets: each entry's **What it should do** (owner decisions U-D3, U-D8). Opus design note first; full `verify:step`. ID block KB-18501…18519.
+- **Alternative:** a separate round after this handover (the former plan §7 note).
+- **Undo:** `git revert` the WP-S commit; the five entries come back.

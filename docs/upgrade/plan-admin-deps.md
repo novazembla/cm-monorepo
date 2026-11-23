@@ -261,6 +261,19 @@ All new tests are green on today's code and pin today's behaviour. The behaviour
 - **At-risk `[BUG]`:** KB-9502 (both), KB-9503, KB-10402 (their tests sit in the map files).
 - **Gates:** targeted gate (UG-D12): types, Vitest unit + browser, e2e `@locations|@tours`, ledger, `check-bugs` default level, `verify:build`, and a visual run of the location and tour map screens for WP-V. Review and fixes come before the gate.
 
+### WP-S Session flow (AD-D17) · Opus design note first, then Sonnet · implementing · alone
+- **Closes** (each entry's **What it should do** is the target; owner decisions U-D3, U-D8):
+  - KB-11003: the `RetryLink` retries only transient failures of queries (network error without an answer, 408, 429 after `Retry-After`, 502, 503, 504); never mutations, 3xx, other 4xx, other 5xx (500, 501, 505 …), or GraphQL errors in a 200 answer;
+  - KB-11006: role `user` lands on `/profile` after the login; every other role keeps `/locations`;
+  - KB-12302: a reload of a valid session stays on the current screen however soon after the login; the private routes do not decide before the refresh has been started or answered;
+  - KB-11005: a successful signup logs the new user in;
+  - KB-11004: the refresh flags of a running request are not restored from `localStorage`; every page load of a valid session refreshes once.
+- **Where:** `services/apollo.ts`, `services/user.ts`, `redux/store.ts`, `components/app/{RouteHome,RoutePublic,RoutePrivate,AuthenticationSessionActiveGate}.tsx`, `hooks/useAuthentication.ts`, `hooks/mutations/useUserSignupMutation.ts`, possibly `packages/core/src/graphql/mutations/userMutationsGQL.ts` (KB-11005; the design note decides).
+- **Builds on:** AD-D11 (logout with `clearStore()`), the router 7 tree (WP5), the WP7 gate guard.
+- **Keeps:** every session test (`shell/session-*`, `components/session-refresh`, `public/login-session`, e2e `users/session`, `users/login`, `smoke/users-session`), U-UI31…U-UI38 and the strict copies.
+- **At-risk `[BUG]`:** none outside the five (scope `admin-deps-wps`).
+- **Gates:** `verify:step`, `verify:build`, visual run (a loading view may change).
+
 ### WP-V Visual review · WP9 Bug-list step · WP10 Verification · Handover
 As in runbook §3 steps 6–9. WP-V collects the shots of WP1, WP5, WP6, WP7 and WP8m for the owner, unless a step's shots already got approval.
 
@@ -301,16 +314,13 @@ Answered by the owner on 2026-11-23 (`docs/upgrade/decisions/admin-deps.md`):
 
 ## 7. Orchestration
 
-- **Order:** WP0a → WP0b (3 agents in parallel) → WP1 TipTap → WP2 i18n → WP3 forms → WP4 Apollo → WP5 router → WP6 table → WP7 React 19 → (WP8) → WP8m maps (AD-D14) → WP-V → WP9 → WP10 → handover.
+- **Order:** WP0a → WP0b (3 agents in parallel) → WP1 TipTap → WP2 i18n → WP3 forms → WP4 Apollo → WP5 router → WP6 table → WP7 React 19 → (WP8) → WP8m maps (AD-D14) → WP-S session flow (AD-D17) → WP-V → WP9 → WP10 → handover.
   - Small, isolated steps come first.
   - The two groundwork steps (WP4, WP5) follow, each after its design note.
   - React 19 is last, once every blocker is gone.
   - Each design note is written while the previous step is in review (runbook UG-D9).
-- **Follow-up after WP10 (owner, 2026-11-23): a short "session flow" fix round,** its own plan and decision prefix, started after this round's handover.
-  - Scope: KB-11003 (retry only network and 5xx failures of queries), KB-11006 (role `user` lands on `/profile` after the login instead of Access denied, U-D3; `/locations` stays the target for every other role), KB-12302 (a reload shortly after the login, before the store saved it, must stay on the current screen instead of bouncing via `/login` to `/locations`), KB-11005 (signup logs the user in), KB-11004 (a tab closed mid-refresh).
-  - Builds on AD-D11 (logout with `clearStore()`) and the router 7 tree from WP5.
-  - Not part of this round's gate; the handover names it as the next round.
-- **Gate tier** (UG-D12): full `verify:step` for WP4, WP5, WP7 and WP10; targeted gate (types, Vitest unit + browser, e2e of the step's areas, ledger, `check-bugs`, `verify:build`) for WP3 (`@events|@locations|@tours|@users`), WP6 (`@events|@locations|@tours|@users` lists) WP8 (all e2e, no integration) and WP8m (`@locations|@tours`, plus a visual run of the location and tour map screens). Review and fixes come before the gate.
+- **Session flow (AD-D17):** first planned as a follow-up round after WP10; the owner moved it into this round as step WP-S, after WP8m and before WP-V (§4 WP-S).
+- **Gate tier** (UG-D12): full `verify:step` for WP4, WP5, WP7, WP-S and WP10; targeted gate (types, Vitest unit + browser, e2e of the step's areas, ledger, `check-bugs`, `verify:build`) for WP3 (`@events|@locations|@tours|@users`), WP6 (`@events|@locations|@tours|@users` lists) WP8 (all e2e, no integration) and WP8m (`@locations|@tours`, plus a visual run of the location and tour map screens). Review and fixes come before the gate.
 - **Run alone:** WP0a and every dependency step (WP1–WP8m). Only WP0b runs in parallel, and only its agent 1 runs Playwright.
 - **Agents:**
   - Sonnet implements;
