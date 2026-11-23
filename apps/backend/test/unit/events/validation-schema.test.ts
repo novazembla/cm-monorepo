@@ -1,0 +1,150 @@
+/**
+ * Events form validation (modules/Events/forms/ModuleEventValidationSchema.ts): the create and
+ * update schemas of the event form and the schemas of the data export and the import screens.
+ *
+ * Every field is probed with "", null, " ", 0 and "untouched" (never set); the expected result is the
+ * validation message exactly as the app shows it (`{ key, values }` from `config/translations.ts ›
+ * setLocale`, or a plain translation key) at the field's path. The rows are listed in
+ * test/support/schema-matrix.ts. The schema imports the `~/config` barrel (UI stack, Leaflet needs
+ * `window`); it is replaced by the leaf modules with the languages and the yup rules.
+ *
+ * Not covered: the rules the Create and Update screens add inline (`locationId`/`ticketFee` handling in
+ * modules/Events/forms/ModuleForm.tsx) – they are not exported.
+ */
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { JSDOM } from "jsdom";
+import type { AnyObjectSchema } from "yup";
+import { ROWS, expectField, outcomeAt, expectedOutcome, type Row } from "../../support/schema-matrix";
+
+vi.mock("~/config", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("~/config/internationalization")),
+  ...(await vi.importActual<Record<string, unknown>>("~/config/validation")),
+}));
+
+let Create: AnyObjectSchema;
+let Update: AnyObjectSchema;
+let ExportCreate: AnyObjectSchema;
+let ImportCreate: AnyObjectSchema;
+let ImportUpdate: AnyObjectSchema;
+let defaultLanguage: string;
+let otherLanguage: string;
+
+beforeAll(async () => {
+  (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
+  await import("~/config/translations");
+  ({ defaultLanguage } = await import("~/config/internationalization"));
+  otherLanguage = defaultLanguage === "de" ? "en" : "de";
+  ({
+    ModuleEventCreateSchema: Create,
+    ModuleEventUpdateSchema: Update,
+    ModuleDataExportCreateSchema: ExportCreate,
+    ModuleImportCreateSchema: ImportCreate,
+    ModuleImportUpdateSchema: ImportUpdate,
+  } = await import("~/modules/Events/forms/ModuleEventValidationSchema"));
+});
+
+const base = { title_de: "Titel", slug_de: "titel", description_de: "<p>Text</p>" };
+
+const CREATE_ROWS: Record<string, Row> = {
+  title_de: ROWS.requiredString,
+  slug_de: ROWS.requiredString,
+  description_de: ROWS.requiredHtml,
+  ownerId: ROWS.optionalNumber,
+  isImported: ROWS.optionalBoolean,
+  locationId: ROWS.anything,
+  status: ROWS.optionalNumber,
+  isFree: ROWS.optionalBoolean,
+  ticketFee: ROWS.optionalString,
+  address: ROWS.optionalString,
+  organiser: ROWS.optionalString,
+  facebook: ROWS.url,
+  instagram: ROWS.url,
+  website: ROWS.url,
+};
+
+describe("Events validation schema: create", () => {
+  it("has exactly these fields", () => {
+    expect(Object.keys(Create.fields).sort()).toEqual(Object.keys(CREATE_ROWS).sort());
+  });
+
+  for (const [path, row] of Object.entries(CREATE_ROWS)) {
+    it(`${path}: "", null, " ", 0 and untouched`, async () => {
+      await expectField(Create, path, base, row);
+    });
+  }
+
+  it("a complete event is valid and the whole form reports every required field at once", async () => {
+    await expect(Create.validate({ ...base, website: "https://example.org" }, { abortEarly: false })).resolves.toBeTruthy();
+    const err: any = await Create.validate({}, { abortEarly: false }).catch((e) => e);
+    expect([...new Set<string>(err.inner.map((e: any) => e.path))].sort()).toEqual(["description_de", "slug_de", "title_de"]);
+  });
+
+  it("a description with only an empty paragraph is refused (no text)", async () => {
+    expect(await outcomeAt(Create, "description_de", { ...base, description_de: "<p></p>" })).toEqual(
+      expectedOutcome("requiredKey", "description_de")
+    );
+  });
+
+  it("the description may hold 2000 characters of text but not 2001", async () => {
+    expect(await outcomeAt(Create, "description_de", { ...base, description_de: `<p>${"x".repeat(2000)}</p>` })).toBe("valid");
+    expect(await outcomeAt(Create, "description_de", { ...base, description_de: `<p>${"x".repeat(2001)}</p>` })).toEqual({
+      path: "description_de",
+      message: "validation.string.max",
+    });
+  });
+});
+
+describe("Events validation schema: update", () => {
+  const heroOn = { ...base, heroImage: 7 };
+  const heroOff = { ...base, heroImage: 0 };
+
+  it("has the create fields plus the alt text and the credits of the hero image per language", () => {
+    expect(Object.keys(Update.fields).sort()).toEqual(
+      [
+        ...Object.keys(CREATE_ROWS),
+        "heroImage_alt_de",
+        "heroImage_alt_en",
+        "heroImage_credits_de",
+        "heroImage_credits_en",
+      ].sort()
+    );
+  });
+
+  for (const [path, row] of Object.entries(CREATE_ROWS)) {
+    it(`${path}: same rules as in create`, async () => {
+      await expectField(Update, path, heroOff, row);
+    });
+  }
+
+  for (const kind of ["alt", "credits"]) {
+    it(`hero image ${kind} text of the default language: required when a hero image is set (when branch), free otherwise`, async () => {
+      const path = `heroImage_${kind}_${defaultLanguage}`;
+      await expectField(Update, path, heroOn, ROWS.requiredString);
+      await expectField(Update, path, heroOff, ROWS.optionalString);
+      await expectField(Update, path, { ...base }, ROWS.optionalString); // no heroImage at all
+      await expectField(Update, path, { ...base, heroImage: null }, ROWS.optionalString);
+      await expectField(Update, path, { ...base, heroImage: -3 }, ROWS.optionalString);
+    });
+
+    it(`hero image ${kind} text of the other language: never required`, async () => {
+      const path = `heroImage_${kind}_${otherLanguage}`;
+      await expectField(Update, path, heroOn, ROWS.optionalString);
+      await expectField(Update, path, heroOff, ROWS.optionalString);
+    });
+  }
+});
+
+describe("Events validation schema: data export and import", () => {
+  it("the export title is required", async () => {
+    await expectField(ExportCreate, "title", {}, ROWS.requiredString);
+  });
+
+  it("the import title is required", async () => {
+    await expectField(ImportCreate, "title", {}, ROWS.requiredString);
+  });
+
+  it("the import update adds a required numeric status", async () => {
+    await expectField(ImportUpdate, "title", { status: 1 }, ROWS.requiredString);
+    await expectField(ImportUpdate, "status", { title: "x" }, ["type:number", "type:number", "type:number", "ok", "required"]);
+  });
+});

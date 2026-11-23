@@ -309,3 +309,83 @@ describe("Apollo link chain", () => {
     expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
   });
 });
+
+/** What the link chain does with failed requests today (the contract the Apollo upgrade must keep). */
+describe("Apollo link chain: which failures are retried", () => {
+  const session = useSessionMode({ fallback: userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }) });
+
+  for (const status of [400, 403, 404]) {
+    it(`a query answered with HTTP ${status} is sent once, not retried, and ends in its error state (AD-A1)`, async () => {
+      session.setHandlers({ firstProbe: httpAnswer(status) });
+      await session.loginAs("administrator");
+      session.render({ ui: <OneQuery /> });
+
+      await expect.element(page.getByText("query-failed"), { timeout: 10000 }).toBeVisible();
+      // a retry would come after the first delay (500 ms or more): give it the time to show up
+      await new Promise((done) => setTimeout(done, 1500));
+      expect(session.callsOf("firstProbe")).toHaveLength(1);
+      expect(session.store.getState().user.authenticated).toBe(true);
+    });
+  }
+
+  it("a login answered with HTTP 429 shows the form error and stays on /login (AD-A2)", async () => {
+    session.setHandlers({
+      authLogin: httpAnswer(429, { errors: [{ message: "Too many requests, please try again later", extensions: { code: "TOO_MANY_REQUESTS" } }] }),
+    });
+    const r = session.render({ route: "/login" });
+
+    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
+    await userEvent.type(page.elementLocator(document.getElementById("password") as HTMLElement), "a-password");
+    await page.getByRole("button", { name: "Login", exact: true }).click();
+
+    await expect.element(page.getByText("The login failed. Please try again."), { timeout: 20000 }).toBeVisible();
+    expect(r.history.location.pathname).toBe("/login");
+    expect(session.store.getState().user.authenticated).toBe(false);
+  });
+
+  it("[BUG] KB-11003 a login answered with HTTP 429 is sent once, not retried (AD-A2)", async () => {
+    session.setHandlers({
+      authLogin: httpAnswer(429, { errors: [{ message: "Too many requests, please try again later", extensions: { code: "TOO_MANY_REQUESTS" } }] }),
+    });
+    session.render({ route: "/login" });
+
+    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
+    await userEvent.type(page.elementLocator(document.getElementById("password") as HTMLElement), "a-password");
+    await page.getByRole("button", { name: "Login", exact: true }).click();
+
+    // the page shows its form error once the link has given up (after the retries, if any)
+    await expect.element(page.getByText("The login failed. Please try again."), { timeout: 20000 }).toBeVisible();
+    expect(session.callsOf("authLogin")).toHaveLength(1);
+  });
+
+  it("a query whose first attempt fails with a network error is retried once and then shows its data (AD-A3)", async () => {
+    session.setHandlers({
+      firstProbe: [
+        () => {
+          throw new TypeError("Failed to fetch");
+        },
+        { data: { firstProbe: "first-ok" } },
+      ],
+    });
+    await session.loginAs("administrator");
+    session.render({ ui: <OneQuery /> });
+
+    await expect.element(page.getByText("first-ok"), { timeout: 10000 }).toBeVisible();
+    expect(session.callsOf("firstProbe")).toHaveLength(2);
+    expect(session.store.getState().user.authenticated).toBe(true);
+  });
+
+  it("a query whose attempts all fail with a network error is sent 3 times, then ends in its error state (AD-A3)", async () => {
+    session.setHandlers({
+      firstProbe: () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+    await session.loginAs("administrator");
+    session.render({ ui: <OneQuery /> });
+
+    await expect.element(page.getByText("query-failed"), { timeout: 20000 }).toBeVisible();
+    await new Promise((done) => setTimeout(done, 1500));
+    expect(session.callsOf("firstProbe")).toHaveLength(3);
+  });
+});

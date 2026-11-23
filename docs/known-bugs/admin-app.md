@@ -741,6 +741,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 422 is sent once, not retried (U-UI35)`
   - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 500 is sent once, not retried (U-UI35)`
   - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 501 is sent once, not retried (U-UI35)`
+  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a login answered with HTTP 429 is sent once, not retried (AD-A2)`
 
 ### KB-11005 A successful signup never logs the new user in
 - **Severity:** low
@@ -986,3 +987,35 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** "…um ein Bild auszuwählen."
 - **Where:** `apps/backend/src/locales/de/translation.json › imageuploader.pleasedroporclick`
 - **Proven by:** `apps/backend/test/browser/uploads/csv-upload.browser.test.tsx › [BUG] KB-15806 the German image uploader hint says 'ein Bild'`
+
+## Round admin-deps
+
+### KB-17001 The active H2 button of the text editor is labelled "Remove H3 format"
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** `editor.button.removeH2` reads "Remove H3 format" in both language files, so once a paragraph is an H2 the toolbar shows two buttons for different levels with the same name ("Remove H3 format"); a screen reader cannot tell them apart.
+- **What it should do:** the active H2 button reads "Remove H2 format" (German UI: a German label).
+- **Where:** `apps/backend/src/locales/en/translation.json › editor.button.removeH2`; `apps/backend/src/locales/de/translation.json › editor.button.removeH2`
+- **Proven by:**
+  - `apps/backend/test/browser/components/text-fields.browser.test.tsx › [BUG] KB-17001 the active H2 button reads 'Remove H2 format'`
+
+### KB-18201 The editor character count says "characters" for one character, and the German text is English
+- **Severity:** low
+- **Class:** I18N
+- **Module:** admin-app
+- **What the code does:** `editor.count.characters_one` reads "{{count}}/{{maxLength}} characters" in English (plural for one), and both German forms are English ("… character" / "… characters"). The German editor badge shows English words.
+- **What it should do:** English for one character: "1/750 character". The German UI shows a German word (for example "Zeichen"), not the English one.
+- **Where:** `apps/backend/src/locales/en/translation.json › editor.count.characters_one`; `apps/backend/src/locales/de/translation.json › editor.count.characters_one`, `editor.count.characters_other`
+- **Proven by:**
+  - `apps/backend/test/unit/i18n-init.test.ts › [BUG] KB-18201 the English count says '1/750 character' for one character`
+  - `apps/backend/test/unit/i18n-init.test.ts › [BUG] KB-18201 the German count uses the German word, not 'character'`
+
+### KB-18301 The placeholders given to the rich-text editors are never shown
+- **Severity:** low
+- **Class:** FORM-UI
+- **Module:** admin-app
+- **What the code does:** the forms pass a `placeholder` in the `settings` of `FieldMultiLangTextEditor` (Locations description, offers and accessibility information, Events description, Pages intro and content, with translated texts). `FieldMultiLangTextEditor` does not hand it on to `FieldTextEditor`, so `TextEditor` never adds the Placeholder extension and an empty editor shows no placeholder. The single-language editors (Events address and organiser, Settings) get no placeholder from their forms either.
+- **What it should do:** an empty editor shows the placeholder its form configures (for "Offers (EN)": "Location offers").
+- **Where:** `apps/backend/src/components/forms/FieldMultiLangTextEditor.tsx › FieldMultiLangTextEditor` (`settings` passed to `FieldTextEditor` without `placeholder`)
+- **Proven by:** `apps/backend/test/browser/components/text-fields.browser.test.tsx › [BUG] KB-18301 an empty 'Offers (EN)' editor shows the placeholder the form gives it ('Location offers')`
