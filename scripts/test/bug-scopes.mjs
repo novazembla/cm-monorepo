@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now chakra-wpN, round `chakra`; it stays
- * "chakra" after the round until the next round changes it).
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now admin-deps-wpN, round `admin-deps`; it
+ * stays after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "chakra";
+export const CURRENT_ROUND = "admin-deps";
 
 /** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
 export const MODULES = [
@@ -42,7 +42,8 @@ export const MODULES = [
  * New-bug ID block of a WP: KB-n01…n19 and SEC-n01…n19 (round two: n = WP number; locations round:
  * n = 90 + WP number; tours round: n = 100 + WP number, e.g. KB-10101…10119; round `users`:
  * n = 106 + WP number, e.g. KB-10701…10719 for WP1; round `admin`: n = 114 + WP number; round `api`:
- * n = 123 + WP number, e.g. KB-12401…12419 for WP1; WP17b uses n = 154).
+ * n = 123 + WP number, e.g. KB-12401…12419 for WP1; WP17b uses n = 154; round `chakra`: n = 158 + WP number; round `admin-deps`: n = 170 + WP number,
+ * WP-V 179, WP9 180, WP10 181, the parallel WP0b agents 2 and 3 use 182 and 183).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -203,6 +204,36 @@ export const SCOPES = {
   "chakra-wpv": { ranges: block(167) },
   "chakra-wp9": { ranges: block(168) },
   "chakra-wp10": { ranges: block(169) },
+
+  /* round admin-deps (docs/upgrade/plan-admin-deps.md); ids = at-risk [BUG] tests (watch list, no planned closures) */
+  "admin-deps-wp0": { ranges: [...block(170), ...block(182), ...block(183)] },
+  "admin-deps-wp1": { ids: ["KB-10414", "KB-10424", "KB-10428", "KB-9502"], ranges: block(171) },
+  "admin-deps-wp2": {
+    ids: ["KB-11010", "KB-11503", "KB-602", "KB-11701", "KB-11702", "KB-15801", "KB-15803", "KB-15806", "A10"],
+    ranges: block(172),
+  },
+  "admin-deps-wp3": {
+    ids: [
+      "KB-10409", "KB-10410", "KB-10411", "KB-10412", "KB-10425", "KB-10429", "KB-10440", "KB-10441", "KB-10442",
+      "KB-10444", "KB-10446", "KB-10450", "KB-10452", "KB-10453", "KB-10454",
+      "KB-10413", "KB-10415", "KB-10418", "KB-10419", "KB-10420", "KB-10447", "KB-10448",
+    ],
+    ranges: block(173),
+  },
+  "admin-deps-wp4": {
+    ids: ["KB-11003", "KB-11004", "KB-11009", "KB-11502", "KB-12101", "KB-12102", "KB-15601"],
+    ranges: block(174),
+  },
+  "admin-deps-wp5": { ids: ["KB-11005", "KB-11006", "KB-12302", "UI-20", "KB-9502"], ranges: block(175) },
+  "admin-deps-wp6": { ids: ["KB-15601", "UI-20"], ranges: block(176) },
+  "admin-deps-wp7": {
+    ids: ["KB-12302", "KB-12001", "KB-12002", "KB-12003", "KB-12004", "KB-12005", "KB-12006", "KB-12101", "KB-12104"],
+    ranges: block(177),
+  },
+  "admin-deps-wp8": { ranges: block(178) },
+  "admin-deps-wpv": { ranges: block(179) },
+  "admin-deps-wp9": { ranges: block(180) },
+  "admin-deps-wp10": { ranges: block(181) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */
