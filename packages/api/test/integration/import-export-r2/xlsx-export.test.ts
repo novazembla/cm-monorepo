@@ -61,7 +61,7 @@ describe("XLSX export: labels and cells", () => {
 });
 
 describe("XLSX export: a refused run", () => {
-  it("[BUG] XLS-1 a run refused because the export is not in PROCESS leaves its log and errors untouched", async () => {
+  it("a run refused because the export is not in PROCESS leaves its log and errors untouched", async () => {
     await getFactories().event();
     const exp = await getFactories().dataExport({ status: DataExportStatus.PROCESSED });
     await testDb().dataExport.update({

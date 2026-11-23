@@ -1,0 +1,340 @@
+/**
+ * Feature events of the dev seed: the title names what the event shows ("Event: 1 date (DE)").
+ * The imported berlin.de events are written in index.ts › seedImportedEvents.
+ */
+import hash from "object-hash";
+import { PublishStatus } from "@culturemap/core";
+
+import { addDays, berlin, dateRow, day, nextSaturday, p } from "./lib";
+import type { DateRow } from "./lib";
+import { HTML_SAMPLE, LONG_TITLE_SUFFIX } from "./data/texts";
+import { createEvent } from "./index";
+import type { SeedContext } from "./index";
+
+const t = (label: string) => ({
+  de: `Event: ${label} (DE)`,
+  en: `Event: ${label} (EN)`,
+});
+
+const desc = (de: string, en: string) => ({ de: p(de), en: p(en) });
+
+/** Locations a feature event is held at (realistic venues), spread over the map. */
+const AT = {
+  kulturhaus: "venue-42652",
+  museum: "venue-37051",
+  rathaus: "venue-18489",
+  library: "venue-38117",
+  schloss: "filler-30",
+  manyEvents: "feature-manyEvents",
+};
+
+export async function seedEventFeatures(ctx: SeedContext) {
+  const { users } = ctx;
+  const editor = users.editor.id;
+  const genres = ["ausstellungen", "lesung", "bde-5", "bde-42", "bde-3"];
+  const genre = (i: number) => [genres[i % genres.length]];
+  const sat = nextSaturday();
+
+  // events that also go to "Location: many events" (15 of them)
+  const many: string[] = [];
+  const at = (key: string, extra: string[] = []) => {
+    if (many.length < 15) {
+      many.push(key);
+      return [AT.manyEvents, ...extra];
+    }
+    return extra;
+  };
+
+  const plain = async (
+    key: string,
+    label: string,
+    dates: DateRow[],
+    o: Partial<Parameters<typeof createEvent>[1]> = {},
+    i = 0
+  ) =>
+    createEvent(ctx, {
+      key: `feature-${key}`,
+      title: t(label),
+      description: desc(
+        `Diese Veranstaltung zeigt: ${label}.`,
+        `This event shows: ${label}.`
+      ),
+      metaDesc: { de: `Event: ${label}`, en: `Event: ${label}` },
+      ownerId: editor,
+      dates,
+      eventTypes: genre(i),
+      locationKeys: at(`feature-${key}`),
+      ...o,
+    });
+
+  await createEvent(ctx, {
+    key: "feature-complete",
+    title: t("complete"),
+    description: desc(
+      "Diese Veranstaltung hat jedes Feld ausgefüllt: alle Veranstaltungsarten, alle Begriffe der Barrierefreiheit, vier Termine, drei Orte, Bilder, Eintritt, Veranstalter*in und Social Media.",
+      "This event has every field filled in: every event category, every accessibility term, four dates, three venues, images, ticket fee, organiser and social media."
+    ),
+    metaDesc: {
+      de: "Event: complete – jedes Feld ausgefüllt.",
+      en: "Event: complete – every field filled in.",
+    },
+    ownerId: editor,
+    dates: [
+      dateRow(day(2), "18:00", "21:00"),
+      dateRow(day(9), "18:00", "21:00"),
+      dateRow(day(16), "18:00", "21:00"),
+      dateRow(day(23), "11:00", "14:00"),
+    ],
+    allTerms: true,
+    locationKeys: [AT.kulturhaus, AT.museum, AT.rathaus],
+    ticketFee: "12 €, ermäßigt 8 €",
+    organiser: p(
+      "Kulturamt Lichtenberg",
+      "Möllendorffstraße 6",
+      "10367 Berlin"
+    ),
+    address: p("Kulturhaus Karlshorst", "Treskowallee 112", "10318 Berlin"),
+    socialMedia: {
+      website: "https://complete-event.example.org",
+      facebook: "https://facebook.com/complete.event",
+      instagram: "https://instagram.com/complete.event",
+      twitter: "https://twitter.com/complete_event",
+      youtube: "https://youtube.com/@complete.event",
+    },
+    heroPhoto: 23,
+    galleryPhotos: [24, 27, 28],
+  });
+
+  let i = 0;
+  await plain(
+    "oneDate",
+    "1 date",
+    [dateRow(day(7), "19:00", "21:00")],
+    {},
+    i++
+  );
+  await plain(
+    "twelveDates",
+    "12 dates",
+    Array.from({ length: 12 }, (_, k) =>
+      dateRow(day(3 + k * 7), "10:00", "12:00")
+    ),
+    {},
+    i++
+  );
+  await plain("today", "today", [dateRow(day(0), "19:30", "22:00")], {}, i++);
+  await plain(
+    "thisWeekend",
+    "this weekend",
+    [
+      dateRow(sat, "15:00", "18:00"),
+      dateRow(addDays(sat, 1), "11:00", "13:00"),
+    ],
+    {},
+    i++
+  );
+  // one date row spanning three days (begin on day 1, end on day 3)
+  await plain(
+    "multiDay",
+    "multi-day",
+    [
+      {
+        date: berlin(day(10)),
+        begin: berlin(`${day(10)} 10:00`),
+        end: berlin(`${day(12)} 18:00`),
+      },
+    ],
+    {
+      description: desc(
+        "Ein Termin, der über drei Tage läuft.",
+        "One date that runs over three days."
+      ),
+    },
+    i++
+  );
+  await plain("past", "past", [dateRow(day(-30), "18:00", "20:00")], {}, i++);
+  await plain(
+    "pastAndUpcoming",
+    "past and upcoming",
+    [dateRow(day(-14), "18:00", "20:00"), dateRow(day(14), "18:00", "20:00")],
+    {},
+    i++
+  );
+  await plain(
+    "nextYear",
+    "next year",
+    [dateRow(day(365), "20:00", "22:00")],
+    {},
+    i++
+  );
+  await plain(
+    "free",
+    "free",
+    [dateRow(day(5), "16:00", "18:00")],
+    { isFree: true },
+    i++
+  );
+  await plain(
+    "ticketFee",
+    "ticket fee",
+    [dateRow(day(6), "20:00", "22:00")],
+    { ticketFee: "15 €" },
+    i++
+  );
+  await plain(
+    "priceRange",
+    "price range text",
+    [dateRow(day(8), "20:00", "23:00")],
+    { ticketFee: "5–20 € nach Selbsteinschätzung (pay what you can)" },
+    i++
+  );
+  await plain(
+    "endsAtMidnight",
+    "ends at midnight",
+    [dateRow(day(4), "21:00", "00:00")],
+    {},
+    i++
+  );
+  await plain(
+    "organiser",
+    "organiser",
+    [dateRow(day(11), "17:00", "19:00")],
+    {
+      organiser: p(
+        "Kulturverein Weitlingkiez e. V.",
+        "Weitlingstraße 70",
+        "10317 Berlin"
+      ),
+    },
+    i++
+  );
+  await plain(
+    "deOnly",
+    "DE only",
+    [dateRow(day(12), "18:00", "20:00")],
+    {
+      title: { de: "Event: DE only (DE)", en: "" },
+      description: { de: p("Nur auf Deutsch."), en: "" },
+      metaDesc: { de: "Nur Deutsch", en: "" },
+    },
+    i++
+  );
+  await plain(
+    "enOnly",
+    "EN only",
+    [dateRow(day(13), "18:00", "20:00")],
+    {
+      title: { de: "", en: "Event: EN only (EN)" },
+      description: { de: "", en: p("English only.") },
+      metaDesc: { de: "", en: "English only" },
+    },
+    i++
+  );
+  await plain(
+    "html",
+    "HTML description",
+    [dateRow(day(15), "18:00", "20:00")],
+    { description: HTML_SAMPLE },
+    i++
+  );
+
+  // from here on: no extra link to "Location: many events"
+  await plain(
+    "noLocation",
+    "no location (address only)",
+    [dateRow(day(9), "14:00", "16:00")],
+    {
+      locationKeys: [],
+      address: p(
+        "Treffpunkt: Bahnhof Lichtenberg, Ausgang Weitlingstraße",
+        "10317 Berlin"
+      ),
+    },
+    i++
+  );
+  await plain(
+    "threeLocations",
+    "3 locations",
+    [dateRow(day(16), "10:00", "17:00")],
+    { locationKeys: [AT.kulturhaus, AT.library, AT.schloss] },
+    i++
+  );
+  await plain(
+    "longTitle",
+    "long title",
+    [dateRow(day(17), "18:00", "20:00")],
+    {
+      title: {
+        de: `Event: long title${LONG_TITLE_SUFFIX} (DE)`,
+        en: `Event: long title${LONG_TITLE_SUFFIX} (EN)`,
+      },
+    },
+    i++
+  );
+  await plain(
+    "ownedByContributor",
+    "owned by contributor",
+    [dateRow(day(18), "18:00", "20:00")],
+    { ownerId: users.contributor.id, status: PublishStatus.FORREVIEW },
+    i++
+  );
+  await plain(
+    "homepageHighlight",
+    "homepage highlight",
+    [dateRow(day(20), "19:00", "21:00")],
+    { heroPhoto: 24 },
+    i++
+  );
+  // a past event on the homepage: the cron job cronDbClearItems removes it from the highlights
+  await plain(
+    "expiredHomepageHighlight",
+    "expired homepage highlight",
+    [dateRow(day(-2), "19:00", "21:00")],
+    { heroPhoto: 26 },
+    i++
+  );
+
+  const statuses: [string, string, number][] = [
+    ["draft", "draft", PublishStatus.DRAFT],
+    ["forReview", "for review", PublishStatus.FORREVIEW],
+    ["rejected", "rejected", PublishStatus.REJECTED],
+    ["trashed", "trashed", PublishStatus.TRASHED],
+    ["imported", "imported", PublishStatus.IMPORTED],
+    [
+      "importedWarnings",
+      "imported with warnings",
+      PublishStatus.IMPORTEDWARNINGS,
+    ],
+  ];
+  for (const [key, label, status] of statuses)
+    await plain(
+      key,
+      label,
+      [dateRow(day(21), "18:00", "20:00")],
+      { status, ownerId: key === "forReview" ? users.contributor.id : editor },
+      i++
+    );
+  await plain(
+    "suggestion",
+    "suggestion",
+    [dateRow(day(22), "18:00", "20:00")],
+    { status: PublishStatus.SUGGESTION, ownerId: users.ownsSuggestions.id },
+    i++
+  );
+
+  // shaped like the berlin.de import, but with a feature title
+  const sample = ctx.eventData.events[0];
+  await plain(
+    "importedFromBerlinDe",
+    "imported from berlin.de",
+    [dateRow(day(19), "14:00", "16:00")],
+    {
+      ownerId: users.ownsImports.id,
+      isImported: true,
+      importedEventHash: hash({ id: `feature-${sample.event_id}` }),
+      meta: { event: sample, lastUpdate: new Date().toUTCString() },
+      socialMedia: { website: sample.event_homepage },
+    },
+    i++
+  );
+}

@@ -45,7 +45,7 @@ async function twoOverlappingRuns(delegate: object) {
 }
 
 describe("housekeeping: one script run per import/export", () => {
-  it("[BUG] D4 two overlapping housekeeping runs start the import script for an import in PROCESS only once", async () => {
+  it("two overlapping housekeeping runs start the import script for an import in PROCESS only once", async () => {
     const imp = await getFactories().dataImport({ type: "event", status: DataImportStatus.PROCESS });
     const prisma = await apiPrisma();
     spawned.length = 0;
@@ -56,7 +56,7 @@ describe("housekeeping: one script run per import/export", () => {
     expect(forImport).toHaveLength(1);
   }, 20_000);
 
-  it("[BUG] D4 two overlapping housekeeping runs start the export script for an export in PROCESS only once", async () => {
+  it("two overlapping housekeeping runs start the export script for an export in PROCESS only once", async () => {
     const exp = await getFactories().dataExport({ type: "event", status: DataExportStatus.PROCESS });
     const prisma = await apiPrisma();
     spawned.length = 0;

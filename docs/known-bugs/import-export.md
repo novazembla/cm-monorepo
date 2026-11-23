@@ -61,7 +61,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:** `packages/api/test/integration/csv-import/terms-and-locations.test.ts › [BUG] CSV-2 a second row with the same unknown eventLocationId is also IMPORTEDWARNINGS`
 
 ### CSV-4 Status overwritten with ERROR when run on an import that is not in PROCESS
-- **Also:** README D4 (the visible consequence for imports; the export side is XLS-1; the missing lock itself see D4 below)
+- **Also:** README D4 (closed: housekeeping now takes an import before it starts the script, so it no longer starts a second run)
 - **Severity:** medium
 - **Class:** JOB-STATUS
 - **Module:** import-export
@@ -145,24 +145,11 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** import-export
 - **Pattern:** `job-run-refusal`
 - **What the code does:** a run on an import that is not in PROCESS throws "Status of import excludes it from processing"; the outer `catch` writes the script's (empty) `log` and `warnings` and an `errors` list with only that message over the import's stored ones (besides setting ERROR, which is CSV-4). Measured: an earlier PROCESSED import loses its log and warnings.
-- **What it should do:** a refused run leaves `log`, `warnings` and `errors` untouched, as decided for exports (owner default Q15, plan round two §4.3; XLS-1).
+- **What it should do:** a refused run leaves `log`, `warnings` and `errors` untouched, as decided for exports (owner default Q15, plan round two §4.3; the export scripts do so).
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › doChores` (status check and outer `catch`)
 - **Proven by:** `packages/api/test/integration/import-export-r2/csv-import.test.ts › [BUG] KB-405 a run refused because the import is not in PROCESS leaves its log, warnings and errors untouched`
 
 ## XLSX export
-
-### XLS-1 Export run on a non-PROCESS export overwrites its status with ERROR
-- **Also:** README D4 (the visible consequence for exports; the import side is CSV-4)
-- **Severity:** medium
-- **What the code does:** when the DataExport is not in PROCESS, the script throws "Status of import excludes it from processing", and the outer catch sets the status to ERROR. A second run started by the housekeeping cron while the first is still PROCESSING marks the running export as ERROR. An already PROCESSED export also becomes ERROR.
-- **Class:** JOB-STATUS
-- **Module:** import-export
-- **Pattern:** `job-run-refusal`
-- **What it should do:** refuse the run (non-zero exit) and leave the export's status unchanged (plan XLS-c18), and also leave its `log` and `errors` untouched (owner default Q15, plan round two §4.3). Today the refused run replaces `log` with `[]` and `errors` with the refusal message.
-- **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › doChores` (status check and outer `catch`)
-- **Proven by:**
-  - `packages/api/test/integration/xlsx-export/export-flow.test.ts › [BUG] XLS-1 a run on an export not in PROCESS leaves its status unchanged`
-  - `packages/api/test/integration/import-export-r2/xlsx-export.test.ts › [BUG] XLS-1 a run refused because the export is not in PROCESS leaves its log and errors untouched`
 
 ### XLS-2 Export fails when `<cwd>/public` does not exist
 - **Also:** README F24 (mkdir part; rest see F24 below)

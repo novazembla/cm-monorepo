@@ -269,7 +269,7 @@ describe("location XLSX export: lifecycle and filters", () => {
 });
 
 describe("location XLSX export: a refused run", () => {
-  it("[BUG] KB-807 a run refused because the export is not in PROCESS leaves its log and errors untouched (L-XLS16)", async () => {
+  it("a run refused because the export is not in PROCESS leaves its log and errors untouched (L-XLS16)", async () => {
     const f = getFactories();
     await f.location();
     const exp = await f.dataExport({ type: "location", status: DataExportStatus.PROCESSED });

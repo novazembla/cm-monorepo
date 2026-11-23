@@ -228,20 +228,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/scripts/generateSitemaps.ts › generateSitemaps` (`removeOldSitemaps` before `buildSitemaps`)
 - **Proven by:** `packages/api/test/integration/jobs/sitemaps.test.ts › [BUG] F25 a failing build keeps the previous sitemaps`
 
-### F27 Housekeeping: wrong count in the log, spawn errors never caught
-- **Severity:** low
-- **What the code does:** the stale-suggestion log reports `images.length` instead of `staleImages.length`. `spawn` errors are asynchronous, so the ERROR `catch` practically never fires.
-- **Class:** JOB-STATUS, ASYNC
-- **Module:** scripts-jobs
-- **Pattern:** `cron-spawn-error`
-- **What it should do:** log the right count; listen to the child's `error` event and set the import or export to ERROR.
-- **Where:** `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun` (stale-suggestion log; import and export `spawn`)
-- **Proven by:**
-  - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] F27 the log reports the number of stale suggestion images removed`
-  - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] F27 an import whose script cannot be started is set to ERROR`
-  - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] F27 an export whose script cannot be started is set to ERROR`
-- **Note:** the same missing `error` listener in the other crons that start scripts is KB-504.
-
 ### KB-503 Sitemap generation fails when `<baseDir>/public` does not exist
 - **Severity:** low
 - **Class:** FILES
@@ -251,19 +237,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** create the directory recursively and write the sitemaps.
 - **Where:** `packages/api/src/scripts/generateSitemaps.ts › generateSitemaps` (folder creation)
 - **Proven by:** `packages/api/test/integration/jobs/sitemaps.test.ts › [BUG] KB-503 sitemaps are generated when <baseDir>/public does not exist yet`
-
-### KB-504 Crons that start scripts do not handle a child process that cannot be started
-- **Severity:** low
-- **Class:** ASYNC, JOB-STATUS
-- **Module:** scripts-jobs
-- **Pattern:** `cron-spawn-error`
-- **What the code does:** the image conversion, sitemap and berlin.de calendar crons call `spawn` inside `try/catch` but add no listener for the child's `error` event. Node reports a failed start asynchronously through that event, so the `catch` never fires; with no listener the error becomes an uncaught exception of the API process (today swallowed by the process handlers, F10; once F10 is fixed it ends the API). Same pattern as F27 (housekeeping).
-- **What it should do:** listen to the child's `error` event and log the failure.
-- **Where:** `packages/api/src/cron-jobs/cronDbImageResize.ts › cronDbImageResize`; `packages/api/src/cron-jobs/cronGenerateSitemaps.ts › cronGenerateSitemaps`; `packages/api/src/cron-jobs/cronImportCalendar.ts › cronImportCalendar`
-- **Proven by:**
-  - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] KB-504 the image conversion cron handles a script that cannot be started (error logged, not uncaught)`
-  - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] KB-504 the sitemap generation cron handles a script that cannot be started (error logged, not uncaught)`
-  - `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] KB-504 the berlin.de calendar import cron handles a script that cannot be started (error logged, not uncaught)`
 
 ### KB-9701 The sitemap lists published events whose last day is over
 - **Severity:** low

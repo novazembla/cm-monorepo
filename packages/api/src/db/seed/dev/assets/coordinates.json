@@ -1,0 +1,618 @@
+{
+  "Weitlingstraße 22": {
+    "lat": 52.509659,
+    "lng": 13.497517,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Weitlingstraße 47": {
+    "lat": 52.506917,
+    "lng": 13.496592,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Lückstraße 30": {
+    "lat": 52.500479,
+    "lng": 13.493989,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Kaskelstraße 18": {
+    "lat": 52.505199,
+    "lng": 13.475632,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Nöldnerstraße 15": {
+    "lat": 52.501957,
+    "lng": 13.47896,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Türrschmidtstraße 12": {
+    "lat": 52.50272,
+    "lng": 13.478103,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Nöldnerstraße 43": {
+    "lat": 52.501418,
+    "lng": 13.48124,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Weitlingstraße 70": {
+    "lat": 52.505334,
+    "lng": 13.494852,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Weitlingstraße 10": {
+    "lat": 52.504445,
+    "lng": 13.494979,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Margaretenstraße 21, 10317": {
+    "lat": 52.507547,
+    "lng": 13.499518,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Wönnichstraße 30": {
+    "lat": 52.507928,
+    "lng": 13.498872,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Lückstraße 58": {
+    "lat": 52.50168,
+    "lng": 13.49025,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Kaskelstraße 41": {
+    "lat": 52.504311,
+    "lng": 13.481125,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Weitlingstraße 59": {
+    "lat": 52.505406,
+    "lng": 13.496275,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Ruschestraße 103": {
+    "lat": 52.514507,
+    "lng": 13.487485,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Möllendorffstraße 48": {
+    "lat": 52.524274,
+    "lng": 13.480857,
+    "postCode": "10367",
+    "suburb": "Fennpfuhl",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Magdalenenstraße 19": {
+    "lat": 52.514231,
+    "lng": 13.488436,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Frankfurter Allee 172": {
+    "lat": 52.5122,
+    "lng": 13.485145,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Frankfurter Allee 184": {
+    "lat": 52.511865,
+    "lng": 13.487412,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Gotlindestraße 37": {
+    "lat": 52.517958,
+    "lng": 13.502025,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Normannenstraße 1": {
+    "lat": 52.516089,
+    "lng": 13.480316,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Frankfurter Allee 135": {
+    "lat": 52.514184,
+    "lng": 13.479131,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Siegfriedstraße 10, 10365": {
+    "lat": 52.514253,
+    "lng": 13.498462,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Möllendorffstraße 20": {
+    "lat": 52.518324,
+    "lng": 13.48043,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Fanningerstraße 32": {
+    "lat": 52.513284,
+    "lng": 13.495901,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Schulze-Boysen-Straße 12": {
+    "lat": 52.510883,
+    "lng": 13.48075,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Schulze-Boysen-Straße 18": {
+    "lat": 52.511023,
+    "lng": 13.481938,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Parkaue 2": {
+    "lat": 52.516602,
+    "lng": 13.479648,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Parkaue 15": {
+    "lat": 52.516253,
+    "lng": 13.477528,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Parkaue 25": {
+    "lat": 52.516728,
+    "lng": 13.475963,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Am Tierpark 125": {
+    "lat": 52.502674,
+    "lng": 13.528162,
+    "postCode": "10319",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Alt-Friedrichsfelde 60": {
+    "lat": 52.509214,
+    "lng": 13.526857,
+    "postCode": "10315",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Alt-Friedrichsfelde 1": {
+    "lat": 52.510484,
+    "lng": 13.505127,
+    "postCode": "10315",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Am Tierpark 28": {
+    "lat": 52.505942,
+    "lng": 13.519273,
+    "postCode": "10315",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Am Tierpark 50": {
+    "lat": 52.502971,
+    "lng": 13.520081,
+    "postCode": "10319",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Alt-Friedrichsfelde 20": {
+    "lat": 52.510095,
+    "lng": 13.511184,
+    "postCode": "10315",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Volkradstraße 10": {
+    "lat": 52.497613,
+    "lng": 13.507287,
+    "postCode": "10319",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Alt-Friedrichsfelde 70": {
+    "lat": 52.510843,
+    "lng": 13.528391,
+    "postCode": "10315",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Dorfstraße 35, 13051": {
+    "lat": 52.579072,
+    "lng": 13.481749,
+    "postCode": "13051",
+    "suburb": "Malchow",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Hauptstraße 56, 13055": {
+    "lat": 52.548951,
+    "lng": 13.501706,
+    "postCode": "13055",
+    "suburb": "Alt-Hohenschönhausen",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Zingster Straße 40": {
+    "lat": 52.571087,
+    "lng": 13.497001,
+    "postCode": "13051",
+    "suburb": "Neu-Hohenschönhausen",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Weißenseer Weg 51": {
+    "lat": 52.537207,
+    "lng": 13.474672,
+    "postCode": "13053",
+    "suburb": "Alt-Hohenschönhausen",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Paul-Junius-Straße 70": {
+    "lat": 52.527276,
+    "lng": 13.478159,
+    "postCode": "10369",
+    "suburb": "Fennpfuhl",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Storkower Straße 207": {
+    "lat": 52.524639,
+    "lng": 13.465395,
+    "postCode": "10369",
+    "suburb": "Fennpfuhl",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Herzbergstraße 79": {
+    "lat": 52.527922,
+    "lng": 13.508992,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Loeperplatz 1": {
+    "lat": 52.520586,
+    "lng": 13.479929,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Mauritiuskirchstraße 4": {
+    "lat": 52.512033,
+    "lng": 13.477348,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Hauptstraße 8, 10317": {
+    "lat": 52.49619,
+    "lng": 13.4864,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Treskowallee 8": {
+    "lat": 52.492763,
+    "lng": 13.525818,
+    "postCode": "10318",
+    "suburb": "Karlshorst",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Treskowallee 99": {
+    "lat": 52.483373,
+    "lng": 13.526239,
+    "postCode": "10318",
+    "suburb": "Karlshorst",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Ehrlichstraße 10": {
+    "lat": 52.479292,
+    "lng": 13.523551,
+    "postCode": "10318",
+    "suburb": "Karlshorst",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Köpenicker Allee 39": {
+    "lat": 52.488173,
+    "lng": 13.533989,
+    "postCode": "10318",
+    "suburb": "Karlshorst",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Frankfurter Allee 150": {
+    "lat": 52.512337,
+    "lng": 13.482621,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Weitlingstraße 35": {
+    "lat": 52.507714,
+    "lng": 13.497041,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Lückstraße 12": {
+    "lat": 52.501649,
+    "lng": 13.489755,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Möllendorffstraße 64": {
+    "lat": 52.525996,
+    "lng": 13.47897,
+    "postCode": "10367",
+    "suburb": "Fennpfuhl",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Normannenstraße 5, 10367": {
+    "lat": 52.516045,
+    "lng": 13.481306,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Alt-Friedrichsfelde 40": {
+    "lat": 52.50906,
+    "lng": 13.517983,
+    "postCode": "10315",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Kaskelstraße 30": {
+    "lat": 52.504126,
+    "lng": 13.479443,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Frankfurter Allee 186, 10365": {
+    "lat": 52.511823,
+    "lng": 13.487825,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Magdalenenstraße 5": {
+    "lat": 52.513091,
+    "lng": 13.488197,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Gotlindestraße 15": {
+    "lat": 52.519437,
+    "lng": 13.506549,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Margaretenstraße 10, 10317": {
+    "lat": 52.507326,
+    "lng": 13.499451,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Am Tierpark 40": {
+    "lat": 52.504494,
+    "lng": 13.519452,
+    "postCode": "10319",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Siegfriedstraße 30": {
+    "lat": 52.519571,
+    "lng": 13.499496,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Türrschmidtstraße 30": {
+    "lat": 52.503259,
+    "lng": 13.482227,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Wönnichstraße 10": {
+    "lat": 52.509608,
+    "lng": 13.499742,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Nöldnerstraße 30": {
+    "lat": 52.502283,
+    "lng": 13.482701,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Parkaue 35": {
+    "lat": 52.516889,
+    "lng": 13.479204,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Schulze-Boysen-Straße 30": {
+    "lat": 52.5093,
+    "lng": 13.480416,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Frankfurter Allee 190": {
+    "lat": 52.511744,
+    "lng": 13.488627,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Rummelsburger Straße 3": {
+    "lat": 52.504127,
+    "lng": 13.513189,
+    "postCode": "10315",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Ruschestraße 60": {
+    "lat": 52.513651,
+    "lng": 13.484558,
+    "postCode": "10367",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Sewanstraße 50": {
+    "lat": 52.496735,
+    "lng": 13.503138,
+    "postCode": "10319",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Weitlingstraße 80": {
+    "lat": 52.504228,
+    "lng": 13.494428,
+    "postCode": "10317",
+    "suburb": "Rummelsburg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Treskowallee 50": {
+    "lat": 52.48811,
+    "lng": 13.527079,
+    "postCode": "10318",
+    "suburb": "Karlshorst",
+    "borough": "Lichtenberg",
+    "inArea": true
+  },
+  "Fanningerstraße 20": {
+    "lat": 52.514325,
+    "lng": 13.493563,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
+  }
+}

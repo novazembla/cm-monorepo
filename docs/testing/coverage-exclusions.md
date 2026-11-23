@@ -21,7 +21,7 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 - `packages/api/src/startApi.ts` – wiring that starts the crons and the server; tests never call `startApi()`. The reachable parts are tested through their own functions (for example `cronDbHouseKeepingRun`).
 
 ### API seeds
-- `packages/api/src/db/seed/init.dev.ts`, `accessibility.ts`, `event-websites.ts`, `locations.ts`, `manually.full.ts` – development and manual seed data. `packages/api/src/db/seed/init.ts` (baseline users and modules) **stays in the include**; round `site` tests it.
+- `packages/api/src/db/seed/init.dev.ts`, `accessibility.ts`, `event-websites.ts`, `locations.ts` – development and manual seed data. `packages/api/src/db/seed/init.ts` (baseline users and modules) **stays in the include**; round `site` tests it.
 
 ### Admin app: config, declarations, entry
 - `apps/backend/src/config/appconfig.example.ts` – example of the machine config, never loaded. (`config/tmpappconfig.ts` is live config and stays included.)

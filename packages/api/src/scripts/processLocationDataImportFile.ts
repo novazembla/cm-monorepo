@@ -637,8 +637,11 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
     });
 
     if (importInDb) {
-      if (![DataImportStatus.PROCESS].includes(importInDb.status ?? -1))
-        throw Error("Status of import excludes it from processing");
+      // housekeeping takes the import (PROCESSING) before it starts the script with --claimed
+      const mayRun =
+        importInDb.status === DataImportStatus.PROCESS ||
+        (!!args.claimed && importInDb.status === DataImportStatus.PROCESSING);
+      if (!mayRun) throw Error("Status of import excludes it from processing");
 
       lang = importInDb.lang;
 

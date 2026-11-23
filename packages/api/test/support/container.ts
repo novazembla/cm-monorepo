@@ -2,7 +2,7 @@
  * Test Postgres container + schema (no vitest imports; used by the Vitest
  * globalSetup and by e2e/stack.ts).
  *
- *   const pg = await startTestPostgres();        // postgres:13.13-alpine, tmpfs, fsync off; one logged retry of the start
+ *   const pg = await startTestPostgres();        // postgres:15.15-alpine, tmpfs, fsync off; one logged retry of the start
  *   migrateDeploy(pg.url("cm_template"));        // prisma migrate deploy, explicit env, cwd = os.tmpdir()
  *   await pg.stop();
  *
@@ -23,7 +23,7 @@ export const PRISMA_SCHEMA = resolve(REPO_ROOT, "packages/api/prisma/schema.pris
 export const PRISMA_CONFIG = resolve(REPO_ROOT, "packages/api/prisma.config.ts");
 const PRISMA_CLI = resolve(REPO_ROOT, "node_modules/prisma/build/index.js");
 
-export const POSTGRES_IMAGE = "postgres:13.13-alpine";
+export const POSTGRES_IMAGE = "postgres:15.15-alpine";
 
 export interface TestPostgres {
   container: StartedPostgreSqlContainer;

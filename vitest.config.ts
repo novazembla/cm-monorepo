@@ -156,7 +156,7 @@ export default defineConfig({
         "packages/api/src/startApi.ts",
         "packages/core/src/plugins/index.ts",
         // API seeds (init.ts stays in the include)
-        "packages/api/src/db/seed/{init.dev,accessibility,event-websites,locations,manually.full}.ts",
+        "packages/api/src/db/seed/{init.dev,accessibility,event-websites,locations}.ts",
         // admin app: example config, type declarations, entry point
         "apps/backend/src/config/appconfig.example.ts",
         "apps/backend/src/@types/*.d.ts",

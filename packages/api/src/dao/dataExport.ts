@@ -47,6 +47,26 @@ export const daoDataExportNextToProcess = async (
     : null;
 };
 
+/**
+ * Takes the export for one run: PROCESS → PROCESSING in one conditional update. Only the
+ * caller whose update changed the row may start the script; a second caller (an
+ * overlapping housekeeping run) gets false.
+ */
+export const daoDataExportClaim = async (
+  ability: AppAbility,
+  id: number
+): Promise<boolean> => {
+  const policy = abilityWhere(ability, "update", "DataExport");
+  if (policy === null) throw authorizationRejected();
+
+  const result = await dataExportDeclaration.delegate().updateMany({
+    where: andWhere({ id, status: DataExportStatus.PROCESS }, policy),
+    data: { status: DataExportStatus.PROCESSING },
+  });
+
+  return result.count === 1;
+};
+
 /** every export that has not been touched since `before`, with its file */
 export const daoDataExportQueryExpired = (
   ability: AppAbility,
@@ -104,6 +124,7 @@ export const daoDataExportChangeOwner = (
 const defaults = {
   daoDataExport,
   daoDataExportNextToProcess,
+  daoDataExportClaim,
   daoDataExportQueryExpired,
   daoDataExportDeleteExpired,
   daoDataExportCheckFilters,

@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import fs from "fs";
+import { once } from "events";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
 import type * as Prisma from "../generated/prisma/client";
@@ -20,6 +21,15 @@ import { customAlphabet } from "nanoid";
 
 import logger from "../services/serviceLogging";
 import { isMainModule } from "../utils/isMainModule";
+import {
+  ExportRunRefused,
+  exportBatches,
+  exportLoadingMessage,
+  exportMayRun,
+  exportOrderBy,
+  exportRowsMessage,
+  saveExportProgress,
+} from "../utils/dataExportRun";
 import { signExportUrlForNewFile } from "../uploads/exportDownload";
 import { createApiUserFromUser, htmlToString, parseSettings } from "../utils";
 
@@ -187,8 +197,10 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
     });
 
     if (exportInDb && exportInDb?.owner?.id) {
-      if (DataExportStatus.PROCESS !== exportInDb.status)
-        throw Error("Status of import excludes it from processing");
+      if (!exportMayRun(exportInDb.status, !!args.claimed))
+        throw new ExportRunRefused(
+          `Export id: ${exportInDb.id} is not waiting to be processed (status ${exportInDb.status}), run refused`
+        );
 
       logger.info(`Export id: ${exportInDb.id} found to be valid for export`);
 
@@ -286,7 +298,6 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
           );
 
         let totalCount;
-        let events: Prisma.Event[] = [];
         let include: Prisma.Prisma.EventInclude = {};
         let where: Prisma.Prisma.EventWhereInput = meta?.where ?? {};
 
@@ -311,6 +322,7 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
         logger.info(
           `Export id: ${exportInDb.id} attempting to export query with ${totalCount} item`
         );
+        await saveExportProgress(prisma, exportInDb.id, log, errors);
         include = {
           ...include,
           locations: {
@@ -345,13 +357,20 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
         };
 
         if (totalCount > 0) {
-          events = await prisma.event.findMany({
-            where,
-            include,
-            orderBy: meta?.orderBy ?? undefined,
-          });
+          // the ids in export order first, then the rows with their relations batch by
+          // batch: memory does not grow with the size of the export
+          const ids = (
+            await prisma.event.findMany({
+              where,
+              orderBy: exportOrderBy(meta?.orderBy) as any,
+              select: { id: true },
+            })
+          ).map((row) => row.id);
 
-          if (events) {
+          if (ids.length > 0) {
+            log.push(exportLoadingMessage(exportInDb.lang, ids.length));
+            await saveExportProgress(prisma, exportInDb.id, log, errors);
+
             const filePath = `${apiConfig.baseDir}/${apiConfig.publicDir}/exports`;
             const nanoId = customNanoId();
 
@@ -363,8 +382,11 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
 
             const writeStream = fs.createWriteStream(`${filePath}/${fileName}`);
 
+            // plain values only: no shared strings table and no styles kept in memory
             const workbook = new Excel.stream.xlsx.WorkbookWriter({
               stream: writeStream,
+              useSharedStrings: false,
+              useStyles: false,
             });
             const worksheet = workbook.addWorksheet("Export");
 
@@ -417,15 +439,23 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
               exportInDb.lang === "de" ? "Poster Bild" : "Featured image",
             ]);
 
-            for (let i = 0; i < events.length; i++) {
-              worksheet
-                .addRow(eventToArray(events[i], exportInDb.lang))
-                .commit();
-              log.push(
-                exportInDb.lang === "de"
-                  ? `Veranstaltung: ${events[i].id} bearbeitet`
-                  : `Processed event id: ${events[i].id}`
+            let done = 0;
+            for await (const batch of exportBatches(ids, (batchIds) =>
+              prisma.event.findMany({
+                // still matching the export's filter (and owner scope) when the batch is read
+                where: { AND: [where, { id: { in: batchIds } }] },
+                include,
+              })
+            )) {
+              batch.forEach((row) =>
+                worksheet.addRow(eventToArray(row, exportInDb.lang)).commit()
               );
+              done += batch.length;
+              log.push(exportRowsMessage(exportInDb.lang, done, ids.length));
+              await saveExportProgress(prisma, exportInDb.id, log, errors);
+              // the xlsx writer does not wait for the file: give it time to catch up
+              if (writeStream.writableNeedDrain)
+                await once(writeStream, "drain");
             }
             worksheet.commit();
             await workbook.commit();
@@ -510,6 +540,11 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
       );
     }
   } catch (err: any) {
+    // a refused run leaves the export as it is: it may belong to another run
+    if (err instanceof ExportRunRefused) {
+      logger.error(err.message);
+      throw err;
+    }
     if (prisma) {
       const exportInDb = await prisma.dataExport.findUnique({
         where: {

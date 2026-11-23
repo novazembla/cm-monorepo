@@ -1,0 +1,91 @@
+# Dev seed
+
+A realistic data set for testing the admin by hand. Plan and decisions: [`docs/plans/plan-dev-seed.md`](../../../../../../docs/plans/plan-dev-seed.md).
+
+```sh
+npm run package:api:db:seed:dev:init
+```
+
+- **Empties the database first** (every table, `TRUNCATE … RESTART IDENTITY`) and removes the seed's files (`public/img/seed/`, `csv/seed/`). It refuses to run when the database host is not local, when `NODE_ENV=production`, or without `--reset` (the npm script passes it).
+- Runs from source with `tsx` (no build needed); reads `DATABASE_URL` and `BASE_URL_API` from `.env`.
+- Takes about 20 s, including the image conversion with the app's own converter.
+- Content is deterministic; **dates are relative to the day of the run**, so "today", "this weekend" and "upcoming" always match something. Re-run the seed to move them.
+- Verified by `packages/api/test/integration/seeds/dev-seed.test.ts` (Testcontainers database, never the dev database).
+- **Cron jobs change the data while the API runs** (`npm run dev`): at 04:00 `cronDbClearItems` removes `Event: expired homepage highlight` from the highlights; at 06:00 the berlin.de calendar import runs. The seed creates an import owner (`owns-imports@user.com`), so that import now succeeds and adds live events from berlin.de over the network, which changes the counts and the pages of the event list. Re-run the seed to get back to the planned data set.
+
+## Logins
+
+Password = role name, unless noted.
+
+| Email | Password | Shows |
+|---|---|---|
+| `administrator@user.com` | `administrator` | full access |
+| `editor@user.com` | `editor` | editor |
+| `contributor@user.com` | `contributor` | contributor: owns `Location: for review`, `Event: owned by contributor`, … |
+| `user@user.com` | `user` | basic role |
+| `banned@user.com` | `contributor` | banned: login must fail |
+| `unverified@user.com` | `contributor` | email not verified |
+| `no-terms@user.com` | `user` | terms not accepted |
+| `owns-imports@user.com` | `editor` | owns event imports (owner of the berlin.de events) |
+| `owns-content@user.com` | `editor` | owns content on delete |
+| `owns-suggestions@user.com` | `editor` | owns submitted suggestions (owner of the `suggestion` records) |
+| `with-avatar@user.com` | `editor` | profile image |
+| `administrator2@user.com` | `administrator` | a second administrator |
+
+Feature users have the first name `User:` and the feature as last name. 23 more users with realistic names (mixed roles, password = role name) fill the user list to 35 (2 pages of 30).
+
+## What is in it
+
+| | Count | Notes |
+|---|---|---|
+| Locations | 109 | 28 real Lichtenberg venues from the berlin.de calendar, 53 realistic locations, 29 feature locations. 4 admin pages of 30. |
+| Events | 101 | ~70 events from the berlin.de calendar (anonymised), 33 feature events, 3 from the processed CSV import. ~690 dates. |
+| Tours | 15 | 9 feature tours, 6 realistic tours; ~60 stops |
+| Pages | 35 | site pages (Impressum, Datenschutz, …), 7 feature pages, neighbourhood portraits, content pages |
+| Taxonomies | 5 | Einrichtungsart (11 terms, coloured), Angebote für (5), Trägerart (3), Veranstaltungsart (berlin.de categories), Barrierefreiheit (9, icons + berlin.de keys) |
+| Images | ~170 | 35 photos from Wikimedia Commons, one image row (and file copy) per use |
+| Data imports / exports | 5 / 4 | one per state; the processed ones have real files |
+| Settings | all | every admin setting, `taxMapping` with all five keys, homepage: 5 highlights (one expired), mission statement, meta description, mission-statement page |
+
+Highlight items and the mission-statement page are stored as `{ id, label }` (`label` = German title), the shape the admin saves.
+
+Search a list for `Location:`, `Event:`, `Tour:` or `Page:` to see only the feature records. Their German and English titles end in `(DE)` / `(EN)`, so you can see which language the UI shows.
+
+### Map
+
+All locations lie in Berlin-Lichtenberg inside an ellipse around 52.511721, 13.497919 (9 km north–south, 7 km east–west). Every location has a primary Einrichtungsart term (the map colour); every term is the primary term of at least 3 locations.
+
+- **Clusters:** Weitlingkiez (mixed colours), Frankfurter Allee / Rathaus (mixed), Parkaue / Stadtpark (one colour: Kunst im Stadtraum), Tierpark / Friedrichsfelde.
+- **Same coordinates:** Rathaus Lichtenberg + Ratssaal + Ratskeller; the four Kulturhaus Karlshorst venues; `Location: same address A` / `B`; `Location: next to another` is 5 m away.
+- **Single points** north (Malchow, Hohenschönhausen) to south (Karlshorst); `Location: edge of the area`; `Location: no coordinates`.
+
+### Feature locations (`Location: …`)
+
+`complete` (every field, every term of every location taxonomy, hero + 4 gallery images, visibility window, used in `Tour: complete`) · `minimal` (required fields only) · one per status: `draft`, `for review`, `rejected`, `published`, `trashed`, `imported`, `imported with warnings`, `suggestion` · `DE only` · `EN only` · `long title` · `Umlaute äöü ÄÖÜ ß` · `HTML description` · `visible from next week` · `visible until yesterday` · `used by tour stop` (cannot be deleted) · `many events` (15 events) · `no coordinates` · `same address A` / `B` · `next to another` · `3 institution types` · `no terms` · `owned by contributor` · `image processing failed` (hero image in ERROR) · `many images` (12) · `edge of the area`
+
+### Feature events (`Event: …`)
+
+`complete` (every field, every event type and accessibility term, 4 dates, 3 locations, images) · `1 date` · `12 dates` · `today` · `this weekend` · `multi-day` · `past` · `past and upcoming` · `next year` · `free` · `ticket fee` · `price range text` · `ends at midnight` · `organiser` · `no location (address only)` · `3 locations` · `DE only` · `EN only` · `HTML description` · `long title` · `owned by contributor` · `homepage highlight` · `expired homepage highlight` (the `cronDbClearItems` job removes it from the highlights) · one per status: `draft`, `for review`, `rejected`, `trashed`, `imported`, `imported with warnings`, `suggestion` · `imported from berlin.de`
+
+The berlin.de events are written the way `import.berlin.de.calendar.ts` writes them (slug `veranstaltung-…-<id>`, `meta`, `importedEventHash`, venue link through `eventLocationId`, event types from the categories, accessibility from the venue). Difference: `isFree` holds the intended value; the real import stores `false`, because it compares `event_ist_gratis` with the string `"1"` while the feed sends the number `1`.
+
+### Feature tours (`Tour: …`) and pages (`Page: …`)
+
+Tours: `complete` · `no stops` · `3 stops` · `12 stops` · `stops share a location` · `draft` · `trashed` · `long path` (~200 path points) · `DE only`.
+Pages: `published` · `draft` · `for review` · `trashed` · `HTML content` · `DE only` · `long`.
+
+### Imports and exports
+
+`Import: created, no file yet` · `Import: events, assign columns` · `Import: locations, assign columns` · `Import: error` · `Import: events, processed` (run by the app's import script) · `Export: published events` and `Export: published locations` (XLSX written by the app's export scripts) · `Export: waiting to be processed` · `Export: error`.
+
+## Assets and how to rebuild them
+
+| File | Made by | Network |
+|---|---|---|
+| `assets/images/*.jpg`, `manifest.json`, `CREDITS.md` | `node scripts/seed/fetch-images.mjs` | Wikimedia Commons |
+| `assets/berlin-de-events.json` | `node node_modules/tsx/dist/cli.mjs scripts/seed/build-event-data.ts` (reads `data/test.json`, anonymises it) | Nominatim, only for venues not yet in the file |
+| `assets/coordinates.json` | `node node_modules/tsx/dist/cli.mjs scripts/seed/geocode-locations.ts` (addresses from `data/locations.ts`) | Nominatim, only for new addresses |
+
+The seed itself makes no network calls.
+
+**Photo licences:** the photos are not covered by the MIT licence of this repository. Each keeps its own licence (Public Domain, CC0, CC BY, CC BY-SA), listed with author and source in [`assets/images/CREDITS.md`](assets/images/CREDITS.md); every image row carries the credit in `credits_de` / `credits_en`.

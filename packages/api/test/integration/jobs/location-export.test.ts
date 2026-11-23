@@ -43,7 +43,7 @@ describe("location export: run status", () => {
     expect(existsSync((row?.file?.meta as any)?.originalFilePath ?? "")).toBe(true);
   });
 
-  it("[BUG] KB-505 a run on an export that is not in PROCESS leaves its status unchanged", async () => {
+  it("a run on an export that is not in PROCESS leaves its status unchanged", async () => {
     const f = getFactories();
     await f.location({ title: "Exported place" });
     const exp = await f.dataExport({ type: "location", status: DataExportStatus.PROCESSING, meta: {} });

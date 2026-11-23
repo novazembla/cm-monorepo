@@ -8,7 +8,7 @@ import { importSpecifiers, specifierResolves } from "./imports";
 import { repoPath } from "./support";
 
 const seedFiles = [
-  ...readdirSync(repoPath("packages/api/src/db/seed"))
+  ...readdirSync(repoPath("packages/api/src/db/seed"), { recursive: true, encoding: "utf8" })
     .filter((f) => f.endsWith(".ts"))
     .map((f) => `packages/api/src/db/seed/${f}`),
   ...readdirSync(repoPath("packages/api/prisma"))
@@ -19,7 +19,7 @@ const seedFiles = [
 describe("seed scripts", () => {
   it("are found (the seed folder and the manual seeds exist)", () => {
     expect(seedFiles).toContain("packages/api/src/db/seed/init.ts");
-    expect(seedFiles).toContain("packages/api/src/db/seed/init.dev.ts");
+    expect(seedFiles).toContain("packages/api/src/db/seed/dev/index.ts");
     expect(seedFiles).toContain("packages/api/prisma/manually.seed.ts");
   });
 

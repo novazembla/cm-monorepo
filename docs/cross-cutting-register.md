@@ -105,28 +105,28 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - taxonomies – checked: bug (CSV-3)
 - settings – checked: bug (F30)
 - homepage – checked: correct (packages/api/test/integration/regression/async/homepage-highlights-cleanup.test.ts › cronDbClearItems: homepage highlights (process time zone Europe/Berlin) › keeps the highlights of events that end tomorrow or later, in their order)
-- import-export – checked: bug (D12, D14, CSV-3, D4, KB-806)
+- import-export – checked: bug (D12, D14, CSV-3, D4 closed, KB-806)
 - images-files – checked: bug (F4, KB-203 closed) | not checked (gallery `orderNumber` written without a lock) – from KB-10204
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
-- scripts-jobs – checked: bug (F10, D4, F4, F25, F27, KB-504, KB-10901)
+- scripts-jobs – checked: bug (F10, D4 closed, F4, F25, F27 closed, KB-504 closed, KB-10901)
 - admin-app – checked: bug (UI-22 closed, KB-15601, KB-9505 closed, KB-10403 closed, KB-11001 closed, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## JOB-STATUS
 
 - events – not applicable (event jobs are import-export and scripts-jobs)
-- locations – checked: bug (KB-501, KB-502, KB-505, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
+- locations – checked: bug (KB-501, KB-502, KB-505 closed, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
 - tours – not applicable (no job)
 - pages – not applicable (no job)
 - users – not applicable (no job)
 - taxonomies – not applicable (no job)
 - settings – not applicable (no job)
 - homepage – checked: bug (KB-814)
-- import-export – checked: bug (D14, CSV-2, CSV-4, F18, KB-4, XLS-1, XLS-2, F23 closed, D4, KB-405, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
+- import-export – checked: bug (D14, CSV-2, CSV-4, F18, KB-4, XLS-1 closed, XLS-2, F23 closed, D4 closed, KB-405, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
 - images-files – checked: bug (F4, KB-9705)
 - suggestions – not applicable (no job)
 - search-geojson – not applicable (no job)
-- scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10, D3, D4, F4, F27, KB-504, KB-814, KB-9704, KB-9705, KB-10901)
+- scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10, D3, D4 closed, F4, F27 closed, KB-504 closed, KB-814, KB-9704, KB-9705, KB-10901)
 - admin-app – checked: bug (UI-6, UI-7, KB-9504, KB-11901 closed, KB-11902 closed)
 
 ## FILES
@@ -286,7 +286,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - CSV-8 – DATETIME, DERIVED-DATA – module: import-export
 - F18 – JOB-STATUS, RAW-INPUT – module: import-export
 - KB-4 – JOB-STATUS – module: import-export
-- XLS-1 – JOB-STATUS – module: import-export
 - XLS-2 – FILES, JOB-STATUS – module: import-export
 - XLS-3 – I18N, OUTPUT – module: import-export
 - XLS-4 – I18N, OUTPUT – module: import-export
@@ -320,7 +319,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - F38 – QUERY, RAW-INPUT – module: search-geojson
 - F40 – OUTPUT – module: scripts-jobs
 - D3 – DATETIME, JOB-STATUS – module: scripts-jobs
-- D4 – ASYNC, JOB-STATUS – module: scripts-jobs, import-export
 - F4 – JOB-STATUS, ASYNC – module: images-files, scripts-jobs
 - F5 – OUTPUT – module: scripts-jobs
 - F6 – CONFIG – module: scripts-jobs, locations
@@ -331,12 +329,9 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - F22 – RAW-INPUT, OUTPUT – module: locations
 - F25 – FILES, ASYNC – module: scripts-jobs
 - F26 – FILES – module: images-files, scripts-jobs
-- F27 – JOB-STATUS, ASYNC – module: scripts-jobs
 - KB-501 – JOB-STATUS – module: import-export, locations
 - KB-502 – JOB-STATUS – module: import-export, locations
 - KB-503 – FILES – module: scripts-jobs
-- KB-504 – ASYNC, JOB-STATUS – module: scripts-jobs
-- KB-505 – JOB-STATUS – module: import-export, locations
 - KB-506 – FILES – module: import-export, locations
 - F43 – TOOLING – module: scripts-jobs, admin-app
 - F44 – TOOLING – module: scripts-jobs

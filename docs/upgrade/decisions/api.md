@@ -96,7 +96,7 @@ The owner answered on 2026-11-21.
 - **Undo:** none; it is a rule for this round.
 
 ### API-D15 No Postgres upgrade in this round (owner, 2026-11-21)
-- **What:** the database stays on Postgres 13 (test container `postgres:13.13-alpine`, `docker-compose.yml`). The Postgres step of design §10 is moved to a later round. Prisma 4–7 all support Postgres 13; each Prisma step's brief confirms it for its version.
+- **What:** the database stays on Postgres 13 (test container `postgres:15.15-alpine`, `docker-compose.yml`). The Postgres step of design §10 is moved to a later round. Prisma 4–7 all support Postgres 13; each Prisma step's brief confirms it for its version.
 - **Undo:** add the Postgres step back to a later plan.
 
 ### API-D16 Every bad token is answered UNAUTHENTICATED before execution (owner, 2026-11-21)

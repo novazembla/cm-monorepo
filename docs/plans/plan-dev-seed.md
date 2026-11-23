@@ -1,0 +1,201 @@
+# Plan: dev seed data set (admin backend)
+
+Status: implemented (`packages/api/src/db/seed/dev/`, usage and feature list in its `README.md`) · Scope: `packages/api` + admin backend (`apps/backend`). The public frontend (`../frontend`) is out of scope for now (owner: undecided whether its MSW seed world will be exported from this data set).
+
+## Goals
+
+- Test every admin feature by hand in a browser against realistic data.
+- **Feature records have self-describing titles** (`Location: complete`, `Event: 1 date`), so you can see what a record is meant to show without remembering it. Filler records have realistic Berlin names and supply the volume for pagination and search.
+- Deterministic content (seeded PRNG): the same run gives the same records. **Dates are relative to the day of the run**, so "today", "this weekend" and "upcoming" always match something.
+- One command, re-runnable: reset + seed.
+- Target: PostgreSQL 15 (dev `docker-compose.yml`).
+
+## Decisions taken
+
+| Topic | Decision |
+|---|---|
+| Frontend e2e | Not part of this work. Admin e2e keeps its isolated per-test `resetAndSeed()` + factories; the dev data set is never used by tests. |
+| Images | Wikimedia Commons, Public Domain / CC0 / CC BY / CC BY-SA, with credits. |
+| Dates | Relative to the day of the run. |
+| Titles | Feature records named after the feature; filler records realistic. |
+| Event content | Based on the berlin.de calendar dump `data/test.json` (207 Lichtenberg events, 2023; gitignored), anonymised with `test/fixtures/berlin-de/anonymise.ts`, about 75 kept and committed as a seed asset. |
+| Event types | Veranstaltungsart holds the berlin.de categories the seeded events use (as a real import leaves it), `Ausstellungen` and `Lesung` included. |
+| Venues | The dump's venues (`veranstaltungsorte`) become real Lichtenberg locations; their events are linked to them. |
+| Accessibility keys | Barrierefreiheit gets `hasIcons` and `berlinDeKey` on the matching terms, as the import expects. |
+
+## Naming convention
+
+- Feature records: `<Type>: <feature>`, the same in both languages, with a language marker so you can see which column the UI shows:
+  - `title_de` = `Location: complete (DE)`, `title_en` = `Location: complete (EN)`
+  - slugs: `location-complete-de` / `location-complete-en`
+  - Records that test a missing language have only that one column filled (`Location: DE only (DE)`).
+- Filler records: realistic German/English names (`Galerie im Weitlingkiez` / `Weitlingkiez Gallery`), real Lichtenberg addresses and coordinates, short realistic descriptions (no lorem ipsum).
+- Searching for `Location:` / `Event:` / `Tour:` in an admin list shows exactly the feature records.
+
+## Volume (admin page size is 30: `tmpappconfig.ts` overrides the 50 in `config.ts`)
+
+| Entity | Feature records | Filler | Total | Admin pages |
+|---|---|---|---|---|
+| Locations | ~25 | ~75 | 100 | 4 (last one partial) |
+| Events | ~25 | ~75 | 100 (~300 dates) | 4 |
+| Tours | ~8 | ~7 | 15 | 1 |
+| Tour stops | – | – | ~60 | – |
+| Pages | ~10 | ~25 | 35 | 2 |
+| Users | ~12 | ~23 | 35 | 2 |
+| Taxonomies | 5 (existing) | – | 5 | 1 |
+| Terms | 30 (existing) | – | 30 | 1 |
+| Images | ~40 source photos, one row per use | | ~120 rows | – |
+| Data imports / exports | ~8 / ~6 | – | – | 1 |
+
+Tours, taxonomies and terms stay at realistic numbers (owner decision: too many terms spoil the admin screens), so their lists do not paginate. Pagination is tested on locations, events, pages and users.
+
+## Logins (existing convention kept: password = role name)
+
+| Email | Password | What it shows |
+|---|---|---|
+| `administrator@user.com` | `administrator` | full access |
+| `editor@user.com` | `editor` | editor permissions |
+| `contributor@user.com` | `contributor` | owns some drafts / for-review items; sees only own content |
+| `user@user.com` | `user` | basic role |
+| `banned@user.com` | `user` | `User: banned`; login must fail |
+| `unverified@user.com` | `contributor` | `User: email not verified` |
+| `owns-imports@user.com` | `editor` | `User: owns event imports` (and the other `owns*` flags, one user each) |
+| `with-avatar@user.com` | `editor` | `User: profile image` |
+| `no-terms@user.com` | `user` | `User: terms not accepted` |
+| + ~23 filler users | `user` | realistic names, mixed roles (total ~35, 2 pages) |
+
+## Taxonomies (the ones seeded today; all mapped in the `taxMapping` setting)
+
+Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/accessibility.ts`, with two changes (owner decision):
+- the Einrichtungsart terms get distinct `color` / `colorDark` values (the taxonomy has `hasColor`, but today's seed leaves the colours empty, so the map shows no colour groups);
+- the typo `Austellungen` is fixed to `Ausstellungen` (slug `ausstellungen`).
+
+| Taxonomy (slug_de) | Module | Flags | Terms |
+|---|---|---|---|
+| Einrichtungsart (`einrichtungsart`) | location | hasColor, collectPrimaryTerm, multiTerm | 11 (Begegnungsstätten … Unternehmen der Kreativwirtschaft) |
+| Angebote für (`angebote-fuer`) | location | multiTerm | 5 |
+| Trägerart (`traegerart`) | location | multiTerm | 3 |
+| Veranstaltungsart (`veranstaltungsart`) | event | multiTerm | Ausstellungen, Lesung + the berlin.de categories the seeded events use (~12–15, slugs `ecat-…` as the import creates them) |
+| Barrierefreiheit (`barrierefreiheit`) | event + location | multiTerm, **hasIcons** | 9; the ones matching berlin.de keys get `berlinDeKey` (Rollstuhlgerecht = 1, …) |
+
+`taxMapping` maps all five keys: `typeOfInstitution`, `typeOfOrganisation`, `targetAudience`, `eventType` and `accessibility` (today's `init.dev.ts` leaves out `accessibility`, which the admin settings form requires).
+
+## Events from the berlin.de dump
+
+- `scripts/seed/build-event-data.ts` (authoring, run by hand with `tsx`): reads `data/test.json`, anonymises it with the fixture's `anonymise()`, keeps the venues inside the area ellipse and about 75 of their events (a spread of categories, free/paid, single/multi-date, with and without English title), and writes `packages/api/src/db/seed/dev/assets/berlin-de-events.json` (committed). Venue coordinates are looked up once (Nominatim, 1 request/s) and committed in the same file; the seed never geocodes.
+- The seed writes these events the way `import.berlin.de.calendar.ts › doChores` does (title/slug pattern `veranstaltung-<slug>-<id>`, HTML description, `organiser`, `address`, `socialMedia.website`, `meta.{event,veranstalter,veranstaltungsort}`, `importedEventHash`, `isImported`, terms from `kategorie_ids` and venue accessibility), with the intended `isFree` (known bug BD-1 makes the real import store `false`).
+- Dates: all dates of the dump are shifted by the same whole number of weeks so the dump's recording day lands on the run day (weekdays stay right); some events are shifted into the past.
+- Feature events (`Event: …`) and the events of the other statuses are written by hand on top.
+
+## Location grouping and geography
+
+**Grouping (as in `seed/locations.ts`).** Every location (except `Location: minimal`) gets 1–3 Einrichtungsart terms, 1–2 Angebote-für terms and 1 Trägerart term. The first Einrichtungsart term is its **primary term**. The map colours and groups markers by the primary term (`primaryTermId` in the GeoJSON). Unlike the old seed, the assignment is planned rather than random:
+- every Einrichtungsart term is the primary term of at least 3 locations (each colour group exists);
+- one dominant group (Kultureinrichtungen, ~20 locations) and one rare group (Stiftungen, exactly 3);
+- a few locations carry 3 Einrichtungsart terms (primary term ≠ the other two);
+- about two thirds of the locations carry Barrierefreiheit terms (1–4 each); `Rollstuhlgerecht` is on many locations so a filter on it returns a useful subset;
+- **accessibility information**: `accessibilityInformation_de` / `_en` is filled with realistic text (entrance, steps, lift, WC, parking, induction loop, …) on most locations and matches their Barrierefreiheit terms; some locations deliberately have none.
+
+**Geography.** All locations lie in Berlin-Lichtenberg inside an **ellipse around 52.511721, 13.497919: 9 km north–south, 7 km east–west** (the district is long and narrow; owner decision). Coordinates are real (Lichtenberg addresses looked up once while authoring, committed with the seed data); the seed itself makes no geocoding calls. The layout is designed for the map code:
+- 3–4 **dense clusters** (≈10–15 points within ~150 m, e.g. around Frankfurter Allee / Möllendorffstraße, Weitlingkiez, Rathaus Lichtenberg, Tierpark), which cluster at the default zoom and split when you zoom in;
+- **mixed-colour clusters** (several primary terms in one cluster) and one **single-colour cluster**;
+- **same address**: two locations at exactly the same coordinates (spiderfy), plus `Location: next to another` (≈5 m apart);
+- **spread-out singles** towards the edge of the area, e.g. Hohenschönhausen in the north and Karlshorst in the south (never clustered at the default zoom);
+- `Location: no coordinates` (absent from the map, still in lists);
+- one point on the **edge of the area** (`Location: edge of the area`).
+The seed test checks that every coordinate lies inside the area ellipse.
+
+## Feature catalogue
+
+### Locations
+`Location: complete` (as many options as possible: every field and every JSON sub-field filled in both languages: address with c/o and street2, all contact fields, all social media fields, offers, accessibility information, meta description, agency, visibility window; hero + 4 gallery images with alt texts and credits; **every term of every location taxonomy** (all 11 Einrichtungsart, 5 Angebote für, 3 Trägerart, 9 Barrierefreiheit) and a primary term; linked events; used in a tour) ·
+`Event: complete` (likewise: every field, every Veranstaltungsart and Barrierefreiheit term, several dates, 3 locations, hero + gallery, ticket fee, organiser, social media) ·
+`Tour: complete` (every field, hero image, stops with images) ·
+`Location: minimal` (required fields only, no image, no terms) ·
+one per status: `Location: draft`, `Location: for review`, `Location: rejected`, `Location: published`, `Location: trashed`, `Location: imported`, `Location: imported with warnings`, `Location: suggestion` (public suggestion, `ownsSubmittedSuggestions` user) ·
+`Location: DE only` · `Location: EN only` ·
+`Location: long title …` (≈200 characters) · `Location: umlauts äöü ß` (slug transliteration) ·
+`Location: HTML description` (headings, lists, links, bold) ·
+`Location: visible from next week` · `Location: visible until yesterday` ·
+`Location: used by tour stop` (cannot be deleted: TourStop → Location is `Restrict`) ·
+`Location: many events` (15 linked events) ·
+`Location: no coordinates` · `Location: next to another` (two points 5 m apart; map spiderfy) · `Location: same address A` / `Location: same address B` ·
+`Location: 3 institution types` (primary term differs from the other two) · `Location: no terms` ·
+`Location: owned by contributor` · `Location: image processing failed` (hero image in status ERROR) ·
+`Location: many images` (12 gallery images; ordering).
+
+### Events
+`Event: 1 date` · `Event: 12 dates` · `Event: today` · `Event: this weekend` · `Event: multi-day` (one date spanning 3 days) ·
+`Event: past` (all dates past) · `Event: past and upcoming` · `Event: next year` ·
+`Event: free` · `Event: ticket fee` · `Event: price range text` ·
+`Event: no location (address only)` · `Event: 3 locations` · `Event: organiser` ·
+one per status (as for locations, incl. `Event: suggestion`) ·
+`Event: imported from berlin.de` (`isImported`, `meta.event.event_homepage`, `importedEventHash`) ·
+`Event: DE only` · `Event: EN only` · `Event: HTML description` · `Event: long title …` ·
+`Event: homepage highlight` · `Event: expired homepage highlight` (removed by `cronDbClearItems`).
+
+### Tours
+`Tour: no stops` · `Tour: 3 stops` · `Tour: 12 stops` (stop ordering) · `Tour: stops share a location` ·
+`Tour: draft` · `Tour: trashed` · `Tour: long path` (≈200-point path) · `Tour: DE only` ·
+stops with hero image, without image, with gallery.
+
+### Pages
+`Page: published` · `Page: draft` · `Page: HTML content` (all supported tags) · `Page: DE only` · `Page: long` ·
+plus real site pages (Impressum, Datenschutz, Über uns, Nutzungshinweise, Kultur in Lichtenberg) with realistic text, and filler pages for pagination.
+
+### Settings
+Every key in `apps/backend/src/config/settings.ts`, filled realistically: `contactEmail`, `contactInfo`, `suggestionsIntro`, `suggestionsIntroEvent`, `suggestionsTandCInfo`, `suggestionsMetaDesc`, `quickSearchInfo`, `defaultMetaDesc`, `centerOfGravity`, `taxMapping` (all five keys).
+Homepage settings: highlights (a location, a tour, an upcoming event, an expired event), mission statement, mission-statement page.
+
+### Imports and exports
+One `DataImport` per status (CREATED, ASSIGN with a mapping, PROCESSED with log, ERROR with errors, …) for events and for locations, each with a real CSV file. `DataExport` rows: PROCESSED with a real XLSX file to download, PROCESSING, ERROR.
+
+## Images
+
+- Source: ~40 Berlin culture photos (venues, street art, memorials, museums, concerts) from Wikimedia Commons, licence PD / CC0 / CC BY / CC BY-SA only.
+- `packages/api/src/db/seed/dev/assets/images/`: the downscaled originals (≤ 1600 px, JPEG), `manifest.json` (file, Commons page URL, author, licence, licence URL, title) and `CREDITS.md` generated from the manifest. The MIT licence of the repo does not cover these files. `CREDITS.md` says so.
+- `scripts/seed/fetch-images.mjs`: one-off authoring script (network via the Commons API, only when run by hand) that downloads, downscales with `sharp` and writes the manifest. Result is committed. The seed itself has no network access.
+- `credits_de` / `credits_en` of every Image row come from the manifest (`Foto: <author>, <licence>, via Wikimedia Commons`). `alt_de` / `alt_en` are written per photo.
+- Every Image row gets its **own copy** of the file under `public/img/seed/` (deleting an image in the admin must not break other rows). Rows are inserted as `UPLOADED`, then the seed runs the app's own converter (`scripts/dbConvertImages.ts`), so `meta.availableSizes` matches production exactly.
+
+## Implementation
+
+```
+packages/api/src/db/seed/dev/
+  index.ts           # entry (run): guard, reset, modules, users, taxonomies, settings, locations, imported events,
+                     # feature events, tours, pages, homepage, imports/exports, image conversion, summary
+  lib.ts             # guard, seeded PRNG, Berlin-time dates relative to the run day, fullText, area helpers
+  events.ts          # feature events
+  tours.ts           # tours and stops
+  pages.ts           # pages
+  importsExports.ts  # data imports/exports (app's CSV parser and processing scripts)
+  data/              # pure data: users, taxonomies, locations (venues, realistic, feature), texts
+  assets/            # photos + manifest + CREDITS.md, berlin-de-events.json, coordinates.json
+  README.md          # logins and feature list
+scripts/seed/        # authoring scripts (network, run by hand): fetch-images.mjs, build-event-data.ts, geocode-locations.ts, area.ts
+```
+
+- Runs from source with `tsx` (no build step): `npm run package:api:db:seed:dev:init` → `dotenv -e .env -- tsx packages/api/src/db/seed/dev/index.ts --reset`.
+- Reset = `TRUNCATE … RESTART IDENTITY CASCADE` on all tables except `_prisma_migrations`, plus removing `public/img/seed/`.
+- **Consistency with the app**: `fullText` is built with the DAOs' own `daoSharedGenerateFullText` and `dao*FullTextKeys` (imported, not copied), so admin search finds seeded rows. `firstEventDate` / `lastEventDate` are computed from the dates. Primary terms are set for `collectPrimaryTerm` taxonomies. Coordinates are hardcoded real Berlin coordinates inside `mapOuterBounds`; no geocoding calls.
+- Old seeds: `init.dev.ts` (broken, F9) and its test are removed (owner decision); `package:api:db:seed:dev:init` runs the new seed. `init.ts`, `accessibility.ts` and the `prisma/manually.*` scripts stay untouched.
+
+## Verification
+
+- A Vitest test (Testcontainers Postgres, never the dev database) runs the full seed, then checks counts per model, that every feature title exists, one paginated admin list query through the API (page 4 of locations holds 10 rows), one `fullText` search hit, `firstEventDate`/`lastEventDate`, `meta.availableSizes` on a converted image, every location inside the area ellipse, and every Einrichtungsart term being the primary term of at least 3 locations. This keeps the seed from rotting with schema changes.
+- A second run of the seed gives the same rows (idempotence of reset + seed).
+- Bugs found while seeding (e.g. the API rejecting seeded data) follow `docs/testing/bug-policy.md`.
+- `npm run test:all` must end with `RESULT: OK`.
+
+## Steps
+
+1. Image authoring script + manifest + photos (needs network once).
+2. Seed skeleton: guard, reset, PRNG, dates, users, modules, taxonomies, settings.
+3. Locations, events, tours, pages (feature records, then fillers).
+4. Images, imports and exports.
+5. Verification test, README, npm script, docs (`docs/project/01-api-server.md` seeds section).
+
+## Open points
+
+- Frontend: whether its MSW seed world is exported from this data set (owner undecided).
+- Removal of the other legacy seed scripts (`init.ts`, `accessibility.ts`, `locations.ts`, `prisma/manually.*`).

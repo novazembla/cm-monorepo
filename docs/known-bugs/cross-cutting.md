@@ -157,18 +157,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Scripts and jobs
 
-### D4 Housekeeping can start a second import/export run (no lock)
-- **Severity:** medium
-- **Class:** ASYNC, JOB-STATUS
-- **Module:** scripts-jobs, import-export
-- **What the code does:** the housekeeping cron spawns the import/export script without changing the status first and without a lock. A slow run lets the next tick spawn a second one, which fails the status check and sets the running import or export to ERROR. Measured: two overlapping job runs (one held on its `findFirst`) spawn the script twice for the same import, and twice for the same export.
-- **What it should do:** mark the record as taken before spawning (or lock), so only one run starts.
-- **Where:** `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun` (import and export branches)
-- **Proven by:**
-  - `packages/api/test/integration/import-export-r2/housekeeping-lock.test.ts › [BUG] D4 two overlapping housekeeping runs start the import script for an import in PROCESS only once`
-  - `packages/api/test/integration/import-export-r2/housekeeping-lock.test.ts › [BUG] D4 two overlapping housekeeping runs start the export script for an export in PROCESS only once`
-- **Note:** the ERROR overwrite the second run causes is CSV-4 and XLS-1.
-
 ### F4 One failing image leaves the whole conversion batch in PROCESSING
 - **Severity:** medium
 - **Class:** JOB-STATUS, ASYNC
@@ -228,16 +216,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (inner `catch` pushes to `errors`; final status update)
 - **Proven by:** `packages/api/test/integration/jobs/location-import.test.ts › [BUG] KB-502 an import that ends in ERROR exits non-zero (empty column mapping)`
 
-### KB-505 Location export run on a non-PROCESS export overwrites its status with ERROR
-- **Severity:** medium
-- **Class:** JOB-STATUS
-- **Module:** import-export, locations
-- **Pattern:** `job-run-refusal`
-- **What the code does:** when the DataExport is not in PROCESS, the script throws "Status of import excludes it from processing" inside the main `try`, and the outer `catch` sets the export to ERROR (measured: PROCESSING → ERROR). Same pattern as XLS-1 (event export); a second run started by housekeeping marks a running export as failed.
-- **What it should do:** refuse the run (non-zero exit) and leave the export's status unchanged.
-- **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (status check; outer `catch`)
-- **Proven by:** `packages/api/test/integration/jobs/location-export.test.ts › [BUG] KB-505 a run on an export that is not in PROCESS leaves its status unchanged`
-
 ### KB-506 Location export fails when `<baseDir>/public` does not exist
 - **Severity:** low
 - **Class:** FILES
@@ -259,17 +237,15 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `packages/api/test/integration/location-import/run-status.test.ts › [BUG] KB-806 while a later row is being geocoded the import is PROCESSING and dataImportDelete is refused (L-CSV14)`
 
-### KB-807 A refused location import or export run overwrites the stored log, warnings and errors
+### KB-807 A refused location import run overwrites the stored log, warnings and errors
 - **Severity:** low
 - **Class:** JOB-STATUS
 - **Module:** locations, import-export
 - **Pattern:** `job-run-refusal`
-- **What the code does:** a run on a location import or export that is not in PROCESS throws "Status of import excludes it from processing"; the outer `catch` writes the run's empty `log` (and `warnings` for imports) and an `errors` list with only that message over the stored ones, besides setting ERROR (KB-501, KB-505). An earlier PROCESSED import or export loses its log.
-- **What it should do:** a refused run leaves `log`, `warnings` and `errors` untouched (owner default Q15, plan round two §4.3; as KB-405 and XLS-1).
-- **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (status check and outer `catch`); `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (status check and outer `catch`)
-- **Proven by:**
-  - `packages/api/test/integration/location-import/run-status.test.ts › [BUG] KB-807 a run refused because the import is not in PROCESS leaves its log, warnings and errors untouched (L-CSV15)`
-  - `packages/api/test/integration/location-export/export-flow.test.ts › [BUG] KB-807 a run refused because the export is not in PROCESS leaves its log and errors untouched (L-XLS16)`
+- **What the code does:** a run on a location import that is not in PROCESS throws "Status of import excludes it from processing"; the outer `catch` writes the run's empty `log` and `warnings` and an `errors` list with only that message over the stored ones, besides setting ERROR (KB-501). An earlier PROCESSED import loses its log. (The export side is fixed: a refused export run leaves the export untouched.)
+- **What it should do:** a refused run leaves `log`, `warnings` and `errors` untouched (owner default Q15, plan round two §4.3; as KB-405 and as the export scripts do).
+- **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (status check and outer `catch`)
+- **Proven by:** `packages/api/test/integration/location-import/run-status.test.ts › [BUG] KB-807 a run refused because the import is not in PROCESS leaves its log, warnings and errors untouched (L-CSV15)`
 
 ### KB-808 Location export labels imported locations "DataImported" / "DataImported with warnings"
 - **Severity:** low

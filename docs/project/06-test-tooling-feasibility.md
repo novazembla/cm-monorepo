@@ -62,7 +62,7 @@ A node-environment Vitest project imported `packages/core/src`, `packages/api/sr
 
 ## 3. Prisma 3.15.2 + Testcontainers Postgres 13 — **works [V]** (spike on Prisma 3.15.2; the API is on Prisma 7.10.1 now)
 
-Image `postgres:13.13-alpine` (the one in `docker-compose.yml`), data dir on tmpfs, `fsync=off`, `synchronous_commit=off`, `full_page_writes=off`.
+Image `postgres:15.15-alpine` (the one in `docker-compose.yml`), data dir on tmpfs, `fsync=off`, `synchronous_commit=off`, `full_page_writes=off`.
 
 Schema facts **[R]**: 16 models, 25 tables, 18 migrations (755 SQL lines). **No Postgres extensions, no PostGIS, no tsvector or GIN indexes.** The full-text search is a plain `fullText` text column filled by the DAO. `previewFeatures = ["filterJson"]` only. No `$queryRaw` or `$executeRaw` in `packages/api/src`. Nothing in the schema stands in the way of template cloning or TRUNCATE.
 
@@ -249,7 +249,7 @@ declare module "vitest" { export interface ProvidedContext { dbAdminUrl: string 
 
 let c: StartedPostgreSqlContainer;
 export default async function setup(project: TestProject) {
-  c = await new PostgreSqlContainer("postgres:13.13-alpine")
+  c = await new PostgreSqlContainer("postgres:15.15-alpine")
     .withDatabase("cm_template").withUsername("cm").withPassword("cm")
     .withTmpFs({ "/var/lib/postgresql/data": "rw" })
     .withCommand(["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off",
@@ -321,7 +321,7 @@ export default defineConfig({
 
 ```
 vitest run
- └─ globalSetup (once) ── Testcontainers postgres:13.13-alpine on tmpfs  ~1 s (6 s first run: Ryuk)
+ └─ globalSetup (once) ── Testcontainers postgres:15.15-alpine on tmpfs  ~1 s (6 s first run: Ryuk)
                         └─ prisma migrate deploy → cm_template              ~0.6 s
                         └─ ALTER DATABASE cm_template IS_TEMPLATE true
  └─ worker n setupFile ── CREATE DATABASE cm_test_n TEMPLATE cm_template    ~10 ms (once per worker)

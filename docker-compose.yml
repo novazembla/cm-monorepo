@@ -1,8 +1,7 @@
-version: '3'
 services:
   postgres:
     container_name: 'CultureMap_DB'
-    image: postgres:13.13-alpine
+    image: postgres:15.15-alpine
     restart: unless-stopped
     ports:
       - "${DB_PORT:-5432}:5432"

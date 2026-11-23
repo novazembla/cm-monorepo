@@ -46,6 +46,26 @@ export const daoDataImportNextToProcess = async (
     : null;
 };
 
+/**
+ * Takes the import for one run: PROCESS → PROCESSING in one conditional update. Only the
+ * caller whose update changed the row may start the script; a second caller (an
+ * overlapping housekeeping run) gets false.
+ */
+export const daoDataImportClaim = async (
+  ability: AppAbility,
+  id: number
+): Promise<boolean> => {
+  const policy = abilityWhere(ability, "update", "DataImport");
+  if (policy === null) throw authorizationRejected();
+
+  const result = await dataImportDeclaration.delegate().updateMany({
+    where: andWhere({ id, status: DataImportStatus.PROCESS }, policy),
+    data: { status: DataImportStatus.PROCESSING },
+  });
+
+  return result.count === 1;
+};
+
 /** every import that has not been touched since `before`, with its file */
 export const daoDataImportQueryExpired = (
   ability: AppAbility,
@@ -82,6 +102,7 @@ export const daoDataImportChangeOwner = (
 const defaults = {
   daoDataImport,
   daoDataImportNextToProcess,
+  daoDataImportClaim,
   daoDataImportQueryExpired,
   daoDataImportDeleteExpired,
   daoDataImportChangeOwner,

@@ -35,6 +35,9 @@ const housekeeping = async () =>
 const packageBaseDir = async () =>
   (await apiModule<typeof import("../../../src/config")>("config")).getApiConfig().packageBaseDir;
 
+/** detached, stdin and stdout dropped, stderr into a capture file (an fd), so an API restart does not end the script */
+const DETACHED_NO_PIPES = { detached: true, stdio: ["ignore", "ignore", expect.any(Number)] };
+
 const hours = (n: number) => n * 60 * 60 * 1000;
 
 const setUpdatedAt = (table: "DataImport" | "DataExport", id: number, at: Date) =>
@@ -155,29 +158,29 @@ describe("housekeeping run: import and export queue", () => {
 });
 
 describe("crons that start a script", () => {
-  it("the berlin.de calendar cron starts node <packageBaseDir>/dist/scripts/import.berlin.de.calendar.js detached (L-H16)", async () => {
+  it("the berlin.de calendar cron starts node <packageBaseDir>/dist/scripts/import.berlin.de.calendar.js detached, without pipes (L-H16)", async () => {
     const cron = await apiModule<typeof import("../../../src/cron-jobs/cronImportCalendar")>("cron-jobs/cronImportCalendar");
 
     await cron.cronImportCalendar();
 
     expect(spawned).toEqual([
-      { cmd: "node", args: [`${await packageBaseDir()}/dist/scripts/import.berlin.de.calendar.js`], options: { detached: true } },
+      { cmd: "node", args: [`${await packageBaseDir()}/dist/scripts/import.berlin.de.calendar.js`], options: DETACHED_NO_PIPES },
     ]);
   });
 
-  it("the sitemap cron starts node <packageBaseDir>/dist/scripts/generateSitemaps.js detached (L-H17)", async () => {
+  it("the sitemap cron starts node <packageBaseDir>/dist/scripts/generateSitemaps.js detached, without pipes (L-H17)", async () => {
     const cron = await apiModule<typeof import("../../../src/cron-jobs/cronGenerateSitemaps")>("cron-jobs/cronGenerateSitemaps");
 
     await cron.cronGenerateSitemaps();
 
-    expect(spawned).toEqual([{ cmd: "node", args: [`${await packageBaseDir()}/dist/scripts/generateSitemaps.js`], options: { detached: true } }]);
+    expect(spawned).toEqual([{ cmd: "node", args: [`${await packageBaseDir()}/dist/scripts/generateSitemaps.js`], options: DETACHED_NO_PIPES }]);
   });
 
-  it("the image conversion cron starts node <packageBaseDir>/dist/scripts/dbConvertImages.js detached (L-H17)", async () => {
+  it("the image conversion cron starts node <packageBaseDir>/dist/scripts/dbConvertImages.js detached, without pipes (L-H17)", async () => {
     const cron = await apiModule<typeof import("../../../src/cron-jobs/cronDbImageResize")>("cron-jobs/cronDbImageResize");
 
     await cron.cronDbImageResize();
 
-    expect(spawned).toEqual([{ cmd: "node", args: [`${await packageBaseDir()}/dist/scripts/dbConvertImages.js`], options: { detached: true } }]);
+    expect(spawned).toEqual([{ cmd: "node", args: [`${await packageBaseDir()}/dist/scripts/dbConvertImages.js`], options: DETACHED_NO_PIPES }]);
   });
 });

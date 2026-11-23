@@ -35,13 +35,28 @@ export const morganSuccessHandler = morgan(
   }
 );
 
-export const morganErrorHandler = morgan(
-  `${getIpFormat()}:method :url :status - :response-time ms :message :stack`,
+// Only 5xx answers are application errors. A 429 (rate limit hit) is a warning;
+// every other 4xx is the client's problem and is logged as debug only.
+const errorLogLevel = (statusCode: number) => {
+  if (statusCode >= 500) return "error";
+  if (statusCode === 429) return "warn";
+  return "debug";
+};
+
+const errorLogLine = morgan.compile<Request, Response>(
+  `${getIpFormat()}:method :url :status - :response-time ms :message :stack`
+);
+
+// the format function writes the line itself (the stream cannot see the status);
+// returning null tells morgan that there is nothing left to write
+export const morganErrorHandler = morgan<Request, Response>(
+  (tokens, req, res) => {
+    const line = errorLogLine(tokens, req, res);
+    if (line) logger[errorLogLevel(res.statusCode)](line.trim());
+    return null;
+  },
   {
     skip: (_req, res) => res.statusCode < 400,
-    stream: {
-      write: (message) => logger.error(message.trim()),
-    },
   }
 );
 

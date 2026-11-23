@@ -50,6 +50,18 @@ npm run dev           # API and admin app
 
 Berlin.de calendar import: the implementation is `packages/api/src/scripts/import.berlin.de.calendar.ts`, started by the cron job `packages/api/src/cron-jobs/cronImportCalendar.ts`. To test it locally run `npm run dev:backend`, then `npm run app:api:import:dev:events` to trigger the importer by hand.
 
+## Dev data (seed)
+
+To fill the development database with a realistic data set for testing the admin by hand:
+
+```console
+npm run package:api:db:seed:dev:init
+```
+
+**This empties the database first** (it refuses to run against a non-local database or with `NODE_ENV=production`). It writes about 110 locations in Berlin-Lichtenberg (map clusters and colour groups), 100 events (most from the berlin.de calendar, dates relative to today), 15 tours, 35 pages, 35 users, all taxonomies, settings and homepage highlights, data imports and exports, and photos from Wikimedia Commons. Records that demonstrate a feature are named after it (`Location: complete`, `Event: 1 date`, `Tour: 12 stops`).
+
+Logins (password = role name): `administrator@user.com` / `administrator`, `editor@user.com` / `editor`, `contributor@user.com` / `contributor`, `user@user.com` / `user`. All logins, every feature record and the photo credits: [packages/api/src/db/seed/dev/README.md](packages/api/src/db/seed/dev/README.md).
+
 # Deploying and configuring
 
 Where each setting lives:

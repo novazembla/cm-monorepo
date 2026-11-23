@@ -1,5 +1,3 @@
-import { spawn } from "child_process";
-
 import {
   ImageStatus,
   FileStatus,
@@ -10,13 +8,17 @@ import {
 
 import { getApiConfig } from "../config";
 import { logger } from "../services/serviceLogging";
+import { spawnScript } from "../utils/spawnScript";
+import type { ScriptEnd } from "../utils/spawnScript";
 import {
   daoDataExport,
   daoDataExportDeleteExpired,
+  daoDataExportClaim,
   daoDataExportNextToProcess,
   daoDataExportQueryExpired,
   daoDataImport,
   daoDataImportDeleteExpired,
+  daoDataImportClaim,
   daoDataImportNextToProcess,
   daoDataImportQueryExpired,
   daoFile,
@@ -28,6 +30,57 @@ import {
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+/**
+ * An export run saves its progress at least every few hundred rows; one that has not
+ * saved anything for this long has died without seeing its own end (killed, out of
+ * memory, or its end was missed because the API restarted meanwhile).
+ */
+export const EXPORT_STALE_AFTER_MS = 30 * 60 * 1000;
+
+const asList = (value: unknown): unknown[] =>
+  Array.isArray(value) ? value : [];
+
+const endReason = (kind: "import" | "export", end: ScriptEnd) =>
+  end.ok
+    ? `The ${kind} script ended without finishing the ${kind}`
+    : `The ${kind} script ended unexpectedly (${end.reason})`;
+
+/** a run that ended while its import was still waiting or running leaves it as ERROR */
+const failUnfinishedImport = async (id: number, end: ScriptEnd) => {
+  const system = defineSystemAbility();
+  const [dataImport] = await daoDataImport.query(system, {
+    where: {
+      id,
+      status: { in: [DataImportStatus.PROCESS, DataImportStatus.PROCESSING] },
+    },
+  });
+  if (!dataImport) return;
+
+  await daoDataImport.update(system, id, {
+    status: DataImportStatus.ERROR,
+    errors: [...asList(dataImport.errors), endReason("import", end)],
+  });
+  logger.error(`[CRON:dbHousekeeping]: import ${id} set to ERROR`);
+};
+
+/** a run that ended while its export was still waiting or running leaves it as ERROR */
+const failUnfinishedExport = async (id: number, end: ScriptEnd) => {
+  const system = defineSystemAbility();
+  const [dataExport] = await daoDataExport.query(system, {
+    where: {
+      id,
+      status: { in: [DataExportStatus.PROCESS, DataExportStatus.PROCESSING] },
+    },
+  });
+  if (!dataExport) return;
+
+  await daoDataExport.update(system, id, {
+    status: DataExportStatus.ERROR,
+    errors: [...asList(dataExport.errors), endReason("export", end)],
+  });
+  logger.error(`[CRON:dbHousekeeping]: export ${id} set to ERROR`);
+};
 
 /** Exported so one run can be called directly; the cron calls it after 30 s. */
 export async function cronDbHouseKeepingRun() {
@@ -104,7 +157,7 @@ export async function cronDbHouseKeepingRun() {
     }
 
     logger.info(
-      `[CRON:dbHousekeeping]: Removed ${images.length} stale suggestion image(s) and their files`
+      `[CRON:dbHousekeeping]: Removed ${staleImages.length} stale suggestion image(s) and their files`
     );
 
     const files = await daoFile.query(system, {
@@ -180,22 +233,20 @@ export async function cronDbHouseKeepingRun() {
         if (scheduledDataImport.type === "event")
           script = "processEventDataImportFile.js";
 
-        if (script) {
-          spawn(
-            "node",
-            [
-              `${apiConfig.packageBaseDir}/${buildFolder}/scripts/${script}`,
-              `--importId=${scheduledDataImport.id}`,
-            ],
-            {
-              detached: true,
-            }
+        const importId = scheduledDataImport.id;
+        // an overlapping housekeeping run may have taken the import meanwhile
+        if (script && (await daoDataImportClaim(system, importId))) {
+          spawnScript({
+            label: "CRON:dbHousekeeping",
+            script: `${apiConfig.packageBaseDir}/${buildFolder}/scripts/${script}`,
+            args: [`--importId=${importId}`, "--claimed"],
+            onEnd: (end) => failUnfinishedImport(importId, end),
+          });
+
+          logger.info(
+            `[CRON:dbHousekeeping]: Triggered import script for import: ${importId}`
           );
         }
-
-        logger.info(
-          `[CRON:dbHousekeeping]: Triggered import script for import: ${scheduledDataImport.id}`
-        );
       } catch (err) {
         await daoDataImport.update(system, scheduledDataImport.id, {
           status: DataImportStatus.ERROR,
@@ -237,6 +288,31 @@ export async function cronDbHouseKeepingRun() {
       );
     }
 
+    const staleExports = await daoDataExport.query(system, {
+      where: {
+        status: DataExportStatus.PROCESSING,
+        updatedAt: { lt: new Date(Date.now() - EXPORT_STALE_AFTER_MS) },
+      },
+      unbounded: true,
+    });
+
+    for (const stale of staleExports) {
+      await daoDataExport.update(system, stale.id, {
+        status: DataExportStatus.ERROR,
+        errors: [
+          ...asList(stale.errors),
+          `The export made no progress for ${
+            EXPORT_STALE_AFTER_MS / 60000
+          } minutes; its run is considered dead`,
+        ],
+      });
+      logger.error(
+        `[CRON:dbHousekeeping]: export ${stale.id} made no progress for ${
+          EXPORT_STALE_AFTER_MS / 60000
+        } minutes, set to ERROR`
+      );
+    }
+
     const scheduledDataExport = await daoDataExportNextToProcess(system);
 
     if (scheduledDataExport) {
@@ -252,20 +328,20 @@ export async function cronDbHouseKeepingRun() {
         if (scheduledDataExport.type === "event")
           script = "processEventDataExportFile.js";
 
+        const exportId = scheduledDataExport.id;
         if (script) {
-          spawn(
-            "node",
-            [
-              `${apiConfig.packageBaseDir}/${buildFolder}/scripts/${script}`,
-              `--exportId=${scheduledDataExport.id}`,
-            ],
-            {
-              detached: true,
-            }
-          );
-          logger.info(
-            `[CRON:dbHousekeeping]: Triggered dataExport script for dataExport: ${scheduledDataExport.id}`
-          );
+          // an overlapping housekeeping run may have taken the export meanwhile
+          if (await daoDataExportClaim(system, exportId)) {
+            spawnScript({
+              label: "CRON:dbHousekeeping",
+              script: `${apiConfig.packageBaseDir}/${buildFolder}/scripts/${script}`,
+              args: [`--exportId=${exportId}`, "--claimed"],
+              onEnd: (end) => failUnfinishedExport(exportId, end),
+            });
+            logger.info(
+              `[CRON:dbHousekeeping]: Triggered dataExport script for dataExport: ${exportId}`
+            );
+          }
         } else {
           logger.info(
             `[CRON:dbHousekeeping]: Could not find export script for ID: ${scheduledDataExport.id} Type:  ${scheduledDataExport.type}`

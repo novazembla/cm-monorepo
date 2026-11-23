@@ -1,20 +1,16 @@
-import { spawn } from "child_process";
-
 import { logger } from "../services/serviceLogging";
 import { getApiConfig } from "../config";
+import { spawnScript } from "../utils/spawnScript";
 
 export async function cronDbImageResize() {
   logger.info("[CRON:cronDbImageResize]: starting cron job");
   try {
     const apiConfig = getApiConfig();
 
-    spawn(
-      "node",
-      [`${apiConfig.packageBaseDir}/dist/scripts/dbConvertImages.js`],
-      {
-        detached: true,
-      }
-    );
+    spawnScript({
+      label: "CRON:cronDbImageResize",
+      script: `${apiConfig.packageBaseDir}/dist/scripts/dbConvertImages.js`,
+    });
     logger.info(
       `[CRON:cronDbImageResize]: Triggered image resize script: ${apiConfig.packageBaseDir}/dist/scripts/dbConvertImages.js`
     );

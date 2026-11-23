@@ -245,7 +245,7 @@ describe("XLSX event export: lifecycle and filters", () => {
     expect(listSandboxFiles("public/exports")).toEqual([]);
   });
 
-  it("[BUG] XLS-1 a run on an export not in PROCESS leaves its status unchanged", async () => {
+  it("a run on an export not in PROCESS leaves its status unchanged", async () => {
     const f = getFactories();
     await f.event();
     // PROCESSING = another script run is working on it (housekeeping race, 03 §1.2); PROCESSED = already done.

@@ -215,7 +215,7 @@ Several operation names repeat across documents (`query events` in both `eventsQ
 | --- | --- |
 | `tsconfig.eslint.json` (root) | The real base config. `target/module: esnext`, `moduleResolution: node`, `strict`, `noEmit: true`, `esModuleInterop`, `resolveJsonModule`, `skipLibCheck`, `baseUrl: "./"`, `paths: {"*": ["dist/*"]}`. `include` covers `packages/*/src`, `packages/*/dist`, `packages/*/tests/**/*`, `apps/api/src`, `apps/*/culturemap*.js`, `apps/backend/**/*`, `apps/frontend/**/*` (nonexistent), `plugins/*` (nonexistent). Used by ESLint (`parserOptions.project`). |
 | `tsconfig.json` (root) | `extends: ./tsconfig.eslint.json` and `"ts-node": {"moduleTypes": {"*.ts": "cjs"}}` — tells ts-node to treat `.ts` as CommonJS, which contradicts `"type": "module"` and the `ts-node/esm` loader used by the one ts-node script (§4.4). |
-| `packages/api/tsconfig.json` | `extends ../../tsconfig.eslint.json`, `baseUrl: "./"` (so `paths "*" → dist/*` resolves inside `packages/api/dist`). This is why the bare `import { slugify } from "utils"` in seeds type-checks (see §6.3). |
+| `packages/api/tsconfig.json` | `extends ../../tsconfig.eslint.json`, `baseUrl: "./"` (so `paths "*" → dist/*` resolves inside `packages/api/dist`). This is why the seeds' former bare `import { slugify } from "utils"` type-checked (see §5.5; now relative imports). |
 | `packages/core` | no tsconfig. |
 | `apps/backend/tsconfig.json` | `target ES2020`, `module esnext`, `moduleResolution node`, `jsx react-jsx`, `strict`, `isolatedModules`, `noEmit`, `resolveJsonModule`, `types: ["vite/client", "vite-plugin-svgr/client"]`, `paths: {"~/*": ["src/*"]}`, `include: ["src"]`, references `tsconfig.node.json` (covers `vite.config.ts`). |
 
@@ -285,7 +285,7 @@ Variants: `dev:api` (core + api package + api app), `dev:backend` (same as `dev`
 
 ### 5.3 docker-compose (`docker-compose.yml`)
 
-- `postgres`: container `CultureMap_DB`, image `postgres:13.13-alpine`, data bind-mounted at `./data/postgres`, user/password/db default `culturemap` (overridable via `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`), healthcheck `psql -U culturemap -c 'SELECT 1;'` every 1 min.
+- `postgres`: container `CultureMap_DB`, image `postgres:15.15-alpine`, data bind-mounted at `./data/postgres`, user/password/db default `culturemap` (overridable via `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`), healthcheck `psql -U culturemap -c 'SELECT 1;'` every 1 min.
 - `mailhog` (service name) → container `CultureMap_MailPit`, image `axllent/mailpit` (unpinned tag), `./data` mounted at `/data` (stores `data/mailpit.db`), accepts any SMTP auth.
 - Network `culturemap`; volume `cmpostgres` declared but unused.
 - `.gitignore` already whitelists `data/postgres-test/.keep`, but there is no such directory and no test DB service — a test Postgres was planned at some point. Testcontainers makes it unnecessary.
@@ -305,8 +305,8 @@ Variants: `dev:api` (core + api package + api app), `dev:backend` (same as `dev`
 - Root scripts: `package:api:db:push` (`prisma db push`), `package:api:db:create-migration` (`prisma migrate dev`), `package:api:db:migrate` (`prisma migrate deploy`), `package:api:db:generate`, `package:api:db:studio`.
 - **Production applies migrations** (`npx prisma migrate deploy` in `scripts/cm_api_deploy.sh`). Tests should do the same against the Testcontainers DB (`DATABASE_URL=… npx prisma migrate deploy`), which also exercises migration history.
 - No `prisma.seed` entry in any package.json, so `migrate dev` / `migrate reset` do not seed automatically.
-- Seed scripts run from **built** JS: `package:api:db:seed:init` (`dist/db/seed/init.js`), `…:seed:accessibility`, `…:seed:dev:init` (`dist/db/seed/init.dev.js`), all via `dotenv -e .env -- node …`. Other seed sources: `src/db/seed/locations.ts`, `event-websites.ts`, `manually.full.ts`, and `packages/api/prisma/manually.seed*.ts` (no scripts).
-- **`init.dev.ts`, `accessibility.ts` and `prisma/manually.seed.ts` import `{ slugify } from "utils"`** — a bare specifier. There is no `utils` package in `node_modules`; Babel leaves it untouched (`dist/db/seed/init.dev.js` line 23). It type-checks only through the `paths "*" → dist/*` mapping. **At runtime Node should throw `ERR_MODULE_NOT_FOUND`**, so `db:seed:dev:init` is very likely broken (unverified by running; not run per the read-only rule). `slugify` exists at `packages/api/src/utils/tools.ts`.
+- Seed scripts: `package:api:db:seed:init` (`dist/db/seed/init.js`) and `…:seed:accessibility` run from **built** JS via `dotenv -e .env -- node …`; `…:seed:dev:init` runs the dev seed from source: `dotenv -e .env -- tsx packages/api/src/db/seed/dev/index.ts --reset` (destructive, local databases only; see `packages/api/src/db/seed/dev/README.md`). Other seed sources: `src/db/seed/locations.ts`, `event-websites.ts`, and `packages/api/prisma/manually.seed*.ts` (no scripts).
+- The former bare `import { slugify } from "utils"` in the seeds (it type-checked only through the `paths "*" → dist/*` mapping and would have thrown `ERR_MODULE_NOT_FOUND` at runtime) is gone: `accessibility.ts` and `prisma/manually.seed.ts` import `slugify` relatively, and `init.dev.ts` was replaced by the dev seed in `src/db/seed/dev/`.
 - `package:api:settings:highlight:clear`, `package:api:calendar:sync[:all]` run built scripts from `packages/api/dist/scripts`.
 
 ---
@@ -362,7 +362,7 @@ There is no CI/CD and no test/verify step in any script.
 
 - **One root Vitest config with `test.projects`** (Vitest ≥3.2; `vitest.workspace` file is deprecated) is the best fit, because all build/dev scripts already live in the root `package.json`, Babel config is root-level, the api needs cwd = repo root (§4.8), and npm workspaces have no per-package scripts today. Suggested projects:
   - `core-unit`: `packages/core/tests/**/*.test.ts` (or co-located `src/**/*.test.ts` — note the Babel build compiles everything in `src` into `dist`, so co-located tests would be emitted to `dist` unless Babel gets `--ignore "**/*.test.ts"`; a separate `tests/` dir avoids that and is already in `tsconfig.eslint.json` `include`). Environment `node`.
-  - `api-integration`: `packages/api/tests/**/*.test.ts`, `pool: "forks"`, `globalSetup` starting a Testcontainers `postgres:13.13-alpine`, running `prisma migrate deploy`, seeding; `root`/cwd = repo root; long timeouts.
+  - `api-integration`: `packages/api/tests/**/*.test.ts`, `pool: "forks"`, `globalSetup` starting a Testcontainers `postgres:15.15-alpine`, running `prisma migrate deploy`, seeding; `root`/cwd = repo root; long timeouts.
   - `backend-unit` (optional): `apps/backend/tests/**` with `jsdom`/`happy-dom`, reusing the `~` alias from `apps/backend/vite.config.ts`. Vite 7.1.12 is installed and compatible with current Vitest (verify exact peer range when installing).
 - **Playwright** at the root (`playwright.config.ts` + `e2e/`), or under `apps/backend/e2e/`; use `webServer` to start the built API (`npm run start:api`) and the backend (`vite preview` / `serve apps/backend/build`, port 4001 or a dedicated port).
 - Root is `"type": "module"`: write configs as `.ts`/`.mjs`, use `import.meta.dirname` (Node ≥20.11) instead of `__dirname`.
@@ -381,7 +381,7 @@ There is no CI/CD and no test/verify step in any script.
 | Build admin (includes `tsc`) | `npm run build:backend` (needs `VITE_*` env) or `build:backend-read-env` (needs `.env`) |
 | Start built API | `npm run start:api` |
 | Lint | `npm run lint` |
-| Seeds | `package:api:db:seed:init`, `…:seed:dev:init` (likely broken, §5.5), `…:seed:accessibility` (same import problem) — all need `packages/api/dist` built and a `.env` |
+| Seeds | `package:api:db:seed:init`, `…:seed:accessibility` (need `packages/api/dist` built and a `.env`); `…:seed:dev:init` (from source with `tsx`, needs a `.env`; empties the database, §5.5) |
 
 Missing and worth adding: `test`, `test:unit`, `test:api`, `test:admin`, per-workspace `typecheck` (`tsc --noEmit -p packages/api/tsconfig.json`, `tsc --noEmit -p apps/backend/tsconfig.json`).
 
@@ -393,7 +393,7 @@ Missing and worth adding: `test`, `test:unit`, `test:api`, `test:admin`, per-wor
 4. **Import-time side effects:** log files, `roles`/`plugins` singletons, `startApi()` cron jobs.
 5. **Child-process jobs** (imports, exports, image resize, sitemaps) run `node packages/api/dist/scripts/*.js` — integration tests that cover them need a built `packages/api/dist` and a `DATABASE_URL` the child can see (the children call `dotenv.config()` themselves).
 6. **Native modules** (sharp, bcrypt, Prisma's `@prisma/adapter-pg` has no native engine) → use `pool: "forks"`; Prisma 7.10.1 supports Node 24.
-7. **Seeds**: `init.dev.js`/`accessibility.js` import the non-existent bare module `utils`; a test-owned seed (Prisma client calls in `globalSetup`, or a SQL fixture) is more reliable.
+7. **Seeds**: the seeds are destructive and call `process.exit`; a test-owned seed (Prisma client calls in `globalSetup`, or a SQL fixture) is more reliable. The dev seed (`src/db/seed/dev/`) is for manual testing only.
 8. **Tooling**: TypeScript is 5.9.3 (the admin app too); `skipLibCheck: true` limits the impact of library typings. ESLint 7 / airbnb-typescript will not understand new config syntaxes.
 9. **No git hooks / CI**: husky is inert, so nothing runs tests automatically; the deploy scripts are the only enforcement point.
 10. **Prettier config not applied** (`prettierrc.json` without dot) — new test files formatted by an editor that reads `.prettierrc` conventions will differ from what the repo actually gets; decide before mass-generating tests.
