@@ -86,3 +86,12 @@ The owner answered the runbook's questions Q1–Q7 on 2026-11-21.
 - **Not chosen:** Vitest and e2e at the same time inside `test:all` (browser tests flake under load, FLAKE-8); skipping e2e for API-only steps (API steps change what e2e exercises).
 - **Changes:** runbook §1, §2 (orchestrator, advisor), §3 step 5, §5, §9, §11 step 7, §13; UG-D7's "`verify`" per step reads "`verify:step`".
 - **Undo:** remove `verify:step`, restore §11 step 7 ("one full `test:all` alone, then `verify`") and the deleted rules in §2 and §5.
+
+### UG-D10 Majors per step depend on the blast radius (owner, 2026-11-23)
+- **Owner's words:** "Validating a step takes minutes. I'm happy to let a step go through several major version internally." and "we need to improve the runbook on this. it should be a it depends on the blastradius rule."
+- **Owner's clarification:** "i mean it makes sense to upgrade from major version to major version, but creating too many steps is slowing us down."
+- **What:** "one major version per step" (§3 step 2, §10) is replaced by a blast-radius rule. A step with a small blast radius goes to the target major directly; its brief lists the breaking changes of every major it crosses. A step with a large blast radius (many call sites with changed semantics, data or schema migrations, auth or session paths, a shared toolchain change, or behaviour without tests) gets its tests first and then stops at an intermediate major that is a real checkpoint, or is split by area. Inside a step the working agent may go major by major as internal stops (targeted checks only; no commit, review or `verify:step` per stop; the report lists them). Separate steps at intermediate majors are the exception. A multi-major step that fails its gate is split, not retried blindly. The plan states the blast radius of every step that crosses more than one major.
+- **Why:** one `verify:step` takes minutes (UG-D9); a stop at a version that is never shipped adds a full gate without lowering the risk. The rule keeps real checkpoints where a failure would be hard to locate or to undo (e.g. Prisma 4 → 5 → 6 → 7 in round `api`).
+- **Alternative:** keep one major per step.
+- **Changes:** runbook §3 step 2, §10, §13.
+- **Undo:** restore "Dependencies go one major version at a time." (§3) and "one major version per step" (§10), drop the UG-D10 line in §13.

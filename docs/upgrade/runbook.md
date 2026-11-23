@@ -91,7 +91,7 @@ As in test runbook §2, with these differences:
    - **§7** round definition of done.
    - **Order of steps:**
      - Fixes into shared modules on the current stack come before stack changes, so a later framework swap only moves the attachment point.
-     - Dependencies go one major version at a time.
+     - How many major versions one step may cross depends on the blast radius (§10, UG-D10).
      - Risky or unverified items get a **spike** first. A spike runs in a scratch directory under `work/` or in a worktree, changes no file of the tree and ends with a findings note in the plan.
    - Ask the owner every behaviour and contract question up front, as in test runbook §3.2 ("defaults by analogy" in one block). After the approval, the owner is not in the loop until the end, so the plan must leave few questions open.
 3. **Owner approval of the plan.**
@@ -290,7 +290,13 @@ Bug policy §3.6 gives the rule. These are the steps. Do them in order, for ever
 
 ## 10. Dependencies, build and database
 
-- **Versions:** one major version per step, with exact pinned versions. Read the upgrade guide, and list each breaking change in the plan step with how it is handled.
+- **Versions:** exact pinned versions. Read the upgrade guide of **every** major the step crosses, and list each breaking change in the plan step with how it is handled.
+- **Majors per step: the blast radius decides** (UG-D10). A step may cross several majors of one library (or of libraries that must move together) when the blast radius is small. The plan states the blast radius for every step that crosses more than one major.
+  - **Small:** the library is used behind few files or one wrapper; its behaviour is pinned by tests that do not import the library; no contract, data, migration or security path depends on it; a failure shows up in `verify:step`. → Go to the target major in one step.
+  - **Large:** many call sites with changed semantics, a data or schema migration, auth or session paths, a build or toolchain change that every package shares, or behaviour no test pins yet. → Write the missing tests first (WP0); then either stop at an intermediate major that is a real checkpoint (it runs on its own and can be shipped or reverted alone, e.g. Prisma 4 → 5 → 6 → 7 in round `api`), or split the step by area instead of by version.
+  - **Internal stops:** inside one step, the working agent may still go major by major (install the next major, fix, run its targeted checks, go on). Internal stops get no commit, no review and no `verify:step`; the step has one review, one `verify:step` and one commit at its target version. The report lists the internal stops and what each one changed.
+  - Separate steps at intermediate majors are the exception (large blast radius only): every extra step costs a review, a full gate and a commit.
+  - A step that crosses several majors and fails its gate is not retried blindly: the orchestrator splits it (by area or at an intermediate major) and records why.
 - **Installs:** `npm install` runs alone (test runbook §8). The lockfile changes only in that step and goes into its commit.
 - **Builds:** after a dependency, build or toolchain change, run `npm run verify:build` alone (it deletes and rebuilds `dist`/`build`). Then `test:e2e` sees the new build.
 - **Database migrations:**
@@ -340,7 +346,7 @@ Test runbook §9 first (owned paths, snapshot of `git status` when several agent
 ## 12. Documents and decisions
 
 - **Where things go:** plans, handovers and decisions go in `docs/upgrade/`: `plan-<round>.md`, `<round>-handover.md`, `decisions/<round>.md`.
-  - Each round has a prefix that is not already in `docs/testing/decisions-log.md` (taken: `D`, `R2-D`, `R3-D`, `L-D`, `T-D`, `U-D`, `AG-D`, `CV-D`, `UG-D`, `API-D`).
+  - Each round has a prefix that is not already in `docs/testing/decisions-log.md` (taken: `D`, `R2-D`, `R3-D`, `L-D`, `T-D`, `U-D`, `AG-D`, `CV-D`, `UG-D`, `API-D`, `CK-D`, `AD-D`).
   - A new round adds its row there; it stays the single index of decisions.
   - Decisions about this runbook itself go to `docs/upgrade/decisions/runbook.md` (`UG-D…`).
 - **Decision format:** as in test runbook §10: what, alternatives, why, who, **Undo**. Record the owner's reason only if the owner gave one.
@@ -361,3 +367,4 @@ Answered by the owner on 2026-11-21; details, alternatives and undo in `docs/upg
 - **UG-D7** After plan approval the round runs without the owner: review, full run and commit per step; only owner decisions wait (§3, §11).
 - **UG-D8** Sonnet implements everything; Opus only writes design notes before groundwork steps, reviews every step and advises (§2). Replaces UG-D3.
 - **UG-D9** Faster step cycle (2026-11-22): one `verify:step` per step instead of `test:all` + `verify` (full `verify` only in the verification phase); working agents run targeted tests only; no `advisor` calls in subagents; the orchestrator fixes small review findings itself and prepares the next step during the current step's checks (§1, §2, §3 step 5, §5, §9, §11 step 7).
+- **UG-D10** Majors per step depend on the blast radius instead of "one major per step" (§3 step 2, §10).
