@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { renderAppRoutes } from "../../support/routes";
+import { userHandlers } from "../../support/data";
 
 const storageEvent = (key: string, newValue: string) => window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
 
@@ -26,5 +27,18 @@ describe("tab-wide login status under StrictMode", () => {
 
     await expect.poll(() => r.history.location.pathname).toBe("/locations");
     expect(r.history.entries.map((e) => e.pathname)).toEqual(["/forgot-password", "/locations"]);
+  });
+
+  it("a loginStatus 'logged-in' storage event pushes /profile once for a role user (U-UI28)", async () => {
+    const r = renderAppRoutes({ route: "/profile", user: "user", handlers: userHandlers({ role: "user" }), strict: true });
+    // another screen of the private layout, where the layout's listener is mounted
+    r.history.push("/users");
+    await expect.poll(() => r.history.location.pathname).toBe("/users");
+    await expect.element(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+
+    storageEvent("loginStatus", "logged-in");
+
+    await expect.poll(() => r.history.location.pathname).toBe("/profile");
+    expect(r.history.entries.map((e) => e.pathname)).toEqual(["/profile", "/users", "/profile"]);
   });
 });

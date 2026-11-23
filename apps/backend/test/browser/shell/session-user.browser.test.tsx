@@ -80,7 +80,7 @@ describe("landing after a login", () => {
     await expect.poll(() => session.store.getState().user.authenticated).toBe(true);
   };
 
-  it("[BUG] KB-11006 role user lands on /profile after the login, not on Access denied (U-UI22)", async () => {
+  it("role user lands on /profile after the login, not on Access denied (U-UI22)", async () => {
     session.setHandlers({ ...locationHandlers(), ...userHandlers({ role: "user" }) });
     const r = session.render({ route: "/login" });
 

@@ -37,7 +37,7 @@ test.describe("Users login and logout @users", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("[BUG] KB-11006 role user lands on /profile after the login, not on Access denied (U-P9)", async ({ page, network }) => {
+  test("role user lands on /profile after the login, not on Access denied (U-P9)", async ({ page, network }) => {
     await resetAndSeed();
     await loginAs(page, "user");
     await expect(page).toHaveURL(/\/profile$/);

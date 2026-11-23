@@ -72,6 +72,38 @@ describe("RoutePublic and RouteHome", () => {
     await expect.poll(() => r.history.location.pathname).toBe("/locations");
   });
 
+  it("the root path sends a logged-in role user to /profile (U-UI22)", async () => {
+    const r = renderAppRoutes({ route: "/", user: "user", handlers: userHandlers({ role: "user" }) });
+
+    await expect.poll(() => r.history.location.pathname).toBe("/profile");
+    expect(page.getByRole("heading", { name: "Access denied" }).elements()).toHaveLength(0);
+  });
+
+  for (const role of ["administrator", "contributor"] as const) {
+    it(`the root path sends a logged-in ${role} to /locations (U-UI21)`, async () => {
+      const r = renderAppRoutes({ route: "/", user: role, handlers: { ...locationHandlers(), ...userHandlers({ role }) } });
+
+      await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    });
+  }
+
+  describe("under StrictMode", () => {
+    it("the root path sends a logged-in role user to /profile (U-UI22)", async () => {
+      const r = renderAppRoutes({ route: "/", user: "user", handlers: userHandlers({ role: "user" }), strict: true });
+
+      await expect.poll(() => r.history.location.pathname).toBe("/profile");
+      expect(page.getByRole("heading", { name: "Access denied" }).elements()).toHaveLength(0);
+    });
+
+    for (const role of ["administrator", "contributor"] as const) {
+      it(`the root path sends a logged-in ${role} to /locations (U-UI21)`, async () => {
+        const r = renderAppRoutes({ route: "/", user: role, handlers: { ...locationHandlers(), ...userHandlers({ role }) }, strict: true });
+
+        await expect.poll(() => r.history.location.pathname).toBe("/locations");
+      });
+    }
+  });
+
   it("the root path sends a logged-out visitor to /login (U-UI21)", async () => {
     const r = renderAppRoutes({ route: "/", user: null });
 

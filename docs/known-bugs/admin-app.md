@@ -707,43 +707,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Round users
 
-### KB-11003 The RetryLink retries failed mutations and non-transient query failures
-- **Severity:** medium
-- **Class:** ASYNC
-- **Module:** admin-app
-- **What the code does:** the shared `RetryLink` retries every failed request except HTTP 400, 403 and 404, mutations included: a mutation answered HTTP 500 is sent 3 times in total (about 2.7 s with the delays). Every create, update, delete and mail request is affected, so a request the server may have processed can be repeated (duplicate data, duplicate mails).
-- **What it should do:** only transient failures are retried, and only for queries (owner decisions U-D3, U-D8). Retried (queries only): a network error without any answer, HTTP 408, 429 (after its `Retry-After`, if given), 502, 503, 504. Never retried: every mutation (whatever the answer: even a 502/504 may come after the API did the work), every 3xx, every other 4xx (400, 401 – the refresh link handles it –, 403, 404, 409, 422 …) and every other 5xx (500, 501, 505 …). GraphQL errors inside a 200 answer are never retried.
-- **Where:** `apps/backend/src/services/apollo.ts › createApolloClient` (`RetryLink`, `attempts.retryIf`)
-- **Proven by:**
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a mutation answered with HTTP 500 is sent once, not retried (U-UI35)`
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a mutation answered with HTTP 503 is sent once, not retried (U-UI35)`
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 307 is sent once, not retried (U-UI35)`
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 409 is sent once, not retried (U-UI35)`
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 422 is sent once, not retried (U-UI35)`
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 500 is sent once, not retried (U-UI35)`
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a query answered with HTTP 501 is sent once, not retried (U-UI35)`
-  - `apps/backend/test/browser/shell/session-apollo.browser.test.tsx › [BUG] KB-11003 a login answered with HTTP 429 is sent once, not retried (AD-A2)`
-
-### KB-11005 A successful signup never logs the new user in
-- **Severity:** low
-- **Class:** FORM-UI
-- **Module:** admin-app
-- **What the code does:** `userSignupMutationGQL` selects no `preview` token, but `useUserSignupMutation › onCompleted` stores the tokens and logs in only when access, preview and refresh are all present. The signup page then goes to `/` and the user is still logged out.
-- **What it should do:** after a successful signup the new user is logged in (select the preview token, or do not require it).
-- **Where:** `apps/backend/src/hooks/mutations/useUserSignupMutation.ts › onCompleted`; `packages/core/src/graphql/mutations/userMutationsGQL.ts › userSignupMutationGQL`
-- **Proven by:** `apps/backend/test/browser/public/login-session.browser.test.tsx › [BUG] KB-11005 after a successful signup the new user is logged in (U-UI5)`
-
-### KB-11006 A user with role `user` lands on Access denied after the login
-- **Severity:** low
-- **Class:** ACCESS
-- **Module:** admin-app
-- **What the code does:** after a login `RouteHome` sends every role to `/locations`. Role `user` lacks `locationReadOwn`, so it sees "Access denied" as its first screen.
-- **What it should do:** role `user` lands on `/profile` (owner decision U-D3).
-- **Where:** `apps/backend/src/components/app/RouteHome.tsx › RouteHome`; `apps/backend/src/components/app/RoutePublic.tsx › RoutePublic`
-- **Proven by:**
-  - `apps/backend/test/browser/shell/session-user.browser.test.tsx › [BUG] KB-11006 role user lands on /profile after the login, not on Access denied (U-UI22)`
-  - `e2e/tests/users/login.spec.ts › Users login and logout @users [BUG] KB-11006 role user lands on /profile after the login, not on Access denied (U-P9)`
-
 ### KB-11007 EmailConfirmation without a token spins forever
 - **Severity:** low
 - **Class:** FORM-UI
@@ -790,24 +753,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/profile/update.browser.test.tsx › Profile Update [BUG] KB-11102 a case-only change of the e-mail address keeps the verified state (U-UI49)`
   - `apps/backend/test/browser/users/update.browser.test.tsx › Users Update [BUG] KB-11102 a case-only change of the own e-mail keeps the verified state (U-UI47)`
-
-### KB-11004 A tab closed in the middle of a token refresh never refreshes again
-- **Severity:** low
-- **Class:** ASYNC
-- **Module:** admin-app
-- **What the code does:** `services/user.ts › refreshToken` sets `allowRefresh` to false and `refreshing` to true before it sends `authRefresh`, and the store (`redux-localstorage-simple`) saves every slice, these two flags included. If the page is reloaded or closed before the answer arrives, the next page load reads `allowRefresh: false` back. `AuthenticationSessionActiveGate` then calls `refreshToken`, which checks `canRefresh()` and does nothing: no `authRefresh` is sent on that load, so the page starts without an access token.
-- **What it should do:** the refresh flags describe a request of the running page, so they are not restored from `localStorage`: every page load of a valid session refreshes once.
-- **Where:** `apps/backend/src/services/user.ts › refreshToken`; `apps/backend/src/redux/store.ts › store` (`save`, `load` of the `user` slice)
-- **Proven by:** `e2e/tests/users/session.spec.ts › Users session @users [BUG] KB-11004 refresh flags persisted by a reload during a refresh do not stop the next page load from refreshing (U-UI38)`
-
-### KB-12302 A page load shortly after the login ends on /locations instead of the current screen
-- **Severity:** low
-- **Class:** ASYNC
-- **Module:** admin-app
-- **What the code does:** the store saves its state with `save({ debounce: 500 })`; every dispatch restarts that timer, so a reload shortly after the login (or after any other store change) finds no logged-in user in `localStorage`. The page starts with `authenticated: false` and `refreshing: false`. `AuthenticationSessionActiveGate` starts the refresh (the refresh cookie is valid) in an effect, i.e. after the first render; in that first render `RoutePrivate` already sees a logged-out user and redirects to `/login`, then `RoutePublic` redirects to `/` and `RouteHome` to `/locations`. Measured in the browser test: the path sequence is `/users`, `/login`, `/`, `/locations` (React 17 and React 18 alike; with React 18 the two dispatches of `services/user.ts › login` are batched, so they are not the cause). (Seen in the e2e test of the plain reload, FLAKE-9, in 2 of 32 full runs.)
-- **What it should do:** a reload of a valid session stays on the same screen, however soon after the login it happens: the private routes do not decide before the refresh has been started or answered (no logged-out render while a refresh cookie may still be valid).
-- **Where:** `apps/backend/src/components/app/AuthenticationSessionActiveGate.tsx › AuthenticationSessionActiveGate` (refresh started in an effect); `apps/backend/src/components/app/RoutePrivate.tsx › RoutePrivate`; `apps/backend/src/redux/store.ts › store` (`save`); `apps/backend/src/hooks/useAuthentication.ts › useAuthentication` (`isLoggedIn`)
-- **Proven by:** `apps/backend/test/browser/shell/session-reload.browser.test.tsx › Session page load before the login was saved [BUG] KB-12302 a reload of a valid session before the store saved the login stays on the same screen`
 
 ### KB-11303 A malformed token is logged as an error, not as a warning
 - **Severity:** low

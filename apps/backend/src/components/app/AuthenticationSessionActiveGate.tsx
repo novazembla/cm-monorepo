@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router";
 
 import { user } from "~/services";
+import { LoadingIcon } from "~/components/ui";
 
 export const AuthenticationSessionActiveGate = ({
   children,
@@ -16,6 +17,9 @@ export const AuthenticationSessionActiveGate = ({
   // the Suspense boundary shared with the lazily loaded layout shows its content again. The session check belongs to
   // the mount only; a real remount gets a new ref and checks again.
   const checked = useRef(false);
+  // A page load with a refresh cookie that may still be valid shows no route until the refresh has started: a route
+  // rendered before it would see a logged-out user and send it to the login.
+  const [waiting, setWaiting] = useState(() => user.isLocalSessionValid());
 
   useEffect(() => {
     if (checked.current) return;
@@ -34,10 +38,13 @@ export const AuthenticationSessionActiveGate = ({
 
       if (!publicRoutesPaths.includes(pathname.endsWith('/') ? pathname.slice(0, -1) : pathname)) void navigate("/login");
     } else {
+      // sets the refresh flags before it returns, so the first route that renders sees a refresh running
       refreshToken();
     }
+    // after the refresh has started, never before
+    setWaiting(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <>{children}</>;
+  return waiting ? <LoadingIcon type="light" size={120} /> : <>{children}</>;
 };

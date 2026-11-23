@@ -11,6 +11,8 @@ let eventAttached = false;
 // The storage listener is attached once per window; it navigates through the
 // router of the layout that was mounted last.
 let navigateTo: ((to: string) => void) | null = null;
+// The role of the user of the layout that was mounted last: where a login of another tab leads.
+let userRole: string | undefined;
 
 export const setTabWideAccessStatus = (loginStatus: TypeLoginStatus) => {
   if (typeof window !== "undefined") {
@@ -20,8 +22,13 @@ export const setTabWideAccessStatus = (loginStatus: TypeLoginStatus) => {
 
 export const useAuthTabWideLogInOutReload = () => {
   const authenticated = useTypedSelector(({ user }) => user.authenticated);
+  const role = useTypedSelector(({ user }) => user.appUserData?.role);
   const status = authenticated ? "logged-in":"logged-out";
   const navigate = useNavigate();
+
+  useEffect(() => {
+    userRole = role;
+  }, [role]);
 
   useEffect(() => {
     navigateTo = (to: string) => {
@@ -37,7 +44,8 @@ export const useAuthTabWideLogInOutReload = () => {
         if (event.newValue === "logged-out") {
           document.location.reload();
         } else {
-          navigateTo?.("/locations");
+          // a plain user may only edit the own profile (the same rule as the start route)
+          navigateTo?.(userRole === "user" ? "/profile" : "/locations");
         }
       }
     });

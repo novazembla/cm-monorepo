@@ -232,7 +232,7 @@ export const SCOPES = {
   },
   "admin-deps-wp8": { ranges: block(178) },
   "admin-deps-wp8m": { ids: ["KB-9502", "KB-9503", "KB-10402", "KB-812"], ranges: block(184) },
-  "admin-deps-wps": { ids: ["KB-11003", "KB-11006", "KB-12302", "KB-11005", "KB-11004"], ranges: block(185) },
+  "admin-deps-wps": { ids: [], ranges: block(185) },
   "admin-deps-wpv": { ranges: block(179) },
   "admin-deps-wp9": { ranges: block(180) },
   "admin-deps-wp10": { ranges: block(181) },

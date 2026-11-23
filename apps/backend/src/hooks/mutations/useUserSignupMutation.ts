@@ -12,22 +12,14 @@ export const useUserSignupMutation = () => {
 
   const [mutation, mutationResults] = useMutation<any>(userSignupMutationGQL, {
     onCompleted: (data) => {
-      if (
-        data?.userSignup?.tokens?.access &&
-        data?.userSignup?.tokens?.preview &&
-        data?.userSignup?.tokens?.refresh
-      ) {
-        const payload = authentication.getTokenPayload(
-          data.userSignup.tokens.access
-        );
-        const payloadPreview = authentication.getTokenPayload(
-          data.userSignup.tokens.preview
-        );
+      const tokens = data?.userSignup?.tokens;
+      // the signup answer carries no preview token: the first refresh brings one
+      if (tokens?.access && tokens?.refresh) {
+        const payload = authentication.getTokenPayload(tokens.access);
 
-        if (payload && payloadPreview) {
-          authentication.setAuthToken(data.userSignup.tokens.access);
-          authentication.setPreviewToken(data.userSignup.tokens.preview);
-          authentication.setRefreshCookie(data.userSignup.tokens.refresh);
+        if (payload) {
+          authentication.setAuthToken(tokens.access);
+          authentication.setRefreshCookie(tokens.refresh);
           login(payload.user);
         }
       }

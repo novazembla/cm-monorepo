@@ -20,6 +20,10 @@ export const useAuthentication = () => {
     return (authenticated && appUserData !== null) || user.isRefreshing();
   };
 
+  /** A refresh is running and the store holds no user yet (a page load before the login was saved). */
+  const isSessionPending = (): boolean =>
+    !(authenticated && appUserData !== null) && user.isRefreshing();
+
   const login = async (u: AuthenticatedAppUserData): Promise<boolean> => {
     return await user.login(u);
   };
@@ -39,5 +43,5 @@ export const useAuthentication = () => {
       config.frontendPreviewSecret
     }&token=${authentication.getPreviewToken()?.token}&slug=${slug}`;
   };
-  return [appUser, { isLoggedIn, login, logout, logoutAndRedirect, getPreviewUrl }] as const;
+  return [appUser, { isLoggedIn, isSessionPending, login, logout, logoutAndRedirect, getPreviewUrl }] as const;
 };

@@ -12,10 +12,11 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { gql } from "@apollo/client";
+import { gql, ServerError } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
 import { useSelector } from "react-redux";
 import { authentication, user } from "~/services";
+import { retryAfterOf } from "~/services/apollo";
 import { forbidden, httpAnswer, unauthenticated, useSessionMode } from "../../support/session";
 import { userHandlers, userListItem } from "../../support/data";
 import { BUG_ASSERT } from "../form-messages-other/helpers";
@@ -308,7 +309,7 @@ describe("Apollo link chain", () => {
     expect(authentication.getAuthToken()).not.toBeNull();
   });
 
-  it("[BUG] KB-11003 a mutation answered with HTTP 500 is sent once, not retried (U-UI35)", async () => {
+  it("a mutation answered with HTTP 500 is sent once, not retried (U-UI35)", async () => {
     session.setHandlers({ authPasswordRequest: httpAnswer(500) });
     session.render({ route: "/forgot-password" });
     await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
@@ -321,7 +322,7 @@ describe("Apollo link chain", () => {
   });
 
   for (const status of NOT_RETRIED) {
-    it(`[BUG] KB-11003 a query answered with HTTP ${status} is sent once, not retried (U-UI35)`, async () => {
+    it(`a query answered with HTTP ${status} is sent once, not retried (U-UI35)`, async () => {
       session.setHandlers({ firstProbe: httpAnswer(status) });
       await session.loginAs("administrator");
       session.render({ ui: <OneQuery /> });
@@ -340,7 +341,7 @@ describe("Apollo link chain", () => {
     expect(session.callsOf("firstProbe")).toHaveLength(2);
   });
 
-  it("[BUG] KB-11003 a mutation answered with HTTP 503 is sent once, not retried (U-UI35)", async () => {
+  it("a mutation answered with HTTP 503 is sent once, not retried (U-UI35)", async () => {
     session.setHandlers({ authPasswordRequest: httpAnswer(503) });
     session.render({ route: "/forgot-password" });
     await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
@@ -433,7 +434,7 @@ describe("Apollo link chain: which failures are retried", () => {
     expect(session.store.getState().user.authenticated).toBe(false);
   });
 
-  it("[BUG] KB-11003 a login answered with HTTP 429 is sent once, not retried (AD-A2)", async () => {
+  it("a login answered with HTTP 429 is sent once, not retried (AD-A2)", async () => {
     session.setHandlers({
       authLogin: httpAnswer(429, { errors: [{ message: "Too many requests, please try again later", extensions: { code: "TOO_MANY_REQUESTS" } }] }),
     });
@@ -477,5 +478,114 @@ describe("Apollo link chain: which failures are retried", () => {
     await expect.element(page.getByText("query-failed"), { timeout: 20000 }).toBeVisible();
     await new Promise((done) => setTimeout(done, 1500));
     expect(session.callsOf("firstProbe")).toHaveLength(3);
+  });
+
+  for (const status of [408, 429, 502, 504]) {
+    it(`a query answered with HTTP ${status} is retried (U-UI35)`, async () => {
+      session.setHandlers({ firstProbe: [httpAnswer(status), { data: { firstProbe: "first-ok" } }] });
+      await session.loginAs("administrator");
+      session.render({ ui: <OneQuery /> });
+
+      await expect.element(page.getByText("first-ok"), { timeout: 10000 }).toBeVisible();
+      expect(session.callsOf("firstProbe")).toHaveLength(2);
+    });
+  }
+
+  for (const status of [401, 505]) {
+    it(`a query answered with HTTP ${status} is sent once, not retried (U-UI35)`, async () => {
+      session.setHandlers({ firstProbe: httpAnswer(status) });
+      await session.loginAs("administrator");
+      session.render({ ui: <OneQuery /> });
+
+      await expect.element(page.getByText("query-failed"), { timeout: 10000 }).toBeVisible();
+      expect(session.callsOf("firstProbe")).toHaveLength(1);
+    });
+  }
+
+  it("a mutation whose request fails with a network error is sent once, not retried (U-UI35)", async () => {
+    session.setHandlers({
+      authPasswordRequest: () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+    session.render({ route: "/forgot-password" });
+    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
+
+    await page.getByRole("button", { name: "Request reset link", exact: true }).click();
+
+    await expect.element(page.getByText("The reset request has failed. Please try again."), { timeout: 10000 }).toBeVisible();
+    expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
+  });
+
+  for (const status of [502, 504]) {
+    it(`a mutation answered with HTTP ${status} is sent once, not retried (U-UI35)`, async () => {
+      session.setHandlers({ authPasswordRequest: httpAnswer(status) });
+      session.render({ route: "/forgot-password" });
+      await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
+
+      await page.getByRole("button", { name: "Request reset link", exact: true }).click();
+
+      await expect.element(page.getByText("The reset request has failed. Please try again."), { timeout: 10000 }).toBeVisible();
+      expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
+    });
+  }
+
+  it("a query answered with HTTP 429 and Retry-After 2 is sent again only after 2 seconds", async () => {
+    const sentAt: number[] = [];
+    session.setHandlers({
+      firstProbe: [
+        () => {
+          sentAt.push(performance.now());
+          return httpAnswer(429, "", { "Retry-After": "2" });
+        },
+        () => {
+          sentAt.push(performance.now());
+          return { data: { firstProbe: "first-ok" } } as never;
+        },
+      ],
+    });
+    await session.loginAs("administrator");
+    session.render({ ui: <OneQuery /> });
+
+    await expect.element(page.getByText("first-ok"), { timeout: 10000 }).toBeVisible();
+    expect(session.callsOf("firstProbe")).toHaveLength(2);
+    expect(sentAt[1] - sentAt[0]).toBeGreaterThanOrEqual(1900);
+  });
+
+  it("a query answered with HTTP 429 and a Retry-After above 20 seconds is sent once", async () => {
+    session.setHandlers({ firstProbe: httpAnswer(429, "", { "Retry-After": "21" }) });
+    await session.loginAs("administrator");
+    session.render({ ui: <OneQuery /> });
+
+    await expect.element(page.getByText("query-failed"), { timeout: 10000 }).toBeVisible();
+    expect(session.callsOf("firstProbe")).toHaveLength(1);
+  });
+});
+
+/** What the retry link reads from the Retry-After header of an answer: a wait in ms, or nothing for an unreadable value. */
+describe("Retry-After header", () => {
+  const answered = (value: string) =>
+    new ServerError("HTTP 429", { response: new Response("", { status: 429, headers: { "Retry-After": value } }), bodyText: "" });
+
+  it("seconds are read as a wait in milliseconds", () => {
+    expect(retryAfterOf(answered("2"))).toBe(2000);
+    expect(retryAfterOf(answered("0"))).toBe(0);
+  });
+
+  it("an HTTP date is read as the wait until then", () => {
+    const wait = retryAfterOf(answered(new Date(Date.now() + 5000).toUTCString()));
+    expect(wait).toBeGreaterThan(3000);
+    expect(wait).toBeLessThanOrEqual(5000);
+  });
+
+  for (const value of ["1.5", "-1", "12/31/2999", "soon", "2 seconds", ""]) {
+    it(`the value "${value}" is not a wait: it counts as absent`, () => {
+      expect(retryAfterOf(answered(value))).toBeUndefined();
+    });
+  }
+
+  it("an answer without the header and an error without an answer give no wait", () => {
+    expect(retryAfterOf(new ServerError("HTTP 503", { response: new Response("", { status: 503 }), bodyText: "" }))).toBeUndefined();
+    expect(retryAfterOf(new TypeError("Failed to fetch"))).toBeUndefined();
   });
 });

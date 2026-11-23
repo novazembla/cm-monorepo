@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { useAbility, abilityAllows, useAuthentication } from "~/hooks";
 import type { AppRouteProps } from "~/types";
 import { ModulePageAccessDenied } from "~/components/modules";
+import { LoadingIcon } from "~/components/ui";
 
 /**
  * Guards a route: a visitor who is not logged in goes to the login (the original
@@ -15,13 +16,16 @@ export const RoutePrivate = ({
   userCan,
   userMay,
 }: AppRouteProps) => {
-  const [appUser, { isLoggedIn }] = useAuthentication();
+  const [appUser, { isLoggedIn, isSessionPending }] = useAuthentication();
   const ability = useAbility();
   const location = useLocation();
   // a stable object: the redirect effect depends on it
   const state = useMemo(() => ({ from: location }), [location]);
 
   if (!isLoggedIn()) return <Navigate replace to="/login" state={state} />;
+
+  // the user is not known until the refresh has answered: no access decision before that
+  if (isSessionPending()) return <LoadingIcon type="full" size={120} />;
 
   if (userIs && !appUser?.has(userIs)) return <ModulePageAccessDenied />;
 

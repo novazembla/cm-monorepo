@@ -68,7 +68,7 @@ describe("Login refused by the rate limit", () => {
     await userEvent.type(byId("password"), "a-password");
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
-    // the link chain retries a 429 before it gives up
+    // the link chain does not retry a 429 of a mutation: the form error shows after the first answer
     await expect.element(page.getByText("The login failed. Please try again."), { timeout: 15000 }).toBeVisible();
     expect(r.history.location.pathname).toBe("/login");
     expect(session.store.getState().user.authenticated).toBe(false);
@@ -79,7 +79,7 @@ describe("Login refused by the rate limit", () => {
 describe("Signup with session mode", () => {
   const session = useSessionMode();
 
-  it("[BUG] KB-11005 after a successful signup the new user is logged in (U-UI5)", async () => {
+  it("after a successful signup the new user is logged in (U-UI5)", async () => {
     session.setHandlers(userHandlers({ role: "user" }));
     const r = session.render({ route: "/register", ui: <Signup /> });
     await expect.element(byId("confirmPassword")).toBeVisible();

@@ -123,7 +123,7 @@ test.describe("Users session @users", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("[BUG] KB-11004 refresh flags persisted by a reload during a refresh do not stop the next page load from refreshing (U-UI38)", async ({ page, network }) => {
+  test("refresh flags persisted by a reload during a refresh do not stop the next page load from refreshing (U-UI38)", async ({ page, network }) => {
     await resetAndSeed();
     await loginWithSession(page, "administrator");
     await sidebarLink(page, "Tours").first().click();

@@ -3,6 +3,7 @@ import {
   InMemoryCache,
   ApolloLink,
   CombinedGraphQLErrors,
+  CombinedProtocolErrors,
   Observable,
   HttpLink,
   ServerError,
@@ -11,6 +12,7 @@ import {
 import { authRefreshMutationGQL } from "@culturemap/core";
 import { ErrorLink } from "@apollo/client/link/error";
 import { RetryLink } from "@apollo/client/link/retry";
+import { OperationTypeNode } from "graphql";
 
 import { authentication, user } from ".";
 
@@ -170,29 +172,53 @@ const statusOf = (error: unknown) =>
     ? error.statusCode
     : undefined;
 
+/** Sends of one operation, the first one included. */
+const MAX_SENDS = 3;
+/** A server asking for a longer wait than this gets no retry: the error reaches the screen instead. */
+const RETRY_AFTER_LIMIT_MS = 20000;
+const TRANSIENT_STATUSES = [408, 429, 502, 503, 504];
+
+/** A failure without any HTTP answer (the request did not get through): no status, no GraphQL or protocol error. */
+const isNetworkError = (error: unknown) =>
+  !ServerError.is(error) &&
+  !ServerParseError.is(error) &&
+  !CombinedGraphQLErrors.is(error) &&
+  !CombinedProtocolErrors.is(error);
+
+const HTTP_DATE = /^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
+/** The wait the server asked for with `Retry-After`, in ms (seconds or an HTTP date); undefined if absent or unreadable. */
+export const retryAfterOf = (error: unknown): number | undefined => {
+  if (!ServerError.is(error) && !ServerParseError.is(error)) return undefined;
+  const value = error.response?.headers?.get("Retry-After")?.trim();
+  if (!value) return undefined;
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  // only the HTTP date format: Date.parse alone also accepts values such as "1.5" or "-1" as dates in the past
+  if (!HTTP_DATE.test(value)) return undefined;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? undefined : Math.max(0, at - Date.now());
+};
+
 const createApolloClient = (settings: AppConfig) => {
   return new ApolloClient({
     link: ApolloLink.from([
       authLink,
       retryWithRefreshTokenLink,
       new RetryLink({
-        delay: {
-          initial: 500,
-          max: 20000,
-          jitter: true,
-        },
-        attempts: {
-          max: 3,
-          retryIf: (error /*, _operation */) => {
-            const code = parseInt(String(statusOf(error)), 10);
-            console.log(
-              error,
-              `Will retry C:${code} ${
-                !!error && ![400, 403, 404].includes(code)
-              }`
-            );
-            return !!error && ![400, 403, 404].includes(code);
-          },
+        // a retry waits as long as the server asked; otherwise the back-off (initial 500 ms, at most 20 s, full jitter)
+        delay: (count, _operation, error) =>
+          retryAfterOf(error) ?? Math.random() * Math.min(RETRY_AFTER_LIMIT_MS, 500 * 2 ** count),
+        // only transient failures of queries are retried: a mutation may have been done by the API
+        // even if its answer was lost
+        attempts: (count, operation, error) => {
+          if (count >= MAX_SENDS) return false;
+          if (operation.operationType !== OperationTypeNode.QUERY) return false;
+          const status = statusOf(error);
+          const transient =
+            status === undefined ? isNetworkError(error) : TRANSIENT_STATUSES.includes(status);
+          if (!transient) return false;
+          const wait = retryAfterOf(error);
+          return wait === undefined || wait <= RETRY_AFTER_LIMIT_MS;
         },
       }),
       errorLink,

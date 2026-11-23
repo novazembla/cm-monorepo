@@ -107,3 +107,15 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **What:** the session-flow follow-up (KB-11003, KB-11006, KB-12302, KB-11005, KB-11004), first planned as its own round after WP10, becomes step WP-S of this round, after WP8m and before WP-V, WP9 and WP10, so the round's verification covers it. Targets: each entry's **What it should do** (owner decisions U-D3, U-D8). Opus design note first; full `verify:step`. ID block KB-18501…18519.
 - **Alternative:** a separate round after this handover (the former plan §7 note).
 - **Undo:** `git revert` the WP-S commit; the five entries come back.
+
+### AD-D18 Session-flow details for WP-S (orchestrator, owner away, 2026-11-23 – for the owner's confirmation)
+- **What:** the open questions of the WP-S design note, decided by its recommendations (`work/admin-deps-questions.md` OD-8…OD-14):
+  - while a page load's refresh is pending, the gate, `RouteHome` and `RoutePrivate` show the existing loading icons, no new text;
+  - `RoutePrivate` waits instead of showing "Access denied" while the refresh runs without a known user (proved red first: the route showed "Access denied" during the refresh); every failed refresh ends the wait on `/login`;
+  - `Retry-After` honoured on every retried status (seconds or HTTP date; unreadable = absent; above 20 s no retry; at most 3 sends; no extra jitter). The API does not expose the header cross-origin, so in production it is not readable yet (API lead);
+  - KB-11005 fixed in `useUserSignupMutation` only; the shared signup query is unchanged;
+  - `authRefresh` is a mutation and is never retried (U-D3/U-D8 as written): a transient failure before the API (proxy 502/503, dropped connection) now logs the user out instead of up to three tries. A retry was only useful when the first request never reached the API, because the API rotates refresh tokens;
+  - KB-11006 by role name (`user` → `/profile`);
+  - harness: `httpAnswer(status, body?, headers?)`.
+- **Alternatives:** see `work/admin-deps/design-WP-S.md` §10; for `authRefresh`: one retry on a network error without answer or 503.
+- **Undo:** `git revert` the WP-S commit, or change the single rule.

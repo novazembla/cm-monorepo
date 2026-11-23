@@ -18,7 +18,7 @@
  * Handlers: the `GqlHandlers` of support/apollo.ts (static result or function of the variables), plus
  * - an ARRAY: the n-th request of that operation gets the n-th entry; `undefined` entries and requests past the end
  *   fall back to the `fallback` handlers given to `useSessionMode({ fallback })` / `setFallback(...)`, if any;
- * - `httpAnswer(status, body?)`: a non-GraphQL HTTP answer (e.g. 500), for the RetryLink cases.
+ * - `httpAnswer(status, body?, headers?)`: a non-GraphQL HTTP answer (e.g. 500, or 429 with a `Retry-After` header), for the RetryLink cases.
  * An operation without a handler answers HTTP 200 with the GraphQL error "No test handler for <name>" (never a network
  * error, which the RetryLink would retry) and is recorded too. Requests to other URLs (cache warming, map styles)
  * get 200 "" and are recorded in `otherRequests`.
@@ -74,12 +74,14 @@ export interface HttpAnswer {
   [HTTP_ANSWER]: true;
   status: number;
   body: string;
+  headers: Record<string, string>;
 }
-/** A plain HTTP answer instead of a GraphQL result (e.g. `httpAnswer(500)`). */
-export const httpAnswer = (status: number, body: unknown = ""): HttpAnswer => ({
+/** A plain HTTP answer instead of a GraphQL result (e.g. `httpAnswer(500)`); `headers` are added to the answer. */
+export const httpAnswer = (status: number, body: unknown = "", headers: Record<string, string> = {}): HttpAnswer => ({
   [HTTP_ANSWER]: true,
   status,
   body: typeof body === "string" ? body : JSON.stringify(body),
+  headers,
 });
 
 export type SessionHandler = GqlHandler | HttpAnswer | ((variables: Record<string, any>) => HttpAnswer);
@@ -139,8 +141,8 @@ const headerOf = (init: RequestInit | undefined, name: string): string | undefin
   return entry?.[1] as string | undefined;
 };
 
-const json = (status: number, body: string) =>
-  new Response(body, { status, headers: { "content-type": "application/json" } });
+const json = (status: number, body: string, headers: Record<string, string> = {}) =>
+  new Response(body, { status, headers: { "content-type": "application/json", ...headers } });
 
 /**
  * Installs session mode for the current file (or describe block): a fresh fetch stub and empty handlers before every
@@ -173,7 +175,7 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
       return json(200, JSON.stringify({ errors: [{ message: `No test handler for ${operationName}` }], data: null }));
     }
     const result = typeof h === "function" ? await (h as any)(variables) : h;
-    if (isHttpAnswer(result)) return json(result.status, result.body);
+    if (isHttpAnswer(result)) return json(result.status, result.body, result.headers);
     return json(200, JSON.stringify(result));
   };
 
