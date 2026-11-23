@@ -91,6 +91,7 @@ This file adds how to run a round quickly and safely. It holds the process exper
 ## 7. Agent briefs (every brief)
 - Goal, owned paths, the target versions or behaviour, what is already ruled out, and the tests that must stay green.
 - The repo rules plus: no commits or staging, no advisor calls, no `-u` or `--update-snapshots`, the direct-`rm` rule, no `.env`, targeted runs only (the orchestrator runs the full gate).
+- **Web reading allowed and expected** (runbook §5, UG-D11): the agent reads the official migration guides and changelogs of every library and major in the brief with `WebFetch` (read-only) and lists them in its report. Say it explicitly: agents read "no network except loopback" as "no web".
 - **Report format:**
   - files changed;
   - how each named risk was verified;

@@ -159,7 +159,8 @@ As in test runbook §4. In addition, every brief gives:
   - Hand-run commands that load API code go through `node scripts/test/with-test-env.mjs -- <cmd>`.
 - **Isolation:**
   - Tests use only the Testcontainers database. Tests never import `apps/api/src/index.ts` and never call `startApi()`.
-  - No network except loopback. Installing the dependencies the plan names counts as infrastructure.
+  - No network except loopback **in tests and test code**. Installing the dependencies the plan names counts as infrastructure.
+- **Reading the web** (UG-D11): every agent – working agents included – reads the official migration guides, changelogs, release notes and API docs of the libraries its brief names, with the `WebFetch` tool (not `curl`). Fetch only: never post, and send no project code, names or personal details. The report names the guides read; a failed fetch is reported with what was checked instead. Briefs say so explicitly, because the loopback rule above was read as "no web".
   - No project names or personal details go to outside services.
   - Never edit outside the repo. Consumers in sibling folders are read-only (§9).
 - **Scope:**
@@ -368,3 +369,4 @@ Answered by the owner on 2026-11-21; details, alternatives and undo in `docs/upg
 - **UG-D8** Sonnet implements everything; Opus only writes design notes before groundwork steps, reviews every step and advises (§2). Replaces UG-D3.
 - **UG-D9** Faster step cycle (2026-11-22): one `verify:step` per step instead of `test:all` + `verify` (full `verify` only in the verification phase); working agents run targeted tests only; no `advisor` calls in subagents; the orchestrator fixes small review findings itself and prepares the next step during the current step's checks (§1, §2, §3 step 5, §5, §9, §11 step 7).
 - **UG-D10** Majors per step depend on the blast radius instead of "one major per step" (§3 step 2, §10).
+- **UG-D11** Working agents read the libraries' official docs on the web (WebFetch, read-only); the loopback-only rule covers tests (§5).

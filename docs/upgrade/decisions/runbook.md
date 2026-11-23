@@ -95,3 +95,11 @@ The owner answered the runbook's questions Q1–Q7 on 2026-11-21.
 - **Alternative:** keep one major per step.
 - **Changes:** runbook §3 step 2, §10, §13.
 - **Undo:** restore "Dependencies go one major version at a time." (§3) and "one major version per step" (§10), drop the UG-D10 line in §13.
+
+### UG-D11 Working agents may read the web (owner, 2026-11-23)
+- **Owner's words:** "please give the working agents web read access. that would make sense, or?" and "please update the runbook, to allow the implementing agents to read the web".
+- **What:** every agent reads the official migration guides, changelogs, release notes and API docs of the libraries in its brief with the `WebFetch` tool, read-only. The rule "no network except loopback" applies to tests and test code. Briefs state it explicitly.
+- **Why:** in round `admin-deps` the Sonnet working agents read "no network except loopback" as "no web" and upgraded TipTap 3 and i18next 27 from type definitions alone. The WP2 reviewer, who read the i18next migration guide, found a silent behaviour change the agent had missed (`returnEmptyString` default false: two empty German messages would have shown a raw key).
+- **Alternative:** the orchestrator fetches the guides into `work/` before each step.
+- **Changes:** runbook §5, §13.
+- **Undo:** drop the "Reading the web" bullet in §5 and the UG-D11 line in §13.
