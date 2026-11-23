@@ -70,15 +70,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `apps/backend/src/modules/Events/ImportUpdate.tsx › Update` (`reset` with `fileId`; alerts guarded by `currentFileId`); `packages/core/src/graphql/queries/dataImportQueriesGQL.ts › dataImportReadQueryGQL`
 - **Proven by:** `apps/backend/test/browser/events/import-export.browser.test.tsx › [BUG] UI-13 a saved import lists the unassigned required columns after loading`
 
-### UI-20 Keyword clear button does not remove the keyword filter
-- **Severity:** low
-- **Class:** FORM-UI, QUERY
-- **Module:** admin-app
-- **What the code does:** the keyword input calls the 300 ms debounced `setFilterKeyword` on change and on blur. Clicking the clear button blurs the input first, which schedules the old keyword again. The list shows all rows for a moment, then the old keyword is applied again with an empty search field. Affects every module's list (`AdminTable`).
-- **What it should do:** after clicking the clear button the keyword filter stays removed.
-- **Where:** `apps/backend/src/components/ui/AdminTable.tsx › AdminTable` (`setFilterKeywordDebounced`; keyword input `onBlur`; clear button)
-- **Proven by:** `e2e/tests/events/list.spec.ts › [BUG] UI-20 the keyword clear button removes the keyword filter for good`
-
 ### UI-21 English list shows an empty title cell for events without an English title
 - **Severity:** low
 - **Class:** I18N
@@ -302,16 +293,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/taxonomies/lists.browser.test.tsx › [BUG] KB-11702 German UI: the Taxonomies breadcrumb reads 'Taxonomien' AG-TX6`
   - `apps/backend/test/browser/taxonomies/term-save.browser.test.tsx › [BUG] KB-11702 German UI: the term visibility switch is labelled in German AG-TX3`
-
-### KB-15601 A page-size change made while a keyword search is loading empties the table until the answers arrive
-- **Severity:** low
-- **Class:** ASYNC
-- **Module:** admin-app
-- **Pattern:** `admin-list-refetch-cache`
-- **What the code does:** every list screen copies `data` into `refetchDataCache` when the table state changes and shows the cache while `isRefetching`. A second change made while the first request is still loading finds `data` undefined and stores an empty cache, so the table shows no rows until the answers arrive. Measured on the committed code as well (React 17), so it is older than the React 18 step.
-- **What it should do:** the table keeps showing the last rows it had until the new data arrives, however quickly the table state changes.
-- **Where:** `apps/backend/src/modules/Events/Index.tsx › Index` (`onFetchData`, `refetchDataCache`); the same code is copied in the other list screens (Locations, Tours, Pages, Users, Taxonomies, Terms, Imports, DataExports)
-- **Proven by:** `apps/backend/test/browser/events/index.browser.test.tsx › Events list [BUG] KB-15601 a page-size change made while a keyword search is loading keeps the table rows on screen`
 
 ## Tours round
 

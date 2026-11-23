@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Index from "~/modules/Users/Index";
 import { renderWithProviders } from "../../support/render";
+import { present } from "../../support/narrow";
 import { renderAppRoutes } from "../../support/routes";
 import { USER_INDEX_ROUTE, userHandlers, userListItem } from "../../support/data";
 import { reserveHeaderSpace } from "./helpers";
@@ -75,7 +76,7 @@ describe("Users list", () => {
     await page.getByRole("columnheader", { name: "Email", exact: true }).click();
     await expect.poll(() => lastListVars(r)?.orderBy).toEqual({ email: "asc" });
 
-    const pagination = page.elementLocator(document.getElementById("pagination") ?? null);
+    const pagination = page.elementLocator(present(document.getElementById("pagination"), "the pagination cell"));
     await userEvent.selectOptions(pagination.getByRole("combobox"), "10 per page");
     await expect.poll(() => lastListVars(r)?.pageSize).toBe(10);
     expect(lastListVars(r)?.pageIndex).toBe(0);

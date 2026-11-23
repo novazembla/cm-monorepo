@@ -12,6 +12,7 @@ import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Index from "~/modules/Locations/Index";
 import { renderWithProviders } from "../../support/render";
+import { present } from "../../support/narrow";
 import type { GqlHandlers } from "../../support/apollo";
 import type { Role } from "../../support/data";
 import { LOCATION_INDEX_ROUTE, locationHandlers, locationListItem } from "../../support/data";
@@ -88,7 +89,7 @@ describe("Locations list", () => {
     await expect.poll(() => lastListVars(r)?.orderBy).toEqual({ title_en: "asc" });
 
     // the page-size <select> has no label; it is scoped by the existing stable id #pagination
-    const pagination = page.elementLocator(document.getElementById("pagination") ?? null);
+    const pagination = page.elementLocator(present(document.getElementById("pagination"), "the pagination cell"));
     await userEvent.selectOptions(pagination.getByRole("combobox"), "10 per page");
     await expect.poll(() => lastListVars(r)?.pageSize).toBe(10);
     expect(lastListVars(r)?.pageIndex).toBe(0);

@@ -1,6 +1,7 @@
 import React, {
   useState,
   useEffect,
+  useLayoutEffect,
   useMemo,
   ChangeEvent,
   ChangeEventHandler,
@@ -10,6 +11,7 @@ import "regenerator-runtime";
 // import 'regenerator-runtime/runtime';
 
 import { DataImportStatus, PublishStatus } from "@culturemap/core";
+import type { AuthenticatedAppUser } from "@culturemap/core";
 import { Link as RouterLink } from "react-router";
 import {
   Box,
@@ -28,14 +30,19 @@ import {
 import { RiCloseFill } from "react-icons/ri";
 
 import {
-  usePagination,
-  useSortBy,
-  // TODO: enable useRowSelect,
-  useAsyncDebounce,
+  flexRender,
+  metaHelper,
+  rowPaginationFeature,
+  rowSortingFeature,
+  tableFeatures,
   useTable,
-  SortingRule,
-  Cell,
-} from "react-table";
+} from "@tanstack/react-table";
+import type {
+  CellContext,
+  ColumnDef,
+  PaginationState,
+  SortingState,
+} from "@tanstack/react-table";
 
 import {
   HiChevronDown,
@@ -60,24 +67,116 @@ import {
   FieldSwitch,
 } from "~/components/forms";
 
-import type { AdminTableColumn, AdminTableState } from "./admin-table-utils";
+import type { AdminTableSortBy, AdminTableState } from "./admin-table-utils";
 
-// react-table puts `key` into its prop getters; React wants it passed directly, not spread.
-const withoutKey = <P extends { key?: React.Key }>(
-  props: P
-): Omit<P, "key"> => {
-  const rest = { ...props };
-  delete rest.key;
-  return rest;
+export type AdminTableRow = Record<string, any>;
+
+// Structural on purpose: the cell type below depends on the features object, which
+// depends on the column meta, which refers to these callbacks.
+type AdminTableCellLike = { row: { original: AdminTableRow } };
+type AdminTableAccess =
+  | boolean
+  | ((cell: AdminTableCellLike, appUser: AuthenticatedAppUser) => boolean);
+
+// Everything the table itself does not know about a column lives in its `meta`.
+export type AdminTableColumnMeta = {
+  isNumeric?: boolean;
+  isCentered?: boolean;
+  isStickyToTheRight?: boolean;
+
+  showEdit?: boolean;
+  showDelete?: boolean;
+  showView?: boolean;
+  editPath?: string;
+  viewPath?: string;
+  editButtonLabel?: string;
+  viewButtonLabel?: string;
+  editButtonComponent?: React.FC<any>;
+  viewButtonComponent?: React.FC<any>;
+
+  canEdit?: AdminTableAccess;
+  canView?: AdminTableAccess;
+  canDelete?: AdminTableAccess;
+  deleteButtonLabel?: string;
+  deleteButtonComponent?: React.FC<any>;
+  deleteButtonOnClick?: (cell: AdminTableCellLike) => void;
+
+  appUser?: AuthenticatedAppUser;
 };
 
-export const AdminTableErrorsCountCell = (cell: Cell) => {
+// Sorting and paging happen on the server, so only these two features are needed.
+// The features object has to be the same object on every render.
+const adminTableFeatures = tableFeatures({
+  rowSortingFeature,
+  rowPaginationFeature,
+  columnMeta: metaHelper<AdminTableColumnMeta>(),
+});
+
+export type AdminTableFeatures = typeof adminTableFeatures;
+export type AdminTableColumn = ColumnDef<
+  AdminTableFeatures,
+  AdminTableRow,
+  any
+>;
+export type AdminTableCellProps = CellContext<
+  AdminTableFeatures,
+  AdminTableRow,
+  any
+>;
+
+// One stable empty array, so an empty list does not look like new data on every render.
+const NO_ROWS: AdminTableRow[] = [];
+
+const metaOf = (item: {
+  column: { columnDef: { meta?: AdminTableColumnMeta } };
+}): AdminTableColumnMeta => item.column.columnDef.meta ?? {};
+
+const hasAccess = (
+  access: AdminTableAccess | undefined,
+  cell: AdminTableCellProps,
+  appUser: AuthenticatedAppUser | undefined
+) =>
+  typeof access === "undefined" ||
+  access === true ||
+  (typeof access === "function" &&
+    access(cell, appUser as AuthenticatedAppUser));
+
+// Calls the latest `fn` with the latest arguments `wait` ms after the last call.
+// `cancel` drops a call that is still waiting. Unlike `~/hooks/useDebouncedCallback`
+// it deliberately keeps a pending call when the component unmounts.
+function useDebounceKeepingPending<A extends unknown[]>(
+  fn: (...args: A) => void,
+  wait: number
+) {
+  const latest = useRef(fn);
+  useLayoutEffect(() => {
+    latest.current = fn;
+  });
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  return useMemo(() => {
+    const debounced = (...args: A) => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        timer.current = undefined;
+        latest.current(...args);
+      }, wait);
+    };
+    const cancel = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = undefined;
+    };
+    return Object.assign(debounced, { cancel });
+  }, [wait]);
+}
+
+export const AdminTableErrorsCountCell = (cell: AdminTableCellProps) => {
   let count = 0;
   let color = "gray";
 
-  if (Array.isArray(cell.value) && cell.value.length > 0) {
+  if (Array.isArray(cell.getValue()) && cell.getValue().length > 0) {
     color = "red";
-    count = cell.value.length;
+    count = cell.getValue().length;
   }
 
   return (
@@ -94,13 +193,13 @@ export const AdminTableErrorsCountCell = (cell: Cell) => {
   );
 };
 
-export const AdminTableWarningsCountCell = (cell: Cell) => {
+export const AdminTableWarningsCountCell = (cell: AdminTableCellProps) => {
   let count = 0;
   let color = "gray";
 
-  if (Array.isArray(cell.value) && cell.value.length > 0) {
+  if (Array.isArray(cell.getValue()) && cell.getValue().length > 0) {
     color = "orange";
-    count = cell.value.length;
+    count = cell.getValue().length;
   }
 
   return (
@@ -117,14 +216,10 @@ export const AdminTableWarningsCountCell = (cell: Cell) => {
   );
 };
 
-export const AdminTableActionButtonEdit = (cell: Cell) => {
-  const column: any = cell.column;
+export const AdminTableActionButtonEdit = (cell: AdminTableCellProps) => {
+  const column = metaOf(cell);
 
-  const hasAccess =
-    typeof column.canEdit === "undefined" ||
-    column.canEdit === true ||
-    (typeof column.canEdit === "function" &&
-      column.canEdit.call(null, cell, column.appUser));
+  const access = hasAccess(column.canEdit, cell, column.appUser);
 
   return (
     <IconButton
@@ -132,24 +227,22 @@ export const AdminTableActionButtonEdit = (cell: Cell) => {
       fontSize="lg"
       aria-label={column.editButtonLabel}
       title={column.editButtonLabel}
-      disabled={!hasAccess}
+      disabled={!access}
       asChild
     >
-      <RouterLink to={`${column.editPath}`.replace(":id", cell.row.values.id)}>
+      <RouterLink
+        to={`${column.editPath}`.replace(":id", cell.row.original.id)}
+      >
         <FiEdit />
       </RouterLink>
     </IconButton>
   );
 };
 
-export const AdminTableActionButtonView = (cell: Cell) => {
-  const column: any = cell.column;
+export const AdminTableActionButtonView = (cell: AdminTableCellProps) => {
+  const column = metaOf(cell);
 
-  const hasAccess =
-    typeof column.canView === "undefined" ||
-    column.canView === true ||
-    (typeof column.canView === "function" &&
-      column.canView.call(null, cell, column.appUser));
+  const access = hasAccess(column.canView, cell, column.appUser);
 
   return (
     <IconButton
@@ -157,44 +250,42 @@ export const AdminTableActionButtonView = (cell: Cell) => {
       fontSize="lg"
       aria-label={column.viewButtonLabel}
       title={column.viewButtonLabel}
-      disabled={!hasAccess}
+      disabled={!access}
       asChild
     >
-      <RouterLink to={`${column.viewPath}`.replace(":id", cell.row.values.id)}>
+      <RouterLink
+        to={`${column.viewPath}`.replace(":id", cell.row.original.id)}
+      >
         <BsEye />
       </RouterLink>
     </IconButton>
   );
 };
 
-export const AdminTableActionButtonDelete = (cell: Cell) => {
-  const column: any = cell.column;
+export const AdminTableActionButtonDelete = (cell: AdminTableCellProps) => {
+  const column = metaOf(cell);
 
-  const hasAccess =
-    typeof column.canDelete === "undefined" ||
-    column.canDelete === true ||
-    (typeof column.canDelete === "function" &&
-      column.canDelete.call(null, cell, column.appUser));
+  const access = hasAccess(column.canDelete, cell, column.appUser);
 
   return (
     <IconButton
       variant="outline"
       colorPalette="red"
       onClick={() => {
-        column.deleteButtonOnClick.call(null, cell);
+        column.deleteButtonOnClick?.(cell);
       }}
       fontSize="xl"
       aria-label={column.deleteButtonLabel}
       title={column.deleteButtonLabel}
-      disabled={!hasAccess}
+      disabled={!access}
     >
       <HiOutlineTrash />
     </IconButton>
   );
 };
 
-export const AdminTableActionCell = (cell: Cell) => {
-  const column: any = cell.column;
+export const AdminTableActionCell = (cell: AdminTableCellProps) => {
+  const column = metaOf(cell);
 
   return (
     <Flex justifyContent="center" py="4" bg="rgba(255, 255, 255, 0.8)">
@@ -219,53 +310,53 @@ export const AdminTableActionCell = (cell: Cell) => {
   );
 };
 
-export const AdminTablePublishStatusCell = (cell: Cell) => {
+export const AdminTablePublishStatusCell = (cell: AdminTableCellProps) => {
   const { t } = useTranslation();
   let color = "gray";
   const variant = "subtle";
   let label = t("publish.status.unknown", "Unknown");
 
-  if (cell.value === PublishStatus.AUTODRAFT) {
+  if (cell.getValue() === PublishStatus.AUTODRAFT) {
     color = "gray";
     label = t("publish.status.autodraft", "Draft");
   }
 
-  if (cell.value === PublishStatus.DRAFT) {
+  if (cell.getValue() === PublishStatus.DRAFT) {
     color = "gray";
     label = t("publish.status.draft", "Draft");
   }
 
-  if (cell.value === PublishStatus.FORREVIEW) {
+  if (cell.getValue() === PublishStatus.FORREVIEW) {
     color = "cyan";
     label = t("publish.status.forreview", "For review");
   }
 
-  if (cell.value === PublishStatus.IMPORTED) {
+  if (cell.getValue() === PublishStatus.IMPORTED) {
     color = "orange";
     label = t("publish.status.imported", "Imported");
   }
 
-  if (cell.value === PublishStatus.IMPORTEDWARNINGS) {
+  if (cell.getValue() === PublishStatus.IMPORTEDWARNINGS) {
     color = "orange";
     label = t("publish.status.importedwrning", "Imported with warning(s)");
   }
 
-  if (cell.value === PublishStatus.SUGGESTION) {
+  if (cell.getValue() === PublishStatus.SUGGESTION) {
     color = "cyan";
     label = t("publish.status.suggestion", "Suggestion");
   }
 
-  if (cell.value === PublishStatus.REJECTED) {
+  if (cell.getValue() === PublishStatus.REJECTED) {
     color = "orange";
     label = t("publish.status.rejected", "Rejected");
   }
 
-  if (cell.value === PublishStatus.PUBLISHED) {
+  if (cell.getValue() === PublishStatus.PUBLISHED) {
     color = "green";
     label = t("publish.status.published", "Published");
   }
 
-  if (cell.value === PublishStatus.TRASHED) {
+  if (cell.getValue() === PublishStatus.TRASHED) {
     color = "red";
     label = t("publish.status.trashed", "Trashed");
   }
@@ -284,43 +375,43 @@ export const AdminTablePublishStatusCell = (cell: Cell) => {
   );
 };
 
-export const AdminTableDataImportStatusCell = (cell: Cell) => {
+export const AdminTableDataImportStatusCell = (cell: AdminTableCellProps) => {
   const { t } = useTranslation();
   let color = "gray";
   const variant = "subtle";
   let label = t("publish.status.unknown", "Unknown");
 
-  if (cell.value === DataImportStatus.CREATED) {
+  if (cell.getValue() === DataImportStatus.CREATED) {
     color = "orange";
     label = t("import.status.autodraft", "CSV DATA NEEDED");
   }
 
-  if (cell.value === DataImportStatus.ASSIGN) {
+  if (cell.getValue() === DataImportStatus.ASSIGN) {
     color = "orange";
     label = t("import.status.forreview", "Assign columns");
   }
 
-  if (cell.value === DataImportStatus.PROCESS) {
+  if (cell.getValue() === DataImportStatus.PROCESS) {
     color = "cyan";
     label = t("import.status.scheduled", "Scheduled");
   }
 
-  if (cell.value === DataImportStatus.PROCESSING) {
+  if (cell.getValue() === DataImportStatus.PROCESSING) {
     color = "cyan";
     label = t("import.status.processing", "Processing");
   }
 
-  if (cell.value === DataImportStatus.PROCESSED) {
+  if (cell.getValue() === DataImportStatus.PROCESSED) {
     color = "green";
     label = t("import.status.published", "Processed");
   }
 
-  if (cell.value === DataImportStatus.ERROR) {
+  if (cell.getValue() === DataImportStatus.ERROR) {
     color = "red";
     label = t("import.status.error", "Error");
   }
 
-  if (cell.value === DataImportStatus.DELETED) {
+  if (cell.getValue() === DataImportStatus.DELETED) {
     color = "red";
     label = t("import.status.trashed", "Trashed");
   }
@@ -339,11 +430,11 @@ export const AdminTableDataImportStatusCell = (cell: Cell) => {
   );
 };
 
-export const AdminTableDateCell = (cell: Cell) => {
+export const AdminTableDateCell = (cell: AdminTableCellProps) => {
   let date = "-";
 
   try {
-    date = new Date(cell.value).toLocaleString();
+    date = new Date(cell.getValue()).toLocaleString();
   } catch (err) {
     return null;
   }
@@ -351,8 +442,8 @@ export const AdminTableDateCell = (cell: Cell) => {
   return <>{date}</>;
 };
 
-export const AdminTableMultiLangCell = (cell: Cell) => (
-  <MultiLangValue json={cell.value} />
+export const AdminTableMultiLangCell = (cell: AdminTableCellProps) => (
+  <MultiLangValue json={cell.getValue()} />
 );
 
 export const AdminTable = ({
@@ -382,7 +473,7 @@ export const AdminTable = ({
   onFetchData: (
     page: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string,
     forceRefetch?: boolean
   ) => boolean;
@@ -402,39 +493,41 @@ export const AdminTable = ({
     intitalTableState.filterKeyword
   );
 
-  const dataMemoized = useMemo(() => data, [data]);
-
-  const {
-    getTableProps,
-    getTableBodyProps,
-    headerGroups,
-    rows,
-    prepareRow,
-    canPreviousPage,
-    canNextPage,
-    pageCount,
-    gotoPage,
-    nextPage,
-    previousPage,
-    setPageSize,
-    state: { pageIndex, pageSize, sortBy },
-  } = useTable(
-    {
-      columns,
-      data: dataMemoized,
-      initialState: intitalTableState,
-      manualPagination: true,
-      manualSortBy: true,
-      autoResetPage: false,
-      pageCount: tablePageCount,
-    },
-    useSortBy,
-    usePagination
+  // Seeded once from the stored state; later changes come only from the table.
+  const [sorting, setSorting] = useState<SortingState>(
+    () => intitalTableState.sortBy
   );
+  const [pagination, setPagination] = useState<PaginationState>(() => ({
+    pageIndex: intitalTableState.pageIndex,
+    pageSize: intitalTableState.pageSize,
+  }));
+
+  const table = useTable({
+    features: adminTableFeatures,
+    columns,
+    data: data.length ? data : NO_ROWS,
+    state: { sorting, pagination },
+    onSortingChange: setSorting,
+    onPaginationChange: setPagination,
+    manualSorting: true,
+    manualPagination: true,
+    pageCount: tablePageCount,
+    // the first click on a column sorts ascending, whatever the values are
+    sortDescFirst: false,
+    autoResetPageIndex: false,
+  });
+
+  const { pageIndex, pageSize } = pagination;
+  const sortBy = sorting;
 
   // Debounce our onFetchData call for 100ms
-  const onFetchDataDebounced = useAsyncDebounce(
-    (pageIndex, pageSize, sortBy, filterKeyword) => {
+  const onFetchDataDebounced = useDebounceKeepingPending(
+    (
+      pageIndex: number,
+      pageSize: number,
+      sortBy: AdminTableSortBy,
+      filterKeyword: string
+    ) => {
       setTriggeredRefetch(
         onFetchData(pageIndex, pageSize, sortBy, filterKeyword)
       );
@@ -466,18 +559,27 @@ export const AdminTable = ({
 
     if (mounted && !isLoading && !isRefetching) {
       setTriggeredRefetch(false);
-      if (typeof refetchPageIndex !== "undefined")
-        gotoPage(refetchPageIndex ?? 0);
+      if (typeof refetchPageIndex !== "undefined") {
+        const index = refetchPageIndex ?? 0;
+        setPagination((current) =>
+          current.pageIndex === index
+            ? current
+            : { ...current, pageIndex: index }
+        );
+      }
     }
 
     return () => {
       mounted = false;
     };
-  }, [gotoPage, isLoading, isRefetching, refetchPageIndex]);
+  }, [isLoading, isRefetching, refetchPageIndex]);
 
   // Debounce our setFilterKeyword call for a few millisecond
   // to make the filter object not to query too often the db
-  const setFilterKeywordDebounced = useAsyncDebounce(setFilterKeyword, 300);
+  const setFilterKeywordDebounced = useDebounceKeepingPending(
+    setFilterKeyword,
+    300
+  );
 
   const onFilterChange: ChangeEventHandler = (
     event: ChangeEvent<HTMLInputElement>
@@ -552,6 +654,9 @@ export const AdminTable = ({
                     variant="outline"
                     zIndex="10"
                     onClick={() => {
+                      // Leaving the field (the press on this button) has already
+                      // queued the old text; drop it, or it comes back after the clear.
+                      setFilterKeywordDebounced.cancel();
                       setFilterKeyword("");
 
                       if (keywordInputRef.current)
@@ -744,6 +849,9 @@ export const AdminTable = ({
                       <Button
                         colorPalette="gray"
                         onClick={() => {
+                          // Same as the clear button: a keyword queued by leaving
+                          // the field must not come back after the reset.
+                          setFilterKeywordDebounced.cancel();
                           setFilterKeyword("");
 
                           if (keywordInputRef.current)
@@ -787,7 +895,7 @@ export const AdminTable = ({
       )}
       <Box className="admin-table-wrapper" w="100%" overflowX="auto">
         <Table.Root
-          {...getTableProps()}
+          role="table"
           className={
             isLoading || triggeredRefetch
               ? "loading admin-table"
@@ -804,84 +912,94 @@ export const AdminTable = ({
           w="100%"
         >
           <Table.Header>
-            {headerGroups.map((headerGroup) => (
-              <Table.Row
-                key={headerGroup.getHeaderGroupProps().key}
-                {...withoutKey(headerGroup.getHeaderGroupProps())}
-              >
-                {headerGroup.headers.map((column) => (
-                  <Table.ColumnHeader
-                    key={
-                      column.getHeaderProps(column.getSortByToggleProps()).key
-                    }
-                    {...withoutKey(
-                      column.getHeaderProps(column.getSortByToggleProps())
-                    )}
-                    fontSize="md"
-                    color="gray.800"
-                    borderColor="gray.300"
-                    _last={
-                      (column as any).isStickyToTheRight
-                        ? {
-                            position: "sticky",
-                            right: 0,
-                            p: 0,
-                            "& > div": {
-                              p: 4,
-                              h: "100%",
-                              bg: "rgba(255,255,255,0.9)",
-                            },
-                          }
-                        : undefined
-                    }
-                    textAlign={(column as any).isNumeric ? "end" : undefined}
-                  >
-                    <Flex
-                      justifyContent={
-                        (column as any).isCentered
-                          ? "center"
-                          : (column as any).isNumeric
-                          ? "flex-end"
-                          : "flex-start"
+            {table.getHeaderGroups().map((headerGroup) => (
+              <Table.Row key={headerGroup.id} role="row">
+                {headerGroup.headers.map((header) => {
+                  const meta = metaOf(header);
+                  const canSort = header.column.getCanSort();
+                  const sorted = header.column.getIsSorted();
+
+                  return (
+                    <Table.ColumnHeader
+                      key={header.id}
+                      colSpan={header.colSpan}
+                      role="columnheader"
+                      onClick={
+                        canSort
+                          ? header.column.getToggleSortingHandler()
+                          : undefined
                       }
+                      style={{ cursor: canSort ? "pointer" : undefined }}
+                      title={canSort ? "Toggle SortBy" : undefined}
+                      fontSize="md"
+                      color="gray.800"
+                      borderColor="gray.300"
+                      _last={
+                        meta.isStickyToTheRight
+                          ? {
+                              position: "sticky",
+                              right: 0,
+                              p: 0,
+                              "& > div": {
+                                p: 4,
+                                h: "100%",
+                                bg: "rgba(255,255,255,0.9)",
+                              },
+                            }
+                          : undefined
+                      }
+                      textAlign={meta.isNumeric ? "end" : undefined}
                     >
-                      {column.render("Header")}
-                      <chakra.span pl="1">
-                        {column.isSorted ? (
-                          column.isSortedDesc ? (
-                            <Icon
-                              aria-label={t(
-                                "admintable.sorted.desc",
-                                "Sorted descending"
-                              )}
-                              fontSize="lg"
-                              transform="translateY(-3px)"
-                              asChild
-                            >
-                              <HiChevronDown />
-                            </Icon>
-                          ) : (
-                            <Icon
-                              aria-label={t(
-                                "admintable.sorted.asc",
-                                "Sorted ascending"
-                              )}
-                              fontSize="lg"
-                              transform="translateY(-3px)"
-                              asChild
-                            >
-                              <HiChevronUp />
-                            </Icon>
-                          )
-                        ) : null}
-                      </chakra.span>
-                    </Flex>
-                  </Table.ColumnHeader>
-                ))}
+                      <Flex
+                        justifyContent={
+                          meta.isCentered
+                            ? "center"
+                            : meta.isNumeric
+                            ? "flex-end"
+                            : "flex-start"
+                        }
+                      >
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                        <chakra.span pl="1">
+                          {sorted ? (
+                            sorted === "desc" ? (
+                              <Icon
+                                aria-label={t(
+                                  "admintable.sorted.desc",
+                                  "Sorted descending"
+                                )}
+                                fontSize="lg"
+                                transform="translateY(-3px)"
+                                asChild
+                              >
+                                <HiChevronDown />
+                              </Icon>
+                            ) : (
+                              <Icon
+                                aria-label={t(
+                                  "admintable.sorted.asc",
+                                  "Sorted ascending"
+                                )}
+                                fontSize="lg"
+                                transform="translateY(-3px)"
+                                asChild
+                              >
+                                <HiChevronUp />
+                              </Icon>
+                            )
+                          ) : null}
+                        </chakra.span>
+                      </Flex>
+                    </Table.ColumnHeader>
+                  );
+                })}
               </Table.Row>
             ))}
           </Table.Header>
-          <Table.Body {...getTableBodyProps()} position="relative">
+          <Table.Body role="rowgroup" position="relative">
             {(!data || data.length === 0) && (
               <Table.Row>
                 <Table.Cell
@@ -893,32 +1011,33 @@ export const AdminTable = ({
                 </Table.Cell>
               </Table.Row>
             )}
-            {rows.map((row) => {
-              prepareRow(row);
-              return (
-                <Table.Row
-                  key={row.getRowProps().key}
-                  {...withoutKey(row.getRowProps())}
-                  css={{
-                    _hover: {
-                      "& td": {
-                        bg: "gray.50",
+            {table.getRowModel().rows.map((row) => (
+              <Table.Row
+                key={row.id}
+                role="row"
+                css={{
+                  _hover: {
+                    "& td": {
+                      bg: "gray.50",
 
-                        "& > div": {
-                          bg: "transparent",
-                        },
+                      "& > div": {
+                        bg: "transparent",
                       },
                     },
-                  }}
-                >
-                  {row.cells.map((cell) => (
+                  },
+                }}
+              >
+                {row.getAllCells().map((cell) => {
+                  const meta = metaOf(cell);
+
+                  return (
                     <Table.Cell
-                      key={cell.getCellProps().key}
-                      {...withoutKey(cell.getCellProps())}
+                      key={cell.id}
+                      role="cell"
                       borderColor="gray.300"
                       transition="background-color 0.3s"
                       _last={
-                        (cell.column as any).isStickyToTheRight
+                        meta.isStickyToTheRight
                           ? {
                               position: "sticky",
                               right: 0,
@@ -926,16 +1045,17 @@ export const AdminTable = ({
                             }
                           : undefined
                       }
-                      textAlign={
-                        (cell.column as any).isNumeric ? "end" : undefined
-                      }
+                      textAlign={meta.isNumeric ? "end" : undefined}
                     >
-                      {cell.render("Cell")}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
                     </Table.Cell>
-                  ))}
-                </Table.Row>
-              );
-            })}
+                  );
+                })}
+              </Table.Row>
+            ))}
           </Table.Body>
           <Table.Footer>
             <Table.Row>
@@ -955,8 +1075,8 @@ export const AdminTable = ({
                       {t("admintable.total", "Total count")}: {tableTotalCount}
                     </Box>
                     <IconButton
-                      onClick={() => gotoPage(0)}
-                      disabled={!canPreviousPage}
+                      onClick={() => table.setPageIndex(0)}
+                      disabled={!table.getCanPreviousPage()}
                       aria-label={t(
                         "admintable.pagination.gotofirstpage",
                         "goto first page"
@@ -965,8 +1085,8 @@ export const AdminTable = ({
                       <HiChevronDoubleLeft />
                     </IconButton>
                     <IconButton
-                      onClick={() => previousPage()}
-                      disabled={!canPreviousPage}
+                      onClick={() => table.previousPage()}
+                      disabled={!table.getCanPreviousPage()}
                       aria-label={t(
                         "admintable.pagination.gotopreviouspage",
                         "goto previous page"
@@ -977,7 +1097,7 @@ export const AdminTable = ({
                     {pageButtonIndexes.map((index) => (
                       <Button
                         key={`b-${index}`}
-                        onClick={() => gotoPage(index)}
+                        onClick={() => table.setPageIndex(index)}
                         data-active={pageIndex === index ? "" : undefined}
                         // disabled={!canNextPage}
                         aria-label={t(
@@ -990,8 +1110,8 @@ export const AdminTable = ({
                       </Button>
                     ))}
                     <IconButton
-                      onClick={() => nextPage()}
-                      disabled={!canNextPage}
+                      onClick={() => table.nextPage()}
+                      disabled={!table.getCanNextPage()}
                       aria-label={t(
                         "admintable.pagination.gotonextpage",
                         "goto next page"
@@ -1000,8 +1120,8 @@ export const AdminTable = ({
                       <HiChevronRight />
                     </IconButton>
                     <IconButton
-                      onClick={() => gotoPage(pageCount - 1)}
-                      disabled={!canNextPage}
+                      onClick={() => table.setPageIndex(tablePageCount - 1)}
+                      disabled={!table.getCanNextPage()}
                       aria-label={t(
                         "admintable.pagination.gotolastpage",
                         "goto last page"
@@ -1013,10 +1133,10 @@ export const AdminTable = ({
                       <NativeSelect.Field
                         value={pageSize}
                         onChange={(e) => {
-                          setPageSize(Number(e.target.value));
+                          table.setPageSize(Number(e.target.value));
                         }}
                         onBlur={(e) => {
-                          setPageSize(Number(e.target.value));
+                          table.setPageSize(Number(e.target.value));
                         }}
                       >
                         {[10, 20, 30, 50, 100].map((pageSize) => (

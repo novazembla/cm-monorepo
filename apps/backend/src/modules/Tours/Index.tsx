@@ -21,6 +21,7 @@ import {
   useLocalStorage,
   useTypedSelector,
 } from "~/hooks";
+import { listRows } from "~/utils";
 
 import {
   AdminTable,
@@ -31,9 +32,9 @@ import {
   AdminTableActionCell,
   AdminTableMultiLangCell,
   AdminTablePublishStatusCell,
+  AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule } from "react-table";
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,
@@ -58,8 +59,6 @@ const statusFilter = [
   PublishStatus.TRASHED,
 ];
 
-let refetchDataCache: any[] = [];
-let refetchTotalCount = 0;
 let refetchPageIndex: number | undefined = undefined;
 
 const Index = () => {
@@ -175,62 +174,66 @@ const Index = () => {
   // columns need to be a ref!
   const { current: AdminTableColumns } = useRef([
     {
-      Header: t("table.label.id", "Id"),
-      accessor: "id",
+      header: t("table.label.id", "Id"),
+      accessorKey: "id",
     } as AdminTableColumn,
     {
-      Cell: AdminTablePublishStatusCell,
-      Header: t("table.label.status", "status"),
-      accessor: "status",
+      cell: AdminTablePublishStatusCell,
+      header: t("table.label.status", "status"),
+      accessorKey: "status",
     } as AdminTableColumn,
     {
-      isNumeric: true,
-      Header: t("table.label.orderNumber", "Order number"),
-      accessor: "orderNumber",
-    } as AdminTableColumn,
-    {
-      Cell: AdminTableMultiLangCell,
-      Header: t("table.label.title", "Title"),
-      accessor: "title",
-    } as AdminTableColumn,
-    {
-      Header: t("tours.fields.label.tourStopCount", "Tour Stops"),
-      accessor: "tourStopCount",
-      isNumeric: true,
-      disableSortBy: true,
-    } as AdminTableColumn,
-    {
-      Cell: AdminTableActionCell,
-      Header: t("table.label.actions", "Actions"),
-      isStickyToTheRight: true,
-
-      isCentered: true,
-      appUser,
-
-      showEdit: true,
-      canEdit: (cell, appUser) =>
-        appUser?.can("tourUpdate") ||
-        (appUser.can("tourUpdateOwn") &&
-          appUser.id === (cell?.row?.original as any)?.ownerId),
-      editPath: `${moduleRootPath}/update/:id`,
-      editButtonLabel: t("module.tours.button.edit", "Edit tour"),
-      // editButtonComponent: undefined,
-
-      showDelete: true,
-      canDelete: (cell, appUser) => {
-        return (
-          (appUser?.can("tourDelete") ||
-            (appUser.can("tourDeleteOwn") &&
-              appUser.id === (cell?.row?.original as any)?.ownerId)) &&
-          (cell as any).row.values.tourStopCount === 0
-        );
+      header: t("table.label.orderNumber", "Order number"),
+      accessorKey: "orderNumber",
+      meta: {
+        isNumeric: true,
       },
+    } as AdminTableColumn,
+    {
+      cell: AdminTableMultiLangCell,
+      header: t("table.label.title", "Title"),
+      accessorKey: "title",
+    } as AdminTableColumn,
+    {
+      header: t("tours.fields.label.tourStopCount", "Tour Stops"),
+      accessorKey: "tourStopCount",
+      enableSorting: false,
+      meta: {
+        isNumeric: true,
+      },
+    } as AdminTableColumn,
+    {
+      id: "actions",
+      cell: AdminTableActionCell,
+      header: t("table.label.actions", "Actions"),
+      meta: {
+        isStickyToTheRight: true,
+        isCentered: true,
+        appUser,
+        showEdit: true,
+        canEdit: (cell, appUser) =>
+          appUser?.can("tourUpdate") ||
+          (appUser.can("tourUpdateOwn") &&
+            appUser.id === (cell?.row?.original as any)?.ownerId),
+        editPath: `${moduleRootPath}/update/:id`,
+        editButtonLabel: t("module.tours.button.edit", "Edit tour"),
+        // editButtonComponent: undefined,
 
-      deleteButtonLabel: t("module.tours.button.delete", "Delete tour"),
-      // deleteButtonComponent?: React.FC<any>;
+        showDelete: true,
+        canDelete: (cell, appUser) => {
+          return (
+            (appUser?.can("tourDelete") ||
+              (appUser.can("tourDeleteOwn") &&
+                appUser.id === (cell?.row?.original as any)?.ownerId)) &&
+            (cell as any).row.original.tourStopCount === 0
+          );
+        },
+        deleteButtonLabel: t("module.tours.button.delete", "Delete tour"),
+        // deleteButtonComponent?: React.FC<any>;
 
-      deleteButtonOnClick: (cell) => {
-        adminTableDeleteButtonOnClick(cell?.row?.values?.id ?? 0);
+        deleteButtonOnClick: (cell) => {
+          adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
       },
     } as AdminTableColumn,
   ]);
@@ -238,7 +241,7 @@ const Index = () => {
   const onFetchData = (
     pageIndex: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string
   ) => {
     refetchPageIndex = undefined;
@@ -255,8 +258,6 @@ const Index = () => {
 
     if (doRefetch) {
       refetchPageIndex = pageIndex !== newPageIndex ? newPageIndex : undefined;
-      refetchDataCache = data?.tours?.tours ?? [];
-      refetchTotalCount = data?.tours?.totalCount ?? 0;
 
       setIsRefetching(true);
 
@@ -275,12 +276,18 @@ const Index = () => {
     return doRefetch;
   };
 
-  const tableTotalCount = data?.tours?.totalCount ?? refetchTotalCount;
+  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
+    data,
+    previousData,
+    loading,
+    "tours",
+    "tours"
+  );
 
   const tablePageCount =
     tableTotalCount > 0
       ? Math.ceil(
-          (data?.tours?.totalCount ?? refetchTotalCount) / tableState.pageSize
+          tableTotalCount / tableState.pageSize
         )
       : 0;
 
@@ -312,7 +319,7 @@ const Index = () => {
                 onFetchData,
                 refetchPageIndex,
               }}
-              data={isRefetching ? refetchDataCache : data?.tours?.tours ?? []}
+              data={tableRows}
               intitalTableState={tableState}
             />
           </form>

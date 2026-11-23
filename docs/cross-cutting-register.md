@@ -110,7 +110,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
 - scripts-jobs – checked: bug (F10, D4 closed, F4, F25, F27 closed, KB-504 closed, KB-10901)
-- admin-app – checked: bug (UI-22 closed, KB-15601, KB-9505 closed, KB-10403 closed, KB-11001 closed, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
+- admin-app – checked: bug (UI-22 closed, KB-15601 closed, KB-9505 closed, KB-10403 closed, KB-11001 closed, KB-11003, KB-11004, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## JOB-STATUS
 
@@ -178,7 +178,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – checked: bug (F28)
 - search-geojson – checked: bug (F35 closed, F38, KB-10105) | not checked (the other quickSearch item fields) – from KB-10105
 - scripts-jobs – checked: bug (BD-4, KB-9701, KB-10304)
-- admin-app – checked: bug (KB-816, UI-20, UI-22 closed, A8, KB-605 closed)
+- admin-app – checked: bug (KB-816, UI-20 closed, UI-22 closed, A8, KB-605 closed)
 
 ## OUTPUT
 
@@ -212,7 +212,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – not applicable (submitted by the public frontend, not in this repository; reviewed in admin-app)
 - search-geojson – not applicable (no form)
 - scripts-jobs – not applicable (no form)
-- admin-app – checked: bug (UI-1 closed, UI-2, UI-3, UI-4 closed, UI-5, UI-6, UI-7, UI-9 closed, UI-10 closed, UI-11 closed, UI-12 closed, UI-13, UI-20, A5, A8, A9 closed, A11 closed, KB-3 closed, KB-5, KB-601, KB-603 closed, KB-604 closed, KB-605 closed, KB-606, KB-9502, KB-9503, KB-9504, KB-9505 closed, KB-9506, KB-9601, KB-10401 closed, KB-10402, KB-10403 closed, KB-10404 closed, KB-11005, KB-11007, KB-11009, KB-11101, KB-11501, KB-11502, KB-11601 closed, KB-11602, KB-11801, KB-11802 closed, KB-11803 closed, KB-11901 closed, KB-11902 closed, KB-11903, KB-12001, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006, KB-12101, KB-12102, KB-12103, KB-12104, KB-13601) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404 closed | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
+- admin-app – checked: bug (UI-1 closed, UI-2, UI-3, UI-4 closed, UI-5, UI-6, UI-7, UI-9 closed, UI-10 closed, UI-11 closed, UI-12 closed, UI-13, UI-20 closed, A5, A8, A9 closed, A11 closed, KB-3 closed, KB-5, KB-601, KB-603 closed, KB-604 closed, KB-605 closed, KB-606, KB-9502, KB-9503, KB-9504, KB-9505 closed, KB-9506, KB-9601, KB-10401 closed, KB-10402, KB-10403 closed, KB-10404 closed, KB-11005, KB-11007, KB-11009, KB-11101, KB-11501, KB-11502, KB-11601 closed, KB-11602, KB-11801, KB-11802 closed, KB-11803 closed, KB-11901 closed, KB-11902 closed, KB-11903, KB-12001, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006, KB-12101, KB-12102, KB-12103, KB-12104, KB-13601) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404 closed | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## Classes added in round two (accepted by the orchestrator, R2-D11)
 
@@ -301,7 +301,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - UI-6 – FORM-UI, JOB-STATUS – module: admin-app
 - UI-7 – FORM-UI, JOB-STATUS – module: admin-app
 - UI-13 – FORM-UI – module: admin-app
-- UI-20 – FORM-UI, QUERY – module: admin-app
 - UI-21 – I18N – module: admin-app
 - A5 – FORM-UI, DATETIME – module: admin-app
 - A8 – QUERY, ACCESS, FORM-UI – module: admin-app
@@ -380,7 +379,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-13301 – ACCESS – module: suggestions
 - KB-10803 – QUERY – module: users
 - KB-10901 – ASYNC, JOB-STATUS – module: scripts-jobs
-- KB-15601 – ASYNC – module: admin-app
 - KB-13601 – I18N, FORM-UI – module: admin-app
 - KB-13801 – QUERY – module: users
 - KB-11003 – ASYNC – module: admin-app

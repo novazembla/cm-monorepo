@@ -23,6 +23,7 @@ import {
   useLocalStorage,
   useTypedSelector,
 } from "~/hooks";
+import { listRows } from "~/utils";
 
 import {
   AdminTable,
@@ -35,9 +36,9 @@ import {
   AdminTableDateCell,
   AdminTableErrorsCountCell,
   AdminTableWarningsCountCell,
+  AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule } from "react-table";
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,
@@ -54,8 +55,6 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchDataCache: any[] = [];
-let refetchTotalCount = 0;
 let refetchPageIndex: number | undefined = undefined;
 
 const Import = () => {
@@ -139,65 +138,68 @@ const Import = () => {
   // columns need to be a ref!
   const { current: AdminTableColumns } = useRef([
     {
-      Header: t("table.label.id", "Id"),
-      accessor: "id",
+      header: t("table.label.id", "Id"),
+      accessorKey: "id",
     } as AdminTableColumn,
     {
-      Cell: AdminTableDateCell,
-      Header: t("table.label.lastUpdate", "Last update"),
-      accessor: "updatedAt",
+      cell: AdminTableDateCell,
+      header: t("table.label.lastUpdate", "Last update"),
+      accessorKey: "updatedAt",
     } as AdminTableColumn,
     {
-      Cell: AdminTableDataImportStatusCell,
-      Header: t("table.label.status", "status"),
-      accessor: "status",
+      cell: AdminTableDataImportStatusCell,
+      header: t("table.label.status", "status"),
+      accessorKey: "status",
     } as AdminTableColumn,
     {
-      Header: t("table.label.title", "Title"),
-      accessor: "title",
+      header: t("table.label.title", "Title"),
+      accessorKey: "title",
     } as AdminTableColumn,
     {
-      Cell: AdminTableErrorsCountCell,
-      Header: t("table.label.errors", "Errors"),
-      accessor: "errors",
+      cell: AdminTableErrorsCountCell,
+      header: t("table.label.errors", "Errors"),
+      accessorKey: "errors",
     } as AdminTableColumn,
     {
-      Cell: AdminTableWarningsCountCell,
-      Header: t("table.label.warnings", "Warnings"),
-      accessor: "warnings",
+      cell: AdminTableWarningsCountCell,
+      header: t("table.label.warnings", "Warnings"),
+      accessorKey: "warnings",
     } as AdminTableColumn,
     {
-      Cell: AdminTableActionCell,
-      Header: t("table.label.actions", "Actions"),
-      isStickyToTheRight: true,
+      id: "actions",
+      cell: AdminTableActionCell,
+      header: t("table.label.actions", "Actions"),
+      meta: {
+        isStickyToTheRight: true,
+        isCentered: true,
+        appUser,
+        showEdit: true,
+        canEdit: (cell, appUser) => appUser?.can("locationUpdate"),
+        editPath: `${moduleRootPath}/import/:id`,
+        editButtonLabel: t(
+          "module.locations.import.button.edit",
+          "Edit import"
+        ),
+        // editButtonComponent: undefined,
 
-      isCentered: true,
-      appUser,
+        showDelete: true,
+        canDelete: (cell, appUser) => {
+          return (
+            (appUser?.can("locationDelete") ||
+              (appUser.can("locationDeleteOwn") &&
+                appUser.id === (cell?.row?.original as any)?.ownerId)) &&
+            (cell?.row?.original as any).status !== DataImportStatus.PROCESSING
+          );
+        },
+        deleteButtonLabel: t(
+          "module.locations.import.button.delete",
+          "Delete import"
+        ),
+        // deleteButtonComponent?: React.FC<any>;
 
-      showEdit: true,
-      canEdit: (cell, appUser) => appUser?.can("locationUpdate"),
-      editPath: `${moduleRootPath}/import/:id`,
-      editButtonLabel: t("module.locations.import.button.edit", "Edit import"),
-      // editButtonComponent: undefined,
-
-      showDelete: true,
-      canDelete: (cell, appUser) => {
-        return (
-          (appUser?.can("locationDelete") ||
-            (appUser.can("locationDeleteOwn") &&
-              appUser.id === (cell?.row?.original as any)?.ownerId)) &&
-          (cell?.row?.original as any).status !== DataImportStatus.PROCESSING
-        );
-      },
-
-      deleteButtonLabel: t(
-        "module.locations.import.button.delete",
-        "Delete import"
-      ),
-      // deleteButtonComponent?: React.FC<any>;
-
-      deleteButtonOnClick: (cell) => {
-        adminTableDeleteButtonOnClick(cell?.row?.values?.id ?? 0);
+        deleteButtonOnClick: (cell) => {
+          adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
       },
     } as AdminTableColumn,
   ]);
@@ -205,7 +207,7 @@ const Import = () => {
   const onFetchData = (
     pageIndex: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string
   ) => {
     refetchPageIndex = undefined;
@@ -221,8 +223,6 @@ const Import = () => {
 
     if (doRefetch) {
       refetchPageIndex = pageIndex !== newPageIndex ? newPageIndex : undefined;
-      refetchDataCache = data?.dataImports?.dataImports ?? [];
-      refetchTotalCount = data?.dataImports?.totalCount ?? 0;
 
       setIsRefetching(true);
 
@@ -244,12 +244,18 @@ const Import = () => {
     return doRefetch;
   };
 
-  const tableTotalCount = data?.dataImports?.totalCount ?? refetchTotalCount;
+  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
+    data,
+    previousData,
+    loading,
+    "dataImports",
+    "dataImports"
+  );
 
   const tablePageCount =
     tableTotalCount > 0
       ? Math.ceil(
-          (data?.dataImports?.totalCount ?? refetchTotalCount) /
+          tableTotalCount /
             tableState.pageSize
         )
       : 0;
@@ -273,11 +279,7 @@ const Import = () => {
             onFetchData,
             refetchPageIndex,
           }}
-          data={
-            isRefetching
-              ? refetchDataCache
-              : data?.dataImports?.dataImports ?? []
-          }
+          data={tableRows}
           intitalTableState={tableState}
         />
       </ModulePage>

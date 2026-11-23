@@ -98,7 +98,7 @@ test.describe("Events list @events", () => {
     await expect(totalCount(page, jazz.length)).toBeVisible();
     await expect(titleCells(page, LIST_TITLE)).toHaveText([...jazz].reverse());
 
-    // term only: "Concert" (keyword emptied by editing the field; the clear button is UI-20)
+    // term only: "Concert" (the keyword is emptied by editing the field; the clear button has its own test below)
     await withUnfilterResponseOrder(page, "stale-first", async () => {
       await page.getByRole("textbox", { name: "Keyword search" }).fill("");
       await expect(totalCount(page, 35)).toBeVisible();
@@ -140,7 +140,7 @@ test.describe("Events list @events", () => {
     await expect(page.locator("#pagination").getByRole("combobox")).toHaveValue("10");
   });
 
-  test("[BUG] UI-20 the keyword clear button removes the keyword filter for good", async ({ page }) => {
+  test("the keyword clear button removes the keyword filter for good", async ({ page }) => {
     await openEventsList(page, 35);
     const search = page.getByRole("textbox", { name: "Keyword search" });
     await search.fill("Jazz");
@@ -153,7 +153,7 @@ test.describe("Events list @events", () => {
       await expect(search).toHaveValue("");
       await expect(totalCount(page, 35)).toBeVisible();
     });
-    // the field's blur handler re-applies the old keyword 300 ms later (AdminTable.tsx onBlur + debounce)
+    // the old keyword must not come back after the 300 ms keyword debounce has passed
     await page.waitForTimeout(1_000);
     await expect(totalCount(page, 35)).toBeVisible({ timeout: 2_000 });
   });

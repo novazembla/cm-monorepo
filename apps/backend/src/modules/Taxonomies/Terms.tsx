@@ -18,6 +18,7 @@ import {
   useRouter,
   useTypedSelector,
 } from "~/hooks";
+import { listRows } from "~/utils";
 
 import {
   AdminTable,
@@ -28,9 +29,9 @@ import {
   AdminTableActionCell,
   AdminTableMultiLangCell,
   MultiLangValue,
+  AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule } from "react-table";
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,
@@ -42,8 +43,6 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchDataCache: any[] = [];
-let refetchTotalCount = 0;
 let refetchPageIndex: number | undefined = undefined;
 
 const Terms = () => {
@@ -131,36 +130,36 @@ const Terms = () => {
   // columns need to be a ref!
   const { current: AdminTableColumns } = useRef([
     {
-      Header: t("table.label.id", "Id"),
-      accessor: "id",
+      header: t("table.label.id", "Id"),
+      accessorKey: "id",
     } as AdminTableColumn,
     {
-      Cell: AdminTableMultiLangCell,
-      Header: t("table.label.name", "Name"),
-      accessor: "name",
+      cell: AdminTableMultiLangCell,
+      header: t("table.label.name", "Name"),
+      accessorKey: "name",
     } as AdminTableColumn,
     {
-      Cell: AdminTableActionCell,
-      Header: t("table.label.actions", "Actions"),
-      isStickyToTheRight: true,
+      id: "actions",
+      cell: AdminTableActionCell,
+      header: t("table.label.actions", "Actions"),
+      meta: {
+        isStickyToTheRight: true,
+        isCentered: true,
+        appUser,
+        showEdit: true,
+        canEdit: (cell, appUser) => appUser?.can("taxUpdate"),
+        editPath: `${moduleRootPath}/${router.query.taxId}/update/:id`,
+        editButtonLabel: t("module.terms.button.edit", "Edit term"),
+        // editButtonComponent: undefined,
 
-      isCentered: true,
-      appUser,
+        showDelete: true,
+        canDelete: (cell, appUser) => appUser?.can("taxDelete"),
+        deleteButtonLabel: t("module.terms.button.delete", "Delete term"),
+        // deleteButtonComponent?: React.FC<any>;
 
-      showEdit: true,
-      canEdit: (cell, appUser) => appUser?.can("taxUpdate"),
-      editPath: `${moduleRootPath}/${router.query.taxId}/update/:id`,
-      editButtonLabel: t("module.terms.button.edit", "Edit term"),
-      // editButtonComponent: undefined,
-
-      showDelete: true,
-      canDelete: (cell, appUser) => appUser?.can("taxDelete"),
-
-      deleteButtonLabel: t("module.terms.button.delete", "Delete term"),
-      // deleteButtonComponent?: React.FC<any>;
-
-      deleteButtonOnClick: (cell) => {
-        adminTableDeleteButtonOnClick(cell?.row?.values?.id ?? 0);
+        deleteButtonOnClick: (cell) => {
+          adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
       },
     } as AdminTableColumn,
   ]);
@@ -168,7 +167,7 @@ const Terms = () => {
   const onFetchData = (
     pageIndex: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string
   ) => {
     refetchPageIndex = undefined;
@@ -184,8 +183,6 @@ const Terms = () => {
 
     if (doRefetch) {
       refetchPageIndex = pageIndex !== newPageIndex ? newPageIndex : undefined;
-      refetchDataCache = data?.terms?.terms ?? [];
-      refetchTotalCount = data?.terms?.totalCount ?? 0;
 
       setIsRefetching(true);
 
@@ -204,12 +201,18 @@ const Terms = () => {
     return doRefetch;
   };
 
-  const tableTotalCount = data?.terms?.totalCount ?? refetchTotalCount;
+  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
+    data,
+    previousData,
+    loading,
+    "terms",
+    "terms"
+  );
 
   const tablePageCount =
     tableTotalCount > 0
       ? Math.ceil(
-          (data?.terms?.totalCount ?? refetchTotalCount) / tableState.pageSize
+          tableTotalCount / tableState.pageSize
         )
       : 0;
 
@@ -232,7 +235,7 @@ const Terms = () => {
             onFetchData,
             refetchPageIndex,
           }}
-          data={isRefetching ? refetchDataCache : data?.terms?.terms ?? []}
+          data={tableRows}
           intitalTableState={tableState}
         />
       </ModulePage>

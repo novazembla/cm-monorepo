@@ -116,6 +116,7 @@ export default defineConfig({
             "@reduxjs/toolkit",
             "react-router",
             "react-router/dom",
+            "@tanstack/react-table",
             "react-icons/ai",
             "graphql-tag",
             "graphql",

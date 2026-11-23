@@ -139,10 +139,10 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Test:** `apps/backend/test/browser/events/index.browser.test.tsx › a keyword search and a page-size change keep the filter input (and its focus) and the table while the next page loads`.
 - **Error:** first time not kept (reported by the WP13 implementer from a combined run of the admin browser directories). Second time: `AssertionError: expected +0 to be 1` at one of the row-count checks `getByRole("row", { name: /Jazz night/ }).elements().length` while a request is held (the table showed no row).
 - **First seen:** 2026-11-22 (round `api`, WP13, targeted run; the step changed nothing the test uses).
-- **Times seen:** 2. (1) round `api` WP13; its file alone passed twice right after. (2) round `admin-deps`, WP5 full `verify:step` (react-router 7; the step changed nothing in the list or table code); right after, the test alone passed 8 of 8 and the events + locations + admin browser directories together passed 3 of 3.
-- **Cause (suspected):** timing of the refetch during a page-size change (same area as KB-15601: the table can drop its rows while a request loads). Not probed. WP6 of round `admin-deps` rewrites `AdminTable` and should look at it.
+- **Times seen:** 4. (1) round `api` WP13; its file alone passed twice right after. (2) round `admin-deps`, WP5 full `verify:step` (react-router 7; the step changed nothing in the list or table code); right after, the test alone passed 8 of 8 and the events + locations + admin browser directories together passed 3 of 3. (3)(4) round `admin-deps` WP6, before the KB-15601 fix: 1 of 20 single runs and 1 of 5 runs of the list directories.
+- **Cause (confirmed by a render trace, WP6 of round `admin-deps`):** the list screens' copied `refetchDataCache` handed the table an empty list for about 20 ms between Apollo's refetch render and the screen's `isRefetching` render, which is the window of KB-15601. WP6 replaced it with `utils/listRows.ts` (Apollo's previous answer while a request loads) and closed KB-15601 (AD-D13). After the fix: 20 of 20 single runs and 5 of 5 directory runs clean.
 - **Guard:** none.
-- **Status:** open.
+- **Status:** fixed (cause removed in round `admin-deps` WP6; the entry stays one round, then is deleted).
 
 ### FLAKE-13 Browser test: the profile password form is not rendered within the 1 s poll in a full run
 

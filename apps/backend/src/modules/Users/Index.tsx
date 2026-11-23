@@ -17,6 +17,7 @@ import {
   useLocalStorage,
   useTypedSelector,
 } from "~/hooks";
+import { listRows } from "~/utils";
 
 import {
   AdminTable,
@@ -25,9 +26,9 @@ import {
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
+  AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule } from "react-table";
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,
@@ -44,8 +45,6 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchDataCache: any[] = [];
-let refetchTotalCount = 0;
 let refetchPageIndex: number | undefined = undefined;
 
 const Index = () => {
@@ -113,27 +112,27 @@ const Index = () => {
   // columns need to be a ref!
   const { current: AdminTableColumns } = useRef([
     {
-      Header: t("table.label.id", "Id"),
-      accessor: "id",
+      header: t("table.label.id", "Id"),
+      accessorKey: "id",
     } as AdminTableColumn,
     {
-      Header: t("users.fields.label.firstName", "First Name"),
-      accessor: "firstName",
+      header: t("users.fields.label.firstName", "First Name"),
+      accessorKey: "firstName",
     } as AdminTableColumn,
     {
-      Header: t("users.fields.label.lastName", "Last name"),
-      accessor: "lastName",
+      header: t("users.fields.label.lastName", "Last name"),
+      accessorKey: "lastName",
     } as AdminTableColumn,
     {
-      Header: t("users.fields.label.email", "Email"),
-      accessor: "email",
+      header: t("users.fields.label.email", "Email"),
+      accessorKey: "email",
     } as AdminTableColumn,
     {
-      Header: t("users.fields.label.email verified", "Email verified"),
-      accessor: "emailVerified",
-      Cell: (cell) => {
-        const color = cell.value ? "green" : "orange";
-        const text = cell.value
+      header: t("users.fields.label.email verified", "Email verified"),
+      accessorKey: "emailVerified",
+      cell: (cell) => {
+        const color = cell.getValue() ? "green" : "orange";
+        const text = cell.getValue()
           ? t("users.field.emailverification.verified", "Verified")
           : t("users.field.emailverification.notverified", "Not verified");
         return (
@@ -151,14 +150,14 @@ const Index = () => {
       },
     } as AdminTableColumn,
     {
-      Header: t("users.fields.label.role", "Role"),
-      accessor: "role",
-      Cell: (cell) => {
+      header: t("users.fields.label.role", "Role"),
+      accessorKey: "role",
+      cell: (cell) => {
         let color = "gray";
-        let value = cell.value;
+        let value = cell.getValue();
         const variant = "subtle";
 
-        switch (cell.value) {
+        switch (cell.getValue()) {
           case "administrator":
             color = "green";
             break;
@@ -189,32 +188,32 @@ const Index = () => {
       },
     } as AdminTableColumn,
     {
-      Cell: AdminTableActionCell,
-      Header: t("table.label.actions", "Actions"),
-      isStickyToTheRight: true,
-
-      isCentered: true,
-      showEdit: true,
-
-      canEdit: (cell, appUser) =>
-        appUser?.can("userUpdate") && appUser?.has(cell.row.values.role),
-      editPath: `${moduleRootPath}/update/:id`,
-      editButtonLabel: t("module.users.button.edit", "Edit user"),
-      // editButtonComponent: undefined,
-      appUser,
-      showDelete: true,
-      canDelete: (cell, appUser) => {
-        return (
-          appUser?.can("userDelete") &&
-          appUser?.has(cell.row.values.role) &&
-          appUser.id !== cell.row.values.id
-        );
-      },
-
-      deleteButtonLabel: t("module.users.button.delete", "Delete user"),
-      // deleteButtonComponent?: React.FC<any>;
-      deleteButtonOnClick: (cell) => {
-        adminTableDeleteButtonOnClick(cell?.row?.values?.id ?? 0);
+      id: "actions",
+      cell: AdminTableActionCell,
+      header: t("table.label.actions", "Actions"),
+      meta: {
+        isStickyToTheRight: true,
+        isCentered: true,
+        showEdit: true,
+        canEdit: (cell, appUser) =>
+          appUser?.can("userUpdate") && appUser?.has(cell.row.original.role),
+        editPath: `${moduleRootPath}/update/:id`,
+        editButtonLabel: t("module.users.button.edit", "Edit user"),
+        // editButtonComponent: undefined,
+        appUser,
+        showDelete: true,
+        canDelete: (cell, appUser) => {
+          return (
+            appUser?.can("userDelete") &&
+            appUser?.has(cell.row.original.role) &&
+            appUser.id !== cell.row.original.id
+          );
+        },
+        deleteButtonLabel: t("module.users.button.delete", "Delete user"),
+        // deleteButtonComponent?: React.FC<any>;
+        deleteButtonOnClick: (cell) => {
+          adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
       },
     } as AdminTableColumn,
   ]);
@@ -222,7 +221,7 @@ const Index = () => {
   const onFetchData = (
     pageIndex: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string
   ) => {
     refetchPageIndex = undefined;
@@ -238,8 +237,6 @@ const Index = () => {
 
     if (doRefetch) {
       refetchPageIndex = pageIndex !== newPageIndex ? newPageIndex : undefined;
-      refetchDataCache = data?.users?.users ?? [];
-      refetchTotalCount = data?.users?.totalCount ?? 0;
 
       setIsRefetching(true);
 
@@ -251,12 +248,18 @@ const Index = () => {
     return doRefetch;
   };
 
-  const tableTotalCount = data?.users?.totalCount ?? refetchTotalCount;
+  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
+    data,
+    previousData,
+    loading,
+    "users",
+    "users"
+  );
 
   const tablePageCount =
     tableTotalCount > 0
       ? Math.ceil(
-          (data?.users?.totalCount ?? refetchTotalCount) / tableState.pageSize
+          tableTotalCount / tableState.pageSize
         )
       : 0;
 
@@ -279,7 +282,7 @@ const Index = () => {
             onFetchData,
             refetchPageIndex,
           }}
-          data={isRefetching ? refetchDataCache : (data?.users?.users ?? [])}
+          data={tableRows}
           intitalTableState={tableState}
         />
       </ModulePage>

@@ -22,7 +22,7 @@ Sources: three read-only checks (dependencies, call sites, coverage), condensed 
   - Zod in the admin app (AD-D2);
   - react-router 8 (needs React ≥ 19.2.7; lead for the next round);
   - TypeScript 7, Vite 8, `eslint-plugin-react-hooks` 7 (repo-wide toolchain);
-  - the map libraries' majors (maplibre-gl, maplibre-gl-leaflet, leaflet, geoman, `@types/leaflet`): a separate maps round (AD-D7);
+  - the frontend's map code (`../frontend`, maplibre-gl 2.x) and the shared style JSON (`../map`); the admin's map libraries are in scope as WP8m (AD-D14, changes AD-D7);
   - the drag-and-drop swap (`plan-dnd-migration.md`);
   - any API change;
   - fixing bugs outside the plan.
@@ -237,8 +237,32 @@ All new tests are green on today's code and pin today's behaviour. The behaviour
 - **Blast radius:** small per package; the fonts can move pixels (visual run). Internal stops per package; a package whose change is not mechanical is left out and reported.
 - **Keeps:** everything. **Gates:** `verify:step`, `verify:build`, visual run.
 
+### WP8m Map libraries (AD-D14) · Sonnet · dependency · alone
+- **Changes (exact pins, the latest on npm on the day of the step; as of 2026-11-23):**
+  - maplibre-gl 1.15.2 → 6.19.0;
+  - `@maplibre/maplibre-gl-leaflet` 0.0.15 → 0.1.4 (peers: leaflet ^1.9.3, maplibre-gl 2.4–6, `@types/leaflet` ^1.9.0);
+  - leaflet 1.7.1 → 1.9.4; `@types/leaflet` 1.7.5 → latest 1.9.x;
+  - `@geoman-io/leaflet-geoman-free` 2.11.3 → 2.20.8.
+  - Internal stops allowed: Leaflet 1.9 with the bridge, then maplibre, then Geoman.
+- **Call sites (all):** `src/components/ui/MapLocation.tsx`, `src/components/forms/LocationPicker.tsx`, `src/modules/Tours/utils/LeafletMapGeoman.ts` (Geoman: `pm.setPathOptions`, `pm.setLang`, `pm.addControls`, a custom tour pane), `src/modules/Tours/forms/TourPathEditor.tsx` (`config.mapStyleUrl`).
+- **Facts (read-only check, 2026-11-23):**
+  - The admin shares no map code with `../frontend`, which uses maplibre-gl 2.x directly and is out of scope. `../frontend` and `../map` are not touched.
+  - The only shared piece is the style JSON (`../map/culturemap.json`, via `VITE_MAP_JSON` → `config.mapStyleUrl`). It is style version 8 and valid under `@maplibre/maplibre-gl-style-spec` 26.9.0; its old-syntax zoom stops and filters are deprecated but supported. No style change is needed or allowed.
+  - In the admin, maplibre only draws the base map under Leaflet. Markers, location picking and the tour polyline are Leaflet and Geoman.
+- **Checks:**
+  - remove the three `// @ts-ignore` on `L.maplibreGL({...})` and use the bridge's typings;
+  - the maplibre CSS import (6.x may need `maplibre-gl/dist/maplibre-gl.css` explicitly);
+  - the side-effect imports `import "maplibre-gl"` and `import "@maplibre/maplibre-gl-leaflet"` under Vite;
+  - the Leaflet default marker icon workaround (`marker-icon.png` imports);
+  - Geoman API, language key and event renames 2.11 → 2.20;
+  - `optimizeDeps` in `vitest.config.ts` and `vite.config.ts` if the browser project fails to start.
+- **Blast radius:** medium, limited to the location map and picker and the tour path editor.
+- **Keeps (green, unchanged):** `test/browser/components/maps.browser.test.tsx`; `test/browser/smoke/loc-map`, `tours-map`, `tours-geoman`, `tours-reorder`; `test/browser/locations/*` (address-search, create, update); `test/browser/tours/*` (create, update, helpers); the e2e `@locations|@tours` specs. If WebGL behaves differently in the browser test runner under maplibre 6: report it; no assertion is weakened.
+- **At-risk `[BUG]`:** KB-9502 (both), KB-9503, KB-10402 (their tests sit in the map files).
+- **Gates:** targeted gate (UG-D12): types, Vitest unit + browser, e2e `@locations|@tours`, ledger, `check-bugs` default level, `verify:build`, and a visual run of the location and tour map screens for WP-V. Review and fixes come before the gate.
+
 ### WP-V Visual review · WP9 Bug-list step · WP10 Verification · Handover
-As in runbook §3 steps 6–9. WP-V collects the shots of WP1, WP5, WP6 and WP7 for the owner, unless a step's shots already got approval.
+As in runbook §3 steps 6–9. WP-V collects the shots of WP1, WP5, WP6, WP7 and WP8m for the owner, unless a step's shots already got approval.
 
 ## 5. Harness changes and seams
 
@@ -262,7 +286,7 @@ Answered by the owner on 2026-11-23 (`docs/upgrade/decisions/admin-deps.md`):
 | Q2 | Keep the in-app leave confirmation (`Prompt` is gone in v7)? | A: data router + `useBlocker` (AD-D4) |
 | Q3 | One production route module shared with the test helper? | A, as long as the e2e tests stay independent (AD-D5) |
 | Q4 | Replace `react-helmet`? | A: React 19 native `<title>` / `<meta>` (AD-D6) |
-| Q5 | Dependencies outside the task? | A: WP8 low-risk bumps; maps a separate round; TS 7, Vite 8, react-hooks lint 7 out (AD-D7) |
+| Q5 | Dependencies outside the task? | A: WP8 low-risk bumps; maps a separate round (changed by AD-D14: maps in this round as WP8m); TS 7, Vite 8, react-hooks lint 7 out (AD-D7) |
 | Q6 | Apollo 4 resolves the root rxjs 6.6.7? | A: bump `concurrently` at the root, applied only if the WP4 check fails (AD-D8) |
 
 **Defaults by analogy** (applied unless the owner objects):
@@ -277,7 +301,7 @@ Answered by the owner on 2026-11-23 (`docs/upgrade/decisions/admin-deps.md`):
 
 ## 7. Orchestration
 
-- **Order:** WP0a → WP0b (3 agents in parallel) → WP1 TipTap → WP2 i18n → WP3 forms → WP4 Apollo → WP5 router → WP6 table → WP7 React 19 → (WP8) → WP-V → WP9 → WP10 → handover.
+- **Order:** WP0a → WP0b (3 agents in parallel) → WP1 TipTap → WP2 i18n → WP3 forms → WP4 Apollo → WP5 router → WP6 table → WP7 React 19 → (WP8) → WP8m maps (AD-D14) → WP-V → WP9 → WP10 → handover.
   - Small, isolated steps come first.
   - The two groundwork steps (WP4, WP5) follow, each after its design note.
   - React 19 is last, once every blocker is gone.
@@ -286,8 +310,8 @@ Answered by the owner on 2026-11-23 (`docs/upgrade/decisions/admin-deps.md`):
   - Scope: KB-11003 (retry only network and 5xx failures of queries), KB-11006 (role `user` lands on `/profile` after the login instead of Access denied, U-D3; `/locations` stays the target for every other role), KB-12302 (a reload shortly after the login, before the store saved it, must stay on the current screen instead of bouncing via `/login` to `/locations`), KB-11005 (signup logs the user in), KB-11004 (a tab closed mid-refresh).
   - Builds on AD-D11 (logout with `clearStore()`) and the router 7 tree from WP5.
   - Not part of this round's gate; the handover names it as the next round.
-- **Gate tier** (UG-D12): full `verify:step` for WP4, WP5, WP7 and WP10; targeted gate (types, Vitest unit + browser, e2e of the step's areas, ledger, `check-bugs`, `verify:build`) for WP3 (`@events|@locations|@tours|@users`), WP6 (`@events|@locations|@tours|@users` lists) and WP8 (all e2e, no integration). Review and fixes come before the gate.
-- **Run alone:** WP0a and every dependency step (WP1–WP8). Only WP0b runs in parallel, and only its agent 1 runs Playwright.
+- **Gate tier** (UG-D12): full `verify:step` for WP4, WP5, WP7 and WP10; targeted gate (types, Vitest unit + browser, e2e of the step's areas, ledger, `check-bugs`, `verify:build`) for WP3 (`@events|@locations|@tours|@users`), WP6 (`@events|@locations|@tours|@users` lists) WP8 (all e2e, no integration) and WP8m (`@locations|@tours`, plus a visual run of the location and tour map screens). Review and fixes come before the gate.
+- **Run alone:** WP0a and every dependency step (WP1–WP8m). Only WP0b runs in parallel, and only its agent 1 runs Playwright.
 - **Agents:**
   - Sonnet implements;
   - Opus writes the design notes for WP4, WP5 and WP7 and reviews every step;
@@ -302,4 +326,4 @@ Answered by the owner on 2026-11-23 (`docs/upgrade/decisions/admin-deps.md`):
 - [ ] `npm ls` in `apps/backend` clean (no `invalid` / peer errors) on React 19
 - [ ] every visual shot matches an owner-approved baseline
 - [ ] every test change classified and on the handover review list
-- [ ] handover written from `docs/upgrade/templates/handover.md`; leads include react-router 8, TS 7, Vite 8, maps
+- [ ] handover written from `docs/upgrade/templates/handover.md`; leads include react-router 8, TS 7, Vite 8

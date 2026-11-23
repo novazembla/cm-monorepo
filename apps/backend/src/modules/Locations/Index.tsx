@@ -22,6 +22,7 @@ import {
   useTypedSelector,
   useSuccessfullySavedToast,
 } from "~/hooks";
+import { listRows } from "~/utils";
 
 import { FieldInput, FieldRow, TextErrorMessage } from "~/components/forms";
 
@@ -40,9 +41,9 @@ import {
   AdminTableMultiLangCell,
   AdminTablePublishStatusCell,
   AdminTableDateCell,
+  AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule } from "react-table";
 import { chakra, Button, Box, Flex, Separator } from "@chakra-ui/react";
 
 const locationsQueryGQL = gql`
@@ -99,8 +100,6 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchDataCache: any[] = [];
-let refetchTotalCount = 0;
 let refetchPageIndex: number | undefined = undefined;
 
 const statusFilter = [
@@ -248,52 +247,55 @@ const Index = () => {
 
   const { current: AdminTableColumns } = useRef([
     {
-      Header: t("table.label.id", "Id"),
-      accessor: "id",
+      header: t("table.label.id", "Id"),
+      accessorKey: "id",
     } as AdminTableColumn,
     {
-      Cell: AdminTableDateCell,
-      Header: t("table.label.lastUpdate", "Last update"),
-      accessor: "updatedAt",
+      cell: AdminTableDateCell,
+      header: t("table.label.lastUpdate", "Last update"),
+      accessorKey: "updatedAt",
     } as AdminTableColumn,
     {
-      Cell: AdminTablePublishStatusCell,
-      Header: t("table.label.status", "status"),
-      accessor: "status",
+      cell: AdminTablePublishStatusCell,
+      header: t("table.label.status", "status"),
+      accessorKey: "status",
     } as AdminTableColumn,
     {
-      Cell: AdminTableMultiLangCell,
-      Header: t("table.label.title", "Title"),
-      accessor: "title",
+      cell: AdminTableMultiLangCell,
+      header: t("table.label.title", "Title"),
+      accessorKey: "title",
     } as AdminTableColumn,
     {
-      Cell: AdminTableActionCell,
-      Header: t("table.label.actions", "Actions"),
-      isStickyToTheRight: true,
+      id: "actions",
+      cell: AdminTableActionCell,
+      header: t("table.label.actions", "Actions"),
+      meta: {
+        isStickyToTheRight: true,
+        isCentered: true,
+        appUser,
+        showEdit: true,
+        canEdit: (cell, appUser) =>
+          appUser?.can("locationUpdate") ||
+          (appUser.can("locationUpdateOwn") &&
+            appUser.id === (cell?.row?.original as any)?.ownerId),
+        editPath: `${moduleRootPath}/update/:id`,
+        editButtonLabel: t("module.locations.button.edit", "Edit location"),
+        // editButtonComponent: undefined,
 
-      isCentered: true,
-      appUser,
+        showDelete: true,
+        canDelete: (cell, appUser) =>
+          appUser?.can("locationDelete") ||
+          (appUser.can("locationDeleteOwn") &&
+            appUser.id === (cell?.row?.original as any)?.ownerId),
+        deleteButtonLabel: t(
+          "module.locations.button.delete",
+          "Delete location"
+        ),
+        // deleteButtonComponent?: React.FC<any>;
 
-      showEdit: true,
-      canEdit: (cell, appUser) =>
-        appUser?.can("locationUpdate") ||
-        (appUser.can("locationUpdateOwn") &&
-          appUser.id === (cell?.row?.original as any)?.ownerId),
-      editPath: `${moduleRootPath}/update/:id`,
-      editButtonLabel: t("module.locations.button.edit", "Edit location"),
-      // editButtonComponent: undefined,
-
-      showDelete: true,
-      canDelete: (cell, appUser) =>
-        appUser?.can("locationDelete") ||
-        (appUser.can("locationDeleteOwn") &&
-          appUser.id === (cell?.row?.original as any)?.ownerId),
-
-      deleteButtonLabel: t("module.locations.button.delete", "Delete location"),
-      // deleteButtonComponent?: React.FC<any>;
-
-      deleteButtonOnClick: (cell) => {
-        adminTableDeleteButtonOnClick(cell?.row?.values?.id ?? 0);
+        deleteButtonOnClick: (cell) => {
+          adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
       },
     } as AdminTableColumn,
   ]);
@@ -301,7 +303,7 @@ const Index = () => {
   const onFetchData = (
     pageIndex: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string,
     forceRefetch?: boolean
   ) => {
@@ -319,8 +321,6 @@ const Index = () => {
 
     if (doRefetch || forceRefetch) {
       refetchPageIndex = pageIndex !== newPageIndex ? newPageIndex : undefined;
-      refetchDataCache = data?.locations?.locations ?? [];
-      refetchTotalCount = data?.locations?.totalCount ?? 0;
 
       setIsRefetching(true);
 
@@ -339,7 +339,13 @@ const Index = () => {
     return doRefetch;
   };
 
-  const tableTotalCount = data?.locations?.totalCount ?? refetchTotalCount;
+  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
+    data,
+    previousData,
+    loading,
+    "locations",
+    "locations"
+  );
 
   const onSubmit = async (
     newData: yup.InferType<typeof ModuleDataExportCreateSchema>
@@ -377,12 +383,7 @@ const Index = () => {
   };
 
   const tablePageCount =
-    tableTotalCount > 0
-      ? Math.ceil(
-          (data?.locations?.totalCount ?? refetchTotalCount) /
-            tableState.pageSize
-        )
-      : 0;
+    tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;
 
   return (
     <>
@@ -414,11 +415,7 @@ const Index = () => {
                 refetchPageIndex,
               }}
               statusFilter={statusFilter}
-              data={
-                isRefetching
-                  ? refetchDataCache
-                  : (data?.locations?.locations ?? [])
-              }
+              data={tableRows}
               taxonomies={data}
               intitalTableState={tableState}
             />

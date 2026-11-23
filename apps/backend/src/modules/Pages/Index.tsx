@@ -21,6 +21,7 @@ import {
   useLocalStorage,
   useTypedSelector,
 } from "~/hooks";
+import { listRows } from "~/utils";
 
 import {
   AdminTable,
@@ -31,9 +32,9 @@ import {
   AdminTableActionCell,
   AdminTableMultiLangCell,
   AdminTablePublishStatusCell,
+  AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule } from "react-table";
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,
@@ -58,8 +59,6 @@ const statusFilter = [
   PublishStatus.TRASHED,
 ];
 
-let refetchDataCache: any[] = [];
-let refetchTotalCount = 0;
 let refetchPageIndex: number | undefined = undefined;
 
 const Index = () => {
@@ -175,47 +174,47 @@ const Index = () => {
   // columns need to be a ref!
   const { current: AdminTableColumns } = useRef([
     {
-      Header: t("table.label.id", "Id"),
-      accessor: "id",
+      header: t("table.label.id", "Id"),
+      accessorKey: "id",
     } as AdminTableColumn,
     {
-      Cell: AdminTablePublishStatusCell,
-      Header: t("table.label.status", "status"),
-      accessor: "status",
+      cell: AdminTablePublishStatusCell,
+      header: t("table.label.status", "status"),
+      accessorKey: "status",
     } as AdminTableColumn,
     {
-      Cell: AdminTableMultiLangCell,
-      Header: t("table.label.title", "Title"),
-      accessor: "title",
+      cell: AdminTableMultiLangCell,
+      header: t("table.label.title", "Title"),
+      accessorKey: "title",
     } as AdminTableColumn,
     {
-      Cell: AdminTableActionCell,
-      Header: t("table.label.actions", "Actions"),
-      isStickyToTheRight: true,
+      id: "actions",
+      cell: AdminTableActionCell,
+      header: t("table.label.actions", "Actions"),
+      meta: {
+        isStickyToTheRight: true,
+        isCentered: true,
+        appUser,
+        showEdit: true,
+        canEdit: (cell, appUser) =>
+          appUser?.can("pageUpdate") ||
+          (appUser.can("pageUpdateOwn") &&
+            appUser.id === (cell?.row?.original as any)?.ownerId),
+        editPath: `${moduleRootPath}/update/:id`,
+        editButtonLabel: t("module.pages.button.edit", "Edit page"),
+        // editButtonComponent: undefined,
 
-      isCentered: true,
-      appUser,
+        showDelete: true,
+        canDelete: (cell, appUser) =>
+          appUser?.can("pageDelete") ||
+          (appUser.can("pageDeleteOwn") &&
+            appUser.id === (cell?.row?.original as any)?.ownerId),
+        deleteButtonLabel: t("module.pages.button.delete", "Delete page"),
+        // deleteButtonComponent?: React.FC<any>;
 
-      showEdit: true,
-      canEdit: (cell, appUser) =>
-        appUser?.can("pageUpdate") ||
-        (appUser.can("pageUpdateOwn") &&
-          appUser.id === (cell?.row?.original as any)?.ownerId),
-      editPath: `${moduleRootPath}/update/:id`,
-      editButtonLabel: t("module.pages.button.edit", "Edit page"),
-      // editButtonComponent: undefined,
-
-      showDelete: true,
-      canDelete: (cell, appUser) =>
-        appUser?.can("pageDelete") ||
-        (appUser.can("pageDeleteOwn") &&
-          appUser.id === (cell?.row?.original as any)?.ownerId),
-
-      deleteButtonLabel: t("module.pages.button.delete", "Delete page"),
-      // deleteButtonComponent?: React.FC<any>;
-
-      deleteButtonOnClick: (cell) => {
-        adminTableDeleteButtonOnClick(cell?.row?.values?.id ?? 0);
+        deleteButtonOnClick: (cell) => {
+          adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
       },
     } as AdminTableColumn,
   ]);
@@ -223,7 +222,7 @@ const Index = () => {
   const onFetchData = (
     pageIndex: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string
   ) => {
     refetchPageIndex = undefined;
@@ -240,8 +239,6 @@ const Index = () => {
 
     if (doRefetch) {
       refetchPageIndex = pageIndex !== newPageIndex ? newPageIndex : undefined;
-      refetchDataCache = data?.pages?.pages ?? [];
-      refetchTotalCount = data?.pages?.totalCount ?? 0;
 
       setIsRefetching(true);
 
@@ -260,12 +257,18 @@ const Index = () => {
     return doRefetch;
   };
 
-  const tableTotalCount = data?.pages?.totalCount ?? refetchTotalCount;
+  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
+    data,
+    previousData,
+    loading,
+    "pages",
+    "pages"
+  );
 
   const tablePageCount =
     tableTotalCount > 0
       ? Math.ceil(
-          (data?.pages?.totalCount ?? refetchTotalCount) / tableState.pageSize
+          tableTotalCount / tableState.pageSize
         )
       : 0;
 
@@ -297,7 +300,7 @@ const Index = () => {
                 onFetchData,
                 refetchPageIndex,
               }}
-              data={isRefetching ? refetchDataCache : data?.pages?.pages ?? []}
+              data={tableRows}
               intitalTableState={tableState}
             />
           </form>

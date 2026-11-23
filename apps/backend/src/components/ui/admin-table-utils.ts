@@ -1,48 +1,13 @@
-import type { AuthenticatedAppUser } from "@culturemap/core";
-
 import { PublishStatus } from "@culturemap/core";
 
-import {
-  SortingRule,
-  Cell,
-} from "react-table";
+import type { SortingState } from "@tanstack/react-table";
 
-export type AdminTableColumn = {
-  Header: string;
-  accessor?: string;
-  isNumeric?: boolean;
-  isCentered?: boolean;
-  isStickyToTheRight?: boolean;
-
-  isDate?: boolean;
-  showEdit?: boolean;
-  showDelete?: boolean;
-  showView?: boolean;
-  editPath?: string;
-  viewPath?: string;
-  editButtonLabel?: string;
-  viewButtonLabel?: string;
-  editButtonComponent?: React.FC<any>;
-  viewButtonComponent?: React.FC<any>;
-
-  canEdit?: boolean | ((cell: Cell, appUser: AuthenticatedAppUser) => boolean);
-  canView?: boolean | ((cell: Cell, appUser: AuthenticatedAppUser) => boolean);
-
-  canDelete?:
-    | boolean
-    | ((cell: Cell, appUser: AuthenticatedAppUser) => boolean);
-  deleteButtonLabel?: string;
-  deleteButtonComponent?: React.FC<any>;
-  deleteButtonOnClick?: (cell: Cell) => void;
-
-  appUser?: AuthenticatedAppUser;
-  Cell?: React.FC<any>;
-};
+export type AdminTableSortBy = SortingState;
 
 export type AdminTableState = {
   pageIndex: number;
   pageSize: number;
-  sortBy: SortingRule<Record<string, unknown>>[];
+  sortBy: AdminTableSortBy;
   filterKeyword: string;
   statusFilter: PublishStatus[];
   taxFilter: number[];
@@ -144,7 +109,7 @@ export const adminTableCreateNewTableState = (
   tableState: AdminTableState,
   pageIndex: number,
   pageSize: number,
-  sortBy: SortingRule<Record<string, unknown>>[],
+  sortBy: AdminTableSortBy,
   filterKeyword: string,
   values?: any
 ): [AdminTableState, boolean, number] => {

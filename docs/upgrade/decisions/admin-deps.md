@@ -40,6 +40,7 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **What:** one extra step WP8 with low-risk bumps (lodash, deepmerge, is-plain-object, react-icons 5, vite-plugin-svgr 5, query-string 10, jose 6, universal-cookie 8, `@fontsource/*` 5). The map libraries (maplibre-gl, maplibre-gl-leaflet, leaflet, geoman, `@types/leaflet`) get their own round. TypeScript 7, Vite 8 and `eslint-plugin-react-hooks` 7 stay out.
 - **Alternatives:** only the six task items; maps in this round.
 - **Undo:** drop WP8 from the plan, or `git revert` it.
+- **Changed by AD-D14 (owner, 2026-11-23):** the map libraries come into this round after all, as step WP8m.
 
 ### AD-D8 rxjs 7 for Apollo 4 via a root `concurrently` bump (owner, 2026-11-23)
 - **What:** if WP4's check shows `@apollo/client` resolving the hoisted rxjs 6.6.7 (from the root devDependency `concurrently` 6.3.0), WP4 bumps `concurrently` in the root `package.json` so rxjs 7 is hoisted. Applied only if the check fails.
@@ -75,3 +76,15 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **What:** WP6 rewrites `AdminTable`, and with it fixes UI-20. The keyword search's clear button and Reset cancel the pending (debounced) keyword update, so the old keyword is not applied again. Proof red-first: new browser tests, and the existing e2e `[BUG]` test run on the rewritten table before the fix. The closure follows runbook §7: the entry is deleted, the e2e test gets its normal title, and the register is updated.
 - **Alternative:** leave UI-20 open; WP6 upgrades only.
 - **Undo:** `git revert` of the fix commit lines in `AdminTable.tsx`; restore the entry and the `[BUG]` title.
+
+### AD-D13 KB-15601 is fixed inside WP6 (owner, 2026-11-23)
+- **What:** the 11 list screens stop keeping their own `refetchDataCache`. While a request loads, they show the last loaded rows (Apollo's `previousData`, through one shared helper), so the table never blinks empty between two requests. This closes KB-15601 and its pattern `admin-list-refetch-cache`, and is expected to end FLAKE-12, which the WP6 agent traced to the same window. Proof red-first: KB-15601's test on the unfixed screens, then green. FLAKE-12 is re-checked with repeat runs.
+- **Alternative:** a separate step after WP6, or leave the bug open.
+- **Undo:** `git revert` of the screen changes; restore the entry and its `[BUG]` title.
+
+### AD-D14 The map libraries come into this round as WP8m (owner, 2026-11-23)
+- **What:** step WP8m (after WP8, before WP-V) moves the admin's map libraries to the latest versions on npm on the day of the step, pinned exactly. As of 2026-11-23 those are maplibre-gl 1.15.2 → 6.19.0, `@maplibre/maplibre-gl-leaflet` 0.0.15 → 0.1.4, leaflet 1.7.1 → 1.9.4, `@types/leaflet` 1.7.5 → latest 1.9.x, and `@geoman-io/leaflet-geoman-free` 2.11.3 → 2.20.8. The step may stop on the way: Leaflet 1.9 with the bridge first, then maplibre, then Geoman. The `// @ts-ignore` on the three `L.maplibreGL` calls is removed in favour of the bridge's own typings.
+- **Bounds:** only `apps/backend`. `../frontend` (maplibre-gl 2.x) and `../map` are not touched. The shared style JSON (`../map/culturemap.json`, style version 8, valid under maplibre-gl-style-spec 26.9.0) is not changed.
+- **Changes:** AD-D7, which had deferred the maps to their own round; plan §1 non-goals, §4, §7 and §8.
+- **Alternative:** a separate maps round (the former AD-D7).
+- **Undo:** drop WP8m from the plan, or `git revert` it.

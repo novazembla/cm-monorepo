@@ -4,8 +4,8 @@
  * page, next, last and first ask for pageIndex 1, 2 and 0 (skip 10, 20 and 0).
  *
  * Already pinned by `locations/index.browser.test.tsx` (L-UI22, L-UI23) and the other module index
- * tests: the keyword condition and the page-size select's pageSize. Nothing here touches the
- * keyword clear button.
+ * tests: the keyword condition and the page-size select's pageSize. The keyword clear button and the
+ * filter panel's Reset are covered at the end: a keyword typed before must not come back.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -69,5 +69,52 @@ describe("AdminTable paging", () => {
     await expect.poll(() => lastListVars(r)?.where).toEqual({ fullText: { contains: "lake", mode: "insensitive" } });
     expect(lastListVars(r)).toMatchObject({ pageIndex: 0, pageSize: 10 });
     await expect.element(pager("goto page number 1")).toHaveAttribute("data-active");
+  });
+});
+
+describe("AdminTable keyword field", () => {
+  beforeEach(() => reserveHeaderSpace());
+
+  /** Types a keyword, waits until the list query carries it, and leaves the field focused. */
+  const searchFor = async (r: Rendered, keyword: string) => {
+    await expect.element(page.getByRole("row", { name: /House by the lake/ })).toBeVisible();
+    const search = page.elementLocator(page.getByRole("textbox", { name: "Keyword search" }).element());
+    await userEvent.type(search, keyword);
+    await expect.poll(() => lastListVars(r)?.where).toEqual({ fullText: { contains: keyword, mode: "insensitive" } });
+    return search;
+  };
+
+  const filterInput = () => document.getElementById("filter") as HTMLInputElement;
+
+  it("after the keyword clear button the list query sends no keyword, also 600 ms later", async () => {
+    const r = renderList();
+    const search = await searchFor(r, "lake");
+
+    // the field still has the focus when the button is pressed: the field's blur must not bring the keyword back
+    search.element().focus();
+    await page.getByRole("button", { name: "Clear selected element" }).click();
+    await expect.poll(() => lastListVars(r)?.where).toBeUndefined();
+    expect(filterInput().value).toBe("");
+
+    // the one wait of this test: the keyword debounce is 300 ms, so a re-applied keyword shows up well within 600 ms
+    await new Promise((ok) => setTimeout(ok, 600));
+    expect(lastListVars(r)?.where).toBeUndefined();
+    expect(filterInput().value).toBe("");
+  });
+
+  it("after the filter panel's Reset the list query sends no keyword, also 600 ms later", async () => {
+    const r = renderList();
+    const search = await searchFor(r, "lake");
+
+    await page.getByRole("button", { name: "Filter", exact: true }).click();
+    search.element().focus();
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect.poll(() => lastListVars(r)?.where).toBeUndefined();
+    expect(filterInput().value).toBe("");
+
+    // the one wait of this test: see above
+    await new Promise((ok) => setTimeout(ok, 600));
+    expect(lastListVars(r)?.where).toBeUndefined();
+    expect(filterInput().value).toBe("");
   });
 });

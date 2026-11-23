@@ -10,6 +10,7 @@ import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Index from "~/modules/Events/Index";
 import { renderWithProviders } from "../../support/render";
+import { present } from "../../support/narrow";
 import { eventTypeTaxonomy } from "./fixtures";
 
 const row = (id: number, title: string, status: PublishStatus, ownerId = 2) => ({
@@ -106,7 +107,7 @@ describe("Events list", () => {
     await expect.poll(() => lastEventsVars(r)?.orderBy).toEqual({ title_en: "asc" });
 
     // the page-size <select> has no label; it is scoped by the existing stable id #pagination
-    const pagination = page.elementLocator(document.getElementById("pagination") ?? null);
+    const pagination = page.elementLocator(present(document.getElementById("pagination"), "the pagination cell"));
     await userEvent.selectOptions(pagination.getByRole("combobox"), "10 per page");
     await expect.poll(() => lastEventsVars(r)?.pageSize).toBe(10);
     expect(lastEventsVars(r)?.pageIndex).toBe(0);
@@ -175,7 +176,7 @@ describe("Events list", () => {
     expect(page.getByRole("row", { name: /Theatre evening/ }).elements().length).toBe(0);
   });
 
-  it("[BUG] KB-15601 a page-size change made while a keyword search is loading keeps the table rows on screen", async () => {
+  it("a page-size change made while a keyword search is loading keeps the table rows on screen", async () => {
     const r = renderIndex({
       totalCount: 3,
       extra: {

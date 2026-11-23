@@ -19,6 +19,7 @@ import {
   useLocalStorage,
   useTypedSelector,
 } from "~/hooks";
+import { listRows } from "~/utils";
 
 import {
   AdminTable,
@@ -28,9 +29,9 @@ import {
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableMultiLangCell,
+  AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule } from "react-table";
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,
@@ -42,8 +43,6 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchDataCache: any[] = [];
-let refetchTotalCount = 0;
 let refetchPageIndex: number | undefined = undefined;
 
 const Index = () => {
@@ -111,63 +110,66 @@ const Index = () => {
   // columns need to be a ref!
   const { current: AdminTableColumns } = useRef([
     {
-      Header: t("tablae.label.id", "Id"),
-      accessor: "id",
+      header: t("tablae.label.id", "Id"),
+      accessorKey: "id",
     } as AdminTableColumn,
     {
-      Cell: AdminTableMultiLangCell,
-      Header: t("tablae.label.name", "Name"),
-      accessor: "name",
+      cell: AdminTableMultiLangCell,
+      header: t("tablae.label.name", "Name"),
+      accessorKey: "name",
     } as AdminTableColumn,
     {
-      Cell: AdminTableMultiLangCell,
-      Header: t("tablae.label.slug", "Slug"),
-      accessor: "slug",
+      cell: AdminTableMultiLangCell,
+      header: t("tablae.label.slug", "Slug"),
+      accessorKey: "slug",
     } as AdminTableColumn,
     {
-      Header: t("taxonomies.fields.label.termCount", "Number of terms"),
-      accessor: "termCount",
-      isNumeric: true,
-      disableSortBy: true,
-    } as AdminTableColumn,
-    {
-      Cell: AdminTableActionCell,
-      Header: t("table.label.actions", "Actions"),
-      isStickyToTheRight: true,
-
-      isCentered: true,
-      appUser,
-
-      showEdit: true,
-      canEdit: (cell, appUser) => appUser?.can("taxUpdate"),
-      editPath: `${moduleRootPath}/update/:id`,
-      editButtonLabel: t("module.taxonomies.button.edit", "Edit taxonomy"),
-      // editButtonComponent: undefined,
-
-      showView: true,
-      canView: (cell, appUser) => appUser?.can("taxUpdate"),
-      viewPath: `${moduleRootPath}/:id/terms`,
-      viewButtonLabel: t(
-        "module.taxonomies.button.view",
-        "View taxonomy terms"
-      ),
-      // viewButtonComponent: undefined,
-
-      showDelete: true,
-      canDelete: (cell, appUser) => {
-        return (
-          appUser?.can("taxDelete") && (cell as any).row.values.termCount === 0
-        );
+      header: t("taxonomies.fields.label.termCount", "Number of terms"),
+      accessorKey: "termCount",
+      enableSorting: false,
+      meta: {
+        isNumeric: true,
       },
+    } as AdminTableColumn,
+    {
+      id: "actions",
+      cell: AdminTableActionCell,
+      header: t("table.label.actions", "Actions"),
+      meta: {
+        isStickyToTheRight: true,
+        isCentered: true,
+        appUser,
+        showEdit: true,
+        canEdit: (cell, appUser) => appUser?.can("taxUpdate"),
+        editPath: `${moduleRootPath}/update/:id`,
+        editButtonLabel: t("module.taxonomies.button.edit", "Edit taxonomy"),
+        // editButtonComponent: undefined,
 
-      deleteButtonLabel: t(
-        "module.taxonomies.button.delete",
-        "Delete taxonomy"
-      ),
-      // deleteButtonComponent?: React.FC<any>;
+        showView: true,
+        canView: (cell, appUser) => appUser?.can("taxUpdate"),
+        viewPath: `${moduleRootPath}/:id/terms`,
+        viewButtonLabel: t(
+          "module.taxonomies.button.view",
+          "View taxonomy terms"
+        ),
+        // viewButtonComponent: undefined,
 
-      deleteButtonOnClick: (cell) => {
-        adminTableDeleteButtonOnClick(cell?.row?.values?.id ?? 0);
+        showDelete: true,
+        canDelete: (cell, appUser) => {
+          return (
+            appUser?.can("taxDelete") &&
+            (cell as any).row.original.termCount === 0
+          );
+        },
+        deleteButtonLabel: t(
+          "module.taxonomies.button.delete",
+          "Delete taxonomy"
+        ),
+        // deleteButtonComponent?: React.FC<any>;
+
+        deleteButtonOnClick: (cell) => {
+          adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
       },
     } as AdminTableColumn,
   ]);
@@ -175,7 +177,7 @@ const Index = () => {
   const onFetchData = (
     pageIndex: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string
   ) => {
     refetchPageIndex = undefined;
@@ -191,8 +193,6 @@ const Index = () => {
 
     if (doRefetch) {
       refetchPageIndex = pageIndex !== newPageIndex ? newPageIndex : undefined;
-      refetchDataCache = data?.taxonomies?.taxonomies ?? [];
-      refetchTotalCount = data?.taxonomies?.totalCount ?? 0;
 
       setIsRefetching(true);
 
@@ -211,12 +211,18 @@ const Index = () => {
     return doRefetch;
   };
 
-  const tableTotalCount = data?.taxonomies?.totalCount ?? refetchTotalCount;
+  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
+    data,
+    previousData,
+    loading,
+    "taxonomies",
+    "taxonomies"
+  );
 
   const tablePageCount =
     tableTotalCount > 0
       ? Math.ceil(
-          (data?.taxonomies?.totalCount ?? refetchTotalCount) /
+          tableTotalCount /
             tableState.pageSize
         )
       : 0;
@@ -240,9 +246,7 @@ const Index = () => {
             onFetchData,
             refetchPageIndex,
           }}
-          data={
-            isRefetching ? refetchDataCache : data?.taxonomies?.taxonomies ?? []
-          }
+          data={tableRows}
           intitalTableState={tableState}
         />
       </ModulePage>

@@ -67,7 +67,7 @@ Upgrade round `api` (owner approval of `docs/upgrade/plan-api.md`, 2026-11-21), 
 
 Upgrade round `chakra` (plan `docs/upgrade/plan-chakra.md`, owner decision CK-D11, 2026-11-22), with `block(158 + n)`: WP0 KB-15801…15819 and SEC-15801…15819, WP1 KB-15901…15919, WP2 KB-16001…16019, WP3 KB-16101…16119, WP4 KB-16201…16219, WP5 KB-16301…16319, WP6 KB-16401…16419, WP7 KB-16501…16519, WP8 KB-16601…16619, WP-V KB-16701…16719, WP9 KB-16801…16819, WP10 KB-16901…16919 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
-Upgrade round `admin-deps` (plan `docs/upgrade/plan-admin-deps.md`, 2026-11-23), with `block(170 + n)`: WP0 KB-17001…17019 and SEC-17001…17019 (WP0a and WP0b agent 1), WP1 KB-17101…17119, … WP8 KB-17801…17819, WP-V KB-17901…17919, WP9 KB-18001…18019, WP10 KB-18101…18119; the parallel WP0b agents 2 and 3 KB-18201…18219 and KB-18301…18319 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Upgrade round `admin-deps` (plan `docs/upgrade/plan-admin-deps.md`, 2026-11-23), with `block(170 + n)`: WP0 KB-17001…17019 and SEC-17001…17019 (WP0a and WP0b agent 1), WP1 KB-17101…17119, … WP8 KB-17801…17819, WP-V KB-17901…17919, WP9 KB-18001…18019, WP10 KB-18101…18119; the parallel WP0b agents 2 and 3 KB-18201…18219 and KB-18301…18319; WP8m (maps, AD-D14) KB-18401…18419 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
 Outside a round, a session takes the next free number above the highest one in use.
 

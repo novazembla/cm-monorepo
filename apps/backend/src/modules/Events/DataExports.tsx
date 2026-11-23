@@ -20,6 +20,7 @@ import {
   useLocalStorage,
   useTypedSelector,
 } from "~/hooks";
+import { listRows } from "~/utils";
 
 import { Badge } from "@chakra-ui/react";
 
@@ -31,42 +32,43 @@ import {
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableDateCell,
+  AdminTableSortBy,
+  AdminTableCellProps,
 } from "~/components/ui";
 import { config } from "~/config";
-import { SortingRule, Cell } from "react-table";
 
-export const AdminTableDataExportStatusCell = (cell: Cell) => {
+export const AdminTableDataExportStatusCell = (cell: AdminTableCellProps) => {
   const { t } = useTranslation();
   let color = "gray";
   const variant = "subtle";
   let label = t("publish.status.unknown", "Unknown");
 
-  if (cell.value === DataExportStatus.CREATED) {
+  if (cell.getValue() === DataExportStatus.CREATED) {
     color = "orange";
     label = t("import.status.created", "Created");
   }
 
-  if (cell.value === DataExportStatus.PROCESS) {
+  if (cell.getValue() === DataExportStatus.PROCESS) {
     color = "cyan";
     label = t("import.status.scheduled", "Scheduled");
   }
 
-  if (cell.value === DataExportStatus.PROCESSING) {
+  if (cell.getValue() === DataExportStatus.PROCESSING) {
     color = "cyan";
     label = t("import.status.processing", "Processing");
   }
 
-  if (cell.value === DataExportStatus.PROCESSED) {
+  if (cell.getValue() === DataExportStatus.PROCESSED) {
     color = "green";
     label = t("import.status.published", "Processed");
   }
 
-  if (cell.value === DataExportStatus.ERROR) {
+  if (cell.getValue() === DataExportStatus.ERROR) {
     color = "red";
     label = t("import.status.error", "Error");
   }
 
-  if (cell.value === DataExportStatus.DELETED) {
+  if (cell.getValue() === DataExportStatus.DELETED) {
     color = "red";
     label = t("import.status.trashed", "Trashed");
   }
@@ -100,8 +102,6 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchDataCache: any[] = [];
-let refetchTotalCount = 0;
 let refetchPageIndex: number | undefined = undefined;
 
 const DataExports = () => {
@@ -182,57 +182,59 @@ const DataExports = () => {
   // columns need to be a ref!
   const { current: AdminTableColumns } = useRef([
     {
-      Header: t("table.label.id", "Id"),
-      accessor: "id",
+      header: t("table.label.id", "Id"),
+      accessorKey: "id",
     } as AdminTableColumn,
     {
-      Cell: AdminTableDateCell,
-      Header: t("table.label.lastUpdate", "Last update"),
-      accessor: "updatedAt",
+      cell: AdminTableDateCell,
+      header: t("table.label.lastUpdate", "Last update"),
+      accessorKey: "updatedAt",
     } as AdminTableColumn,
     {
-      Cell: AdminTableDataExportStatusCell,
-      Header: t("table.label.status", "status"),
-      accessor: "status",
+      cell: AdminTableDataExportStatusCell,
+      header: t("table.label.status", "status"),
+      accessorKey: "status",
     } as AdminTableColumn,
     {
-      Header: t("table.label.title", "Title"),
-      accessor: "title",
+      header: t("table.label.title", "Title"),
+      accessorKey: "title",
     } as AdminTableColumn,
     {
-      Cell: AdminTableActionCell,
-      Header: t("table.label.actions", "Actions"),
-      isStickyToTheRight: true,
+      id: "actions",
+      cell: AdminTableActionCell,
+      header: t("table.label.actions", "Actions"),
+      meta: {
+        isStickyToTheRight: true,
+        isCentered: true,
+        appUser,
+        showView: true,
+        canView: (cell, appUser) =>
+          appUser?.can("eventUpdate") ||
+          (appUser.can("eventUpdateOwn") &&
+            appUser.id === (cell?.row?.original as any)?.ownerId),
+        viewPath: `${moduleRootPath}/export/:id`,
+        viewButtonLabel: t(
+          "module.locations.exports.button.view",
+          "View import"
+        ),
+        showDelete: true,
+        canDelete: (cell, appUser) => {
+          return (
+            (appUser?.can("eventDelete") ||
+              (appUser.can("eventDeleteOwn") &&
+                appUser.id === (cell?.row?.original as any)?.ownerId)) &&
+            (cell?.row?.original as any).status !== DataExportStatus.PROCESSING
+          );
+        },
+        deleteButtonLabel: t(
+          "module.locations.import.button.delete",
+          "Delete import"
+        ),
+        // deleteButtonComponent?: React.FC<any>;
 
-      isCentered: true,
-      appUser,
-
-      showView: true,
-      canView: (cell, appUser) =>
-        appUser?.can("eventUpdate") ||
-        (appUser.can("eventUpdateOwn") &&
-          appUser.id === (cell?.row?.original as any)?.ownerId),
-      viewPath: `${moduleRootPath}/export/:id`,
-      viewButtonLabel: t("module.locations.exports.button.view", "View import"),
-
-      showDelete: true,
-      canDelete: (cell, appUser) => {
-        return (
-          (appUser?.can("eventDelete") ||
-            (appUser.can("eventDeleteOwn") &&
-              appUser.id === (cell?.row?.original as any)?.ownerId)) &&
-          (cell?.row?.original as any).status !== DataExportStatus.PROCESSING
-        );
-      },
-
-      deleteButtonLabel: t(
-        "module.locations.import.button.delete",
-        "Delete import"
-      ),
-      // deleteButtonComponent?: React.FC<any>;
-
-      deleteButtonOnClick: (cell) => {
-        adminTableDeleteButtonOnClick(cell?.row?.values?.id ?? 0);
+        deleteButtonOnClick: (cell) => {
+          adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
       },
     } as AdminTableColumn,
   ]);
@@ -240,7 +242,7 @@ const DataExports = () => {
   const onFetchData = (
     pageIndex: number,
     pageSize: number,
-    sortBy: SortingRule<Record<string, unknown>>[],
+    sortBy: AdminTableSortBy,
     filterKeyword: string
   ) => {
     refetchPageIndex = undefined;
@@ -256,8 +258,6 @@ const DataExports = () => {
 
     if (doRefetch) {
       refetchPageIndex = pageIndex !== newPageIndex ? newPageIndex : undefined;
-      refetchDataCache = data?.dataExports?.dataExports ?? [];
-      refetchTotalCount = data?.dataExports?.totalCount ?? 0;
 
       setIsRefetching(true);
 
@@ -279,12 +279,18 @@ const DataExports = () => {
     return doRefetch;
   };
 
-  const tableTotalCount = data?.dataExports?.totalCount ?? refetchTotalCount;
+  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
+    data,
+    previousData,
+    loading,
+    "dataExports",
+    "dataExports"
+  );
 
   const tablePageCount =
     tableTotalCount > 0
       ? Math.ceil(
-          (data?.dataExports?.totalCount ?? refetchTotalCount) /
+          tableTotalCount /
             tableState.pageSize
         )
       : 0;
@@ -308,11 +314,7 @@ const DataExports = () => {
             onFetchData,
             refetchPageIndex,
           }}
-          data={
-            isRefetching
-              ? refetchDataCache
-              : (data?.dataExports?.dataExports ?? [])
-          }
+          data={tableRows}
           intitalTableState={tableState}
         />
       </ModulePage>
