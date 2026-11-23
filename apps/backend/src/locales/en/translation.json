@@ -335,6 +335,9 @@
       "title": "Users"
     }
   },
+  "map": {
+    "noWebGl2": "This browser cannot show the background map. You can still use the map tools."
+  },
   "menu": {
     "close": "Close menu",
     "open": "Open menu"

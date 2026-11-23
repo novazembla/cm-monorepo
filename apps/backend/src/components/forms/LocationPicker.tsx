@@ -1,11 +1,10 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Grid, Box, AspectRatio, Button, Flex } from "@chakra-ui/react";
+import { Grid, Box, AspectRatio, Button, Flex, Text } from "@chakra-ui/react";
 import { geocodeQueryGQL } from "@culturemap/core";
 
 import L from "leaflet";
-import "maplibre-gl";
-import "@maplibre/maplibre-gl-leaflet";
+import { addMaplibreBaseLayer } from "~/utils/maplibreBaseLayer";
 import "leaflet/dist/leaflet.css";
 
 import {
@@ -36,6 +35,7 @@ L.Marker.prototype.options.icon = DefaultIcon;
 class LeafletLocationPicker {
   pin: L.Marker | undefined;
   map: L.Map | undefined;
+  hasBaseMap = false;
 
   storePoint: (geolocation: GeoLocation) => void;
 
@@ -62,13 +62,7 @@ class LeafletLocationPicker {
         minZoom: 11,
       });
 
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      L.maplibreGL({
-        style,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">Openstreet Map Contributors</a>',
-      }).addTo(this.map);
+      this.hasBaseMap = addMaplibreBaseLayer(this.map, style);
 
       this.pin = undefined;
 
@@ -79,6 +73,11 @@ class LeafletLocationPicker {
     } else {
       throw Error("LeafLetMapGeopMan MapContainer Ref not set");
     }
+  }
+
+  destroy() {
+    this.map?.remove();
+    this.map = undefined;
   }
 
   setPoint(geolocation: GeoLocation) {
@@ -151,6 +150,7 @@ export const LocationPicker = ({
   const refMapContainer = useRef<HTMLDivElement>(null);
   const refMap = useRef<LeafletLocationPicker>(undefined);
 
+  const [hasBaseMap, setHasBaseMap] = useState(true);
   const [hideAlternatives, setHideAlternatives] = useState(false);
   const [shouldSetIsDirty, setShouldSetIsDirty] = useState(false);
   const [point, setPoint] = useState<GeoLocation>({
@@ -172,6 +172,14 @@ export const LocationPicker = ({
     [setPoint] //, setValue, fieldNameLat, fieldNameLng]
   );
 
+  // Remove the map when the screen goes away, so its WebGL context and listeners are released.
+  useEffect(() => {
+    return () => {
+      refMap.current?.destroy();
+      refMap.current = undefined;
+    };
+  }, []);
+
   useEffect(() => {
     if (
       !window ||
@@ -181,7 +189,7 @@ export const LocationPicker = ({
     )
       return;
 
-    if (!refMap.current)
+    if (!refMap.current) {
       refMap.current = new LeafletLocationPicker(
         refMapContainer,
         (p) => {
@@ -192,6 +200,8 @@ export const LocationPicker = ({
         13,
         config.mapStyleUrl
       );
+      setHasBaseMap(refMap.current.hasBaseMap);
+    }
 
     if (
       !Number.isNaN(point.lat) &&
@@ -347,6 +357,14 @@ export const LocationPicker = ({
         gap={{ base: "4", s: "6" }}
       >
         <Box>
+          {!hasBaseMap && (
+            <Text role="status" fontSize="sm" mb="2">
+              {t(
+                "map.noWebGl2",
+                "This browser cannot show the background map. You can still use the map tools."
+              )}
+            </Text>
+          )}
           <AspectRatio
             ratio={16 / 9}
             border="1px solid"

@@ -1,6 +1,5 @@
 import L from "leaflet";
-import "maplibre-gl";
-import "@maplibre/maplibre-gl-leaflet";
+import { addMaplibreBaseLayer } from "~/utils/maplibreBaseLayer";
 import "leaflet/dist/leaflet.css";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
@@ -9,6 +8,8 @@ import isEmpty from "lodash/isEmpty";
 
 export class LeafletMapGeoman {
   map: L.Map | undefined;
+  /** False when the browser cannot draw the vector base map (no WebGL2). */
+  readonly hasBaseMap: boolean = false;
   bounds: [[number, number], [number, number]];
   setGeoJson: (geoJson: any) => void;
 
@@ -66,13 +67,7 @@ export class LeafletMapGeoman {
         maxZoom: 20,
       });
 
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      L.maplibreGL({
-        style,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">Openstreet Map Contributors</a>',
-      }).addTo(this.map);
+      this.hasBaseMap = addMaplibreBaseLayer(this.map, style);
 
       this.map.pm.setPathOptions({
         weight: 2,
@@ -89,6 +84,8 @@ export class LeafletMapGeoman {
         drawRectangle: false,
         drawCircleMarker: false,
         drawPolyline: true,
+        // newer Geoman versions offer a text tool by default; the tour path has no text layers
+        drawText: false,
         oneBlock: true,
       });
 
@@ -109,6 +106,11 @@ export class LeafletMapGeoman {
     } else {
       throw Error("LeafLetMapGeopMan MapContainer Ref not set");
     }
+  }
+
+  destroy() {
+    this.map?.remove();
+    this.map = undefined;
   }
 
   attachEvents(layer: any) {

@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from "react";
 
-import { Box, Heading } from "@chakra-ui/react";
+import { Box, Heading, Text } from "@chakra-ui/react";
 
 
 import { geoJSONLineLength, LeafletMapGeoman } from "../utils";
@@ -27,6 +27,7 @@ export const TourPathEditor = ({
   const refInitialDataSet = useRef<boolean>(true);
 
   const [geoJSON, setGeoJSON] = useState<any>({});
+  const [hasBaseMap, setHasBaseMap] = useState(true);
   
 
   let length = 0;
@@ -66,12 +67,21 @@ export const TourPathEditor = ({
       config.mapStyleUrl ?? "",
       i18n.language as any
     );
+    setHasBaseMap(refMap.current.hasBaseMap);
 
     // give the other effect a little bit of time to be applied 
     // and then make any path change dirty the form
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       refInitialDataSet.current = false;
-    }, 500)
+    }, 500);
+
+    // remove the map when the screen goes away; a rebuilt map starts its gate again
+    return () => {
+      clearTimeout(timer);
+      refInitialDataSet.current = true;
+      refMap.current?.destroy();
+      refMap.current = undefined;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -98,6 +108,14 @@ export const TourPathEditor = ({
       <Heading as="h2" mb="3" mt="10">
         {t("module.tour.heading.tourPath", "Tour path")}
       </Heading>
+      {!hasBaseMap && (
+        <Text role="status" fontSize="sm" mb="2">
+          {t(
+            "map.noWebGl2",
+            "This browser cannot show the background map. You can still use the map tools."
+          )}
+        </Text>
+      )}
       <Box position="relative" w="100%" h="0" pb="66.66%">
         <Box
           position="absolute"

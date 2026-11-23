@@ -335,6 +335,9 @@
       "title": "BenutzerInnen"
     }
   },
+  "map": {
+    "noWebGl2": "Dieser Browser kann die Hintergrundkarte nicht anzeigen. Die Kartenwerkzeuge funktionieren trotzdem."
+  },
   "menu": {
     "close": "Menü schließen",
     "open": "Menü öffnen"

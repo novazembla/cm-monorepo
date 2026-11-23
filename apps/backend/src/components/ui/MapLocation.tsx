@@ -1,10 +1,9 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Grid, Box, AspectRatio, Text } from "@chakra-ui/react";
 
 import L from "leaflet";
-import "maplibre-gl";
-import "@maplibre/maplibre-gl-leaflet";
+import { addMaplibreBaseLayer } from "~/utils/maplibreBaseLayer";
 import "leaflet/dist/leaflet.css";
 
 import type { GeoLocation } from "~/types";
@@ -27,6 +26,7 @@ L.Marker.prototype.options.icon = DefaultIcon;
 class LeafletLocationDisplay {
   pin: L.Marker | undefined;
   map: L.Map | undefined;
+  hasBaseMap = false;
 
   constructor(
     refContainer: React.RefObject<HTMLDivElement | null>,
@@ -44,18 +44,17 @@ class LeafletLocationDisplay {
         minZoom: 11,
       });
 
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      L.maplibreGL({
-        style,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">Openstreet Map Contributors</a>',
-      }).addTo(this.map);
+      this.hasBaseMap = addMaplibreBaseLayer(this.map, style);
 
       this.pin = undefined;
     } else {
       throw Error("LeafLetMapGeopMan MapContainer Ref not set");
     }
+  }
+
+  destroy() {
+    this.map?.remove();
+    this.map = undefined;
   }
 
   setPoint(geolocation: GeoLocation) {
@@ -84,6 +83,15 @@ export const MapLocation = ({
 
   const refMapContainer = useRef<HTMLDivElement>(null);
   const refMap = useRef<LeafletLocationDisplay>(undefined);
+  const [hasBaseMap, setHasBaseMap] = useState(true);
+
+  // Remove the map when the screen goes away, so its WebGL context and listeners are released.
+  useEffect(() => {
+    return () => {
+      refMap.current?.destroy();
+      refMap.current = undefined;
+    };
+  }, []);
 
   useEffect(() => {
     if (
@@ -94,13 +102,15 @@ export const MapLocation = ({
     )
       return;
 
-    if (!refMap.current)
+    if (!refMap.current) {
       refMap.current = new LeafletLocationDisplay(
         refMapContainer,
         config.mapOuterBounds,
         13,
         config.mapStyleUrl
       );
+      setHasBaseMap(refMap.current.hasBaseMap);
+    }
 
     refMap.current.setPoint({
       lat,
@@ -130,6 +140,14 @@ export const MapLocation = ({
       mt="2"
     >
       <Box>
+        {!hasBaseMap && (
+          <Text role="status" fontSize="sm" mb="2">
+            {t(
+              "map.noWebGl2",
+              "This browser cannot show the background map. You can still use the map tools."
+            )}
+          </Text>
+        )}
         <AspectRatio ratio={16 / 9}>
           <Box w="100%" h="100%" ref={refMapContainer}></Box>
         </AspectRatio>
