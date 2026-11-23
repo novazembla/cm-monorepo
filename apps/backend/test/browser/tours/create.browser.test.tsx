@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Create from "~/modules/Tours/Create";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandlers } from "../../support/apollo";
 import type { Role } from "../../support/data";
@@ -59,7 +60,7 @@ describe("Tours Create", () => {
     await button("Save").click();
 
     await expect.poll(() => r.apollo.callsOf("tourCreate").length).toBe(1);
-    const { data } = r.apollo.lastCall("tourCreate")!.variables;
+    const { data } = present(r.apollo.lastCall("tourCreate"), "the tourCreate call").variables;
     expect(data).toMatchObject({
       owner: { connect: { id: 2 } },
       status: PublishStatus.DRAFT,

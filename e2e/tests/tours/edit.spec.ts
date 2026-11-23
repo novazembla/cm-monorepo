@@ -19,7 +19,6 @@ import {
   sidebarLink,
   textbox,
   titleDe,
-  typeRichText,
   updateButton,
 } from "./helpers";
 

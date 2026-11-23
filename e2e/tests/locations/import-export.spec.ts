@@ -5,6 +5,7 @@
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb } from "../../support/db";
+import { present } from "../../support/narrow";
 import { loginAs } from "../../support/auth";
 import { runLocationExportJob, runLocationImportJob } from "../../support/jobs";
 import { resetGeocoderStubs } from "../../support/geocoder";
@@ -52,7 +53,7 @@ test.describe("Locations export and import @locations", () => {
   });
 
   test("export: filter, schedule, run the job, open the export, download: file rows = filtered count (L-P11)", async ({ page }) => {
-    const list = await locationsList35(f, base);
+    const list = await locationsList35(f);
     const suggestions = list.titles((l) => l.status === PublishStatus.SUGGESTION);
     await loginAs(page, "editor");
     await openLocationsList(page, 35);
@@ -65,17 +66,17 @@ test.describe("Locations export and import @locations", () => {
     await page.getByRole("textbox", { name: "Export Name" }).fill("Vorschläge");
     await page.getByRole("button", { name: "Schedule export" }).click();
     await expect(savedToast(page)).toBeVisible();
-    const exp = await e2eDb().dataExport.findFirst({ where: { title: "Vorschläge" } });
+    const exp = present(await e2eDb().dataExport.findFirst({ where: { title: "Vorschläge" } }), "the export row");
     expect(exp).toMatchObject({ type: "location", status: DataExportStatus.PROCESS, ownerId: base.users.editor.id });
     await mapLocationTaxonomies(f, base, { typeId: list.tax.id });
-    await runLocationExportJob(exp!.id);
+    await runLocationExportJob(exp.id);
 
     await page.getByRole("link", { name: "Exports", exact: true }).click();
     await expect(page).toHaveURL(/\/locations\/exports$/);
     const row = page.getByRole("row").filter({ hasText: "Vorschläge" });
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
     await row.getByRole("link", { name: "View import" }).click();
-    await expect(page).toHaveURL(new RegExp(`/locations/export/${exp!.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/locations/export/${exp.id}$`));
     await expect(page.getByText("Your export has been processed.")).toBeVisible();
 
     const titles = await downloadExportTitles(page);

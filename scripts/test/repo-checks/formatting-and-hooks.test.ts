@@ -45,7 +45,8 @@ describe("git hooks", () => {
     // Since husky 5, hooks live in a directory that `husky install` registers as core.hooksPath.
     const hooksPath = gitConfigGet("core.hooksPath");
     expect(hooksPath).not.toBeNull();
-    const dir = isAbsolute(hooksPath!) ? hooksPath! : join(REPO_ROOT, hooksPath!);
+    if (hooksPath === null) throw new Error("core.hooksPath is not set");
+    const dir = isAbsolute(hooksPath) ? hooksPath : join(REPO_ROOT, hooksPath);
     expect(existsSync(dir) && statSync(dir).isDirectory()).toBe(true);
     expect(existsSync(join(dir, "pre-commit"))).toBe(true);
   });

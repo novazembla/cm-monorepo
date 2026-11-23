@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import LocationsUpdate from "~/modules/Locations/Update";
 import ToursUpdate from "~/modules/Tours/Update";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { LOCATION_POINT, locationHandlers, locationUpdateRoute, tourHandlers, tourUpdateRoute } from "../../support/data";
 import { button, leaveGuardArmed, textbox } from "./helpers";
@@ -35,9 +36,9 @@ describe("LocationPicker", () => {
     const lngBefore = (longitude().element() as HTMLInputElement).value;
 
     // the pin sits in the centre; click well off it
-    leafletContainer()!.scrollIntoView({ block: "center" });
-    const { width, height } = leafletContainer()!.getBoundingClientRect();
-    await userEvent.click(page.elementLocator(leafletContainer()!), { position: { x: Math.round(width * 0.25), y: Math.round(height * 0.3) } });
+    present(leafletContainer(), "the map container").scrollIntoView({ block: "center" });
+    const { width, height } = present(leafletContainer(), "the map container").getBoundingClientRect();
+    await userEvent.click(page.elementLocator(present(leafletContainer(), "the map container")), { position: { x: Math.round(width * 0.25), y: Math.round(height * 0.3) } });
 
     await expect.poll(() => (latitude().element() as HTMLInputElement).value).not.toBe(latBefore);
     await expect.poll(() => (longitude().element() as HTMLInputElement).value).not.toBe(lngBefore);
@@ -48,7 +49,7 @@ describe("LocationPicker", () => {
 
     await button("Update").click();
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(1);
-    const data = r.apollo.lastCall("locationUpdate")!.variables.data;
+    const data = present(r.apollo.lastCall("locationUpdate"), "the locationUpdate call").variables.data;
     expect(data.lat).toBeCloseTo(shownLat, 6);
     expect(data.lng).toBeCloseTo(shownLng, 6);
   });
@@ -72,7 +73,7 @@ describe("LeafletMapGeoman", () => {
     await sleep(600);
 
     // keep the toolbar clear of the sticky sub navigation
-    mapContainer()!.scrollIntoView({ block: "center" });
+    present(mapContainer(), "the map container").scrollIntoView({ block: "center" });
     await page.getByTitle("Remove Layers").click();
     // the stored path's vertices lie on one line, so the centre of its box is on the stroke
     await page.elementLocator(drawnPaths()[0]).click();
@@ -83,7 +84,7 @@ describe("LeafletMapGeoman", () => {
 
     await button("Update").click();
     await expect.poll(() => r.apollo.callsOf("tourUpdate").length, { timeout: 5_000 }).toBe(1);
-    const path = r.apollo.lastCall("tourUpdate")!.variables.data.path;
+    const path = present(r.apollo.lastCall("tourUpdate"), "the tourUpdate call").variables.data.path;
     expect(path.type).toBe("FeatureCollection");
     expect(path.features).toHaveLength(0);
   });

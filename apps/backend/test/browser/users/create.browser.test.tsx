@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Create from "~/modules/Users/Create";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
 import { USER_CREATE_ROUTE, userHandlers } from "../../support/data";
@@ -43,7 +44,7 @@ describe("Users Create", () => {
     await submit().click();
 
     await expect.poll(() => r.apollo.callsOf("userCreate").length).toBe(1);
-    const call = r.apollo.lastCall("userCreate")!;
+    const call = present(r.apollo.lastCall("userCreate"), "the userCreate call");
     expect(call.variables.scope).toBe("backend");
     expect(call.variables.data).toEqual({
       firstName: "Erika",

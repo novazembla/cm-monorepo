@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Update from "~/modules/Users/Update";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";
 import type { GqlHandler } from "../../support/apollo";
@@ -74,7 +75,7 @@ describe("Users Update", () => {
     await submit().click();
 
     await expect.poll(() => r.apollo.callsOf("userUpdate").length).toBe(1);
-    const { variables } = r.apollo.lastCall("userUpdate")!;
+    const { variables } = present(r.apollo.lastCall("userUpdate"), "the userUpdate call");
     expect(variables.id).toBe(7);
     expect(variables.scope).toBe("backend");
     expect(variables.data).toEqual({
@@ -165,7 +166,7 @@ describe("Users Update", () => {
     await submit().click();
 
     await expect.poll(() => r.apollo.callsOf("userUpdate").length).toBe(1);
-    expect(r.apollo.lastCall("userUpdate")!.variables.data.email).toBe("Administrator@Test.local");
+    expect(present(r.apollo.lastCall("userUpdate"), "the userUpdate call").variables.data.email).toBe("Administrator@Test.local");
     await expect.poll(() => r.store.getState().user.emailVerified, BUG_ASSERT).toBe("yes");
   });
 });

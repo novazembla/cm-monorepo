@@ -11,6 +11,7 @@
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb, waitForToken } from "../../support/db";
+import { present } from "../../support/narrow";
 import { login, loginWithSession } from "../../support/auth";
 import { NEW_PASSWORD, expectLoginRefused, openProfile } from "./helpers";
 
@@ -49,10 +50,10 @@ test.describe("Users password reset, verification and profile @users", () => {
     await expect(page.getByText("We've sent you another email. Please check your inbox.")).toBeVisible();
 
     const token = await waitForToken(editor.id, "verifyEmail");
-    expect((await e2eDb().user.findUnique({ where: { id: editor.id } }))!.emailVerified).toBe(false);
+    expect(present(await e2eDb().user.findUnique({ where: { id: editor.id } }), "the user row").emailVerified).toBe(false);
     await page.goto(`/email-confirmation?token=${encodeURIComponent(token)}`);
     await expect(page.getByText("Your email has been confirmed.")).toBeVisible();
-    await expect.poll(async () => (await e2eDb().user.findUnique({ where: { id: editor.id } }))!.emailVerified).toBe(true);
+    await expect.poll(async () => present(await e2eDb().user.findUnique({ where: { id: editor.id } }), "the user row").emailVerified).toBe(true);
     expect(network.blocked).toEqual([]);
   });
 
@@ -68,7 +69,7 @@ test.describe("Users password reset, verification and profile @users", () => {
     await page.getByLabel("Last Name").fill("Mustermann");
     await page.getByRole("button", { name: "Update", exact: true }).click();
     await expect(page.getByText("The data has been saved", { exact: false }).first()).toBeVisible();
-    await expect.poll(async () => (await e2eDb().user.findUnique({ where: { id: base.users.editor.id } }))!.firstName).toBe("Erika");
+    await expect.poll(async () => present(await e2eDb().user.findUnique({ where: { id: base.users.editor.id } }), "the user row").firstName).toBe("Erika");
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Erika Mustermann", exact: true })).toBeVisible();

@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Update from "~/modules/Tours/Update";
 import { TourStopListing } from "~/modules/Tours/forms/TourStopListing";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { tourHandlers, tourStopItem, tourUpdateRoute } from "../../support/data";
 
@@ -19,7 +20,7 @@ const announcement = () => document.querySelector("[id^='rfd-announcement']")?.t
 /** Move the stop one place down with the keyboard: Space, ArrowDown, Space. */
 async function moveDownByKeyboard(stopId: number) {
   await expect.poll(() => !!handle(stopId)).toBe(true);
-  handle(stopId)!.focus();
+  present(handle(stopId), "the drag handle of the stop").focus();
   await userEvent.keyboard(" ");
   await expect.poll(announcement).toMatch(/lifted/i);
   await userEvent.keyboard("{ArrowDown}");
@@ -54,7 +55,7 @@ describe("Tours harness smoke: tour stop reorder by keyboard", () => {
     await moveDownByKeyboard(51);
 
     await expect.poll(() => r.apollo.callsOf("tourReorderTourStops").length).toBe(1);
-    expect(r.apollo.lastCall("tourReorderTourStops")!.variables).toEqual({
+    expect(present(r.apollo.lastCall("tourReorderTourStops"), "the tourReorderTourStops call").variables).toEqual({
       id: 31,
       data: [
         { id: 52, number: 1 },

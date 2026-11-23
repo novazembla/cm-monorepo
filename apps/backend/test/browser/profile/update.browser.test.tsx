@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Update from "~/modules/Profile/Update";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";
 import type { GqlHandler } from "../../support/apollo";
@@ -47,7 +48,7 @@ describe("Profile Update", () => {
     await submit().click();
 
     await expect.poll(() => r.apollo.callsOf("userProfileUpdate").length).toBe(1);
-    expect(r.apollo.lastCall("userProfileUpdate")!.variables).toEqual({
+    expect(present(r.apollo.lastCall("userProfileUpdate"), "the userProfileUpdate call").variables).toEqual({
       id: 2,
       scope: "backend",
       data: { firstName: "Edith", lastName: "Newname", email: "editor@test.local" },
@@ -80,7 +81,7 @@ describe("Profile Update", () => {
     await submit().click();
 
     await expect.poll(() => r.store.getState().user.emailVerified).toBe("no");
-    expect(r.apollo.lastCall("userProfileUpdate")!.variables.data.email).toBe("other@test.local");
+    expect(present(r.apollo.lastCall("userProfileUpdate"), "the userProfileUpdate call").variables.data.email).toBe("other@test.local");
     // the alert sits on the Locations list
     await userEvent.click(page.getByRole("link", { name: "Locations" }));
     await expect.element(page.getByText(ALERT, { exact: false })).toBeVisible();
@@ -94,7 +95,7 @@ describe("Profile Update", () => {
     await submit().click();
 
     await expect.poll(() => r.apollo.callsOf("userProfileUpdate").length).toBe(1);
-    expect(r.apollo.lastCall("userProfileUpdate")!.variables.data.email).toBe("Editor@Test.local");
+    expect(present(r.apollo.lastCall("userProfileUpdate"), "the userProfileUpdate call").variables.data.email).toBe("Editor@Test.local");
     await expect.poll(() => r.store.getState().user.emailVerified, BUG_ASSERT).toBe("yes");
   });
 

@@ -26,8 +26,8 @@ test.describe("Locations list @locations", () => {
   let list: Awaited<ReturnType<typeof locationsList35>>;
 
   test.beforeEach(async ({ page }) => {
-    const { base, f } = await resetAndSeed();
-    list = await locationsList35(f, base);
+    const { f } = await resetAndSeed();
+    list = await locationsList35(f);
     await loginAs(page, "editor");
   });
 

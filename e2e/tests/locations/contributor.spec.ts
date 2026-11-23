@@ -4,6 +4,7 @@
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb } from "../../support/db";
+import { present } from "../../support/narrow";
 import { loginAs } from "../../support/auth";
 import { runLocationExportJob } from "../../support/jobs";
 import { DataExportStatus, PublishStatus, type Factories } from "../../../packages/api/test/support/factories";
@@ -78,11 +79,11 @@ test.describe("Locations as contributor @locations", () => {
     await page.getByRole("button", { name: "Schedule export" }).click();
     await expect(savedToast(page)).toBeVisible();
 
-    const exp = await e2eDb().dataExport.findFirst({ where: { title: "Meine Orte" } });
+    const exp = present(await e2eDb().dataExport.findFirst({ where: { title: "Meine Orte" } }), "the export row");
     expect(exp).toMatchObject({ ownerId: base.users.contributor.id, type: "location" });
     await mapLocationTaxonomies(f, base);
-    await runLocationExportJob(exp!.id);
-    expect((await e2eDb().dataExport.findUnique({ where: { id: exp!.id } }))?.status).toBe(DataExportStatus.PROCESSED);
+    await runLocationExportJob(exp.id);
+    expect((await e2eDb().dataExport.findUnique({ where: { id: exp.id } }))?.status).toBe(DataExportStatus.PROCESSED);
 
     await page.getByRole("link", { name: "Exports", exact: true }).click();
     await expect(page).toHaveURL(/\/locations\/exports$/);
@@ -90,7 +91,7 @@ test.describe("Locations as contributor @locations", () => {
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
     // the list's "View" action is disabled for contributors (a known shared bug), so the detail
     // page is opened by URL here
-    await enterSpaUrl(page, `/locations/export/${exp!.id}`);
+    await enterSpaUrl(page, `/locations/export/${exp.id}`);
     await expect(page.getByText("Your export has been processed.")).toBeVisible();
 
     const titles = await downloadExportTitles(page);

@@ -283,6 +283,7 @@ Smoke tests show each one in use: `apps/backend/test/browser/smoke/admin-{upload
 | `apollo.ts` – `createTestApollo()` | handlers keyed by operation name: a static `{ data }` / `{ errors }` or `(variables) => result`; same `defaultOptions` as the app (errors do not throw) |
 | `data.ts` | `appUser("editor")` (the Redux user with the real role permissions), `BASELINE_USERS`, `defaultModules`, `EVENT_TYPE`, `settingsState({ taxMapping: { eventType: "1" } })`; locations: `locationFixture()`, `locationHandlers()`, `geocodeResult()` … (see "Locations round helpers"); tours: `tourFixture()`, `tourStopFixture()`, `tourHandlers()` … (see "Tours round helpers") |
 | `uploads.ts` – `stubUploads()` | `const up = stubUploads(); await userEvent.upload(input, imageFile()); up.last()?.connectWith; const h = up.hold(); h.request?.progress(50, 100); h.release()` – stub on `axios.request` for the uploaders, restored after each test (see "Round `admin` browser helpers") |
+| `narrow.ts` – `present()` | `present(r.apollo.lastCall("tourUpdate"), "the tourUpdate call").variables` – returns the value or throws a clear message when it is `null`/`undefined`; use it instead of `!` |
 
 Rules: test files never import `@testing-library/react`; they render only through `renderWithProviders`. Use `page`, `userEvent` and `expect.element` from `"vitest/browser"`. In Vitest 5 browser mode, `toHaveTextContent` is an exact match; use `toMatchTextContent` for partial text. Selectors, in this order: role + accessible name → label → visible text → existing stable id/name. `data-testid` only with a justifying comment.
 
@@ -296,6 +297,7 @@ Rules: test files never import `@testing-library/react`; they render only throug
 | `geocoder.ts` | `await resetGeocoderStubs(); await e2eGeocoder("nominatim").respondWith({ body: featureCollection([...]) }); await e2eGeocoder("here").requests()` (stubs started by the stack) |
 | `jobs.ts` | `await runImportJob(id)`, `await runExportJob(id)`, `await runLocationImportJob(id)`, `await runLocationExportJob(id)` (location jobs geocode against the stubs); `runJob(script, args)` → `{ code, stdout, stderr }` (tsx, cwd `e2e/.cwd`, `TEST_ENV` + the API's `API_PORT`/`BASE_URL_API=http://localhost:4499`/`BASE_URL_FRONTEND` + container URL; export file URLs therefore point at the e2e API) |
 | `scenarios.ts` | named compositions of factories: `eventsList35`, `eventsMixedOwners`, `csvImportReady`, `exportReady`, … (round one); `tourWithStops(f, o)` (tours round, see below) |
+| `narrow.ts` – `present()` | `const exp = present(await e2eDb().dataExport.findFirst({ where }), "the export row")` – returns the value or throws a clear message when it is `null`/`undefined`; use it instead of `!` |
 
 ## Commands
 

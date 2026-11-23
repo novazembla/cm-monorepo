@@ -119,8 +119,8 @@ async function openLocationCreate(page: Page, total: number) {
 
 test.describe("Locations screenshots @locations @visual", () => {
   test("list, full page: filter panel open, pagination and export form, then the export form's field error (L-V1 + L-V6)", async ({ page }) => {
-    const { base, f } = await resetAndSeed();
-    await locationsList35(f, base);
+    const { f } = await resetAndSeed();
+    await locationsList35(f);
     await olderLocations(f);
     await loginAs(page, "editor");
     await openLocationsList(page, 125);
@@ -164,8 +164,8 @@ test.describe("Locations screenshots @locations @visual", () => {
   });
 
   test("delete dialog (L-V3)", async ({ page }) => {
-    const { base, f } = await resetAndSeed();
-    await locationsList35(f, base);
+    const { f } = await resetAndSeed();
+    await locationsList35(f);
     await loginAs(page, "editor");
     await openLocationsList(page, 35);
     await locationRow(page, "Listort 35").getByRole("button", { name: "Delete location" }).click();

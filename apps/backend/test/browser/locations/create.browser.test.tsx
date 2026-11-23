@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Create from "~/modules/Locations/Create";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
 import { LOCATION_CREATE_ROUTE, locationHandlers } from "../../support/data";
@@ -70,7 +71,7 @@ describe("Locations Create", () => {
     await saveDraft().click();
     await expect.poll(() => r.apollo.callsOf("locationCreate").length).toBe(1);
 
-    const data = r.apollo.lastCall("locationCreate")!.variables.data;
+    const data = present(r.apollo.lastCall("locationCreate"), "the locationCreate call").variables.data;
     expect(data.owner).toEqual({ connect: { id: 2 } });
     expect(data.status).toBe(PublishStatus.DRAFT);
     expect(data.lat).toBeCloseTo(52.51, 6);

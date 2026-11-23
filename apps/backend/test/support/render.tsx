@@ -38,12 +38,13 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { ApolloProvider } from "@apollo/client/react";
-import { createMemoryRouter, type Location, type RouteObject, type Router as DataRouter } from "react-router";
+import { createMemoryRouter, type Location, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 
 import * as slices from "~/redux/slices";
-import { ConfigContext, ConfigContextProvider } from "~/provider/ConfigContextProvider";
+import { ConfigContext } from "~/provider/ConfigContext";
+import { ConfigContextProvider } from "~/provider/ConfigContextProvider";
 import { config as appConfig, type AppConfig } from "~/config";
 import { system } from "~/theme/system";
 import { Toaster } from "~/components/chakra/toaster";
@@ -87,6 +88,8 @@ export interface TestHistory {
   listen(fn: (location: Location) => void): () => void;
   readonly entries: Location[];
 }
+
+type DataRouter = ReturnType<typeof createMemoryRouter>;
 
 /** `r.history` on top of a data router: the live location, push, goBack, the visited entries and a location listener. */
 export function historyOf(router: DataRouter): TestHistory {

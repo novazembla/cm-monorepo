@@ -5,6 +5,7 @@
  */
 import { expect } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { present } from "../../support/narrow";
 
 export { BUG_ASSERT, savedToasts, savedToastsAddedSince } from "../events/fixtures";
 
@@ -54,7 +55,7 @@ export const shownStopOrder = () =>
  */
 export async function keyboardDrag(stopId: number, moves: number) {
   await expect.poll(() => !!dragHandle(stopId)).toBe(true);
-  dragHandle(stopId)!.focus();
+  present(dragHandle(stopId), "the drag handle of the stop").focus();
   await userEvent.keyboard(" ");
   await expect.poll(announcement).toMatch(/lifted/i);
   for (let i = 0; i < moves; i++) {

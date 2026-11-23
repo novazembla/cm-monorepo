@@ -19,6 +19,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Update from "~/modules/Tours/Update";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
 import { tourFixture, tourHandlers, tourStopItem, tourUpdateRoute, tourWithoutStopsFixture } from "../../support/data";
@@ -101,16 +102,16 @@ describe("Tours Update: path editor", () => {
     expect(leaveGuardArmed()).toBe(false);
 
     // keep the toolbar clear of the sticky sub navigation
-    mapContainer()!.scrollIntoView({ block: "center" });
+    present(mapContainer(), "the map container").scrollIntoView({ block: "center" });
     await page.getByTitle("Draw Polyline").click();
-    const { width, height } = mapContainer()!.getBoundingClientRect();
+    const { width, height } = present(mapContainer(), "the map container").getBoundingClientRect();
     const points = [
       { x: Math.round(width * 0.3), y: Math.round(height * 0.3) },
       { x: Math.round(width * 0.6), y: Math.round(height * 0.5) },
     ];
     // a fresh locator per click: the derived locator depends on the container's text (Geoman's tooltip changes)
-    for (const position of points) await userEvent.click(page.elementLocator(mapContainer()!), { position });
-    await page.elementLocator(document.querySelector<HTMLElement>(".leaflet-pm-actions-container .action-finish")!).click();
+    for (const position of points) await userEvent.click(page.elementLocator(present(mapContainer(), "the map container")), { position });
+    await page.elementLocator(present(document.querySelector<HTMLElement>(".leaflet-pm-actions-container .action-finish"), "the finish action of the drawing toolbar")).click();
     await expect.poll(() => Number(lengthText()), { timeout: 5_000 }).toBeGreaterThan(0);
 
     await expect.poll(leaveGuardArmed, { timeout: 5_000 }).toBe(true);

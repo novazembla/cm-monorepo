@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Update from "~/modules/Locations/Update";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { locationFixture, locationHandlers, locationImage, locationUpdateRoute } from "../../support/data";
 import { defaultLanguage } from "~/config/internationalization";
@@ -80,7 +81,7 @@ describe("Locations Update: gallery images", () => {
     await updateButton().click();
 
     await expect.poll(() => r.apollo.lastCall("locationUpdate")?.variables.data.images?.set).toEqual([{ id: 303 }, { id: 302 }]);
-    const update = r.apollo.lastCall("locationUpdate")!.variables.data.images.update;
+    const update = present(r.apollo.lastCall("locationUpdate"), "the locationUpdate call").variables.data.images.update;
     expect(update.map((u: any) => [u.where.id, u.data.orderNumber, u.data.alt_de])).toEqual([
       [303, 0, "Bild 303"],
       [302, 1, "Bild 302"],

@@ -8,6 +8,7 @@
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb } from "../../support/db";
+import { present } from "../../support/narrow";
 import { login, loginAs, logout } from "../../support/auth";
 import { NEW_PASSWORD, expectLoginRefused, openUsersList, savedToast, sidebarLink, userRow } from "./helpers";
 
@@ -31,7 +32,7 @@ test.describe("Users administration @users", () => {
     await expect(page).toHaveURL(/\/users\/?$/);
     await expect(savedToast(page)).toBeVisible();
     await expect(userRow(page, "neue.redakteurin@example.test")).toBeVisible();
-    const created = (await e2eDb().user.findUnique({ where: { email: "neue.redakteurin@example.test" } }))!;
+    const created = present(await e2eDb().user.findUnique({ where: { email: "neue.redakteurin@example.test" } }), "the user row");
     expect(created.role).toBe("editor");
 
     await logout(page, "Administrator Test");
@@ -55,7 +56,7 @@ test.describe("Users administration @users", () => {
     await expect(page.getByText("The user is/will be banned on the platform")).toBeVisible();
     await page.getByRole("button", { name: "Update", exact: true }).click();
     await expect(savedToast(page)).toBeVisible();
-    await expect.poll(async () => (await e2eDb().user.findUnique({ where: { id: target.id } }))!.userBanned).toBe(true);
+    await expect.poll(async () => present(await e2eDb().user.findUnique({ where: { id: target.id } }), "the user row").userBanned).toBe(true);
 
     await logout(page, "Administrator Test");
     await expectLoginRefused(page, "zu.sperren@example.test", "pw-sperren-1");

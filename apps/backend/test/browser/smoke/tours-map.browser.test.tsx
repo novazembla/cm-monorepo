@@ -13,6 +13,7 @@ import Create from "~/modules/Tours/Create";
 import Index from "~/modules/Tours/Index";
 import CreateTourStop from "~/modules/Tours/CreateTourStop";
 import UpdateTourStop from "~/modules/Tours/UpdateTourStop";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   TOUR_CREATE_ROUTE,
@@ -52,7 +53,7 @@ describe("Tours harness smoke: Update screen with the real map", () => {
     await expect.element(page.getByText("Stop 2")).toBeVisible();
     await expect.poll(mapBuilt, { timeout: 5_000 }).toBe(true);
     await expect.poll(maplibreCanvas, { timeout: 5_000 }).toBe(true);
-    const box = document.querySelector(".mapcontainer")!.getBoundingClientRect();
+    const box = present(document.querySelector(".mapcontainer"), "the map container").getBoundingClientRect();
     expect(box.height).toBeGreaterThan(100);
 
     // the stored LineString is drawn and measured (about 1.75 km for TOUR_PATH)
@@ -61,7 +62,7 @@ describe("Tours harness smoke: Update screen with the real map", () => {
 
     await page.getByRole("button", { name: "Update" }).first().click();
     await expect.poll(() => r.apollo.callsOf("tourUpdate").length, { timeout: 5_000 }).toBe(1);
-    const { id, data } = r.apollo.lastCall("tourUpdate")!.variables;
+    const { id, data } = present(r.apollo.lastCall("tourUpdate"), "the tourUpdate call").variables;
     expect(id).toBe(31);
     expect(data.title).toEqual({ de: "Rundgang Mitte", en: "Walk Mitte" });
     expect(data.path.type).toBe("FeatureCollection");
@@ -122,7 +123,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
     await fillTexts();
     await page.getByRole("button", { name: "Save" }).first().click();
     await expect.poll(() => r.apollo.callsOf("tourStopCreate").length, { timeout: 5_000 }).toBe(1);
-    expect(r.apollo.lastCall("tourStopCreate")!.variables.data).toMatchObject({ tourId: 31, locationId: 22 });
+    expect(present(r.apollo.lastCall("tourStopCreate"), "the tourStopCreate call").variables.data).toMatchObject({ tourId: 31, locationId: 22 });
     expect(r.apollo.callsOf("tour")[0].variables).toEqual({ id: 31 });
     expect(r.apollo.callsOf("locations").length).toBeGreaterThan(0);
     expect(unhandled(r, handlers)).toEqual([]);
@@ -138,7 +139,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
 
     await expect.poll(() => r.apollo.callsOf("tourStopDelete").length).toBe(1);
-    expect(r.apollo.lastCall("tourStopDelete")!.variables).toMatchObject({ id: 52 });
+    expect(present(r.apollo.lastCall("tourStopDelete"), "the tourStopDelete call").variables).toMatchObject({ id: 52 });
     await expect.element(page.getByText("Stop 2")).not.toBeInTheDocument();
     expect(unhandled(r, handlers)).toEqual([]);
   });
@@ -156,7 +157,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
       await dialog.getByRole("button", { name: "Delete" }).click();
 
       await expect.poll(() => r.apollo.callsOf("tourDelete").length).toBe(1);
-      expect(r.apollo.lastCall("tourDelete")!.variables).toMatchObject({ id: 32 });
+      expect(present(r.apollo.lastCall("tourDelete"), "the tourDelete call").variables).toMatchObject({ id: 32 });
       expect(unhandled(r, handlers)).toEqual([]);
     } finally {
       document.body.style.paddingTop = "";
@@ -175,7 +176,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
 
     await page.getByRole("button", { name: "Update" }).first().click();
     await expect.poll(() => r.apollo.callsOf("tourStopUpdate").length, { timeout: 5_000 }).toBe(1);
-    const { id, data } = r.apollo.lastCall("tourStopUpdate")!.variables;
+    const { id, data } = present(r.apollo.lastCall("tourStopUpdate"), "the tourStopUpdate call").variables;
     expect(id).toBe(51);
     expect(data).toMatchObject({ locationId: 21, title: { de: "Halt 1", en: "Stop 1" } });
     expect(unhandled(r, handlers)).toEqual([]);

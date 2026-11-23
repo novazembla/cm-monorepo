@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Update from "~/modules/Locations/Update";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { geocodeResult, locationFixture, locationHandlers, locationUpdateRoute } from "../../support/data";
 import { BUG_ASSERT, NO_MAP, leaveGuardArmed, sleep } from "./helpers";
@@ -54,7 +55,7 @@ describe("Locations address search", () => {
 
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("locationUpdate")).toBeDefined();
-    const data = r.apollo.lastCall("locationUpdate")!.variables.data;
+    const data = present(r.apollo.lastCall("locationUpdate"), "the locationUpdate call").variables.data;
     expect(data.lat).toBeCloseTo(PARISER_PLATZ.lat, 6);
     expect(data.lng).toBeCloseTo(PARISER_PLATZ.lng, 6);
   });

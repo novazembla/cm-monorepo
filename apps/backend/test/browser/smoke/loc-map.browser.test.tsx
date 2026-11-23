@@ -13,6 +13,7 @@ import Update from "~/modules/Locations/Update";
 import Create from "~/modules/Locations/Create";
 import Index from "~/modules/Locations/Index";
 import { locationCreateMutationGQL } from "@culturemap/core";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import {
   LOCATION_CREATE_ROUTE,
@@ -101,7 +102,7 @@ describe("Locations harness smoke: real map without the override", () => {
 
     await page.getByRole("button", { name: "Update" }).first().click();
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length, { timeout: 5_000 }).toBe(1);
-    const data = r.apollo.lastCall("locationUpdate")!.variables.data;
+    const data = present(r.apollo.lastCall("locationUpdate"), "the locationUpdate call").variables.data;
     expect(data.lat).toBeCloseTo(52.5163, 6);
     expect(data.lng).toBeCloseTo(13.3777, 6);
   });

@@ -30,6 +30,7 @@ import ProfileUpdate from "~/modules/Profile/Update";
 import ProfilePassword from "~/modules/Profile/Password";
 import TaxonomiesCreate from "~/modules/Taxonomies/Create";
 import TaxonomiesCreateTerm from "~/modules/Taxonomies/CreateTerm";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { LOCATION_CREATE_ROUTE, TOUR_CREATE_ROUTE, locationHandlers, tourHandlers, userHandlers } from "../../support/data";
 import { eventTypeTaxonomy } from "../events/fixtures";
@@ -226,7 +227,7 @@ describe("required star: a label has the star exactly when an empty submit shows
       for (const [label, message] of Object.entries(form.conditional ?? {})) {
         const field = fields.find((f) => f.label === label);
         expect(field, `${label} is on the form`).toBeDefined();
-        expect(field!.message !== "", label).toBe(message);
+        expect(present(field, `${label} on the form`).message !== "", label).toBe(message);
       }
     });
   }

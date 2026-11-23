@@ -1,8 +1,6 @@
-import React, { Context, createContext } from "react";
-import { config, AppConfig } from "~/config";
-
-// create context
-export const ConfigContext: Context<AppConfig> = createContext<AppConfig>(config);
+import React from "react";
+import { config } from "~/config";
+import { ConfigContext } from "./ConfigContext";
 
 // context provider
 export const ConfigContextProvider = ({ children }: {

@@ -5,6 +5,7 @@
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb } from "../../support/db";
+import { present } from "../../support/narrow";
 import { loginAs } from "../../support/auth";
 import { runExportJob, runImportJob } from "../../support/jobs";
 import { DEFAULT_CSV_ROWS, csvImportReady, eventCsv, eventsList35 } from "../../support/scenarios";
@@ -44,16 +45,16 @@ test.describe("Events export and import @events", () => {
     await page.getByRole("textbox", { name: "Export Name" }).fill("Entwürfe");
     await page.getByRole("button", { name: "Schedule export" }).click();
     await expect(savedToast(page)).toBeVisible();
-    const exp = await e2eDb().dataExport.findFirst({ where: { title: "Entwürfe" } });
+    const exp = present(await e2eDb().dataExport.findFirst({ where: { title: "Entwürfe" } }), "the export row");
     expect(exp).toMatchObject({ type: "event", status: DataExportStatus.PROCESS, ownerId: base.users.editor.id });
-    await runExportJob(exp!.id);
+    await runExportJob(exp.id);
 
     await page.getByRole("link", { name: "Exports", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/exports$/);
     const row = page.getByRole("row").filter({ hasText: "Entwürfe" });
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
     await row.getByRole("link", { name: "View import" }).click();
-    await expect(page).toHaveURL(new RegExp(`/events/export/${exp!.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/events/export/${exp.id}$`));
     await expect(page.getByText("Your export has been processed.")).toBeVisible();
     await expect(page.getByText("Export Name: Entwürfe")).toBeVisible();
 

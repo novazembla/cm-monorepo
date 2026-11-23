@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Update from "~/modules/Tours/Update";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { tourHandlers, tourUpdateRoute, tourWithoutStopsFixture } from "../../support/data";
 
@@ -26,25 +27,25 @@ describe("Tours harness smoke: Geoman drawing", () => {
     expect(lengthText()).toBe("0.00");
 
     // keep the toolbar clear of the sticky sub navigation
-    mapContainer()!.scrollIntoView({ block: "center" });
+    present(mapContainer(), "the map container").scrollIntoView({ block: "center" });
     await page.getByTitle("Draw Polyline").click();
-    const { width, height } = mapContainer()!.getBoundingClientRect();
+    const { width, height } = present(mapContainer(), "the map container").getBoundingClientRect();
     const points = [
       { x: Math.round(width * 0.3), y: Math.round(height * 0.3) },
       { x: Math.round(width * 0.5), y: Math.round(height * 0.5) },
       { x: Math.round(width * 0.7), y: Math.round(height * 0.4) },
     ];
     // a fresh locator per click: the derived locator depends on the container's text (Geoman's tooltip changes)
-    for (const position of points) await userEvent.click(page.elementLocator(mapContainer()!), { position });
+    for (const position of points) await userEvent.click(page.elementLocator(present(mapContainer(), "the map container")), { position });
     // "Finish" of the polyline tool (the edit/drag/cut modes have their own "Finish" actions)
-    await page.elementLocator(document.querySelector<HTMLElement>(".leaflet-pm-actions-container .action-finish")!).click();
+    await page.elementLocator(present(document.querySelector<HTMLElement>(".leaflet-pm-actions-container .action-finish"), "the finish action of the drawing toolbar")).click();
 
     await expect.poll(drawnPaths, { timeout: 5_000 }).toBe(1);
     await expect.poll(() => Number(lengthText()), { timeout: 5_000 }).toBeGreaterThan(0);
 
     await page.getByRole("button", { name: "Update" }).first().click();
     await expect.poll(() => r.apollo.callsOf("tourUpdate").length, { timeout: 5_000 }).toBe(1);
-    const path = r.apollo.lastCall("tourUpdate")!.variables.data.path;
+    const path = present(r.apollo.lastCall("tourUpdate"), "the tourUpdate call").variables.data.path;
     expect(path.type).toBe("FeatureCollection");
     expect(path.features).toHaveLength(1);
     expect(path.features[0].properties.type).toBe("polyline");

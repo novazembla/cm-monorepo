@@ -59,7 +59,8 @@ async function pgClient(): Promise<pg.Client> {
 
 export async function resetDb(): Promise<void> {
   const c = await pgClient();
-  await c.query(truncateSql!);
+  if (truncateSql === undefined) throw new Error("resetDb: the TRUNCATE statement was not prepared");
+  await c.query(truncateSql);
 }
 
 export async function resetAndSeed(): Promise<{ base: Baseline; f: Factories; prisma: PrismaClient }> {
@@ -82,7 +83,8 @@ export async function tokenFor(userId: number, type: TokenType): Promise<string 
 export async function waitForToken(userId: number, type: TokenType, timeout = 10_000): Promise<string> {
   let found: string | undefined;
   await expect.poll(async () => (found = await tokenFor(userId, type)), { timeout, message: `token row ${type} of user ${userId}` }).toBeTruthy();
-  return found!;
+  if (found === undefined) throw new Error(`waitForToken: no token row ${type} for user ${userId}`);
+  return found;
 }
 
 export async function closeE2eDb(): Promise<void> {

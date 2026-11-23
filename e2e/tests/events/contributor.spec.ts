@@ -4,6 +4,7 @@
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb } from "../../support/db";
+import { present } from "../../support/narrow";
 import { loginAs } from "../../support/auth";
 import { runExportJob } from "../../support/jobs";
 import { eventsMixedOwners } from "../../support/scenarios";
@@ -64,10 +65,10 @@ test.describe("Events as contributor @events", () => {
     await page.getByRole("button", { name: "Schedule export" }).click();
     await expect(savedToast(page)).toBeVisible();
 
-    const exp = await e2eDb().dataExport.findFirst({ where: { title: "Meine Events" } });
+    const exp = present(await e2eDb().dataExport.findFirst({ where: { title: "Meine Events" } }), "the export row");
     expect(exp).toMatchObject({ ownerId: base.users.contributor.id, type: "event" });
-    await runExportJob(exp!.id);
-    expect((await e2eDb().dataExport.findUnique({ where: { id: exp!.id } }))?.status).toBe(DataExportStatus.PROCESSED);
+    await runExportJob(exp.id);
+    expect((await e2eDb().dataExport.findUnique({ where: { id: exp.id } }))?.status).toBe(DataExportStatus.PROCESSED);
 
     await page.getByRole("link", { name: "Exports", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/exports$/);
@@ -75,8 +76,8 @@ test.describe("Events as contributor @events", () => {
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
     // "View import" is disabled for contributors and must not navigate (owner); its state is
     // asserted in the admin lists browser test, so the detail page is opened by URL here
-    await enterSpaUrl(page, `/events/export/${exp!.id}`);
-    await expect(page).toHaveURL(new RegExp(`/events/export/${exp!.id}$`));
+    await enterSpaUrl(page, `/events/export/${exp.id}`);
+    await expect(page).toHaveURL(new RegExp(`/events/export/${exp.id}$`));
     await expect(page.getByText("Your export has been processed.")).toBeVisible();
 
     const titles = await downloadExportTitles(page);

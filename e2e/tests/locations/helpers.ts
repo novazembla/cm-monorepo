@@ -174,7 +174,7 @@ export interface ListLocation {
  * - one "Einrichtungsart" term: Museum if n % 3 === 0, Galerie if n % 3 === 1, Bühne if n % 3 === 2;
  * - a full address; updatedAt = 2025-06-01 08:00 Berlin + n hours (newest: n = 35).
  */
-export async function locationsList35(f: Factories, _base: Baseline) {
+export async function locationsList35(f: Factories) {
   const tax = await locationTypeTaxonomy(f);
   const locations: ListLocation[] = [];
   for (let n = 1; n <= 35; n++) {

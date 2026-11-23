@@ -14,6 +14,7 @@ import Update from "~/modules/Locations/Update";
 import PagesUpdate from "~/modules/Pages/Update";
 import { TextEditor } from "~/components/forms/TextEditor";
 import { toaster } from "~/components/chakra/toasterInstance";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { locationFixture, locationHandlers, locationUpdateRoute, pageFixture, pageHandlers, pageUpdateRoute } from "../../support/data";
 import { button } from "./helpers";
@@ -35,7 +36,7 @@ const save = async (r: ReturnType<typeof renderUpdate>) => {
   const before = r.apollo.callsOf("locationUpdate").length;
   await button("Update").click();
   await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(before + 1);
-  return r.apollo.lastCall("locationUpdate")!.variables.data;
+  return present(r.apollo.lastCall("locationUpdate"), "the locationUpdate call").variables.data;
 };
 
 /** The links of a saved HTML string. */
@@ -43,10 +44,10 @@ const linksIn = (html: string) => [...new DOMParser().parseFromString(html, "tex
 
 /** Selects the whole text of the editor's first paragraph through the DOM selection. */
 const selectFirstParagraph = (editor: Element) => {
-  const paragraph = editor.querySelector("p")!;
+  const paragraph = present(editor.querySelector("p"), "a <p> element in the editor");
   const range = document.createRange();
   range.selectNodeContents(paragraph);
-  const selection = window.getSelection()!;
+  const selection = present(window.getSelection(), "the window selection");
   selection.removeAllRanges();
   selection.addRange(range);
 };
@@ -96,7 +97,7 @@ describe("TextEditor", () => {
     );
     await expect.poll(() => offersEn().element().querySelectorAll("a").length).toBe(1);
 
-    await page.elementLocator(offersEn().element().querySelector("a")!).click();
+    await page.elementLocator(present(offersEn().element().querySelector("a"), "a <a> element in the editor")).click();
     await expect.element(toolbarButton("Remove link")).toBeVisible();
     await toolbarButton("Add link").click();
     const url = offersEnEditor().getByRole("textbox", { name: /^Url/ });
@@ -191,7 +192,7 @@ describe("TextEditor: formatting, saved HTML (AD-E1)", () => {
   it("'Clear Formatting' with the text selected removes the marks (AD-E1)", async () => {
     const r = renderOffers("<p><strong><em>styled</em></strong></p>");
     await expect.poll(() => offersEn().element().querySelectorAll("strong").length).toBe(1);
-    await clickInto(offersEn().element().querySelector("strong")!);
+    await clickInto(present(offersEn().element().querySelector("strong"), "a <strong> element in the editor"));
     selectFirstParagraph(offersEn().element());
     await toolbarButton("Clear Formatting").click();
     expect((await saveClean(r)).offers.en).toBe("<p>styled</p>");
@@ -223,11 +224,11 @@ describe("TextEditor: toolbar state (AD-E2)", () => {
     renderOffers("<p>plain <strong>heavy</strong> plain</p>");
     await expect.poll(() => offersEn().element().querySelectorAll("strong").length).toBe(1);
 
-    await clickInto(offersEn().element().querySelector("strong")!);
+    await clickInto(present(offersEn().element().querySelector("strong"), "a <strong> element in the editor"));
     await expect.element(toolbarButton("Remove bold text format")).toHaveAttribute("data-active", "");
     await expect.element(toolbarButton("Format text italic")).not.toHaveAttribute("data-active");
 
-    await clickInto(offersEn().element().querySelector("p")!);
+    await clickInto(present(offersEn().element().querySelector("p"), "a <p> element in the editor"));
     await userEvent.keyboard("{Home}");
     await expect.element(toolbarButton("Format text bold")).not.toHaveAttribute("data-active");
     await expect.element(toolbarButton("Remove bold text format")).not.toBeInTheDocument();
@@ -236,7 +237,7 @@ describe("TextEditor: toolbar state (AD-E2)", () => {
   it("the italic button is named 'Remove italic text format' inside italic text (AD-E2)", async () => {
     renderOffers("<p>plain <em>slanted</em></p>");
     await expect.poll(() => offersEn().element().querySelectorAll("em").length).toBe(1);
-    await clickInto(offersEn().element().querySelector("em")!);
+    await clickInto(present(offersEn().element().querySelector("em"), "a <em> element in the editor"));
     await expect.element(toolbarButton("Remove italic text format")).toHaveAttribute("data-active", "");
   });
 
@@ -255,7 +256,7 @@ describe("TextEditor: toolbar state (AD-E2)", () => {
     await offersEn().click();
     await userEvent.keyboard("{End}");
     await expect.element(toolbarButton("Add link")).toBeDisabled();
-    await clickInto(offersEn().element().querySelector("a")!);
+    await clickInto(present(offersEn().element().querySelector("a"), "a <a> element in the editor"));
     await expect.element(toolbarButton("Add link")).toBeEnabled();
     await expect.element(toolbarButton("Add link")).toHaveAttribute("data-active", "");
   });
@@ -312,7 +313,7 @@ describe("TextEditor: link dialog (AD-E4)", () => {
   it("Cancel in the link dialog leaves the link unchanged (AD-E4)", async () => {
     const r = withLink();
     await expect.poll(() => offersEn().element().querySelectorAll("a").length).toBe(1);
-    await clickInto(offersEn().element().querySelector("a")!);
+    await clickInto(present(offersEn().element().querySelector("a"), "a <a> element in the editor"));
     await toolbarButton("Add link").click();
     const url = offersEnEditor().getByRole("textbox", { name: /^Url/ });
     await expect.element(url).toHaveValue("https://example.org/visit");
@@ -329,7 +330,7 @@ describe("TextEditor: link dialog (AD-E4)", () => {
   it("'Remove link' takes the link away and keeps its text (AD-E4)", async () => {
     const r = withLink();
     await expect.poll(() => offersEn().element().querySelectorAll("a").length).toBe(1);
-    await clickInto(offersEn().element().querySelector("a")!);
+    await clickInto(present(offersEn().element().querySelector("a"), "a <a> element in the editor"));
     await toolbarButton("Remove link").click();
     await expect.poll(() => offersEn().element().querySelectorAll("a").length).toBe(0);
     await expect.element(toolbarButton("Remove link")).not.toBeInTheDocument();
@@ -339,7 +340,7 @@ describe("TextEditor: link dialog (AD-E4)", () => {
   it("a new URL typed into the dialog of an existing link replaces the href and keeps the text (AD-E4)", async () => {
     const r = withLink();
     await expect.poll(() => offersEn().element().querySelectorAll("a").length).toBe(1);
-    await clickInto(offersEn().element().querySelector("a")!);
+    await clickInto(present(offersEn().element().querySelector("a"), "a <a> element in the editor"));
     await toolbarButton("Add link").click();
     const url = offersEnEditor().getByRole("textbox", { name: /^Url/ });
     await userEvent.clear(url);
@@ -384,7 +385,7 @@ describe("TextEditor: keyboard (AD-E5)", () => {
   it("Mod+B on a selected word makes it bold, Mod+B again takes it back (AD-E5)", async () => {
     const r = renderOffers("<p>word</p>");
     await expect.poll(() => offersEn().element().querySelectorAll("p").length).toBe(1);
-    await clickInto(offersEn().element().querySelector("p")!);
+    await clickInto(present(offersEn().element().querySelector("p"), "a <p> element in the editor"));
     selectFirstParagraph(offersEn().element());
     await userEvent.keyboard(`{${MOD}>}b{/${MOD}}`);
     await expect.poll(() => offersEn().element().querySelectorAll("strong").length).toBe(1);
@@ -398,7 +399,7 @@ describe("TextEditor: paste (AD-E6)", () => {
   it("pasting a URL over selected text makes the text a link (AD-E6)", async () => {
     const r = renderOffers("<p>click here</p>");
     await expect.poll(() => offersEn().element().querySelectorAll("p").length).toBe(1);
-    await clickInto(offersEn().element().querySelector("p")!);
+    await clickInto(present(offersEn().element().querySelector("p"), "a <p> element in the editor"));
     selectFirstParagraph(offersEn().element());
     await expect.element(toolbarButton("Add link")).toBeEnabled();
     const data = new DataTransfer();
@@ -429,7 +430,7 @@ describe("TextEditor: headings and lists in the 'full' editor of the Pages form 
     const before = r.apollo.callsOf("pageUpdate").length;
     await button("Update").click();
     await expect.poll(() => r.apollo.callsOf("pageUpdate").length).toBe(before + 1);
-    return r.apollo.lastCall("pageUpdate")!.variables.data.content.en as string;
+    return present(r.apollo.lastCall("pageUpdate"), "the pageUpdate call").variables.data.content.en as string;
   };
 
   it("'Format as H2' makes the paragraph an <h2>, and the H2 button is then active (AD-E7)", async () => {

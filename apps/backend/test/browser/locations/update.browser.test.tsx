@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Update from "~/modules/Locations/Update";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
 import { locationFixture, locationHandlers, locationTaxonomies, locationUpdateRoute } from "../../support/data";
@@ -102,7 +103,7 @@ describe("Locations Update: load and submit", () => {
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("locationUpdate")).toBeDefined();
 
-    const { id, data } = r.apollo.lastCall("locationUpdate")!.variables;
+    const { id, data } = present(r.apollo.lastCall("locationUpdate"), "the locationUpdate call").variables;
     expect(id).toBe(21);
     expect(data.owner).toEqual({ connect: { id: 2 } });
     expect(data.status).toBe(PublishStatus.PUBLISHED);

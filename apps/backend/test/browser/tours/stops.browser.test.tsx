@@ -17,6 +17,7 @@ import { page, userEvent } from "vitest/browser";
 import CreateTourStop from "~/modules/Tours/CreateTourStop";
 import UpdateTourStop from "~/modules/Tours/UpdateTourStop";
 import { defaultLanguage } from "~/config";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
 import { locationImage, tourHandlers, tourStopCreateRoute, tourStopFixture, tourStopUpdateRoute } from "../../support/data";
@@ -97,7 +98,7 @@ describe("UpdateTourStop: load and submit", () => {
     await button("Update").click();
     await expect.poll(() => r.apollo.callsOf("tourStopUpdate").length).toBe(1);
 
-    const { id, data } = r.apollo.lastCall("tourStopUpdate")!.variables;
+    const { id, data } = present(r.apollo.lastCall("tourStopUpdate"), "the tourStopUpdate call").variables;
     expect(id).toBe(51);
     expect(data.locationId).toBe(21);
     expect(data.heroImage).toEqual({
@@ -118,7 +119,7 @@ describe("UpdateTourStop: load and submit", () => {
 
     await button("Update").click();
     await expect.poll(() => r.apollo.callsOf("tourStopUpdate").length).toBe(1);
-    const { data } = r.apollo.lastCall("tourStopUpdate")!.variables;
+    const { data } = present(r.apollo.lastCall("tourStopUpdate"), "the tourStopUpdate call").variables;
     expect(Object.keys(data)).not.toContain("heroImage");
     expect(Object.keys(data)).not.toContain("images");
     expect(data.locationId).toBe(21);

@@ -78,7 +78,9 @@ describe("five-digit IDs", () => {
     const wp1 = scopeMatcher(SCOPES["tours-wp1"]);
     expect(["KB-10101", "KB-10119", "SEC-10101"].every((id) => wp1(id))).toBe(true);
     expect(["KB-1010", "KB-101010", "KB-10120", "KB-10201"].some((id) => wp1(id))).toBe(false);
-    const re = new RegExp(scopeTestPattern(["tours-wp1"])!);
+    const pattern = scopeTestPattern(["tours-wp1"]);
+    if (pattern === null) throw new Error("scopeTestPattern returned no pattern for tours-wp1");
+    const re = new RegExp(pattern);
     expect(re.test(TITLE)).toBe(true);
     expect(re.test("[BUG] KB-101010 x")).toBe(false);
     expect(re.test("[BUG] KB-1010 x")).toBe(false);

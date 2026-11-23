@@ -14,7 +14,6 @@ import type { Baseline } from "../../../packages/api/test/support/baseline";
 import { berlin } from "../../../packages/api/test/support/berlin-time";
 import {
   chooseInSelect,
-  eventRow,
   openEventForEdit,
   openEventsList,
   savedToast,

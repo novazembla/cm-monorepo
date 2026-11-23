@@ -11,11 +11,15 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import i18n from "i18next";
+import { present } from "../../support/narrow";
 import { activeLanguages, defaultLanguage } from "~/config";
 import { getMultilangSortedList, getMultilangValue } from "~/utils/translationHelper";
 import { isEmptyHtml } from "~/utils/htmlHelpers";
 
-const otherLanguage = activeLanguages.find((l) => l !== defaultLanguage)!;
+const otherLanguage = present(
+  activeLanguages.find((l) => l !== defaultLanguage),
+  "an active language other than the default"
+);
 
 describe("translationHelper", () => {
   afterEach(async () => {
