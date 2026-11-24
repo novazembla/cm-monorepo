@@ -8,7 +8,7 @@ const Update = lazy(() => import("./Update"));
 const UpdateTourStop = lazy(() => import("./UpdateTourStop"));
 const Index = lazy(() => import("./Index"));
 
-export const moduleRoutes: RoutePrivateParams[] = [
+export const toursRoutes: RoutePrivateParams[] = [
   {
     key: "create",
     path: `${moduleRootPath}/create`,

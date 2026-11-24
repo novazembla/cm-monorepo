@@ -9,7 +9,7 @@ const UpdateTerm = lazy(() => import("./UpdateTerm"));
 const Index = lazy(() => import("./Index"));
 const Terms = lazy(() => import("./Terms"));
 
-export const moduleRoutes: RoutePrivateParams[] = [
+export const taxonomiesRoutes: RoutePrivateParams[] = [
   {
     key: "create",
     path: `${moduleRootPath}/create`,

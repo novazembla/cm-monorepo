@@ -6,7 +6,7 @@ const Index = lazy(() => import("./Index"));
 const Password = lazy(() => import("./Password"));
 const Update = lazy(() => import("./Update"));
 
-export const moduleRoutes: RoutePrivateParams[] = [
+export const profileRoutes: RoutePrivateParams[] = [
   {
     key: "password",
     path: `${moduleRootPath}/password`,

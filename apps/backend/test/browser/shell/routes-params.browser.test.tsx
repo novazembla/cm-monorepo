@@ -6,7 +6,7 @@
  *
  * Targets:
  * - apps/backend/src/config/routes.ts › privateRoutes
- * - apps/backend/src/modules/<Module>/moduleRoutes.ts › moduleRoutes (per module)
+ * - apps/backend/src/modules/<Module>/moduleRoutes.ts › <module>Routes (per module)
  * - apps/backend/src/modules/<Module>/<Module>.tsx (module catch-all)
  */
 import { describe, expect, it } from "vitest";

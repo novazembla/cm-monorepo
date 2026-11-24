@@ -6,7 +6,7 @@ const Create = lazy(() => import("./Create"));
 const Update = lazy(() => import("./Update"));
 const Index = lazy(() => import("./Index"));
 
-export const moduleRoutes: RoutePrivateParams[] = [
+export const usersRoutes: RoutePrivateParams[] = [
   {
     key: "create",
     path: `${moduleRootPath}/create`,

@@ -20,7 +20,6 @@ export interface FieldInputSettings {
   rows?: number;
   required?: boolean;
   autoComplete?: string;
-  key?: string;
   name?: string;
   type?: string;
   className?: string;
@@ -61,7 +60,6 @@ export const FieldInput = ({
   } = useFormContext();
 
   const fieldProps: FieldInputSettings = {
-    key: `key-${id}`,
     name: name,
     type: type,
   };

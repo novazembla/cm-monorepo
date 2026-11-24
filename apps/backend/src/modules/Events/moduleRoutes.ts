@@ -12,7 +12,7 @@ const ImportUpdate = lazy(() => import("./ImportUpdate"));
 const DataExports = lazy(() => import("./DataExports"));
 const Export = lazy(() => import("./Export"));
 
-export const moduleRoutes: RoutePrivateParams[] = [
+export const eventsRoutes: RoutePrivateParams[] = [
   {
     key: "create",
     path: `${moduleRootPath}/create`,

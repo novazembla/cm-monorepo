@@ -11,14 +11,14 @@ import { dashboadModuleAccessRules,
   locationsModuleAccessRules,
   eventsModuleAccessRules,toursModuleAccessRules, } from "./moduleaccessrules";
 
-import { moduleRoutes as locationsRoutes } from "~/modules/Locations/moduleRoutes";
-import { moduleRoutes as eventsRoutes } from "~/modules/Events/moduleRoutes";
-import { moduleRoutes as profileRoutes } from "~/modules/Profile/moduleRoutes";
-import { moduleRoutes as pagesRoutes } from "~/modules/Pages/moduleRoutes";
-import { moduleRoutes as toursRoutes } from "~/modules/Tours/moduleRoutes";
-import { moduleRoutes as taxonomiesRoutes } from "~/modules/Taxonomies/moduleRoutes";
-import { moduleRoutes as usersRoutes } from "~/modules/Users/moduleRoutes";
-import { moduleRoutes as settingsRoutes } from "~/modules/Settings/moduleRoutes";
+import { locationsRoutes } from "~/modules/Locations/moduleRoutes";
+import { eventsRoutes } from "~/modules/Events/moduleRoutes";
+import { profileRoutes } from "~/modules/Profile/moduleRoutes";
+import { pagesRoutes } from "~/modules/Pages/moduleRoutes";
+import { toursRoutes } from "~/modules/Tours/moduleRoutes";
+import { taxonomiesRoutes } from "~/modules/Taxonomies/moduleRoutes";
+import { usersRoutes } from "~/modules/Users/moduleRoutes";
+import { settingsRoutes } from "~/modules/Settings/moduleRoutes";
 
 // Public
 const Login = lazy(() => import("~/pages/Login/Login"));

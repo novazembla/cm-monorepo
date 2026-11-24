@@ -6,12 +6,7 @@
 /** Render option that makes LocationPicker return early (no Leaflet/maplibre map). */
 export const NO_MAP = { mapStyleUrl: "" };
 
-/**
- * Timeout for the final, failing assertion of a `[BUG]` test. Each `[BUG]` test first asserts
- * that the screen reached its state (default timeout), so the intended state either is there
- * already or never comes; this keeps known failures fast.
- */
-export const BUG_ASSERT = { timeout: 1500 };
+export { BUG_ASSERT } from "../events/fixtures";
 
 // VITE_FRONTEND_URL in the browser project (packages/api/test/support/env.ts, TEST_VITE_ENV)
 export const FRONTEND = "http://127.0.0.1:9";

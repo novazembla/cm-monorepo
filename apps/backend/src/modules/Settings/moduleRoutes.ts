@@ -5,7 +5,7 @@ import { moduleRootPath } from './moduleConfig';
 const Index = lazy(() => import("./Index"));
 const Update = lazy(() => import("./Update"));
 
-export const moduleRoutes: RoutePrivateParams[] = [
+export const settingsRoutes: RoutePrivateParams[] = [
   {
     key: "index",
     path: `${moduleRootPath}`,
