@@ -1,6 +1,6 @@
 /**
  * WP6 unit: taxonomy term checkboxes <-> data (utils/checkboxArrayHelper.ts) and
- * primary terms (utils/taxonomyHelper.ts). docs/project/04-backend-admin.md §4.4, §4.7.
+ * primary terms (utils/taxonomyHelper.ts). The tests pin the behaviour of both helpers.
  * Leaf imports only (the ~/utils barrel pulls ~/config and the UI stack).
  */
 import { describe, expect, it } from "vitest";

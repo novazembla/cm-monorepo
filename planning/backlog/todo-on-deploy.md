@@ -1,0 +1,42 @@
+# To do on the next deploy (production)
+
+Status: open. Collected from the `api` and `admin-deps` rounds. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
+
+The general deploy steps are in the root `README.md` (section "Deploy notes for the owner") and `apps/api/README.md`. This list holds only what is new or one-off for this release.
+
+## What this release changes
+
+- **`npm ci`:** the lockfile changed.
+- **Three migrations** run with this deploy: `20261122013000_add_user_token_version` (new `User.tokenVersion`; existing tokens stay valid), `20261122020000_image_relations_set_null_location_restrict` (hero and profile images `ON DELETE SET NULL`, tour stop to location `RESTRICT`), `20261122030000_implicit_many_to_many_primary_key` (the implicit many-to-many tables get a primary key; no data rewritten, one short lock per table).
+- **`DATABASE_URL`:** `sslmode=prefer` and `require` now mean verified TLS. A missing or invalid value fails at start. `connect_timeout` and `pgbouncer` have no effect any more; `connection_limit` and `pool_timeout` still work.
+- **Behaviour users will notice:** `/graphql` refuses form POSTs (415), batching, unknown body parameters, GET mutations, and bad tokens before execution. Login, password request, verification mail and signup are rate-limited. Uploads need a login before the body (except `/suggestionImage`), are rate-limited per IP, and CSV imports must be UTF-8. Export links are signed and valid 25 hours. Contributors cannot import any more.
+- **Admin build:** targets Chrome/Edge 112+, Firefox 116+, Safari 17+. maplibre's worker is its own chunk (`maplibre-gl-worker-*.js`); serve `build/assets` as before.
+- **Tab session sharing** needs a secure context for the refresh lock (HTTPS, `localhost` or `127.0.0.1`). Over plain HTTP on another host, tabs still share tokens but refreshes do not take turns. Serve the admin over HTTPS, from an origin that serves nothing else.
+- **`Access-Control-Expose-Headers: Retry-After`** is sent by the API (no configuration). A reverse proxy that answers 502/503/504 without CORS headers looks like a network error to the browser, which the admin retries like a 503.
+
+## Before the deploy
+
+- [ ] **Back up the database.** Three migrations run with this deploy (see "What this release changes").
+- [ ] **Upload the new deploy scripts** to the server: `scripts/cm_api_deploy.sh` changed (git pull checked, site config checked and compared with live, build before migrate). The server runs its own copy of the script, so the new version must be put there by hand.
+- [ ] **Site config in the build checkout.** `apps/api/culturemap.js` is no longer in git; each checkout keeps its own copy, and the live one is never touched by a deploy. The pull of this release deletes the tracked file in `cm-api-build`, so before the first deploy:
+  1. `cd $HOME/cm-api-build && git pull` (the file is gone afterwards; the live checkout still has it)
+  2. `cp $HOME/cm-api-live/apps/api/culturemap.js $HOME/cm-api-build/apps/api/culturemap.js`
+  3. compare it with `apps/api/culturemap.example.js` and add the new keys you want to set (`uploads`, `uploadRateLimit`, `graphqlRateLimit`, `exportDownloadHours`; the defaults apply when a key is missing).
+  4. run the deploy script; it prints how the new config differs from the live one.
+  If you skip steps 1–2, the script stops after the pull and before the build with a message; copy the file and run it again.
+- [ ] **Second deploy after this one:** `cm-api-build` is then the old live checkout. Its pull deletes the tracked file there too (once): copy the live config in again, as in step 2.
+- [ ] **New config for later deploys:** before each deploy, bring `cm-api-build/apps/api/culturemap.js` up to the live config plus the release's new keys (the example file shows every key; the script's diff shows what will change).
+- [ ] **`CORS_ALLOWED_ORIGINS`** in `.env` of **both** checkouts (`cm-api-build` and `cm-api-live`; the deploy swaps them): the admin app's origin and the public frontend's origin. Without it, the API falls back to `BASE_URL_FRONTEND` and `BASE_URL_BACKEND`.
+- [ ] **Apache `.htaccess` of the API:** remove the three CORS lines (`SetEnvIf Origin …`, `Header set Access-Control-Allow-Origin …`, `Header merge Vary "Origin"`). The API answers CORS itself; the Apache rule replaced its answer and allowed every subdomain, also over plain `http`. Keep the proxy rule and `RequestHeader set X-Forwarded-Proto "https"`. Example: root `README.md`, section "Reverse proxy and CORS".
+- [ ] **API's `public/` folder outside Apache's document root** (the `RewriteCond … !-f` line lets Apache answer existing files itself; an export file served that way would skip the signed-link check).
+- [ ] `DATABASE_URL`: no change needed (local database, no `sslmode`).
+
+## After the deploy
+
+- [ ] `logs/error.log` has no start-up error.
+- [ ] CORS: `curl -sI -H "Origin: <admin origin>" <api url>/graphql | grep -i access-control` shows the admin origin once; with a foreign origin there is no `Access-Control-Allow-Origin`.
+- [ ] Export check: `curl -sI <api url>/exports/export-test.xlsx` answers 403 or 404, never 200.
+- [ ] Rate limits per visitor: the log has no `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` line.
+- [ ] Admin app: log in, open a list, run an export and download it, request a password reset for your own address.
+- [ ] Tell the editors: CSV imports must be saved as "CSV UTF-8"; rows without Event ID are now skipped with a warning (root `README.md`, section "Data import and export").
+- [ ] **Map tiles** (agents could not load the real style): with the real `VITE_MAP_JSON`, open Location Update, Settings (location display) and Tour Update, in dev and in the built app (`vite preview`). Tiles and labels appear up to the tour map's max zoom (20); the console has no `Worker failed to load` and no style errors (legacy-expression warnings for old `stops` are possible); the attribution reads "Leaflet" plus "Openstreet Map Contributors". Optional: a browser without WebGL2 shows the notice above the map and the tools still work.

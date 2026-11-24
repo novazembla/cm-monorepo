@@ -15,7 +15,11 @@ import { sandboxPath } from "../../support/sandbox";
 import { readXlsx, type XlsxSheet } from "../../support/xlsx";
 import type { Role } from "../../support/baseline";
 
-/** 1-based column numbers of the export (docs/project/03-scripts-and-jobs.md §4.2). */
+/**
+ * 1-based column numbers of the event export. Together with export-columns.test.ts
+ * this pins the layout; the code that writes it is the header row and `eventToArray`
+ * in packages/api/src/scripts/processEventDataExportFile.ts.
+ */
 export const COL = {
   id: 1,
   status: 2,

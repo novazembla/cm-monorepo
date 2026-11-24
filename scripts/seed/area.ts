@@ -1,4 +1,4 @@
-/** The seed area (docs/plans/plan-dev-seed.md): an ellipse around the centre, 9 km north–south, 7 km east–west. */
+/** The seed area (packages/api/src/db/seed/dev/DESIGN.md): an ellipse around the centre, 9 km north–south, 7 km east–west. */
 export const CENTRE = { lat: 52.511721, lng: 13.497919 };
 export const AREA = { northSouthM: 9000, eastWestM: 7000 };
 

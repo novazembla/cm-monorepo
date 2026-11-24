@@ -4,7 +4,7 @@
  *
  * Navigation rule: after login the journeys navigate inside the SPA. A full page
  * load right after login loses the session in about 1 of 10 runs (refresh-token
- * race in authLogin, see docs/testing/findings/WP7.md notes), so persistence is checked by
+ * race in authLogin, round one's findings, tag round/one), so persistence is checked by
  * leaving the screen and opening it again (every Events screen re-queries the API,
  * fetchPolicy network-only).
  */

@@ -1,5 +1,5 @@
 /**
- * One-off authoring script for the dev seed events (docs/plans/plan-dev-seed.md, "Events from the berlin.de dump").
+ * One-off authoring script for the dev seed events (packages/api/src/db/seed/dev/DESIGN.md, "Events from the berlin.de dump").
  * Not run by the seed; run by hand when the event set should change. Needs network once (Nominatim) for venues
  * whose coordinates are not yet in the output file.
  *

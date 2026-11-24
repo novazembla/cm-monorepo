@@ -1,6 +1,6 @@
 # Dev seed
 
-A realistic data set for testing the admin by hand. Plan and decisions: [`docs/plans/plan-dev-seed.md`](../../../../../../docs/plans/plan-dev-seed.md).
+A realistic data set for testing the admin by hand. Plan and decisions: [`DESIGN.md`](DESIGN.md).
 
 ```sh
 npm run package:api:db:seed:dev:init

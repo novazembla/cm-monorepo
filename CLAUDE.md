@@ -19,11 +19,17 @@ Maintenance rules (§3.7): the list holds open bugs only; when an entry's **Modu
 - Helpers, layout, commands and what must not run concurrently: `packages/api/test/support/README.md`.
 - Hand-run commands that load API code go through `node scripts/test/with-test-env.mjs -- <cmd>`.
 
+## Documents
+
+- Long-lived, kept current: `docs/architecture.md` (how the system is built), `docs/constitution.md` (the rules the product and its contract obey; a rule change edits it in the same commit as the code), `docs/runbook.md` (how rounds run; the orchestrator agent adds the practice), `docs/rounds.md` (closed rounds and their `round/*` tags).
+- Round records live in `planning/<round>/` (plan, decisions, handover) while the round is open, and are deleted when it closes (runbook §15); unscheduled work is in `planning/backlog/`. Scratch goes to `work/` (gitignored).
+- No versions, counts or line numbers in long-lived docs; `docs/` never cites `work/`, and cites `planning/` only to point at open work (an open round, the backlog), never as the home of a rule.
+
 ## Standing rules
 
 - Never read, print or copy `.env` or `.environment`.
 - Tests use only the Testcontainers database, never a developer database.
 - Tests never import `apps/api/src/index.ts` and never call `startApi()`.
 - No network in tests except loopback (pulling the pinned Docker images is infrastructure).
-- Agents do not commit, stage, stash, reset or switch branches unless the owner asks. In an upgrade round, the orchestrator commits each accepted step (owner decision UG-D4, `docs/upgrade/runbook.md` §11); working agents never do.
+- Agents do not commit, stage, stash, reset or switch branches unless the owner asks. In an upgrade round, the orchestrator commits each accepted step (`docs/runbook.md` §14); working agents never do.
 - Production code changes in test work only through seams agreed with the owner.

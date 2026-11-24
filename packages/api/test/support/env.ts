@@ -5,7 +5,9 @@
  * (e2e/stack.ts, Playwright webServer env, e2e/support/jobs.ts) and the
  * launcher scripts/test/with-test-env.mjs (hand-run commands).
  *
- * Every variable the API code reads (docs/project/01 §2.4) is set here, so
+ * Every variable the API code reads (the `process.env` reads in
+ * packages/api/src, mostly config/index.ts; startApi.ts reads the port and
+ * host) is set here, so
  * `dotenv.config()` never fills a gap from a developer `.env`. Variable names
  * come from the source code, never from `.env`.
  *
@@ -50,7 +52,7 @@ export const TEST_ENV: Record<string, string> = {
   BASE_URL_BACKEND: BLACKHOLE,
   // the blackhole base-URL origin (cors positive control) and the e2e SPA origin; literal because this file has no imports
   CORS_ALLOWED_ORIGINS: "http://127.0.0.1:9,http://127.0.0.1:4498",
-  // must contain "localhost": refresh cookie becomes non-secure + SameSite=Lax (01 §10.1 #7)
+  // must contain "localhost": refresh cookie becomes non-secure + SameSite=Lax (services/serviceToken.ts › tokenProcessRefreshToken)
   BASE_URL_API: "http://localhost",
 
   MAIL_HOST: "127.0.0.1",

@@ -28,3 +28,9 @@ If you have an awesome new feature that you want to implement or you found a bug
 We are using ESLint to ensure a consistent code style in the project, based on [Airbnb's JS style guide](https://github.com/airbnb/javascript/tree/master/packages/eslint-config-airbnb-base).
 
 Please make sure that the code you are pushing conforms to the style guides mentioned above.
+
+### Packages and build
+
+- `packages/core` and `packages/api` are used through their built `dist` folders, not their sources. Build in this order: core, then api, then `apps/api` (`npm run build:api` does it; the admin app needs core only).
+- The packages are compiled with Babel. Its `babel-plugin-add-import-extension` (root `babel.config.json`) adds the `.js` extension to relative imports, which Node's ES modules require. Do not remove it.
+- How the parts fit together: `docs/architecture.md`.

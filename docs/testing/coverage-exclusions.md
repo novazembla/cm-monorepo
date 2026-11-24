@@ -1,10 +1,10 @@
 # Coverage exclusions
 
-Owner decisions CV-D1 and CV-D2 (`docs/testing/decisions/coverage-programme.md`). The target is line and branch coverage of 80–90 % or above for the whole include set at the end of the programme. This file lists every path that is **not** counted and why. The same list is `coverage.exclude` in `vitest.config.ts`, so excluded files do not show up as 0 %.
+Owner decision: the target is line and branch coverage of 80–90 % or above for the whole include set at the end of the programme. This file lists every path that is **not** counted and why. The same list is `coverage.exclude` in `vitest.config.ts`, so excluded files do not show up as 0 %.
 
 Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and browser projects with the v8 provider; run it alone, never together with another long run). Reports: `test-results/<id>/coverage/` (`coverage-summary.json`, `coverage-final.json`). Table per area: `node scripts/test/coverage-report.mjs <id> [--area <globs>] [--lowest <n>]`. e2e is not measured.
 
-**Include** (`vitest.config.ts`): `packages/api/src/**/*.ts`, `packages/core/src/**/*.ts`, `apps/backend/src/**/*.{ts,tsx}` and `apps/api/src/processHandlers.ts` (added by CV-D2). Outside the include on purpose: `packages/api/src/middlewares/rateLimiter.js` (a `.js` file, decided with the S9 and C-L10 rate-limit leads in round `site`) and `apps/api/src/index.ts` (never imported by tests).
+**Include** (`vitest.config.ts`): `packages/api/src/**/*.ts`, `packages/core/src/**/*.ts`, `apps/backend/src/**/*.{ts,tsx}` and `apps/api/src/processHandlers.ts` (added by owner decision). Outside the include on purpose: `packages/api/src/middlewares/rateLimiter.js` (a `.js` file, decided with the S9 and C-L10 rate-limit leads in round `site`) and `apps/api/src/index.ts` (never imported by tests).
 
 **Rules for an exclusion:** only generated, template, never-run entry, type-only or dead code. A live file with a gap is a "known gap" in its round's handover, not an exclusion. Dead code is excluded now and listed with evidence in `docs/dead-duplicate-code.md`, which is the owner's clean-up list; deleting it later makes its line here obsolete.
 
@@ -36,7 +36,7 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 ### Admin app: hooks that no file uses
 - `apps/backend/src/hooks/useAsync.tsx`, `useDebounce.tsx`, `useOnScreen.tsx`, `useWhyDidYouUpdate.tsx`, `useSuspendableQuery.ts` – no caller (two are re-exported by the hooks barrel only).
 
-## Not excluded (the reasons are in the handovers)
+## Not excluded (the reasons are in the round handovers, in git under the tags in `docs/rounds.md`)
 
 - **Barrels and type-only files** (`index.ts` that only re-export, `types/*.ts`) – count as "no statements" in v8 and appear as "–" in the report; no explicit exclusion needed.
 - **Dead functions inside used files** – the four `dao/token.ts` functions without callers, four `apps/backend/src/utils/htmlHelpers.ts` helpers, the `settingUpdate` reducer, the exports of `apps/backend/src/config/roles.ts`: known gaps (state "c"), listed in `docs/dead-duplicate-code.md`, sections 5 and 6.

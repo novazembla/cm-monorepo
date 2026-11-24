@@ -4,7 +4,7 @@
  * "After reload" (P3, P8) is checked by leaving the form and opening it again inside
  * the SPA: the update screen re-queries the event (network-only). A full page load
  * right after login loses the session in ~1 of 10 runs (authLogin refresh-token race,
- * see docs/testing/findings/WP7.md non-bug notes), which would make these gate tests flaky.
+ * round one's findings, tag round/one), which would make these gate tests flaky.
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb } from "../../support/db";

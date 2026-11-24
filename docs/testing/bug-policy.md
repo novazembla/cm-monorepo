@@ -2,11 +2,11 @@
 
 Originally §3 (3.1–3.7) of the round-two plan (removed; git history), approved by the owner on 2026-11-19. Change it only with the owner.
 
-Amended by the owner on 2026-11-19 (decision L-D1): §3.1 step 2 now names the bug-list folder `docs/known-bugs/` and the rule for which file an entry goes in. The round-two plan keeps the old single-file wording as history.
+Amended by the owner on 2026-11-19 (locations round): §3.1 step 2 now names the bug-list folder `docs/known-bugs/` and the rule for which file an entry goes in. The round-two plan keeps the old single-file wording as history.
 
-Amended by the owner on 2026-11-19 (decision L-D5): §3.1 step 2 adds the optional **Pattern** bullet (shared causes for generic fixes); §3.5 rule 5 and §3.6 follow from it.
+Amended by the owner on 2026-11-19 (locations round): §3.1 step 2 adds the optional **Pattern** bullet (shared causes for generic fixes); §3.5 rule 5 and §3.6 follow from it.
 
-Amended by the owner on 2026-11-21 (decision UG-D1, `docs/upgrade/decisions/runbook.md`): a bug that an upgrade step finds and fixes in the same step needs a red-first proof, not an ID or an entry. See "Listed exceptions" below.
+Amended by the owner on 2026-11-21 (upgrade runbook, now `docs/runbook.md` §8): a bug that an upgrade step finds and fixes in the same step needs a red-first proof, not an ID or an entry. See "Listed exceptions" below.
 
 ### 3.1 A finding is recorded only with its test
 
@@ -45,7 +45,7 @@ Sometimes the test needs a missing seam, an owner decision or test infrastructur
 
 For example, the test for entry `### S1 …` is titled `[BUG] S1 anonymous uploads …`.
 
-In `[BUG]` titles and in the bug list, an ID like `D4` always means the README bug ID. The round-two decisions log uses `R2-D1, R2-D2, …`, so its IDs cannot be confused with bug IDs.
+In `[BUG]` titles and in the bug list, an ID like `D4` always means the README bug ID. Round decisions are numbered within their round's decisions file, and rounds before the restructure used prefixed IDs (`R2-D1`, `API-D4`, …), so they cannot be confused with bug IDs.
 
 **New bugs** get the next free ID from the agent's own block, so two agents running in parallel never pick the same number:
 
@@ -57,17 +57,17 @@ In `[BUG]` titles and in the bug list, an ID like `D4` always means the README b
 - WP6: KB-601…619 and SEC-601…619
 - WP7: KB-701…719 and SEC-701…719
 
-Locations round (owner approval of `docs/testing/test-plan-locations.md`, 2026-11-19), with `block(90 + n)`: WP0 KB-9001…9019 and SEC-9001…9019, WP1 KB-9101…9119 and SEC-9101…9119, WP2 KB-9201…9219, WP3 KB-9301…9319, WP4 KB-9401…9419, WP5 KB-9501…9519, WP6 KB-9601…9619, WP7 KB-9701…9719 (SEC numbers alike). After this round the rule below continues above the highest number in use, i.e. above KB-9719 (owner answer QL-11).
+Locations round (owner approval of its plan, 2026-11-19; tag `round/locations`), with `block(90 + n)`: WP0 KB-9001…9019 and SEC-9001…9019, WP1 KB-9101…9119 and SEC-9101…9119, WP2 KB-9201…9219, WP3 KB-9301…9319, WP4 KB-9401…9419, WP5 KB-9501…9519, WP6 KB-9601…9619, WP7 KB-9701…9719 (SEC numbers alike). After this round the rule below continues above the highest number in use, i.e. above KB-9719 (owner answer QL-11).
 
-Tours round (owner approval T-D1, `docs/testing/decisions/tours.md`, plan `docs/testing/test-plan-tours.md`, 2026-11-20), with `block(100 + n)`: WP0 KB-10001…10019 and SEC-10001…10019, WP1 KB-10101…10119, WP2 KB-10201…10219, WP3 KB-10301…10319, WP4 KB-10401…10419, WP5 KB-10501…10519 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-Round `users` (owner approval U-D2 and CV-D5, `docs/testing/decisions/users.md`, plan `docs/testing/test-plan-users.md`, 2026-11-20), with `block(106 + n)`: WP0 KB-10601…10619 and SEC-10601…10619, WP1 KB-10701…10719, WP2 KB-10801…10819, WP3 KB-10901…10919, WP4 KB-11001…11019, WP5 KB-11101…11119, WP6 KB-11201…11219, spare KB-11301…11319 (SEC numbers alike). After this round the rule below continues above the highest number in use.
-Round `admin` (owner approval AG-D1 and AG-D4, `docs/testing/decisions/admin.md`, plan `docs/testing/test-plan-admin.md`, 2026-11-20), with `block(114 + n)`: WP0 KB-11401…11419 and SEC-11401…11419, WP1 KB-11501…11519, WP2 KB-11601…11619, WP3 KB-11701…11719, WP4 KB-11801…11819, WP5 KB-11901…11919, WP6 KB-12001…12019, WP7 KB-12101…12119, WP8 KB-12201…12219 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Tours round (owner approval, 2026-11-20; tag `round/tours`), with `block(100 + n)`: WP0 KB-10001…10019 and SEC-10001…10019, WP1 KB-10101…10119, WP2 KB-10201…10219, WP3 KB-10301…10319, WP4 KB-10401…10419, WP5 KB-10501…10519 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Round `users` (owner approval, 2026-11-20; tag `round/users`), with `block(106 + n)`: WP0 KB-10601…10619 and SEC-10601…10619, WP1 KB-10701…10719, WP2 KB-10801…10819, WP3 KB-10901…10919, WP4 KB-11001…11019, WP5 KB-11101…11119, WP6 KB-11201…11219, spare KB-11301…11319 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Round `admin` (owner approval, 2026-11-20; tag `round/admin`), with `block(114 + n)`: WP0 KB-11401…11419 and SEC-11401…11419, WP1 KB-11501…11519, WP2 KB-11601…11619, WP3 KB-11701…11719, WP4 KB-11801…11819, WP5 KB-11901…11919, WP6 KB-12001…12019, WP7 KB-12101…12119, WP8 KB-12201…12219 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
-Upgrade round `api` (owner approval of `docs/upgrade/plan-api.md`, 2026-11-21), with `block(123 + n)`: WP0a and WP0c share KB-12301…12319 and SEC-12301…12319, WP1 KB-12401…12419, WP2 KB-12501…12519, … WP30 KB-15301…15319, WP17b KB-15401…15419 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Upgrade round `api` (owner approval of its plan, 2026-11-21; tag `round/api`), with `block(123 + n)`: WP0a and WP0c share KB-12301…12319 and SEC-12301…12319, WP1 KB-12401…12419, WP2 KB-12501…12519, … WP30 KB-15301…15319, WP17b KB-15401…15419 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
-Upgrade round `chakra` (plan `docs/upgrade/plan-chakra.md`, owner decision CK-D11, 2026-11-22), with `block(158 + n)`: WP0 KB-15801…15819 and SEC-15801…15819, WP1 KB-15901…15919, WP2 KB-16001…16019, WP3 KB-16101…16119, WP4 KB-16201…16219, WP5 KB-16301…16319, WP6 KB-16401…16419, WP7 KB-16501…16519, WP8 KB-16601…16619, WP-V KB-16701…16719, WP9 KB-16801…16819, WP10 KB-16901…16919 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Upgrade round `chakra` (owner approval, 2026-11-22; tag `round/chakra`), with `block(158 + n)`: WP0 KB-15801…15819 and SEC-15801…15819, WP1 KB-15901…15919, WP2 KB-16001…16019, WP3 KB-16101…16119, WP4 KB-16201…16219, WP5 KB-16301…16319, WP6 KB-16401…16419, WP7 KB-16501…16519, WP8 KB-16601…16619, WP-V KB-16701…16719, WP9 KB-16801…16819, WP10 KB-16901…16919 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
-Upgrade round `admin-deps` (plan `docs/upgrade/plan-admin-deps.md`, 2026-11-23), with `block(170 + n)`: WP0 KB-17001…17019 and SEC-17001…17019 (WP0a and WP0b agent 1), WP1 KB-17101…17119, … WP8 KB-17801…17819, WP-V KB-17901…17919, WP9 KB-18001…18019, WP10 KB-18101…18119; the parallel WP0b agents 2 and 3 KB-18201…18219 and KB-18301…18319; WP8m (maps, AD-D14) KB-18401…18419, WP-S (session flow, AD-D17) KB-18501…18519, the follow-up steps WP11–WP15 (AD-D19) KB-19001…19019 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+Upgrade round `admin-deps` (2026-11-23; tag `round/admin-deps`), with `block(170 + n)`: WP0 KB-17001…17019 and SEC-17001…17019 (WP0a and WP0b agent 1), WP1 KB-17101…17119, … WP8 KB-17801…17819, WP-V KB-17901…17919, WP9 KB-18001…18019, WP10 KB-18101…18119; the parallel WP0b agents 2 and 3 KB-18201…18219 and KB-18301…18319; WP8m (maps) KB-18401…18419, WP-S (session flow) KB-18501…18519, the follow-up steps WP11–WP15 (AD-D19) KB-19001…19019 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
 Outside a round, a session takes the next free number above the highest one in use.
 
@@ -147,7 +147,7 @@ The list should cost almost nothing to keep. These rules keep it that way:
 - **Exemptions** (§3.4): `**Proven by:** exempt – <reason> (owner decision <ref>)`, decided by the owner only.
 - **Cross-cutting sweep** (plan round two §5): confirmed patterns found by the read-only sweep agent become entries with `**Proven by:** pending – round three`; their tests are written in round three.
 - **Read-only agents** (reviewers, advisors, the sweep agent, any session told not to change code): they do not write tests or list entries; they report each finding (with `file:line`) to the orchestrator or in their final message, and the agent or session that acts on it applies §3.1.
-- **Found and fixed in the same upgrade step** (owner decision UG-D1, 2026-11-21; `docs/upgrade/runbook.md` §6). A step of an upgrade round may find a bug inside its scope and fix it in the same step. Such a bug gets no ID, no `[BUG]` title and no entry. The proof is red-first:
+- **Found and fixed in the same upgrade step** (owner decision, 2026-11-21; `docs/runbook.md` §8). A step of an upgrade round may find a bug inside its scope and fix it in the same step. Such a bug gets no ID, no `[BUG]` title and no entry. The proof is red-first:
   - the test is written first and fails **by assertion** on the unfixed code, and the step's report shows the output;
   - the fix then makes it pass, and it is a normal test from the start;
   - the commit message and the round's handover describe the bug.

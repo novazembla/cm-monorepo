@@ -1,6 +1,6 @@
-# Plan: dev seed data set (admin backend)
+# Dev seed data set: design
 
-Status: implemented (`packages/api/src/db/seed/dev/`, usage and feature list in its `README.md`) · Scope: `packages/api` + admin backend (`apps/backend`). The public frontend (`../frontend`) is out of scope for now (owner: undecided whether its MSW seed world will be exported from this data set).
+Status: implemented in this folder; usage and feature list in `README.md` · Scope: `packages/api` + admin backend (`apps/backend`). The public frontend (`../frontend`) is out of scope for now (owner: undecided whether its MSW seed world will be exported from this data set).
 
 ## Goals
 
@@ -193,7 +193,7 @@ scripts/seed/        # authoring scripts (network, run by hand): fetch-images.mj
 2. Seed skeleton: guard, reset, PRNG, dates, users, modules, taxonomies, settings.
 3. Locations, events, tours, pages (feature records, then fillers).
 4. Images, imports and exports.
-5. Verification test, README, npm script, docs (`docs/project/01-api-server.md` seeds section).
+5. Verification test, README, npm script, docs.
 
 ## Open points
 

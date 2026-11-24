@@ -228,7 +228,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FORM-UI
 - **Module:** admin-app
 - **What the code does:** `ModuleDashboardSchema` only checks `highlights: array().min(1)`, and the item field of a row is rendered with `isRequired={false}`. A row added with "Add highlight" and left without an item gets no message on save (measured). From the code: the homepage is saved anyway (also with a row cleared with "Clear selected element"), the row is stored as `{ type, id: undefined, item: undefined }` and the public `homepage` query skips it, so the editor believes a highlight was saved that never shows.
-- **What it should do:** a highlight row without an item is refused on save, with a message on that row (owner, AG-D5 Q12). Provisional text (the fix chooses it): "This field is a required field".
+- **What it should do:** a highlight row without an item is refused on save, with a message on that row (owner, admin-round question Q12). Provisional text (the fix chooses it): "This field is a required field".
 - **Where:** `apps/backend/src/modules/DashBoard/forms/validationSchema.ts › ModuleDashboardSchema` (`highlights`); `apps/backend/src/modules/DashBoard/DashBoard.tsx › Update` (the row's `FieldSingleSelectAutocomplete`, `isRequired={false}`)
 - **Proven by:** `apps/backend/test/browser/dashboard/homepage.browser.test.tsx › [BUG] KB-11602 a highlight row without an item is refused on save, with a message on that row AG-DB5`
 
@@ -238,7 +238,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `admin-delete-error-hides-list`
 - **What the code does:** when the delete mutation answers with errors (or throws), `useDeleteByIdButton` closes the dialog and sets `isDeleteError`. Every list screen passes `isError={!!error || !!isDeleteError}` to `ModulePage`, which then renders "We are sorry … could not be loaded" instead of its children: the rows, the filter, the pager and the export form disappear. The flag is only cleared by a later successful delete, which the user can no longer start, so the list stays hidden until the screen is left. Nothing says that the delete failed.
-- **What it should do:** after a failed delete the list stays visible and a delete error is shown (owner, AG-D5 Q16). The tests expect the general write error ("Something went wrong and the needed information could not be processed"), the text `Tours/Update.tsx` already shows for a failed tour-stop delete without hiding the screen; the fix may choose another message.
+- **What it should do:** after a failed delete the list stays visible and a delete error is shown (owner, admin-round question Q16). The tests expect the general write error ("Something went wrong and the needed information could not be processed"), the text `Tours/Update.tsx` already shows for a failed tour-stop delete without hiding the screen; the fix may choose another message.
 - **Where:** `apps/backend/src/hooks/useDeleteByIdButton.tsx › useDeleteByIdButton` (`onDeleteYes`, `isDeleteError`); the list screens that feed it into `ModulePage` `isError`: `apps/backend/src/modules/Locations/Index.tsx › Index`, `apps/backend/src/modules/Tours/Index.tsx › Index`, `apps/backend/src/modules/Pages/Index.tsx › Index`, `apps/backend/src/modules/Events/Index.tsx › Index`, `apps/backend/src/modules/Users/Index.tsx › Index`, `apps/backend/src/modules/Taxonomies/Index.tsx › Index`, `apps/backend/src/modules/Taxonomies/Terms.tsx › Terms`, `apps/backend/src/modules/Events/Import.tsx › Import`, `apps/backend/src/modules/Locations/Import.tsx › Import`, `apps/backend/src/modules/Events/DataExports.tsx › DataExports`, `apps/backend/src/modules/Locations/DataExports.tsx › DataExports`
 - **Proven by:**
   - `apps/backend/test/browser/components/list-delete.browser.test.tsx › Admin list: a failed delete [BUG] KB-12101 a failed delete on the Locations list keeps the list visible and shows a delete error (AG-CM3)`
@@ -250,7 +250,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FORM-UI
 - **Module:** admin-app
 - **What the code does:** the Tours Update screen's `onSortUpdate` awaits `tourReorderTourStops` and ignores the `errors` of the result (the client's `errorPolicy` is `all`, so the call does not throw); it then stores the new order. `SortableList` has already shown the new order before the call. An error answer leaves the stops in the new order on screen, with no message, while the stored order is unchanged; the next load shows the old order again.
-- **What it should do:** an error answer shows an error and restores the previous order (owner, AG-D5 Q17). The test expects the general write error the screen already shows for a failed save or stop delete.
+- **What it should do:** an error answer shows an error and restores the previous order (owner, admin-round question Q17). The test expects the general write error the screen already shows for a failed save or stop delete.
 - **Where:** `apps/backend/src/modules/Tours/Update.tsx › Update` (`onSortUpdate` of `TourStopListing`); `apps/backend/src/components/ui/SortableList.tsx › SortableList` (`onDragEnd`, stores the new order before `onSortUpdate`)
 - **Proven by:** `apps/backend/test/browser/components/tour-stop-reorder.browser.test.tsx › Tours Update: tour stop reorder [BUG] KB-12102 a failed tour stop reorder shows an error and restores the previous order (AG-CM5)`
 
@@ -314,7 +314,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `yup-typeerror-only-message`
 - **What the code does:** the specific message is given only to `.typeError(...)`, followed by a plain `.required()`. An empty choice is `undefined`, so yup's `required` fails first and the field shows the generic "This field is a required field": the tour stop's Location and every required taxonomy checkbox group on the event and location Create and Update screens. The specific text shows only for a non-numeric string, which these fields never hold.
-- **What it should do:** an empty tour stop location says "Please choose a location"; a required taxonomy without a choice says "Please select at least one item" – everywhere, or an equally specific text, never the generic required message (owner, 2026-11-20, reverses the round-two default Q18, decision R2-D20).
+- **What it should do:** an empty tour stop location says "Please choose a location"; a required taxonomy without a choice says "Please select at least one item" – everywhere, or an equally specific text, never the generic required message (owner, 2026-11-20, reverses the round-two default Q18).
 - **Where:** `apps/backend/src/modules/Tours/forms/ValidationSchemas.ts › ModuleTourStopCreateSchema` (`locationId`); `apps/backend/src/modules/Events/Create.tsx › Create`, `apps/backend/src/modules/Events/Update.tsx › Update`, `apps/backend/src/modules/Locations/Create.tsx › Create`, `apps/backend/src/modules/Locations/Update.tsx › Update` (`tax_<id>`: `number().typeError("validation.array.minOneItem").required()`)
 - **Proven by:**
   - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10409 a tour stop without a location says 'Please choose a location'`
@@ -389,7 +389,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10414 a description over 2000 characters says 'This field must be at most 2000 characters long'`
   - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10414 a tour intro over 200 characters says 'This field must be at most 200 characters long'`
   - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10414 a tour stop intro over 200 characters says 'This field must be at most 200 characters long'`
-- **Note:** the review (`docs/testing/form-messages-review.md` F-1) expected a literal `{{max}}`; the screen shows an empty gap instead. The visual specs (events V10, tours T-V8/T-V10, locations L-V8) assert today's text.
+- **Note:** the form-messages review of round `admin` expected a literal `{{max}}`; the screen shows an empty gap instead. The visual specs (events V10, tours T-V8/T-V10, locations L-V8) assert today's text.
 
 ### KB-10415 German UI: a text that is too long does not name the limit
 - **Severity:** low
@@ -410,7 +410,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › [BUG] KB-10417 a slug that is taken says 'This value is not unique'`
   - `apps/backend/test/browser/form-messages-content/tours.browser.test.tsx › [BUG] KB-10417 a tour slug that is taken says 'This value is not unique'`
-- **Note:** audit lead D20 (`docs/testing/coverage-audit-admin-components.md`). `apps/backend/test/browser/events/create.browser.test.tsx` (UI-c3), `apps/backend/test/browser/locations/create.browser.test.tsx` (L-UI3) and the visual specs (events V11, tours T-V9) assert the misspelt text and change with the fix.
+- **Note:** `apps/backend/test/browser/events/create.browser.test.tsx` (UI-c3), `apps/backend/test/browser/locations/create.browser.test.tsx` (L-UI3) and the visual specs (events V11, tours T-V9) assert the misspelt text and change with the fix.
 
 ### KB-10418 English message texts with typos
 - **Severity:** low
@@ -759,7 +759,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT
 - **Module:** admin-app
 - **What the code does:** `getTokenPayload` catches the decode failure of a token that is not a JWT and logs it with `console.error`, then returns `null`.
-- **What it should do:** the decode failure is logged once with `console.warn` (owner answer 2.4, decision U-D7); the result stays `null`.
+- **What it should do:** the decode failure is logged once with `console.warn` (owner decision); the result stays `null`.
 - **Where:** `apps/backend/src/services/authentication.ts › getTokenPayload`
 - **Proven by:** `apps/backend/test/unit/users/authentication-service.test.ts › [BUG] KB-11303 a string that is not a JWT is logged once as a warning, not as an error (U-UN11)`
 
@@ -768,7 +768,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FORM-UI
 - **Module:** admin-app
 - **What the code does:** after a successful save, `onSubmit` dispatches `settingsSet({ [key]: value })` with the raw values, while `SettingsLoader` stores `{ [key]: { key, value } }` and `useSettings` reads `.value`. Every setting then reads as `undefined`: the footer's contact info disappears, and the map centre that `LocationPicker` reads falls back to the middle of the map bounds, until the app is reloaded.
-- **What it should do:** after a successful save the store keeps the `{ key, value }` shape (owner, AG-D5 Q8), so the footer contact info and the map centre keep their values without a reload.
+- **What it should do:** after a successful save the store keeps the `{ key, value }` shape (owner, admin-round question Q8), so the footer contact info and the map centre keep their values without a reload.
 - **Where:** `apps/backend/src/modules/Settings/Update.tsx › Update` (`onSubmit`); `apps/backend/src/components/app/SettingsLoader.tsx › SettingsLoader` (the shape it stores); `apps/backend/src/hooks/useSettings.ts › useSettings`
 - **Proven by:** `apps/backend/test/browser/settings/update.browser.test.tsx › [BUG] KB-11501 after a successful save the footer still shows the contact info and the store keeps the {key, value} shape AG-ST3`
 
@@ -777,7 +777,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FORM-UI
 - **Module:** admin-app
 - **What the code does:** `SettingsLoader` only has an `onCompleted` branch. When `QUERY_SETTINGS` is answered with GraphQL errors or fails with a network error, nothing is shown: the screens keep the settings and modules persisted in the browser (or the empty defaults on a first visit) and the user is not told that the settings could not be loaded.
-- **What it should do:** a failed settings load shows an error alert in the layout; the app does not crash and the screens keep working with the last known values or the defaults (owner, AG-D5 Q9 option A; Taxonomy Create and Update are not blocked).
+- **What it should do:** a failed settings load shows an error alert in the layout; the app does not crash and the screens keep working with the last known values or the defaults (owner, admin-round question Q9 option A; Taxonomy Create and Update are not blocked).
 - **Where:** `apps/backend/src/components/app/SettingsLoader.tsx › SettingsLoader`
 - **Proven by:**
   - `apps/backend/test/browser/settings/loader-footer.browser.test.tsx › [BUG] KB-11502 a settings load answered with errors shows an error alert in the layout AG-ST6`
@@ -788,7 +788,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** I18N
 - **Module:** admin-app
 - **What the code does:** `MappedTaxonomies` looks up each mapped taxonomy with a `reduce` whose start value is `{}`. For an unmapped key nothing matches, the `{}` is truthy and goes to `MultiLangValue`, which finds no language and shows "Trans. not found"; the "Empty! Please update the settings" branch is never reached.
-- **What it should do:** an unmapped `taxMapping` entry shows "Empty! Please update the settings" (owner, AG-D5 Q10).
+- **What it should do:** an unmapped `taxMapping` entry shows "Empty! Please update the settings" (owner, admin-round question Q10).
 - **Where:** `apps/backend/src/components/ui/MappedTaxonomies.tsx › MappedTaxonomies`
 - **Proven by:** `apps/backend/test/browser/settings/index.browser.test.tsx › [BUG] KB-11503 an unmapped taxonomy shows 'Empty! Please update the settings', not 'Trans. not found' AG-ST9`
 
@@ -797,7 +797,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** DATETIME, FORM-UI
 - **Module:** admin-app
 - **What the code does:** the date picker of a date row sets only `dates[n].date` (`SingleDatePicker` `onValueChange` → `onChange(date)`). `begin` and `end` keep their full timestamps, so the row is saved with the new day but begin and end on the old day. Measured on Update: day changed from 2030-05-01 to 2030-05-03, sent `begin` 2030-05-01T08:00Z and `end` 2030-05-01T16:00Z. On Create the default row's begin and end stay on today.
-- **What it should do:** picking a new day moves begin and end to that day and keeps their times (owner answer Q14, decision AG-D5).
+- **What it should do:** picking a new day moves begin and end to that day and keeps their times (owner, admin-round question Q14).
 - **Where:** `apps/backend/src/modules/Events/forms/ModuleForm.tsx › ModuleForm` (the `dates[n].date` `Controller`, `onChange`) and `apps/backend/src/components/forms/SingleDatePicker.tsx › SingleDatePicker` (`onValueChange`); saved unchanged by `apps/backend/src/modules/Events/Update.tsx › Update` and `apps/backend/src/modules/Events/Create.tsx › Create` (`onSubmit`, `dates`)
 - **Proven by:**
   - `apps/backend/test/browser/events-dates/day-change.browser.test.tsx › [BUG] KB-11903 on Update, picking a new day sends begin and end on that day with their times kept AG-ED1`
@@ -808,7 +808,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FORM-UI
 - **Module:** admin-app
 - **What the code does:** when a user deletes a stored image and uploads a new one into the same slot, the uploader shows the old picture instead of the processing panel for the new image. The upload's success handler sets `imageIsDeleted` back to false, so `currentImage` falls back to the stored image (`settings.image`). `ApiImage` then gets the new id with the old `status` (READY) and the old `meta`: it renders the old picture and never polls the new image's status. Measured on the Locations Update hero image: after the delete and a successful upload, the slot shows the old `img` and no processing text.
-- **What it should do:** the slot shows the processing panel for the new image, then the new picture once it is READY (plan `docs/testing/test-plan-admin.md` Appendix F, AG-UP6).
+- **What it should do:** the slot shows the processing panel for the new image, then the new picture once it is READY (AG-UP6).
 - **Where:** `apps/backend/src/components/forms/FieldImageUploader.tsx › FieldImageUploader` (success handler of `onDropAccepted`, `currentImage`, the props passed to `ApiImage`)
 - **Proven by:** `apps/backend/test/browser/uploads/hero-image.browser.test.tsx › [BUG] KB-12001 an image uploaded after deleting the old one shows the processing panel, not the old picture (AG-UP6)`
 - **Note:** `apps/backend/src/hooks/useImageStatusPoll.ts › useImageStatusPoll` does not reset its state when `id` changes (by reading). That is not the cause here: after the delete the slot unmounts `ApiImage`, so the hook starts fresh for the new image.
@@ -819,7 +819,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `admin-save-during-upload`
 - **What the code does:** the image uploaders count running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
-- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12003 (Events), KB-12004 (Tours), KB-12005 (TourStop) and KB-12006 (Pages).
+- **What it should do:** Update is disabled while an upload runs (owner decision); same rule as KB-12003 (Events), KB-12004 (Tours), KB-12005 (TourStop) and KB-12006 (Pages).
 - **Where:** `apps/backend/src/modules/Locations/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
 - **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12002 Locations Update disables Update while a hero image upload is running (AG-UP13)`
 
@@ -829,7 +829,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `admin-save-during-upload`
 - **What the code does:** the hero image uploader counts running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
-- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12004 (Tours), KB-12005 (TourStop) and KB-12006 (Pages).
+- **What it should do:** Update is disabled while an upload runs (owner decision); same rule as KB-12002 (Locations), KB-12004 (Tours), KB-12005 (TourStop) and KB-12006 (Pages).
 - **Where:** `apps/backend/src/modules/Events/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
 - **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12003 Events Update disables Update while a hero image upload is running (AG-UP13)`
 
@@ -839,7 +839,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `admin-save-during-upload`
 - **What the code does:** the hero image uploader counts running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
-- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12005 (TourStop) and KB-12006 (Pages).
+- **What it should do:** Update is disabled while an upload runs (owner decision); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12005 (TourStop) and KB-12006 (Pages).
 - **Where:** `apps/backend/src/modules/Tours/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
 - **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12004 Tours Update disables Update while a hero image upload is running (AG-UP13)`
 
@@ -849,7 +849,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `admin-save-during-upload`
 - **What the code does:** the hero and gallery image uploaders count running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
-- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12004 (Tours) and KB-12006 (Pages).
+- **What it should do:** Update is disabled while an upload runs (owner decision); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12004 (Tours) and KB-12006 (Pages).
 - **Where:** `apps/backend/src/modules/Tours/UpdateTourStop.tsx › UpdateTourStop` (`buttonList`, `activeUploadCounter`)
 - **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12005 UpdateTourStop disables Update while a hero image upload is running (AG-UP13)`
 
@@ -859,7 +859,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** admin-app
 - **Pattern:** `admin-save-during-upload`
 - **What the code does:** the hero image uploader counts running uploads through `setActiveUploadCounter`, but the screen uses the counter only for the leave guard (`FormNavigationBlock`). The submit button is disabled only on a load error (`isDisabled: !!error`). Measured: with a hero image upload held at 50 %, "Update" stays enabled. A save sent then goes out before the upload has set the image id, so it skips the new image's alt text and credits (from the code).
-- **What it should do:** Update is disabled while an upload runs (owner answer Q15, decision AG-D5 in `docs/testing/decisions/admin.md`); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12004 (Tours) and KB-12005 (TourStop).
+- **What it should do:** Update is disabled while an upload runs (owner decision); same rule as KB-12002 (Locations), KB-12003 (Events), KB-12004 (Tours) and KB-12005 (TourStop).
 - **Where:** `apps/backend/src/modules/Pages/Update.tsx › Update` (`buttonList`, `activeUploadCounter`)
 - **Proven by:** `apps/backend/test/browser/uploads/save-during-upload.browser.test.tsx › [BUG] KB-12006 Pages Update disables Update while a hero image upload is running (AG-UP13)`
 

@@ -1,6 +1,6 @@
 # Decisions log – round three (R3-D…)
 
-Part of the decisions log (index: `docs/testing/decisions-log.md`); moved unchanged from the former single file. Round three is paused while the locations round runs.
+Round three is paused; this is its open record (`docs/runbook.md` §2). The decisions keep their `R3-D` IDs. Decision files of other rounds cited here are under the `round/*` tags (`docs/rounds.md`).
 
 ### R3-D1 Round three, step "regression tests for the correct cells" (orchestrator, 2026-11-19)
 The owner asked the orchestrator to run the round-three work itself instead of editing the round-two handover. This step wrote the regression tests the cross-cutting sweep proposed for its "correct" cells.
@@ -17,7 +17,7 @@ The owner asked for a handover to another session that writes the Locations modu
 Two overlapping `eventUpdate` calls that each replace the event's dates left the event with the dates of both. The owner decided: "use the second requests date only". Recorded as KB-842 (low, ASYNC, events) with a `[BUG]` test in `packages/api/test/integration/regression/async/event-update-overlap.test.ts`: the first save is held before its write, the second runs to the end, then the first resumes; only the second save's date may remain. Whether the waiting save is rejected or applied without its dates is left to the fix. Undo: delete the test and the entry.
 
 ### R3-D4 KB-812 and KB-813 move to the tours round (owner, 2026-11-20)
-The tours round takes over KB-812 (deleting a stop does not renumber the rest) and KB-813 (stops in `tours` and tour highlights are not ordered); see `docs/testing/decisions/tours.md` T-D2. The tour part of KB-818 gets a new tour entry in the tours round; KB-818 itself stays with round three. Undo: give the two entries back and remove their `[BUG]` tests from the tours round's scope.
+The tours round takes over KB-812 (deleting a stop does not renumber the rest) and KB-813 (stops in `tours` and tour highlights are not ordered); see the tours round's decisions (tag `round/tours`). The tour part of KB-818 gets a new tour entry in the tours round; KB-818 itself stays with round three. Undo: give the two entries back and remove their `[BUG]` tests from the tours round's scope.
 
 ### R3-D5 Remaining round-three items move to the coverage-programme rounds (owner, 2026-11-20)
-See `docs/testing/decisions/coverage-programme.md` CV-D4: the page part of KB-818 → round `pages` (new page entry; KB-818 untouched); KB-815 → round `taxonomies`; KB-817, the KB-805 highlight variants and KB-819 → round `site`; the events part of KB-818, the register clean-up and the Module-bullet extensions → round `components`, which closes round three. Until each taking round starts, the items stay as they are (`pending – round three`). Undo: give the items back.
+Coverage-programme decision CV-D4 (tag `round/users`, `docs/testing/decisions/coverage-programme.md`): the page part of KB-818 → round `pages` (new page entry; KB-818 untouched); KB-815 → round `taxonomies`; KB-817, the KB-805 highlight variants and KB-819 → round `site`; the events part of KB-818, the register clean-up and the Module-bullet extensions → round `components`, which closes round three. Until each taking round starts, the items stay as they are (`pending – round three`). Undo: give the items back.

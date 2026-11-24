@@ -57,7 +57,7 @@ export const SCOPES = {
   "r1-wp6": { ids: ["UI-1", "UI-2", "UI-3", "UI-4", "UI-5", "UI-7", "UI-9", "UI-10", "UI-11", "UI-12", "UI-13"] },
   "r1-wp7": { ids: ["UI-1", "UI-6", "UI-8", "UI-20", "UI-21", "UI-22"] },
 
-  /* ---- round two (docs/testing/test-plan-round-two.md Appendix A, §3.3 ID blocks, Appendix C) ---- */
+  /* ---- round two (plan appendix A and C under tag round/two) ---- */
   "r2-wp1": { ids: ["S4", "S5", "S6", "S9", "S13", "S16", "S17", "S18", "F34", "F39", "KB-1"], ranges: block(1) },
   "r2-wp2": { ids: ["S1", "S2", "S3", "S7", "S11", "D2", "F37", "F4", "F26"], ranges: block(2) },
   "r2-wp3": {
@@ -70,7 +70,7 @@ export const SCOPES = {
   "r2-wp6": { ids: ["A5", "A8", "A9", "A10", "A11", "KB-3", "KB-5"], ranges: block(6) },
   "r2-wp7": { ids: ["F43", "F44", "KB-6", "F9"], ranges: block(7) },
 
-  /* ---- locations round (docs/testing/test-plan-locations.md §3 ID blocks, Appendix H) ---- */
+  /* ---- locations round (plan appendix H under tag round/locations) ---- */
   // KB-9101/KB-9102 (WP1) and KB-9501 (WP5) are proven by WP6/WP7 tests too, but stay out of
   // loc-wp6/loc-wp7: they are checked together with --only once both sides are done
   "loc-wp0": { ranges: block(90) },
@@ -82,7 +82,7 @@ export const SCOPES = {
   "loc-wp6": { ranges: block(96) },
   "loc-wp7": { ids: ["D3", "KB-814"], ranges: block(97) },
 
-  /* ---- tours round (docs/testing/test-plan-tours.md §3 ID blocks, Appendix G) ---- */
+  /* ---- tours round (plan appendix G under tag round/tours) ---- */
   "tours-wp0": { ranges: block(100) },
   "tours-wp1": { ids: ["EV-2", "D7"], ranges: block(101) },
   "tours-wp2": { ids: ["KB-812", "KB-813", "KB-802"], ranges: block(102) },
@@ -90,7 +90,7 @@ export const SCOPES = {
   "tours-wp4": { ids: ["A8", "UI-22"], ranges: block(104) },
   "tours-wp5": { ranges: block(105) },
 
-  /* ---- users round (docs/testing/test-plan-users.md §3 ID blocks, Appendix H) ---- */
+  /* ---- users round (plan appendix H under tag round/users) ---- */
   // WP6 writes KB-11001 and KB-11002 (WP4's entries) only if WP4 has no session mode: their IDs are listed here
   // KB-11004 (WP4's ID) is written by WP6 in e2e: browser mode cannot reload the store (decision U-D5)
   "users-wp0": { ranges: block(106) },
@@ -103,7 +103,7 @@ export const SCOPES = {
   /* owner answers to work/users-open-points.md (U-D7): spare block, plus the KB-10705 logout case */
   "users-followup": { ids: ["KB-10705"], ranges: block(113) },
 
-  /* ---- admin round (docs/testing/test-plan-admin.md Appendix J, AG-D4) ---- */
+  /* ---- admin round (plan appendix J under tag round/admin) ---- */
   // WP1 adds the settings copy's proof under KB-10412
   "admin-wp0": { ranges: block(114) },
   "admin-wp1": { ids: ["KB-10412"], ranges: block(115) },
@@ -115,7 +115,7 @@ export const SCOPES = {
   "admin-wp7": { ranges: block(121) },
   "admin-wp8": { ranges: block(122) },
 
-  /* ---- round api (docs/upgrade/plan-api.md, Appendix A) ---- */
+  /* ---- round api (plan appendix A under tag round/api) ---- */
   // WP0c records any new bug found in the WP0a block (WP0a sets up the harness checks, WP0c the helpers and seams)
   "api-wp0a": { ranges: block(123) },
   "api-wp0c": { ranges: block(123) },
@@ -191,7 +191,7 @@ export const SCOPES = {
   "api-wp30": { ranges: block(153) },
   "api-wp31": { ranges: block(157) },
 
-  /* round chakra (docs/upgrade/plan-chakra.md) */
+  /* round chakra (plan under tag round/chakra) */
   "chakra-wp0": { ranges: block(158) },
   "chakra-wp1": { ranges: block(159) },
   "chakra-wp2": { ranges: block(160) },
@@ -205,7 +205,7 @@ export const SCOPES = {
   "chakra-wp9": { ranges: block(168) },
   "chakra-wp10": { ranges: block(169) },
 
-  /* round admin-deps (docs/upgrade/plan-admin-deps.md); ids = at-risk [BUG] tests (watch list, no planned closures) */
+  /* round admin-deps (plan under tag round/admin-deps); ids = at-risk [BUG] tests (watch list, no planned closures) */
   "admin-deps-wp0": { ranges: [...block(170), ...block(182), ...block(183)] },
   "admin-deps-wp1": { ids: ["KB-10414", "KB-10424", "KB-10428", "KB-9502", "KB-17001", "KB-18201", "KB-18301"], ranges: block(171) },
   "admin-deps-wp2": {

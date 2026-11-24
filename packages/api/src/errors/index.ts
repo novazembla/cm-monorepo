@@ -21,6 +21,8 @@ export type ErrorCode =
   | "UNAUTHORIZED"
   | "INTERNAL_SERVER_ERROR";
 
+// The texts are a contract with the admin app (apps/backend/src/services/apollo.ts):
+// "refresh" with UNAUTHENTICATED makes it refresh its token. Change both sides together.
 export const AUTH_MESSAGES = {
   refresh: "Authentication failed (maybe refresh)",
   rejected: "GQL authorization rejected",

@@ -16,7 +16,7 @@ Each class section lists every module once, in one of these states:
 - `<module> – suspected (<file:line if seen>) – from <bug ID>` – the pattern probably exists, not checked yet.
 - `<module> – not checked` – nobody has looked yet.
 
-`<ID> closed` inside a `checked: bug (…)` list: an upgrade round fixed that bug and deleted its entry. Once a bug is fully closed (every module of its entry), its line in "ID → classes and module" is removed (owner decision UG-D2, `docs/upgrade/runbook.md` §7).
+`<ID> closed` inside a `checked: bug (…)` list: an upgrade round fixed that bug and deleted its entry. Once a bug is fully closed (every module of its entry), its line in "ID → classes and module" is removed (owner decision, `docs/runbook.md` §9).
 
 When you check a module outside your WP, change its line to `suspected (…) | not checked – from <bug ID>` as in policy §3.5 rule 3; a suspicion becomes a bug only once checked, and then needs its test right away (§3.1).
 
@@ -214,7 +214,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - scripts-jobs – not applicable (no form)
 - admin-app – checked: bug (UI-1 closed, UI-2, UI-3, UI-4 closed, UI-5, UI-6, UI-7, UI-9 closed, UI-10 closed, UI-11 closed, UI-12 closed, UI-13, UI-20 closed, A5, A8, A9 closed, A11 closed, KB-3 closed, KB-5, KB-601, KB-603 closed, KB-604 closed, KB-605 closed, KB-606, KB-9502, KB-9503, KB-9504, KB-9505 closed, KB-9506, KB-9601, KB-10401 closed, KB-10402, KB-10403 closed, KB-10404 closed, KB-11005 closed, KB-11007, KB-11009, KB-11101, KB-11501, KB-11502, KB-11601 closed, KB-11602, KB-11801, KB-11802 closed, KB-11803 closed, KB-11901 closed, KB-11902 closed, KB-11903, KB-12001, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006, KB-12101, KB-12102, KB-12103, KB-12104, KB-13601) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404 closed | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
-## Classes added in round two (accepted by the orchestrator, R2-D11)
+## Classes added in round two
 
 Some entries fit none of the eleven classes, so two classes were added (plan §3.5). Their sections listed only the modules with a known bug; the cross-cutting sweep added every other module.
 - **CONFIG** – site config and environment read wrongly or not at all.

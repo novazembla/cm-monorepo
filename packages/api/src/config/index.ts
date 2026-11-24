@@ -582,6 +582,8 @@ let apiConfig = {
   geoCodingRegions: ["DEU"],
   eventDataImportUrl: "https://www.berlin.de/land/kalender/json.php?c=5",
   eventDataImportScriptName: "import.berlin.de.js",
+  // Adding a language needs a column per translated field on every model (migration) and
+  // the same list in the admin app (apps/backend/src/config/internationalization.ts).
   activeLanguages: ["de", "en"],
   defaultLanguage: "de",
   defaultPinColor: "#660D36",

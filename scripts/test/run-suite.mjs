@@ -17,7 +17,7 @@
  *         files) and only the scope's entries are checked. --module <name> / --only <IDs>
  *         are passed to check-bugs (they do not narrow the test run).
  * Round one re-assembled work/findings.md here; that step is gone (docs/known-bugs/ is the
- * source of truth since round two, decisions-log R2-D1).
+ * source of truth since round two).
  *
  * Reports go to test-results/<run-id>/ (run id: --run-id, else $CM_TEST_RUN_ID, else
  * "all" / "bugs" / "bugs-<scope>"). Give concurrent runs different run ids. Never run two e2e runs at

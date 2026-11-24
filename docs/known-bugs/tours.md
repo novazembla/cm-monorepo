@@ -23,8 +23,8 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** OUTPUT
 - **Module:** tours
-- **What the code does:** `daoTour.delete` refuses a tour that still has stops (intended, T-D2) with the message "You cannot delete the tour as it still has 2 terms" – the text was copied from the taxonomy delete and names terms.
-- **What it should do:** the refusal names the stops, e.g. "You cannot delete the tour as it still has 2 stops" (owner answer T-D2).
+- **What the code does:** `daoTour.delete` refuses a tour that still has stops (intended; constitution, "Deleting things") with the message "You cannot delete the tour as it still has 2 terms" – the text was copied from the taxonomy delete and names terms.
+- **What it should do:** the refusal names the stops, e.g. "You cannot delete the tour as it still has 2 stops" (owner decision).
 - **Where:** `packages/api/src/dao/tour.ts › tourDeclaration` (`beforeDelete`)
 - **Proven by:** `packages/api/test/integration/tours-api/tour-update-delete.test.ts › [BUG] KB-10103 the tourDelete refusal names the stops the tour still has (T-A22)`
 
@@ -42,7 +42,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT
 - **Module:** tours
 - **What the code does:** the GraphQL type declares `TourStop.locationId` without a resolver, but the database column is named `loactionId`, so the field resolves to `null` for every stop. Core `tourStopReadQueryGQL` selects it; the admin reads `location.id` instead.
-- **What it should do:** the column is named `locationId` (schema and a migration), and the API field `locationId` returns the stop's location id (owner, 2026-11-20, T-D7).
+- **What it should do:** the column is named `locationId` (schema and a migration), and the API field `locationId` returns the stop's location id (owner, 2026-11-20).
 - **Where:** `packages/api/prisma/schema.prisma › TourStop` (`loactionId`); `packages/api/src/schema/tourStop.ts › TourStop` (`locationId`)
 - **Proven by:**
   - `packages/api/test/integration/tour-stops/tour-stop-read.test.ts › [BUG] KB-10202 tourStopRead returns the id of the stop's location as locationId (T-S5)`
@@ -53,7 +53,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** RAW-INPUT
 - **Module:** tours
 - **What the code does:** `TourStopCreateInput` declares an untyped JSON field `images`, but the `tourStopCreate` resolver passes only `title`, `teaser`, `description` and `metaDesc` (`pick`) plus the tour, location and owner connects to `daoTourStop.create`, so images sent on create are dropped without an error. The admin adds gallery images only on the stop's update screen.
-- **What it should do:** the create input has no `images` field (owner, 2026-11-20, T-D7).
+- **What it should do:** the create input has no `images` field (owner, 2026-11-20).
 - **Where:** `packages/api/src/schema/tourStop.ts › TourStopCreateInput` (`images`), `› builder.mutationFields` (`tourStopCreate`)
 - **Proven by:** `packages/api/test/integration/tours-followup/tour-stop-followup.test.ts › [BUG] KB-10203 the tour stop create input has no images field`
 
@@ -63,7 +63,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours
 - **Pattern:** `tour-stop-numbering`
 - **What the code does:** The stop create (`daoTourStop.create` and its `afterWrite`) inserts the stop with the column default `number = 1`, counts the tour's stops and writes `number = count` in separate statements, then `daoTourStopForceReorder` reads the tour's stops and renumbers them 1..n in a later batch transaction, without a lock. When create A reads the stops for its renumbering while create B's row still has the default number 1, and B finishes first, A's stale batch then writes its plan: B's stop becomes number 1 or 2 (B and the old first stop tie at 1, the order is undefined) and the existing stops after it move down by one (measured: 3 stops + 2 concurrent creates → one new stop stored as 1 or 2, not last).
-- **What it should do:** after any create, also concurrent ones, the stored numbers of a tour are 1..n without gaps or duplicates and a new stop goes last; the existing stops keep their order (owner answer T-D2).
+- **What it should do:** after any create, also concurrent ones, the stored numbers of a tour are 1..n without gaps or duplicates and a new stop goes last; the existing stops keep their order (owner decision).
 - **Where:** `packages/api/src/dao/tourStop.ts › tourStopDeclaration` (`afterWrite`), `› daoTourStopForceReorder`
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-10204 two concurrent creates on one tour append both new stops after the existing ones, numbered 1..n (T-S20)`
 
@@ -73,7 +73,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours
 - **Pattern:** `tour-stop-numbering`
 - **What the code does:** The stop create returns the row as written by its `number = count` update, before `daoTourStopForceReorder` renumbers the tour. When two creates overlap, both count the same total and write the same number; the renumbering then stores one of them one lower, while both answers carry the higher number. After a delete gap (KB-812) the answer is wrong for a single create too (measured: stops 1, 4 left after two deletes, the create answers 3 and is stored as 2).
-- **What it should do:** the number a mutation returns equals the stored number of the stop (owner answer T-D2).
+- **What it should do:** the number a mutation returns equals the stored number of the stop (owner decision).
 - **Where:** `packages/api/src/dao/tourStop.ts › tourStopDeclaration` (`afterWrite`)
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-10205 each of two concurrent creates returns the number that is stored for its stop (T-S21)`
 
@@ -82,7 +82,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT
 - **Module:** tours
 - **What the code does:** `tourReorderTourStops` throws a 500 "Update failed" when `data` holds fewer than two items, so the reorder of a tour with exactly one stop fails.
-- **What it should do:** a reorder of a one-stop tour succeeds and leaves the stop at number 1 (owner, 2026-11-20, T-D7).
+- **What it should do:** a reorder of a one-stop tour succeeds and leaves the stop at number 1 (owner, 2026-11-20).
 - **Where:** `packages/api/src/schema/tour.ts › builder.mutationFields` (`tourReorderTourStops`)
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-10207 reordering a tour with exactly one stop succeeds and keeps number 1 (T-S16)`
 
@@ -91,7 +91,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** OUTPUT
 - **Module:** tours
 - **What the code does:** the resolver reads the tour with `daoTourGetForStopWork` before the reorder and returns that row, which has no `tourStops` include, so a client selecting `tourStops` gets `null` (and any other field shows the pre-reorder state).
-- **What it should do:** the answer is the tour after the reorder; selected `tourStops` come in the new order (owner, 2026-11-20, T-D7).
+- **What it should do:** the answer is the tour after the reorder; selected `tourStops` come in the new order (owner, 2026-11-20).
 - **Where:** `packages/api/src/schema/tour.ts › builder.mutationFields` (`tourReorderTourStops`)
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-order.test.ts › [BUG] KB-10208 tourReorderTourStops answers the tour with its stops in the new order (T-S17)`
 
@@ -101,6 +101,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours
 - **Pattern:** `tour-stop-numbering`
 - **What the code does:** the stop create calls `daoTourStopForceReorder`, which reads the tour's stops and later writes numbers 1..n for them in a batch transaction, without a lock. A `tourReorderTourStops` that commits between that read and that write answers success, and then the create's stale batch writes the old order back (measured: 3 stops reordered to 3, 2, 1 while a create waits; afterwards the stored order is 1, 2, 3 and the new stop 4).
-- **What it should do:** a reorder that answered success stays applied; a concurrent create appends its stop after the reordered stops (owner, 2026-11-20, T-D7; numbering rule of owner answer T-D2).
+- **What it should do:** a reorder that answered success stays applied; a concurrent create appends its stop after the reordered stops (owner, 2026-11-20; numbering rule: a tour's stops are numbered 1..n without gaps or duplicates, owner decision).
 - **Where:** `packages/api/src/dao/tourStop.ts › tourStopDeclaration` (`afterWrite`), `› daoTourStopForceReorder`
 - **Proven by:** `packages/api/test/integration/tour-stops/tour-stop-numbering.test.ts › [BUG] KB-10209 a reorder that runs while a create's renumbering waits stays applied; the new stop ends last (T-S22)`

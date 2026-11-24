@@ -24,6 +24,10 @@ model User {
   emailVerified      Boolean  @default(false)
   acceptedTerms      Boolean  @default(false)
   userBanned         Boolean  @default(false)
+  // Technical owners, looked up by flag (the first match is used):
+  // ownsEventImports: owns the events of the berlin.de import; without such a user the import writes nothing.
+  // ownsContentOnDelete: takes over the content of a deleted user (else the deleting administrator does).
+  // ownsSubmittedSuggestions: owns public suggestions; without such a user a suggestion is refused.
   ownsEventImports   Boolean  @default(false)
   ownsContentOnDelete Boolean  @default(false)
   ownsSubmittedSuggestions Boolean  @default(false)

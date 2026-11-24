@@ -124,7 +124,7 @@ describe("contributor updates an own page", () => {
   it("KB-314 a contributor cannot publish an own DRAFT page (status stays DRAFT)", () => publishKeepsDraft("page"));
 });
 
-// ---- the rules on the allowed side and for editors (variants of KB-306…KB-314, API-D4) ----
+// ---- the rules on the allowed side and for editors (variants of KB-306…KB-314; a contributor's save of an own PUBLISHED record sends it back to review) ----
 
 const KINDS: Kind[] = ["location", "tour", "page"];
 

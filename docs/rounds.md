@@ -1,0 +1,21 @@
+# Rounds
+
+One line per closed round, oldest first. The full record of a round (its plan, decisions and handover) is in git under the tag in the last column: `git show <tag>:<path>` reads a file, `git log <tag>` shows the history up to the round's end. How rounds run and close: `docs/runbook.md` §15.
+
+Where the files are inside the tag: rounds closed from now on keep them in `planning/<round>/`. The older ones used `docs/testing/test-plan-<round>.md`, `docs/testing/<round>-handover.md` and `docs/testing/decisions/<round>.md` (test rounds; round one: `test-plan.md`, `round-one-handover.md`), or `docs/upgrade/plan-<round>.md`, `docs/upgrade/<round>-handover.md` and `docs/upgrade/decisions/<round>.md` (upgrade rounds; round `api` also `docs/api-upgrade.md`). Round `admin` has no handover file. `git show <tag> --stat` and `git ls-tree -r --name-only <tag> docs` list them.
+
+Open rounds have their record in `planning/<round>/` and no line here yet.
+
+| Round | Kind | Dates | Goal | Outcome | Tag |
+|---|---|---|---|---|---|
+| one | test | 2026-11-18 – 11-19 | First test rig and tests for the API and its scripts | `test:all` and the bug list with `[BUG]` tests that fail by assertion; 60 bug IDs proven | `round/one` |
+| two | test | 2026-11-19 | `check-bugs`, scopes, mail capture, seams; the cross-cutting sweep | Bug list split by module, patterns and the cross-cutting register; input for round three | `round/two` |
+| locations | test | 2026-11-19 | Pin the locations module (API, admin, imports) | Locations pinned; the round format used since then | `round/locations` |
+| tours | test | 2026-11-20 | Pin the tours module | Tours pinned; first round run without the owner between start and end | `round/tours` |
+| users | test | 2026-11-20 | Pin users, auth and mail; start of the coverage programme | Users and auth pinned; mail-rig fix; coverage target and exclusions decided | `round/users` |
+| admin | test | 2026-11-20 | Cover the gaps in the admin app (business logic and content screens) | Admin app pinned, visual specs per screen area | `round/admin` |
+| api | upgrade | 2026-11-21 – 11-23 | Move the API to a maintained stack so each security class has one shared fix | GraphQL Yoga, Express 5, Pothos, Prisma 7; 127 bugs closed; printed schema unchanged except one scalar text | `round/api` |
+| chakra | upgrade | 2026-11-22 – 11-23 | Chakra UI 3 in the admin app, keeping the Chakra 2 look | Chakra 3 with the old look; visual baselines kept (reference tag `chakra2-visual-reference`) | `round/chakra` |
+| admin-deps | upgrade | 2026-11-23 – 11-24 | The admin app's other dependencies: React 19, react-router 7, Apollo Client 4, the table, map and form libraries | Done in one round with session follow-ups (retries, tabs share the session); its rules are in the constitution | `round/admin-deps` |
+
+Paused, not closed: round **three** (integration tests for the correct cells of the cross-cutting sweep). Its record is in `planning/round-three/`; entries it still owns carry `pending – round three`.

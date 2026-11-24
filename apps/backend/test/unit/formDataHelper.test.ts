@@ -1,6 +1,6 @@
 /**
  * WP6 unit: multilingual JSON <-> react-hook-form data (utils/formDataHelper.ts).
- * Behaviour as described in docs/project/04-backend-admin.md §4.4 ("Mapping functions used").
+ * The tests pin how the module forms map translated fields (moduleConfig `multiLangFields`).
  * Imports the leaf file directly (the ~/utils barrel pulls ~/config and the UI stack).
  */
 import { describe, expect, it } from "vitest";

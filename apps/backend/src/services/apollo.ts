@@ -157,6 +157,8 @@ const refresh = async (): Promise<string> => {
     }, { reentrant: true });
 };
 
+// The message text is a contract with the API (AUTH_MESSAGES.refresh in
+// packages/api/src/errors/index.ts). Change both sides together.
 const isRefreshAnswer = (error: {
   message: string;
   extensions?: Record<string, unknown>;

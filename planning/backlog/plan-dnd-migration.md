@@ -78,11 +78,9 @@ Run as one upgrade step (its own WP, after WP12, or together with the admin app'
 5. **Tests.**
    - The browser project and the tour e2e specs.
    - A manual check in Chrome, Firefox and Safari: mouse, keyboard, and touch via device emulation.
-   - Visual shots of the tour edit screen go into the visual list (API-D28), not into the baselines.
+   - Visual shots of the tour edit screen go into the visual list for the owner, not into the baselines.
 6. **Docs and decisions.**
-   - A new decision entry in `docs/upgrade/decisions/api.md`, replacing the drag-and-drop part of API-D27.
-   - Update `docs/project/04-backend-admin.md`, which still names `react-beautiful-dnd` 13.1.0, and `docs/project/07-chakra-upgrade-inventory.md`.
-   - Check the mentions in `docs/upgrade/plan-api.md` and `docs/testing/decisions/tours.md`.
+   - A **rule** decision in the round's decisions file for the new library, and the library line in `docs/constitution.md` ("Admin app libraries").
 
 **Size:** about 5–7 source and test files, 200–300 changed lines, plus the package files and docs.
 

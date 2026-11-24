@@ -1,0 +1,27 @@
+# Leads for later rounds
+
+Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`; the full handovers are under their `round/*` tags, see `docs/rounds.md`). A round that takes a lead on moves it into its plan and deletes it here. Bugs are not leads: they live in `docs/known-bugs/`.
+
+## Dependencies and build
+- react-router 8, TypeScript 7, Vite 8, `eslint-plugin-react-hooks` 7 (see `plan-build-tools.md`).
+- Bump lodash, deepmerge and is-plain-object in `packages/api` and `packages/core` so that one copy of each remains.
+- `npm ls` "invalid" lines outside React: the optional peers of `@hookform/resolvers` (ajv 8, effect 4), exceljs's `uuid` 11, the `@culturemap/*` workspace links in `apps/api`.
+- A bundle-size budget for the admin app; code-split the map and editor libraries.
+- Drag and drop: `plan-dnd-migration.md`.
+
+## API
+- GraphQL request limits (Pothos `plugin-complexity`, a cap on `in`/`AND`/`OR`): `plan-limits.md`.
+- The import row writes still use the shared Prisma client instead of the generic data layer.
+
+## Admin app
+- A request timeout for `authRefresh`: a refresh that never gets an answer shows the loading view until the browser gives up.
+- A service-worker token handler (owner: not now, its own round). It would give one place for every refresh across tabs and hide the access token from page code. Costs: the worker is stopped when idle (token lost or persisted), the first load before activation, private modes without service workers, test and dev-server setup, the upload paths.
+- `AlertBox.tsx` has a dead child string ("Your browser is outdated!") inside its `Icon`; it is never rendered.
+- `FieldSelectSettings` has unused props: `onChange`, `key`, `name`, `className`, `valid`.
+- `MappedTaxonomiesPicker` sets `isRequired` by hand on its five selects instead of reading it from the yup schema. It is a candidate for the `star-hardcoded-not-schema` pattern row.
+
+## Tests and tooling
+- e2e has no type-check project. Adding one needs the owner's approval; the known error it would show is recorded in bug KB-702.
+- Tests still use third-party selectors for leaflet, drag and drop and tiptap.
+- The test-runner flakes share a cause: dependency re-optimisation and full-run load. A warm-up of the browser project after installs would remove FLAKE-11.
+- `security-view.mjs` without `--check` rewrites `docs/known-security-issues.md` even when the content does not change.

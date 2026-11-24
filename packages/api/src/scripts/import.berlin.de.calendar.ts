@@ -1,3 +1,9 @@
+/*
+ * Daily sync of the berlin.de event calendar. Only events still flagged isImported are
+ * synced: an editor who unticks isImported takes the event over, and the sync never
+ * touches it again. Imported events that leave the feed, or have no future dates, are
+ * deleted for good (hard delete). The events belong to the user flagged ownsEventImports.
+ */
 import axios, { AxiosResponse } from "axios";
 import axiosRetry from "axios-retry";
 import pMap from "p-map";

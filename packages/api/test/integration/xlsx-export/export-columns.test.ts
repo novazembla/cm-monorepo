@@ -1,6 +1,16 @@
 /**
  * WP5 – XLSX event export: column contents (plan Appendix E: XLS-c8–c15,
- * c19, c20). Column layout: docs/project/03-scripts-and-jobs.md §4.2.
+ * c19, c20).
+ *
+ * This suite and `COL` in ./helpers.ts pin the column layout of the event
+ * export. The code that defines it: the header row in `doChores` and
+ * `eventToArray` in packages/api/src/scripts/processEventDataExportFile.ts.
+ * One worksheet "Export", one header row in the export's language, then one
+ * row per event: id, publish state, last update, title DE/EN, event location
+ * id, location id and title DE/EN, description DE/EN, organiser, event
+ * location (address), dates (localised and ISO), free entry, ten event-type
+ * columns, featured image URL. The labels a status gets are what XLS-c8
+ * asserts.
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { dataImportHeadersEvent } from "@culturemap/core";

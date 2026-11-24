@@ -10,7 +10,7 @@
  *
  * Stability as in homepage.visual.spec.ts (see support/visual.ts). The map's style request is blocked, so no tile loads;
  * only the map canvas is masked.
- * Update baselines only after the owner has approved an intended UI change, per spec (docs/testing/runbook.md §8): `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual <this spec> -u`.
+ * Update baselines only after the owner has approved an intended UI change, per spec (docs/runbook.md §12): `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual <this spec> -u`.
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";

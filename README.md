@@ -102,7 +102,7 @@ Rules for the API:
 2. Run the deploy script. It pulls, runs `npm ci`, runs `npm run build:backend-read-env` and swaps the build folders. The result is static files, no restart is needed.
 3. The web server must serve `index.html` for every path that is not a file.
 
-Notes for the current upgrade round (migrations, behaviour changes, new settings): [docs/upgrade/api-handover.md](docs/upgrade/api-handover.md), section 10.
+One-off steps for the next deploy (migrations, behaviour changes, new settings): [planning/backlog/todo-on-deploy.md](planning/backlog/todo-on-deploy.md).
 
 # Reverse proxy and CORS
 

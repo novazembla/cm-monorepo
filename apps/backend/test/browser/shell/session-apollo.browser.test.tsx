@@ -70,7 +70,7 @@ const OneQuery = () => {
 };
 
 /**
- * Retry rule (owner, U-D8): only transient failures are retried, and only for queries – a network error without an
+ * Retry rule (owner decision; constitution, "Client retries"): only transient failures are retried, and only for queries – a network error without an
  * answer, 408, 429, 502, 503, 504. Never retried: any mutation, 3xx, the other 4xx (validation, conflict, auth) and
  * the other 5xx (500, 501, 505…).
  */
@@ -591,7 +591,7 @@ describe("Retry-After header", () => {
 });
 
 /**
- * The refresh mutation is the one mutation that is retried (owner, AD-D20): when the API most likely never saw the
+ * The refresh mutation is the one mutation that is retried (owner decision; constitution, "Client retries"): when the API most likely never saw the
  * request – a network error without an answer, or HTTP 503 – and only within the query limits (3 sends, Retry-After up
  * to 20 s). A 502 or 504 may come after the API rotated the refresh token, so a retry would send a dead token.
  */

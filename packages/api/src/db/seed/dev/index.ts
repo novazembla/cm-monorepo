@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 /**
- * Dev seed: a realistic data set for testing the admin by hand (docs/plans/plan-dev-seed.md,
+ * Dev seed: a realistic data set for testing the admin by hand (packages/api/src/db/seed/dev/DESIGN.md,
  * logins and feature records: ./README.md).
  *
  *   npm run package:api:db:seed:dev:init        # = tsx packages/api/src/db/seed/dev/index.ts --reset

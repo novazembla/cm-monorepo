@@ -10,7 +10,7 @@
  *
  * Stability as in homepage.visual.spec.ts (see support/visual.ts), except the viewport. The open-sidebar shot keeps the focus
  * where the menu button has it.
- * Update baselines only after the owner has approved an intended UI change, per spec (docs/testing/runbook.md §8): `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual <this spec> -u`.
+ * Update baselines only after the owner has approved an intended UI change, per spec (docs/runbook.md §12): `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual <this spec> -u`.
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";

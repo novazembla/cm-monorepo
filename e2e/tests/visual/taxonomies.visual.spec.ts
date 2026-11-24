@@ -8,7 +8,7 @@
  * Not pictured: the create forms and field errors of Taxonomies and Terms, the delete dialog.
  *
  * Stability as in homepage.visual.spec.ts (see support/visual.ts); no map on these screens.
- * Update baselines only after the owner has approved an intended UI change, per spec (docs/testing/runbook.md §8): `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual <this spec> -u`.
+ * Update baselines only after the owner has approved an intended UI change, per spec (docs/runbook.md §12): `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual <this spec> -u`.
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";

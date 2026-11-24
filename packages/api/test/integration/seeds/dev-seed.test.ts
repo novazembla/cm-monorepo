@@ -1,7 +1,7 @@
 /**
  * Dev seed `src/db/seed/dev/index.ts` (run by hand: `npm run package:api:db:seed:dev:init`),
  * run in-process against the test DB: it empties the database itself and writes the full data set.
- * Checks what manual testing in the admin relies on (docs/plans/plan-dev-seed.md, "Verification").
+ * Checks what manual testing in the admin relies on (packages/api/src/db/seed/dev/DESIGN.md, "Verification").
  *
  * The integration setup empties the database before every test, so one test runs the seed and
  * makes all checks (expect.soft: every failing check is reported).

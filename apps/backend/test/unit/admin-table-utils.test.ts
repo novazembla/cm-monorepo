@@ -1,6 +1,6 @@
 /**
  * WP6 unit: list-table state → GraphQL variables (components/ui/admin-table-utils.ts).
- * Behaviour as described in docs/project/04-backend-admin.md §4.9.
+ * The tests pin how the list screens turn table state into query variables.
  * Imports the leaf file directly (no ~/components/ui barrel: it pulls the UI stack).
  */
 import { describe, expect, it } from "vitest";

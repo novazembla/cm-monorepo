@@ -130,12 +130,12 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/integration/berlin-de/failures.test.ts › [BUG] BD-12 2xx with an unusable body (JSON without events) is recorded as ERROR with an import.berlin.de error and run() rejects (CLI exits non-zero)`
 
 ### BD-13 On the autumn DST day `EventDate.date` is one hour after Berlin midnight
-- **Severity:** low (decisions-log D10)
+- **Severity:** low
 - **Class:** DATETIME
 - **Module:** scripts-jobs
 - **Pattern:** `berlin-wall-time-offset`
 - **What the code does:** the offset for a whole day is taken at 12:00 local time. On the fall-back day (last Sunday of October) noon is already CET, so `date = tag_von + "T00:00:00+01:00"` → 23:00Z. Berlin midnight that day is still CEST (22:00Z). This also happens under Europe/Berlin. `begin` at 11:00 is correct, and the Berlin calendar day of `date` is still right. Termine before 03:00 on that day would also be off by one hour (not tested).
-- **What it should do:** `date` = Berlin local midnight of the termin day, in UTC (Appendix C BD-c32). Fix the code (local midnight); the rule stays (owner default Q5, plan round two §4.3; decisions-log D10).
+- **What it should do:** `date` = Berlin local midnight of the termin day, in UTC (Appendix C BD-c32). Fix the code (local midnight); the rule stays (owner default Q5, plan round two §4.3).
 - **Where:** `packages/api/src/scripts/import.berlin.de.calendar.ts › prepareDatesForDb` (offset taken at 12:00)
 - **Proven by:** `packages/api/test/integration/berlin-de/dates.test.ts › [BUG] BD-13 BD-c32 autumn DST day (2027-10-31): date is Berlin midnight of that day` (runs once per process TZ, Europe/Berlin and UTC: 2 failing tests)
 
@@ -158,7 +158,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ASYNC, JOB-STATUS
 - **Module:** scripts-jobs
 - **What the code does:** the `uncaughtException` handler writes `exception.message` to stderr, without the stack and without a trailing newline, and does not end the process. The API keeps running in a state nobody knows, and the log line has no place to find the failure and runs into the next line.
-- **What it should do:** write the stack (not only the message) with a trailing newline and end the process with exit code 1 (owner decision U-D4; same exit rule as F10).
+- **What it should do:** write the stack (not only the message) with a trailing newline and end the process with exit code 1 (owner decision; same exit rule as F10).
 - **Where:** `apps/api/src/processHandlers.ts › installProcessHandlers` (installed by `apps/api/src/index.ts`)
 - **Proven by:**
   - `packages/api/test/unit/process-handlers/uncaught-exception.test.ts › [BUG] KB-10901 an uncaught exception is written with its stack and a trailing newline (U-UN14)`
@@ -210,13 +210,13 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** every script in `packages/api/src/scripts/` (config from `packages/api/src/config/index.ts › getApiConfig` only); started by `packages/api/src/cron-jobs/cronDbHouseKeeping.ts › cronDbHouseKeepingRun` and the other crons
 - **Proven by:** `packages/api/test/integration/jobs/housekeeping.test.ts › [BUG] F7 the location import started by housekeeping geocodes with the provider of the site config (here)`
 
-### KB-702 `npm run verify` does not type-check any test code
+### KB-702 `npm run verify` does not type-check the API, core, e2e and script tests
 - **Severity:** low
 - **Class:** TOOLING
 - **Module:** scripts-jobs
-- **What the code does:** `verify` type-checks only `packages/api/tsconfig.json` and `apps/backend/tsconfig.json`. The api project extends `tsconfig.eslint.json`, whose `include` names `packages/*/tests/**/*` (the folder is `test`, not `tests`). The admin project includes only `src`. None of the TypeScript files in `packages/api/test`, `packages/core/test`, `apps/backend/test`, `e2e` or `scripts/test` is in either project (checked with `tsc --listFilesOnly`). Vitest and Playwright strip types without checking them, so type errors in tests go unnoticed.
+- **What the code does:** `verify` and `verify:step` type-check `packages/api/tsconfig.json`, `apps/backend/tsconfig.json` and `apps/backend/tsconfig.test.json` (the admin tests). The api project extends `tsconfig.eslint.json`, whose `include` names `packages/*/tests/**/*` (the folder is `test`, not `tests`). None of the TypeScript files in `packages/api/test`, `packages/core/test`, `e2e` or `scripts/test` is in a checked project (checked with `tsc --listFilesOnly`). Vitest and Playwright strip types without checking them, so type errors in those tests go unnoticed; `e2e` has no type-check project at all; an ad-hoc check finds one error there: `e2e/tests/events/helpers.ts` › `withUnfilterResponseOrder` passes `{ behavior: "wait" }` as a third argument to `page.unroute`, which takes two (TS2554), so the intended wait for running handlers does not happen.
 - **What it should do:** every test directory is included by a type-check project that `verify` runs.
-- **Where:** `tsconfig.eslint.json › include`; `apps/backend/tsconfig.json › include`; `package.json › scripts.verify`
+- **Where:** `tsconfig.eslint.json › include`; `package.json › scripts.verify`
 - **Proven by:** `scripts/test/repo-checks/typecheck-coverage.test.ts › [BUG] KB-702 every test directory is included by a type-check project used in verify`
 
 ### F25 Sitemaps are deleted before the new ones are built

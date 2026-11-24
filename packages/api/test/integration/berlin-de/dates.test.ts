@@ -23,7 +23,7 @@ const SEASONS: { season: Season; label: string; expectedBeginUtc: string }[] = [
 ];
 
 /**
- * Known defects per time zone and assertion (see docs/testing/findings/WP3.md):
+ * Known defects per time zone and assertion (round one's findings, tag round/one):
  * BD-3 – under UTC the summer offset is never applied; BD-13 – on the fall-back day `date` is
  * computed with the winter offset although Berlin midnight is still summer time.
  */

@@ -67,7 +67,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 ## Contract / core
 
 ### IO-9 `@culturemap/core` exports stale GraphQL documents the schema cannot serve
-- **Severity:** low (decisions-log D11)
+- **Severity:** low
 - **Class:** QUERY, TOOLING
 - **Module:** import-export, tours, users, images-files
 - **What the code does:** five exported documents fail validation against the schema the API serves: `dataExportUpdateMutationGQL`, `fileDeleteMutationGQL`, `modulesQueryGQL`, `tourStopsQueryGQL`, `userProfileImageUpdateMutationGQL`. None is used by the admin SPA today, but any future use fails at runtime.
@@ -151,7 +151,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours, homepage
 - **Pattern:** `tour-stop-public-numbering`
 - **What the code does:** the `homepage` resolver leaves out highlight tour stops whose location is not PUBLISHED but returns each remaining stop's stored `number`. The public `tour` query (`Tour.tourStops` resolver) numbers the visible stops 1..n after the same filter. With stops 1, 2, 3 and stop 2's location unpublished, the highlight says 1, 3 while the tour page says 1, 2 (and the stored numbers may also have gaps after a delete, KB-812).
-- **What it should do:** highlight stop numbers equal the public numbering of `tour` (1..n of the visible stops in number order), so a link from the homepage to `/tour/<slug>/<number>` opens that stop; same visibility rule as the app (owner, 2026-11-20, T-D7).
+- **What it should do:** highlight stop numbers equal the public numbering of `tour` (1..n of the visible stops in number order), so a link from the homepage to `/tour/<slug>/<number>` opens that stop; same visibility rule as the app (owner, 2026-11-20).
 - **Where:** `packages/api/src/schema/homepage.ts › builder.queryFields` (tour highlights, `tourStops` mapping)
 - **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › [BUG] KB-10303 highlight stop numbers equal the public tour numbering 1..n after unpublished locations are left out (T-H8)`
 
@@ -283,7 +283,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** locations, import-export
 - **Pattern:** `import-taxmapping-unchecked`
 - **What the code does:** `doChores` looks up the type, audience and agency-type taxonomies from `taxMapping` and skips a lookup that finds nothing. With the location keys missing (measured: only `eventType` mapped) the export ends PROCESSED with a file and no error; the type, agency-type and audience columns stay empty, since `getTermName` finds no term in the empty lookups (code read). A non-numeric value fails the run through the outer `catch` with Prisma's message (code read, not run).
-- **What it should do:** same rule as F18 (owner answers L-D11, L-D13): a missing, partial or invalid location mapping fails the export once, up front, with one clear message naming the mapping (for a partial mapping: the missing keys); no file is written.
+- **What it should do:** same rule as F18 (owner decision): a missing, partial or invalid location mapping fails the export once, up front, with one clear message naming the mapping (for a partial mapping: the missing keys); no file is written.
 - **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (taxonomy lookups without a check), `› getTermName`
 - **Proven by:**
   - `packages/api/test/integration/location-export/tax-mapping.test.ts › [BUG] KB-9401 without the location taxonomy mapping the export fails once, up front, with one message naming the missing mapping; no file`
@@ -345,7 +345,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** locations, import-export
 - **Pattern:** `import-taxmapping-unchecked`
 - **What the code does:** `doChores` looks up the type, audience and agency-type taxonomies with `parseInt(settings.taxMapping.<key> ?? "0")` and skips a lookup that finds nothing, without any message. With the location keys missing (measured: only `eventType` mapped), every term cell gives an "Unknown term" warning, the terms are dropped, the locations are written and the import ends PROCESSED. On a re-import the update branch then writes `terms.set: []`, so the missing mapping wipes the terms of existing locations (measured: three terms before, none after). A non-numeric mapping value makes Prisma reject the lookup: the import ends ERROR with Prisma's message, which does not name the mapping and contains the server's absolute source path; `dataImportRead` returns it to the import's users (editors, not the public).
-- **What it should do:** same rule as F18 (owner answers L-D11, L-D13): a missing, partial or invalid location mapping fails the import once, up front, with one clear message naming the mapping (for a partial mapping: the missing keys), before any row runs; no location is written or changed, and the stored error text holds no server path.
+- **What it should do:** same rule as F18 (owner decision): a missing, partial or invalid location mapping fails the import once, up front, with one clear message naming the mapping (for a partial mapping: the missing keys), before any row runs; no location is written or changed, and the stored error text holds no server path.
 - **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (taxonomy lookups without a check; inner `catch` stores the Prisma message), `› getTermsOfRow` (unknown-term branch), `› processDataImportedRow` (update branch, `terms.set`)
 - **Proven by:**
   - `packages/api/test/integration/location-import/tax-mapping.test.ts › [BUG] KB-9306 without the location taxonomy mapping the import fails once, up front, with one message naming the missing mapping; no location is written`
@@ -401,7 +401,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** DERIVED-DATA
 - **Module:** tours, scripts-jobs
 - **What the code does:** the purge of trashed tours in `cronDbClearItems` runs `prisma.tour.deleteMany`; the `TourStop.tour` relation is optional with the database rule `ON DELETE SET NULL`, so every stop of a purged tour stays with `tourId` NULL (and keeps its images, KB-10301). No screen lists such stops and nothing removes them. They still hold their location: `locationDelete` and the location purge refuse or skip a location that a tour stop uses, so an orphaned stop blocks that location's delete for ever.
-- **What it should do:** the purge removes the tour's stops together with the tour; stops without tour (`tourId` NULL) do not arise (owner answer T-D2). `tourDelete` keeps refusing a tour that still has stops.
+- **What it should do:** the purge removes the tour's stops together with the tour; stops without tour (`tourId` NULL) do not arise (owner decision). `tourDelete` keeps refusing a tour that still has stops.
 - **Where:** `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of tours); `packages/api/prisma/schema.prisma › TourStop` (`tour` relation, no `onDelete`, database rule `SET NULL`)
 - **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-purge.test.ts › [BUG] KB-10302 the purge of a tour trashed 91 days ago deletes its stops too; no stop without tour remains (T-H1)`
 
@@ -411,7 +411,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Module:** tours, scripts-jobs
 - **Pattern:** `tour-stop-public-numbering`
 - **What the code does:** `buildSitemaps` lists every stop of a PUBLISHED tour as `/tour/<slug>/<number>` (and `/en/tour/<slug_en>/<number>`) with the stored `number`, without looking at the stop's location. The public `tour` query leaves out stops whose location is not PUBLISHED and numbers the rest 1..n. With stops 1, 2, 3 and stop 2's location unpublished the sitemap lists `/1`, `/2`, `/3`, where the app has only `/1` and `/2` (and `/2` is the former stop 3); after a stop delete the stored numbers have gaps (KB-812), so the sitemap lists `/3` for a two-stop tour.
-- **What it should do:** same rule as QL-2 (the sitemap follows the app's visibility rules): stops whose location is not PUBLISHED are not listed, and the stop URLs use the public numbering of `tour` (1..n) (owner, 2026-11-20, T-D7).
+- **What it should do:** same rule as QL-2 (the sitemap follows the app's visibility rules): stops whose location is not PUBLISHED are not listed, and the stop URLs use the public numbering of `tour` (1..n) (owner, 2026-11-20).
 - **Where:** `packages/api/src/scripts/generateSitemaps.ts › buildSitemaps` (tour stop count and query)
 - **Proven by:**
   - `packages/api/test/integration/tours-housekeeping/tour-sitemap.test.ts › [BUG] KB-10304 a stop whose location is unpublished is not listed and the other stop URLs use the public numbering 1..n (T-H12)`

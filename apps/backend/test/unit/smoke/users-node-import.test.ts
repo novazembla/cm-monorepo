@@ -15,7 +15,7 @@ import { fakeAuthTokens } from "../../support/tokens";
 
 it("services/user.ts cannot be imported in the node unit project (leaflet needs window at load)", async () => {
   await expect(import("~/services/user")).rejects.toThrow(/window is not defined/);
-  // a cold transform of the whole import chain can take about 5 s (FLAKE-5, owner approval U-D8)
+  // a cold transform of the whole import chain can take about 5 s (FLAKE-5, owner approval)
 }, 20_000);
 
 it("services/authentication.ts loads in node and getTokenPayload accepts the fake tokens", async () => {

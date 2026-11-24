@@ -38,7 +38,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** ACCESS
 - **Module:** users
 - **What the code does:** `authLogout` refuses a call whose `userId` is not the caller's own with "Logout Failed (1)" and code `UNAUTHENTICATED`, also when the caller is logged in with a valid access token. The admin app treats `UNAUTHENTICATED` as "refresh the token", so a plain refusal starts a token refresh.
-- **What it should do:** a logged-in caller who is refused gets "Access Denied" with code `FORBIDDEN`; `UNAUTHENTICATED` is only for callers without a valid login (owner answer 2.2, decision U-D7). A caller without a valid login keeps "Logout Failed (1)".
+- **What it should do:** a logged-in caller who is refused gets "Access Denied" with code `FORBIDDEN`; `UNAUTHENTICATED` is only for callers without a valid login (owner decision). A caller without a valid login keeps "Logout Failed (1)".
 - **Where:** `packages/api/src/schema/auth.ts › builder.mutationFields` (`authLogout`)
 - **Proven by:** `packages/api/test/integration/users-auth/login-refresh-logout.test.ts › [BUG] KB-12901 a refused logout of a foreign user id by a logged-in caller answers Access Denied / FORBIDDEN (U-A17)`
 

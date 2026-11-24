@@ -64,8 +64,8 @@ export const updateQueryResult = (
 export const updateRoute = (id = 12) => ({ route: `/events/update/${id}`, path: "/events/update/:id" });
 
 /**
- * Chakra 1 Switch renders role="checkbox"; Chakra 3 (Ark) is expected to expose role="switch"
- * (docs/project/07-chakra-upgrade-inventory.md §4). All switch lookups go through here.
+ * A switch is found by its accessible name, whether the Chakra version in use exposes it as
+ * role="checkbox" or role="switch". All switch lookups go through here.
  */
 export const getSwitch = (name: string | RegExp) =>
   page.getByRole("checkbox", { name }).or(page.getByRole("switch", { name }));

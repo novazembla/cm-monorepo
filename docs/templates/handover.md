@@ -1,7 +1,8 @@
 # Handover: round `<round>`
 
 Range: `<first commit>` to `<last commit>`, branch `<branch>`.
-Plan: `docs/upgrade/plan-<round>.md`. Decisions: `docs/upgrade/decisions/<round>.md` (<XX>-D1…). Runbook: `docs/upgrade/runbook.md` §3 step 9.
+Kind: test | upgrade. Plan and decisions: `planning/<round>/`. Runbook: `docs/runbook.md` §4 step 10.
+This file is self-contained: it cites nothing in `work/`. After the round closes it is read from the tag `round/<round>`.
 
 ## 1. Result in one table
 | | Baseline (before the round) | Now (`<commit>`) |
@@ -32,7 +33,7 @@ Unchanged by the round, unless listed here; see `docs/known-security-issues.md` 
 
 Pattern rows removed or shrunk: <slugs>
 
-## 4. Bugs found and fixed in steps (UG-D1)
+## 4. Bugs found and fixed in steps
 <each with its red-first test> | None.
 
 ## 5. New IDs
@@ -49,16 +50,16 @@ Pattern rows removed or shrunk: <slugs>
 
 Config coupling to re-check on the next bumps (tsconfig `paths`, build config): <…>
 
-## 8. Contract decisions
-<decision IDs and what changed for users or clients> | None.
+## 8. Rule decisions
+<what changed for users or clients, and the constitution rule added or changed> | None.
 
-## 9. Review list of test changes (runbook §8)
+## 9. Review list of test changes (runbook §10)
 <n files (n new), n tests deleted, n skips, n snapshot or baseline updates>
 - `[BUG] ID` removed on closure: <files>
 - harness, support or config: <files>
 - selector or setup changes with unchanged assertions: <files>
 - rewritten at behaviour level: <files>
-- owner-decided behaviour changes: <files, decision ID>
+- owner-decided behaviour changes: <files, decision>
 - new tests: <files>
 
 To confirm by the owner: <items>

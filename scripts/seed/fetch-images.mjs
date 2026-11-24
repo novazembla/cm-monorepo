@@ -1,5 +1,5 @@
 /**
- * One-off authoring script for the dev seed photos (docs/plans/plan-dev-seed.md, "Images").
+ * One-off authoring script for the dev seed photos (packages/api/src/db/seed/dev/DESIGN.md, "Images").
  * Not run by the seed; run by hand when the photo set should change. Needs network.
  *
  *   node scripts/seed/fetch-images.mjs            # fetch up to TARGET photos

@@ -2,7 +2,7 @@
 /**
  * check-bugs – cross-check `[BUG]` tests against docs/known-bugs/ (the single source
  * of truth since round two) and docs/known-security-issues.md. Policy:
- * docs/testing/bug-policy.md; plan: docs/testing/test-plan-round-two.md §5 WP0 item 1.
+ * docs/testing/bug-policy.md; origin: round two's plan (tag round/two).
  *
  * Usage:
  *   node scripts/test/check-bugs.mjs [--strict | --final] [--summary] [--report <json>]... [--run-id <id>]

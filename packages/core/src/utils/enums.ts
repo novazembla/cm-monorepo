@@ -1,3 +1,9 @@
+/*
+ * These enums are stored as numbers in the database and sent as numbers over the API.
+ * Never reorder or remove a member: add new members at the end. The numbers differ
+ * between enums of similar name (PROCESS is 2 for imports and 1 for exports), so
+ * compare with the enum member, never with a literal number.
+ */
 export enum ImageStatus {
   UPLOADED, // 0
   PROCESSING, // 1

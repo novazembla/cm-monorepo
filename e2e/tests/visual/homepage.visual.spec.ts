@@ -19,7 +19,7 @@
  * Stability as in users.visual.spec.ts (see support/visual.ts): viewport 1280×900, en-GB, Europe/Berlin; browser clock fixed
  * at VISUAL_NOW once the screen is loaded; fonts awaited; mouse parked in a corner; focus blurred and window at the top before
  * each page shot (open-widget shots keep the focus: closing the widget would drop it). No map on this screen.
- * Update baselines only after the owner has approved an intended UI change, per spec (docs/testing/runbook.md §8): `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual <this spec> -u`.
+ * Update baselines only after the owner has approved an intended UI change, per spec (docs/runbook.md §12): `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual <this spec> -u`.
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";

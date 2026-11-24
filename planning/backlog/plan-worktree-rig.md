@@ -1,6 +1,6 @@
 # Plan – a test rig that runs in parallel worktrees
 
-Status: **draft, needs the owner's approval** (2026-11-20). Origin: in round `admin`, a second Claude session in the worktree `.claude/worktrees/fallow` ran `test:all` at the same time as the round's WP0b; both full runs broke (port conflict on the e2e stack, load timeouts). Process: `docs/testing/runbook.md`; binding: `CLAUDE.md`, `docs/testing/bug-policy.md`.
+Status: **draft, needs the owner's approval** (2026-11-20). Origin: in round `admin`, a second Claude session in the worktree `.claude/worktrees/fallow` ran `test:all` at the same time as the round's WP0b; both full runs broke (port conflict on the e2e stack, load timeouts). Process: `docs/runbook.md`; binding: `CLAUDE.md`, `docs/testing/bug-policy.md`.
 
 ## 1. Goal
 
@@ -21,7 +21,7 @@ Not a goal: two e2e runs in **one** worktree at the same time (they share `e2e/.
 | CPU, memory, Docker daemon | machine-wide | two full runs + Dropbox pushed the load average above 20; fixed timeouts (15–20 s per test, 5 s mail keeper) then fail in unrelated tests |
 | Dropbox sync | machine-wide | `.claude/worktrees/**` (including the worktrees' `node_modules`), `test-results/` and `work/` are synced; only the main `node_modules` carries `com.dropbox.ignored` |
 
-Places that name the e2e ports: `e2e/paths.ts` (constants, `API_ENV` with `BASE_URL_API=http://localhost:<api>`), `e2e/playwright.config.ts` (webServer URLs, the SPA's `VITE_API_URL`), `e2e/stack.ts` (`API_PORT`), `e2e/vite.e2e.config.ts` (`SPA_PORT`), `e2e/support/jobs.ts` (env for jobs), `e2e/support/network.ts` (loopback rule, comment), `e2e/tests/smoke/login.spec.ts` (regex `localhost:4499`), `scripts/test/run-suite.mjs` (comment), `packages/api/test/support/README.md`, `docs/testing/runbook.md` §8. CORS is `origin: true` and the refresh cookie is bound to `localhost` without a port, so other ports need no API change.
+Places that name the e2e ports: `e2e/paths.ts` (constants, `API_ENV` with `BASE_URL_API=http://localhost:<api>`), `e2e/playwright.config.ts` (webServer URLs, the SPA's `VITE_API_URL`), `e2e/stack.ts` (`API_PORT`), `e2e/vite.e2e.config.ts` (`SPA_PORT`), `e2e/support/jobs.ts` (env for jobs), `e2e/support/network.ts` (loopback rule, comment), `e2e/tests/smoke/login.spec.ts` (regex `localhost:4499`), `scripts/test/run-suite.mjs` (comment), `packages/api/test/support/README.md`, `docs/runbook.md` §12. CORS is `origin: true` and the refresh cookie is bound to `localhost` without a port, so other ports need no API change.
 
 ## 3. Steps
 

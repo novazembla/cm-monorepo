@@ -1,5 +1,5 @@
 /**
- * C8 (API-D3): the documents of the public frontend, recorded in
+ * C8 (constitution, "The public frontend is a read-only consumer"): the documents of the public frontend, recorded in
  * fixtures/frontend/documents.json, are valid against the schema the API serves, and the set of
  * root fields the frontend reaches with the preview token is pinned. A frontend change that
  * widens the preview reach fails here and goes to the owner.
