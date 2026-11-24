@@ -13,6 +13,7 @@
  * - apps/backend/src/hooks/useAuthTabWideLogInOutReload.ts › useAuthTabWideLogInOutReload (logged-out branch: a logout reloads
  *   the other tabs; logged-in branch: a login in one tab logs the other tabs in with the shared tokens, no reload)
  */
+import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginWithSession, logout } from "../../support/auth";
@@ -364,42 +365,44 @@ test.describe("Users session @users", () => {
         "framenavigated",
         (frame) => frame === tab.mainFrame() && visited.push(frame.url())
       );
-    // the refresh of tab A is held until the refresh of tab B has been sent, or B waits for the lock of A: without
-    // the lock both go out with the same refresh cookie, and the API refuses the one that comes second
-    let bSent!: () => void;
-    const bSentPromise = new Promise<void>((ok) => (bSent = ok));
+    // the first refresh of either tab is held until the other tab has sent its refresh, or waits for the lock of the
+    // first: only then were the two reloaded together. Without the lock both go out with the same refresh cookie, and
+    // the API refuses the one that comes second
+    const sent = new Map<Page, () => void>();
+    const sentPromise = new Map<Page, Promise<void>>();
+    for (const tab of [a, b])
+      sentPromise.set(tab, new Promise<void>((ok) => sent.set(tab, ok)));
     let held = false;
-    await b.route(`${API_URL}/graphql`, async (route) => {
-      if (
-        route.request().method() === "POST" &&
-        (route.request().postDataJSON() as { operationName?: string })
-          ?.operationName === "authRefresh"
-      )
-        bSent();
-      await route.fallback();
-    });
-    await a.route(`${API_URL}/graphql`, async (route) => {
-      const post =
-        route.request().method() === "POST"
-          ? (route.request().postDataJSON() as { operationName?: string })
-          : null;
-      if (post?.operationName === "authRefresh" && !held) {
-        held = true;
-        // the poll that loses the race must not reject later: it ends quietly
-        const lockPending = expect
-          .poll(
-            () =>
-              b.evaluate(
-                async () => (await navigator.locks.query()).pending?.length ?? 0
-              ),
-            { timeout: 15_000 }
-          )
-          .toBeGreaterThan(0)
-          .catch(() => undefined);
-        await Promise.race([bSentPromise, lockPending]);
-      }
-      await route.fallback();
-    });
+    for (const [tab, other] of [
+      [a, b],
+      [b, a],
+    ] as const)
+      await tab.route(`${API_URL}/graphql`, async (route) => {
+        const post =
+          route.request().method() === "POST"
+            ? (route.request().postDataJSON() as { operationName?: string })
+            : null;
+        if (post?.operationName === "authRefresh") {
+          sent.get(tab)?.();
+          if (!held) {
+            held = true;
+            // the poll that loses the race must not reject later: it ends quietly
+            const lockPending = expect
+              .poll(
+                () =>
+                  other.evaluate(
+                    async () =>
+                      (await navigator.locks.query()).pending?.length ?? 0
+                  ),
+                { timeout: 15_000 }
+              )
+              .toBeGreaterThan(0)
+              .catch(() => undefined);
+            await Promise.race([sentPromise.get(other), lockPending]);
+          }
+        }
+        await route.fallback();
+      });
 
     await Promise.all([a.reload(), b.reload()]);
 
