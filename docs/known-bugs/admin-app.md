@@ -945,3 +945,14 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** an empty editor shows the placeholder its form configures (for "Offers (EN)": "Location offers").
 - **Where:** `apps/backend/src/components/forms/FieldMultiLangTextEditor.tsx › FieldMultiLangTextEditor` (`settings` passed to `FieldTextEditor` without `placeholder`)
 - **Proven by:** `apps/backend/test/browser/components/text-fields.browser.test.tsx › [BUG] KB-18301 an empty 'Offers (EN)' editor shows the placeholder the form gives it ('Location offers')`
+
+## Round build-tools
+
+### KB-18701 A tab that got tokens from another tab still refreshes on page load
+- **Severity:** low
+- **Class:** ASYNC
+- **Module:** admin-app
+- **What the code does:** a tab that receives tokens over the session-sharing BroadcastChannel before the session gate checks the page load already holds a valid access token. The gate still calls `user.refreshToken()`. `refresh()` records the count of handovers when it starts, so the handover that just arrived does not count, and the cookie looks unchanged; the tab sends its own `authRefresh`. It is harmless: one extra request, no logout.
+- **What it should do:** a tab that already holds a valid access token received from another tab sends no `authRefresh` on page load.
+- **Where:** `apps/backend/src/components/app/AuthenticationSessionActiveGate.tsx › AuthenticationSessionActiveGate` (the page-load refresh); `apps/backend/src/services/apollo.ts › refreshSession` (handover count read at the start)
+- **Proven by:** `apps/backend/test/browser/shell/session-gate-handover.browser.test.tsx › AuthenticationSessionActiveGate after a handover from another tab [BUG] KB-18701 a tab that already holds a valid access token received from another tab sends no authRefresh on page load`
