@@ -14,7 +14,7 @@ This file is self-contained: it cites nothing in `work/`. After the round closes
 | Regressions | – | 0 (`verify:step` RESULT OK) |
 | Visual screenshots | 72 committed | 72 of 72 match, none updated (run on `aed5d76`) |
 | `check-bugs --final` | – | 0 errors; 1 warning: 4 entries deferred to round three |
-| `verify:step`, `verify:build` | OK, not run | OK (`367e092`), OK (`aed5d76`) |
+| `verify:step`, `verify:build` | OK, not run | OK (`367e092`; since D10 its build step runs `verify:build`) |
 | `fallow:dead-code` | 50 issues | 48 issues; the dependency findings are unchanged and pre-existing |
 
 Count check:
@@ -24,9 +24,9 @@ Count check:
   - 75 new titles: 51 Prisma boundary cases, 6 build smoke tests, 1 export-status probe, 1 KB-18701 test, and 16 replacements of the 16 gone titles;
   - no test changed status.
 
-**Commits after the last full run, and what was re-run for them:** none. `verify:step` ran on `367e092`, then `check-bugs --final` and `npm run lint` after it.
+**Commits after the last full run, and what was re-run for them:** `verify:step` ran on `367e092`, then `check-bugs --final` and `npm run lint` after it. The commit with this handover also reworks the KB-18701 test file: the `[BUG]` test now starts from a real page-load state, and a normal control test is new (1 more passed test, so 3357). That file was re-run targeted (1 passed, 1 failed by assertion), plus `check-bugs --only KB-18701` and `biome check`.
 
-`verify:build`, the visual run, `fallow` and `npm ls` ran on `aed5d76`. Since then only test files changed: `seams-r2`, the e2e session test and the new KB-18701 test.
+The visual run, `fallow` and `npm ls` ran on `aed5d76`. Since then only test files changed: `seams-r2`, the e2e session test and the KB-18701 tests.
 
 ## 2. Security
 ### Closed
@@ -121,7 +121,7 @@ There is no change for clients or the admin app's users.
   - `prisma-boundary.test.ts`: the helper moved ESLint → Biome; the case table is unchanged, and the bare-import cases were added.
 - **Rewritten at behaviour level:** the F44 hook test now checks `prepare`, `core.hooksPath`, and that the hook is executable and runs Biome.
 - **Owner-decided behaviour changes:** none.
-- **New tests:** `scripts/test/repo-checks/prisma-boundary.test.ts`, `packages/api/test/integration/build/` (6), `apps/backend/test/browser/shell/session-gate-handover.browser.test.tsx` (`[BUG] KB-18701`).
+- **New tests:** `scripts/test/repo-checks/prisma-boundary.test.ts`, `packages/api/test/integration/build/` (6), `apps/backend/test/browser/shell/session-gate-handover.browser.test.tsx`: `[BUG] KB-18701`, plus a control test showing that without a handover the page load sends exactly one `authRefresh`.
 
 **To confirm by the owner:**
 - the symmetric hold in the two-tab e2e test;
@@ -139,13 +139,12 @@ There is no change for clients or the admin app's users.
 - No migrations and no new environment variables.
 
 ## 11. Flakes and noise
+- **`optimizeDeps` warnings gone:** "Failed to resolve dependency" appeared 8 times in the baseline `verify:step` log and 0 times in the final one.
 - **One failed run:** a second `verify:step` run failed in Vitest's global setup with Prisma P1001 (the database container was unreachable). No test ran. The next run was clean. This is infrastructure, not code.
 - **New output:** the commit hook prints Biome's warnings: 125 in the repo, 118 of them in the admin app. Lint has 0 errors.
 - **Expected noise:** the Emotion `:first-child` SSR warnings, as before.
 
 ## 12. Open points for the owner
-These are also in `work/build-tools-questions.md` (Q14–Q16).
-
 ### Q14 Fix KB-18701 now or later
 - **Context:** a tab that received valid tokens from another tab still refreshes on page load. It is harmless (one request), present before the round, and has a `[BUG]` test.
 - **Options:**
@@ -180,5 +179,5 @@ These are also in `work/build-tools-questions.md` (Q14–Q16).
 
 ## 14. Not verified for this handover
 - `npm run dev`, `dev:api` and `dev:backend` were not started (Q15).
-- `verify:build`, the visual run, `fallow` and `npm ls` ran on `aed5d76`, not on `367e092`. Only test files changed after that.
+- The visual run, `fallow` and `npm ls` ran on `aed5d76`, not on `367e092`. Only test files changed after that.
 - A real deploy with `npm ci` on Linux was not tried. The lockfile entry was checked.

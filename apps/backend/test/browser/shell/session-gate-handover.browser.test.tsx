@@ -29,8 +29,36 @@ describe("AuthenticationSessionActiveGate after a handover from another tab", ()
     tab = null;
   });
 
-  it("[BUG] KB-18701 a tab that already holds a valid access token received from another tab sends no authRefresh on page load", async () => {
+  /**
+   * The state of a page load: the refresh cookie and the stored user are there, the tokens in memory are not (a reload
+   * loses them).
+   */
+  const pageLoadState = async () => {
     await session.loginAs("administrator");
+    authentication.removeAuthToken();
+    authentication.removePreviewToken();
+    expect(authentication.getAuthToken()).toBeNull();
+  };
+
+  const waitForPageLoadCheckOver = async () => {
+    await expect.element(page.getByText("editor@test.local")).toBeVisible();
+    // the page load check is over: no refresh is running any more
+    await expect
+      .poll(() => session.store.getState().user.refreshing)
+      .toBe(false);
+  };
+
+  it("without a handover the gate of a page load sends exactly one authRefresh", async () => {
+    await pageLoadState();
+
+    session.render({ route: "/users", gate: true });
+
+    await waitForPageLoadCheckOver();
+    expect(session.callsOf("authRefresh")).toHaveLength(1);
+  });
+
+  it("[BUG] KB-18701 a tab that already holds a valid access token received from another tab sends no authRefresh on page load", async () => {
+    await pageLoadState();
     const handed = fakeAuthTokens("administrator", {
       accessExpiresInMs: NEWER,
     });
@@ -49,11 +77,7 @@ describe("AuthenticationSessionActiveGate after a handover from another tab", ()
 
     session.render({ route: "/users", gate: true });
 
-    await expect.element(page.getByText("editor@test.local")).toBeVisible();
-    // the page load check is over: no refresh is running any more
-    await expect
-      .poll(() => session.store.getState().user.refreshing)
-      .toBe(false);
+    await waitForPageLoadCheckOver();
     expect(session.callsOf("authRefresh")).toHaveLength(0);
     expect(authentication.getAuthToken()?.token).toBe(handed.access.token);
   });
