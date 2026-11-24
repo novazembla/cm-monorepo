@@ -1,9 +1,10 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Grid, Box, AspectRatio, Button, Flex, Text } from "@chakra-ui/react";
+import { Grid, Box, AspectRatio, Button, Flex } from "@chakra-ui/react";
 import { geocodeQueryGQL } from "@culturemap/core";
 
 import L from "leaflet";
+import { NoBaseMapNotice } from "~/components/ui/NoBaseMapNotice";
 import { addMaplibreBaseLayer } from "~/utils/maplibreBaseLayer";
 import "leaflet/dist/leaflet.css";
 
@@ -357,14 +358,7 @@ export const LocationPicker = ({
         gap={{ base: "4", s: "6" }}
       >
         <Box>
-          {!hasBaseMap && (
-            <Text role="status" fontSize="sm" mb="2">
-              {t(
-                "map.noWebGl2",
-                "This browser cannot show the background map. You can still use the map tools."
-              )}
-            </Text>
-          )}
+          {!hasBaseMap && <NoBaseMapNotice />}
           <AspectRatio
             ratio={16 / 9}
             border="1px solid"

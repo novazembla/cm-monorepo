@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Grid, Box, AspectRatio, Text } from "@chakra-ui/react";
 
 import L from "leaflet";
+import { NoBaseMapNotice } from "./NoBaseMapNotice";
 import { addMaplibreBaseLayer } from "~/utils/maplibreBaseLayer";
 import "leaflet/dist/leaflet.css";
 
@@ -140,14 +141,7 @@ export const MapLocation = ({
       mt="2"
     >
       <Box>
-        {!hasBaseMap && (
-          <Text role="status" fontSize="sm" mb="2">
-            {t(
-              "map.noWebGl2",
-              "This browser cannot show the background map. You can still use the map tools."
-            )}
-          </Text>
-        )}
+        {!hasBaseMap && <NoBaseMapNotice />}
         <AspectRatio ratio={16 / 9}>
           <Box w="100%" h="100%" ref={refMapContainer}></Box>
         </AspectRatio>

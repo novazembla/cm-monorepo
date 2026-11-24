@@ -125,6 +125,9 @@ export default defineConfig({
           name: "browser",
           attachmentsDir,
           sequence: { groupOrder: 0 },
+          // every test file gets its own page and module graph: module state such as the map layer's
+          // remembered WebGL2 answer must not leak between files (the default, pinned on purpose)
+          isolate: true,
           include: ["apps/backend/test/browser/**/*.browser.test.tsx"],
           setupFiles: ["apps/backend/test/setup/i18n.ts", "apps/backend/test/setup/browser.ts"],
           browser: {

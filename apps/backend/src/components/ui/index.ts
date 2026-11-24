@@ -15,3 +15,4 @@ export * from "./MultiLangHtml";
 export * from "./DangerZoneAlertDialog";
 export * from "./SortableList";
 export * from "./MappedTaxonomies";
+export * from "./NoBaseMapNotice";

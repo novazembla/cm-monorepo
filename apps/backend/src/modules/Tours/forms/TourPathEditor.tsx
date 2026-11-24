@@ -1,9 +1,10 @@
 import React, { useRef, useEffect, useState } from "react";
 
-import { Box, Heading, Text } from "@chakra-ui/react";
+import { Box, Heading } from "@chakra-ui/react";
 
 
 import { geoJSONLineLength, LeafletMapGeoman } from "../utils";
+import { NoBaseMapNotice } from "~/components/ui/NoBaseMapNotice";
 import { useConfig } from "~/hooks";
 import { useTranslation } from "react-i18next";
 import { useFormContext } from "react-hook-form";
@@ -108,14 +109,7 @@ export const TourPathEditor = ({
       <Heading as="h2" mb="3" mt="10">
         {t("module.tour.heading.tourPath", "Tour path")}
       </Heading>
-      {!hasBaseMap && (
-        <Text role="status" fontSize="sm" mb="2">
-          {t(
-            "map.noWebGl2",
-            "This browser cannot show the background map. You can still use the map tools."
-          )}
-        </Text>
-      )}
+      {!hasBaseMap && <NoBaseMapNotice />}
       <Box position="relative" w="100%" h="0" pb="66.66%">
         <Box
           position="absolute"
