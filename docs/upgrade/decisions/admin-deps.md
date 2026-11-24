@@ -138,6 +138,15 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **Alternatives:** the query rule (network, 408, 429, 502, 503, 504); network error only; no retry (OD-12).
 - **Undo:** drop the `authRefresh` exception in the retry rule of `services/apollo.ts`.
 
-### AD-D21 Tab-wide login of a logged-out tab (orchestrator, from the owner's Q-8 answer, 2026-11-24)
+### AD-D21 Tab-wide login of a logged-out tab (orchestrator, from the owner's Q-8 answer, 2026-11-24) – replaced by AD-D22
 - **What:** `navigate("/")` alone would not help a logged-out tab: no refresh runs there, so `RouteHome` would see no user and send it to `/login`. A logged-out tab therefore loads `/` anew (like the logout path's reload): the session gate refreshes with the shared refresh cookie and `RouteHome` decides by role. A tab with a known user keeps today's in-app navigation by its role. U-UI28's pushed path changes accordingly (owner-decided test change).
 - **Undo:** revert the listener change in `hooks/useAuthTabWideLogInOutReload.ts`.
+
+### AD-D22 Open tabs share the session; refreshes take turns (owner, 2026-11-24; replaces AD-D21)
+- **Why:** AD-D21 reloaded every logged-out tab at once on another tab's login. Their page loads then refreshed together with the one shared refresh cookie; the API accepts each refresh token once, so the slower tab was refused, logged out, and that logout reached every tab (review of WP12). Two tabs reloaded at the same time, or two timer refreshes, hit the same collision.
+- **What:**
+  - a tab that gets new tokens (login or refresh) sends the access and preview token and the user to the other open tabs of the admin (`BroadcastChannel`, nothing stored; tokens stay in memory). A tab that receives them adopts them: a logged-out tab is logged in and goes to its start page by role; a logged-in tab follows the new user as today;
+  - token refreshes take turns across tabs (Web Locks API); a tab that waited first uses a token another tab has just shared and only refreshes itself if none came;
+  - the reload of logged-out tabs (AD-D21) is dropped; the logout still reloads every tab.
+- **Alternatives:** reload hidden tabs only when shown; drop the reload and leave logged-out tabs on `/login`; a service worker that holds the tokens and does every refresh (owner: not now – its own round; handover lead).
+- **Undo:** revert the session-sharing change; the tab-wide login then navigates as before AD-D21.
