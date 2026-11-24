@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * Dev seed: a realistic data set for testing the admin by hand (packages/api/src/db/seed/dev/DESIGN.md,
  * logins and feature records: ./README.md).
@@ -16,9 +15,9 @@ import bcrypt from "bcrypt";
 import hash from "object-hash";
 import { ImageStatus, PublishStatus } from "@culturemap/core";
 
-import { getApiConfig } from "../../../config";
-import { createPrismaClient } from "../../client";
-import type { ApiPrismaClient } from "../../client";
+import { getApiConfig } from "../../../config/index.js";
+import { createPrismaClient } from "../../client.js";
+import type { ApiPrismaClient } from "../../client.js";
 import {
   daoEventFullTextKeys,
   daoEventTranslatedColumns,
@@ -35,10 +34,10 @@ import {
   daoTourStopTranslatedColumns,
   daoTourTranslatedColumns,
   daoUserFullTextKeys,
-} from "../../../dao";
-import { convertToHtml } from "../../../utils";
-import { isMainModule } from "../../../utils/isMainModule";
-import { convertImages } from "../../../scripts/dbConvertImages";
+} from "../../../dao/index.js";
+import { convertToHtml } from "../../../utils/index.js";
+import { isMainModule } from "../../../utils/isMainModule.js";
+import { convertImages } from "../../../scripts/dbConvertImages.js";
 
 import {
   addDays,
@@ -59,12 +58,12 @@ import {
   readJsonAsset,
   slugify,
   TODAY,
-} from "./lib";
-import type { DateRow } from "./lib";
-import { TAXONOMIES } from "./data/taxonomies";
-import { USERS } from "./data/users";
-import { addressKey, FEATURES, FILLERS, VENUES } from "./data/locations";
-import type { FeatureKey, LocationGroups, Street } from "./data/locations";
+} from "./lib.js";
+import type { DateRow } from "./lib.js";
+import { TAXONOMIES } from "./data/taxonomies.js";
+import { USERS } from "./data/users.js";
+import { addressKey, FEATURES, FILLERS, VENUES } from "./data/locations.js";
+import type { FeatureKey, LocationGroups, Street } from "./data/locations.js";
 import {
   ACCESSIBILITY_EXTRA,
   ACCESSIBILITY_TEXT,
@@ -74,11 +73,11 @@ import {
   LONG_TITLE_SUFFIX,
   META_DESC,
   OFFERS,
-} from "./data/texts";
-import { seedEventFeatures } from "./events";
-import { seedTours } from "./tours";
-import { seedPages } from "./pages";
-import { seedImportsExports } from "./importsExports";
+} from "./data/texts.js";
+import { seedEventFeatures } from "./events.js";
+import { seedTours } from "./tours.js";
+import { seedPages } from "./pages.js";
+import { seedImportsExports } from "./importsExports.js";
 
 /* ---------------------------------------------------------------- context */
 

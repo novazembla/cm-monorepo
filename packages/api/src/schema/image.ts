@@ -2,13 +2,13 @@ import { parseResolveInfo } from "graphql-parse-resolve-info";
 import dedent from "dedent";
 import httpStatus from "http-status";
 
-import { ApiError, toPublicImageMeta } from "../utils";
-import { requestedPageSize } from "./helpers";
-import { daoImage, daoImageGetStatusById, daoImageSetToDelete } from "../dao";
+import { ApiError, toPublicImageMeta } from "../utils/index.js";
+import { requestedPageSize } from "./helpers/index.js";
+import { daoImage, daoImageGetStatusById, daoImageSetToDelete } from "../dao/index.js";
 
-import { builder } from "./builder";
-import { listArgs, translatedField } from "./fields";
-import { BooleanResult } from "./shared";
+import { builder } from "./builder.js";
+import { listArgs, translatedField } from "./fields.js";
+import { BooleanResult } from "./shared.js";
 
 /**
  * An image as the data layer returns it, or as a parent that includes one

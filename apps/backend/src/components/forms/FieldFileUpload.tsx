@@ -96,11 +96,11 @@ export type FieldFileUploaderProgessInfo = {
 };
 
 export type FieldFileFormFunctions = {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   clearErrors: Function;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setUploadedFileId: Function;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setValue: Function;
 };
 
@@ -143,12 +143,12 @@ export const FieldFileUploader = ({
   deleteButtonGQL: DocumentNode;
   onDelete?: (id?: number) => void;
   onUpload?: (data: any, formFunctions: FieldFileFormFunctions) => void;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setActiveUploadCounter?: Function;
   connectWith?: any;
   route?: string;
   additionalFormData?: any[];
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  // biome-ignore lint/complexity/noBannedTypes: the caller decides which fields it adds
   additionalDeleteData?: {
     // silence is golden
   };

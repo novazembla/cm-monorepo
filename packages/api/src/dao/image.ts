@@ -1,24 +1,24 @@
 import { unlinkSync } from "fs";
-import { Image, Prisma } from "../generated/prisma/client";
+import { type Image, Prisma } from "../generated/prisma/client.js";
 import httpStatus from "http-status";
 import { ImageStatus, caslSubject } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import { getApiConfig } from "../config";
-import { getPrismaClient } from "../db/client";
-import { logger } from "../services/serviceLogging";
+import { getApiConfig } from "../config/index.js";
+import { getPrismaClient } from "../db/client.js";
+import { logger } from "../services/serviceLogging.js";
 import {
   abilityWhere,
   andWhere,
   isRecordNotFound,
   isUnrestricted,
   refusedOrMissing,
-} from "./ability";
-import { invalidInput } from "./allowlist";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
-import { authorizationRejected } from "../errors";
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
+} from "./ability.js";
+import { invalidInput } from "./allowlist.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
+import { authorizationRejected } from "../errors/index.js";
+import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
 
 /** Removes the files an image row points at; a missing file is logged, never an error. */
 const removeImageFiles = async (image: Image) => {

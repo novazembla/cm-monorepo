@@ -1,6 +1,6 @@
 // fallow-ignore-file unused-file
-import { createPrismaClient } from "../src/db/client";
-import { slugify } from "../src/utils";
+import { createPrismaClient } from "../src/db/client.js";
+import { slugify } from "../src/utils/index.js";
 
 const prisma = createPrismaClient();
 

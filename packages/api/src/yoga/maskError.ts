@@ -1,6 +1,6 @@
 import { GraphQLError } from "graphql";
 
-import { formatClientError } from "../errors";
+import { formatClientError } from "../errors/index.js";
 
 /**
  * Yoga's hook for every error that is about to leave the server: it turns the

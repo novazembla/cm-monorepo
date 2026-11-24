@@ -1,16 +1,16 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
 import dedent from "dedent";
 import httpStatus from "http-status";
-import type { Page as PageRow } from "../generated/prisma/client";
+import type { Page as PageRow } from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { requestedPageSize, singleRecordWhere } from "./helpers";
-import { daoPage } from "../dao";
+import { ApiError } from "../utils/index.js";
+import { requestedPageSize, singleRecordWhere } from "./helpers/index.js";
+import { daoPage } from "../dao/index.js";
 
-import { builder } from "./builder";
-import { listArgs, translatedField } from "./fields";
-import { Image } from "./image";
-import { BooleanResult } from "./shared";
+import { builder } from "./builder.js";
+import { listArgs, translatedField } from "./fields.js";
+import { Image } from "./image.js";
+import { BooleanResult } from "./shared.js";
 
 /** A page row as the data layer returns it, with what a query included. */
 export type PageShape = PageRow & {

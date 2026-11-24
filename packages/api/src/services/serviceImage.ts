@@ -1,13 +1,13 @@
-import type { Image } from "../generated/prisma/client";
+import type { Image } from "../generated/prisma/client.js";
 import httpStatus from "http-status";
 import { mkdir } from "fs/promises";
 import type { AppAbility, ApiImageMetaInformation } from "@culturemap/core";
 import { ImageStatus, defineSystemAbility } from "@culturemap/core";
-import { ApiError } from "../utils";
-import { getApiConfig } from "../config";
+import { ApiError } from "../utils/index.js";
+import { getApiConfig } from "../config/index.js";
 import { nanoid } from "nanoid";
-import { daoImage, daoUserQueryFirst } from "../dao";
-import { logger } from "./serviceLogging";
+import { daoImage, daoUserQueryFirst } from "../dao/index.js";
+import { logger } from "./serviceLogging.js";
 
 export const imageGetUploadInfo = async (): Promise<{
   path: string;

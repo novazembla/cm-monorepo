@@ -1,10 +1,10 @@
 import { GraphQLError } from "graphql";
 import httpStatus from "http-status";
 
-import type { ResolverContext } from "../schema/context";
-import { isConnectionPoolTimeout } from "../db/pool";
-import { logger } from "../services/serviceLogging";
-import { ApiError } from "../utils/ApiError";
+import type { ResolverContext } from "../schema/context.js";
+import { isConnectionPoolTimeout } from "../db/pool.js";
+import { logger } from "../services/serviceLogging.js";
+import { ApiError } from "../utils/ApiError.js";
 
 /**
  * Error answers of the GraphQL API, kept independent of the GraphQL server
@@ -291,7 +291,6 @@ export const formatClientError = (
     err.extensions?.code === "GRAPHQL_PARSE_FAILED" ? "SyntaxError" : err.name;
 
   // TODO: remove this one once error handling is stable ..
-  // eslint-disable-next-line no-console
   console.error(
     `ERROR ERROR ERROR !!!! Untracked GraphQL Error ${name} ${err.message}`,
     err

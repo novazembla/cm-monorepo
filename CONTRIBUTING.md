@@ -25,12 +25,12 @@ If you have an awesome new feature that you want to implement or you found a bug
 
 ### Coding style guide
 
-We are using ESLint to ensure a consistent code style in the project, based on [Airbnb's JS style guide](https://github.com/airbnb/javascript/tree/master/packages/eslint-config-airbnb-base).
+We are using [Biome](https://biomejs.dev) for linting (`npm run lint`, fix with `npm run lint:fix`). Its rules, and plugins for the Prisma boundary and `return await` in `try`, live in `biome.json` and `biome/`.
 
 Please make sure that the code you are pushing conforms to the style guides mentioned above.
 
 ### Packages and build
 
 - `packages/core` and `packages/api` are used through their built `dist` folders, not their sources. Build in this order: core, then api, then `apps/api` (`npm run build:api` does it; the admin app needs core only).
-- The packages are compiled with Babel. Its `babel-plugin-add-import-extension` (root `babel.config.json`) adds the `.js` extension to relative imports, which Node's ES modules require. Do not remove it.
+- The packages are compiled with `tsc -b` (root `tsconfig.json` is the solution file; each package has a `tsconfig.build.json`). Relative imports in `packages/core/src`, `packages/api/src` and `apps/api/src` carry the `.js` extension, which Node's ES modules require, and type-only imports use `import type`; Biome checks both.
 - How the parts fit together: `docs/architecture.md`.

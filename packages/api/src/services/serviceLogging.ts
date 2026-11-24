@@ -1,5 +1,5 @@
 import winston from "winston";
-import { ApiError } from "../utils";
+import { ApiError } from "../utils/index.js";
 
 // TODO: maybe it's worth to overwrite the logger ...
 // console.log = (...args) => logger.info.call(logger, ...args);

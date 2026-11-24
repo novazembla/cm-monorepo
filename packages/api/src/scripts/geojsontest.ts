@@ -1,7 +1,7 @@
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
 
-import type { ApiPrismaClient } from "../db/client";
-import { createPrismaClient } from "../db/client";
+import type { ApiPrismaClient } from "../db/client.js";
+import { createPrismaClient } from "../db/client.js";
 // import { geocodingGetCenterOfGravity } from "../utils/geocoding";
 
 import { PublishStatus } from "@culturemap/core";

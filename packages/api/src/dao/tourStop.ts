@@ -1,15 +1,15 @@
 import httpStatus from "http-status";
-import { TourStop, Prisma } from "../generated/prisma/client";
+import { type TourStop, Prisma } from "../generated/prisma/client.js";
 import type { AppAbility } from "@culturemap/core";
 
-import { ApiError } from "../utils";
-import { getPrismaClient } from "../db/client";
+import { ApiError } from "../utils/index.js";
+import { getPrismaClient } from "../db/client.js";
 
-import { daoSharedGetTranslatedSelectColumns } from "./shared";
-import { abilityWhere, readShape } from "./ability";
-import { assertChildrenOf } from "./link";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
+import { abilityWhere, readShape } from "./ability.js";
+import { assertChildrenOf } from "./link.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export const daoTourStopFullTextKeys = [
   "title",

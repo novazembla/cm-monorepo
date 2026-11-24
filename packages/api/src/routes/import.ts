@@ -1,16 +1,16 @@
 import httpStatus from "http-status";
 import { DataImportStatus } from "@culturemap/core";
-import type { DataImport, File } from "../generated/prisma/client";
+import type { DataImport, File } from "../generated/prisma/client.js";
 
-import { daoDataImport } from "../dao";
-import { fileCreate, fileGetUploadInfo } from "../services/serviceFile";
-import { dataImportParseInitialCsv } from "../services/serviceDataImport";
+import { daoDataImport } from "../dao/index.js";
+import { fileCreate, fileGetUploadInfo } from "../services/serviceFile.js";
+import { dataImportParseInitialCsv } from "../services/serviceDataImport.js";
 import type {
   UploadContext,
   UploadRouteSpec,
-} from "../uploads/createUploadRoute";
-import { ApiError } from "../utils/ApiError";
-import { createFileMetaInfo } from "./shared";
+} from "../uploads/createUploadRoute.js";
+import { ApiError } from "../utils/ApiError.js";
+import { createFileMetaInfo } from "./shared.js";
 
 /** the answer when the CSV cannot be used: no file, the reasons as the import screen lists them */
 interface ImportAnswer {

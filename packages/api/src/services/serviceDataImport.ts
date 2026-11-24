@@ -1,4 +1,4 @@
-import type { DataImport } from "../generated/prisma/client";
+import type { DataImport } from "../generated/prisma/client.js";
 import { parse } from "@fast-csv/parse";
 import httpStatus from "http-status";
 import { access, open } from "fs/promises";
@@ -9,14 +9,14 @@ import {
   dataImportHeadersEvent,
   dataImportRequiredHeadersEvent,
   DataImportStatus,
-  DataImportHeaders,
-  DataImportRequiredHeaders,
+  type DataImportHeaders,
+  type DataImportRequiredHeaders,
   defineSystemAbility,
 } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
-import { ApiError } from "../utils";
-import { logger } from "./serviceLogging";
-import { daoDataImport, daoFileSetToDelete } from "../dao";
+import { ApiError } from "../utils/index.js";
+import { logger } from "./serviceLogging.js";
+import { daoDataImport, daoFileSetToDelete } from "../dao/index.js";
 
 const trimString = (str: string, length: number) =>
   str.length > length ? str.substring(0, length - 3) + "..." : str;

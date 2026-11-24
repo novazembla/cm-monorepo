@@ -33,7 +33,6 @@
     "axios-retry": "3.2.4",
     "bcrypt": "5.1.1",
     "cookie-parser": "1.4.7",
-    "core-js": "3.33.2",
     "cors": "2.8.5",
     "cron": "3.2.1",
     "date-fns": "2.25.0",

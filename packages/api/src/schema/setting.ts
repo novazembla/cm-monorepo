@@ -6,15 +6,15 @@ import {
   daoSetting,
   daoTaxonomy,
   daoSharedGetTranslatedSelectColumns,
-} from "../dao";
-import type { SettingUpdateData } from "../dao/setting";
-import { settingUpsertSettings } from "../services/serviceSetting";
-import { ApiError, parseSettings } from "../utils";
+} from "../dao/index.js";
+import type { SettingUpdateData } from "../dao/setting.js";
+import { settingUpsertSettings } from "../services/serviceSetting.js";
+import { ApiError, parseSettings } from "../utils/index.js";
 
-import { builder } from "./builder";
-import { BooleanResult } from "./shared";
-import { Taxonomy } from "./taxonomy";
-import type { TaxonomyShape } from "./taxonomy";
+import { builder } from "./builder.js";
+import { BooleanResult } from "./shared.js";
+import { Taxonomy } from "./taxonomy.js";
+import type { TaxonomyShape } from "./taxonomy.js";
 
 // TODO this white listing of keys is rather annoying,
 const FIELD_KEYS_SETTING = ["id", "key", "value", "createdAt", "updatedAt"];

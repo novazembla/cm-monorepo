@@ -3,24 +3,24 @@ import fs from "fs";
 import { once } from "events";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type * as Prisma from "../generated/prisma/client";
+import type * as Prisma from "../generated/prisma/client.js";
 import minimist from "minimist";
 
-import { getApiConfig } from "../config";
-import { createPrismaClient } from "../db/client";
+import { getApiConfig } from "../config/index.js";
+import { createPrismaClient } from "../db/client.js";
 import {
   DataExportStatus,
   PublishStatus,
   defineAbilityFor,
 } from "@culturemap/core";
-import { daoDataExportCheckFilters } from "../dao/dataExport";
-import { daoSharedGetTranslatedSelectColumns } from "../dao/shared";
+import { daoDataExportCheckFilters } from "../dao/dataExport.js";
+import { daoSharedGetTranslatedSelectColumns } from "../dao/shared.js";
 import Excel from "exceljs";
 
 import { customAlphabet } from "nanoid";
 
-import logger from "../services/serviceLogging";
-import { isMainModule } from "../utils/isMainModule";
+import logger from "../services/serviceLogging.js";
+import { isMainModule } from "../utils/isMainModule.js";
 import {
   ExportRunRefused,
   exportBatches,
@@ -29,9 +29,9 @@ import {
   exportOrderBy,
   exportRowsMessage,
   saveExportProgress,
-} from "../utils/dataExportRun";
-import { signExportUrlForNewFile } from "../uploads/exportDownload";
-import { createApiUserFromUser, htmlToString, parseSettings } from "../utils";
+} from "../utils/dataExportRun.js";
+import { signExportUrlForNewFile } from "../uploads/exportDownload.js";
+import { createApiUserFromUser, htmlToString, parseSettings } from "../utils/index.js";
 
 let settings: any = {};
 const customNanoId = customAlphabet(

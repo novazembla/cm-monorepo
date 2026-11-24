@@ -2,10 +2,10 @@ import {
   imageCreate,
   imageGetUploadInfo,
   suggestionImageCreate,
-} from "../services/serviceImage";
-import type { UploadRouteSpec } from "../uploads/createUploadRoute";
-import { toPublicImageMeta } from "../utils/imageMeta";
-import { createImageMetaInfo } from "./shared";
+} from "../services/serviceImage.js";
+import type { UploadRouteSpec } from "../uploads/createUploadRoute.js";
+import { toPublicImageMeta } from "../utils/imageMeta.js";
+import { createImageMetaInfo } from "./shared.js";
 
 const imageDestination = async () => (await imageGetUploadInfo()).path;
 

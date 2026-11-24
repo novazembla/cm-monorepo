@@ -1,12 +1,12 @@
-import { Page, Prisma } from "../generated/prisma/client";
+import { type Page, Prisma } from "../generated/prisma/client.js";
 import type { AppAbility } from "@culturemap/core";
 
-import { getPrismaClient } from "../db/client";
+import { getPrismaClient } from "../db/client.js";
 
-import { daoSharedGetTranslatedSelectColumns } from "./shared";
-import { readShape } from "./ability";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
+import { readShape } from "./ability.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export const daoPageFullTextKeys = [
   "title",

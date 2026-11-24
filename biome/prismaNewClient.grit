@@ -1,0 +1,10 @@
+language js(typescript);
+
+JsNewExpression(callee = $callee) as $new where {
+  $callee <: r"^(?:[\w$.]*\.)?PrismaClient$",
+  register_diagnostic(
+    span = $new,
+    message = "Use the shared client or createPrismaClient from src/db/client; only src/db creates a Prisma client.",
+    severity = "error"
+  )
+}

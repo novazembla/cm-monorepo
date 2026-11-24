@@ -1,4 +1,4 @@
-import { PartialRecord, TsEnsureArrayOfAll } from "../types";
+import { type PartialRecord, TsEnsureArrayOfAll } from "../types/index.js";
 
 export type RoleNames =
   | "administrator"

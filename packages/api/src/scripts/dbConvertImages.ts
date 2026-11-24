@@ -9,10 +9,10 @@ import type {
 } from "@culturemap/core";
 import { ImageStatus } from "@culturemap/core";
 
-import logger from "../services/serviceLogging";
-import { getApiConfig } from "../config";
-import { createPrismaClient } from "../db/client";
-import { isMainModule } from "../utils/isMainModule";
+import logger from "../services/serviceLogging.js";
+import { getApiConfig } from "../config/index.js";
+import { createPrismaClient } from "../db/client.js";
+import { isMainModule } from "../utils/isMainModule.js";
 
 const createImageSizeWebP = async (
   size: ApiImageFormatInfo,

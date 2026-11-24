@@ -1,8 +1,8 @@
-import { Term, Prisma } from "../generated/prisma/client";
+import { type Term, Prisma } from "../generated/prisma/client.js";
 
-import { getPrismaClient } from "../db/client";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+import { getPrismaClient } from "../db/client.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export const daoTermFullTextKeys = ["name", "slug"];
 

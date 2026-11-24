@@ -9,19 +9,19 @@ import {
 import type {
   DataImport as DataImportRow,
   Prisma,
-} from "../generated/prisma/client";
+} from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { requestedPageSize } from "./helpers";
-import { daoDataImport, daoFile, daoFileSetToDelete } from "../dao";
-import { authorizationRejected } from "../errors";
-import { dataImportDelete } from "../services/serviceDataImport";
+import { ApiError } from "../utils/index.js";
+import { requestedPageSize } from "./helpers/index.js";
+import { daoDataImport, daoFile, daoFileSetToDelete } from "../dao/index.js";
+import { authorizationRejected } from "../errors/index.js";
+import { dataImportDelete } from "../services/serviceDataImport.js";
 
-import { builder } from "./builder";
-import { listArgs } from "./fields";
-import { File } from "./file";
-import type { FileShape } from "./file";
-import { BooleanResult } from "./shared";
+import { builder } from "./builder.js";
+import { listArgs } from "./fields.js";
+import { File } from "./file.js";
+import type { FileShape } from "./file.js";
+import { BooleanResult } from "./shared.js";
 
 /** An import row as the data layer returns it, with the file when a query included it. */
 export type DataImportShape = DataImportRow & { file?: FileShape | null };

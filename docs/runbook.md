@@ -84,7 +84,7 @@ Rules:
 6. **Steps WP1…n.**
    - **Upgrade rounds** run steps one after the other by default, because production changes share files. Steps may run in parallel (at most three) only when their owned paths, including shared modules, are disjoint. A step that changes dependencies, the lockfile, the build or the e2e stack always runs alone.
    - **Test rounds** run at most three steps at the same time, each in its own **new** directories; test files of earlier rounds are read-only to them. Largest first. A step that needs the e2e stack or a build runs when nothing else runs.
-   - Each step: runs its targets red (`test:bugs -- --wp WPn`), does the work, runs its targeted checks (§7), handles bugs (§8, §9), gets ESLint and `tsc` clean, reports. The orchestrator then accepts it (§14).
+   - Each step: runs its targets red (`test:bugs -- --wp WPn`), does the work, runs its targeted checks (§7), handles bugs (§8, §9), gets Biome lint and `tsc` clean, reports. The orchestrator then accepts it (§14).
    - A step that needs an owner decision waits; its question goes into `work/<round>-questions.md` (§5). Independent steps go on.
 7. **Bug-list step** (an agent or the orchestrator): cross-step proofs, pattern rows, register lines, `security-view`, `check-bugs --final`. Most of this already happens per step; this step catches what spans steps.
 8. **Verification** (one agent, alone, checks only):
@@ -154,7 +154,7 @@ After each phase: update the scratchpad, log decisions, report to the owner in p
 - **Scope:** changes only inside the owned paths. A needed change elsewhere is reported with the exact change. Without an explicit brief, never edit: other areas' test files, `*/test/{setup,support,global}/`, `e2e/support/`, `e2e/stack.ts`, `scripts/test/`, any Vitest or Playwright config, `package.json`, the lockfile. Consumers in sibling folders are read-only.
 - **Production code:** test rounds change none, except approved seams. Upgrade rounds change it only inside the owned paths; dependency changes only in the step that plans them, with exact versions, and alone.
 - **No IDs in production code:** no bug, step, seam or decision IDs or line numbers in production code or comments. Comments explain the reason in plain words. In test titles only `[BUG] <ID>` and the case ID.
-- **No silencing:** no new `eslint-disable`, `@ts-ignore` or `@ts-expect-error`, and no lint or `tsconfig` relaxation, without a reason in the report.
+- **No silencing:** no new `biome-ignore`, `@ts-ignore` or `@ts-expect-error`, and no lint or `tsconfig` relaxation, without a reason in the report.
 - **Assertions:**
   - A `[BUG]` test asserts the intended behaviour and fails **by assertion**: no `it.fails`, no weakened or optional assertions, no crash or timeout as the failure. Browser `[BUG]` tests use the short `BUG_ASSERT` timeout.
   - Never change a normal test's assertion; never delete or skip a test, never add `.only`, `.skip` or `it.fails`; never update a snapshot or baseline with `-u` or `--update-snapshots` (§10 and §12 say who may).
@@ -166,7 +166,7 @@ After each phase: update the scratchpad, log decisions, report to the owner in p
 - **Judgement calls** are reported, not decided. **No `advisor` tool.**
 - **Targeted runs only:** your own tests, the test directories of your area (`vitest run <dir>` with your `CM_TEST_RUN_ID`) and, if you touch the admin app or a path the e2e specs use, only those specs, alone. Never `test:all`, `verify`, `test:gate` or the full e2e suite: the orchestrator runs the gate.
 - **`rm`:** only as a direct standalone command with explicit absolute paths. No chaining, no variables, no `find -delete`, no `xargs rm`.
-- **Before reporting:** ESLint and `tsc` clean on every file you changed: `npm run verify:types:api` and `npm run verify:types:admin` for production code, `npm run verify:types:admin-tests` for admin tests. The API, core, script and e2e test files are in no type-check project yet, so type-check new ones there separately (e.g. `npx tsc --noEmit` on the file with the package's options). For production code, run the hygiene grep (§14).
+- **Before reporting:** `npm run lint` (Biome) and `tsc` clean on every file you changed: `npm run verify:types:api` and `npm run verify:types:admin` for production code, `npm run verify:types:admin-tests` for admin tests. The API, core, script and e2e test files are in no type-check project yet, so type-check new ones there separately (e.g. `npx tsc --noEmit` on the file with the package's options). For production code, run the hygiene grep (§14).
 
 ## 8. Bugs, lists and the ledger
 
@@ -279,7 +279,7 @@ After §13:
    git ls-files --others --exclude-standard -- ':(glob)packages/*/src/**' ':(glob)apps/*/src/**' | xargs grep -nE "$R"
    ```
    Keep the `:(glob)` form (a plain `'packages/*/src'` matches nothing). The grep cannot catch short README or seam IDs, so reading the diff is the real check.
-3. **Silencing grep:** new `.only`, `.skip`, `it.fails`, `eslint-disable`, `@ts-ignore`, `@ts-expect-error` each have a reason, or go.
+3. **Silencing grep:** new `.only`, `.skip`, `it.fails`, `biome-ignore`, `@ts-ignore`, `@ts-expect-error` each have a reason, or go.
 4. **Classify every changed test file** under §10. An assertion change without an owner decision sends the step back.
 5. **Ledger** for the step's scope, then the checks of §9 step 10.
 6. **Review** by a fresh reviewer (§3). Review and its fixes come **before** the gate, never in parallel with it. A contract question goes to the question file (§5), and the step waits.

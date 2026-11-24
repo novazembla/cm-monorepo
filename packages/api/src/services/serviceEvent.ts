@@ -1,14 +1,14 @@
-import type { Event, Prisma } from "../generated/prisma/client";
-import { daoEvent, daoEventGetDatesById } from "../dao";
+import type { Event, Prisma } from "../generated/prisma/client.js";
+import { daoEvent, daoEventGetDatesById } from "../dao/index.js";
 import {
   daoUserQueryFirst,
   daoImage,
   daoImageAssertSuggestionImage,
   parseSuggestionInput,
-} from "../dao";
+} from "../dao/index.js";
 import httpStatus from "http-status";
-import { ApiError } from "../utils";
-import { logger } from "./serviceLogging";
+import { ApiError } from "../utils/index.js";
+import { logger } from "./serviceLogging.js";
 import { PublishStatus, defineSystemAbility } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 // import { getPrismaClient } from "../db/client";
@@ -16,9 +16,9 @@ import type { AppAbility } from "@culturemap/core";
 //   geocodingGetAddressCandidates,
 //   geocodingGetBestMatchingLocation,
 // } from "../utils/geocoding";
-import { getApiConfig } from "../config";
-import { sendEmail } from "./serviceEmail";
-import { getSettings } from "./serviceSetting";
+import { getApiConfig } from "../config/index.js";
+import { sendEmail } from "./serviceEmail.js";
+import { getSettings } from "./serviceSetting.js";
 
 export const eventUpdate = async (
   ability: AppAbility,

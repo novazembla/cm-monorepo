@@ -1,16 +1,15 @@
-// /* eslint-disable no-console */
 
-import { createPrismaClient } from "../client";
+import { createPrismaClient } from "../client.js";
 import pMap from "p-map";
 
 import { LoremIpsum } from "lorem-ipsum";
-import type { Address } from "../../types";
+import type { Address } from "../../types/index.js";
 
 import {
   geocodingGetAddressCandidates,
   geocodingGetBestMatchingLocation,
-} from "../../utils/geocoding";
-import { getApiConfig } from "../../config";
+} from "../../utils/geocoding/index.js";
+import { getApiConfig } from "../../config/index.js";
 
 const apiConfig = getApiConfig();
 

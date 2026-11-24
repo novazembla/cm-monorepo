@@ -1,10 +1,10 @@
 import httpStatus from "http-status";
-import { Taxonomy, Prisma } from "../generated/prisma/client";
+import { type Taxonomy, Prisma } from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { getPrismaClient } from "../db/client";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+import { ApiError } from "../utils/index.js";
+import { getPrismaClient } from "../db/client.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export const daoTaxonomyFullTextKeys = ["name", "slug"];
 

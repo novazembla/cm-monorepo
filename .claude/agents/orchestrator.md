@@ -37,7 +37,7 @@ This file adds the practice: how to run a round quickly and safely, the commands
 ## 3. Gates and commands
 - **Step gate:** `CM_TEST_RUN_ID=<round>-wpN npm run verify:step`: the type checks (`verify:types:admin`, `verify:types:admin-tests`, `verify:types:api`), `test:all`, `verify:schema`. It must end `RESULT: OK` with 0 regressions. Never run `npm run verify` on a commit where `verify:step` passed, not even in the final verification: it is a strict subset and costs about 15 minutes. It runs **alone**: no other test run, e2e or visual run, or dev server at the same time. The e2e/visual stack uses fixed ports; a second stack fails fast.
 - **Ledger after every gate:** `node scripts/test/make-ledger.mjs test-results/<id> work/<round>/ledger-wpN` (about a second); compare its `ledger.json` with the previous step's.
-- **Final verification, on top of `verify:step`:** `verify:build`, `check-bugs --final`, `npm run lint`, `npm run fallow:dead-code`, `npm ls` of the changed packages, the hygiene grep and the test-change classification (runbook §4 step 8).
+- **Final verification, on top of `verify:step`** (its `test:all` runs the build, `verify:build`, first): `verify:build`, `check-bugs --final`, `npm run lint`, `npm run fallow:dead-code`, `npm ls` of the changed packages, the hygiene grep and the test-change classification (runbook §4 step 8).
 - **After dependency, build or toolchain changes:** `npm run verify:build` (alone).
 - **Bug-list check:** `node scripts/test/check-bugs.mjs --final --run-id <id> --report test-results/<id>/vitest.json --report test-results/<id>/playwright.json`. Without the reports it checks nothing.
 - **Visual:** `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual` (never in the gate).

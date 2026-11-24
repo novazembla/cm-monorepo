@@ -1,4 +1,6 @@
-import gql from "graphql-tag";
+import graphqlTag from "graphql-tag";
+
+const { gql } = graphqlTag;
 
 export const userProfileReadQueryGQL = gql`
   query userProfileRead($scope: String!, $id: Int!) {

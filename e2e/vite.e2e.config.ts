@@ -5,9 +5,9 @@
  * (test:e2e builds it first), as in production.
  */
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react-swc";
+import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
-import { REPO_ROOT, SPA_PORT } from "./paths";
+import { REPO_ROOT, SPA_PORT } from "./paths.ts";
 
 export default defineConfig({
   root: resolve(REPO_ROOT, "apps/backend"),

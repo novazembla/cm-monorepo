@@ -1,0 +1,676 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "root": true,
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "defaultBranch": "staging"
+  },
+  "files": {
+    "includes": [
+      "apps/**",
+      "packages/**",
+      "scripts/**",
+      "e2e/**",
+      "!!**/node_modules",
+      "!!**/dist",
+      "!!**/build",
+      "!!packages/api/src/generated",
+      "!!test-results",
+      "!!e2e/tests/__screenshots__"
+    ]
+  },
+  "assist": {
+    "enabled": false
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 80,
+    "lineEnding": "lf",
+    "includes": [
+      "**",
+      "!**/package.json",
+      "!**/*.graphql",
+      "!**/test/fixtures/**",
+      "!**/__snapshots__/**",
+      "!packages/api/src/db/seed/dev/assets/**",
+      "!apps/backend/public/**"
+    ]
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "jsxQuoteStyle": "double",
+      "quoteProperties": "asNeeded",
+      "trailingCommas": "es5",
+      "semicolons": "always",
+      "arrowParentheses": "always",
+      "bracketSpacing": true,
+      "bracketSameLine": false
+    }
+  },
+  "json": {
+    "formatter": {
+      "trailingCommas": "none"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "includes": [
+      "packages/api/src/**",
+      "packages/core/src/**",
+      "apps/api/src/**",
+      "apps/backend/**",
+      "scripts/**",
+      "e2e/**"
+    ],
+    "domains": {
+      "react": "none",
+      "test": "none",
+      "next": "none",
+      "solid": "none",
+      "qwik": "none",
+      "vue": "none"
+    },
+    "rules": {
+      "preset": "none"
+    }
+  },
+  "plugins": [
+    {
+      "path": "./biome/prismaValueImport.grit",
+      "includes": [
+        "packages/api/src/**",
+        "!packages/api/src/db/**",
+        "!packages/api/src/dao/**"
+      ]
+    },
+    {
+      "path": "./biome/prismaNewClient.grit",
+      "includes": [
+        "packages/api/src/**",
+        "!packages/api/src/db/**"
+      ]
+    },
+    {
+      "path": "./biome/returnAwait.grit",
+      "includes": [
+        "packages/core/src/**",
+        "packages/api/src/**",
+        "apps/api/src/**"
+      ]
+    }
+  ],
+  "overrides": [
+    {
+      "includes": [
+        "packages/core/src/**",
+        "packages/api/src/**",
+        "apps/api/src/**"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useImportExtensions": {
+              "level": "error",
+              "options": {
+                "forceJsExtensions": true
+              }
+            },
+            "noUnusedVariables": {
+              "level": "error",
+              "options": {
+                "ignoreRestSiblings": true,
+                "ignore": {
+                  "variable": [
+                    "err",
+                    "Err",
+                    "error",
+                    "e"
+                  ]
+                }
+              }
+            },
+            "noUnusedImports": "error",
+            "noInvalidUseBeforeDeclaration": "error",
+            "noEmptyCharacterClassInRegex": "warn",
+            "noEmptyPattern": "warn",
+            "noSelfAssign": "warn",
+            "noUnusedLabels": "warn",
+            "useIsNan": "warn",
+            "useYield": "warn"
+          },
+          "style": {
+            "useImportType": "error",
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "strictCase": false,
+                "requireAscii": false,
+                "conventions": [
+                  {
+                    "selector": {
+                      "kind": "variable"
+                    },
+                    "formats": [
+                      "camelCase",
+                      "PascalCase",
+                      "CONSTANT_CASE"
+                    ]
+                  },
+                  {
+                    "selector": {
+                      "kind": "function"
+                    },
+                    "formats": [
+                      "camelCase",
+                      "PascalCase"
+                    ]
+                  },
+                  {
+                    "selector": {
+                      "kind": "class"
+                    },
+                    "formats": [
+                      "PascalCase"
+                    ]
+                  },
+                  {
+                    "selector": {
+                      "kind": "enum"
+                    },
+                    "formats": [
+                      "PascalCase"
+                    ]
+                  },
+                  {
+                    "selector": {
+                      "kind": "interface"
+                    },
+                    "formats": [
+                      "PascalCase"
+                    ]
+                  },
+                  {
+                    "selector": {
+                      "kind": "typeAlias"
+                    },
+                    "formats": [
+                      "PascalCase"
+                    ]
+                  },
+                  {
+                    "selector": {
+                      "kind": "any"
+                    },
+                    "match": ".*"
+                  }
+                ]
+              }
+            },
+            "useArrayLiterals": "error",
+            "useThrowOnlyError": "error",
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "addEventListener": "Use window.addEventListener instead (a bare global of this name is almost always a mistake).",
+                  "blur": "Use window.blur instead (a bare global of this name is almost always a mistake).",
+                  "close": "Use window.close instead (a bare global of this name is almost always a mistake).",
+                  "closed": "Use window.closed instead (a bare global of this name is almost always a mistake).",
+                  "confirm": "Use window.confirm instead (a bare global of this name is almost always a mistake).",
+                  "defaultStatus": "Use window.defaultStatus instead (a bare global of this name is almost always a mistake).",
+                  "defaultstatus": "Use window.defaultstatus instead (a bare global of this name is almost always a mistake).",
+                  "event": "Use window.event instead (a bare global of this name is almost always a mistake).",
+                  "external": "Use window.external instead (a bare global of this name is almost always a mistake).",
+                  "find": "Use window.find instead (a bare global of this name is almost always a mistake).",
+                  "focus": "Use window.focus instead (a bare global of this name is almost always a mistake).",
+                  "frameElement": "Use window.frameElement instead (a bare global of this name is almost always a mistake).",
+                  "frames": "Use window.frames instead (a bare global of this name is almost always a mistake).",
+                  "history": "Use window.history instead (a bare global of this name is almost always a mistake).",
+                  "innerHeight": "Use window.innerHeight instead (a bare global of this name is almost always a mistake).",
+                  "innerWidth": "Use window.innerWidth instead (a bare global of this name is almost always a mistake).",
+                  "length": "Use window.length instead (a bare global of this name is almost always a mistake).",
+                  "location": "Use window.location instead (a bare global of this name is almost always a mistake).",
+                  "locationbar": "Use window.locationbar instead (a bare global of this name is almost always a mistake).",
+                  "menubar": "Use window.menubar instead (a bare global of this name is almost always a mistake).",
+                  "moveBy": "Use window.moveBy instead (a bare global of this name is almost always a mistake).",
+                  "moveTo": "Use window.moveTo instead (a bare global of this name is almost always a mistake).",
+                  "name": "Use window.name instead (a bare global of this name is almost always a mistake).",
+                  "onblur": "Use window.onblur instead (a bare global of this name is almost always a mistake).",
+                  "onerror": "Use window.onerror instead (a bare global of this name is almost always a mistake).",
+                  "onfocus": "Use window.onfocus instead (a bare global of this name is almost always a mistake).",
+                  "onload": "Use window.onload instead (a bare global of this name is almost always a mistake).",
+                  "onresize": "Use window.onresize instead (a bare global of this name is almost always a mistake).",
+                  "onunload": "Use window.onunload instead (a bare global of this name is almost always a mistake).",
+                  "open": "Use window.open instead (a bare global of this name is almost always a mistake).",
+                  "opener": "Use window.opener instead (a bare global of this name is almost always a mistake).",
+                  "opera": "Use window.opera instead (a bare global of this name is almost always a mistake).",
+                  "outerHeight": "Use window.outerHeight instead (a bare global of this name is almost always a mistake).",
+                  "outerWidth": "Use window.outerWidth instead (a bare global of this name is almost always a mistake).",
+                  "pageXOffset": "Use window.pageXOffset instead (a bare global of this name is almost always a mistake).",
+                  "pageYOffset": "Use window.pageYOffset instead (a bare global of this name is almost always a mistake).",
+                  "parent": "Use window.parent instead (a bare global of this name is almost always a mistake).",
+                  "print": "Use window.print instead (a bare global of this name is almost always a mistake).",
+                  "removeEventListener": "Use window.removeEventListener instead (a bare global of this name is almost always a mistake).",
+                  "resizeBy": "Use window.resizeBy instead (a bare global of this name is almost always a mistake).",
+                  "resizeTo": "Use window.resizeTo instead (a bare global of this name is almost always a mistake).",
+                  "screen": "Use window.screen instead (a bare global of this name is almost always a mistake).",
+                  "screenLeft": "Use window.screenLeft instead (a bare global of this name is almost always a mistake).",
+                  "screenTop": "Use window.screenTop instead (a bare global of this name is almost always a mistake).",
+                  "screenX": "Use window.screenX instead (a bare global of this name is almost always a mistake).",
+                  "screenY": "Use window.screenY instead (a bare global of this name is almost always a mistake).",
+                  "scroll": "Use window.scroll instead (a bare global of this name is almost always a mistake).",
+                  "scrollbars": "Use window.scrollbars instead (a bare global of this name is almost always a mistake).",
+                  "scrollBy": "Use window.scrollBy instead (a bare global of this name is almost always a mistake).",
+                  "scrollTo": "Use window.scrollTo instead (a bare global of this name is almost always a mistake).",
+                  "scrollX": "Use window.scrollX instead (a bare global of this name is almost always a mistake).",
+                  "scrollY": "Use window.scrollY instead (a bare global of this name is almost always a mistake).",
+                  "self": "Use window.self instead (a bare global of this name is almost always a mistake).",
+                  "status": "Use window.status instead (a bare global of this name is almost always a mistake).",
+                  "statusbar": "Use window.statusbar instead (a bare global of this name is almost always a mistake).",
+                  "stop": "Use window.stop instead (a bare global of this name is almost always a mistake).",
+                  "toolbar": "Use window.toolbar instead (a bare global of this name is almost always a mistake).",
+                  "top": "Use window.top instead (a bare global of this name is almost always a mistake)."
+                }
+              }
+            },
+            "noMultilineString": "warn",
+            "useImportsFirst": "error"
+          },
+          "complexity": {
+            "useLiteralKeys": "warn",
+            "noUselessConstructor": "error",
+            "noCommaOperator": "warn",
+            "noUselessLabel": "warn",
+            "noUselessLoneBlockStatements": "warn",
+            "noAdjacentSpacesInRegex": "warn",
+            "noUselessStringConcat": "warn",
+            "noUselessRename": "warn",
+            "noUselessEscapeInRegex": "warn"
+          },
+          "suspicious": {
+            "noDuplicateClassMembers": "error",
+            "noLoopFunc": "error",
+            "noRedeclare": "error",
+            "noUnusedExpressions": "error",
+            "useIterableCallbackReturn": "warn",
+            "noDoubleEquals": {
+              "level": "warn",
+              "options": {
+                "ignoreNull": true
+              }
+            },
+            "noAssignInExpressions": "warn",
+            "noControlCharactersInRegex": "warn",
+            "noDuplicateCase": "warn",
+            "noCatchAssign": "warn",
+            "noFallthroughSwitchClause": "warn",
+            "noLabelVar": "warn",
+            "noConfusingLabels": "warn",
+            "noGlobalAssign": "warn",
+            "noUnsafeNegation": "warn",
+            "noOctalEscape": "warn",
+            "noSelfCompare": "warn",
+            "noShadowRestrictedNames": "warn",
+            "noSparseArray": "warn",
+            "noTemplateCurlyInString": "warn",
+            "noRedundantUseStrict": "warn",
+            "noWith": "warn",
+            "noUselessEscapeInString": "warn"
+          },
+          "security": {
+            "noGlobalEval": "warn",
+            "noScriptUrl": "warn"
+          },
+          "nursery": {
+            "noImpliedEval": "error",
+            "noArgumentsCallerOrCallee": "warn",
+            "noExtendNative": "warn",
+            "noObjectConstructor": "warn",
+            "noOctal": "warn",
+            "noJsRestrictedProperties": {
+              "level": "error",
+              "options": {
+                "entries": [
+                  {
+                    "object": "require",
+                    "property": "ensure",
+                    "message": "Please use import() instead."
+                  },
+                  {
+                    "object": "System",
+                    "property": "import",
+                    "message": "Please use import() instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/backend/**"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": {
+              "level": "warn",
+              "options": {
+                "ignoreRestSiblings": true,
+                "ignore": {
+                  "variable": [
+                    "err",
+                    "Err",
+                    "error",
+                    "e"
+                  ]
+                }
+              }
+            },
+            "noUnusedImports": "warn",
+            "useValidForDirection": "error",
+            "noSwitchDeclarations": "error",
+            "noConstantCondition": "error",
+            "noEmptyCharacterClassInRegex": "error",
+            "noEmptyPattern": "error",
+            "noInnerDeclarations": "error",
+            "noUnsafeFinally": "error",
+            "useHookAtTopLevel": "error",
+            "useExhaustiveDependencies": "warn"
+          },
+          "style": {
+            "noNonNullAssertion": "warn",
+            "noNamespace": "error",
+            "noInferrableTypes": "error",
+            "useArrayLiterals": "error",
+            "noCommonJs": "error",
+            "useAsConstAssertion": "error",
+            "useConst": "error",
+            "useSpreadOverApply": "error",
+            "noRestrictedTypes": {
+              "level": "error",
+              "options": {
+                "types": {
+                  "object": {
+                    "message": "The `object` type is currently hard to use (see https://github.com/microsoft/TypeScript/issues/21732). Consider using `Record<string, unknown>` instead, as it allows you to more easily inspect and use the keys."
+                  }
+                }
+              }
+            },
+            "useComponentExportOnlyModules": {
+              "level": "warn",
+              "options": {
+                "allowConstantExport": true
+              }
+            }
+          },
+          "suspicious": {
+            "noEmptyBlockStatements": "error",
+            "noTsIgnore": "error",
+            "noEmptyInterface": "error",
+            "noExtraNonNullAssertion": "error",
+            "noMisleadingInstantiator": "error",
+            "noNonNullAssertedOptionalChain": "error",
+            "useNamespaceKeyword": "error",
+            "noVar": "error",
+            "useAdjacentOverloadSignatures": "error",
+            "noAsyncPromiseExecutor": "error",
+            "noClassAssign": "error",
+            "noCompareNegZero": "error",
+            "noAssignInExpressions": "error",
+            "noControlCharactersInRegex": "error",
+            "noDebugger": "error",
+            "noDuplicateElseIf": "error",
+            "noDuplicateCase": "error",
+            "noCatchAssign": "error",
+            "noFallthroughSwitchClause": "error",
+            "noGlobalAssign": "error",
+            "noIrregularWhitespace": "error",
+            "noMisleadingCharacterClass": "error",
+            "noPrototypeBuiltins": "error",
+            "noSparseArray": "error",
+            "noUselessEscapeInString": "error",
+            "noWith": "error"
+          },
+          "complexity": {
+            "noExtraBooleanCast": "error",
+            "noUselessCatch": "error",
+            "noBannedTypes": "error",
+            "noUselessThisAlias": "error",
+            "noArguments": "error",
+            "noUselessEscapeInRegex": "error"
+          },
+          "nursery": {
+            "noOctal": "error",
+            "noTripleSlashReference": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/*.d.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNamespace": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "scripts/**/*.ts",
+        "e2e/**/*.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": {
+              "level": "warn",
+              "options": {
+                "ignoreRestSiblings": true,
+                "ignore": {
+                  "variable": [
+                    "err",
+                    "Err",
+                    "error",
+                    "e"
+                  ]
+                }
+              }
+            },
+            "noUnusedImports": "warn",
+            "useValidForDirection": "error",
+            "noSwitchDeclarations": "error",
+            "noConstantCondition": "error",
+            "noEmptyCharacterClassInRegex": "error",
+            "noEmptyPattern": "error",
+            "noInnerDeclarations": "error",
+            "noUnsafeFinally": "error"
+          },
+          "style": {
+            "noNonNullAssertion": "warn",
+            "noNamespace": "error",
+            "noInferrableTypes": "error",
+            "useArrayLiterals": "error",
+            "noCommonJs": "error",
+            "useAsConstAssertion": "error",
+            "useConst": "error",
+            "useSpreadOverApply": "error",
+            "noRestrictedTypes": {
+              "level": "error",
+              "options": {
+                "types": {
+                  "object": {
+                    "message": "The `object` type is currently hard to use (see https://github.com/microsoft/TypeScript/issues/21732). Consider using `Record<string, unknown>` instead, as it allows you to more easily inspect and use the keys."
+                  }
+                }
+              }
+            }
+          },
+          "suspicious": {
+            "noEmptyBlockStatements": "error",
+            "noTsIgnore": "error",
+            "noEmptyInterface": "error",
+            "noExtraNonNullAssertion": "error",
+            "noMisleadingInstantiator": "error",
+            "noNonNullAssertedOptionalChain": "error",
+            "useNamespaceKeyword": "error",
+            "noVar": "error",
+            "useAdjacentOverloadSignatures": "error",
+            "noAsyncPromiseExecutor": "error",
+            "noClassAssign": "error",
+            "noCompareNegZero": "error",
+            "noControlCharactersInRegex": "error",
+            "noDebugger": "error",
+            "noDuplicateElseIf": "error",
+            "noDuplicateCase": "error",
+            "noCatchAssign": "error",
+            "noFallthroughSwitchClause": "error",
+            "noGlobalAssign": "error",
+            "noIrregularWhitespace": "error",
+            "noMisleadingCharacterClass": "error",
+            "noPrototypeBuiltins": "error",
+            "noShadowRestrictedNames": "error",
+            "noSparseArray": "error",
+            "noUselessEscapeInString": "error",
+            "noWith": "error"
+          },
+          "complexity": {
+            "noExtraBooleanCast": "error",
+            "noUselessCatch": "error",
+            "noBannedTypes": "error",
+            "noUselessThisAlias": "error",
+            "noArguments": "error",
+            "noUselessEscapeInRegex": "error"
+          },
+          "nursery": {
+            "noOctal": "error",
+            "noTripleSlashReference": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "scripts/**/*.mjs",
+        "scripts/**/*.js",
+        "e2e/**/*.mjs",
+        "e2e/**/*.js"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": {
+              "level": "warn",
+              "options": {
+                "ignoreRestSiblings": true,
+                "ignore": {
+                  "variable": [
+                    "err",
+                    "Err",
+                    "error",
+                    "e"
+                  ]
+                }
+              }
+            },
+            "noUnusedImports": "warn",
+            "useValidForDirection": "error",
+            "noSwitchDeclarations": "error",
+            "noConstantCondition": "error",
+            "noEmptyCharacterClassInRegex": "error",
+            "noEmptyPattern": "error",
+            "noInnerDeclarations": "error",
+            "noUnsafeFinally": "error",
+            "noInvalidConstructorSuper": "error",
+            "noConstAssign": "error",
+            "noInvalidBuiltinInstantiation": "error",
+            "noGlobalObjectCalls": "error",
+            "noSetterReturn": "error",
+            "noUnreachableSuper": "error",
+            "noUndeclaredVariables": "error",
+            "noUnreachable": "error",
+            "useValidTypeof": "error"
+          },
+          "style": {
+            "noNonNullAssertion": "warn",
+            "noNamespace": "error",
+            "noInferrableTypes": "error",
+            "useArrayLiterals": "error",
+            "noCommonJs": "error",
+            "useAsConstAssertion": "error",
+            "useConst": "error",
+            "useSpreadOverApply": "error",
+            "noRestrictedTypes": {
+              "level": "error",
+              "options": {
+                "types": {
+                  "object": {
+                    "message": "The `object` type is currently hard to use (see https://github.com/microsoft/TypeScript/issues/21732). Consider using `Record<string, unknown>` instead, as it allows you to more easily inspect and use the keys."
+                  }
+                }
+              }
+            }
+          },
+          "suspicious": {
+            "noEmptyBlockStatements": "error",
+            "noTsIgnore": "error",
+            "noEmptyInterface": "error",
+            "noExtraNonNullAssertion": "error",
+            "noMisleadingInstantiator": "error",
+            "noNonNullAssertedOptionalChain": "error",
+            "useNamespaceKeyword": "error",
+            "noVar": "error",
+            "useAdjacentOverloadSignatures": "error",
+            "noAsyncPromiseExecutor": "error",
+            "noClassAssign": "error",
+            "noCompareNegZero": "error",
+            "noControlCharactersInRegex": "error",
+            "noDebugger": "error",
+            "noDuplicateElseIf": "error",
+            "noDuplicateCase": "error",
+            "noCatchAssign": "error",
+            "noFallthroughSwitchClause": "error",
+            "noGlobalAssign": "error",
+            "noIrregularWhitespace": "error",
+            "noMisleadingCharacterClass": "error",
+            "noPrototypeBuiltins": "error",
+            "noShadowRestrictedNames": "error",
+            "noSparseArray": "error",
+            "noUselessEscapeInString": "error",
+            "noWith": "error",
+            "useGetterReturn": "error",
+            "noDuplicateParameters": "error",
+            "noDuplicateObjectKeys": "error",
+            "noFunctionAssign": "error",
+            "noImportAssign": "error",
+            "noRedeclare": "error",
+            "noDuplicateClassMembers": "error"
+          },
+          "complexity": {
+            "noExtraBooleanCast": "error",
+            "noUselessCatch": "error",
+            "noBannedTypes": "error",
+            "noUselessThisAlias": "error",
+            "noArguments": "error",
+            "noUselessEscapeInRegex": "error"
+          },
+          "nursery": {
+            "noOctal": "error",
+            "noTripleSlashReference": "error"
+          }
+        }
+      }
+    }
+  ]
+}

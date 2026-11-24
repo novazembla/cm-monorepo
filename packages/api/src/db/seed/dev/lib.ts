@@ -4,8 +4,8 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { daoSharedGenerateFullText } from "../../../dao/shared";
-import { slugify } from "../../../utils/tools";
+import { daoSharedGenerateFullText } from "../../../dao/shared.js";
+import { slugify } from "../../../utils/tools.js";
 
 export { slugify };
 

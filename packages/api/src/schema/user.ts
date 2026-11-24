@@ -5,7 +5,7 @@ import {
   defineSystemAbility,
 } from "@culturemap/core";
 import type { AppScopes } from "@culturemap/core";
-import type { User as UserRow } from "../generated/prisma/client";
+import type { User as UserRow } from "../generated/prisma/client.js";
 
 import {
   userRegister,
@@ -15,32 +15,32 @@ import {
   userDelete,
   userProfileUpdate,
   userProfilePasswordUpdate,
-} from "../services/serviceUser";
+} from "../services/serviceUser.js";
 import {
   tokenProcessRefreshToken,
   tokenClearRefreshToken,
-} from "../services/serviceToken";
-import { ApiError } from "../utils";
+} from "../services/serviceToken.js";
+import { ApiError } from "../utils/index.js";
 import {
   authorizeApiUser,
   isCurrentApiUser,
   isNotCurrentApiUser,
   requestedPageSize,
-} from "./helpers";
-import { getApiConfig } from "../config";
+} from "./helpers/index.js";
+import { getApiConfig } from "../config/index.js";
 import {
   daoUser,
   daoUserQueryAuthors,
   daoUserQueryFirst,
   daoImage,
   daoUserProfileImageDelete,
-} from "../dao";
+} from "../dao/index.js";
 
-import { AuthPayload } from "./auth";
-import { builder } from "./builder";
-import { listArgs } from "./fields";
-import { Image } from "./image";
-import { BooleanResult } from "./shared";
+import { AuthPayload } from "./auth.js";
+import { builder } from "./builder.js";
+import { listArgs } from "./fields.js";
+import { Image } from "./image.js";
+import { BooleanResult } from "./shared.js";
 
 /** A user row as the data layer returns it. */
 export type UserShape = UserRow;

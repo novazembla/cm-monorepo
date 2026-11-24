@@ -1,9 +1,9 @@
-import axios, { AxiosResponse } from "axios";
+import axios, { type AxiosResponse } from "axios";
 import axiosRetry from "axios-retry";
 
-import { Address } from "../../types";
-import logger from "../../services/serviceLogging";
-import { getApiConfig } from "../../config";
+import type { Address } from "../../types/index.js";
+import logger from "../../services/serviceLogging.js";
+import { getApiConfig } from "../../config/index.js";
 
 axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
 

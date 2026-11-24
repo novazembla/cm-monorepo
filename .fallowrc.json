@@ -22,14 +22,16 @@
     // Run by `npm run generate:schema`.
     "packages/api/src/scripts/generateSchema.ts",
     // Ambient `declare module` files, picked up by tsc and never imported.
-    "packages/api/src/types/missing/*.ts",
+    "packages/api/src/types/missing/*.d.ts",
     // Visual-review tools, run by hand (scripts/visual-review/README.md).
     "scripts/visual-review/*.mjs"
   ],
 
   "supportEntry": [
     // Started by path from packages/api/test/support/child-api.ts.
-    "packages/api/test/support/child-api-entry.ts"
+    "packages/api/test/support/child-api-entry.ts",
+    // Started by path from packages/api/test/support/child-api.ts when the child runs the built code.
+    "packages/api/test/support/child-api-dist-entry.mjs"
   ],
 
   "ignorePatterns": [
@@ -52,17 +54,6 @@
     { "file": "{apps,packages}/*/src/**", "exports": ["default"] },
     // The DAO layer is a complete per-model API, also where no resolver calls a function yet.
     { "file": "packages/api/src/dao/*.ts", "exports": ["*"] }
-  ],
-
-  "ignoreDependencies": [
-    // Referenced from babel.config.json, which fallow does not read.
-    "@babel/preset-env",
-    "@babel/preset-typescript",
-    "babel-plugin-add-import-extension",
-    // `preset-env` with `useBuiltIns: "usage"` injects core-js imports into the build output.
-    "core-js",
-    // Run behind env-cmd in `app:api:watch:node`.
-    "nodemon"
   ],
 
   "production": {

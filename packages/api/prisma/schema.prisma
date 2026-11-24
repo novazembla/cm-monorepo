@@ -12,7 +12,7 @@ generator client {
   runtime             = "nodejs"
   moduleFormat        = "esm"
   generatedFileExtension = "ts"
-  importFileExtension = ""
+  importFileExtension = "js"
 }
 
 model User {

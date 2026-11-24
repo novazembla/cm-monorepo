@@ -1,15 +1,15 @@
-import { Event, EventDate, Prisma } from "../generated/prisma/client";
+import { type Event, type EventDate, Prisma } from "../generated/prisma/client.js";
 import { PublishStatus, filteredOutputByBlacklist } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import { getApiConfig } from "../config";
-import { getPrismaClient } from "../db/client";
-import { authorizationRejected } from "../errors";
+import { getApiConfig } from "../config/index.js";
+import { getPrismaClient } from "../db/client.js";
+import { authorizationRejected } from "../errors/index.js";
 
-import { daoSharedGetTranslatedSelectColumns } from "./shared";
-import { abilityWhere, readShape } from "./ability";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
+import { abilityWhere, readShape } from "./ability.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export const daoEventFullTextKeys = [
   "title",

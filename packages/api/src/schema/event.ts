@@ -4,21 +4,21 @@ import httpStatus from "http-status";
 import type {
   Event as EventRow,
   EventDate as EventDateRow,
-} from "../generated/prisma/client";
+} from "../generated/prisma/client.js";
 
-import { ApiError, isObject } from "../utils";
-import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers";
-import { daoEvent } from "../dao";
-import { eventSuggestionCreate, eventUpdate } from "../services/serviceEvent";
+import { ApiError, isObject } from "../utils/index.js";
+import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers/index.js";
+import { daoEvent } from "../dao/index.js";
+import { eventSuggestionCreate, eventUpdate } from "../services/serviceEvent.js";
 
-import { builder } from "./builder";
-import { listArgs, translatedField } from "./fields";
-import { Image } from "./image";
-import { BooleanResult } from "./shared";
-import { Location } from "./location";
-import type { LocationShape } from "./location";
-import { Term } from "./term";
-import type { TermShape } from "./term";
+import { builder } from "./builder.js";
+import { listArgs, translatedField } from "./fields.js";
+import { Image } from "./image.js";
+import { BooleanResult } from "./shared.js";
+import { Location } from "./location.js";
+import type { LocationShape } from "./location.js";
+import { Term } from "./term.js";
+import type { TermShape } from "./term.js";
 
 /** An event date row; the type also declares timestamps the table does not have. */
 export type EventDateShape = EventDateRow & {

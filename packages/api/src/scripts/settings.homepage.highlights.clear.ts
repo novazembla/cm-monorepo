@@ -1,8 +1,8 @@
-import logger from "../services/serviceLogging";
+import logger from "../services/serviceLogging.js";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import { createPrismaClient } from "../db/client";
-import { isMainModule } from "../utils/isMainModule";
+import { createPrismaClient } from "../db/client.js";
+import { isMainModule } from "../utils/isMainModule.js";
 
 let log: string[] = [];
 let errors: string[] = [];

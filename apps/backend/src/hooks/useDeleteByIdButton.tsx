@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 type dZADState = {
   open: boolean;
   id: number | undefined;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   onDelete: Function | undefined;
 };
 

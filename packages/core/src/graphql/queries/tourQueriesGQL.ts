@@ -1,4 +1,6 @@
-import gql from "graphql-tag";
+import graphqlTag from "graphql-tag";
+
+const { gql } = graphqlTag;
 
 export const toursQueryGQL = gql`
   query tours($where: JSON, $orderBy: JSON, $pageIndex: Int, $pageSize: Int) {

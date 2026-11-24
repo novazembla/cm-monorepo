@@ -4,9 +4,9 @@ import type { Plugin } from "graphql-yoga";
 import { customAlphabet } from "nanoid";
 import type winston from "winston";
 
-import { shouldRefuseBearer } from "../auth/bearerRefusal";
-import { refreshRequired } from "../errors";
-import type { ResolverContext } from "../schema/context";
+import { shouldRefuseBearer } from "../auth/bearerRefusal.js";
+import { refreshRequired } from "../errors/index.js";
+import type { ResolverContext } from "../schema/context.js";
 
 /**
  * A Bearer token that is not accepted is refused before the operation runs:

@@ -1,0 +1,12 @@
+language js(typescript);
+
+or { JsImport(), JsExport() } as $stmt where {
+  $stmt <: r"(?s)^(?:\s*(?://[^\n]*\n|/\*.*?\*/))*\s*(?:(?:import|export)\b.*?\bfrom\s*|import\s*)[\"'](?:@prisma/client(?:/[^\"']*)?|(?:[^\"']*/)?generated/prisma(?:/[^\"']*)?)[\"'].*",
+  not $stmt <: r"(?s)^(?:\s*(?://[^\n]*\n|/\*.*?\*/))*\s*(?:import|export)\s+type\b.*",
+  not $stmt <: r"(?s)^(?:\s*(?://[^\n]*\n|/\*.*?\*/))*\s*(?:import|export)\s*\{\s*type\s+[^,{}]+(?:,\s*type\s+[^,{}]+)*\s*,?\s*\}\s*from\b.*",
+  register_diagnostic(
+    span = $stmt,
+    message = "Use the data access layer in src/dao. Value imports of the Prisma client are allowed only inside src/db and src/dao (type imports are fine).",
+    severity = "error"
+  )
+}

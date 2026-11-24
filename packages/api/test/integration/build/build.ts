@@ -1,7 +1,7 @@
 /**
  * Helpers of the build smoke tests (build-smoke.test.ts).
  *
- *   BUILD_STEPS          the only part that changes with the build tool (today the Babel scripts)
+ *   BUILD_STEPS          the only part that changes with the build tool (today `tsc -b` on the root solution file)
  *   await buildOnce()    runs the steps once per process; throws with the tail of stderr on a failed step
  *   relativeImportProblems()   "<file> -> <specifier>" for every relative specifier that is not an existing file
  *   deployScriptPaths()  the cron and deploy script paths the code and the deploy files name
@@ -17,9 +17,8 @@ import { importSpecifiers, isRelative } from "../../../../../scripts/test/repo-c
 import { REPO_ROOT } from "../../support/paths";
 
 export const BUILD_STEPS: { name: string; cmd: string; args: string[] }[] = [
-  { name: "core", cmd: "node_modules/.bin/babel", args: ["packages/core/src", "--out-dir", "packages/core/dist", "--extensions", ".ts"] },
-  { name: "api", cmd: "node_modules/.bin/babel", args: ["packages/api/src", "--out-dir", "packages/api/dist", "--extensions", ".ts"] },
-  { name: "apps-api", cmd: "node_modules/.bin/babel", args: ["apps/api/src", "--out-dir", "apps/api/build", "--extensions", ".ts"] },
+  // the root solution file builds core, api and apps/api; incremental, so a no-op after the build step of test:all
+  { name: "tsc -b", cmd: "node_modules/.bin/tsc", args: ["-b", "tsconfig.json"] },
 ];
 
 /** The built folders the smoke tests look at. */

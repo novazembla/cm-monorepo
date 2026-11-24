@@ -145,7 +145,7 @@ export function readReport(path) {
 
 /* ---------------- failure classification (round one, incl. expect.poll / expect.element) ---------------- */
 
-// eslint-disable-next-line no-control-regex
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern names control characters on purpose
 const stripAnsi = (m) => `${m ?? ""}`.replace(/\u001b\[[0-9;]*m/g, "");
 
 const CRASH_FIRST_LINE = [

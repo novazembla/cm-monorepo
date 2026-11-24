@@ -1,11 +1,11 @@
 /**
- * Formatting config and git hooks: Prettier must find the project's config for source files, and
+ * Formatting config and git hooks: the Biome formatter must apply the project's config to source files, and
  * a configured pre-commit hook must actually be installed. Read-only (`git config --get` only).
  */
 import { existsSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { gitConfigGet, prettierConfigFor, readRepoJson, REPO_ROOT } from "./support";
+import { formatSnippet, formatterCoversFile, gitConfigGet, readRepoJson, REPO_ROOT } from "./support";
 
 const PACKAGE_JSONS = ["package.json", "apps/api/package.json", "apps/backend/package.json", "packages/api/package.json", "packages/core/package.json"];
 const SOURCE_FILES = ["packages/api/src/index.ts", "packages/core/src/index.ts", "apps/api/src/index.ts", "apps/backend/src/index.tsx"];
@@ -18,20 +18,29 @@ const huskyMajor = (): number | null => {
 };
 const withHuskyHooksBlock = () => PACKAGE_JSONS.filter((p) => readRepoJson(p).husky?.hooks);
 
-describe("Prettier config", () => {
-  it("Prettier finds the project config for source files in every package", async () => {
-    const withoutConfig: string[] = [];
+// Values that differ from Biome's defaults (tab indent, trailing commas "all"), so the probe only comes out
+// as EXPECTED with the project config: 2-space indent, double quotes, the call broken over lines, and no
+// trailing comma after the last argument ("es5").
+const PROBE = "function f() {\nreturn g('aaaaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbbbbbb', 'cccccccccccccccccccccc')\n}\n";
+const EXPECTED = 'function f() {\n  return g(\n    "aaaaaaaaaaaaaaaaaaaaaaaa",\n    "bbbbbbbbbbbbbbbbbbbbbbbbbb",\n    "cccccccccccccccccccccc"\n  );\n}\n';
+
+describe("Biome formatter config", () => {
+  it("Biome formats source files in every package with the project config", () => {
+    const notFormatted: string[] = [];
     for (const file of SOURCE_FILES) {
       expect(existsSync(join(REPO_ROOT, file)), file).toBe(true);
-      const config = await prettierConfigFor(file);
-      if (!config || Object.keys(config).length === 0) withoutConfig.push(file);
+      // stdin bypasses the formatter's `files.includes`, so coverage is checked separately
+      if (formatSnippet(PROBE, file) !== EXPECTED || !formatterCoversFile(file)) notFormatted.push(file);
     }
-    expect(withoutConfig).toEqual([]);
+    expect(notFormatted).toEqual([]);
   });
 
-  it("the project config keeps the code's style: double quotes, 80 columns (owner decision)", async () => {
-    const config = await prettierConfigFor(SOURCE_FILES[0]);
-    expect(config).toMatchObject({ singleQuote: false, printWidth: 80 });
+  it("the project config keeps the code's style: double quotes, 80 columns (owner decision)", () => {
+    const config = readRepoJson("biome.json");
+    expect(config.formatter.lineWidth).toBe(80);
+    expect(config.formatter.indentStyle).toBe("space");
+    expect(config.javascript.formatter.quoteStyle).toBe("double");
+    expect(config.javascript.formatter.trailingCommas).toBe("es5");
   });
 });
 

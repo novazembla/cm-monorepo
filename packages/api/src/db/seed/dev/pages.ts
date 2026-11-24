@@ -4,10 +4,10 @@
  */
 import { PublishStatus } from "@culturemap/core";
 
-import { p } from "./lib";
-import { HTML_SAMPLE, LONG_TITLE_SUFFIX } from "./data/texts";
-import { createPage } from "./index";
-import type { SeedContext } from "./index";
+import { p } from "./lib.js";
+import { HTML_SAMPLE, LONG_TITLE_SUFFIX } from "./data/texts.js";
+import { createPage } from "./index.js";
+import type { SeedContext } from "./index.js";
 
 const DISTRICTS: [string, string][] = [
   [

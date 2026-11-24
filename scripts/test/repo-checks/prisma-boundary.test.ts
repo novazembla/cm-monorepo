@@ -5,50 +5,64 @@
  * Virtual snippets are linted at paths under `packages/api/src`; nothing is written to the repo.
  * Only the lint helper below is tool-specific; the case table and the tests stay as they are when the linter changes.
  */
-import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { REPO_ROOT, repoPath } from "./support";
+import { repoPath } from "./support";
 
 // ---- lint helper (tool-specific) ----
-type Snippet = { path: string; code: string }; // path: repo-relative, virtual (never written)
+type Snippet = { path: string; code: string }; // path: repo-relative, virtual (never written to the repo)
 type Finding = { kind: "prisma-import" | "prisma-client"; line: number };
 type Linted = { fatal: string | null; findings: Finding[] }; // fatal: parse or config error text
 
-/** ESLint with the boundary blocks of the real config only (syntax-only rules, so no type-aware project). */
+const PLUGIN_KIND: Record<string, Finding["kind"]> = {
+  "Use the data access layer in src/dao.": "prisma-import",
+  "Use the shared client or createPrismaClient from src/db/client;": "prisma-client",
+};
+
+/** Biome with the repo's config (biome.json and biome/) copied to a temp folder; the snippets are written there. */
 async function lintSnippets(snippets: Snippet[]): Promise<Map<string, Linted>> {
-  const req = createRequire(repoPath("package.json"));
-  const { ESLint } = req("eslint");
-  const tseslint = req("typescript-eslint");
-  const repoConfig: any[] = (await import(pathToFileURL(repoPath("eslint.config.mjs")).href)).default;
-  const boundaryBlocks = repoConfig.filter(
-    (b) => (Array.isArray(b.files) && b.files.some((g: unknown) => typeof g === "string" && g.startsWith("packages/api/src/"))) || (b.ignores && !b.files)
-  );
-  const eslint = new ESLint({
-    cwd: REPO_ROOT,
-    cache: false,
-    fix: false,
-    overrideConfigFile: true,
-    overrideConfig: [
-      { files: ["**/*.ts"], languageOptions: { parser: tseslint.parser, parserOptions: { project: null, projectService: false } } },
-      ...boundaryBlocks,
-    ],
-    ruleFilter: ({ ruleId }: { ruleId: string }) => ruleId === "no-restricted-imports" || ruleId === "no-restricted-syntax",
-  });
-  const out = new Map<string, Linted>();
-  for (const s of snippets) {
-    const [r] = await eslint.lintText(s.code, { filePath: repoPath(s.path) });
-    const messages: { fatal?: boolean; severity: number; line: number; ruleId: string | null; message: string }[] = r.messages;
-    const fatal = messages.find((m) => m.fatal)?.message ?? null;
-    const findings: Finding[] = [];
-    for (const m of messages) {
-      if (m.fatal || m.severity !== 2) continue;
-      if (m.ruleId === "no-restricted-imports") findings.push({ kind: "prisma-import", line: m.line });
-      else if (m.ruleId === "no-restricted-syntax" && /PrismaClient|src\/db\/client/.test(m.message)) findings.push({ kind: "prisma-client", line: m.line });
+  const tmp = mkdtempSync(join(tmpdir(), "cm-prisma-boundary-"));
+  try {
+    copyFileSync(repoPath("biome.json"), join(tmp, "biome.json"));
+    cpSync(repoPath("biome"), join(tmp, "biome"), { recursive: true });
+    for (const s of snippets) {
+      const file = join(tmp, s.path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, s.code);
     }
-    out.set(s.path, { fatal, findings });
+    let stdout: string;
+    try {
+      stdout = execFileSync(
+        repoPath("node_modules/.bin/biome"),
+        ["lint", "--reporter=json", "--max-diagnostics=none", "--vcs-enabled=false", "--config-path", tmp, tmp],
+        { cwd: tmp, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] }
+      );
+    } catch (err) {
+      // exit code 1: errors were found; the report is on stdout
+      stdout = (err as { stdout?: string }).stdout ?? "";
+      if (!stdout) throw err;
+    }
+    const report = JSON.parse(stdout) as {
+      diagnostics: { category: string; message: string; location?: { path?: string; start?: { line: number } } }[];
+    };
+    const out = new Map<string, Linted>(snippets.map((s) => [s.path, { fatal: null, findings: [] }]));
+    for (const d of report.diagnostics) {
+      const rel = d.location?.path ? relative(tmp, resolve(tmp, d.location.path)) : "";
+      const entry = out.get(rel);
+      if (!entry) continue;
+      if (d.category === "parse") entry.fatal = d.message;
+      else if (d.category === "plugin") {
+        const kind = Object.entries(PLUGIN_KIND).find(([text]) => d.message.startsWith(text))?.[1];
+        if (kind) entry.findings.push({ kind, line: d.location?.start?.line ?? 0 });
+      }
+    }
+    return out;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
-  return out;
 }
 // ---- end lint helper ----
 
@@ -80,6 +94,8 @@ const CASES: Case[] = [
     code: 'import { type User, Prisma } from "../generated/prisma/client.js";\nexport const x: User | typeof Prisma | null = null;',
   },
   { id: "reexport-value", kind: "prisma-import", flagged: IMPORT_FLAGGED, code: 'export { Prisma } from "../generated/prisma/client.js";' },
+  { id: "bare-import-client", kind: "prisma-import", flagged: IMPORT_FLAGGED, code: 'import "@prisma/client";' },
+  { id: "bare-import-generated", kind: "prisma-import", flagged: IMPORT_FLAGGED, code: 'import "../generated/prisma/client.js";' },
   { id: "type-import", kind: "prisma-import", flagged: IMPORT_ALLOWED, code: 'import type { User } from "../generated/prisma/client.js";\nexport type T = User;' },
   { id: "type-import-client", kind: "prisma-import", flagged: IMPORT_ALLOWED, code: 'import type { PrismaClient } from "@prisma/client";\nexport type T = PrismaClient;' },
   { id: "inline-type-only", kind: "prisma-import", flagged: IMPORT_ALLOWED, code: 'import { type User } from "../generated/prisma/client.js";\nexport type T = User;' },

@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { getApiConfig } from "../config";
-import { printSchemaFile } from "../schema/printSchema";
-import { schema } from "../schema/schema";
-import { isMainModule } from "../utils/isMainModule";
+import { getApiConfig } from "../config/index.js";
+import { printSchemaFile } from "../schema/printSchema.js";
+import { schema } from "../schema/schema.js";
+import { isMainModule } from "../utils/isMainModule.js";
 
 /**
  * Writes the generated GraphQL file `graphql/schema.graphql` (the schema the API

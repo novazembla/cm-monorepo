@@ -1,11 +1,11 @@
-import type { Prisma } from "../generated/prisma/client";
+import type { Prisma } from "../generated/prisma/client.js";
 import { caslSubject, defineAbilityFor } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import { authorizationRejected } from "../errors";
-import { getPrismaClient } from "../db/client";
-import { allowlist, invalidInput } from "./allowlist";
-import type { LinkRule, RelationAction } from "./allowlist";
+import { authorizationRejected } from "../errors/index.js";
+import { getPrismaClient } from "../db/client.js";
+import { allowlist, invalidInput } from "./allowlist.js";
+import type { LinkRule, RelationAction } from "./allowlist.js";
 
 type Row = Record<string, any>;
 

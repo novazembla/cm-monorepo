@@ -2,6 +2,7 @@
   "name": "backend",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@apollo/client": "4.3.8",
     "@chakra-ui/react": "3.38.0",
@@ -56,29 +57,20 @@
     "i18n:extract": "npx i18next-cli extract"
   },
   "devDependencies": {
-    "@swc/core": "1.16.22",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/leaflet": "1.9.22",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react-swc": "4.3.3",
+    "@vitejs/plugin-react": "6.3.0",
     "graphql": "16.15.0",
-    "i18next-cli": "1.94.1",
+    "i18next-cli": "1.95.0",
     "jsdom": "18.0.1",
-    "vite": "7.1.12"
+    "vite": "8.3.8"
   },
   "husky": {
     "hooks": {
       "pre-commit": "lint-staged"
     }
-  },
-  "lint-staged": {
-    "src/**/*.{js,jsx,ts,tsx,json,css,md}": [
-      "prettier --write"
-    ],
-    "api/**/*.{js,jsx,ts,tsx,json,css,md}": [
-      "prettier --write"
-    ]
   }
 }

@@ -3,7 +3,7 @@ import {
   filteredOutputByWhitelist,
 } from "@culturemap/core";
 import httpStatus from "http-status";
-import { ApiError } from "./ApiError";
+import { ApiError } from "./ApiError.js";
 
 export type FilterableObject<K extends keyof any, T> = {
   [P in K]?: T;

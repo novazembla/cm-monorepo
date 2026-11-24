@@ -4,25 +4,25 @@
  * touches it again. Imported events that leave the feed, or have no future dates, are
  * deleted for good (hard delete). The events belong to the user flagged ownsEventImports.
  */
-import axios, { AxiosResponse } from "axios";
+import axios, { type AxiosResponse } from "axios";
 import axiosRetry from "axios-retry";
 import pMap from "p-map";
 import hash from "object-hash";
 import { DataImportStatus, PublishStatus } from "@culturemap/core";
 import dedent from "dedent";
 
-import logger from "../services/serviceLogging";
+import logger from "../services/serviceLogging.js";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type * as Prisma from "../generated/prisma/client";
-import type { DataImport } from "../generated/prisma/client";
+import type * as Prisma from "../generated/prisma/client.js";
+import type { DataImport } from "../generated/prisma/client.js";
 
-import { getApiConfig } from "../config";
-import type { ApiPrismaClient } from "../db/client";
-import { createPrismaClient } from "../db/client";
+import { getApiConfig } from "../config/index.js";
+import type { ApiPrismaClient } from "../db/client.js";
+import { createPrismaClient } from "../db/client.js";
 
-import { slugify, convertToHtml, isObject, parseSettings } from "../utils";
-import { isMainModule } from "../utils/isMainModule";
+import { slugify, convertToHtml, isObject, parseSettings } from "../utils/index.js";
+import { isMainModule } from "../utils/isMainModule.js";
 
 const getTodayInCurrentTZ = () => {
   let today = new Date();

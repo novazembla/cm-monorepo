@@ -1,5 +1,5 @@
-import type { RoleNames, PermissionNames } from "../roles";
-import type { AppScopes } from "../types";
+import type { RoleNames, PermissionNames } from "../roles/index.js";
+import type { AppScopes } from "../types/index.js";
 
 export interface AuthenticatedApiUserFunctions {
   is(name: RoleNames): boolean;

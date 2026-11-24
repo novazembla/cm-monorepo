@@ -9,20 +9,20 @@ import {
 import type {
   DataExport as DataExportRow,
   Prisma,
-} from "../generated/prisma/client";
+} from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { authorizeAbility, requestedPageSize } from "./helpers";
-import type { ResolverContext } from "./context";
-import { authorizationRejected } from "../errors";
-import { daoDataExport, daoDataExportCheckFilters } from "../dao";
-import { dataExportDelete } from "../services/serviceDataExport";
+import { ApiError } from "../utils/index.js";
+import { authorizeAbility, requestedPageSize } from "./helpers/index.js";
+import type { ResolverContext } from "./context.js";
+import { authorizationRejected } from "../errors/index.js";
+import { daoDataExport, daoDataExportCheckFilters } from "../dao/index.js";
+import { dataExportDelete } from "../services/serviceDataExport.js";
 
-import { builder } from "./builder";
-import { listArgs } from "./fields";
-import { File } from "./file";
-import type { FileShape } from "./file";
-import { BooleanResult } from "./shared";
+import { builder } from "./builder.js";
+import { listArgs } from "./fields.js";
+import { File } from "./file.js";
+import type { FileShape } from "./file.js";
+import { BooleanResult } from "./shared.js";
 
 /**
  * The stored export decides: a caller who may not act on an existing export is

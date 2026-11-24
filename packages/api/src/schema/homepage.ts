@@ -12,12 +12,12 @@ import {
   daoPage,
   daoSharedMapTranslatedColumnsInRowToJson,
   daoSharedGetTranslatedSelectColumns,
-} from "../dao";
-import { htmlToTrimmedString, htmlToText, toPublicImageMeta } from "../utils";
-import { getApiConfig } from "../config";
-import { getSettings } from "../services/serviceSetting";
+} from "../dao/index.js";
+import { htmlToTrimmedString, htmlToText, toPublicImageMeta } from "../utils/index.js";
+import { getApiConfig } from "../config/index.js";
+import { getSettings } from "../services/serviceSetting.js";
 
-import { builder } from "./builder";
+import { builder } from "./builder.js";
 
 /** The homepage as assembled from the homepage settings. */
 interface HomepageShape {

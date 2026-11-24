@@ -54,6 +54,7 @@ const EmailConfirmation = () => {
   // and a second verify call would fail after the first one succeeded.
   const hasStartedVerification = useRef(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the token is verified once on mount
   useEffect(() => {
     if (hasStartedVerification.current) return;
     hasStartedVerification.current = true;
@@ -85,7 +86,7 @@ const EmailConfirmation = () => {
     };
 
     if (token) confirmToken();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const requestAnotherEmail = async () => {
     setIsRequestingError(false);

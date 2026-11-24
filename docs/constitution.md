@@ -220,17 +220,17 @@ Pinned by: `packages/api/test/integration/xlsx-export/export-flow.test.ts › XL
 The GraphQL server is GraphQL Yoga on Express, mounted in one place. The schema is built with Pothos, without the Prisma plugin. Server-side validation uses Zod in `packages/api`. `graphql/schema.graphql` is generated (`npm run generate:schema`) and checked by `verify:schema`. The generated Prisma client is not committed.
 
 **One path to the database**
-A generic data layer is the only path to the database. It applies the caller's ability (CASL `accessibleBy`), turns a deny-all ability into an empty answer, maps a GraphQL `null` on a nullable JSON column to database null, and calls the translations module explicitly. Only `src/db` creates a Prisma client, and only `src/db` and `src/dao` import Prisma values; a lint rule enforces this. Authorization runs before validation.
+A generic data layer is the only path to the database. It applies the caller's ability (CASL `accessibleBy`), turns a deny-all ability into an empty answer, maps a GraphQL `null` on a nullable JSON column to database null, and calls the translations module explicitly. Only `src/db` creates a Prisma client, and only `src/db` and `src/dao` import Prisma values; a lint rule (a Biome plugin) enforces this. Authorization runs before validation.
 
 **Site config**
 `apps/api/culturemap.js` is not in git. Each server keeps its own copy, which a deploy never overwrites. Tests and the e2e stack use `packages/api/test/fixtures/site-config/culturemap.js`. A failed start-up exits with code 1.
 
 **Style and lint**
-Prettier uses double quotes, 80 columns and `trailingComma: "es5"`. ESLint covers `packages/*/src`, `apps/*`, `scripts/` and `e2e/`. The admin app renders in React `StrictMode`, and its styles live in the Chakra theme, not in Sass.
+The Biome formatter uses double quotes, 80 columns and trailing commas `es5`. Biome lint covers `packages/*/src`, `apps/*/src`, `apps/backend`, `scripts/` and `e2e/`. The admin app renders in React `StrictMode`, and its styles live in the Chakra theme, not in Sass.
 
 **Admin app libraries**
 Forms validate with yup; the admin app takes no Zod. Tables use `@tanstack/react-table`. The page title and meta tags are React's own elements. Browser tests use the production route module; e2e tests navigate by literal URLs.
-Pinned by: `scripts/test/repo-checks/formatting-and-hooks.test.ts › Prettier config the project config keeps the code's style: double quotes, 80 columns (owner decision)`; `scripts/test/repo-checks/lint.test.ts › npm run lint still lints packages/api/src, packages/core/src, apps/api/src, apps/backend/, scripts/ and e2e/`
+Pinned by: `scripts/test/repo-checks/formatting-and-hooks.test.ts › Biome formatter config the project config keeps the code's style: double quotes, 80 columns (owner decision)`; `scripts/test/repo-checks/lint.test.ts › npm run lint still lints packages/api/src, packages/core/src, apps/api/src, apps/backend/, scripts/ and e2e/`
 
 ## Testing conventions
 

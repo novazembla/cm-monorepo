@@ -1,4 +1,4 @@
-import { getApiConfig } from "../config";
+import { getApiConfig } from "../config/index.js";
 
 /** the text of a slug that two languages of one record share */
 export const SLUG_SAME_IN_RECORD =

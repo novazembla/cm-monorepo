@@ -1,7 +1,7 @@
 import httpStatus from "http-status";
 
-import { getApiConfig } from "../../config";
-import { ApiError } from "../../utils";
+import { getApiConfig } from "../../config/index.js";
+import { ApiError } from "../../utils/index.js";
 
 /**
  * The `where` of a single-record read (`event`, `location`, `page`, `tour`):

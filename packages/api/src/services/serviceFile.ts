@@ -1,13 +1,13 @@
-import type { File } from "../generated/prisma/client";
+import type { File } from "../generated/prisma/client.js";
 import httpStatus from "http-status";
 import { mkdir } from "fs/promises";
 import type { AppAbility, ApiFileMetaInformation } from "@culturemap/core";
 import { FileStatus } from "@culturemap/core";
-import { ApiError } from "../utils";
-import { getApiConfig } from "../config";
+import { ApiError } from "../utils/index.js";
+import { getApiConfig } from "../config/index.js";
 import { nanoid } from "nanoid";
-import { daoFile } from "../dao";
-import { logger } from "./serviceLogging";
+import { daoFile } from "../dao/index.js";
+import { logger } from "./serviceLogging.js";
 
 export const fileGetUploadInfo = async (
   isPrivate: boolean

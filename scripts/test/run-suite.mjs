@@ -21,7 +21,8 @@
  *
  * Reports go to test-results/<run-id>/ (run id: --run-id, else $CM_TEST_RUN_ID, else
  * "all" / "bugs" / "bugs-<scope>"). Give concurrent runs different run ids. Never run two e2e runs at
- * the same time (fixed ports 4498/4499); e2e also rebuilds packages/core/dist.
+ * the same time (fixed ports 4498/4499). The build step (`verify:build`) runs before Vitest and writes
+ * the dist folder of each package, apps/api/build and apps/backend/build.
  *
  * Flake monitoring (--all only): every run appends ONE record to test-results/flake-history.jsonl
  * (append-only, never rewritten): date, run id, git HEAD, runtime, counts per project, every
@@ -97,6 +98,14 @@ const bugPattern = mode === "bugs" ? scopePattern ?? "\\[BUG\\]" : null;
 const vitestJson = resolve(outDir, mode === "bugs" ? "vitest-bugs.json" : "vitest.json");
 const pwJson = resolve(outDir, mode === "bugs" ? "playwright-bugs.json" : "playwright.json");
 
+// The build (verify:build: prisma generate, tsc -b for core, api and apps/api, vite build of the admin app) runs
+// before Vitest, because the build smoke tests and the e2e stack use packages/*/dist and apps/api/build.
+let build = null;
+if (runE2e || mode === "all") {
+  build = run("build", "npm", ["run", "verify:build"]);
+  steps.push({ name: "build", ...build });
+}
+
 if (runVitest) {
   const args = ["run", "--project", "unit", "--project", "integration", "--project", "browser", "--passWithNoTests"];
   if (bugPattern) args.push("-t", bugPattern);
@@ -105,9 +114,7 @@ if (runVitest) {
 }
 
 if (runE2e) {
-  const core = run("core build", "npm", ["run", "package:core:build"]);
-  steps.push({ name: "core build", ...core });
-  if (core.status === 0) {
+  if (build?.status === 0) {
     const args = ["test", "-c", "e2e/playwright.config.ts", "--project=e2e", "--reporter=list,json", "--pass-with-no-tests"];
     if (bugPattern) args.push("--grep", bugPattern);
     steps.push({
@@ -126,7 +133,7 @@ const reports = [vitestJson, pwJson].filter((f) => existsSync(f));
 const missing = [];
 if (runVitest && !existsSync(vitestJson)) missing.push("vitest JSON report missing (Vitest crashed?)");
 if (runE2e && steps.find((s) => s.name === "playwright") && !existsSync(pwJson)) missing.push("Playwright JSON report missing");
-if (runE2e && steps.find((s) => s.name === "core build")?.status) missing.push("package:core:build failed – e2e not run");
+if (build && build.status !== 0) missing.push(runE2e ? "build failed – e2e not run" : "build failed");
 
 const tests = reports.flatMap((f) => {
   try {
@@ -204,7 +211,7 @@ process.exit(ok ? 0 : 1);
 
 // ---------- flake history (one record per full run) ----------
 function flakeRecord(ok) {
-  // eslint-disable-next-line no-control-regex
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern names control characters on purpose
   const firstLine = (m) => (`${m ?? ""}`.replace(/\u001b\[[0-9;]*m/g, "").split("\n").find((l) => l.trim()) ?? "").trim().slice(0, 300);
   const project = (t) =>
     t.runner === "playwright" ? "e2e" : /\.browser\.test\.tsx$/.test(t.file) ? "browser" : /^packages\/api\/test\/integration\//.test(t.file) ? "integration" : "unit";

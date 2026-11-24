@@ -1,5 +1,5 @@
 import type { PermissionNames } from "@culturemap/core";
-import type { ResolverContext } from "../context";
+import type { ResolverContext } from "../context.js";
 
 export const apiUserCan = (
   ctx: ResolverContext,

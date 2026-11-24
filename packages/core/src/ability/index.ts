@@ -2,8 +2,8 @@ import { AbilityBuilder, subject } from "@casl/ability";
 import type { Ability } from "@casl/ability";
 import { createPrismaAbility } from "@casl/prisma/runtime";
 
-import { PublishStatus } from "../utils/enums";
-import type { PermissionNames } from "../roles";
+import { PublishStatus } from "../utils/enums.js";
+import type { PermissionNames } from "../roles/index.js";
 
 export type AppAction = "create" | "read" | "update" | "delete";
 

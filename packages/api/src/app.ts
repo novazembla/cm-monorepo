@@ -1,8 +1,8 @@
 import express, {
-  Application,
-  NextFunction,
-  Request,
-  Response,
+  type Application,
+  type NextFunction,
+  type Request,
+  type Response,
   urlencoded,
 } from "express";
 import { join } from "path";
@@ -13,15 +13,15 @@ import {
   getApiConfig,
   getCorsAllowedOrigins,
   assertUploadConfig,
-} from "./config";
+} from "./config/index.js";
 import {
   errorConvert404ToApiError,
   errorDisplayInResponse,
   errorProcessErrors,
-} from "./middlewares/error";
+} from "./middlewares/error.js";
 
-import { morganErrorHandler, morganSuccessHandler } from "./middlewares/morgan";
-import { ApiError } from "./utils";
+import { morganErrorHandler, morganSuccessHandler } from "./middlewares/morgan.js";
+import { ApiError } from "./utils/index.js";
 import {
   imageUploadSpec,
   profileImageUploadSpec,
@@ -29,12 +29,12 @@ import {
   fileUploadSpec,
   importUploadSpec,
   getGeoJson,
-} from "./routes";
-import { createUploadRoute } from "./uploads/createUploadRoute";
+} from "./routes/index.js";
+import { createUploadRoute } from "./uploads/createUploadRoute.js";
 import {
   getExportDownload,
   guardExportsFromStatic,
-} from "./uploads/exportDownload";
+} from "./uploads/exportDownload.js";
 export const app: Application = express();
 
 export const initializeExpressApp = () => {
@@ -50,7 +50,6 @@ export const initializeExpressApp = () => {
   app.use(cookieParser());
   app.use(urlencoded({ extended: false }));
 
-  // eslint-disable-next-line import/no-named-as-default-member
   app.use(cors({ ...apiConfig.corsOptions, origin: getCorsAllowedOrigins() }));
   // exports are downloaded through their signed link only; static never reaches them
   app.get("/exports/:fileName", getExportDownload);

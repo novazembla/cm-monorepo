@@ -4,12 +4,12 @@ import type { AppAbility } from "@culturemap/core";
 
 import {
   daoSettingUpsert,
-  SettingUpdateData,
+  type SettingUpdateData,
   daoSettingQuery,
-} from "../dao/setting";
+} from "../dao/setting.js";
 
-import { ApiError, parseSettings } from "../utils";
-import { logger } from "./serviceLogging";
+import { ApiError, parseSettings } from "../utils/index.js";
+import { logger } from "./serviceLogging.js";
 
 export const settingUpsertSettings = async (
   ability: AppAbility,

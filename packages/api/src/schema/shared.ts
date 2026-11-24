@@ -1,4 +1,4 @@
-import { builder } from "./builder";
+import { builder } from "./builder.js";
 
 /** The answer of a mutation that only reports success. */
 export const BooleanResult = builder

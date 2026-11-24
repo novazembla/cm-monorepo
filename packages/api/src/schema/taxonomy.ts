@@ -4,18 +4,18 @@ import httpStatus from "http-status";
 import type {
   Taxonomy as TaxonomyRow,
   Term as TermRow,
-} from "../generated/prisma/client";
+} from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { requestedPageSize } from "./helpers";
-import { daoTaxonomy } from "../dao";
+import { ApiError } from "../utils/index.js";
+import { requestedPageSize } from "./helpers/index.js";
+import { daoTaxonomy } from "../dao/index.js";
 
-import { builder } from "./builder";
-import { listArgs, translatedField } from "./fields";
-import { BooleanResult } from "./shared";
-import { Module } from "./module";
-import type { ModuleShape } from "./module";
-import { Term } from "./term";
+import { builder } from "./builder.js";
+import { listArgs, translatedField } from "./fields.js";
+import { BooleanResult } from "./shared.js";
+import { Module } from "./module.js";
+import type { ModuleShape } from "./module.js";
+import { Term } from "./term.js";
 
 /** A taxonomy row as the data layer returns it, with what a query included. */
 export type TaxonomyShape = TaxonomyRow & {

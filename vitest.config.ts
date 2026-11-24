@@ -16,9 +16,9 @@
  */
 import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
-import react from "@vitejs/plugin-react-swc";
+import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
-import { TEST_ENV, TEST_VITE_ENV } from "./packages/api/test/support/env";
+import { TEST_ENV, TEST_VITE_ENV } from "./packages/api/test/support/env.ts";
 
 const r = (p: string) => resolve(import.meta.dirname, p);
 
@@ -104,17 +104,17 @@ export default defineConfig({
             "@chakra-ui/react",
             "react-i18next",
             "i18next",
-            "@apollo/client",
-            "@apollo/client/react",
-            "@apollo/client/link/error",
-            "@apollo/client/link/retry",
-            "backend > rxjs",
-            "@testing-library/react",
-            "@tiptap/react",
+            "backend > @apollo/client",
+            "backend > @apollo/client/react",
+            "backend > @apollo/client/link/error",
+            "backend > @apollo/client/link/retry",
+            "rxjs",
+            "backend > @testing-library/react",
+            "backend > @tiptap/react",
             "react-redux",
             "@reduxjs/toolkit",
-            "react-router",
-            "react-router/dom",
+            "backend > react-router",
+            "backend > react-router/dom",
             "@tanstack/react-table",
             "react-icons/ai",
             "graphql-tag",

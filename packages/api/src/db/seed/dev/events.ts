@@ -5,11 +5,11 @@
 import hash from "object-hash";
 import { PublishStatus } from "@culturemap/core";
 
-import { addDays, berlin, dateRow, day, nextSaturday, p } from "./lib";
-import type { DateRow } from "./lib";
-import { HTML_SAMPLE, LONG_TITLE_SUFFIX } from "./data/texts";
-import { createEvent } from "./index";
-import type { SeedContext } from "./index";
+import { addDays, berlin, dateRow, day, nextSaturday, p } from "./lib.js";
+import type { DateRow } from "./lib.js";
+import { HTML_SAMPLE, LONG_TITLE_SUFFIX } from "./data/texts.js";
+import { createEvent } from "./index.js";
+import type { SeedContext } from "./index.js";
 
 const t = (label: string) => ({
   de: `Event: ${label} (DE)`,

@@ -21,6 +21,7 @@ export const AuthenticationSessionActiveGate = ({
   // rendered before it would see a logged-out user and send it to the login.
   const [waiting, setWaiting] = useState(() => user.isLocalSessionValid());
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the session check runs once on mount and must not repeat when the route changes
   useEffect(() => {
     if (checked.current) return;
     checked.current = true;
@@ -43,7 +44,6 @@ export const AuthenticationSessionActiveGate = ({
     }
     // after the refresh has started, never before
     setWaiting(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return waiting ? <LoadingIcon type="light" size={120} /> : <>{children}</>;

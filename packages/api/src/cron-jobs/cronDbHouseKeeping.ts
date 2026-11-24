@@ -6,10 +6,10 @@ import {
   defineSystemAbility,
 } from "@culturemap/core";
 
-import { getApiConfig } from "../config";
-import { logger } from "../services/serviceLogging";
-import { spawnScript } from "../utils/spawnScript";
-import type { ScriptEnd } from "../utils/spawnScript";
+import { getApiConfig } from "../config/index.js";
+import { logger } from "../services/serviceLogging.js";
+import { spawnScript } from "../utils/spawnScript.js";
+import type { ScriptEnd } from "../utils/spawnScript.js";
 import {
   daoDataExport,
   daoDataExportDeleteExpired,
@@ -25,7 +25,7 @@ import {
   daoFileSetManyToDelete,
   daoImage,
   daoTokenDeleteExpired,
-} from "../dao";
+} from "../dao/index.js";
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));

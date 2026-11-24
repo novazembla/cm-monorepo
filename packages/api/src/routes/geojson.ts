@@ -1,18 +1,18 @@
-import { NextFunction, Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import httpStatus from "http-status";
 import NodeCache from "node-cache";
 
-import { logger } from "../services/serviceLogging";
+import { logger } from "../services/serviceLogging.js";
 
-import { ApiError } from "../utils";
+import { ApiError } from "../utils/index.js";
 import { PublishStatus, defineAbilityFor } from "@culturemap/core";
 
 import {
   daoLocation,
   daoSharedGetTranslatedSelectColumns,
   daoSharedMapTranslatedColumnsInRowToJson,
-} from "../dao";
-import { getApiConfig } from "../config";
+} from "../dao/index.js";
+import { getApiConfig } from "../config/index.js";
 
 // as the creation of the GEOJSON containing all for 10 minutes
 const GEOJSON_CACHE_KEY = "geojson-cache";

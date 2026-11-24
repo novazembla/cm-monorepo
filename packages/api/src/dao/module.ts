@@ -1,9 +1,9 @@
-import { Module, Prisma } from "../generated/prisma/client";
+import { type Module, Prisma } from "../generated/prisma/client.js";
 import type { AppAbility } from "@culturemap/core";
 
-import { getPrismaClient } from "../db/client";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+import { getPrismaClient } from "../db/client.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 const moduleDeclaration: ModelDeclaration<Module> = {
   model: "Module",

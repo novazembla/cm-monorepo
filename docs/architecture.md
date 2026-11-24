@@ -68,6 +68,13 @@ flowchart LR
   CORE -. "used by" .-> API
 ```
 
+## Build and tooling
+
+- `packages/core`, `packages/api` and `apps/api` are compiled with `tsc -b`. The root `tsconfig.json` is the solution file; each project has a `tsconfig.build.json` that extends `tsconfig.base.json` (`module` and `moduleResolution` `nodenext`, `verbatimModuleSyntax`). The output mirrors `src` in `dist` (core, api) and `build` (apps/api), with `.d.ts` files. Relative imports carry the `.js` extension, as Node's ES modules need. The type-check projects behind `verify:types:*` are separate, so they need no build.
+- Vite builds the admin app and serves it in development; Vitest and the e2e dev server use it too. There is no Babel.
+- Development: `npm run dev` runs `tsc -b --watch` and `node --watch` on the built API (plus the admin dev server).
+- Biome formats and lints (`biome.json`); GritQL plugins in `biome/` carry the Prisma boundary and a `return await` rule. The build smoke tests (`packages/api/test/integration/build`) run the compiled output under plain Node.
+
 ## The request path
 
 1. **Express** (`packages/api/src/app.ts`) applies CORS, cookies, static files and the REST routes. `server.ts` mounts GraphQL Yoga on `/graphql`.

@@ -1,16 +1,15 @@
-/* eslint-disable no-console */
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
 import { PublishStatus } from "@culturemap/core";
 import { sitemap } from "xast-util-sitemap";
 import { toXml } from "xast-util-to-xml";
-import { daoSharedGetTranslatedSelectColumns } from "../dao";
+import { daoSharedGetTranslatedSelectColumns } from "../dao/index.js";
 import path from "path";
 import fs from "fs";
 
-import { getApiConfig } from "../config";
-import type { ApiPrismaClient } from "../db/client";
-import { createPrismaClient } from "../db/client";
-import { isMainModule } from "../utils/isMainModule";
+import { getApiConfig } from "../config/index.js";
+import type { ApiPrismaClient } from "../db/client.js";
+import { createPrismaClient } from "../db/client.js";
+import { isMainModule } from "../utils/isMainModule.js";
 
 const SITEMAP_SIZE = 1000;
 

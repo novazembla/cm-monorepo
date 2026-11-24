@@ -1,14 +1,16 @@
-import type { ArgBuilder as ArgBuilderOf } from "@pothos/core";
+import type { ArgBuilder as ArgBuilderOf, FieldRef } from "@pothos/core";
 
-import { DEFAULT_PAGE_SIZE } from "../config";
-import { daoSharedMapTranslatedColumnsInRowToJson } from "../dao";
+import { DEFAULT_PAGE_SIZE } from "../config/index.js";
+import { daoSharedMapTranslatedColumnsInRowToJson } from "../dao/index.js";
 
-import { builder } from "./builder";
+import type { builder } from "./builder.js";
+
+type BuilderTypes = PothosSchemaTypes.ExtendDefaultTypes<
+  typeof builder extends PothosSchemaTypes.SchemaBuilder<infer T> ? T : never
+>;
 
 type ObjectFieldBuilder = PothosSchemaTypes.ObjectFieldBuilder<
-  PothosSchemaTypes.ExtendDefaultTypes<
-    typeof builder extends PothosSchemaTypes.SchemaBuilder<infer T> ? T : never
-  >,
+  BuilderTypes,
   object
 >;
 
@@ -17,7 +19,10 @@ type ObjectFieldBuilder = PothosSchemaTypes.ObjectFieldBuilder<
  * object keyed by the active languages (`{ de: …, en: … }`, a missing value is
  * `null`).
  */
-export const translatedField = (t: ObjectFieldBuilder, column: string) =>
+export const translatedField = (
+  t: ObjectFieldBuilder,
+  column: string
+): FieldRef<BuilderTypes, unknown, "Object"> =>
   t.field({
     type: "JSON",
     resolve: (parent) =>

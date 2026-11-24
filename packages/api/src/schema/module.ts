@@ -1,14 +1,14 @@
 import { filteredOutputByWhitelist } from "@culturemap/core";
-import type { Module as ModuleRow } from "../generated/prisma/client";
+import type { Module as ModuleRow } from "../generated/prisma/client.js";
 
 import {
   daoModuleQueryAll,
   daoModuleGetWithTaxonomiesByKey,
   daoSharedGetTranslatedSelectColumns,
-} from "../dao";
+} from "../dao/index.js";
 
-import { builder } from "./builder";
-import { Taxonomy } from "./taxonomy";
+import { builder } from "./builder.js";
+import { Taxonomy } from "./taxonomy.js";
 
 // TODO this white listing of keys is rather annoying,
 const FIELD_KEYS_SETTING = [

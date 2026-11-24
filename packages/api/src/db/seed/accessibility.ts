@@ -1,5 +1,5 @@
-import { createPrismaClient } from "../client";
-import { slugify } from "../../utils";
+import { createPrismaClient } from "../client.js";
+import { slugify } from "../../utils/index.js";
 
 const prisma = createPrismaClient({ log: [] });
 

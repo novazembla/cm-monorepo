@@ -2,19 +2,19 @@ import { parseResolveInfo } from "graphql-parse-resolve-info";
 import dedent from "dedent";
 import httpStatus from "http-status";
 import lodash from "lodash";
-import type { TourStop as TourStopRow } from "../generated/prisma/client";
+import type { TourStop as TourStopRow } from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { daoTourStop, daoTourStopRead, daoTourStopDelete } from "../dao";
+import { ApiError } from "../utils/index.js";
+import { daoTourStop, daoTourStopRead, daoTourStopDelete } from "../dao/index.js";
 
-import { builder } from "./builder";
-import { translatedField } from "./fields";
-import { Image } from "./image";
-import { BooleanResult } from "./shared";
-import { Location } from "./location";
-import type { LocationShape } from "./location";
-import { Tour } from "./tour";
-import type { TourShape } from "./tour";
+import { builder } from "./builder.js";
+import { translatedField } from "./fields.js";
+import { Image } from "./image.js";
+import { BooleanResult } from "./shared.js";
+import { Location } from "./location.js";
+import type { LocationShape } from "./location.js";
+import { Tour } from "./tour.js";
+import type { TourShape } from "./tour.js";
 
 const { pick } = lodash;
 

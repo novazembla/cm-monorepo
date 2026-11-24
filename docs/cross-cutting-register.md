@@ -251,8 +251,8 @@ Some entries fit none of the eleven classes, so two classes were added (plan §3
 - images-files – checked: bug (IO-9)
 - suggestions – checked: correct (packages/api/test/contract/__snapshots__/schema.graphql, sweep)
 - search-geojson – checked: correct (packages/api/test/contract/core-documents.test.ts, sweep)
-- scripts-jobs – checked: bug (F9 closed, F43, F44, KB-701 closed, KB-702)
-- admin-app – checked: bug (F43)
+- scripts-jobs – checked: bug (F9 closed, F43 closed, F44, KB-701 closed, KB-702)
+- admin-app – checked: bug (F43 closed)
 
 ## ID → classes and module (for the bug-list step)
 
@@ -331,7 +331,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-502 – JOB-STATUS – module: import-export, locations
 - KB-503 – FILES – module: scripts-jobs
 - KB-506 – FILES – module: import-export, locations
-- F43 – TOOLING – module: scripts-jobs, admin-app
 - F44 – TOOLING – module: scripts-jobs
 - KB-816 – QUERY – module: admin-app, import-export
 - KB-817 – DATETIME – module: homepage, locations, search-geojson

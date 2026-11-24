@@ -1,14 +1,14 @@
-import { Setting, Prisma } from "../generated/prisma/client";
+import { type Setting, Prisma } from "../generated/prisma/client.js";
 import type { AppAbility } from "@culturemap/core";
 
-import { authorizationRejected } from "../errors";
-import { filteredOutputByBlacklistOrNotFound } from "../utils";
+import { authorizationRejected } from "../errors/index.js";
+import { filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
 import { filteredOutputByBlacklist } from "@culturemap/core";
-import { getApiConfig } from "../config";
-import type { ApiPrismaClient } from "../db/client";
-import { getPrismaClient } from "../db/client";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+import { getApiConfig } from "../config/index.js";
+import type { ApiPrismaClient } from "../db/client.js";
+import { getPrismaClient } from "../db/client.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export type SettingUpdateData = {
   key: string;

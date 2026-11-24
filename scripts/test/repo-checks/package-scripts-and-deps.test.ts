@@ -30,7 +30,7 @@ const pathTokens = (cmd: string) =>
     .filter((t) => !/^\.\/\.env/.test(t)); // local env files are machine config, not repo files
 
 describe("package.json scripts", () => {
-  it("[BUG] F43 every file path named in a package.json script exists (build output checked against its source)", () => {
+  it("every file path named in a package.json script exists (build output checked against its source)", () => {
     const missing: string[] = [];
     for (const p of PACKAGE_JSONS) {
       const base = dirname(repoPath(p));
@@ -44,7 +44,7 @@ describe("package.json scripts", () => {
     expect(missing).toEqual([]);
   });
 
-  it("[BUG] F43 every npm run call in a package.json script names an existing script", () => {
+  it("every npm run call in a package.json script names an existing script", () => {
     const byWorkspace = new Map(PACKAGE_JSONS.map((p) => [pkg(p).name, p]));
     const missing: string[] = [];
     for (const p of PACKAGE_JSONS) {
@@ -59,7 +59,7 @@ describe("package.json scripts", () => {
     expect(missing).toEqual([]);
   });
 
-  it("[BUG] F43 every option passed to node in a package.json script is an option of the current Node", () => {
+  it("every option passed to node in a package.json script is an option of the current Node", () => {
     const help = execFileSync(process.execPath, ["--help"], { encoding: "utf8" });
     const known = new Set([...help.matchAll(/--[a-z0-9][a-z0-9-]*/g)].map((m) => m[0]));
     const unknown: string[] = [];
@@ -82,7 +82,7 @@ describe("package.json scripts", () => {
 });
 
 describe("package.json dependencies", () => {
-  it("[BUG] F43 every file: dependency points to an existing directory relative to its package.json", () => {
+  it("every file: dependency points to an existing directory relative to its package.json", () => {
     const dangling: string[] = [];
     for (const p of PACKAGE_JSONS) {
       const json = pkg(p);

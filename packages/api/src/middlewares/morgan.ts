@@ -1,7 +1,7 @@
 import morgan from "morgan";
-import { Response, Request } from "express";
-import { GRAPHQL_PATH } from "../server";
-import { logger } from "../services/serviceLogging";
+import type { Response, Request } from "express";
+import { GRAPHQL_PATH } from "../server.js";
+import { logger } from "../services/serviceLogging.js";
 
 morgan.token("message", (_req: Request, res: Response) => {
   return res?.locals?.lastErr && res?.locals?.lastErr?.name

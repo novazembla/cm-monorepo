@@ -1,5 +1,5 @@
 import { DataExportStatus } from "@culturemap/core";
-import type { ApiPrismaClient } from "../db/client";
+import type { ApiPrismaClient } from "../db/client.js";
 
 /**
  * Shared parts of the export scripts (location and event export).

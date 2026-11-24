@@ -1,4 +1,4 @@
-import { isNonEmptyString } from "./typeguards";
+import { isNonEmptyString } from "./typeguards.js";
 
 export class Asserts {
   static isPresent<T>(

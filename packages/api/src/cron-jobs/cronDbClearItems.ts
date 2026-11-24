@@ -1,13 +1,13 @@
 import { defineSystemAbility } from "@culturemap/core";
 
-import { logger } from "../services/serviceLogging";
+import { logger } from "../services/serviceLogging.js";
 import {
   daoEvent,
   daoEventTrashExpired,
   daoEventPurgeTrashed,
   daoTrashedPurge,
   daoSetting,
-} from "../dao";
+} from "../dao/index.js";
 
 export async function cronDbClearItems() {
   logger.info("[CRON:dbClearItems]: starting cron job");

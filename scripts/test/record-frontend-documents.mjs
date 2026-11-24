@@ -31,7 +31,6 @@ const EXTS = [".ts", ".tsx", ".js", ".jsx"];
 const INTERPOLATIONS = { settingsQueryPartial: "graphql/settings.ts" };
 
 const { parse, print, Kind } = createRequire(resolve(REPO_ROOT, "packages/api/package.json"))("graphql");
-const prettier = createRequire(resolve(REPO_ROOT, "package.json"))("prettier");
 
 const fail = (msg) => {
   console.error(`record-frontend-documents: ${msg}`);
@@ -177,7 +176,13 @@ const result = {
   documents,
 };
 
-const text = prettier.format(JSON.stringify(result), { parser: "json" });
+// The recorded file is JSON and sits outside the formatter's scope (test/fixtures), so the stdin path names a
+// path inside the scope: the project's JSON style applies.
+const text = execFileSync(resolve(REPO_ROOT, "node_modules/.bin/biome"), ["format", "--stdin-file-path=scripts/recorded-documents.json"], {
+  cwd: REPO_ROOT,
+  encoding: "utf8",
+  input: JSON.stringify(result),
+});
 
 if (check) {
   if (!existsSync(FIXTURE)) fail("no committed fixture to check against");

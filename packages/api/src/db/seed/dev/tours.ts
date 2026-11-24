@@ -4,10 +4,10 @@
  */
 import { PublishStatus } from "@culturemap/core";
 
-import { distanceM, p } from "./lib";
-import { FILLERS } from "./data/locations";
-import { createTour, createTourStop } from "./index";
-import type { SeedContext } from "./index";
+import { distanceM, p } from "./lib.js";
+import { FILLERS } from "./data/locations.js";
+import { createTour, createTourStop } from "./index.js";
+import type { SeedContext } from "./index.js";
 
 type Point = { lat: number; lng: number };
 

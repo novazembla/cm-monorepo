@@ -1,5 +1,5 @@
-import type { ResolverContext } from "../context";
-import { authorizationRejected, refreshRequired } from "../../errors";
+import type { ResolverContext } from "../context.js";
+import { authorizationRejected, refreshRequired } from "../../errors/index.js";
 
 export const isCurrentApiUser = (ctx: ResolverContext, userId: number) => {
   if (

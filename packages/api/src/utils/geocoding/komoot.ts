@@ -1,13 +1,13 @@
-import axios, { AxiosResponse } from "axios";
+import axios, { type AxiosResponse } from "axios";
 import axiosRetry from "axios-retry";
 
-import type { ApiPrismaClient } from "../../db/client";
+import type { ApiPrismaClient } from "../../db/client.js";
 import pkg from "lodash";
 
-import { GeoLocation, Address } from "../../types";
-import { geocodingGetCenterOfGravity } from ".";
-import logger from "../../services/serviceLogging";
-import { getApiConfig } from "../../config";
+import type { GeoLocation, Address } from "../../types/index.js";
+import { geocodingGetCenterOfGravity } from "./index.js";
+import logger from "../../services/serviceLogging.js";
+import { getApiConfig } from "../../config/index.js";
 const { pick } = pkg;
 
 axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay });

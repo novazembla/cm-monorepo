@@ -1,15 +1,15 @@
 import httpStatus from "http-status";
-import { Location, Prisma } from "../generated/prisma/client";
+import { type Location, Prisma } from "../generated/prisma/client.js";
 import { PublishStatus } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import { ApiError } from "../utils";
-import { getPrismaClient } from "../db/client";
+import { ApiError } from "../utils/index.js";
+import { getPrismaClient } from "../db/client.js";
 
-import { daoSharedGetTranslatedSelectColumns } from "./shared";
-import { readShape } from "./ability";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
+import { readShape } from "./ability.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export const daoLocationFullTextKeys = [
   "title",

@@ -34,7 +34,7 @@ describe("build smoke: the compiled output under plain Node", () => {
   );
 
   it(
-    "[BUG] KB-18601 every relative specifier in the built dev seed resolves to an existing file",
+    "every relative specifier in the built dev seed resolves to an existing file",
     () => {
       const files = allBuilt().filter((f) => f.startsWith(DEV_SEED_DIR));
       expect(files.length).toBeGreaterThan(0);

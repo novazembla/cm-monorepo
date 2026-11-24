@@ -1,12 +1,12 @@
-import type { ApiPrismaClient } from "../../db/client";
+import type { ApiPrismaClient } from "../../db/client.js";
 import {
   GeoCoderKomoot,
   GeoCoderHere,
   GeoCoderNominatim,
   geocodingGetCenterOfGravity,
-} from ".";
-import type { Address, GeoLocation } from "../../types";
-import { getApiConfig } from "../../config";
+} from "./index.js";
+import type { Address, GeoLocation } from "../../types/index.js";
+import { getApiConfig } from "../../config/index.js";
 
 const distance = (p1: GeoLocation, p2: GeoLocation) => {
   const R = 6371; // Radius of the Earth in km

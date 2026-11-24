@@ -6,18 +6,18 @@ import { CronJob } from "cron";
 // !!!! Attention main thread also has to import "sharp" to ensure that the C libraries are always available in worker threads
 import "sharp";
 
-import { mountGraphQL } from "./server";
-import { app, addTerminatingErrorHandlingToApp } from "./app";
-import { getApiConfig } from "./config";
-import { logger } from "./services/serviceLogging";
-import { prismaDisconnect } from "./db/client";
+import { mountGraphQL } from "./server.js";
+import { app, addTerminatingErrorHandlingToApp } from "./app.js";
+import { getApiConfig } from "./config/index.js";
+import { logger } from "./services/serviceLogging.js";
+import { prismaDisconnect } from "./db/client.js";
 import {
   cronDbClearItems,
   cronDbHouseKeeping,
   cronDbImageResize,
   cronGenerateSitemaps,
   cronImportCalendar,
-} from "./cron-jobs";
+} from "./cron-jobs/index.js";
 
 export const startApi = async () => {
   const apiConfig = getApiConfig();
@@ -35,7 +35,6 @@ export const startApi = async () => {
       const host =
         process.env.DEV_HOST ?? process.env.DEV_DEV_HOST ?? "127.0.0.1";
 
-      // eslint-disable-next-line no-console
       console.log(`🔨 Attempting to run app.listen on ${host}:${port}`);
 
       // finally listen to the configured port
@@ -43,7 +42,6 @@ export const startApi = async () => {
         // Express 5 hands a failed listen (port in use) to the callback; throwing keeps
         // the old behaviour of an unhandled error that ends the process
         if (listenError) throw listenError;
-        // eslint-disable-next-line no-console
         console.log(
           `🚀 Server ready at ${apiConfig.baseUrl.api}${graphql.path}`
         );

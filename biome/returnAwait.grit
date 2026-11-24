@@ -1,0 +1,42 @@
+language js(typescript);
+
+pattern function_like() {
+  or { JsFunctionDeclaration(), JsFunctionExpression(), JsArrowFunctionExpression(),
+       JsMethodClassMember(), JsMethodObjectMember(), JsConstructorClassMember(),
+       JsGetterClassMember(), JsSetterClassMember(), JsGetterObjectMember(), JsSetterObjectMember() }
+}
+
+or { JsFunctionDeclaration(body = $body), JsFunctionExpression(body = $body),
+     JsArrowFunctionExpression(body = $body), JsMethodClassMember(body = $body),
+     JsMethodObjectMember(body = $body) } as $fn where {
+  $fn <: r"(?s)^(?:(?:export|default|static|public|private|protected|override)\s+)*async\b.*",
+  any {
+    $body <: contains bubble JsTryStatement(body = $guarded) where {
+      $guarded <: contains bubble JsReturnStatement(argument = JsCallExpression()) as $ret where {
+        register_diagnostic(
+          span = $ret,
+          message = "Inside try/catch, return the awaited value (return await …), so a rejection is handled here.",
+          severity = "error"
+        )
+      } until function_like()
+    } until function_like(),
+    $body <: contains bubble JsTryFinallyStatement(body = $guarded) where {
+      $guarded <: contains bubble JsReturnStatement(argument = JsCallExpression()) as $ret where {
+        register_diagnostic(
+          span = $ret,
+          message = "Inside try/catch, return the awaited value (return await …), so a rejection is handled here.",
+          severity = "error"
+        )
+      } until function_like()
+    } until function_like(),
+    $body <: contains bubble JsTryFinallyStatement(catch_clause = JsCatchClause(body = $guarded)) where {
+      $guarded <: contains bubble JsReturnStatement(argument = JsCallExpression()) as $ret where {
+        register_diagnostic(
+          span = $ret,
+          message = "Inside try/catch, return the awaited value (return await …), so a rejection is handled here.",
+          severity = "error"
+        )
+      } until function_like()
+    } until function_like()
+  }
+}

@@ -1,8 +1,8 @@
 import { Kind } from "graphql";
 import type { DocumentNode } from "graphql";
 
-import type { RequestAuth } from "./authenticateRequest";
-import { isPreviewOperation, selectOperation } from "./previewOperations";
+import type { RequestAuth } from "./authenticateRequest.js";
+import { isPreviewOperation, selectOperation } from "./previewOperations.js";
 
 /** True when every root selection of the operation is `field` or `__typename` and `field` is there at least once. */
 const selectsOnly = (

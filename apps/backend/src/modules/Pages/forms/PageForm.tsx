@@ -24,7 +24,7 @@ export const PageForm = ({
   errors?: any;
   validationSchema: any;
   action: "create" | "update";
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setActiveUploadCounter?: Function;
 }) => {
   const { t } = useTranslation();

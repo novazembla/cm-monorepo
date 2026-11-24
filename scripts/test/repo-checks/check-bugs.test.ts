@@ -3,7 +3,8 @@
  * docs/known-bugs/ folder, plus the read-only repo helpers. Writes nothing.
  */
 import { describe, expect, it } from "vitest";
-import { writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error – plain .mjs module without types
 import { parseKnownBugs, parseProvenBy, parseSecurity, checkBugs, summarize, renderSummary, parsePatternCatalogue, patternCatalogueProblems, parseArgs } from "../check-bugs.mjs";
@@ -11,7 +12,7 @@ import { parseKnownBugs, parseProvenBy, parseSecurity, checkBugs, summarize, ren
 import { SCOPES, scopeMatcher, scopeTestPattern, wpScope } from "../bug-scopes.mjs";
 // @ts-expect-error – plain .mjs module without types
 import { loadKnownBugs, placementProblems } from "../known-bugs-files.mjs";
-import { REPO_ROOT, gitConfigGet, lintFiles, prettierConfigFor, readRepoJson, repoPath, resolvesFrom } from "./support";
+import { REPO_ROOT, formatSnippet, gitConfigGet, lintFiles, readRepoJson, repoPath, resolvesFrom } from "./support";
 
 const FIXTURE = `
 ## Area one
@@ -329,19 +330,22 @@ describe("repo-check helpers (read-only)", () => {
     expect(readRepoJson("package.json").scripts["test:all"]).toBe("node scripts/test/run-suite.mjs --all");
   });
 
-  it("git config --get, Prettier config resolution and module resolution work without writing", async () => {
+  it("git config --get, the Biome formatter and module resolution work without writing", () => {
     expect(gitConfigGet("cm.repo-check.smoke.unset")).toBeNull();
-    const cfg = await prettierConfigFor("packages/api/src/app.ts");
-    expect(cfg === null || typeof cfg === "object").toBe(true);
+    expect(typeof formatSnippet("const a = 'x'\n", "packages/api/src/app.ts")).toBe("string");
     expect(resolvesFrom("express", "packages/api/src/app.ts")).toBe(true);
     expect(resolvesFrom("cm-package-that-does-not-exist", "packages/api/src/app.ts")).toBe(false);
   });
 
-  it("ESLint runs programmatically on one file (no fix, no cache)", async () => {
-    const [res] = await lintFiles(["packages/api/src/utils/isMainModule.ts"]);
-    expect(res.filePath).toBe(repoPath("packages/api/src/utils/isMainModule.ts"));
+  it("Biome lints one file without writing it", () => {
+    const file = "packages/api/src/utils/isMainModule.ts";
+    const before = createHash("sha256").update(readFileSync(repoPath(file))).digest("hex");
+    const {
+      results: [res],
+    } = lintFiles([file]);
+    expect(res.filePath).toBe(repoPath(file));
     expect(Array.isArray(res.messages)).toBe(true);
-    expect(res.messages.filter((m: { fatal?: boolean }) => m.fatal)).toEqual([]);
-    expect(res.output).toBeUndefined();
+    expect(res.messages.filter((m) => m.fatal)).toEqual([]);
+    expect(createHash("sha256").update(readFileSync(repoPath(file))).digest("hex")).toBe(before);
   }, 60_000);
 });

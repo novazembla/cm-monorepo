@@ -1,4 +1,4 @@
-import type { User } from "../generated/prisma/client";
+import type { User } from "../generated/prisma/client.js";
 import type { RoleNames, AuthenticatedApiUser } from "@culturemap/core";
 import { createAuthenticatedApiUser, roles } from "@culturemap/core";
 

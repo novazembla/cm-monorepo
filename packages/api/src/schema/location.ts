@@ -1,22 +1,22 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
 import dedent from "dedent";
 import httpStatus from "http-status";
-import type { Location as LocationRow } from "../generated/prisma/client";
+import type { Location as LocationRow } from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers";
-import { getApiConfig } from "../config";
-import { daoLocation } from "../dao";
-import { locationSuggestionCreate } from "../services/serviceLocation";
+import { ApiError } from "../utils/index.js";
+import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers/index.js";
+import { getApiConfig } from "../config/index.js";
+import { daoLocation } from "../dao/index.js";
+import { locationSuggestionCreate } from "../services/serviceLocation.js";
 
-import { builder } from "./builder";
-import { listArgs, translatedField } from "./fields";
-import { Image } from "./image";
-import { BooleanResult } from "./shared";
-import { Event } from "./event";
-import type { EventShape } from "./event";
-import { Term } from "./term";
-import type { TermShape } from "./term";
+import { builder } from "./builder.js";
+import { listArgs, translatedField } from "./fields.js";
+import { Image } from "./image.js";
+import { BooleanResult } from "./shared.js";
+import { Event } from "./event.js";
+import type { EventShape } from "./event.js";
+import { Term } from "./term.js";
+import type { TermShape } from "./term.js";
 
 /**
  * A location row as the data layer returns it, with what a query included. Only

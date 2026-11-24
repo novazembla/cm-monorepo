@@ -2,8 +2,8 @@ import rateLimit from "express-rate-limit";
 import type { RequestHandler } from "express";
 import httpStatus from "http-status";
 
-import { getApiConfig } from "../config";
-import { ApiError } from "../utils/ApiError";
+import { getApiConfig } from "../config/index.js";
+import { ApiError } from "../utils/ApiError.js";
 
 /**
  * A limiter for one upload route, keyed by the client address and counting

@@ -25,8 +25,8 @@ How the integration tests are isolated: each worker gets its own database cloned
 | Command | What it runs |
 |---|---|
 | `npm run test:unit` / `test:integration` / `test:browser` | One Vitest project |
-| `npm run test:e2e` | Playwright e2e (builds `packages/core` first) |
-| `npm run test:all` | Unit, integration, browser and e2e, including `[BUG]` tests (no visual). Must end with `RESULT: OK` |
+| `npm run test:e2e` | Playwright e2e (builds `packages/core` first with `tsc -b`) |
+| `npm run test:all` | The build (`verify:build`), then unit, integration, browser and e2e, including `[BUG]` tests (no visual). Must end with `RESULT: OK` |
 | `npm run test:gate` | The same without `[BUG]` tests |
 | `npm run verify` | Type checks (API and admin), `test:gate`, and a check that the generated GraphQL schema is committed |
 | `npm run verify:step` | Like `verify`, but with `test:all`. The gate for each upgrade step |

@@ -3,8 +3,8 @@ import type {
   AppSubjectName,
   PermissionNames,
 } from "@culturemap/core";
-import type { ResolverContext } from "../context";
-import { authorizationRejected, refreshRequired } from "../../errors";
+import type { ResolverContext } from "../context.js";
+import { authorizationRejected, refreshRequired } from "../../errors/index.js";
 
 export const authorizeApiUser = (
   ctx: ResolverContext,

@@ -44,7 +44,7 @@ export const ModuleImportUpdateForm = ({
   validationSchema: any;
   action: "create" | "update";
   onUpload: any;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setActiveUploadCounter?: Function;
 }) => {
   const [showMappingTable, setShowMappingTable] = useState(true);

@@ -58,7 +58,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.contactEmail.label",
     validationSchema: object().shape({
       contactEmail: string(),
-    }),
+    }) as ObjectSchema<any>,
     required: true,
   },
   contactInfo: {
@@ -68,7 +68,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.contactInfo.label",
     validationSchema: object().shape({
       contactInfo: string(),
-    }),
+    }) as ObjectSchema<any>,
     required: true,
   },
   suggestionsIntro: {
@@ -78,7 +78,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.suggestionsIntro.label",
     validationSchema: object().shape({
       suggestionsIntro: string(),
-    }),
+    }) as ObjectSchema<any>,
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -99,7 +99,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.suggestionsIntroEvent.label",
     validationSchema: object().shape({
       suggestionsIntro: string(),
-    }),
+    }) as ObjectSchema<any>,
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -120,7 +120,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.suggestionsTandCInfo.label",
     validationSchema: object().shape({
       suggestionsTandCInfo: string(),
-    }),
+    }) as ObjectSchema<any>,
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -141,7 +141,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.suggestionsMetaDesc.label",
     validationSchema: object().shape({
       suggestionsMetaDesc: string(),
-    }),
+    }) as ObjectSchema<any>,
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -162,7 +162,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.quickSearchInfo.label",
     validationSchema: object().shape({
       quickSearchInfo: string(),
-    }),
+    }) as ObjectSchema<any>,
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -183,7 +183,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.defaultMetaDesc.label",
     validationSchema: object().shape({
       suggestionsIntro: string(),
-    }),
+    }) as ObjectSchema<any>,
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -223,7 +223,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
           "form.error.notCorrectLongitude",
           (value) => !!(value && isFinite(value) && Math.abs(value) <= 180)
         ),
-    }),
+    }) as ObjectSchema<any>,
     printComponent: MapLocation,
     formComponent: LocationPicker,
     getFormComponentProps: (fieldDefs: AppSettingField, value: any) => {
@@ -257,7 +257,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
       targetAudience: string().required(),
       eventType: string().required(),
       accessibility: string().required(),
-    }),
+    }) as ObjectSchema<any>,
     printComponent: MappedTaxonomies,
     formComponent: MappedTaxonomiesPicker,
     getFormComponentProps: (fieldDefs: AppSettingField, value: any) => {

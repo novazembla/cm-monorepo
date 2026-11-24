@@ -1,4 +1,4 @@
-import type { Setting } from "../generated/prisma/client";
+import type { Setting } from "../generated/prisma/client.js";
 
 export const parseSettings = (settings: Setting[] | null | undefined): any => {
   if (!settings || !Array.isArray(settings)) return {};

@@ -2,20 +2,20 @@ import { createYoga } from "graphql-yoga";
 import type { Application, Request, Response } from "express";
 import type { GraphQLSchema } from "graphql";
 
-import { schema } from "./schema/schema";
-import { context } from "./schema/context";
-import type { ResolverContext } from "./schema/context";
-import { getApiConfig } from "./config";
-import { logger } from "./services/serviceLogging";
-import { requireJsonPost } from "./middlewares/requireJsonPost";
-import { maskError } from "./yoga/maskError";
+import { schema } from "./schema/schema.js";
+import { context } from "./schema/context.js";
+import type { ResolverContext } from "./schema/context.js";
+import { getApiConfig } from "./config/index.js";
+import { logger } from "./services/serviceLogging.js";
+import { requireJsonPost } from "./middlewares/requireJsonPost.js";
+import { maskError } from "./yoga/maskError.js";
 import {
   httpStatusPlugin,
   authBeforeExecutionPlugin,
   introspectionOffPlugin,
   requestLogPlugin,
-} from "./yoga/plugins";
-import { fieldRateLimitsPlugin } from "./yoga/rateLimits";
+} from "./yoga/plugins.js";
+import { fieldRateLimitsPlugin } from "./yoga/rateLimits.js";
 
 /** What the Express integration hands to the GraphQL server for every request. */
 export interface GraphQLServerContext {

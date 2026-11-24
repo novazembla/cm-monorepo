@@ -1,13 +1,13 @@
 import { app, initializeExpressApp, startApi, config } from "@culturemap/api";
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 // #ENABLE FOR PLUGIN USE import { plugins } from "@culturemap/core";
 
 // #ENABLE FOR PLUGIN USE import examplePlugins from "plugin-example";
 
-import { installProcessHandlers } from "./processHandlers";
+import { installProcessHandlers } from "./processHandlers.js";
 
-// @ts-ignore (CMSetting is JS file)
-import CMSettings from "../culturemap";
+// @ts-ignore (the site config is a plain JS file outside the build and not in git)
+import CMSettings from "../culturemap.js";
 
 const boot = async () => {
   // #ENABLE FOR PLUGIN USE

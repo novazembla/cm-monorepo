@@ -101,6 +101,7 @@ export const FieldNumberInput = ({
   // if this happens the "hook forms" does not register the auto filled
   // value and the field does not validate successfully despite being
   // (visibly) filled.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the auto-fill poll starts once on mount
   useEffect(() => {
     const interval = setInterval(() => {
       if (fieldRef.current && fieldRef.current.value) {
@@ -112,7 +113,6 @@ export const FieldNumberInput = ({
     return () => {
       clearInterval(interval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const flattenedErrors = flattenErrors(errors);

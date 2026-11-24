@@ -1,5 +1,5 @@
-import { getApiConfig } from "../config";
-import { isObject } from "../utils/tools";
+import { getApiConfig } from "../config/index.js";
+import { isObject } from "../utils/tools.js";
 
 /**
  * Translated columns are stored as one column per language (`title_de`,

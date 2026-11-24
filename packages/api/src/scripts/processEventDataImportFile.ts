@@ -5,15 +5,15 @@ import { access } from "fs/promises";
 import { createReadStream } from "fs";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
-import type * as Prisma from "../generated/prisma/client";
+import type * as Prisma from "../generated/prisma/client.js";
 
 import minimist from "minimist";
 import hash from "object-hash";
 import { customAlphabet } from "nanoid";
 import pMap from "p-map";
 
-import type { ApiPrismaClient } from "../db/client";
-import { createPrismaClient } from "../db/client";
+import type { ApiPrismaClient } from "../db/client.js";
+import { createPrismaClient } from "../db/client.js";
 import {
   DataImportStatus,
   dataImportHeadersEvent,
@@ -24,16 +24,16 @@ import {
 } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import logger from "../services/serviceLogging";
-import { isMainModule } from "../utils/isMainModule";
+import logger from "../services/serviceLogging.js";
+import { isMainModule } from "../utils/isMainModule.js";
 import {
   slugify,
   convertToHtml,
   parseSettings,
   createApiUserFromUser,
-} from "../utils";
+} from "../utils/index.js";
 
-import { daoSharedGenerateFullText } from "../dao/shared";
+import { daoSharedGenerateFullText } from "../dao/shared.js";
 
 let settings: any = {};
 const nanoid = customAlphabet("1234567890abcdef", 12);

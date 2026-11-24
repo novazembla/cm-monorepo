@@ -12,9 +12,9 @@ import {
   FileStatus,
 } from "@culturemap/core";
 
-import { dataImportParseInitialCsv } from "../../../services/serviceDataImport";
-import { berlin, day } from "./lib";
-import type { SeedContext } from "./index";
+import { dataImportParseInitialCsv } from "../../../services/serviceDataImport.js";
+import { berlin, day } from "./lib.js";
+import type { SeedContext } from "./index.js";
 
 const iso = (d: string, hm: string) => berlin(`${d} ${hm}`).toISOString();
 const range = (d: string, b: string, e: string) =>
@@ -74,13 +74,13 @@ const LOCATION_CSV =
 export async function seedImportsExports(ctx: SeedContext) {
   // the app's processing scripts, loaded only when this step runs
   const { run: processEventImport } = await import(
-    "../../../scripts/processEventDataImportFile"
+    "../../../scripts/processEventDataImportFile.js"
   );
   const { run: processEventExport } = await import(
-    "../../../scripts/processEventDataExportFile"
+    "../../../scripts/processEventDataExportFile.js"
   );
   const { run: processLocationExport } = await import(
-    "../../../scripts/processLocationDataExportFile"
+    "../../../scripts/processLocationDataExportFile.js"
   );
   const { prisma, apiConfig, users } = ctx;
   const dir = join(apiConfig.baseDir, apiConfig.importDir, "seed");

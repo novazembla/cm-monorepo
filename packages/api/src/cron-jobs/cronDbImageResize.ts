@@ -1,6 +1,6 @@
-import { logger } from "../services/serviceLogging";
-import { getApiConfig } from "../config";
-import { spawnScript } from "../utils/spawnScript";
+import { logger } from "../services/serviceLogging.js";
+import { getApiConfig } from "../config/index.js";
+import { spawnScript } from "../utils/spawnScript.js";
 
 export async function cronDbImageResize() {
   logger.info("[CRON:cronDbImageResize]: starting cron job");

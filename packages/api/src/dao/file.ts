@@ -1,23 +1,23 @@
 import { unlinkSync } from "fs";
 import httpStatus from "http-status";
-import { File, Prisma } from "../generated/prisma/client";
+import { type File, Prisma } from "../generated/prisma/client.js";
 import { FileStatus, caslSubject } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
-import { authorizationRejected } from "../errors";
-import { getApiConfig } from "../config";
-import { getPrismaClient } from "../db/client";
-import { logger } from "../services/serviceLogging";
+import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
+import { authorizationRejected } from "../errors/index.js";
+import { getApiConfig } from "../config/index.js";
+import { getPrismaClient } from "../db/client.js";
+import { logger } from "../services/serviceLogging.js";
 import {
   abilityWhere,
   andWhere,
   isRecordNotFound,
   isUnrestricted,
   refusedOrMissing,
-} from "./ability";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+} from "./ability.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export const daoFileTranslatedColumns = ["alt", "credits"];
 

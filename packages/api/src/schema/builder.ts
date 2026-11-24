@@ -13,9 +13,9 @@ import type {
   PermissionNames,
 } from "@culturemap/core";
 
-import { AUTH_MESSAGES, authorizeRefusal } from "../errors";
-import type { ResolverContext } from "./context";
-import { authorizeAbility, authorizeApiUser } from "./helpers/authorizeApiUser";
+import { AUTH_MESSAGES, authorizeRefusal } from "../errors/index.js";
+import type { ResolverContext } from "./context.js";
+import { authorizeAbility, authorizeApiUser } from "./helpers/authorizeApiUser.js";
 
 /** A check of the caller's ability: may they do `action` on `subject` at all. */
 export interface AbilityCheck {

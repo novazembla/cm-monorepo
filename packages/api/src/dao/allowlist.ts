@@ -1,11 +1,11 @@
 import httpStatus from "http-status";
-import { Prisma } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { z } from "zod";
 import { GraphQLEmailAddress } from "graphql-scalars";
 import type { AppSubjectName } from "@culturemap/core";
 
-import { ApiError } from "../utils/ApiError";
-import { logger } from "../services/serviceLogging";
+import { ApiError } from "../utils/ApiError.js";
+import { logger } from "../services/serviceLogging.js";
 
 /**
  * What a client may send into the relation inputs of a write. Every object is

@@ -1,16 +1,16 @@
-import { DataExport, Prisma } from "../generated/prisma/client";
+import { type DataExport, Prisma } from "../generated/prisma/client.js";
 import { DataExportStatus } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import { authorizationRejected } from "../errors";
-import { filteredOutputByBlacklistOrNotFound } from "../utils";
-import { getApiConfig } from "../config";
-import { getPrismaClient } from "../db/client";
-import { abilityWhere, andWhere } from "./ability";
-import { defineModelDao } from "./model";
-import { daoEvent } from "./event";
-import { daoLocation } from "./location";
-import type { ModelDeclaration } from "./model";
+import { authorizationRejected } from "../errors/index.js";
+import { filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
+import { getApiConfig } from "../config/index.js";
+import { getPrismaClient } from "../db/client.js";
+import { abilityWhere, andWhere } from "./ability.js";
+import { defineModelDao } from "./model.js";
+import { daoEvent } from "./event.js";
+import { daoLocation } from "./location.js";
+import type { ModelDeclaration } from "./model.js";
 
 const dataExportDeclaration: ModelDeclaration<DataExport> = {
   model: "DataExport",

@@ -2,8 +2,8 @@ import type {
   ApiFileMetaInformation,
   ApiImageMetaInformation,
 } from "@culturemap/core";
-import { getApiConfig } from "../config";
-import type { StoredUpload } from "../uploads/createUploadRoute";
+import { getApiConfig } from "../config/index.js";
+import type { StoredUpload } from "../uploads/createUploadRoute.js";
 
 /** the folder of a stored upload as the URLs and the meta carry it: below the public or the import folder, with a leading slash */
 const uploadFolderOf = (file: StoredUpload, isPrivate: boolean): string => {

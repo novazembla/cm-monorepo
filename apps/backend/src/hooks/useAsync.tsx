@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 /** @public */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+// biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
 export const useAsync = (asyncFunction: Function, immediate = true) => {
   const [status, setStatus] = useState("idle");
   const [value, setValue] = useState(null);

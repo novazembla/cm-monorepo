@@ -1,4 +1,6 @@
-import gql from "graphql-tag";
+import graphqlTag from "graphql-tag";
+
+const { gql } = graphqlTag;
 
 export const authPasswordResetMutationGQL = gql`
   mutation authPasswordReset($password: String!, $token: String!) {

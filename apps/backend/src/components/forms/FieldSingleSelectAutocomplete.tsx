@@ -139,6 +139,7 @@ export const FieldSingleSelectAutocomplete = ({
   // Takes the initial item once: in development React runs mount effects
   // twice, and a second run would overwrite the value the form was reset to.
   const hasTakenInitialItem = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the initial item is taken once on mount
   useEffect(() => {
     if (hasTakenInitialItem.current) return;
     hasTakenInitialItem.current = true;
@@ -147,7 +148,6 @@ export const FieldSingleSelectAutocomplete = ({
       shouldDirty: false,
     });
 
-    //eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const currentValue = watch(name);

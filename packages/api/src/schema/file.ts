@@ -1,7 +1,7 @@
-import type { File as FileRow } from "../generated/prisma/client";
+import type { File as FileRow } from "../generated/prisma/client.js";
 
-import { builder } from "./builder";
-import { translatedField } from "./fields";
+import { builder } from "./builder.js";
+import { translatedField } from "./fields.js";
 
 /** A file row as the data layer returns it (it has no order number: that field answers null). */
 export type FileShape = FileRow & { orderNumber?: number | null };

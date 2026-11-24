@@ -1,9 +1,9 @@
-import { mailScopeRule, parseOrReject } from "../dao/allowlist";
+import { mailScopeRule, parseOrReject } from "../dao/allowlist.js";
 import nodemailer from "nodemailer";
-import { AppScopes } from "@culturemap/core";
+import type { AppScopes } from "@culturemap/core";
 
-import { logger } from "./serviceLogging";
-import { getApiConfig } from "../config";
+import { logger } from "./serviceLogging.js";
+import { getApiConfig } from "../config/index.js";
 
 // TODO: maybe use https://www.npmjs.com/package/email-templates
 

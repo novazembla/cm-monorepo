@@ -1,7 +1,7 @@
 import { open } from "fs/promises";
 import { fileTypeFromFile } from "file-type";
 
-import type { ApiUploadType } from "../config";
+import type { ApiUploadType } from "../config/index.js";
 
 /**
  * What a stored upload really is, decided from its bytes and never from the
@@ -46,6 +46,7 @@ const readAt = async (
   try {
     const buffer = Buffer.alloc(length);
     const { bytesRead } = await handle.read(buffer, 0, length, position);
+    // biome-ignore lint/plugin/returnAwait: Buffer.subarray is synchronous
     return buffer.subarray(0, bytesRead);
   } finally {
     await handle.close();

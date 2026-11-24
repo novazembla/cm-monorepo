@@ -5,8 +5,8 @@ import {
 } from "@envelop/rate-limiter";
 import type { Identity } from "@envelop/rate-limiter";
 
-import type { ApiGraphqlRateLimit } from "../config";
-import type { ResolverContext } from "../schema/context";
+import type { ApiGraphqlRateLimit } from "../config/index.js";
+import type { ResolverContext } from "../schema/context.js";
 
 /** More keys than this and the store drops the ones whose window has passed. */
 const SWEEP_ABOVE_KEYS = 10_000;

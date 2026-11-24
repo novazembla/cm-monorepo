@@ -1,4 +1,4 @@
-import type { User, Prisma } from "../generated/prisma/client";
+import type { User, Prisma } from "../generated/prisma/client.js";
 import httpStatus from "http-status";
 import { defineSystemAbility } from "@culturemap/core";
 import type { AppAbility, AppScopes, RoleNames } from "@culturemap/core";
@@ -20,15 +20,15 @@ import {
   daoDataImportChangeOwner,
   daoDataExportChangeOwner,
   daoFileChangeOwner,
-} from "../dao";
+} from "../dao/index.js";
 
-import { AuthPayload } from "../types/auth";
+import type { AuthPayload } from "../types/auth.js";
 
-import { tokenGenerateAuthTokens, tokenEndUserTokens } from "./serviceToken";
-import { authSendEmailConfirmationEmail } from "./serviceAuth";
-import { assertMailScope } from "./serviceEmail";
-import { ApiError, TokenTypes } from "../utils";
-import { getApiConfig } from "../config";
+import { tokenGenerateAuthTokens, tokenEndUserTokens } from "./serviceToken.js";
+import { authSendEmailConfirmationEmail } from "./serviceAuth.js";
+import { assertMailScope } from "./serviceEmail.js";
+import { ApiError, TokenTypes } from "../utils/index.js";
+import { getApiConfig } from "../config/index.js";
 
 export const userRegister = async (
   scope: AppScopes,

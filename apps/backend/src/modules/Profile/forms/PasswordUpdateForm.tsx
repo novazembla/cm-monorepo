@@ -8,7 +8,6 @@ import {
 } from "~/validation";
 
 export const PasswordUpdateForm = ({
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   data,
   // errors,
 }: {

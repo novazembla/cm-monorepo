@@ -1,6 +1,6 @@
-import { GeoCoderNominatim } from "../utils/geocoding";
+import { GeoCoderNominatim } from "../utils/geocoding/index.js";
 
-import { builder } from "./builder";
+import { builder } from "./builder.js";
 
 const GeoCodeResult = builder
   .objectRef<{ geojson: unknown; count: number }>("GeoCodeResult")

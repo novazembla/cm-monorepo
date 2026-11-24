@@ -1,7 +1,7 @@
 import httpStatus from "http-status";
-import { ErrorRequestHandler, RequestHandler } from "express";
+import type { ErrorRequestHandler, RequestHandler } from "express";
 
-import { ApiError } from "../utils/ApiError";
+import { ApiError } from "../utils/ApiError.js";
 
 export const errorProcessErrors: ErrorRequestHandler = (
   err,
@@ -31,7 +31,6 @@ export const errorDisplayInResponse: ErrorRequestHandler = (
   err,
   _req,
   res,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _next
 ) => {
   let { statusCode, message } = err;

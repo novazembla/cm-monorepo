@@ -1,7 +1,6 @@
-/* eslint-disable no-console */
 
-import * as Prisma from "../../generated/prisma/client";
-import { createPrismaClient } from "../client";
+import type * as Prisma from "../../generated/prisma/client.js";
+import { createPrismaClient } from "../client.js";
 import pMap from "p-map";
 
 const prisma = createPrismaClient({ log: [] });

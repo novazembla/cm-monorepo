@@ -1,8 +1,8 @@
-import type { ApiPrismaClient } from "../../db/client";
+import type { ApiPrismaClient } from "../../db/client.js";
 import { defineSystemAbility } from "@culturemap/core";
-import { getApiConfig } from "../../config";
-import { daoSettingGetByKey } from "../../dao/setting";
-import { GeoLocation } from "../../types";
+import { getApiConfig } from "../../config/index.js";
+import { daoSettingGetByKey } from "../../dao/setting.js";
+import type { GeoLocation } from "../../types/index.js";
 
 /** the client is for callers that work on one of their own; without it the shared client is used */
 export const geocodingGetCenterOfGravity = async (

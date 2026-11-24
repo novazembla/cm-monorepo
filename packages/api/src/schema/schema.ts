@@ -1,25 +1,25 @@
-import { builder } from "./builder";
+import { builder } from "./builder.js";
 
 // every module that defines Pothos types or root fields, imported for its definitions
-import "./shared";
-import "./taxonomy";
-import "./term";
-import "./event";
-import "./location";
-import "./tour";
-import "./tourStop";
-import "./page";
-import "./homepage";
-import "./setting";
-import "./module";
-import "./search";
-import "./map";
-import "./file";
-import "./image";
-import "./dataImport";
-import "./dataExport";
-import "./auth";
-import "./user";
+import "./shared.js";
+import "./taxonomy.js";
+import "./term.js";
+import "./event.js";
+import "./location.js";
+import "./tour.js";
+import "./tourStop.js";
+import "./page.js";
+import "./homepage.js";
+import "./setting.js";
+import "./module.js";
+import "./search.js";
+import "./map.js";
+import "./file.js";
+import "./image.js";
+import "./dataImport.js";
+import "./dataExport.js";
+import "./auth.js";
+import "./user.js";
 
 /** The schema the API serves. */
 // keep the order of definition (Pothos sorts by default): arguments and input

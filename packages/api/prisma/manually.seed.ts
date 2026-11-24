@@ -1,8 +1,8 @@
 // fallow-ignore-file unused-file
 import bcrypt from "bcrypt";
 
-import { createPrismaClient } from "../src/db/client";
-import { slugify } from "../src/utils";
+import { createPrismaClient } from "../src/db/client.js";
+import { slugify } from "../src/utils/index.js";
 
 const prisma = createPrismaClient();
 
@@ -117,7 +117,6 @@ async function main() {
 
   console.log("Create modules");
 
-  // eslint-disable-next-line no-console
 
   await Promise.all(
     [

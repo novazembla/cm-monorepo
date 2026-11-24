@@ -1,9 +1,9 @@
 import { PublishStatus } from "@culturemap/core";
 import type { AppAbility, AppSubjectName } from "@culturemap/core";
 
-import { authorizationRejected } from "../errors";
-import { getPrismaClient } from "../db/client";
-import { abilityWhere, andWhere } from "./ability";
+import { authorizationRejected } from "../errors/index.js";
+import { getPrismaClient } from "../db/client.js";
+import { abilityWhere, andWhere } from "./ability.js";
 
 /**
  * The cron jobs act as the system; any other caller only touches the rows its

@@ -1,6 +1,6 @@
 import type { AppScopes } from "@culturemap/core";
 
-import { apiGraphQLError } from "../errors";
+import { apiGraphQLError } from "../errors/index.js";
 import {
   authLoginUserWithEmailAndPassword,
   authLogout,
@@ -9,20 +9,20 @@ import {
   authResetPassword,
   authRequestEmailVerificationEmail,
   authVerifyEmail,
-} from "../services/serviceAuth";
+} from "../services/serviceAuth.js";
 import {
   tokenProcessRefreshToken,
   tokenClearRefreshToken,
-} from "../services/serviceToken";
-import { authorizeApiUser, isCurrentApiUser } from "./helpers";
-import { logger } from "../services/serviceLogging";
+} from "../services/serviceToken.js";
+import { authorizeApiUser, isCurrentApiUser } from "./helpers/index.js";
+import { logger } from "../services/serviceLogging.js";
 import type {
   AuthPayload as AuthPayloadShape,
   AuthPayloadToken as AuthPayloadTokenShape,
-} from "../types/auth";
+} from "../types/auth.js";
 
-import { builder } from "./builder";
-import { BooleanResult } from "./shared";
+import { builder } from "./builder.js";
+import { BooleanResult } from "./shared.js";
 
 const AuthUser = builder
   .objectRef<NonNullable<AuthPayloadShape["user"]>>("AuthUser")
@@ -80,6 +80,7 @@ builder.mutationFields((t) => ({
         logger.debug(
           `authLogin, about toe set new refresh token cookie ${authPayload?.tokens?.refresh?.token}`
         );
+        // biome-ignore lint/plugin/returnAwait: tokenProcessRefreshToken is synchronous, so there is no rejection to catch here
         return tokenProcessRefreshToken(res, authPayload);
       } catch (Err) {
         throw apiGraphQLError("Login Failed", "UNAUTHENTICATED");

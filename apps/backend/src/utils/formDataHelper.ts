@@ -139,7 +139,7 @@ export const multiLangTranslationsJsonRHFormData = (
  */
 export const multiLangSlugUniqueError = (
   errors: any,
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setError: Function,
   shownLanguages?: string[]
 ): boolean => {

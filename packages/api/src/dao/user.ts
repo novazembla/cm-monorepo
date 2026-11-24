@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
 import httpStatus from "http-status";
-import { User, Prisma } from "../generated/prisma/client";
+import { type User, Prisma } from "../generated/prisma/client.js";
 import {
   caslSubject,
   defineSystemAbility,
@@ -8,25 +8,25 @@ import {
 } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
-import { authorizationRejected } from "../errors";
-import { getApiConfig } from "../config";
-import { getPrismaClient } from "../db/client";
-import { daoImageSetToDelete } from "./image";
+import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
+import { authorizationRejected } from "../errors/index.js";
+import { getApiConfig } from "../config/index.js";
+import { getPrismaClient } from "../db/client.js";
+import { daoImageSetToDelete } from "./image.js";
 import {
   abilityWhere,
   isRecordNotFound,
   isUnrestricted,
   refusedOrMissing,
-} from "./ability";
+} from "./ability.js";
 import {
   emailRule,
   parseOrReject,
   passwordRule,
   userRoleRule,
-} from "./allowlist";
-import { defineModelDao } from "./model";
-import type { ModelDeclaration } from "./model";
+} from "./allowlist.js";
+import { defineModelDao } from "./model.js";
+import type { ModelDeclaration } from "./model.js";
 
 export const daoUserFullTextKeys = ["email", "firstName", "lastName"];
 

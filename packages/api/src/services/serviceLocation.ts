@@ -1,22 +1,22 @@
-import type { Location } from "../generated/prisma/client";
+import type { Location } from "../generated/prisma/client.js";
 import {
   daoUserQueryFirst,
   daoLocation,
   daoImage,
   daoImageAssertSuggestionImage,
   parseSuggestionInput,
-} from "../dao";
+} from "../dao/index.js";
 import httpStatus from "http-status";
-import { ApiError } from "../utils";
-import { logger } from "./serviceLogging";
+import { ApiError } from "../utils/index.js";
+import { logger } from "./serviceLogging.js";
 import { PublishStatus, defineSystemAbility } from "@culturemap/core";
 import {
   geocodingGetAddressCandidates,
   geocodingGetBestMatchingLocation,
-} from "../utils/geocoding";
-import { getApiConfig } from "../config";
-import { sendEmail } from "./serviceEmail";
-import { getSettings } from "./serviceSetting";
+} from "../utils/geocoding/index.js";
+import { getApiConfig } from "../config/index.js";
+import { sendEmail } from "./serviceEmail.js";
+import { getSettings } from "./serviceSetting.js";
 
 const sendEmailSuggestionConfirmation = async (id: number | string) => {
   const apiConfig = getApiConfig();

@@ -1,7 +1,7 @@
-import type { File } from "../generated/prisma/client";
-import { fileCreate, fileGetUploadInfo } from "../services/serviceFile";
-import type { UploadRouteSpec } from "../uploads/createUploadRoute";
-import { createFileMetaInfo } from "./shared";
+import type { File } from "../generated/prisma/client.js";
+import { fileCreate, fileGetUploadInfo } from "../services/serviceFile.js";
+import type { UploadRouteSpec } from "../uploads/createUploadRoute.js";
+import { createFileMetaInfo } from "./shared.js";
 
 /** documents are only stored; linking one to an import goes through the import route */
 export const fileUploadSpec: UploadRouteSpec<File> = {

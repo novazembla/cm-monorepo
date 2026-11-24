@@ -3,7 +3,7 @@
  * with the owner's changes: colours for Einrichtungsart, "Ausstellungen" spelled correctly, icons and
  * berlin.de keys for Barrierefreiheit, and the berlin.de categories the seeded events use in Veranstaltungsart.
  */
-import { readJsonAsset } from "../lib";
+import { readJsonAsset } from "../lib.js";
 
 const eventData = readJsonAsset("berlin-de-events.json");
 

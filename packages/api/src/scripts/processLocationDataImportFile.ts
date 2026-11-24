@@ -11,9 +11,9 @@ import minimist from "minimist";
 import { customAlphabet } from "nanoid";
 import pMap from "p-map";
 
-import { getApiConfig } from "../config";
-import type { ApiPrismaClient } from "../db/client";
-import { createPrismaClient } from "../db/client";
+import { getApiConfig } from "../config/index.js";
+import type { ApiPrismaClient } from "../db/client.js";
+import { createPrismaClient } from "../db/client.js";
 import {
   DataImportStatus,
   dataImportHeadersLocation,
@@ -25,22 +25,22 @@ import {
 } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import logger from "../services/serviceLogging";
-import { isMainModule } from "../utils/isMainModule";
+import logger from "../services/serviceLogging.js";
+import { isMainModule } from "../utils/isMainModule.js";
 import {
   slugify,
   convertToHtml,
   awaitTimeout,
   parseSettings,
   createApiUserFromUser,
-} from "../utils";
+} from "../utils/index.js";
 
 import {
   geocodingGetAddressCandidates,
   geocodingGetBestMatchingLocation,
-} from "../utils/geocoding";
+} from "../utils/geocoding/index.js";
 
-import { daoSharedGenerateFullText } from "../dao/shared";
+import { daoSharedGenerateFullText } from "../dao/shared.js";
 let settings: any = {};
 
 const nanoid = customAlphabet("1234567890abcdef", 12);

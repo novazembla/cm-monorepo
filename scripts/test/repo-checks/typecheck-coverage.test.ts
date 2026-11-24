@@ -5,7 +5,6 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { sourceFiles } from "./imports";
 import { readRepoJson, REPO_ROOT, repoPath } from "./support";
@@ -22,7 +21,8 @@ function verifyProjects(): string[] {
 }
 
 function projectFiles(project: string): Set<string> {
-  const tsc = createRequire(repoPath("package.json")).resolve("typescript/bin/tsc");
+  // the "exports" map of TypeScript 7 does not list the bin file, so it is found through the package's own "bin" entry
+  const tsc = repoPath("node_modules", "typescript", readRepoJson("node_modules/typescript/package.json").bin.tsc);
   const out = execFileSync(process.execPath, [tsc, "-p", repoPath(project), "--listFilesOnly"], { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   return new Set(out.split("\n").filter(Boolean).map((f) => f.trim()));
 }

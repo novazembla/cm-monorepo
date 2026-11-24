@@ -5,16 +5,16 @@ import lodash from "lodash";
 import type {
   Taxonomy as TaxonomyRow,
   Term as TermRow,
-} from "../generated/prisma/client";
+} from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { requestedPageSize } from "./helpers";
-import { daoTerm } from "../dao";
+import { ApiError } from "../utils/index.js";
+import { requestedPageSize } from "./helpers/index.js";
+import { daoTerm } from "../dao/index.js";
 
-import { builder } from "./builder";
-import { listArgs, translatedField } from "./fields";
-import { BooleanResult } from "./shared";
-import { Taxonomy } from "./taxonomy";
+import { builder } from "./builder.js";
+import { listArgs, translatedField } from "./fields.js";
+import { BooleanResult } from "./shared.js";
+import { Taxonomy } from "./taxonomy.js";
 
 const { pick } = lodash;
 

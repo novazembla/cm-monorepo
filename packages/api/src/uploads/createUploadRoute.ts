@@ -7,15 +7,15 @@ import { nanoid } from "nanoid";
 import { defineAbilityFor } from "@culturemap/core";
 import type { AppAbility, AuthenticatedApiUser } from "@culturemap/core";
 
-import { authenticateRequest } from "../auth/authenticateRequest";
-import type { RequestAuth } from "../auth/authenticateRequest";
-import { getApiConfig } from "../config";
-import type { ApiUploadKind, ApiUploadType } from "../config";
-import { allowlist } from "../dao/allowlist";
-import { createUploadLimiter } from "../middlewares/rateLimiter";
-import { logger } from "../services/serviceLogging";
-import { ApiError } from "../utils/ApiError";
-import { detectUpload } from "./content";
+import { authenticateRequest } from "../auth/authenticateRequest.js";
+import type { RequestAuth } from "../auth/authenticateRequest.js";
+import { getApiConfig } from "../config/index.js";
+import type { ApiUploadKind, ApiUploadType } from "../config/index.js";
+import { allowlist } from "../dao/allowlist.js";
+import { createUploadLimiter } from "../middlewares/rateLimiter.js";
+import { logger } from "../services/serviceLogging.js";
+import { ApiError } from "../utils/ApiError.js";
+import { detectUpload } from "./content.js";
 
 export type UploadBucket = "public" | "session";
 

@@ -3,7 +3,7 @@ import type { ChildProcess } from "child_process";
 import fs from "fs";
 import path from "path";
 
-import { logger } from "../services/serviceLogging";
+import { logger } from "../services/serviceLogging.js";
 
 /**
  * Where a script's stderr is kept while it runs (relative to the working directory,

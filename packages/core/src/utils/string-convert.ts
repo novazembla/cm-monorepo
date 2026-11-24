@@ -1,4 +1,4 @@
-import { isParsableNumeric, isParsableSafeInteger } from "./typeguards";
+import { isParsableNumeric, isParsableSafeInteger } from "./typeguards.js";
 
 export class StringConvert {
   static toSafeInteger = (value: string | unknown): number | null => {

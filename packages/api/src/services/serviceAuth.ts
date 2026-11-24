@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
-import type { User } from "../generated/prisma/client";
-import { JwtPayload } from "jsonwebtoken";
+import type { User } from "../generated/prisma/client.js";
+import type { JwtPayload } from "jsonwebtoken";
 import type {
   RoleNames,
   AppScopes,
@@ -11,9 +11,9 @@ import {
   defineSystemAbility,
 } from "@culturemap/core";
 
-import { parseOrReject, passwordRule } from "../dao/allowlist";
-import { AuthPayload } from "../types/auth";
-import { apiGraphQLError } from "../errors";
+import { parseOrReject, passwordRule } from "../dao/allowlist.js";
+import type { AuthPayload } from "../types/auth.js";
+import { apiGraphQLError } from "../errors/index.js";
 
 import {
   daoUserGetByLogin,
@@ -21,8 +21,8 @@ import {
   daoUserUpdate,
   daoUserGetByEmail,
   daoUserBumpTokenVersion,
-} from "../dao/user";
-import { ApiError, TokenTypes } from "../utils";
+} from "../dao/user.js";
+import { ApiError, TokenTypes } from "../utils/index.js";
 import {
   tokenVerify,
   tokenGenerateResetPasswordToken,
@@ -33,16 +33,16 @@ import {
   tokenEndUserTokens,
   tokenPruneExpired,
   tokenRevokeAccess,
-} from "./serviceToken";
+} from "./serviceToken.js";
 
-import { tokenVersionOf } from "../auth/authenticateRequest";
-import { logger } from "./serviceLogging";
+import { tokenVersionOf } from "../auth/authenticateRequest.js";
+import { logger } from "./serviceLogging.js";
 
 import {
   assertMailScope,
   sendResetPasswordEmail,
   sendEmailConfirmationEmail,
-} from "./serviceEmail";
+} from "./serviceEmail.js";
 
 export const authSendEmailConfirmationEmail = async (
   scope: AppScopes,

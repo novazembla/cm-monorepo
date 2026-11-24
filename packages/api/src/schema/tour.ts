@@ -2,20 +2,20 @@ import { parseResolveInfo } from "graphql-parse-resolve-info";
 import { PublishStatus } from "@culturemap/core";
 import dedent from "dedent";
 import httpStatus from "http-status";
-import type { Tour as TourRow } from "../generated/prisma/client";
+import type { Tour as TourRow } from "../generated/prisma/client.js";
 
-import { ApiError } from "../utils";
-import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers";
-import { daoTour, daoTourGetForStopWork, daoTourStopReorder } from "../dao";
+import { ApiError } from "../utils/index.js";
+import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers/index.js";
+import { daoTour, daoTourGetForStopWork, daoTourStopReorder } from "../dao/index.js";
 
-import { builder } from "./builder";
-import { listArgs, translatedField } from "./fields";
-import { Image } from "./image";
-import { Module } from "./module";
-import type { ModuleShape } from "./module";
-import { BooleanResult } from "./shared";
-import { TourStop } from "./tourStop";
-import type { TourStopShape } from "./tourStop";
+import { builder } from "./builder.js";
+import { listArgs, translatedField } from "./fields.js";
+import { Image } from "./image.js";
+import { Module } from "./module.js";
+import type { ModuleShape } from "./module.js";
+import { BooleanResult } from "./shared.js";
+import { TourStop } from "./tourStop.js";
+import type { TourStopShape } from "./tourStop.js";
 
 /** A tour row as the data layer returns it, with what a query included. */
 export type TourShape = TourRow & {

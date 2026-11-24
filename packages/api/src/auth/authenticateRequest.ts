@@ -3,10 +3,10 @@ import type { JwtPayload } from "jsonwebtoken";
 import type { Request } from "express";
 import type { AuthenticatedApiUser } from "@culturemap/core";
 
-import { getApiConfig } from "../config";
-import { daoTokenAccessState } from "../dao/token";
-import { authApiUserFromPayload } from "../services/serviceAuth";
-import { TokenTypes } from "../utils/enums";
+import { getApiConfig } from "../config/index.js";
+import { daoTokenAccessState } from "../dao/token.js";
+import { authApiUserFromPayload } from "../services/serviceAuth.js";
+import { TokenTypes } from "../utils/enums.js";
 
 /**
  * Who a request is, from the two credentials it can carry: the access (or

@@ -29,7 +29,6 @@ function distance(λ1: number, φ1: number, λ2: number, φ2: number) {
   return R * d;
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export function geoJSONLineLength(geometry: any) {
   if (geometry.type === "LineString")
     return calculateLength(geometry.coordinates);

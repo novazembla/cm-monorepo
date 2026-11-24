@@ -1,18 +1,13 @@
 {
-  "extends": "../../tsconfig.eslint.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "baseUrl": "./",
+    "noEmit": true,
+    "rootDir": "../..",
     "paths": {
-      "*": ["dist/*"],
-      "@casl/ability": ["../../node_modules/@casl/ability/dist/types/index.d.ts"],
-      "@casl/prisma/runtime": ["../../node_modules/@casl/prisma/dist/types/runtime.d.ts"],
-      "file-type": ["../../node_modules/file-type/source/index.d.ts"]
+      "is-plain-object": ["../../node_modules/is-plain-object/is-plain-object.d.ts"],
+      "@culturemap/core": ["../core/src/index.ts"],
+      "@culturemap/api": ["./src/index.ts"]
     }
   },
-  "exclude": [
-    "../../node_modules",
-    "../../apps/*/.next",
-    "../../packages/*/node_modules",
-    "../../apps/backend"
-  ]
+  "include": ["src", "prisma/*.ts", "prisma.config.ts", "../core/src", "../../apps/api/src"]
 }

@@ -5,8 +5,8 @@ import { accessibleBy } from "@casl/prisma/runtime";
 import { caslSubject, readsPublishedOnly } from "@culturemap/core";
 import type { AppAbility, AppAction, AppSubjectName } from "@culturemap/core";
 
-import { authorizationRejected } from "../errors";
-import { ApiError } from "../utils/ApiError";
+import { authorizationRejected } from "../errors/index.js";
+import { ApiError } from "../utils/ApiError.js";
 
 /**
  * The Prisma `where` of the rows the caller may `action` on `model`, or `null`

@@ -214,9 +214,9 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** TOOLING
 - **Module:** scripts-jobs
-- **What the code does:** `verify` and `verify:step` type-check `packages/api/tsconfig.json`, `apps/backend/tsconfig.json` and `apps/backend/tsconfig.test.json` (the admin tests). The api project extends `tsconfig.eslint.json`, whose `include` names `packages/*/tests/**/*` (the folder is `test`, not `tests`). None of the TypeScript files in `packages/api/test`, `packages/core/test`, `e2e` or `scripts/test` is in a checked project (checked with `tsc --listFilesOnly`). Vitest and Playwright strip types without checking them, so type errors in those tests go unnoticed; `e2e` has no type-check project at all; an ad-hoc check finds one error there: `e2e/tests/events/helpers.ts` › `withUnfilterResponseOrder` passes `{ behavior: "wait" }` as a third argument to `page.unroute`, which takes two (TS2554), so the intended wait for running handlers does not happen.
+- **What the code does:** `verify` and `verify:step` type-check `packages/api/tsconfig.json`, `apps/backend/tsconfig.json` and `apps/backend/tsconfig.test.json` (the admin tests). The api project's `include` names only `src`, `prisma`, `prisma.config.ts`, the core `src` and the `apps/api` `src`: no test folder. None of the TypeScript files in `packages/api/test`, `packages/core/test`, `e2e` or `scripts/test` is in a checked project (checked with `tsc --listFilesOnly`). Vitest and Playwright strip types without checking them, so type errors in those tests go unnoticed; `e2e` has no type-check project at all; an ad-hoc check finds one error there: `e2e/tests/events/helpers.ts` › `withUnfilterResponseOrder` passes `{ behavior: "wait" }` as a third argument to `page.unroute`, which takes two (TS2554), so the intended wait for running handlers does not happen.
 - **What it should do:** every test directory is included by a type-check project that `verify` runs.
-- **Where:** `tsconfig.eslint.json › include`; `package.json › scripts.verify`
+- **Where:** `packages/api/tsconfig.json › include`; `package.json › scripts.verify`
 - **Proven by:** `scripts/test/repo-checks/typecheck-coverage.test.ts › [BUG] KB-702 every test directory is included by a type-check project used in verify`
 
 ### F25 Sitemaps are deleted before the new ones are built
@@ -269,13 +269,5 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `scripts/test/repo-checks/formatting-and-hooks.test.ts › [BUG] F44 git runs the configured hooks: core.hooksPath points to an existing directory with a pre-commit hook`
   - `scripts/test/repo-checks/formatting-and-hooks.test.ts › [BUG] F44 no package.json carries a husky v4 hooks block, which husky 5 and later ignore`
-- **Note:** the Prettier part of the README row is fixed (owner decision round-two owner question Q26, 2026-11-19): the config is now `.prettierrc.json` and keeps the code's style (double quotes, 80 columns, `trailingComma: "es5"`); `prettier --check` reports exactly the same files as before the change.
+- **Note:** the formatter part of the README row is fixed (owner decision round-two owner question Q26, 2026-11-19): the formatter config (`biome.json`) keeps the code's style (double quotes, 80 columns, trailing commas `es5`).
 
-### KB-18601 The built dev seed imports its processing scripts without an extension
-- **Severity:** low
-- **Class:** TOOLING
-- **Module:** scripts-jobs
-- **What the code does:** `seedImportsExports` loads three processing scripts (`processEventDataImportFile`, `processEventDataExportFile`, `processLocationDataExportFile`) with multi-line `import("../../../scripts/<name>")` calls without a file extension. The Babel build leaves these specifiers as they are, so `packages/api/dist/db/seed/dev/importsExports.js` names files that do not exist. Node's ESM loader would fail with `ERR_MODULE_NOT_FOUND` when that step runs from `dist`. The dev seed script runs from source with tsx today, so the failure is latent.
-- **What it should do:** every relative import in the built output names an existing file, as Node's ESM loader requires.
-- **Where:** `packages/api/src/db/seed/dev/importsExports.ts › seedImportsExports`
-- **Proven by:** `packages/api/test/integration/build/build-smoke.test.ts › build smoke: the compiled output under plain Node [BUG] KB-18601 every relative specifier in the built dev seed resolves to an existing file`

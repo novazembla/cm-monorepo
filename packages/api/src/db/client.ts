@@ -1,9 +1,9 @@
-import * as Prisma from "../generated/prisma/client";
+import * as Prisma from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 
-import { getApiConfig } from "../config";
-import { logger } from "../services/serviceLogging";
-import { pgPoolSettings } from "./pool";
+import { getApiConfig } from "../config/index.js";
+import { logger } from "../services/serviceLogging.js";
+import { pgPoolSettings } from "./pool.js";
 
 const apiConfig = getApiConfig();
 const { PrismaClient } = Prisma;

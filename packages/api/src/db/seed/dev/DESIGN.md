@@ -175,7 +175,7 @@ packages/api/src/db/seed/dev/
 scripts/seed/        # authoring scripts (network, run by hand): fetch-images.mjs, build-event-data.ts, geocode-locations.ts, area.ts
 ```
 
-- Runs from source with `tsx` (no build step): `npm run package:api:db:seed:dev:init` → `dotenv -e .env -- tsx packages/api/src/db/seed/dev/index.ts --reset`.
+- Runs from source with `tsx` (no build step): `npm run package:api:db:seed:dev:init` → `NODE_ENV=development tsx --env-file=.env packages/api/src/db/seed/dev/index.ts --reset`.
 - Reset = `TRUNCATE … RESTART IDENTITY CASCADE` on all tables except `_prisma_migrations`, plus removing `public/img/seed/`.
 - **Consistency with the app**: `fullText` is built with the DAOs' own `daoSharedGenerateFullText` and `dao*FullTextKeys` (imported, not copied), so admin search finds seeded rows. `firstEventDate` / `lastEventDate` are computed from the dates. Primary terms are set for `collectPrimaryTerm` taxonomies. Coordinates are hardcoded real Berlin coordinates inside `mapOuterBounds`; no geocoding calls.
 - Old seeds: `init.dev.ts` (broken, F9) and its test are removed (owner decision); `package:api:db:seed:dev:init` runs the new seed. `init.ts`, `accessibility.ts` and the `prisma/manually.*` scripts stay untouched.

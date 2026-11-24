@@ -1,13 +1,13 @@
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 import { defineAbilityFor } from "@culturemap/core";
 import type { AppAbility, AuthenticatedApiUser } from "@culturemap/core";
 
 import { parse } from "graphql";
 
-import { logger } from "../services/serviceLogging";
-import { authenticateRequest } from "../auth/authenticateRequest";
-import type { RequestAuth } from "../auth/authenticateRequest";
-import { isPreviewOperation } from "../auth/previewOperations";
+import { logger } from "../services/serviceLogging.js";
+import { authenticateRequest } from "../auth/authenticateRequest.js";
+import type { RequestAuth } from "../auth/authenticateRequest.js";
+import { isPreviewOperation } from "../auth/previewOperations.js";
 
 export interface ResolverContext {
   req: Request;

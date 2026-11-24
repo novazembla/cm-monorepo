@@ -1,7 +1,7 @@
-import { Prisma, Token } from "../generated/prisma/client";
-import { getPrismaClient } from "../db/client";
+import type { Prisma, Token } from "../generated/prisma/client.js";
+import { getPrismaClient } from "../db/client.js";
 
-import { TokenTypes } from "../utils";
+import { TokenTypes } from "../utils/index.js";
 
 const prisma = getPrismaClient();
 

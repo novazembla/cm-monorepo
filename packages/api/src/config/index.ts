@@ -1,16 +1,16 @@
 import dotenv from "dotenv";
 import merge from "deepmerge";
 import { isPlainObject } from "is-plain-object";
-import { CorsOptions } from "cors";
-import { PartialRecord, AppScopes, safeGuardVariable } from "@culturemap/core";
+import type { CorsOptions } from "cors";
+import { type PartialRecord, type AppScopes, safeGuardVariable } from "@culturemap/core";
 import type {
   ApiImageFormatInfo,
   ApiImageSizeInfoType,
 } from "@culturemap/core";
 import { join, resolve, dirname } from "path";
-import { GeoLocation } from "../types";
+import type { GeoLocation } from "../types/index.js";
 
-import { logger } from "../services/serviceLogging";
+import { logger } from "../services/serviceLogging.js";
 
 dotenv.config();
 
@@ -656,7 +656,6 @@ export const updateApiConfig = (aCfg: ApiConfigOverwrite) => {
       }
     );
   } catch (Err) {
-    // eslint-disable-next-line no-console
     console.error(Err);
   }
 };

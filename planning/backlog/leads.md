@@ -3,9 +3,9 @@
 Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`; the full handovers are under their `round/*` tags, see `docs/rounds.md`). A round that takes a lead on moves it into its plan and deletes it here. Bugs are not leads: they live in `docs/known-bugs/`.
 
 ## Dependencies and build
-- react-router 8, TypeScript 7, Vite 8, `eslint-plugin-react-hooks` 7 (see `plan-build-tools.md`).
+- react-router 8.
 - Bump lodash, deepmerge and is-plain-object in `packages/api` and `packages/core` so that one copy of each remains.
-- `npm ls` "invalid" lines outside React: the optional peers of `@hookform/resolvers` (ajv 8, effect 4), exceljs's `uuid` 11, the `@culturemap/*` workspace links in `apps/api`.
+- `npm ls` "invalid" lines outside React: the optional peers of `@hookform/resolvers` (ajv 8, effect 4), exceljs's `uuid` 11.
 - A bundle-size budget for the admin app; code-split the map and editor libraries.
 - Drag and drop: `plan-dnd-migration.md`.
 

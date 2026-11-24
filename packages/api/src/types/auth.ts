@@ -1,4 +1,4 @@
-import {
+import type {
   PartialRecord,
   JwtPayloadAuthenticatedApiUser,
 } from "@culturemap/core";

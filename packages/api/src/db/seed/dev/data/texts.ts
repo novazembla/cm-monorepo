@@ -2,7 +2,7 @@
  * Text building blocks of the dev seed (German / English), so the realistic records read like
  * real entries rather than lorem ipsum. `{name}` is replaced with the record's name.
  */
-import type { InstitutionKey } from "./locations";
+import type { InstitutionKey } from "./locations.js";
 
 type Bi = { de: string; en: string };
 

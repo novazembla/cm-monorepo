@@ -1,7 +1,6 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable no-console */
+// biome-ignore-all lint/correctness/noUnusedVariables: the seed script keeps helpers and lists it does not use yet
 
-import { createPrismaClient } from "../client";
+import { createPrismaClient } from "../client.js";
 import bcrypt from "bcrypt";
 
 import { LoremIpsum } from "lorem-ipsum";
@@ -229,7 +228,6 @@ async function main() {
 
   console.log("Create modules");
 
-  // eslint-disable-next-line no-console
 
   await Promise.all(
     [

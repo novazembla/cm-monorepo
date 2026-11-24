@@ -1,8 +1,8 @@
 {
-  "extends": "./tsconfig.eslint.json",
-  "ts-node": {
-    "moduleTypes": {
-      "*.ts": "cjs"
-    }
-  }
+  "files": [],
+  "references": [
+    { "path": "./packages/core/tsconfig.build.json" },
+    { "path": "./packages/api/tsconfig.build.json" },
+    { "path": "./apps/api/tsconfig.build.json" }
+  ]
 }

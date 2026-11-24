@@ -1,25 +1,25 @@
-import jwt, { JwtPayload } from "jsonwebtoken";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 import httpStatus from "http-status";
 import { addDays, addMinutes } from "date-fns";
 import {
   roles,
-  RoleNames,
-  JwtPayloadAuthenticatedApiUser,
+  type RoleNames,
+  type JwtPayloadAuthenticatedApiUser,
 } from "@culturemap/core";
-import { Response } from "express";
+import type { Response } from "express";
 
-import { getApiConfig } from "../config";
-import { AuthPayload } from "../types/auth";
+import { getApiConfig } from "../config/index.js";
+import type { AuthPayload } from "../types/auth.js";
 import {
   daoTokenCreate,
   daoTokenDeleteMany,
   daoTokenQueryFirst,
-} from "../dao/token";
-import { daoUserGetByEmail } from "../dao/user";
+} from "../dao/token.js";
+import { daoUserGetByEmail } from "../dao/user.js";
 
-import { ApiError, TokenTypes } from "../utils";
+import { ApiError, TokenTypes } from "../utils/index.js";
 
-import { logger } from "./serviceLogging";
+import { logger } from "./serviceLogging.js";
 
 export const generateToken = (
   scope: string,
@@ -364,7 +364,6 @@ export const tokenProcessRefreshToken = (
       new Date().getTime(),
   });
 
-  // eslint-disable-next-line no-param-reassign
   (authPayload as any).tokens.refresh.token = "content is hidden ;-P";
 
   return authPayload;

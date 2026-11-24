@@ -8,20 +8,20 @@ import {
   daoSharedGetTranslatedSelectColumns,
   daoSharedMapTranslatedColumnsInRowToJson,
   daoTour,
-} from "../dao";
-import { getApiConfig } from "../config";
-import { parseOrReject } from "../dao/allowlist";
-import { htmlToTrimmedString } from "../utils";
+} from "../dao/index.js";
+import { getApiConfig } from "../config/index.js";
+import { parseOrReject } from "../dao/allowlist.js";
+import { htmlToTrimmedString } from "../utils/index.js";
 
-import { builder } from "./builder";
-import { Image } from "./image";
-import { EventDate } from "./event";
-import type { EventDateShape } from "./event";
-import { Location } from "./location";
-import type { LocationShape } from "./location";
-import { GeoPoint } from "./shared";
-import { Term } from "./term";
-import type { TermShape } from "./term";
+import { builder } from "./builder.js";
+import { Image } from "./image.js";
+import { EventDate } from "./event.js";
+import type { EventDateShape } from "./event.js";
+import { Location } from "./location.js";
+import type { LocationShape } from "./location.js";
+import { GeoPoint } from "./shared.js";
+import { Term } from "./term.js";
+import type { TermShape } from "./term.js";
 
 const descriptionMaxLength = 300;
 

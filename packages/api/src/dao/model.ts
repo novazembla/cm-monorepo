@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import lodash from "lodash";
-import { Prisma } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import {
   PublishStatus,
   caslSubject,
@@ -8,26 +8,26 @@ import {
 } from "@culturemap/core";
 import type { AppAbility, AppSubjectName } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils";
-import { authorizationRejected } from "../errors";
-import { getApiConfig } from "../config";
-import { getPrismaClient } from "../db/client";
-import type { CulturemapScopes } from "../config";
+import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
+import { authorizationRejected } from "../errors/index.js";
+import { getApiConfig } from "../config/index.js";
+import { getPrismaClient } from "../db/client.js";
+import type { CulturemapScopes } from "../config/index.js";
 import {
   allowlist,
   invalidInput,
   pageArgs,
   parseFilters,
   parseOrReject,
-} from "./allowlist";
-import type { RelationAction } from "./allowlist";
-import { assertCanLink } from "./link";
-import { mapJsonToTranslatedColumns } from "../translations";
+} from "./allowlist.js";
+import type { RelationAction } from "./allowlist.js";
+import { assertCanLink } from "./link.js";
+import { mapJsonToTranslatedColumns } from "../translations/index.js";
 import {
   SLUG_SAME_IN_RECORD_HINT,
   daoSharedCheckSlugUnique,
   daoSharedGenerateFullText,
-} from "./shared";
+} from "./shared.js";
 import {
   abilityWhere,
   andWhere,
@@ -37,7 +37,7 @@ import {
   isUnrestricted,
   readShape,
   refusedOrMissing,
-} from "./ability";
+} from "./ability.js";
 
 type Row = Record<string, any>;
 type Where = Record<string, any>;

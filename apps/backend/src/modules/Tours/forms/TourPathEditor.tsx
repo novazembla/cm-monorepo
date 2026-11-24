@@ -83,9 +83,9 @@ export const TourPathEditor = ({
       refMap.current?.destroy();
       refMap.current = undefined;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path is pushed to the map when the map object or the serialised path changes
   useEffect(() => {
     if (refMap.current) {
       refMap.current.setTourStops(tourStops);
@@ -93,15 +93,14 @@ export const TourPathEditor = ({
       
     }
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refMap.current, JSON.stringify(path)]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the tour stops are pushed to the map when the map object or the stops change
   useEffect(() => {
     if (refMap.current) {
       refMap.current.setTourStops(tourStops);
     }
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refMap.current, JSON.stringify(tourStops)]);
 
   return (
