@@ -102,7 +102,7 @@ After each phase: update the scratchpad, log decisions, report to the owner in p
 ## 5. Owner questions and decisions
 
 **Owner questions:**
-- Every question to the owner (plan questions, open points during the round, points left at the handover) lives in one file per round: `work/<round>-questions.md`. It is ephemeral (deleted at close, §15). The orchestrator also gives each question in the chat, in the same form.
+- Every question to the owner (plan questions, open points during the round, points left at the handover) lives in one file per round: `work/<round>-questions.md`. It is ephemeral (deleted at close, §15). In the chat, the orchestrator only points to the file and names each new question by number and short title; it never repeats the questions in full there.
 - Format: one section per question, bullets, **never a table**:
   ```markdown
   ### Q<n> <short title>

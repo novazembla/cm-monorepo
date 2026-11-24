@@ -25,7 +25,7 @@ This file adds the practice: how to run a round quickly and safely, the commands
    - **(c) Coverage:** which tests already pin the behaviour at risk, and which must be written **before** the change.
    - Give them verified facts and questions, never your hypothesis.
 3. **Write the plan** in `planning/<round>/plan.md`. Group the work into as few steps as the risk allows; libraries that must move together go into one step.
-4. **Ask the owner once, up front, with concrete questions only:** write them to `work/<round>-questions.md` (format: runbook §5 and §8 below: bullets with context, options and recommendation, never a table), with "defaults by analogy" in one block, and post them in the chat. After approval the round runs without the owner, except for contract decisions and visual baselines.
+4. **Ask the owner once, up front, with concrete questions only:** write them to `work/<round>-questions.md` (format: runbook §5 and §8 below: bullets with context, options and recommendation, never a table), with "defaults by analogy" in one block. In the chat, only point to the file and name each question by number and short title; never repeat the file's text there. After approval the round runs without the owner, except for contract decisions and visual baselines.
 5. **Baseline before the first step**, yourself, alone (§3). Never reuse numbers from an earlier round: the tree moves.
 
 ## 2. Roles in practice
@@ -75,7 +75,7 @@ The contents are in runbook §6 and §7. Always say explicitly:
 
 ## 8. Talking to the owner
 - **Status:** short lines while working, plain words.
-- **Each question:** goes into `work/<round>-questions.md` in the runbook §5 format: a `### Q<n>` section with **Context**, **Options**, **Recommendation** and an empty **Answer** bullet. Never as a table: the owner does not answer tables. Post the same text in the chat. Ask only what changes what you do.
+- **Each question:** goes into `work/<round>-questions.md` in the runbook §5 format: a `### Q<n>` section with **Context**, **Options**, **Recommendation** and an empty **Answer** bullet. Never as a table: the owner does not answer tables. In the chat, point to the file and list only the new questions' numbers and short titles; never print the questions in full (it doubles the tokens). Ask only what changes what you do.
 - **Copies:** the plan's §6 and the handover's open points may keep a compact copy (a table is fine there); the question file wins when they differ.
 - **Open points during the round** go into the same file, numbered on. Log decisions in `planning/<round>/decisions.md` with their kind as they are taken; a **rule** decision also edits `docs/constitution.md`.
 - **Final report:** results before and after (passed, `[BUG]` ledger, visual); closed and new IDs, and commits; what needs a decision; what was **not** verified after the last commit.
