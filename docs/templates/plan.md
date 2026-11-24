@@ -50,7 +50,9 @@ Test rounds add an appendix per step: numbered cases, expected `[BUG]` cases wit
 |---|---|---|---|
 
 ## 6. Owner questions
-| # | Question | Options | Recommendation |
+The owner answers in `work/<round>-questions.md` (runbook §5 format: per question **Context**, **Options**, **Recommendation**, **Answer**; no tables). This section is a compact copy; the file wins when they differ.
+
+| # | Question | Recommendation | Answer / decision |
 |---|---|---|---|
 
 Defaults by analogy (applied unless the owner objects): <list>

@@ -32,7 +32,7 @@ This runbook names no module, round or decision. Those belong in a round's plan 
 | `docs/` | architecture, constitution, this runbook, `rounds.md`, templates, bug policy, the bug lists, the security view, flaky tests, coverage exclusions, dead code | as long as the code; kept current | yes |
 | `planning/<round>/` | `plan.md`, `decisions.md`, `handover.md` of an open round | until the round closes (§15) | yes |
 | `planning/backlog/` | plans and collected work nobody has scheduled yet | until a round takes them on, or the owner drops them | yes |
-| `work/` | briefs, `_common.md`, scratchpad, design notes, baselines, ledgers, logs, open-point files, spike folders | until the round closes | no (gitignored) |
+| `work/` | briefs, `_common.md`, scratchpad, design notes, baselines, ledgers, logs, the owner question file (`<round>-questions.md`, §5), spike folders; every entry named `work/<round>…` | until the round closes | no (gitignored) |
 | `test-results/` | run reports | until the round closes | no |
 
 Rules:
@@ -73,7 +73,7 @@ Rules:
    - §1 goal, non-goals and the contract the round must keep (constitution, "Contract"). §2 facts that overrule earlier documents. §3 steps, each with **Kind** (groundwork or implementing), **Changes**, **Owns** (exact paths), **Closes** (IDs and pattern slugs, including the copies the pattern row lists without an entry), **Keeps** (tests that must stay green unchanged), **Test changes expected**, **Contract impact**, **Gate tier** (§14) and **Undo**. §4 harness changes and seams, each with its smoke. §5 owner questions. §6 orchestration. §7 definition of done.
    - **Test rounds** add one appendix per step with numbered cases (`L-A1`, …; the case ID ends the test title), `[BUG]` marked where a bug is expected, and the **pre-assigned new IDs** and existing entries each step may edit.
    - **Order:** fixes into shared modules on the current stack come before stack changes, so a later framework swap only moves the attachment point. Risky or unverified items get a spike first.
-   - **Ask the owner every behaviour and contract question up front.** Group "defaults by analogy" (same rule as in another module) in one block the owner can approve at once; ask the rest one by one, each with options and a recommendation. Record answers as decisions (§5).
+   - **Ask the owner every behaviour and contract question up front**, in the question file and format of §5. Group "defaults by analogy" (same rule as in another module) in one block the owner can approve at once; ask the rest one by one. Record answers as decisions (§5).
 3. **Owner approval.** The round starts from a clean tree. If `git status` shows changes the round did not make, ask the owner whether to commit them first or leave them out of every commit. The approved plan and decisions file are committed.
 4. **WP0, alone.**
    - **Baseline on the untouched tree, first**, saved in `work/<round>-baseline/`: `test:all` counts and the ledger; for an upgrade `verify:step` instead of `test:all`, and also `verify:build`, `check-bugs --final`, `flake-report` and `npm ls` of the packages the round changes. Never reuse numbers from an earlier round.
@@ -85,7 +85,7 @@ Rules:
    - **Upgrade rounds** run steps one after the other by default, because production changes share files. Steps may run in parallel (at most three) only when their owned paths, including shared modules, are disjoint. A step that changes dependencies, the lockfile, the build or the e2e stack always runs alone.
    - **Test rounds** run at most three steps at the same time, each in its own **new** directories; test files of earlier rounds are read-only to them. Largest first. A step that needs the e2e stack or a build runs when nothing else runs.
    - Each step: runs its targets red (`test:bugs -- --wp WPn`), does the work, runs its targeted checks (§7), handles bugs (§8, §9), gets ESLint and `tsc` clean, reports. The orchestrator then accepts it (§14).
-   - A step that needs an owner decision waits; its question goes into `work/<round>-open-points.md`. Independent steps go on.
+   - A step that needs an owner decision waits; its question goes into `work/<round>-questions.md` (§5). Independent steps go on.
 7. **Bug-list step** (an agent or the orchestrator): cross-step proofs, pattern rows, register lines, `security-view`, `check-bugs --final`. Most of this already happens per step; this step catches what spans steps.
 8. **Verification** (one agent, alone, checks only):
    - one full gate: `verify:step` (upgrade) or `test:all` plus the type checks (test round), with the ledger and counts compared to the plan. **Do not run `npm run verify` on a commit where `verify:step` passed:** `verify` (the type checks, `test:gate`, `verify:schema`) is a strict subset of `verify:step` (the same with `test:all`), and running it again costs about 15 minutes for nothing;
@@ -93,14 +93,32 @@ Rules:
    - the hygiene grep (§14);
    - test rounds: every case ID has a test, and the diff holds no production change beyond approved seams;
    - upgrade rounds: contract tests unchanged unless an owner decision changed them; every test change classified (§10); one commit per step, each message with its closed IDs; nothing outside the owned paths, no unplanned dependency.
-9. **Open points → owner → follow-up steps.** The collected open points go to the owner in one block (context, options, recommendation each). The answers become decisions and, where needed, follow-up steps **inside this round**, before the handover. Any change after verification needs a new verification.
+9. **Open points → owner → follow-up steps.** The collected open points go to the owner in one block, from the question file (§5). The answers become decisions and, where needed, follow-up steps **inside this round**, before the handover. Any change after verification needs a new verification.
 10. **Handover** (`planning/<round>/handover.md`, from `docs/templates/handover.md`). Security first. Then the result, what changed, the review list of test changes, decisions, deploy notes, flakes and leads for the next round.
 11. **Close** (§15), once the owner has accepted the handover.
 
 After each phase: update the scratchpad, log decisions, report to the owner in plain words.
 
-## 5. Decisions
+## 5. Owner questions and decisions
 
+**Owner questions:**
+- Every question to the owner (plan questions, open points during the round, points left at the handover) lives in one file per round: `work/<round>-questions.md`. It is ephemeral (deleted at close, §15). The orchestrator also gives each question in the chat, in the same form.
+- Format: one section per question, bullets, **never a table**:
+  ```markdown
+  ### Q<n> <short title>
+  - **Context:** what was found, the facts behind it and why it matters. Self-contained: no reference to a table, file or agent report the owner has not read.
+  - **Options:**
+    - (a) … what it means and what it costs
+    - (b) …
+  - **Recommendation:** the option, and why.
+  - **Answer:** (empty until the owner answers; then the answer, its date, and the decision ID)
+  ```
+- "Defaults by analogy" stand as one bullet list at the top of the file, approved as a block.
+- Ask only what changes what happens next. Numbers run on through the round (Q1, Q2, … never restart).
+- Copies: the plan's owner-question section and the handover's open points may hold a compact copy (a table is fine there). The question file is what the owner answers; if the two differ, the file wins and the copy is updated.
+- An answer becomes a decision (below) before work that depends on it starts.
+
+**Decisions:**
 - During a round, decisions go into `planning/<round>/decisions.md`, numbered `D1`, `D2`, … within the round. Only the orchestrator (or the owner) edits the file; agents report decisions.
 - Each decision: **What**, **Alternatives**, **Why** (record the owner's reason only if the owner gave one), **Who** (owner or orchestrator), **Undo**, and its **Kind**:
   - **rule:** a product, behaviour, contract, security or architecture rule that holds after the round. It also changes `docs/constitution.md`, in the same commit as the code it governs;
@@ -264,7 +282,7 @@ After §13:
 3. **Silencing grep:** new `.only`, `.skip`, `it.fails`, `eslint-disable`, `@ts-ignore`, `@ts-expect-error` each have a reason, or go.
 4. **Classify every changed test file** under §10. An assertion change without an owner decision sends the step back.
 5. **Ledger** for the step's scope, then the checks of §9 step 10.
-6. **Review** by a fresh reviewer (§3). Review and its fixes come **before** the gate, never in parallel with it. A contract question goes to the open points, and the step waits.
+6. **Review** by a fresh reviewer (§3). Review and its fixes come **before** the gate, never in parallel with it. A contract question goes to the question file (§5), and the step waits.
 7. **Gate, tiered by blast radius** (the plan names each step's tier):
    - **Full gate** (auth, session or link chain, routing, the UI framework or React, a shared toolchain, anything under `packages/*`, and the verification phase): `CM_TEST_RUN_ID=<round>-wpN npm run verify:step`, alone. It runs the type checks (`verify:types:admin`, `verify:types:admin-tests`, `verify:types:api`), then `test:all`, then the schema diff. Do not run `verify` after it: its checks are a strict subset. `verify:build` too if dependencies or the build changed.
    - **Targeted gate** (small or medium blast radius, admin-app-only steps; precondition: nothing under `packages/` changed and `npm ls --workspace packages/api` is unchanged): the three `verify:types:*` scripts, the Vitest `unit` and `browser` projects, e2e limited to the step's areas by tag, JSON reports to `test-results/<id>/`, the ledger without the `integration` rows, and `check-bugs` at the default level.
@@ -289,7 +307,12 @@ Once the owner has accepted the handover and no run of the round is still going:
 5. **Delete** `planning/<round>/` in the next commit.
 6. **One line in `docs/rounds.md`:** name, kind, dates, goal in a sentence, outcome in a sentence, tag.
 7. `CURRENT_ROUND` in `bug-scopes.mjs` stays as it is; the next round's WP0 switches it (§6). The round's scopes stay too: `check-bugs --scope` still uses them.
-8. **Clean up:** `node scripts/test/clean-results.mjs <round>` (dry run; check the list, add `--except <other round>` when a shorter name matches a longer one), then with `--yes`. `test-results/flake-history.jsonl` stays. Then delete `work/<round>*` with direct `rm -rf <absolute path>` commands.
+8. **Clean up test results:** `node scripts/test/clean-results.mjs <round>` (dry run; check the list, add `--except <other round>` when a shorter name matches a longer one), then with `--yes`. `test-results/flake-history.jsonl` stays.
+9. **Clean up work files.** Nothing of the round stays in `work/` or in a worktree:
+   - `ls -la work/` and assign every entry. Delete the round's entries: `work/<round>*` (folder, baseline, questions file, ledgers, logs, spike folders), plus entries without the prefix that the round created or consumed (the visual review page `work/review/`, an input note from an earlier session once its content is in the plan or handover). Entries that belong to no open round and that the round did not make: ask the owner, never delete on a guess.
+   - Worktrees the round's agents created: `git worktree list`; `git worktree remove --force <absolute path>`, then `git branch -D <its branch>` (only the agent's own worktree branch).
+   - Each deletion is a direct `rm -rf <absolute path>` command (§7).
+   - Check: `ls work/` lists nothing of the round, `git worktree list` no worktree of it.
 
 To read an old round: `git show round/<round>:planning/<round>/handover.md`, or `git log round/<round>` for its commits.
 

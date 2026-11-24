@@ -71,7 +71,11 @@ To confirm by the owner: <items>
 <…>
 
 ## 12. Open points for the owner
-1. <question with context, options, recommendation>
+Copied from the question file (runbook §5); each point with its context, options and recommendation as bullets.
+### Q<n> <short title>
+- **Context:** <…>
+- **Options:** <(a) …, (b) …>
+- **Recommendation:** <…>
 
 ## 13. Leads for the next round
 - <…>
