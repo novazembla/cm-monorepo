@@ -17,5 +17,6 @@ Open rounds have their record in `planning/<round>/` and no line here yet.
 | api | upgrade | 2026-11-21 – 11-23 | Move the API to a maintained stack so each security class has one shared fix | GraphQL Yoga, Express 5, Pothos, Prisma 7; 127 bugs closed; printed schema unchanged except one scalar text | `round/api` |
 | chakra | upgrade | 2026-11-22 – 11-23 | Chakra UI 3 in the admin app, keeping the Chakra 2 look | Chakra 3 with the old look; visual baselines kept (reference tag `chakra2-visual-reference`) | `round/chakra` |
 | admin-deps | upgrade | 2026-11-23 – 11-24 | The admin app's other dependencies: React 19, react-router 7, Apollo Client 4, the table, map and form libraries | Done in one round with session follow-ups (retries, tabs share the session); its rules are in the constitution | `round/admin-deps` |
+| build-tools | upgrade | 2026-11-24 | One current build toolchain: TypeScript 7, `tsc -b` for the API packages, Vite 8, Biome instead of ESLint, Prettier and Babel, working git hooks | Done in one step with one full verification at the end; build smoke tests now run in `test:all`; no runtime library changed | `round/build-tools` |
 
 Paused, not closed: round **three** (integration tests for the correct cells of the cross-cutting sweep). Its record is in `planning/round-three/`; entries it still owns carry `pending – round three`.
