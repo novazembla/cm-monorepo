@@ -27,6 +27,7 @@ Maintenance rules (§3.7): the list holds open bugs only; when an entry's **Modu
 
 ## Standing rules
 
+- `staging` is the base branch for all work: new branches are cut from `staging`, and diffs, comparisons and pull requests target `staging` (not `main`).
 - Never read, print or copy `.env` or `.environment`.
 - Tests use only the Testcontainers database, never a developer database.
 - Tests never import `apps/api/src/index.ts` and never call `startApi()`.
