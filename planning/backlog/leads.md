@@ -1,6 +1,6 @@
 # Leads for later rounds
 
-Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`; the full handovers are under their `round/*` tags, see `docs/rounds.md`). A round that takes a lead on moves it into its plan and deletes it here. Bugs are not leads: they live in `docs/known-bugs/`.
+Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`, `build-tools`; the full handovers are under their `round/*` tags, see `docs/rounds.md`). A round that takes a lead on moves it into its plan and deletes it here. Bugs are not leads: they live in `docs/known-bugs/`.
 
 ## Dependencies and build
 - react-router 8.
@@ -9,6 +9,9 @@ Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`; t
 - A bundle-size budget for the admin app; code-split the map and editor libraries.
 - Drag and drop: `plan-dnd-migration.md`.
 - `.env` `${VAR}` expansion: the `package:api:*` scripts load `.env` with Node's `--env-file`, which does not expand `${VAR}` (owner: accept, use literal values; round `build-tools` Q16). If expansion is wanted again, load the scripts' env through `dotenv` + `dotenv-expand` instead.
+- `fallow` dependency findings: `dotenv` is listed at the root but not imported there; `@prisma/adapter-pg`, `pg` and `sharp` are imported but not listed in the importing package.
+- The Biome warnings, mostly in the admin app: unused `React` imports, extra hook dependencies, `useComponentExportOnlyModules`.
+- `packages/api/tsconfig.json` (`verify:types:api`) has no `verbatimModuleSyntax`; the build configs and Biome's `useImportType` cover the gap.
 
 ## API
 - GraphQL request limits (Pothos `plugin-complexity`, a cap on `in`/`AND`/`OR`): `plan-limits.md`.
@@ -26,3 +29,4 @@ Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`; t
 - Tests still use third-party selectors for leaflet, drag and drop and tiptap.
 - The test-runner flakes share a cause: dependency re-optimisation and full-run load. A warm-up of the browser project after installs would remove FLAKE-11.
 - `security-view.mjs` without `--check` rewrites `docs/known-security-issues.md` even when the content does not change.
+- Test runs got slower with Vite 8 (round `build-tools`, not measured further by owner choice): e2e about +15 %, the integration project about +40 % summed file time, the browser project about +14 %. Candidates: Vite 8's Rolldown/Oxc module pipeline, the build smoke tests competing for CPU, a working copy inside Dropbox.
