@@ -14,7 +14,10 @@
  *   child.stderr(); child.stdout(); child.alive()
  *   await child.stop();                                   // SIGTERM, then SIGKILL after 3 s; also in afterAll
  *
- * Options: startChildApi({ config, culturemapConfig: false, processHandlers: false, env }).
+ * Options: startChildApi({ config, culturemapConfig: false, processHandlers: false, env, build: "dist" }).
+ * - build: "dist" runs the BUILT code (packages/api/dist, apps/api/build/processHandlers.js) under plain Node, with
+ *   no tsx loader and no tsconfig (entry support/child-api-dist-entry.mjs). Everything else is the same. Needs a
+ *   fresh build (integration/build/ makes one).
  * - Same database as the test (the worker's cm_test_<n>, reset before each test as usual);
  *   the URL guard runs in the child too. TEST_ENV only; no .env is read.
  * - The child runs packages/api/src with tsx (like the e2e stack), but assembles the app
@@ -85,6 +88,7 @@ export async function fetchWithDeadline(
 }
 
 const ENTRY = resolve(REPO_ROOT, "packages/api/test/support/child-api-entry.ts");
+const DIST_ENTRY = resolve(REPO_ROOT, "packages/api/test/support/child-api-dist-entry.mjs");
 // node + the tsx loader in ONE process (the tsx CLI would add a wrapper process that a
 // SIGKILL does not reach, leaving an orphan)
 const TSX_LOADER = pathToFileURL(resolve(REPO_ROOT, "node_modules/tsx/dist/loader.mjs")).href;
@@ -92,26 +96,29 @@ const live = new Set<ChildProcess>();
 let exitHookInstalled = false;
 
 export async function startChildApi(
-  opts: { config?: Record<string, unknown>; culturemapConfig?: boolean; processHandlers?: boolean; env?: Record<string, string>; readyTimeoutMs?: number } = {}
+  opts: { config?: Record<string, unknown>; culturemapConfig?: boolean; processHandlers?: boolean; env?: Record<string, string>; readyTimeoutMs?: number; build?: "dist" } = {}
 ): Promise<ChildApi> {
   const cwd = mkdtempSync(join(sandboxDir(), "child-api-"));
   for (const d of ["public", "csv", "logs", "packages/api/src/types", "packages/api/graphql"]) mkdirSync(join(cwd, d), { recursive: true });
+  const dist = opts.build === "dist";
   // @culturemap/core from src (the in-process tests use src too; dist may be stale or missing)
   const tsconfig = join(cwd, "tsconfig.child.json");
-  writeFileSync(
-    tsconfig,
-    JSON.stringify({
-      compilerOptions: {
-        target: "es2022",
-        module: "esnext",
-        moduleResolution: "node",
-        esModuleInterop: true,
-        allowJs: true,
-        baseUrl: REPO_ROOT,
-        paths: { "@culturemap/core": ["packages/core/src/index.ts"] },
-      },
-    })
-  );
+  if (!dist) {
+    writeFileSync(
+      tsconfig,
+      JSON.stringify({
+        compilerOptions: {
+          target: "es2022",
+          module: "esnext",
+          moduleResolution: "node",
+          esModuleInterop: true,
+          allowJs: true,
+          baseUrl: REPO_ROOT,
+          paths: { "@culturemap/core": ["packages/core/src/index.ts"] },
+        },
+      })
+    );
+  }
 
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? "",
@@ -125,8 +132,8 @@ export async function startChildApi(
     ...(opts.env ?? {}),
   };
 
-  env.TSX_TSCONFIG_PATH = tsconfig;
-  const child = spawn(process.execPath, ["--import", TSX_LOADER, ENTRY], { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+  if (!dist) env.TSX_TSCONFIG_PATH = tsconfig;
+  const child = spawn(process.execPath, dist ? [DIST_ENTRY] : ["--import", TSX_LOADER, ENTRY], { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
   live.add(child);
   if (!exitHookInstalled) {
     exitHookInstalled = true;

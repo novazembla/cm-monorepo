@@ -270,3 +270,12 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `scripts/test/repo-checks/formatting-and-hooks.test.ts › [BUG] F44 git runs the configured hooks: core.hooksPath points to an existing directory with a pre-commit hook`
   - `scripts/test/repo-checks/formatting-and-hooks.test.ts › [BUG] F44 no package.json carries a husky v4 hooks block, which husky 5 and later ignore`
 - **Note:** the Prettier part of the README row is fixed (owner decision round-two owner question Q26, 2026-11-19): the config is now `.prettierrc.json` and keeps the code's style (double quotes, 80 columns, `trailingComma: "es5"`); `prettier --check` reports exactly the same files as before the change.
+
+### KB-18601 The built dev seed imports its processing scripts without an extension
+- **Severity:** low
+- **Class:** TOOLING
+- **Module:** scripts-jobs
+- **What the code does:** `seedImportsExports` loads three processing scripts (`processEventDataImportFile`, `processEventDataExportFile`, `processLocationDataExportFile`) with multi-line `import("../../../scripts/<name>")` calls without a file extension. The Babel build leaves these specifiers as they are, so `packages/api/dist/db/seed/dev/importsExports.js` names files that do not exist. Node's ESM loader would fail with `ERR_MODULE_NOT_FOUND` when that step runs from `dist`. The dev seed script runs from source with tsx today, so the failure is latent.
+- **What it should do:** every relative import in the built output names an existing file, as Node's ESM loader requires.
+- **Where:** `packages/api/src/db/seed/dev/importsExports.ts › seedImportsExports`
+- **Proven by:** `packages/api/test/integration/build/build-smoke.test.ts › build smoke: the compiled output under plain Node [BUG] KB-18601 every relative specifier in the built dev seed resolves to an existing file`

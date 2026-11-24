@@ -100,7 +100,7 @@ describe("check-bugs parser", () => {
     expect(scopeMatcher(SCOPES["r2-wp1"])("KB-101")).toBe(true);
     expect(scopeMatcher(SCOPES["r1-wp3"])("BD-13")).toBe(true);
     expect(scopeMatcher({ modules: ["events"] })("X-1", ["events"])).toBe(true);
-    expect(wpScope("WP3")).toBe("admin-deps-wp3");
+    expect(wpScope("WP1")).toBe("build-tools-wp1");
     const deps0 = scopeMatcher(SCOPES["admin-deps-wp0"]);
     expect(["KB-17001", "KB-18219", "SEC-18301", "KB-18319"].every((id) => deps0(id))).toBe(true);
     expect(["KB-17020", "KB-17101", "KB-18320"].some((id) => deps0(id))).toBe(false);

@@ -140,6 +140,7 @@ temp/
 
 dist/
 build/
+!packages/api/test/integration/build/
 live/
 
 data/*
