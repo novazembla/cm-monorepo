@@ -36,7 +36,7 @@ import { dataImportHeadersLocation } from "@culturemap/core";
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
-import { VISUAL_NOW } from "../../support/scenarios";
+import { settle } from "../../support/visual";
 import { DataImportStatus, FileStatus, PublishStatus, type Factories } from "../../../packages/api/test/support/factories";
 import {
   ADDRESS,
@@ -52,13 +52,6 @@ import {
 } from "../locations/helpers";
 
 const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.001 } as const;
-
-async function settle(page: Page) {
-  // fixed only now: fixed before login, the SPA's token-refresh timer overflows and the session is lost
-  await page.clock.setFixedTime(VISUAL_NOW);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.mouse.move(0, 0);
-}
 
 /** Wait until the window does not scroll any more (the forms scroll to the first error smoothly). */
 async function scrollAtRest(page: Page) {

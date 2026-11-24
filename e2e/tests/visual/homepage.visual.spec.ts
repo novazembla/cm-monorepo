@@ -38,6 +38,10 @@ async function openHomepage(page: Page, o: { loaded: boolean }) {
     await expect(page.getByText("Kulturhaus Mitte", { exact: true })).toBeVisible();
     await expect(page.getByText("Über das Projekt", { exact: true })).toBeVisible();
     await expect(page.getByRole("textbox", { name: /Mission statement/ }).first()).toContainText("Wir zeigen");
+    // a highlight that already has its item locks its type: the shot is taken after that lock
+    const types = page.getByRole("combobox", { name: /^Type/ });
+    expect(await types.count()).toBeGreaterThan(0);
+    for (const type of await types.all()) await expect(type).toBeDisabled();
   }
 }
 

@@ -23,20 +23,13 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb, waitForToken } from "../../support/db";
 import { loginAs, loginWithSession } from "../../support/auth";
-import { VISUAL_NOW, usersSeveralPages } from "../../support/scenarios";
+import { usersSeveralPages } from "../../support/scenarios";
 import { API_URL } from "../../paths";
-import { shootOpen } from "../../support/visual";
+import { settle, shootOpen } from "../../support/visual";
 import { openProfile, openUsersList, userRow } from "../users/helpers";
 
 const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.001 } as const;
 const FULL = { ...SHOT, fullPage: true } as const;
-
-async function settle(page: Page) {
-  // fixed only now: fixed before login, the SPA's token-refresh timer overflows and the session is lost
-  await page.clock.setFixedTime(VISUAL_NOW);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.mouse.move(0, 0);
-}
 
 /** Wait until the window does not scroll any more (the forms scroll to the first error smoothly). */
 async function scrollAtRest(page: Page) {

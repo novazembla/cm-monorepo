@@ -35,7 +35,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
-import { VISUAL_NOW } from "../../support/scenarios";
+import { settle } from "../../support/visual";
 import { PublishStatus, type Factories } from "../../../packages/api/test/support/factories";
 import { checkFilter, filterReset, filterToggle } from "../locations/helpers";
 import {
@@ -52,13 +52,6 @@ import {
 } from "../tours/helpers";
 
 const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.001 } as const;
-
-async function settle(page: Page) {
-  // fixed only now: fixed before login, the SPA's token-refresh timer overflows and the session is lost
-  await page.clock.setFixedTime(VISUAL_NOW);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.mouse.move(0, 0);
-}
 
 /** Five tours: order numbers 1..5, mixed status, 0–3 stops. */
 async function fiveTours(f: Factories) {

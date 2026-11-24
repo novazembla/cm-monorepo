@@ -29,7 +29,8 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
-import { VISUAL_NOW, csvImportReady, eventsList35, exportReady } from "../../support/scenarios";
+import { settle } from "../../support/visual";
+import { csvImportReady, eventsList35, exportReady } from "../../support/scenarios";
 import { DataImportStatus, PublishStatus, type Factories } from "../../../packages/api/test/support/factories";
 import type { Baseline } from "../../../packages/api/test/support/baseline";
 import { seededAt } from "../locations/helpers";
@@ -43,14 +44,6 @@ import {
 } from "../events/helpers";
 
 const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.001 } as const;
-
-async function settle(page: Page) {
-  // fixed only now: fixed before login, the SPA's token-refresh timer (expires - Date.now())
-  // overflows setTimeout, fires at once and the session is lost
-  await page.clock.setFixedTime(VISUAL_NOW);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.mouse.move(0, 0);
-}
 
 /** Wait until the window does not scroll any more (the forms scroll to the first error smoothly). */
 async function scrollAtRest(page: Page) {
