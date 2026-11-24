@@ -139,6 +139,7 @@ As in test runbook §2, with these differences:
    - deploy notes for the owner (migrations, environment, scripts);
    - flakes, and leads for the next round.
    - Update the design document's status line (what is done, what changed).
+10. **Close:** once the owner has accepted the handover and no run of the round is still going, remove the round's run folders from `test-results/` (several GB per round): `node scripts/test/clean-results.mjs <round>` lists them (dry run), then the same with `--yes` deletes them. A shorter round name also matches a longer one (`admin` matches `admin-deps-*`): check the list and add `--except <other round>`. `test-results/flake-history.jsonl` stays. The ledgers and logs the handover cites live in `work/`, not in `test-results/`.
 
 After each phase: update the scratchpad and log decisions. The owner gets plain-words reports at plan approval, at every open point and at the end.
 

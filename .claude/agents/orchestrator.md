@@ -54,6 +54,7 @@ This file adds how to run a round quickly and safely. It holds the process exper
   - The e2e/visual stack uses fixed ports, and a second stack fails fast.
 - **After dependency, build or toolchain changes:** `npm run verify:build` (alone).
 - **Bug-list check:** `node scripts/test/check-bugs.mjs --final --run-id <id> --report test-results/<id>/vitest.json --report test-results/<id>/playwright.json`. It needs the reports, otherwise it checks nothing.
+- **Closing the round:** after the owner has accepted the handover, `node scripts/test/clean-results.mjs <round>` (dry run, check the list; `--except <prefix>` for a longer round with the same start), then again with `--yes`. It deletes the round's run folders in `test-results/`; `flake-history.jsonl` stays.
 - **Visual:** `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual` (never in the gate).
   - Never update baselines without the owner's approval, per shot.
   - After approval: `--update-snapshots=changed <spec-filter> …`. `-u` takes a *mode* argument, so `-u path/spec.ts` fails with "argument is invalid". Check with `git status` that only the approved PNGs changed, and commit them as their own commit.
