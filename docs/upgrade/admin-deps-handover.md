@@ -6,6 +6,8 @@ Orchestrator decisions taken while the owner was away, and the open questions: *
 
 **Update 2026-11-24 (follow-up steps WP11–WP15).** The owner answered the handover: OD-1…OD-19 and AD-D18 confirmed (OD-12 replaced by AD-D20), and every open point done in this round (AD-D19). The review of WP12 replaced the planned reload of logged-out tabs by tab session sharing (AD-D22). WP15 verified the final tree again (`work/admin-deps/verification-wp15.md`). The sections below are updated to that state.
 
+**Closed 2026-11-24:** the owner accepted this handover and AD-D23; the round's test runs were removed from `test-results/` (`clean-results.mjs`, runbook step 10).
+
 ## 1. Result in one table
 | | Baseline (`a3f1c5e`, before the round) | Now (WP15 run on `157d2c8`) |
 |---|---|---|
@@ -126,7 +128,7 @@ Config coupling to re-check on the next bumps:
 - AD-D15 map screens without WebGL2: notice + working tools; attribution without the flag.
 - AD-D16 oldest supported browsers: Chrome/Edge 112, Firefox 116, Safari 17.
 - AD-D17 session flow in this round; AD-D18 session details (orchestrator, owner away) – confirmed by the owner 2026-11-24, except the `authRefresh` rule (AD-D20).
-- **AD-D23 details of the tab session sharing, decided by the orchestrator – please confirm** (the 30 s bound for login, signup and logout; `/email-confirmation`; same-user refreshes shared; unsaved form in a tab that follows another user).
+- AD-D23 details of the tab session sharing (orchestrator; confirmed by the owner 2026-11-24) (the 30 s bound for login, signup and logout; `/email-confirmation`; same-user refreshes shared; unsaved form in a tab that follows another user).
 - AD-D19 the owner's answers to this handover, done as WP11–WP14; AD-D20 `authRefresh` retried on a network error or 503 only; AD-D22 open tabs share the session and refreshes take turns (replaces AD-D21, a reload of logged-out tabs that the WP12 review showed to collide on the single-use refresh token). Details of AD-D22 decided by the orchestrator from the design note (`work/admin-deps/design-WP12-tabs.md`): a logged-out tab on `/email-confirmation` adopts but stays; login, signup and the header logout wait at most 30 s for the refresh lock, then go ahead as before; the refresh itself waits without a bound.
 - Accepted (AD-D22 Q7): a tab that follows another user's login (someone logs in as a different user in another tab) navigates and may leave an unsaved form, as before.
 - WP3 behaviour changes (no decision needed unless the owner objects): after a save the leave guard compares against the saved values, so undoing an edit after a save now disarms it (before: stayed armed); a `null` latitude/longitude shows "required" instead of "must not be of the type" (only with broken loaded data).

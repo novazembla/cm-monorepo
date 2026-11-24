@@ -151,7 +151,7 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
 - **Alternatives:** reload hidden tabs only when shown; drop the reload and leave logged-out tabs on `/login`; a service worker that holds the tokens and does every refresh (owner: not now – its own round; handover lead).
 - **Undo:** revert the session-sharing change; the tab-wide login then navigates as before AD-D21.
 
-### AD-D23 Details of the tab session sharing (orchestrator, from the WP12 design note and review, 2026-11-24 – for the owner's confirmation)
+### AD-D23 Details of the tab session sharing (orchestrator, from the WP12 design note and review, 2026-11-24; confirmed by the owner 2026-11-24)
 - **What:**
   - login, signup and the header logout take the refresh lock too, so a refresh of another tab that is still running cannot overwrite a new login, and a logout cannot run beside the tab's own refresh;
   - they wait at most 30 s for the lock and then go ahead without it (the behaviour before the lock). The refresh itself waits without a bound. The bound keeps a frozen or hanging tab from blocking every login; the price is a narrow way back to the collision AD-D22 closes (another tab's refresh still running after 30 s);
