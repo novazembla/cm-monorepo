@@ -151,7 +151,7 @@ describe("R2 WP0 smoke: process handlers (N6)", () => {
       "utf8"
     );
     expect(src).toContain(
-      'import { installProcessHandlers } from "./processHandlers";'
+      'import { installProcessHandlers } from "./processHandlers.js";'
     );
     expect(src.indexOf("installProcessHandlers(process);")).toBeGreaterThan(-1);
     expect(src.indexOf("installProcessHandlers(process);")).toBeLessThan(
