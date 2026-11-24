@@ -127,7 +127,7 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
   - Q-3: the CRA `browserslist` block leaves `apps/backend/package.json`;
   - Q-4: `FieldInput` no longer spreads `key` into JSX;
   - Q-7: the API exposes `Retry-After` to the browser (`Access-Control-Expose-Headers`) – an API change in `packages/api`;
-  - Q-8: a tab that was logged out when another tab logs in loads `/` and `RouteHome` decides the landing by role;
+  - Q-8: a tab that was logged out follows another tab's login – first planned as a reload of `/` (AD-D21), done as tab session sharing (AD-D22);
   - Q-9: each module's route list gets its own export name (`locationsRoutes`, …); one shared `BUG_ASSERT` (2000 ms) in the browser-test helpers;
   - Q-10: a new plan note `docs/upgrade/plan-build-tools.md` records the Vitest `optimizeDeps` warnings for the build-tool round.
 - **Map follow-ups (checklist answers):** the WebGL2 check runs once per page load (the probe's "WebGL context was lost" warning appears once instead of on every map mount; maplibre's own warning on map removal stays). The notice becomes a Chakra warning `Alert` above the map that keeps `role="status"` (polite announcement; the test assertion stays).
@@ -150,3 +150,15 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
   - the reload of logged-out tabs (AD-D21) is dropped; the logout still reloads every tab.
 - **Alternatives:** reload hidden tabs only when shown; drop the reload and leave logged-out tabs on `/login`; a service worker that holds the tokens and does every refresh (owner: not now – its own round; handover lead).
 - **Undo:** revert the session-sharing change; the tab-wide login then navigates as before AD-D21.
+
+### AD-D23 Details of the tab session sharing (orchestrator, from the WP12 design note and review, 2026-11-24 – for the owner's confirmation)
+- **What:**
+  - login, signup and the header logout take the refresh lock too, so a refresh of another tab that is still running cannot overwrite a new login, and a logout cannot run beside the tab's own refresh;
+  - they wait at most 30 s for the lock and then go ahead without it (the behaviour before the lock). The refresh itself waits without a bound. The bound keeps a frozen or hanging tab from blocking every login; the price is a narrow way back to the collision AD-D22 closes (another tab's refresh still running after 30 s);
+  - a tab that waited for the lock and sees the refresh marker change waits up to 1 s for the other tab's message before it refreshes itself;
+  - a logged-out tab on `/email-confirmation` takes over the session but stays on its page; every other logged-out tab goes to `/` and `RouteHome` decides by role;
+  - logged-in tabs also take over refreshes of the same user (one refresh for all open tabs);
+  - the `loginStatus` "logged-in" storage event navigates only where `BroadcastChannel` is missing;
+  - accepted: a tab that follows another user's login may leave an unsaved form (as before).
+- **Alternatives:** no bound on the login's wait; no lock for login, signup and logout.
+- **Undo:** the options of `withRefreshLock` in `services/sessionShare.ts` and its callers.

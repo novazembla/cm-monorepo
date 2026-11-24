@@ -1,7 +1,7 @@
 # Handover: round `admin-deps`
 
 Range: `b77b474` to the commit of this handover, branch `chore/upgrade`.
-Plan: `docs/upgrade/plan-admin-deps.md`. Decisions: `docs/upgrade/decisions/admin-deps.md` (AD-D1…AD-D22). Runbook: `docs/upgrade/runbook.md` §3 step 9.
+Plan: `docs/upgrade/plan-admin-deps.md`. Decisions: `docs/upgrade/decisions/admin-deps.md` (AD-D1…AD-D23). Runbook: `docs/upgrade/runbook.md` §3 step 9.
 Orchestrator decisions taken while the owner was away, and the open questions: **`work/admin-deps-questions.md`** (summarised in §8 and §12).
 
 **Update 2026-11-24 (follow-up steps WP11–WP15).** The owner answered the handover: OD-1…OD-19 and AD-D18 confirmed (OD-12 replaced by AD-D20), and every open point done in this round (AD-D19). The review of WP12 replaced the planned reload of logged-out tabs by tab session sharing (AD-D22). WP15 verified the final tree again (`work/admin-deps/verification-wp15.md`). The sections below are updated to that state.
@@ -54,6 +54,9 @@ Pattern rows removed or shrunk: `admin-list-refetch-cache` (WP6).
 - WP7: React 19 StrictMode re-ran the session gate's mount effect on a Suspense reveal → a second `authRefresh` after a login in the dev server (3 e2e regressions) → mount-only guard; red-first strict test (dev only, production unaffected).
 - WP8m: the three map screens never removed their map on unmount (every visit left a WebGL context; browsers drop contexts beyond ~16) → `map.remove()` on unmount; red-first.
 - WP-S: role `user` was also sent to `/locations` by the tab-wide login listener (second path of KB-11006) → fixed red-first.
+- WP12: a logged-out tab never followed another tab's login: the listener navigated in the app, no refresh ran in that tab, so the private route sent it back to `/login` (the old U-UI28 test pinned only the pushed path; the owner saw it by hand) → tab session sharing (AD-D22); red-first: e2e `users/session.spec.ts` three-tab test (stayed on `/login`).
+- WP12: two tabs that refresh at the same time (e.g. reloaded together) collided on the single-use refresh token; the slower one was refused and logged every tab out → refreshes take turns (Web Locks, AD-D22); red-first: e2e two-tab reload test (the tabs were logged out).
+- WP12: a login, signup or logout ran outside the turn-taking, so a refresh of another tab still in flight could overwrite the new session → they take the lock too (AD-D23); fixed by design: the tests pin that a login waits for the lock (and goes ahead after 30 s) and that a logout waits for the tab's own refresh; no test reproduced the overwrite itself.
 
 ## 5. New IDs
 All found by the WP0b tests-first agents, red by assertion:
@@ -123,6 +126,7 @@ Config coupling to re-check on the next bumps:
 - AD-D15 map screens without WebGL2: notice + working tools; attribution without the flag.
 - AD-D16 oldest supported browsers: Chrome/Edge 112, Firefox 116, Safari 17.
 - AD-D17 session flow in this round; AD-D18 session details (orchestrator, owner away) – confirmed by the owner 2026-11-24, except the `authRefresh` rule (AD-D20).
+- **AD-D23 details of the tab session sharing, decided by the orchestrator – please confirm** (the 30 s bound for login, signup and logout; `/email-confirmation`; same-user refreshes shared; unsaved form in a tab that follows another user).
 - AD-D19 the owner's answers to this handover, done as WP11–WP14; AD-D20 `authRefresh` retried on a network error or 503 only; AD-D22 open tabs share the session and refreshes take turns (replaces AD-D21, a reload of logged-out tabs that the WP12 review showed to collide on the single-use refresh token). Details of AD-D22 decided by the orchestrator from the design note (`work/admin-deps/design-WP12-tabs.md`): a logged-out tab on `/email-confirmation` adopts but stays; login, signup and the header logout wait at most 30 s for the refresh lock, then go ahead as before; the refresh itself waits without a bound.
 - Accepted (AD-D22 Q7): a tab that follows another user's login (someone logs in as a different user in another tab) navigates and may leave an unsaved form, as before.
 - WP3 behaviour changes (no decision needed unless the owner objects): after a save the leave guard compares against the saved values, so undoing an edit after a save now disarms it (before: stayed armed); a `null` latitude/longitude shows "required" instead of "must not be of the type" (only with broken loaded data).
