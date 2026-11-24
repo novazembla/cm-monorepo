@@ -1,6 +1,6 @@
 # Plan: round `build-tools`
 
-Status: approved 2026-11-24 (D1–D14); D14 replaces the per-step gates below by one full verification at the end
+Status: done – handover written; approved 2026-11-24 (D1–D15); D14 replaces the per-step gates below by one full verification at the end
 Kind: upgrade
 Branch: `chore/upgrade`
 Decisions: `planning/build-tools/decisions.md` (`D1`…, each with its kind: rule, process or round)
