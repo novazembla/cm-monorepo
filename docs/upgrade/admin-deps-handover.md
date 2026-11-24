@@ -1,25 +1,27 @@
 # Handover: round `admin-deps`
 
 Range: `b77b474` to the commit of this handover, branch `chore/upgrade`.
-Plan: `docs/upgrade/plan-admin-deps.md`. Decisions: `docs/upgrade/decisions/admin-deps.md` (AD-D1…AD-D18). Runbook: `docs/upgrade/runbook.md` §3 step 9.
+Plan: `docs/upgrade/plan-admin-deps.md`. Decisions: `docs/upgrade/decisions/admin-deps.md` (AD-D1…AD-D22). Runbook: `docs/upgrade/runbook.md` §3 step 9.
 Orchestrator decisions taken while the owner was away, and the open questions: **`work/admin-deps-questions.md`** (summarised in §8 and §12).
 
+**Update 2026-11-24 (follow-up steps WP11–WP15).** The owner answered the handover: OD-1…OD-19 and AD-D18 confirmed (OD-12 replaced by AD-D20), and every open point done in this round (AD-D19). The review of WP12 replaced the planned reload of logged-out tabs by tab session sharing (AD-D22). WP15 verified the final tree again (`work/admin-deps/verification-wp15.md`). The sections below are updated to that state.
+
 ## 1. Result in one table
-| | Baseline (`a3f1c5e`, before the round) | Now (WP10 run on `26ca492`) |
+| | Baseline (`a3f1c5e`, before the round) | Now (WP15 run on `157d2c8`) |
 |---|---|---|
-| Normal tests passed | 2923 | 3224 (browser 631, e2e 86, integration 1312, unit 1195) |
+| Normal tests passed | 2923 | 3292 (browser 691, e2e 89, integration 1314, unit 1198); WP10: 3224 |
 | `[BUG]` tests failing by assertion | 332 | 322 (browser 151, e2e 6, integration 146, unit 19) |
 | Regressions | – | 0 |
-| Visual screenshots | 72 passed | 72 passed (7 baselines updated in WP8, owner-approved) |
+| Visual screenshots | 72 passed | 72 passed (7 baselines updated in WP8, owner-approved; none since) |
 | `check-bugs --final` | 0 errors | 0 errors (KB-815/817/818/819 deferred to round three) |
-| `verify`, `verify:build` | OK | OK; main chunk 2.61 MB → 3.04 MB (+16 %, gzip +18 %) |
-| `fallow:dead-code` | – (no baseline run) | 50 findings; against a `b77b474` export with the same config: no new unused files, exports or dependencies; two new duplicate-name pairs (`moduleRoutes`, `BUG_ASSERT`) |
+| `verify`, `verify:build` | OK | OK; main chunk 2.61 MB → 3.04 MB (+16 %, gzip +18 %); test files type-check (`tsconfig.test.json`) |
+| `fallow:dead-code` | – (no baseline run) | 47 findings (WP10: 50); no new unused files, exports or dependencies against `b77b474`; the two duplicate-name pairs of WP10 are gone (WP11) |
 
 Count check:
 - `[BUG]`: 332 − 14 closed tests (KB-11003 ×7 – one of its eight browser tests was added in WP0b –, KB-11004, KB-11005, KB-11006 ×2, KB-12302, KB-15601, UI-20) + 4 new from WP0b (KB-17001, KB-18201 ×2, KB-18301) = 322. Ledger `work/admin-deps/ledger-wp10/ledger.md`; nothing else differs.
 - passed: grew by the WP0b tests-first set and the new tests of WP4–WP-S.
 
-Commits after the last full run (WP10 ran `verify:step`, `verify`, `verify:build`, `check-bugs --final` on `26ca492`): `42a9c2f` and the following commit, both docs only (this handover); no re-run needed.
+The `[BUG]` list of WP15 is identical to WP10's (WP11–WP14 closed and added no IDs). Commits after the last full run (WP15 on `157d2c8`): this handover update only (docs).
 
 ## 2. Security
 ### Closed
@@ -30,6 +32,8 @@ Unchanged by the round; see `docs/known-security-issues.md` (generated, unchange
 Security-relevant changes without an ID:
 - KB-11003: mutations are never retried any more (no duplicate creates, deletes or mails after a 5xx).
 - WP7/WP-S: the session gate runs its check once per mount; the private routes no longer render as logged out while a refresh runs.
+- WP12 (AD-D22): open admin tabs share new access and preview tokens over a same-origin `BroadcastChannel`; nothing is stored (tokens stay in memory, the refresh token stays an http-only cookie). Received tokens are validated (`getTokenPayload`, token types) and older messages dropped; a refresh message never logs a logged-out tab in. Any page served from the admin's origin could listen on the channel: the origin must serve only the admin (not verified, §14).
+- WP12: the API exposes `Retry-After` to the browser (CORS `exposedHeaders`); `authRefresh` is retried after a network error or 503 only (AD-D20).
 
 ## 3. Closed IDs and patterns
 | ID | Step | How |
@@ -75,7 +79,16 @@ All found by the WP0b tests-first agents, red by assertion:
 | WP8m | ef6c0a5 | map libraries |
 | WP-S | 3294bc5, f055419 | plan step; session flow fixes, closes KB-11003/11004/11005/11006/12302 |
 | WP9 | 26ca492 | bug-list step |
-| WP10 | this commit | verification (`work/admin-deps/verification.md`) + this handover |
+| WP10 | 42a9c2f, dcee1d4 | verification (`work/admin-deps/verification.md`) + this handover |
+| – | 2ad0e94 | owner request: `app:backend:dev:build:preview` (build, then `vite preview`); CORS example |
+| plan | 6b7e573, 25e127e, 43bab3c | follow-up steps WP11–WP15, AD-D19…AD-D22 |
+| – | 3d37758, aa0d9ce, 40c78d6 | owner requests: review page keys; build-tools plan note (Q-10); `clean-results.mjs` + runbook step 10 |
+| – | 14c8992 | owner: testing documentation |
+| WP11 | 380618a | cleanups: browserslist, FieldInput key, route-list names, one `BUG_ASSERT` (Q-3, Q-4, Q-9) |
+| WP12 | 8c3e766, 8fb9e17 | `authRefresh` retry (AD-D20), tab session sharing + refresh lock (AD-D22), `LayoutFull` Suspense (Q-1), API `Retry-After` (Q-7); test type fix |
+| WP13 | 18aad86 | map notice as a warning alert; WebGL2 checked once per page load |
+| WP14 | 157d2c8 | visual specs wait for the settled page (Q-2) |
+| WP15 | this commit | re-verification (`work/admin-deps/verification-wp15.md`) + this update |
 
 Note: the WP5 commit message says the owner deferred the WP5 visual run; that was the orchestrator's call (the visual run then passed 72/72 in WP6).
 
@@ -109,11 +122,13 @@ Config coupling to re-check on the next bumps:
 - AD-D4 leave confirmation kept via `useBlocker`; AD-D6 native `<title>`; AD-D9 only active languages accepted; AD-D10 active links follow router 7; AD-D11 logout uses `clearStore()`.
 - AD-D15 map screens without WebGL2: notice + working tools; attribution without the flag.
 - AD-D16 oldest supported browsers: Chrome/Edge 112, Firefox 116, Safari 17.
-- AD-D17 session flow in this round; **AD-D18 session details decided by the orchestrator while the owner was away – please confirm**.
+- AD-D17 session flow in this round; AD-D18 session details (orchestrator, owner away) – confirmed by the owner 2026-11-24, except the `authRefresh` rule (AD-D20).
+- AD-D19 the owner's answers to this handover, done as WP11–WP14; AD-D20 `authRefresh` retried on a network error or 503 only; AD-D22 open tabs share the session and refreshes take turns (replaces AD-D21, a reload of logged-out tabs that the WP12 review showed to collide on the single-use refresh token). Details of AD-D22 decided by the orchestrator from the design note (`work/admin-deps/design-WP12-tabs.md`): a logged-out tab on `/email-confirmation` adopts but stays; login, signup and the header logout wait at most 30 s for the refresh lock, then go ahead as before; the refresh itself waits without a bound.
+- Accepted (AD-D22 Q7): a tab that follows another user's login (someone logs in as a different user in another tab) navigates and may leave an unsaved form, as before.
 - WP3 behaviour changes (no decision needed unless the owner objects): after a save the leave guard compares against the saved values, so undoing an edit after a save now disarms it (before: stayed armed); a `null` latitude/longitude shows "required" instead of "must not be of the type" (only with broken loaded data).
 
 ### 8.1 Decisions the orchestrator took without the owner (please confirm or revert)
-The owner was away from the WP8 commit on. Each row: what, why, how to undo. (Working copy: `work/admin-deps-questions.md`.)
+The owner was away from the WP8 commit on. Each row: what, why, how to undo. (Working copy: `work/admin-deps-questions.md`.) **Owner, 2026-11-24: all confirmed; OD-12 replaced by AD-D20.**
 
 | # | Step | Decision | Why | Undo |
 |---|---|---|---|---|
@@ -148,12 +163,22 @@ The owner was away from the WP8 commit on. Each row: what, why, how to undo. (Wo
 - new tests: 21 files (browser `admin/list-refetch`, `components/map-libraries`, `form-messages-other/required-star`, `settings/loader-clear-store`, `shell/{apollo-accept-header,apollo-error-shape,auth-tokens,routes-params,session-gate-lazy-layout,session-gate-lazy-layout-strict,tab-wide-strict}`; unit validation schemas, `i18n-init`, `list-rows`; e2e `admin/routing`, `admin/document-title`, `events/list-narrow`) plus appended tests in `text-fields`, `session-apollo`, `session-reload`, `session-gate`, `routes`, `tab-wide`, `settings/update`, `settings-dashboard`, `image-status`, `users/validation-schemas`.
 - note: `tours/index.browser.test.tsx` was reformatted wholesale in the WP6 commit; only its 2 new tests differ in content.
 
-To confirm by the owner: AD-D18 behaviour (session), OD-7 (map cleanup), the WP8 baselines (approved).
+Confirmed by the owner 2026-11-24: AD-D18 (except OD-12 → AD-D20), OD-7, the WP8 baselines.
+
+**Follow-up steps WP11–WP14** (full list with classes: `work/admin-deps/verification-wp15.md`):
+- owner-decided (AD-D20): `shell/session-reload` – a refresh ending in a network error is now sent 3 times (was 1), plus a longer wait for the Login heading;
+- owner-decided (AD-D22): `shell/tab-wide` and `tab-wide-strict` U-UI28 – the trigger is a message of another tab (was a `loginStatus` storage event in a tab without user); same paths and history lists asserted; the storage event's fallback is pinned by `session-share` S12;
+- selector or setup only: `components/map-libraries` (the no-WebGL2 tests moved unchanged into `map-without-webgl2`); `shell/session-apollo` (two sleeps removed); `locations/helpers` (one `BUG_ASSERT`); visual specs (one shared `settle`, H-V1 asserts the locked selects first);
+- harness: `test/support/session.tsx` waits for the refresh lock before each reset (README line); `vitest.config.ts` pins `isolate: true` for the browser project;
+- new: `shell/session-share` (S1–S12 + review cases, plain and StrictMode), `shell/session-gate-lazy-layout-boundary`, `components/map-without-webgl2`, `components/map-webgl2-probe`, `session-apollo` authRefresh retry cases, e2e `users/session` (three tabs: login after a logout, zero `authRefresh`; two tabs reloaded together, exactly one), API `integration/auth/cors` (`Retry-After` exposed), repo check `clean-results`.
 
 ## 10. Deploy notes for the owner
 - `npm ci` (the lockfile changed in WP1–WP8m). No migrations, no new environment variables.
 - The admin build now targets Chrome/Edge 112+, Firefox 116+, Safari 17+ (AD-D16).
 - maplibre's worker is a separate build chunk (`maplibre-gl-worker-*.js`); serve `build/assets` as before.
+- Tab session sharing (AD-D22) needs a secure context for the refresh lock (Web Locks: HTTPS, `localhost` or `127.0.0.1`). Over plain HTTP on another host the tabs still share tokens but refreshes do not take turns. Serve the admin over HTTPS, and from an origin that serves nothing else.
+- The API now sends `Access-Control-Expose-Headers: Retry-After` (no configuration needed). If a reverse proxy answers 502/503/504 without CORS headers, the browser sees a network error, which the admin retries like a 503.
+- Local: `npm run app:backend:dev:build:preview` builds with the `.env` values and serves on port 4173; add `http://localhost:4173` to `CORS_ALLOWED_ORIGINS` (see `.env.example`).
 - **Real-tile check** (AD-D15) – agents cannot load the real style (no `.env`, no external network); please check once:
   Agents cannot load the real style (no `.env`, no external network). Please check once:
   1. `npm run dev` for the admin with your real `VITE_MAP_JSON`; open **Location Update**, **Settings** (location display) and **Tour Update**.
@@ -164,43 +189,54 @@ To confirm by the owner: AD-D18 behaviour (session), OD-7 (map cleanup), the WP8
   6. Optional: a browser without WebGL2 (e.g. Chrome with `--disable-webgl2` or a GPU-less VM) shows the notice above the map and the tools still work.
 
 ## 11. Flakes and noise
-- No flake in the WP10 run (0 unexpected, 0 start-up retries).
+- No flake in the WP10 and WP15 runs (0 unexpected, 0 start-up retries).
 - FLAKE-12 fixed in WP6 (cause found); FLAKE-9's cause KB-12302 fixed in WP-S.
 - KB-9503 once failed by a click timeout (toast over the button) under load in a WP8m agent run; red by assertion in every gate.
 - One Vite cache import error in a WP8m agent run (clean on re-run).
-- Noise: Emotion `:first-child` warnings; ~90 React "key spread" warnings per run (`FieldInput.tsx`, pre-existing, Q-4); Vitest "Failed to resolve dependency … optimizeDeps.include" lines for non-hoisted packages (pre-existing).
+- Noise: Emotion `:first-child` warnings; the React "key spread" warnings are gone (WP11); Vitest "Failed to resolve dependency … optimizeDeps.include" lines for non-hoisted packages (pre-existing).
 
 ## 12. Open points for the owner
-Each with context and a suggestion (working copy: `work/admin-deps-questions.md`).
+All points of the first handover are answered (owner, 2026-11-24, AD-D19) and done:
 
-| # | Topic | Question | Suggestion |
+| # | Topic | Answer | Done in |
 |---|---|---|---|
-| Q-1 | Shell loading (from OD-2) | Give `LayoutFull` its own `<Suspense>` so the app shell's effects (gate, `RouteAnnouncer`) are not re-run in dev on a reveal? Changes what shows while the layout loads (visual shots). | later round, together with the session-flow round |
-| Q-2 | Visual specs | Make the visual specs wait for the settled page explicitly (H-V1: locked type selects; textareas), so shots stop depending on font-load timing (WP8 showed both baselines caught unsettled pages). | yes, next test round |
-| Q-3 | Browserslist | The CRA `browserslist` block in `apps/backend/package.json` is not read by Vite and contradicts AD-D16. Remove or align it? | remove in the next round (not done in WP10: changes after verification need a new verification) |
-| Q-4 | React key warning | `FieldInput.tsx` spreads `key` into JSX (~90 dev warnings per gate since WP3). One-line fix. | fix in the next round (not done in WP10, same reason) |
-| Q-6 | `authRefresh` retry (OD-12) | Keep "never retry mutations" for `authRefresh` too (a transient proxy failure logs the user out), or allow one retry on a network error without answer / 503? | keep as decided unless logouts are reported |
-| Q-7 | `Retry-After` (OD-10) | The API sets `Retry-After` only on rate-limited mutations and does not expose it via CORS, so the admin cannot read it in production. Expose it (`exposedHeaders`) in a later API round? | yes, API round |
-| Q-8 | Tab-wide login landing | A tab that was logged out when another tab logs in as role `user` still goes to `/locations` (it cannot know the new role). Navigate to `/` and let `RouteHome` decide? Changes U-UI28's pushed path. | yes, in a later session round |
-| Q-5 | WP8m notice text | The no-WebGL2 notice text was drafted by the orchestrator: en "This browser cannot show the background map. You can still use the map tools.", de "Dieser Browser kann die Hintergrundkarte nicht anzeigen. Die Kartenwerkzeuge funktionieren trotzdem." | confirm or reword |
-| Q-9 | fallow | Plan §8 asks for no new `fallow:dead-code` findings; WP10 found two new duplicate-name pairs (`moduleRoutes` from WP5's shared route module, `BUG_ASSERT` in tests). Not fixed after verification. | rename in the next round (exception to the definition of done) |
-| Q-10 | Vite warnings | Vitest prints "Failed to resolve dependency … optimizeDeps.include" for non-hoisted packages (Apollo, RTL, TipTap, react-router). The WP4 note planned a look in WP10; not addressed (harmless, no reload). | look at them with the next build-tool round (Vite 8) |
+| Q-1 | `LayoutFull` own `<Suspense>` | do it now | WP12 |
+| Q-2 | visual specs wait for the settled page | do it now | WP14 |
+| Q-3 | CRA `browserslist` | remove | WP11 |
+| Q-4 | `FieldInput` key spread | fix | WP11 |
+| Q-5 | no-WebGL2 notice text | confirmed; shown as a warning alert (owner, tile checklist) | WP13 |
+| Q-6 | `authRefresh` retry | allow, on network error or 503 (AD-D20) | WP12 |
+| Q-7 | expose `Retry-After` | do it now (API) | WP12 |
+| Q-8 | tab-wide login landing | do it now; done as tab session sharing (AD-D22) | WP12 |
+| Q-9 | fallow duplicate names | rename both | WP11 |
+| Q-10 | Vitest `optimizeDeps` warnings | note for the build-tool round | `docs/upgrade/plan-build-tools.md` |
+| tiles | real-tile checklist | all works; "WebGL context was lost" on every map mount → probe once per page (maplibre's own message on map removal stays) | WP13 |
+
+New, for the owner:
+- The paused documentation session left uncommitted edits in the tree (comment edits in a few test files, new files under `docs/`): commit or discard them before the round is closed; they were part of the WP12–WP15 gate runs (comments only, no effect).
+- After accepting this handover: `node scripts/test/clean-results.mjs admin-deps` (dry run), then with `--yes` (runbook step 10).
 
 Also for the owner:
 - **Rule slips by subagents** (each self-reported, no effect on the repo): a WP0b grep printed one line of `apps/backend/.env` (`VITE_DEFAULT_LANGUAGE=de`, no secret); `rm` was chained instead of a standalone call three times (the WP4 design-note agent in `/tmp`, the WP6 table agent, the WP7 agent – each deleting only its own temporary file). Every brief repeats both rules.
-- **Definition-of-done exception:** plan §8 "fallow: no new findings" – two new duplicate-name pairs (Q-9).
+- **Definition-of-done exception:** none any more (the fallow duplicate pairs were removed in WP11).
+- **Rule slips in the follow-up steps** (self-reported, no effect): the WP12 agent once chained `rm -f` on a non-existent path, and once ran `npx eslint` from a sub-directory, which tried to fetch another eslint version (nothing installed or changed).
 
 ## 13. Leads for the next round
 - react-router 8, TypeScript 7, Vite 8, `eslint-plugin-react-hooks` 7 (AD-D7).
-- API: expose `Retry-After` via CORS (`exposedHeaders`), so the admin can honour it.
 - A request timeout for `authRefresh` (a refresh that never answers now shows the loading view until the browser gives up).
 - Bump lodash/deepmerge/is-plain-object in `packages/api`/`packages/core` so one copy remains.
 - `npm ls` `invalid` lines outside React: `@hookform/resolvers` optional peers (ajv 8, effect 4), exceljs `uuid` 11, `@culturemap/*` workspace links in `apps/api`.
-- Visual specs: wait for the settled page (Q-2).
 - A bundle-size budget (the admin's main chunk is 3.04 MB); code-splitting the map and editor libraries.
 - `make-ledger.mjs` prints "baseline, untouched tree" for every run and needs its output directory to exist.
 - Commit `3dcbf90` (owner) has no round prefix – history only.
+- **Service-worker token handler** (owner, 2026-11-24: not now, its own round): one place for every refresh across tabs and the access token hidden from page code; costs: the worker is stopped when idle (token lost or persisted), first load before activation, private modes without service workers, test and dev-server setup, upload paths.
+- `verify:step` does not type-check test files (`apps/backend/tsconfig.test.json`): WP12 shipped a test type error that only a later step found (fixed in `8fb9e17`). Add it to the gate.
+- The final verification ran `npm run verify` after `verify:step` on the same commit; `verify` is a subset (no `[BUG]` tests) and adds about 15 minutes. Drop it from the verification brief when `verify:step` passed on that commit.
+- e2e has no `tsc` target; an ad-hoc check shows one old error: `e2e/tests/events/helpers.ts:169` (TS2554).
+- `AlertBox.tsx` has a dead child string ("Your browser is outdated!") inside its `Icon` (never rendered).
+- `security-view.mjs` without `--check` rewrites `docs/known-security-issues.md` (no content change seen).
 
 ## 14. Not verified for this handover
-- Real map tiles (owner checklist), the built app in a browser without WebGL2, browsers below the AD-D16 floor.
+- Real map tiles: checked by the owner (all works). A browser without WebGL2: checked by the owner (notice shown; now an alert, WP13 – the alert itself only in tests). Browsers below the AD-D16 floor: not checked.
+- Tab session sharing (AD-D22) is tested in Chromium only (browser tests in one page, e2e pages in one browser context), not with several windows of Firefox or Safari. That production is HTTPS and that the admin's origin serves nothing else: not verified.
 - No bundle-size budget exists; the main chunk grew 16 % (React 19, maplibre 6, Apollo 4, TipTap 3).
