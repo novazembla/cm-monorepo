@@ -106,7 +106,7 @@ for (const strict of [false, true]) {
         await expect.element(page.getByRole("heading", { name: "Login" })).toBeVisible();
         const tokens = fakeAuthTokens(role);
         // the refresh cookie is the same for all tabs: the other tab has set it
-        authentication.setRefreshCookie(tokens.refresh);
+        authentication.setRefreshCookie({ token: "", ...tokens.refresh }); // the marker cookie keeps only the expiry
 
         open().post(message(tokens));
 
@@ -121,7 +121,7 @@ for (const strict of [false, true]) {
       const r = session.render({ route: "/email-confirmation", strict });
       await expect.element(page.getByRole("status")).toHaveTextContent("Navigated to /email-confirmation");
       const tokens = fakeAuthTokens("administrator");
-      authentication.setRefreshCookie(tokens.refresh);
+      authentication.setRefreshCookie({ token: "", ...tokens.refresh }); // the marker cookie keeps only the expiry
 
       open().post(message(tokens));
 
@@ -137,7 +137,7 @@ for (const strict of [false, true]) {
       await expect.element(page.getByRole("heading", { name: "Login" })).toBeVisible();
       const login = vi.spyOn(user, "login");
       const sentinel = fakeAuthTokens("administrator");
-      authentication.setRefreshCookie(sentinel.refresh);
+      authentication.setRefreshCookie({ token: "", ...sentinel.refresh }); // the marker cookie keeps only the expiry
 
       open().post(message(fakeAuthTokens("administrator"), "refresh"));
       // messages arrive in the order they were posted: once the sentinel is taken over, the first one has been seen
@@ -307,7 +307,7 @@ for (const strict of [false, true]) {
         await session.loginAs("administrator");
         authentication.removeAuthToken();
         session.store.dispatch((await import("~/redux/slices/user")).userLogout());
-        authentication.setRefreshCookie(fresh.refresh);
+        authentication.setRefreshCookie({ token: "", ...fresh.refresh }); // the marker cookie keeps only the expiry
         release = await holdLock();
         const r = session.render({ route: "/users", gate: true, strict });
         const visited = watch(r);
@@ -332,7 +332,7 @@ for (const strict of [false, true]) {
         await expect.poll(async () => (await lockCounts()).pending).toBe(1);
         // the other tab has refreshed: the shared marker cookie moves on
         const fresh = fakeAuthTokens("administrator", { accessExpiresInMs: NEWER });
-        authentication.setRefreshCookie(fresh.refresh);
+        authentication.setRefreshCookie({ token: "", ...fresh.refresh }); // the marker cookie keeps only the expiry
 
         release();
         release = null;
