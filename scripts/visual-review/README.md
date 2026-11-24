@@ -22,7 +22,7 @@ What the page offers per shot:
 - zoom from "fit width" to 800 %, the same for every pane, with synchronised scrolling; a click on an image opens it at full size in a new tab;
 - approve / reject, and a comment: text plus screenshots pasted (Cmd+V), dropped or chosen; thumbnails open large on click;
 - everything is saved in the browser (IndexedDB, per page path) while typing, so a reload or a later session keeps it;
-- keyboard: `j`/`k` next/previous, `+`/`-`/`0` zoom, `1`/`2`/`3` expected/actual/diff, `f` flip, `a` approve, `r` reject (opens the comment), `c` comment panel, `Esc` closes a large image.
+- keyboard: `j`/`k` or `→`/`←` next/previous, `+`/`-`/`0` zoom, `1`/`2`/`3` expected/actual/diff, `f` flip, `a` approve, `r` reject (both move on to the next shot; go back with `←` to comment on a rejected one), `c` comment panel, `Esc` closes a large image.
 
 "Download review" saves one JSON file with every verdict, comment and pasted image.
 

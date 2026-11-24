@@ -13,8 +13,8 @@
  * The page links the PNGs relatively, so open it from the same folder tree (file://).
  * Per shot: side by side, one image at a time (tabs), flip (expected <-> actual toggling),
  * overlay slider, and a zoom (fit, 50 %–800 %) with synchronised scrolling of all panes.
- * Keyboard: j/k next/previous shot, f flip, 1/2/3 expected/actual/diff, +/- zoom, 0 fit,
- * a approve, r reject, c comment panel. Each shot has a comment: text plus pasted (Cmd+V), dropped
+ * Keyboard: j/k or →/← next/previous shot, f flip, 1/2/3 expected/actual/diff, +/- zoom, 0 fit,
+ * a approve, r reject (both move on to the next shot; ← goes back to comment), c comment panel. Each shot has a comment: text plus pasted (Cmd+V), dropped
  * or chosen screenshots; stored in the browser's IndexedDB per page, so a reload keeps them.
  * "Download review" saves one JSON file (verdicts, comments, images as data URLs);
  * `node scripts/visual-review/extract.mjs <that file> <out dir>` turns it into review.md + PNG files.
@@ -181,7 +181,7 @@ kbd{background:#3f3f46;border-radius:3px;padding:0 4px}
  <button id="togglenote">comment panel (c)</button>
  <button id="export">Download review</button>
  <span id="count"></span>
- <span style="opacity:.7"><kbd>j</kbd>/<kbd>k</kbd> shot · <kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> zoom · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> image · <kbd>f</kbd> flip · click an image to open it full size</span>
+ <span style="opacity:.7"><kbd>j</kbd>/<kbd>k</kbd> or <kbd>→</kbd>/<kbd>←</kbd> shot · <kbd>a</kbd>/<kbd>r</kbd> decide and go on · <kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> zoom · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> image · <kbd>f</kbd> flip · click an image to open it full size</span>
 </header>
 <div class="wrap"><div id="views" class="views"></div></div>
 <div id="note">
@@ -241,7 +241,8 @@ function render(){
 function go(n){st.i=(n+shots.length)%shots.length;render()}
 function zoomStep(dir){const zs=["fit","0.5","1","1.5","2","3","4","6","8"];let i=zs.indexOf(String(st.zoom));i=Math.max(0,Math.min(zs.length-1,i+dir));st.zoom=zs[i]==="fit"?"fit":+zs[i];$("zoom").value=zs[i];document.querySelectorAll("#views img").forEach(scale);if(st.mode==="overlay")$("overlay").style.height=$("oe").getBoundingClientRect().height+"px"}
 function setNote(open){$("note").classList.toggle("collapsed",!open);document.documentElement.style.setProperty("--note-h",open?"230px":"0px")}
-function decide(v){rec().verdict=v;persist(shots[st.i].name);render();if(v==="reject"){setNote(true);$("text").focus()}}
+// a decision moves on to the next shot (the last shot stays); go back with ← to comment on a rejected one
+function decide(v){rec().verdict=v;persist(shots[st.i].name);if(st.i<shots.length-1)go(st.i+1);else render()}
 function addFiles(files){const r=rec(),name=shots[st.i].name;[...files].filter(f=>f.type.startsWith("image/")).forEach(f=>{const fr=new FileReader();fr.onload=()=>{r.images.push(fr.result);persist(name);renderNote()};fr.readAsDataURL(f)})}
 function pasteHandler(e){const files=[...(e.clipboardData?.items||[])].filter(i=>i.kind==="file"&&i.type.startsWith("image/")).map(i=>i.getAsFile());if(files.length){e.preventDefault();addFiles(files)}}
 $("text").addEventListener("input",()=>{rec().text=$("text").value;clearTimeout(saveTimer);const n=shots[st.i].name;saveTimer=setTimeout(()=>persist(n),300)});
@@ -263,8 +264,8 @@ $("export").onclick=()=>{
  a.download="visual-review-"+new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")+".json";a.click();};
 document.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
  if(e.key==="Escape"){$("big").style.display="none";return}
- const k=e.key;if("jk+=-0f123arc".includes(k)&&!e.metaKey&&!e.ctrlKey&&!e.altKey)e.preventDefault();else return;
- if(k==="j")go(st.i+1);else if(k==="k")go(st.i-1);else if(k==="+"||k==="=")zoomStep(1);else if(k==="-")zoomStep(-1);
+ const k=e.key;if(("jk+=-0f123arc".includes(k)||k==="ArrowRight"||k==="ArrowLeft")&&!e.metaKey&&!e.ctrlKey&&!e.altKey)e.preventDefault();else return;
+ if(k==="j"||k==="ArrowRight")go(st.i+1);else if(k==="k"||k==="ArrowLeft")go(st.i-1);else if(k==="+"||k==="=")zoomStep(1);else if(k==="-")zoomStep(-1);
  else if(k==="0"){st.zoom="fit";$("zoom").value="fit";render()}else if(k==="f"){st.mode=st.mode==="flip"?"side":"flip";$("mode").value=st.mode;render()}
  else if("123".includes(k)){st.mode="single";$("mode").value="single";st.tab=KINDS[+k-1];render()}else if(k==="a")decide("approve");else if(k==="r")decide("reject");
  else if(k==="c")setNote($("note").classList.contains("collapsed"));});
