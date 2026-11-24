@@ -1,6 +1,6 @@
 # To do on the next deploy (production)
 
-Status: open. Collected from the `api` and `admin-deps` rounds. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
+Status: open. Collected from the `api`, `admin-deps` and `build-tools` rounds. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
 
 The general deploy steps are in the root `README.md` (section "Deploy notes for the owner") and `apps/api/README.md`. This list holds only what is new or one-off for this release.
 
@@ -13,6 +13,8 @@ The general deploy steps are in the root `README.md` (section "Deploy notes for 
 - **Admin build:** targets Chrome/Edge 112+, Firefox 116+, Safari 17+. maplibre's worker is its own chunk (`maplibre-gl-worker-*.js`); serve `build/assets` as before.
 - **Tab session sharing** needs a secure context for the refresh lock (HTTPS, `localhost` or `127.0.0.1`). Over plain HTTP on another host, tabs still share tokens but refreshes do not take turns. Serve the admin over HTTPS, from an origin that serves nothing else.
 - **`Access-Control-Expose-Headers: Retry-After`** is sent by the API (no configuration). A reverse proxy that answers 502/503/504 without CORS headers looks like a network error to the browser, which the admin retries like a 503.
+- **Build tooling (round `build-tools`):** the API builds with `tsc -b` (TypeScript 7) instead of Babel; `npm run build:api` and the output paths are unchanged. `npm ci` now also runs `prepare`, which sets `git config core.hooksPath .githooks` in the checkout (harmless on the server). The TypeScript 7 compiler comes as a per-platform package; the Linux one is in the lockfile.
+- **`.env` loading in the `package:api:*` scripts** (`calendar:sync`, `seed:init` and the other one-off scripts): they load `.env` with Node's `--env-file`, which does **not** expand `${VAR}` references (dotenv-cli did) and stops when `.env` is missing. The API process itself never expanded them.
 
 ## Before the deploy
 
@@ -30,6 +32,7 @@ The general deploy steps are in the root `README.md` (section "Deploy notes for 
 - [ ] **Apache `.htaccess` of the API:** remove the three CORS lines (`SetEnvIf Origin …`, `Header set Access-Control-Allow-Origin …`, `Header merge Vary "Origin"`). The API answers CORS itself; the Apache rule replaced its answer and allowed every subdomain, also over plain `http`. Keep the proxy rule and `RequestHeader set X-Forwarded-Proto "https"`. Example: root `README.md`, section "Reverse proxy and CORS".
 - [ ] **API's `public/` folder outside Apache's document root** (the `RewriteCond … !-f` line lets Apache answer existing files itself; an export file served that way would skip the signed-link check).
 - [ ] `DATABASE_URL`: no change needed (local database, no `sslmode`).
+- [ ] **`${VAR}` references in `.env`** of **both** checkouts: replace each `${…}` reference with its literal value (e.g. `MAIL_FROM_NAME="${APP_NAME}"` → the app name). `grep -n '\${' .env` lists them.
 
 ## After the deploy
 

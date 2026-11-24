@@ -92,6 +92,7 @@ Rules for the API:
 
 * Migrations always run with `prisma migrate deploy`, never `migrate dev` or `db push`. Every Prisma CLI call needs `--config ./packages/api/prisma.config.ts` (the `package:api:db:*` npm scripts have it).
 * `.env` and the site config are read once at start. A change needs a restart.
+* `.env` values are taken literally: the one-off `package:api:*` scripts read it with Node's `--env-file`, which does not expand `${VAR}` references, so write plain values.
 * Migrations must stay backward compatible: the old code runs for a few seconds against the new schema before the service is stopped.
 * `sslmode=prefer` and `require` mean verified TLS with the node-postgres driver. See [TLS](apps/api/README.md#tls-sslmode).
 * `public/`, `csv/` and `logs/` (in the working directory) must be writable.

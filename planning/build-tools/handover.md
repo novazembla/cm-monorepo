@@ -151,7 +151,7 @@ There is no change for clients or the admin app's users.
   - (a) Leave it open; this round excludes behaviour changes.
   - (b) A small follow-up change: the gate skips `user.refreshToken()` when it already holds a valid access token from a handover.
 - **Recommendation:** (a) now, (b) in the next admin round.
-- **Answer:**
+- **Answer:** (a), fix later; the entry has a fix-idea note (D16).
 
 ### Q15 Manual `npm run dev:api` check
 - **Context:** the dev script changed (D9). No test covers it, and it reads `.env` and the developer database, which the orchestrator must not touch.
@@ -159,7 +159,7 @@ There is no change for clients or the admin app's users.
   - (a) The owner starts it once and checks three things: the API answers, a save under `packages/api/src` rebuilds and restarts it, and Ctrl-C stops both processes.
   - (b) Accept without the check.
 - **Recommendation:** (a).
-- **Answer:**
+- **Answer:** (a), the owner ran it: all good (D17).
 
 ### Q16 `${VAR}` expansion in `.env`
 - **Context:** the `package:api:*` scripts no longer expand `${VAR}` inside `.env` (Node `--env-file`).
@@ -167,7 +167,7 @@ There is no change for clients or the admin app's users.
   - (a) Accept it, and write literal values in the server `.env` files where needed.
   - (b) Bring back expansion with `dotenv-expand` in those scripts.
 - **Recommendation:** (a). The API process never expanded them either.
-- **Answer:**
+- **Answer:** (a); added to `planning/backlog/todo-on-deploy.md`, the `README.md` deploy notes and a backlog lead (D18).
 
 ## 13. Leads for the next round
 - `fallow` dependency findings, pre-existing: `dotenv` is listed but not imported at the root; `@prisma/adapter-pg`, `pg` and `sharp` are imported but not listed in the importing package.
@@ -178,6 +178,6 @@ There is no change for clients or the admin app's users.
 - Vite 8's dev server boots the e2e pages about twice as slowly as Vite 7. The cause is not proven: the Rolldown prebundle, or a working copy inside Dropbox.
 
 ## 14. Not verified for this handover
-- `npm run dev`, `dev:api` and `dev:backend` were not started (Q15).
+- `npm run dev` and `dev:backend` were not started; `dev:api` was checked by the owner (Q15).
 - The visual run, `fallow` and `npm ls` ran on `aed5d76`, not on `367e092`. Only test files changed after that.
 - A real deploy with `npm ci` on Linux was not tried. The lockfile entry was checked.

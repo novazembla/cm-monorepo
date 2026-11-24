@@ -8,6 +8,7 @@ Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`; t
 - `npm ls` "invalid" lines outside React: the optional peers of `@hookform/resolvers` (ajv 8, effect 4), exceljs's `uuid` 11.
 - A bundle-size budget for the admin app; code-split the map and editor libraries.
 - Drag and drop: `plan-dnd-migration.md`.
+- `.env` `${VAR}` expansion: the `package:api:*` scripts load `.env` with Node's `--env-file`, which does not expand `${VAR}` (owner: accept, use literal values; round `build-tools` Q16). If expansion is wanted again, load the scripts' env through `dotenv` + `dotenv-expand` instead.
 
 ## API
 - GraphQL request limits (Pothos `plugin-complexity`, a cap on `in`/`AND`/`OR`): `plan-limits.md`.

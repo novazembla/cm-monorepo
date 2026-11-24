@@ -83,3 +83,15 @@ Owner answers of 2026-11-24 to the plan questions (Q1–Q13). Kinds per runbook 
 ### D15 Design-note details settled by the orchestrator (2026-11-24)
 - **What:** (1) the Prisma boundary is carried by two Biome GritQL plugins only, because `noRestrictedImports` cannot allow type imports; the constitution keeps "a lint rule enforces this" (within D4). (2) `graphql-tag` is imported as `import graphqlTag from "graphql-tag"; const { gql } = graphqlTag;`, not `import { gql }`, because the CJS entry has no named export under plain Node. (3) `prepare` sets `core.hooksPath` tolerantly, also on the deploy hosts' checkouts (harmless; listed in the handover). (4) WP0 owns the additive `startChildApi({ build: "dist" })` option and `packages/api/test/support/child-api-dist-entry.mjs`. (5) the return-await plugin stays if it reports at most 5 findings on today's code. (6) `verify:types:api` drops `packages/*/dist`; `packages/api/prisma/*.ts` get `.js` specifiers. (7) whole-project integration runs write `dist`/`build` and are no longer safe beside e2e or builds (support README). (8) the spike notes were restored to `work/build-tools/spike/`.
 - **Who:** orchestrator, from the design note. **Kind:** round.
+
+### D16 KB-18701 is fixed later (Q14, owner, 2026-11-24)
+- **What:** the entry stays open with its `[BUG]` test, a control test and a fix-idea note; the fix goes to a later admin round.
+- **Who:** owner. **Kind:** round.
+
+### D17 `dev:api` checked by the owner (Q15, owner, 2026-11-24)
+- **What:** the owner ran `npm run dev:api`: it starts, rebuilds and restarts on a save, and stops cleanly.
+- **Who:** owner. **Kind:** round.
+
+### D18 No `${VAR}` expansion in `.env` (Q16, owner, 2026-11-24)
+- **What:** accepted; the servers' `.env` files use literal values. Listed in `planning/backlog/todo-on-deploy.md`, the root `README.md` deploy notes and a backlog lead (`dotenv-expand` if wanted again).
+- **Who:** owner. **Kind:** round.
