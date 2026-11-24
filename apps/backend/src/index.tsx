@@ -8,6 +8,6 @@ import "./i18n";
 createRoot(document.getElementById("root") as HTMLElement).render(
   // <App/>,
   <React.StrictMode>
-    <App/>
+    <App />
   </React.StrictMode>
 );

@@ -10,10 +10,17 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
 import type { AnyObjectSchema } from "yup";
-import { ROWS, expectField, outcomeAt, expectedOutcome } from "../../support/schema-matrix";
+import {
+  ROWS,
+  expectField,
+  outcomeAt,
+  expectedOutcome,
+} from "../../support/schema-matrix";
 
 vi.mock("~/config", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("~/config/internationalization")),
+  ...(await vi.importActual<Record<string, unknown>>(
+    "~/config/internationalization"
+  )),
   ...(await vi.importActual<Record<string, unknown>>("~/config/validation")),
 }));
 
@@ -28,7 +35,8 @@ beforeAll(async () => {
   await import("~/config/translations");
   ({ defaultLanguage } = await import("~/config/internationalization"));
   otherLanguage = defaultLanguage === "de" ? "en" : "de";
-  ({ ModulePageCreateSchema: Create, ModulePageUpdateSchema: Update } = await import("~/modules/Pages/forms/ValidationSchemas"));
+  ({ ModulePageCreateSchema: Create, ModulePageUpdateSchema: Update } =
+    await import("~/modules/Pages/forms/ValidationSchemas"));
 });
 
 const base = () => ({
@@ -43,7 +51,16 @@ const base = () => ({
 describe("Pages validation schema: create", () => {
   it("has exactly these fields", () => {
     expect(Object.keys(Create.fields).sort()).toEqual(
-      ["ownerId", "status", ...languages.flatMap((l) => [`title_${l}`, `slug_${l}`, `intro_${l}`, `content_${l}`])].sort()
+      [
+        "ownerId",
+        "status",
+        ...languages.flatMap((l) => [
+          `title_${l}`,
+          `slug_${l}`,
+          `intro_${l}`,
+          `content_${l}`,
+        ]),
+      ].sort()
     );
   });
 
@@ -59,8 +76,18 @@ describe("Pages validation schema: create", () => {
   }
 
   it("content of the default language is required (visible text), the other language's content is optional", async () => {
-    await expectField(Create, `content_${defaultLanguage}`, base(), ROWS.requiredHtml);
-    await expectField(Create, `content_${otherLanguage}`, base(), ROWS.optionalString);
+    await expectField(
+      Create,
+      `content_${defaultLanguage}`,
+      base(),
+      ROWS.requiredHtml
+    );
+    await expectField(
+      Create,
+      `content_${otherLanguage}`,
+      base(),
+      ROWS.optionalString
+    );
   });
 
   it("owner and status are optional numbers", async () => {
@@ -69,16 +96,33 @@ describe("Pages validation schema: create", () => {
   });
 
   it("slugs: upper case letters are lower-cased before the check, spaces, slashes and underscores are refused", async () => {
-    expect(await outcomeAt(Create, "slug_de", { ...base(), slug_de: "Mein-Slug-2" })).toBe("valid");
+    expect(
+      await outcomeAt(Create, "slug_de", { ...base(), slug_de: "Mein-Slug-2" })
+    ).toBe("valid");
     for (const slug of ["mein slug", "mein/slug", "mein_slug", "mein-slüg"])
-      expect(await outcomeAt(Create, "slug_de", { ...base(), slug_de: slug }), slug).toEqual(expectedOutcome("slug", "slug_de"));
+      expect(
+        await outcomeAt(Create, "slug_de", { ...base(), slug_de: slug }),
+        slug
+      ).toEqual(expectedOutcome("slug", "slug_de"));
   });
 
   it("a complete page is valid; an empty form reports the required fields of both languages", async () => {
-    await expect(Create.validate(base(), { abortEarly: false })).resolves.toBeTruthy();
-    const err: any = await Create.validate({}, { abortEarly: false }).catch((e) => e);
-    expect([...new Set<string>(err.inner.map((e: any) => e.path))].sort()).toEqual(
-      ["slug_de", "slug_en", "title_de", "title_en", `content_${defaultLanguage}`].sort()
+    await expect(
+      Create.validate(base(), { abortEarly: false })
+    ).resolves.toBeTruthy();
+    const err: any = await Create.validate({}, { abortEarly: false }).catch(
+      (e) => e
+    );
+    expect(
+      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
+    ).toEqual(
+      [
+        "slug_de",
+        "slug_en",
+        "title_de",
+        "title_en",
+        `content_${defaultLanguage}`,
+      ].sort()
     );
   });
 });
@@ -91,7 +135,10 @@ describe("Pages validation schema: update", () => {
     expect(Object.keys(Update.fields).sort()).toEqual(
       [
         ...Object.keys(Create.fields),
-        ...languages.flatMap((l) => [`heroImage_alt_${l}`, `heroImage_credits_${l}`]),
+        ...languages.flatMap((l) => [
+          `heroImage_alt_${l}`,
+          `heroImage_credits_${l}`,
+        ]),
       ].sort()
     );
   });
@@ -99,7 +146,12 @@ describe("Pages validation schema: update", () => {
   it("keeps the create rules for the title, slug and content", async () => {
     await expectField(Update, "title_de", heroOff(), ROWS.requiredString);
     await expectField(Update, "slug_en", heroOff(), ROWS.requiredSlug);
-    await expectField(Update, `content_${defaultLanguage}`, heroOff(), ROWS.requiredHtml);
+    await expectField(
+      Update,
+      `content_${defaultLanguage}`,
+      heroOff(),
+      ROWS.requiredHtml
+    );
   });
 
   for (const kind of ["alt", "credits"]) {
@@ -108,8 +160,18 @@ describe("Pages validation schema: update", () => {
       await expectField(Update, path, heroOn(), ROWS.requiredString);
       await expectField(Update, path, heroOff(), ROWS.optionalString);
       await expectField(Update, path, base(), ROWS.optionalString); // no heroImage at all
-      await expectField(Update, path, { ...base(), heroImage: null }, ROWS.optionalString);
-      await expectField(Update, path, { ...base(), heroImage: -3 }, ROWS.optionalString);
+      await expectField(
+        Update,
+        path,
+        { ...base(), heroImage: null },
+        ROWS.optionalString
+      );
+      await expectField(
+        Update,
+        path,
+        { ...base(), heroImage: -3 },
+        ROWS.optionalString
+      );
     });
 
     it(`hero image ${kind} text of the other language: never required`, async () => {

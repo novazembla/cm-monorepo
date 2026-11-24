@@ -16,14 +16,19 @@ vi.mock("../../support/mailpit", async (importOriginal) => ({
   startMailpit: vi.fn(),
 }));
 
-const START_ERROR = "[startup] mailpit container failed twice: attempt 1: ports not bound | attempt 2: ports not bound";
+const START_ERROR =
+  "[startup] mailpit container failed twice: attempt 1: ports not bound | attempt 2: ports not bound";
 
 describe("Mailpit failed to start", () => {
   let consoleError: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    vi.mocked(startMailpit).mockRejectedValue(new Error(`${START_ERROR}\nstack line`));
-    consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(startMailpit).mockRejectedValue(
+      new Error(`${START_ERROR}\nstack line`)
+    );
+    consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -38,7 +43,9 @@ describe("Mailpit failed to start", () => {
 
     expect(startMailpit).toHaveBeenCalledTimes(1);
     expect(provide.mock.calls).toEqual([["mailpit", { error: START_ERROR }]]);
-    expect(consoleError.mock.calls).toEqual([[`[mail.global-setup] Mailpit did not start: ${START_ERROR}`]]);
+    expect(consoleError.mock.calls).toEqual([
+      [`[mail.global-setup] Mailpit did not start: ${START_ERROR}`],
+    ]);
   });
 
   it("a mail file's capture then fails with a clear message; a started Mailpit passes through", async () => {
@@ -46,9 +53,17 @@ describe("Mailpit failed to start", () => {
     await setup({ provide } as any);
     const provided = provide.mock.calls[0][1];
 
-    expect(() => providedMailpitOrThrow(provided)).toThrow(`[mail] Mailpit failed to start in global setup: ${START_ERROR}`);
-    expect(() => providedMailpitOrThrow(undefined)).toThrow(/no Mailpit provided/);
-    const running = { host: "127.0.0.1", smtpPort: 1025, httpUrl: "http://127.0.0.1:8025" };
+    expect(() => providedMailpitOrThrow(provided)).toThrow(
+      `[mail] Mailpit failed to start in global setup: ${START_ERROR}`
+    );
+    expect(() => providedMailpitOrThrow(undefined)).toThrow(
+      /no Mailpit provided/
+    );
+    const running = {
+      host: "127.0.0.1",
+      smtpPort: 1025,
+      httpUrl: "http://127.0.0.1:8025",
+    };
     expect(providedMailpitOrThrow(running)).toBe(running);
   });
 });

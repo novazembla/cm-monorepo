@@ -55,6 +55,8 @@ export function makeDocx(withDocument = true): Buffer {
     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
   return makeZip({
     "[Content_Types].xml": types,
-    ...(withDocument ? { "word/document.xml": "<w:document/>" } : { "word/other.xml": "<x/>" }),
+    ...(withDocument
+      ? { "word/document.xml": "<w:document/>" }
+      : { "word/other.xml": "<x/>" }),
   });
 }

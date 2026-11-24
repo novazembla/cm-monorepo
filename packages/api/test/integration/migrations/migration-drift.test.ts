@@ -13,7 +13,11 @@
  */
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import pg from "pg";
-import { PRISMA_MIGRATIONS_DIR, PRISMA_SCHEMA, prismaCli } from "../../support/container";
+import {
+  PRISMA_MIGRATIONS_DIR,
+  PRISMA_SCHEMA,
+  prismaCli,
+} from "../../support/container";
 import { assertTestDatabaseUrl } from "../../support/env";
 
 const adminUrl = inject("dbAdminUrl");
@@ -39,7 +43,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await admin((c) => c.query(`DROP DATABASE IF EXISTS "${scratchDb}" WITH (FORCE)`));
+  await admin((c) =>
+    c.query(`DROP DATABASE IF EXISTS "${scratchDb}" WITH (FORCE)`)
+  );
 });
 
 describe("migrations (M1)", () => {
@@ -49,9 +55,12 @@ describe("migrations (M1)", () => {
     try {
       output = prismaCli(
         [
-          "migrate", "diff",
-          "--from-migrations", PRISMA_MIGRATIONS_DIR,
-          "--to-schema", PRISMA_SCHEMA,
+          "migrate",
+          "diff",
+          "--from-migrations",
+          PRISMA_MIGRATIONS_DIR,
+          "--to-schema",
+          PRISMA_SCHEMA,
           "--exit-code",
         ],
         // DATABASE_URL stays the dummy (it must differ from the shadow database and is never contacted)
@@ -63,13 +72,23 @@ describe("migrations (M1)", () => {
       // exit 1 is a CLI/database error, not drift: surface it as such
       if (status !== 2) throw err;
     }
-    expect(status, `schema drift between migrations and schema.prisma:\n${output}`).toBe(0);
+    expect(
+      status,
+      `schema drift between migrations and schema.prisma:\n${output}`
+    ).toBe(0);
   }, 90_000);
 
   it("M1 sanity: the same diff mode reports a difference (exit 2) between an empty datamodel and schema.prisma", () => {
     let status = 0;
     try {
-      prismaCli(["migrate", "diff", "--from-empty", "--to-schema", PRISMA_SCHEMA, "--exit-code"]);
+      prismaCli([
+        "migrate",
+        "diff",
+        "--from-empty",
+        "--to-schema",
+        PRISMA_SCHEMA,
+        "--exit-code",
+      ]);
     } catch (err: any) {
       status = err?.status ?? -1;
     }

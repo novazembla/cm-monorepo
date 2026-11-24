@@ -1,0 +1,3 @@
+#!/bin/sh
+# Formats and lints the staged files with the repo's Biome config (biome.json).
+exec ./node_modules/.bin/biome check --staged --no-errors-on-unmatched

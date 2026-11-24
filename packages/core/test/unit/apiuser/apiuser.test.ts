@@ -9,9 +9,19 @@
  * - packages/core/src/apiuser/index.ts › can
  */
 import { describe, expect, it } from "vitest";
-import { createAuthenticatedApiUser, createAuthenticatedAppUser } from "@culturemap/core";
+import {
+  createAuthenticatedApiUser,
+  createAuthenticatedAppUser,
+} from "@culturemap/core";
 
-const apiUser = () => createAuthenticatedApiUser(4, "editor", ["editor", "contributor", "user"], ["userRead", "eventRead"] as any, "api");
+const apiUser = () =>
+  createAuthenticatedApiUser(
+    4,
+    "editor",
+    ["editor", "contributor", "user"],
+    ["userRead", "eventRead"] as any,
+    "api"
+  );
 
 describe("createAuthenticatedApiUser", () => {
   it("keeps the data it is given (U-UN8)", () => {
@@ -63,7 +73,13 @@ describe("createAuthenticatedAppUser", () => {
 
   it("takes the scope from the second argument and keeps the names (U-UN8)", () => {
     const user = createAuthenticatedAppUser(data, "backend");
-    expect(user).toMatchObject({ id: 9, role: "contributor", firstName: "Ada", lastName: "Lovelace", scope: "backend" });
+    expect(user).toMatchObject({
+      id: 9,
+      role: "contributor",
+      firstName: "Ada",
+      lastName: "Lovelace",
+      scope: "backend",
+    });
   });
 
   it("answers `is`, `has` and `can` like the API user (U-UN8)", () => {

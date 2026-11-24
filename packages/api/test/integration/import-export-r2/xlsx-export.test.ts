@@ -4,7 +4,15 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getFactories, testDb } from "../../support/db";
-import { clearExportsDir, COL, createExport, readExportSheet, rowsById, runExport, text } from "../xlsx-export/helpers";
+import {
+  clearExportsDir,
+  COL,
+  createExport,
+  readExportSheet,
+  rowsById,
+  runExport,
+  text,
+} from "../xlsx-export/helpers";
 import { DataExportStatus, PublishStatus } from "./helpers";
 
 async function exportRows(lang: "en" | "de") {
@@ -18,7 +26,7 @@ describe("XLSX export: labels and cells", () => {
   beforeEach(() => clearExportsDir());
   afterAll(() => clearExportsDir());
 
-  it("[BUG] KB-403 DELETED and SUGGESTION events get their own publish-state labels, not \"Unknown\" (EN and DE)", async () => {
+  it('[BUG] KB-403 DELETED and SUGGESTION events get their own publish-state labels, not "Unknown" (EN and DE)', async () => {
     const f = getFactories();
     const deleted = await f.event({ status: PublishStatus.DELETED });
     const suggestion = await f.event({ status: PublishStatus.SUGGESTION });
@@ -31,15 +39,25 @@ describe("XLSX export: labels and cells", () => {
         suggestion: text(byId.get(suggestion.id), COL.status),
         published: text(byId.get(published.id), COL.status),
       };
-      expect(labels.deleted, `${lang} DELETED`).not.toMatch(/^(Unknown|Unbekannt|)$/);
-      expect(labels.suggestion, `${lang} SUGGESTION`).not.toMatch(/^(Unknown|Unbekannt|)$/);
-      expect(new Set(Object.values(labels)).size, `${lang} labels distinct`).toBe(3);
+      expect(labels.deleted, `${lang} DELETED`).not.toMatch(
+        /^(Unknown|Unbekannt|)$/
+      );
+      expect(labels.suggestion, `${lang} SUGGESTION`).not.toMatch(
+        /^(Unknown|Unbekannt|)$/
+      );
+      expect(
+        new Set(Object.values(labels)).size,
+        `${lang} labels distinct`
+      ).toBe(3);
     }
   });
 
   it("[BUG] KB-404 description, organiser and address cells end without trailing newlines", async () => {
     const ev = await getFactories().event({
-      description: { de: "<p>Erster Absatz</p><p>Zweiter Absatz</p>", en: "<p>Only paragraph</p>" },
+      description: {
+        de: "<p>Erster Absatz</p><p>Zweiter Absatz</p>",
+        en: "<p>Only paragraph</p>",
+      },
       organiser: "<p>Kulturverein e.V.<br/>Musterstraße 1</p>",
       address: "<p>Haus der Kultur</p><p>10115 Berlin</p>",
     });
@@ -63,16 +81,23 @@ describe("XLSX export: labels and cells", () => {
 describe("XLSX export: a refused run", () => {
   it("a run refused because the export is not in PROCESS leaves its log and errors untouched", async () => {
     await getFactories().event();
-    const exp = await getFactories().dataExport({ status: DataExportStatus.PROCESSED });
+    const exp = await getFactories().dataExport({
+      status: DataExportStatus.PROCESSED,
+    });
     await testDb().dataExport.update({
       where: { id: exp.id },
-      data: { log: ["Starting to process export.", "Export finished"], errors: [] },
+      data: {
+        log: ["Starting to process export.", "Export finished"],
+        errors: [],
+      },
     });
 
     const err = await runExport(exp.id);
 
     expect(err).not.toBeNull(); // the run is refused (CLI exit 1)
-    const after = await testDb().dataExport.findUnique({ where: { id: exp.id } });
+    const after = await testDb().dataExport.findUnique({
+      where: { id: exp.id },
+    });
     expect({ log: after?.log, errors: after?.errors }).toEqual({
       log: ["Starting to process export.", "Export finished"],
       errors: [],

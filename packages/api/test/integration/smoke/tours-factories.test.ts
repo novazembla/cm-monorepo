@@ -17,16 +17,29 @@ describe("Tours helpers smoke: f.tourStop options", () => {
     const loc = await f.location();
 
     const stops = [];
-    for (let k = 0; k < 3; k++) stops.push(await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, numberByCount: true }));
+    for (let k = 0; k < 3; k++)
+      stops.push(
+        await f.tourStop({
+          tourId: tour.id,
+          locationId: loc.id,
+          ownerFromTour: true,
+          numberByCount: true,
+        })
+      );
 
     expect(stops.map((s) => s.number)).toEqual([1, 2, 3]);
-    const rows = await testDb().tourStop.findMany({ where: { tourId: tour.id }, orderBy: { id: "asc" } });
+    const rows = await testDb().tourStop.findMany({
+      where: { tourId: tour.id },
+      orderBy: { id: "asc" },
+    });
     expect(rows.map((r) => [r.number, r.ownerId])).toEqual([
       [1, base.users.contributor.id],
       [2, base.users.contributor.id],
       [3, base.users.contributor.id],
     ]);
-    expect(stops.every((s) => s.ownerId === base.users.contributor.id)).toBe(true);
+    expect(stops.every((s) => s.ownerId === base.users.contributor.id)).toBe(
+      true
+    );
   });
 
   it("numberByCount counts only the stops of the same tour", async () => {
@@ -35,7 +48,11 @@ describe("Tours helpers smoke: f.tourStop options", () => {
     const loc = await f.location();
     await f.tourStop({ tourId: a.id, locationId: loc.id, numberByCount: true });
     await f.tourStop({ tourId: a.id, locationId: loc.id, numberByCount: true });
-    const first = await f.tourStop({ tourId: b.id, locationId: loc.id, numberByCount: true });
+    const first = await f.tourStop({
+      tourId: b.id,
+      locationId: loc.id,
+      numberByCount: true,
+    });
     expect(first.number).toBe(1);
   });
 
@@ -44,16 +61,35 @@ describe("Tours helpers smoke: f.tourStop options", () => {
     const base = getBaseline();
     const tour = await f.tour({ ownerId: base.users.contributor.id });
     const loc = await f.location();
-    const stop = await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, heroImage: { alt: { de: "Alt", en: "Alt en" } }, images: 2 });
+    const stop = await f.tourStop({
+      tourId: tour.id,
+      locationId: loc.id,
+      ownerFromTour: true,
+      heroImage: { alt: { de: "Alt", en: "Alt en" } },
+      images: 2,
+    });
 
     expect(stop.heroImage!.files).toHaveLength(2);
     expect(stop.images).toHaveLength(2);
-    const files = [...stop.heroImage!.files, ...stop.images.flatMap((i) => i.files)];
+    const files = [
+      ...stop.heroImage!.files,
+      ...stop.images.flatMap((i) => i.files),
+    ];
     expect(files.every((p) => existsSync(p))).toBe(true);
 
-    const row = await testDb().tourStop.findUnique({ where: { id: stop.id }, include: { heroImage: true, images: { orderBy: { orderNumber: "asc" } } } });
-    expect(row!.heroImage).toMatchObject({ id: stop.heroImage!.id, status: ImageStatus.READY, ownerId: base.users.contributor.id, alt_de: "Alt" });
-    expect(row!.images.map((i) => [i.id, i.orderNumber, i.status, i.ownerId])).toEqual([
+    const row = await testDb().tourStop.findUnique({
+      where: { id: stop.id },
+      include: { heroImage: true, images: { orderBy: { orderNumber: "asc" } } },
+    });
+    expect(row!.heroImage).toMatchObject({
+      id: stop.heroImage!.id,
+      status: ImageStatus.READY,
+      ownerId: base.users.contributor.id,
+      alt_de: "Alt",
+    });
+    expect(
+      row!.images.map((i) => [i.id, i.orderNumber, i.status, i.ownerId])
+    ).toEqual([
       [stop.images[0].id, 0, ImageStatus.READY, base.users.contributor.id],
       [stop.images[1].id, 1, ImageStatus.READY, base.users.contributor.id],
     ]);
@@ -63,16 +99,34 @@ describe("Tours helpers smoke: f.tourStop options", () => {
     const f = getFactories();
     const loc = await f.location();
     const stop = await f.tourStop({ tourId: null, locationId: loc.id });
-    expect(await testDb().tourStop.findUnique({ where: { id: stop.id } })).toMatchObject({ tourId: null, loactionId: loc.id, number: 1 });
+    expect(
+      await testDb().tourStop.findUnique({ where: { id: stop.id } })
+    ).toMatchObject({ tourId: null, loactionId: loc.id, number: 1 });
   });
 
   it("conflicting options are refused before anything is written", async () => {
     const f = getFactories();
     const tour = await f.tour();
     const loc = await f.location();
-    await expect(f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, ownerId: 1 })).rejects.toThrow(/either ownerFromTour or ownerId/);
-    await expect(f.tourStop({ tourId: tour.id, locationId: loc.id, numberByCount: true, number: 4 })).rejects.toThrow(/either numberByCount or number/);
-    await expect(f.tourStop({ tourId: null, locationId: loc.id, numberByCount: true })).rejects.toThrow(/need a tourId/);
+    await expect(
+      f.tourStop({
+        tourId: tour.id,
+        locationId: loc.id,
+        ownerFromTour: true,
+        ownerId: 1,
+      })
+    ).rejects.toThrow(/either ownerFromTour or ownerId/);
+    await expect(
+      f.tourStop({
+        tourId: tour.id,
+        locationId: loc.id,
+        numberByCount: true,
+        number: 4,
+      })
+    ).rejects.toThrow(/either numberByCount or number/);
+    await expect(
+      f.tourStop({ tourId: null, locationId: loc.id, numberByCount: true })
+    ).rejects.toThrow(/need a tourId/);
     expect(await testDb().tourStop.count()).toBe(0);
   });
 
@@ -89,8 +143,16 @@ describe("Tours helpers smoke: f.tourStop options", () => {
       metaDesc: { de: "Metawort", en: "Metaword" },
     });
     const row = await testDb().tourStop.findUnique({ where: { id: stop.id } });
-    expect(row).toMatchObject({ title_de: "Halt", title_en: "Stop", teaser_en: "Teaser", description_de: "Beschreibung", metaDesc_de: "Metawort" });
-    expect(row!.fullText).toBe(" Halt Stop Beschreibung Description Metawort Metaword Anriss Teaser");
+    expect(row).toMatchObject({
+      title_de: "Halt",
+      title_en: "Stop",
+      teaser_en: "Teaser",
+      description_de: "Beschreibung",
+      metaDesc_de: "Metawort",
+    });
+    expect(row!.fullText).toBe(
+      " Halt Stop Beschreibung Description Metawort Metaword Anriss Teaser"
+    );
   });
 
   it("default calls keep the old rows", async () => {
@@ -99,8 +161,15 @@ describe("Tours helpers smoke: f.tourStop options", () => {
     const tour = await f.tour();
     const loc = await f.location();
     const stop = await f.tourStop({ tourId: tour.id, locationId: loc.id });
-    expect(stop).toMatchObject({ number: 1, ownerId: base.users.editor.id, heroImage: undefined, images: [] });
-    expect(await testDb().tourStop.findUnique({ where: { id: stop.id } })).toMatchObject({
+    expect(stop).toMatchObject({
+      number: 1,
+      ownerId: base.users.editor.id,
+      heroImage: undefined,
+      images: [],
+    });
+    expect(
+      await testDb().tourStop.findUnique({ where: { id: stop.id } })
+    ).toMatchObject({
       title_de: "Stop 1",
       title_en: "Stop 1",
       teaser_de: "",
@@ -109,7 +178,9 @@ describe("Tours helpers smoke: f.tourStop options", () => {
       ownerId: base.users.editor.id,
       heroImageId: null,
     });
-    expect(await testDb().tour.findUnique({ where: { id: tour.id } })).toMatchObject({
+    expect(
+      await testDb().tour.findUnique({ where: { id: tour.id } })
+    ).toMatchObject({
       title_de: "Tour 1",
       slug_en: "tour-1-en",
       orderNumber: 1,
@@ -147,7 +218,9 @@ describe("Tours helpers smoke: f.tour options", () => {
       path: TOUR_PATH,
       heroImageId: tour.heroImage!.id,
     });
-    expect(row!.fullText).toBe(" Rundgang Walk rundgang walk 2 Stunden 2 hours 3 km 3 km Anriss Teaser Beschreibung Description Meta Meta en");
+    expect(row!.fullText).toBe(
+      " Rundgang Walk rundgang walk 2 Stunden 2 hours 3 km 3 km Anriss Teaser Beschreibung Description Meta Meta en"
+    );
     expect(tour.heroImage!.files.every((p) => existsSync(p))).toBe(true);
   });
 });

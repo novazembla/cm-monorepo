@@ -51,9 +51,12 @@ export const FieldAutocomplete = ({
   const [inputValue, setInputValue] = useState("");
   const lastSearch = useRef("");
 
-  const [findItems, { loading, data, error }] = useLazyQuery<any>(searchQueryGQL, {
-    fetchPolicy: "no-cache",
-  });
+  const [findItems, { loading, data, error }] = useLazyQuery<any>(
+    searchQueryGQL,
+    {
+      fetchPolicy: "no-cache",
+    }
+  );
 
   const minLength = settings?.minimumLength ? settings?.minimumLength - 1 : 2;
 

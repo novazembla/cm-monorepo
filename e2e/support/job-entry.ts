@@ -8,7 +8,10 @@
  */
 import { e2eGeocoderApiConfig, readGeocoderState } from "./geocoder";
 
-const LOCATION_SCRIPTS = ["processLocationDataImportFile", "processLocationDataExportFile"] as const;
+const LOCATION_SCRIPTS = [
+  "processLocationDataImportFile",
+  "processLocationDataExportFile",
+] as const;
 
 const [script, ...argv] = process.argv.slice(2);
 if (!LOCATION_SCRIPTS.includes(script as any)) {
@@ -17,7 +20,10 @@ if (!LOCATION_SCRIPTS.includes(script as any)) {
 }
 
 const config: any = await import("../../packages/api/src/config/index.ts");
-config.updateApiConfig({ ...e2eGeocoderApiConfig(readGeocoderState()), geoCodingThrottle: 0 });
+config.updateApiConfig({
+  ...e2eGeocoderApiConfig(readGeocoderState()),
+  geoCodingThrottle: 0,
+});
 
 const mod: any = await import(`../../packages/api/src/scripts/${script}.ts`);
 if (typeof mod.run !== "function") {

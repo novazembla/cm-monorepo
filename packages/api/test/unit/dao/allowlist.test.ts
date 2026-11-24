@@ -17,7 +17,17 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Prisma, PrismaClient } from "../../../src/generated/prisma/client";
 import type { z } from "zod";
 import { defineSystemAbility } from "@culturemap/core";
-import { allowlist, mailScopeRule, parseFilters, parseOrReject, parseSuggestionInput, passwordRule, relation, suggestionInput, userRoleRule } from "../../../src/dao/allowlist";
+import {
+  allowlist,
+  mailScopeRule,
+  parseFilters,
+  parseOrReject,
+  parseSuggestionInput,
+  passwordRule,
+  relation,
+  suggestionInput,
+  userRoleRule,
+} from "../../../src/dao/allowlist";
 import {
   daoDataExport,
   daoDataImport,
@@ -54,38 +64,60 @@ const nodesOf = (schema: z.ZodType, seen = new Set<unknown>()): z.ZodType[] => {
 
 const allSchemas: Array<[string, z.ZodType]> = [
   ...Object.entries(allowlist).flatMap(([model, { relations }]) =>
-    Object.entries(relations).map(([key, rule]): [string, z.ZodType] => [`${model}.${key}`, rule.schema])
+    Object.entries(relations).map(([key, rule]): [string, z.ZodType] => [
+      `${model}.${key}`,
+      rule.schema,
+    ])
   ),
-  ...Object.entries(suggestionInput).map(([kind, schema]): [string, z.ZodType] => [`suggestion ${kind}`, schema]),
+  ...Object.entries(suggestionInput).map(
+    ([kind, schema]): [string, z.ZodType] => [`suggestion ${kind}`, schema]
+  ),
 ];
 
-type RuntimeDataModel = { models: Record<string, { fields: Array<{ name: string; kind: string }> }> };
+type RuntimeDataModel = {
+  models: Record<string, { fields: Array<{ name: string; kind: string }> }>;
+};
 
 /** the fields (name, kind) of a Prisma model, as the generated client knows them */
 const dataModel = (() => {
   let models: RuntimeDataModel["models"] | undefined;
   return (model: string) => {
-    models ??= ((new PrismaClient({ adapter: new PrismaPg({ connectionString: "postgresql://unused:unused@127.0.0.1:1/unused" }) }) as unknown as { _runtimeDataModel: RuntimeDataModel })._runtimeDataModel).models;
+    models ??= (
+      new PrismaClient({
+        adapter: new PrismaPg({
+          connectionString: "postgresql://unused:unused@127.0.0.1:1/unused",
+        }),
+      }) as unknown as { _runtimeDataModel: RuntimeDataModel }
+    )._runtimeDataModel.models;
     const found = models?.[model];
-    if (!found) throw new Error(`Prisma runtime data model has no model ${model}`);
+    if (!found)
+      throw new Error(`Prisma runtime data model has no model ${model}`);
     return found;
   };
 })();
 
 describe("every object of the allowlist is strict", () => {
-  it.each(allSchemas)("%s has no loose or stripping object", (_name, schema) => {
-    const objects = nodesOf(schema).filter((node) => (node as any)._zod.def.type === "object");
+  it.each(allSchemas)(
+    "%s has no loose or stripping object",
+    (_name, schema) => {
+      const objects = nodesOf(schema).filter(
+        (node) => (node as any)._zod.def.type === "object"
+      );
 
-    expect(objects.length).toBeGreaterThan(0);
-    objects.forEach((node) => {
-      const catchall = (node as any)._zod.def.catchall;
-      expect(catchall?._zod.def.type).toBe("never");
-    });
-  });
+      expect(objects.length).toBeGreaterThan(0);
+      objects.forEach((node) => {
+        const catchall = (node as any)._zod.def.catchall;
+        expect(catchall?._zod.def.type).toBe("never");
+      });
+    }
+  );
 
-  it.each(allSchemas)("%s rejects an extra key at the top level", (_name, schema) => {
-    expect(schema.safeParse({ notListed: true }).success).toBe(false);
-  });
+  it.each(allSchemas)(
+    "%s rejects an extra key at the top level",
+    (_name, schema) => {
+      expect(schema.safeParse({ notListed: true }).success).toBe(false);
+    }
+  );
 });
 
 describe("an extra key is rejected at each level", () => {
@@ -94,70 +126,199 @@ describe("an extra key is rejected at each level", () => {
   it.each([
     ["a reference", relation.toMany(), { connect: [{ id: 1, ...extra }] }],
     ["a single reference", relation.toOne(), { connect: { id: 1, ...extra } }],
-    ["the texts of a hero image", relation.heroImage(), { connect: { id: 1 }, update: { ...extra } }],
-    ["the status of a hero image", relation.heroImage(), { update: { status: 6 } }],
-    ["the meta of a hero image", relation.heroImage(), { update: { meta: {} } }],
-    ["a gallery image", relation.images(), { update: [{ where: { id: 1 }, data: { status: 6 } }] }],
-    ["the key of a gallery image", relation.images(), { update: [{ where: { id: 1, ...extra }, data: {} }] }],
+    [
+      "the texts of a hero image",
+      relation.heroImage(),
+      { connect: { id: 1 }, update: { ...extra } },
+    ],
+    [
+      "the status of a hero image",
+      relation.heroImage(),
+      { update: { status: 6 } },
+    ],
+    [
+      "the meta of a hero image",
+      relation.heroImage(),
+      { update: { meta: {} } },
+    ],
+    [
+      "a gallery image",
+      relation.images(),
+      { update: [{ where: { id: 1 }, data: { status: 6 } }] },
+    ],
+    [
+      "the key of a gallery image",
+      relation.images(),
+      { update: [{ where: { id: 1, ...extra }, data: {} }] },
+    ],
     ["a new gallery image", relation.images(), { create: [{ alt_de: "x" }] }],
-    ["a date row", relation.eventDates(), { create: [{ date: "2030-05-01", begin: "2030-05-01", end: "2030-05-01", eventId: 5 }] }],
-    ["a date update", relation.eventDates(), { update: [{ where: { id: 1 }, data: { eventId: 5 } }] }],
-    ["a nested write of a connect-only relation", relation.connectOnly(), { create: [{}] }],
+    [
+      "a date row",
+      relation.eventDates(),
+      {
+        create: [
+          {
+            date: "2030-05-01",
+            begin: "2030-05-01",
+            end: "2030-05-01",
+            eventId: 5,
+          },
+        ],
+      },
+    ],
+    [
+      "a date update",
+      relation.eventDates(),
+      { update: [{ where: { id: 1 }, data: { eventId: 5 } }] },
+    ],
+    [
+      "a nested write of a connect-only relation",
+      relation.connectOnly(),
+      { create: [{}] },
+    ],
   ])("%s", (_name, schema, value) => {
     expect(schema.safeParse(value).success).toBe(false);
   });
 
   it("refuses the nested writes of a suggestion", () => {
-    const refuse = (kind: "Event" | "Location", data: Record<string, unknown>) => () => parseSuggestionInput(kind, data);
+    const refuse =
+      (kind: "Event" | "Location", data: Record<string, unknown>) => () =>
+        parseSuggestionInput(kind, data);
 
-    expect(refuse("Event", { terms: { create: [{ name_de: "x" }] } })).toThrow("Invalid terms input");
-    expect(refuse("Event", { dates: { update: [] } })).toThrow("Invalid dates input");
-    expect(refuse("Event", { heroImage: { connect: { id: 1 }, update: { status: 6 } } })).toThrow("Invalid heroImage input");
-    expect(refuse("Location", { heroImage: { connect: { id: 1 }, update: { profileImageUsers: {} } } })).toThrow("Invalid heroImage input");
-    expect(refuse("Location", { heroImage: { update: { alt_de: "x" } } })).toThrow("Invalid heroImage input");
+    expect(refuse("Event", { terms: { create: [{ name_de: "x" }] } })).toThrow(
+      "Invalid terms input"
+    );
+    expect(refuse("Event", { dates: { update: [] } })).toThrow(
+      "Invalid dates input"
+    );
+    expect(
+      refuse("Event", {
+        heroImage: { connect: { id: 1 }, update: { status: 6 } },
+      })
+    ).toThrow("Invalid heroImage input");
+    expect(
+      refuse("Location", {
+        heroImage: { connect: { id: 1 }, update: { profileImageUsers: {} } },
+      })
+    ).toThrow("Invalid heroImage input");
+    expect(
+      refuse("Location", { heroImage: { update: { alt_de: "x" } } })
+    ).toThrow("Invalid heroImage input");
   });
 });
 
 describe("the shapes the admin app and the public site send", () => {
-  const dates = [{ date: "2030-05-01T00:00:00.000Z", begin: "2030-05-01T08:00:00.000Z", end: "2030-05-01T16:00:00.000Z" }];
-  const text = { alt_de: "Bild", alt_en: "Image", credits_de: "Foto", credits_en: "Photo", cropPosition: 2 };
+  const dates = [
+    {
+      date: "2030-05-01T00:00:00.000Z",
+      begin: "2030-05-01T08:00:00.000Z",
+      end: "2030-05-01T16:00:00.000Z",
+    },
+  ];
+  const text = {
+    alt_de: "Bild",
+    alt_en: "Image",
+    credits_de: "Foto",
+    credits_en: "Photo",
+    cropPosition: 2,
+  };
 
   it.each([
-    ["terms connect, a list", relation.toMany(), { connect: [{ id: 1 }, { id: 2 }] }],
+    [
+      "terms connect, a list",
+      relation.toMany(),
+      { connect: [{ id: 1 }, { id: 2 }] },
+    ],
     ["terms connect, an empty list", relation.toMany(), { connect: [] }],
     ["terms set", relation.toMany(), { set: [{ id: 1 }] }],
     ["locations set, one reference", relation.toMany(), { set: { id: 1 } }],
     ["locations set, empty", relation.toMany(), { set: [] }],
-    ["locations connect, one reference", relation.toMany(), { connect: { id: 1 } }],
+    [
+      "locations connect, one reference",
+      relation.toMany(),
+      { connect: { id: 1 } },
+    ],
     ["a to-one connect", relation.toOne(), { connect: { id: 1 } }],
     ["a to-one disconnect", relation.toOne(), { disconnect: true }],
-    ["a hero image with texts", relation.heroImage(), { connect: { id: 1 }, update: text }],
-    ["a gallery", relation.images(), { set: [{ id: 1 }], update: [{ where: { id: 1 }, data: { orderNumber: 0, alt_de: "a", credits_en: "b" } }] }],
+    [
+      "a hero image with texts",
+      relation.heroImage(),
+      { connect: { id: 1 }, update: text },
+    ],
+    [
+      "a gallery",
+      relation.images(),
+      {
+        set: [{ id: 1 }],
+        update: [
+          {
+            where: { id: 1 },
+            data: { orderNumber: 0, alt_de: "a", credits_en: "b" },
+          },
+        ],
+      },
+    ],
     ["the dates of a new event", relation.eventDates(), { create: dates }],
-    ["the dates the update service builds", relation.eventDates(), { update: [{ where: { id: 1 }, data: dates[0] }], create: dates, deleteMany: [{ id: 2 }] }],
-    ["no dates at all", relation.eventDates(), { update: [], create: [], deleteMany: [] }],
-    ["an upload that connects an image", relation.connectOnly(), { connect: { id: 1 } }],
+    [
+      "the dates the update service builds",
+      relation.eventDates(),
+      {
+        update: [{ where: { id: 1 }, data: dates[0] }],
+        create: dates,
+        deleteMany: [{ id: 2 }],
+      },
+    ],
+    [
+      "no dates at all",
+      relation.eventDates(),
+      { update: [], create: [], deleteMany: [] },
+    ],
+    [
+      "an upload that connects an image",
+      relation.connectOnly(),
+      { connect: { id: 1 } },
+    ],
   ])("%s", (_name, schema, value) => {
     expect(schema.safeParse(value).success).toBe(true);
   });
 
   it("accepts the suggestions of the public form", () => {
-    expect(() => parseSuggestionInput("Event", { terms: { connect: [] }, dates: { create: dates }, heroImage: { connect: { id: 3 }, update: text } })).not.toThrow();
-    expect(() => parseSuggestionInput("Location", { terms: { connect: [{ id: 1 }] }, heroImage: null })).not.toThrow();
-    expect(() => parseSuggestionInput("Location", { title: { de: "x" } })).not.toThrow();
+    expect(() =>
+      parseSuggestionInput("Event", {
+        terms: { connect: [] },
+        dates: { create: dates },
+        heroImage: { connect: { id: 3 }, update: text },
+      })
+    ).not.toThrow();
+    expect(() =>
+      parseSuggestionInput("Location", {
+        terms: { connect: [{ id: 1 }] },
+        heroImage: null,
+      })
+    ).not.toThrow();
+    expect(() =>
+      parseSuggestionInput("Location", { title: { de: "x" } })
+    ).not.toThrow();
   });
 
   it("refuses ids that are not whole numbers", () => {
-    [relation.toMany().safeParse({ connect: [{ id: 1.5 }] }), relation.toMany().safeParse({ connect: [{ id: "1" }] }), relation.toOne().safeParse({ connect: { id: null } })].forEach(
-      (result) => expect(result.success).toBe(false)
-    );
+    [
+      relation.toMany().safeParse({ connect: [{ id: 1.5 }] }),
+      relation.toMany().safeParse({ connect: [{ id: "1" }] }),
+      relation.toOne().safeParse({ connect: { id: null } }),
+    ].forEach((result) => expect(result.success).toBe(false));
   });
 });
 
 describe("parseOrReject", () => {
   it("answers invalid input naming the field, without the details of the schema", () => {
-    expect(() => parseOrReject(relation.toMany(), { create: [] }, "terms")).toThrowError(
-      expect.objectContaining({ message: "Invalid terms input", statusCode: 422 })
+    expect(() =>
+      parseOrReject(relation.toMany(), { create: [] }, "terms")
+    ).toThrowError(
+      expect.objectContaining({
+        message: "Invalid terms input",
+        statusCode: 422,
+      })
     );
   });
 });
@@ -183,16 +344,21 @@ describe("every model of the layer refuses the relations that the allowlist does
   const system = defineSystemAbility();
 
   // the owner and the parent of a row are checked by their own rules and keep their own answers
-  const hasOwnRule = (model: string, field: string) => field === "owner" || (model === "TourStop" && field === "tour");
+  const hasOwnRule = (model: string, field: string) =>
+    field === "owner" || (model === "TourStop" && field === "tour");
 
   const relationFieldsOf = (model: string) =>
     dataModel(model)
-      .fields.filter((field) => field.kind === "object" && !hasOwnRule(model, field.name))
+      .fields.filter(
+        (field) => field.kind === "object" && !hasOwnRule(model, field.name)
+      )
       .map((field) => field.name);
 
   it("lists the relation fields of the Prisma models, so the check below is not empty", () => {
     expect(relationFieldsOf("Image")).toContain("profileImageUsers");
-    expect(relationFieldsOf("Event")).toEqual(expect.arrayContaining(["terms", "images", "heroImage"]));
+    expect(relationFieldsOf("Event")).toEqual(
+      expect.arrayContaining(["terms", "images", "heroImage"])
+    );
   });
 
   Object.entries(daos).forEach(([model, dao]) => {
@@ -203,13 +369,27 @@ describe("every model of the layer refuses the relations that the allowlist does
 
     it(`${model}: update and create refuse each other relation`, async () => {
       for (const action of ["create", "update"] as const) {
-        const refused = relationFieldsOf(model).filter((field) => !declared(action).includes(field));
+        const refused = relationFieldsOf(model).filter(
+          (field) => !declared(action).includes(field)
+        );
 
         for (const field of refused) {
-          const input = { [field]: { connect: [{ id: 1 }] }, owner: { connect: { id: 1 } } };
-          const attempt = action === "update" ? (dao as any).update(system, 1, input) : (dao as any).create(system, input);
+          const input = {
+            [field]: { connect: [{ id: 1 }] },
+            owner: { connect: { id: 1 } },
+          };
+          const attempt =
+            action === "update"
+              ? (dao as any).update(system, 1, input)
+              : (dao as any).create(system, input);
 
-          await expect(attempt, `${model}.${field} on ${action}`).rejects.toMatchObject({ message: `Invalid ${field} input`, statusCode: 422 });
+          await expect(
+            attempt,
+            `${model}.${field} on ${action}`
+          ).rejects.toMatchObject({
+            message: `Invalid ${field} input`,
+            statusCode: 422,
+          });
         }
       }
     });
@@ -217,14 +397,21 @@ describe("every model of the layer refuses the relations that the allowlist does
     it(`${model}: update and create refuse a key that is no column and no relation`, async () => {
       const input = { notAColumn: true, owner: { connect: { id: 1 } } };
 
-      await expect((dao as any).update(system, 1, input)).rejects.toMatchObject({ message: "Invalid notAColumn input", statusCode: 422 });
-      await expect((dao as any).create(system, input)).rejects.toMatchObject({ message: "Invalid notAColumn input", statusCode: 422 });
+      await expect((dao as any).update(system, 1, input)).rejects.toMatchObject(
+        { message: "Invalid notAColumn input", statusCode: 422 }
+      );
+      await expect((dao as any).create(system, input)).rejects.toMatchObject({
+        message: "Invalid notAColumn input",
+        statusCode: 422,
+      });
     });
   });
 });
 
 describe("where and orderBy of the reads", () => {
-  const filtered = Object.entries(allowlist).filter(([, a]) => a.filters) as Array<[Prisma.ModelName, Required<typeof allowlist.User>]>;
+  const filtered = Object.entries(allowlist).filter(
+    ([, a]) => a.filters
+  ) as Array<[Prisma.ModelName, Required<typeof allowlist.User>]>;
   const classes = ["public", "editorial"] as const;
 
   /** the keys of the object a (lazy) where schema describes */
@@ -235,37 +422,68 @@ describe("where and orderBy of the reads", () => {
   };
 
   it("lists the models that have where and orderBy, so the checks below are not empty", () => {
-    expect(filtered.map(([model]) => model).sort()).toEqual(["DataExport", "DataImport", "Event", "Image", "Location", "Page", "Taxonomy", "Term", "Tour", "User"]);
+    expect(filtered.map(([model]) => model).sort()).toEqual([
+      "DataExport",
+      "DataImport",
+      "Event",
+      "Image",
+      "Location",
+      "Page",
+      "Taxonomy",
+      "Term",
+      "Tour",
+      "User",
+    ]);
   });
 
-  it.each(filtered.flatMap(([model]) => classes.map((c) => [model, c] as const)))("%s (%s): every object of where and orderBy is strict", (model, callerClass) => {
-    const { where, orderBy } = allowlist[model].filters!;
-    const seen = new Set<unknown>();
-    const objects: any[] = [];
-    const visit = (schema: z.ZodType) => {
-      if (seen.has(schema)) return;
-      seen.add(schema);
-      const def = (schema as any)._zod.def;
-      if (def.type === "object") objects.push(def);
-      if (def.type === "lazy") visit(def.getter());
-      Object.values(def.shape ?? {}).forEach((child) => visit(child as z.ZodType));
-      [def.innerType, def.element, def.in, def.out].filter(Boolean).forEach(visit);
-      (def.options ?? []).forEach(visit);
-    };
-    visit(where[callerClass]);
-    visit(orderBy[callerClass]);
+  it.each(
+    filtered.flatMap(([model]) => classes.map((c) => [model, c] as const))
+  )(
+    "%s (%s): every object of where and orderBy is strict",
+    (model, callerClass) => {
+      const { where, orderBy } = allowlist[model].filters!;
+      const seen = new Set<unknown>();
+      const objects: any[] = [];
+      const visit = (schema: z.ZodType) => {
+        if (seen.has(schema)) return;
+        seen.add(schema);
+        const def = (schema as any)._zod.def;
+        if (def.type === "object") objects.push(def);
+        if (def.type === "lazy") visit(def.getter());
+        Object.values(def.shape ?? {}).forEach((child) =>
+          visit(child as z.ZodType)
+        );
+        [def.innerType, def.element, def.in, def.out]
+          .filter(Boolean)
+          .forEach(visit);
+        (def.options ?? []).forEach(visit);
+      };
+      visit(where[callerClass]);
+      visit(orderBy[callerClass]);
 
-    expect(objects.length).toBeGreaterThan(0);
-    objects.forEach((def) => expect(def.catchall?._zod.def.type).toBe("never"));
-  });
+      expect(objects.length).toBeGreaterThan(0);
+      objects.forEach((def) =>
+        expect(def.catchall?._zod.def.type).toBe("never")
+      );
+    }
+  );
 
-  it.each(filtered.flatMap(([model]) => classes.map((c) => [model, c] as const)))("%s (%s): every listed column and relation exists in the Prisma model, none is private", (model, callerClass) => {
-    const fields = dataModel(model).fields.map((f) => f.name);
-    const listed = keysOf(allowlist[model].filters!.where[callerClass]).filter((key) => !["AND", "OR", "NOT"].includes(key));
+  it.each(
+    filtered.flatMap(([model]) => classes.map((c) => [model, c] as const))
+  )(
+    "%s (%s): every listed column and relation exists in the Prisma model, none is private",
+    (model, callerClass) => {
+      const fields = dataModel(model).fields.map((f) => f.name);
+      const listed = keysOf(
+        allowlist[model].filters!.where[callerClass]
+      ).filter((key) => !["AND", "OR", "NOT"].includes(key));
 
-    listed.forEach((key) => expect(fields, `${model}.${key}`).toContain(key));
-    ["password", "tokenVersion", "tokens", "meta", "log", "mapping"].forEach((private_) => expect(listed).not.toContain(private_));
-  });
+      listed.forEach((key) => expect(fields, `${model}.${key}`).toContain(key));
+      ["password", "tokenVersion", "tokens", "meta", "log", "mapping"].forEach(
+        (private_) => expect(listed).not.toContain(private_)
+      );
+    }
+  );
 
   it("a visitor's class never lists the owner or an owner column on the models that have a status", () => {
     for (const model of ["Event", "Location", "Tour", "Page"] as const) {
@@ -279,19 +497,42 @@ describe("where and orderBy of the reads", () => {
     const { filters } = allowlist.Event;
     const nested = { terms: { some: { events: { some: { id: 1 } } } } };
 
-    expect(() => parseFilters(filters!, "public", { where: { terms: { some: { id: 1 } } } })).not.toThrow();
-    expect(() => parseFilters(filters!, "public", { where: nested })).toThrow("Invalid where input");
-    expect(() => parseFilters(filters!, "editorial", { where: { owner: { id: 1 } } })).not.toThrow();
-    expect(() => parseFilters(filters!, "editorial", { where: { owner: { email: "a@b.c" } } })).toThrow("Invalid where input");
+    expect(() =>
+      parseFilters(filters!, "public", {
+        where: { terms: { some: { id: 1 } } },
+      })
+    ).not.toThrow();
+    expect(() => parseFilters(filters!, "public", { where: nested })).toThrow(
+      "Invalid where input"
+    );
+    expect(() =>
+      parseFilters(filters!, "editorial", { where: { owner: { id: 1 } } })
+    ).not.toThrow();
+    expect(() =>
+      parseFilters(filters!, "editorial", {
+        where: { owner: { email: "a@b.c" } },
+      })
+    ).toThrow("Invalid where input");
   });
 
   it("the password rule, the role rule and the mail scope rule", () => {
-    expect(["", "123456789"].map((v) => passwordRule.safeParse(v).success)).toEqual([false, false]);
+    expect(
+      ["", "123456789"].map((v) => passwordRule.safeParse(v).success)
+    ).toEqual([false, false]);
     expect(passwordRule.safeParse("1234567890").success).toBe(true);
-    expect(["administrator", "editor", "contributor", "user"].every((v) => userRoleRule.safeParse(v).success)).toBe(true);
-    expect(["refresh", "api", "bogus", "Editor"].some((v) => userRoleRule.safeParse(v).success)).toBe(false);
-    expect(["frontend", "backend"].every((v) => mailScopeRule.safeParse(v).success)).toBe(true);
+    expect(
+      ["administrator", "editor", "contributor", "user"].every(
+        (v) => userRoleRule.safeParse(v).success
+      )
+    ).toBe(true);
+    expect(
+      ["refresh", "api", "bogus", "Editor"].some(
+        (v) => userRoleRule.safeParse(v).success
+      )
+    ).toBe(false);
+    expect(
+      ["frontend", "backend"].every((v) => mailScopeRule.safeParse(v).success)
+    ).toBe(true);
     expect(mailScopeRule.safeParse("bogus").success).toBe(false);
   });
 });
-

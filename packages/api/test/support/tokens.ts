@@ -26,7 +26,12 @@ import { addDays, addMinutes } from "date-fns";
 import { testDb } from "./db";
 import { apiModule } from "./interleave";
 
-export type TokenType = "access" | "refresh" | "preview" | "resetPassword" | "verifyEmail";
+export type TokenType =
+  | "access"
+  | "refresh"
+  | "preview"
+  | "resetPassword"
+  | "verifyEmail";
 
 export interface MakeTokenOptions {
   userId: number;
@@ -44,8 +49,11 @@ export interface MakeTokenOptions {
 
 export async function makeToken(o: MakeTokenOptions): Promise<string> {
   const type = o.type ?? "access";
-  const tokenService = await apiModule<typeof import("../../src/services/serviceToken")>("services/serviceToken");
-  const { getApiConfig } = await apiModule<typeof import("../../src/config")>("config");
+  const tokenService = await apiModule<
+    typeof import("../../src/services/serviceToken")
+  >("services/serviceToken");
+  const { getApiConfig } =
+    await apiModule<typeof import("../../src/config")>("config");
   const lifetime = getApiConfig().jwt.expiration;
 
   const now = new Date();
@@ -66,18 +74,32 @@ export async function makeToken(o: MakeTokenOptions): Promise<string> {
   let role = o.role;
   if (role === undefined) {
     if (type === "resetPassword" || type === "verifyEmail") role = "api";
-    else role = (await testDb().user.findUnique({ where: { id: o.userId }, select: { role: true } }))?.role ?? "api";
+    else
+      role =
+        (
+          await testDb().user.findUnique({
+            where: { id: o.userId },
+            select: { role: true },
+          })
+        )?.role ?? "api";
   }
 
   const token = tokenService.generateToken(
     o.scope ?? "backend",
-    { id: o.userId, ...(o.firstName ? { firstName: o.firstName } : {}), ...(o.lastName ? { lastName: o.lastName } : {}) } as any,
+    {
+      id: o.userId,
+      ...(o.firstName ? { firstName: o.firstName } : {}),
+      ...(o.lastName ? { lastName: o.lastName } : {}),
+    } as any,
     role as any,
     expires,
     type,
     o.secret
   );
 
-  if (o.row) await testDb().token.create({ data: { token, type, userId: o.userId, expires } });
+  if (o.row)
+    await testDb().token.create({
+      data: { token, type, userId: o.userId, expires },
+    });
   return token;
 }

@@ -34,7 +34,8 @@ export interface StartupRetryRecord {
 
 export function startupLogPath(): string {
   if (process.env.CM_STARTUP_LOG) return process.env.CM_STARTUP_LOG;
-  const runId = (process.env.CM_TEST_RUN_ID ?? "").replace(/[^\w.+-]/g, "_") || "local";
+  const runId =
+    (process.env.CM_TEST_RUN_ID ?? "").replace(/[^\w.+-]/g, "_") || "local";
   return resolve(REPO_ROOT, "test-results", runId, "startup-retries.jsonl");
 }
 
@@ -44,7 +45,11 @@ export const firstLine = (err: unknown): string => {
 };
 
 /** Append one retry record to the start-up log (never throws). */
-export function recordStartupRetry(label: string, attempt: number, err: unknown): void {
+export function recordStartupRetry(
+  label: string,
+  attempt: number,
+  err: unknown
+): void {
   const record: StartupRetryRecord = {
     at: new Date().toISOString(),
     label,
@@ -53,7 +58,9 @@ export function recordStartupRetry(label: string, attempt: number, err: unknown)
     runId: process.env.CM_TEST_RUN_ID || undefined,
     pid: process.pid,
   };
-  console.warn(`[startup-retry] ${label}: attempt ${attempt} failed (${record.error}); retrying once`);
+  console.warn(
+    `[startup-retry] ${label}: attempt ${attempt} failed (${record.error}); retrying once`
+  );
   try {
     const file = startupLogPath();
     mkdirSync(dirname(file), { recursive: true });
@@ -89,9 +96,12 @@ export async function startWithRetry<T>(
       } catch {
         // best effort
       }
-      throw new Error(`[startup] ${label} failed twice: attempt 1: ${firstLine(first)} | attempt 2: ${firstLine(second)}`, {
-        cause: second,
-      });
+      throw new Error(
+        `[startup] ${label} failed twice: attempt 1: ${firstLine(first)} | attempt 2: ${firstLine(second)}`,
+        {
+          cause: second,
+        }
+      );
     }
   }
 }
@@ -103,11 +113,16 @@ export const attemptId = (name: string, attempt: number): string =>
 /** `docker rm -f` every container carrying STARTUP_LABEL=<value> (best effort, never throws). */
 export function removeContainersByLabel(value: string): void {
   try {
-    const ids = execFileSync("docker", ["ps", "-aq", "--filter", `label=${STARTUP_LABEL}=${value}`], { stdio: "pipe" })
+    const ids = execFileSync(
+      "docker",
+      ["ps", "-aq", "--filter", `label=${STARTUP_LABEL}=${value}`],
+      { stdio: "pipe" }
+    )
       .toString()
       .split(/\s+/)
       .filter(Boolean);
-    if (ids.length) execFileSync("docker", ["rm", "-f", ...ids], { stdio: "ignore" });
+    if (ids.length)
+      execFileSync("docker", ["rm", "-f", ...ids], { stdio: "ignore" });
   } catch {
     // docker CLI missing or container already gone
   }

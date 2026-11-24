@@ -25,14 +25,23 @@ describe("signup over the limit", () => {
     const signup = (i: number) =>
       api.gql(USER_SIGNUP, {
         scope: "backend",
-        data: { firstName: "Neu", lastName: `Nutzer${i}`, email: `refused-${i}@test.local`, password: "long-enough-pw-1", acceptedTerms: true },
+        data: {
+          firstName: "Neu",
+          lastName: `Nutzer${i}`,
+          email: `refused-${i}@test.local`,
+          password: "long-enough-pw-1",
+          acceptedTerms: true,
+        },
       });
-    for (let i = 1; i <= 10; i += 1) expect((await signup(i)).data?.userSignup?.user?.id).toBeTruthy();
+    for (let i = 1; i <= 10; i += 1)
+      expect((await signup(i)).data?.userSignup?.user?.id).toBeTruthy();
 
     const eleventh = await signup(11);
 
     expect(eleventh.status).toBe(429);
     expect(eleventh.headers.get("retry-after")).toBe("60");
-    expect(await testDb().user.count({ where: { email: "refused-11@test.local" } })).toBe(0);
+    expect(
+      await testDb().user.count({ where: { email: "refused-11@test.local" } })
+    ).toBe(0);
   });
 });

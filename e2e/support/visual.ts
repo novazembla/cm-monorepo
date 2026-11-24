@@ -10,11 +10,19 @@
  * The browser clock is fixed only now: fixed before the login, the SPA's token-refresh timer overflows and the session is lost.
  * Pictures never use Chakra markup to find anything: callers find widgets by role, label or visible text.
  */
-import type { Locator, Page, PageAssertionsToHaveScreenshotOptions } from "@playwright/test";
+import type {
+  Locator,
+  Page,
+  PageAssertionsToHaveScreenshotOptions,
+} from "@playwright/test";
 import { expect } from "./network";
 import { VISUAL_NOW } from "./scenarios";
 
-export const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.001 } as const;
+export const SHOT = {
+  animations: "disabled",
+  caret: "hide",
+  maxDiffPixelRatio: 0.001,
+} as const;
 export const FULL = { ...SHOT, fullPage: true } as const;
 
 /**
@@ -30,20 +38,29 @@ async function pageIsSettled(page: Page) {
     await document.fonts.ready;
     if (document.fonts.status !== "loaded") return false;
     if (document.querySelector('[aria-busy="true"]')) return false;
-    const running = () => document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running");
+    const running = () =>
+      document
+        .getAnimations()
+        .some((a) => a instanceof CSSTransition && a.playState === "running");
     const fieldStyle = () =>
       Array.from(document.querySelectorAll("input, textarea, select"))
         .map((el) => getComputedStyle(el).borderTopColor)
         .join("|");
     const before = fieldStyle();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
     return !running() && before === fieldStyle();
   });
 }
 
 export async function settle(page: Page) {
   await page.clock.setFixedTime(VISUAL_NOW);
-  await expect.poll(() => pageIsSettled(page), { message: "page settled (fonts, busy, transitions, field style)" }).toBe(true);
+  await expect
+    .poll(() => pageIsSettled(page), {
+      message: "page settled (fonts, busy, transitions, field style)",
+    })
+    .toBe(true);
   await page.mouse.move(0, 0);
 }
 
@@ -61,27 +78,39 @@ export async function scrollAtRest(page: Page) {
 /** Let any scroll end, then back to the top of the page. */
 export async function atTop(page: Page) {
   await scrollAtRest(page);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }));
+  await page.evaluate(() =>
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })
+  );
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 }
 
 /** Blur the focused element, let any scroll end, back to the top of the page. */
 export async function blurAtTop(page: Page) {
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur()
+  );
   await atTop(page);
 }
 
 type PageShotOptions = PageAssertionsToHaveScreenshotOptions;
 
 /** Full-page shot of a settled page: no focus ring, at the top. */
-export async function shoot(page: Page, name: string, options: PageShotOptions = {}) {
+export async function shoot(
+  page: Page,
+  name: string,
+  options: PageShotOptions = {}
+) {
   await blurAtTop(page);
   await settle(page);
   await expect(page).toHaveScreenshot(name, { ...FULL, ...options });
 }
 
 /** Full-page shot with a widget open: the focus stays (closing the widget would blur it), the page is at the top. */
-export async function shootOpen(page: Page, name: string, options: PageShotOptions = {}) {
+export async function shootOpen(
+  page: Page,
+  name: string,
+  options: PageShotOptions = {}
+) {
   await atTop(page);
   await settle(page);
   await expect(page).toHaveScreenshot(name, { ...FULL, ...options });

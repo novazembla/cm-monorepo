@@ -32,12 +32,23 @@ import TaxonomiesCreate from "~/modules/Taxonomies/Create";
 import TaxonomiesCreateTerm from "~/modules/Taxonomies/CreateTerm";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
-import { LOCATION_CREATE_ROUTE, TOUR_CREATE_ROUTE, locationHandlers, tourHandlers, userHandlers } from "../../support/data";
+import {
+  LOCATION_CREATE_ROUTE,
+  TOUR_CREATE_ROUTE,
+  locationHandlers,
+  tourHandlers,
+  userHandlers,
+} from "../../support/data";
 import { eventTypeTaxonomy } from "../events/fixtures";
 
 const never = () => new Promise<never>(() => undefined);
 
-type Field = { label: string; star: boolean; message: string; prefilled: boolean };
+type Field = {
+  label: string;
+  star: boolean;
+  message: string;
+  prefilled: boolean;
+};
 
 /** Every labelled form control on the screen: its label text (without the star), star, message and whether it holds a value. */
 const scan = (): Field[] => {
@@ -47,8 +58,16 @@ const scan = (): Field[] => {
     const label = [...group.querySelectorAll("label")].find(own);
     if (!label) continue;
     const text = (label.textContent ?? "").trim();
-    const control = [...group.querySelectorAll<HTMLElement>('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea, [role="textbox"]')].find(own);
-    const value = control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value : (control?.textContent ?? "");
+    const control = [
+      ...group.querySelectorAll<HTMLElement>(
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea, [role="textbox"]'
+      ),
+    ].find(own);
+    const value =
+      control instanceof HTMLInputElement ||
+      control instanceof HTMLTextAreaElement
+        ? control.value
+        : (control?.textContent ?? "");
     fields.push({
       label: text.replace(/\s*\*$/, ""),
       star: /\*$/.test(text),
@@ -75,34 +94,57 @@ type FormCase = {
   ignore?: Record<string, string>;
 };
 
-const submit = () => page.elementLocator(document.querySelector('form button[type="submit"]') as HTMLElement);
+const submit = () =>
+  page.elementLocator(
+    document.querySelector('form button[type="submit"]') as HTMLElement
+  );
 
 const FORMS: FormCase[] = [
   {
     name: "Login",
     element: <Login />,
     options: { route: "/login", path: "/login", user: null, handlers: {} },
-    loaded: () => page.getByRole("textbox", { name: "Email Address", exact: true }),
+    loaded: () =>
+      page.getByRole("textbox", { name: "Email Address", exact: true }),
   },
   {
     name: "Signup",
     element: <Signup />,
-    options: { route: "/signup", path: "/signup", user: null, handlers: { userSignup: never } },
-    loaded: () => page.getByRole("textbox", { name: "First Name", exact: true }),
+    options: {
+      route: "/signup",
+      path: "/signup",
+      user: null,
+      handlers: { userSignup: never },
+    },
+    loaded: () =>
+      page.getByRole("textbox", { name: "First Name", exact: true }),
     // `oneOf([true])` rule, not seen by the star rule (known bug KB-10444)
     conditional: { "I do accept the terms and conditions": true },
   },
   {
     name: "Password request",
     element: <PasswordRequest />,
-    options: { route: "/forgot-password", user: null, handlers: userHandlers() },
-    loaded: () => page.getByRole("textbox", { name: "Email Address", exact: true }),
+    options: {
+      route: "/forgot-password",
+      user: null,
+      handlers: userHandlers(),
+    },
+    loaded: () =>
+      page.getByRole("textbox", { name: "Email Address", exact: true }),
   },
   {
     name: "Password reset",
     element: <PasswordReset />,
-    options: { route: "/reset-password?token=reset-token", path: "/reset-password", user: null, handlers: { authPasswordReset: never } },
-    loaded: () => page.elementLocator(document.getElementById("confirmPassword") as HTMLElement),
+    options: {
+      route: "/reset-password?token=reset-token",
+      path: "/reset-password",
+      user: null,
+      handlers: { authPasswordReset: never },
+    },
+    loaded: () =>
+      page.elementLocator(
+        document.getElementById("confirmPassword") as HTMLElement
+      ),
   },
   {
     name: "Profile",
@@ -114,25 +156,50 @@ const FORMS: FormCase[] = [
       handlers: {
         userProfileRead: {
           data: {
-            userProfileRead: { id: 2, firstName: "", lastName: "", email: "", emailVerified: true, profileImageId: null, profileImage: null },
+            userProfileRead: {
+              id: 2,
+              firstName: "",
+              lastName: "",
+              email: "",
+              emailVerified: true,
+              profileImageId: null,
+              profileImage: null,
+            },
           },
         },
         userProfileUpdate: never,
       },
     },
-    loaded: () => page.getByRole("textbox", { name: "First Name", exact: true }),
+    loaded: () =>
+      page.getByRole("textbox", { name: "First Name", exact: true }),
   },
   {
     name: "Profile password",
     element: <ProfilePassword />,
-    options: { route: "/profile/password", path: "/profile/password", user: "editor", handlers: { userProfilePasswordUpdate: never } },
-    loaded: () => page.elementLocator(document.getElementById("confirmPassword") as HTMLElement),
+    options: {
+      route: "/profile/password",
+      path: "/profile/password",
+      user: "editor",
+      handlers: { userProfilePasswordUpdate: never },
+    },
+    loaded: () =>
+      page.elementLocator(
+        document.getElementById("confirmPassword") as HTMLElement
+      ),
   },
   {
     name: "Users Create",
     element: <UsersCreate />,
-    options: { route: "/users/create", path: "/users/create", user: "administrator", handlers: { userCreate: never } },
-    loaded: () => page.elementLocator(document.getElementById("confirmPassword") as HTMLElement),
+    options: {
+      route: "/users/create",
+      path: "/users/create",
+      user: "administrator",
+      handlers: { userCreate: never },
+    },
+    loaded: () =>
+      page.elementLocator(
+        document.getElementById("confirmPassword") as HTMLElement
+      ),
   },
   {
     name: "Events Create",
@@ -141,21 +208,30 @@ const FORMS: FormCase[] = [
       route: "/events/create",
       path: "/events/create",
       user: "editor",
-      handlers: { event: { data: { moduleTaxonomies: [eventTypeTaxonomy()] } }, eventCreate: never },
+      handlers: {
+        event: { data: { moduleTaxonomies: [eventTypeTaxonomy()] } },
+        eventCreate: never,
+      },
     },
     loaded: () => page.getByRole("checkbox", { name: "Concert" }),
   },
   {
     name: "Locations Create",
     element: <LocationsCreate />,
-    options: { ...LOCATION_CREATE_ROUTE, user: "editor", handlers: locationHandlers(), config: { mapStyleUrl: "" } },
+    options: {
+      ...LOCATION_CREATE_ROUTE,
+      user: "editor",
+      handlers: locationHandlers(),
+      config: { mapStyleUrl: "" },
+    },
     loaded: () => page.getByRole("checkbox", { name: "Children" }),
   },
   {
     name: "Tours Create",
     element: <ToursCreate />,
     options: { ...TOUR_CREATE_ROUTE, user: "editor", handlers: tourHandlers() },
-    loaded: () => page.getByRole("textbox", { name: "Title (de)", exact: true }),
+    loaded: () =>
+      page.getByRole("textbox", { name: "Title (de)", exact: true }),
     // the star sits on the DE field (app config), the rule on the field of the env default language
     // (known bug KB-10420; the test setup runs with English as default): only the messages are asserted
     conditional: {
@@ -168,7 +244,12 @@ const FORMS: FormCase[] = [
   {
     name: "Taxonomies Create",
     element: <TaxonomiesCreate />,
-    options: { route: "/taxonomies/create", path: "/taxonomies/create", user: "administrator", handlers: { taxonomyCreate: never } },
+    options: {
+      route: "/taxonomies/create",
+      path: "/taxonomies/create",
+      user: "administrator",
+      handlers: { taxonomyCreate: never },
+    },
     loaded: () => page.getByRole("textbox", { name: "Name (de)", exact: true }),
     // the label of the only module checkbox inside the module list; the list's own label ("Active for the following
     // Modules") carries the star
@@ -216,7 +297,9 @@ describe("required star: a label has the star exactly when an empty submit shows
       await submit().click();
       await expect.poll(() => scan().some((f) => f.message !== "")).toBe(true);
 
-      const fields = scan().filter((f) => !f.prefilled && !(f.label in (form.ignore ?? {})));
+      const fields = scan().filter(
+        (f) => !f.prefilled && !(f.label in (form.ignore ?? {}))
+      );
       const mismatches = fields
         .filter((f) => !(f.label in (form.conditional ?? {})))
         .filter((f) => f.star !== (f.message !== ""))
@@ -227,7 +310,10 @@ describe("required star: a label has the star exactly when an empty submit shows
       for (const [label, message] of Object.entries(form.conditional ?? {})) {
         const field = fields.find((f) => f.label === label);
         expect(field, `${label} is on the form`).toBeDefined();
-        expect(present(field, `${label} on the form`).message !== "", label).toBe(message);
+        expect(
+          present(field, `${label} on the form`).message !== "",
+          label
+        ).toBe(message);
       }
     });
   }

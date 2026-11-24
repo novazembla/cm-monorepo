@@ -54,30 +54,119 @@ export const SCOPES = {
   "r1-wp3": { patterns: [/^BD-\d+$/] },
   "r1-wp4": { patterns: [/^CSV-\d+$/] },
   "r1-wp5": { patterns: [/^XLS-\d+$/] },
-  "r1-wp6": { ids: ["UI-1", "UI-2", "UI-3", "UI-4", "UI-5", "UI-7", "UI-9", "UI-10", "UI-11", "UI-12", "UI-13"] },
+  "r1-wp6": {
+    ids: [
+      "UI-1",
+      "UI-2",
+      "UI-3",
+      "UI-4",
+      "UI-5",
+      "UI-7",
+      "UI-9",
+      "UI-10",
+      "UI-11",
+      "UI-12",
+      "UI-13",
+    ],
+  },
   "r1-wp7": { ids: ["UI-1", "UI-6", "UI-8", "UI-20", "UI-21", "UI-22"] },
 
   /* ---- round two (plan appendix A and C under tag round/two) ---- */
-  "r2-wp1": { ids: ["S4", "S5", "S6", "S9", "S13", "S16", "S17", "S18", "F34", "F39", "KB-1"], ranges: block(1) },
-  "r2-wp2": { ids: ["S1", "S2", "S3", "S7", "S11", "D2", "F37", "F4", "F26"], ranges: block(2) },
+  "r2-wp1": {
+    ids: [
+      "S4",
+      "S5",
+      "S6",
+      "S9",
+      "S13",
+      "S16",
+      "S17",
+      "S18",
+      "F34",
+      "F39",
+      "KB-1",
+    ],
+    ranges: block(1),
+  },
+  "r2-wp2": {
+    ids: ["S1", "S2", "S3", "S7", "S11", "D2", "F37", "F4", "F26"],
+    ranges: block(2),
+  },
   "r2-wp3": {
-    ids: ["D5", "D7", "F28", "S10", "D11", "D13", "F8", "F29", "F30", "F31", "F33", "F35", "F38", "F41", "F42", "KB-2", "F36"],
+    ids: [
+      "D5",
+      "D7",
+      "F28",
+      "S10",
+      "D11",
+      "D13",
+      "F8",
+      "F29",
+      "F30",
+      "F31",
+      "F33",
+      "F35",
+      "F38",
+      "F41",
+      "F42",
+      "KB-2",
+      "F36",
+    ],
     ranges: block(3),
   },
   // CSV-6 (Q9) and XLS-1 (Q15) are round-one entries that WP4 extends (Appendix C); F19 is decided as intended (§4.2)
-  "r2-wp4": { ids: ["S15", "D4", "D12", "D14", "F18", "KB-4", "F23", "F24", "CSV-6", "XLS-1"], ranges: block(4), exclude: ["F19"] },
-  "r2-wp5": { ids: ["D3", "F5", "F6", "F7", "F10", "F20", "F21", "F22", "F25", "F27", "F40"], ranges: block(5) },
-  "r2-wp6": { ids: ["A5", "A8", "A9", "A10", "A11", "KB-3", "KB-5"], ranges: block(6) },
+  "r2-wp4": {
+    ids: [
+      "S15",
+      "D4",
+      "D12",
+      "D14",
+      "F18",
+      "KB-4",
+      "F23",
+      "F24",
+      "CSV-6",
+      "XLS-1",
+    ],
+    ranges: block(4),
+    exclude: ["F19"],
+  },
+  "r2-wp5": {
+    ids: [
+      "D3",
+      "F5",
+      "F6",
+      "F7",
+      "F10",
+      "F20",
+      "F21",
+      "F22",
+      "F25",
+      "F27",
+      "F40",
+    ],
+    ranges: block(5),
+  },
+  "r2-wp6": {
+    ids: ["A5", "A8", "A9", "A10", "A11", "KB-3", "KB-5"],
+    ranges: block(6),
+  },
   "r2-wp7": { ids: ["F43", "F44", "KB-6", "F9"], ranges: block(7) },
 
   /* ---- locations round (plan appendix H under tag round/locations) ---- */
   // KB-9101/KB-9102 (WP1) and KB-9501 (WP5) are proven by WP6/WP7 tests too, but stay out of
   // loc-wp6/loc-wp7: they are checked together with --only once both sides are done
   "loc-wp0": { ranges: block(90) },
-  "loc-wp1": { ids: ["EV-2", "D7", "KB-305", "KB-307", "KB-308", "KB-801", "KB-802"], ranges: block(91) },
+  "loc-wp1": {
+    ids: ["EV-2", "D7", "KB-305", "KB-307", "KB-308", "KB-801", "KB-802"],
+    ranges: block(91),
+  },
   "loc-wp2": { ids: ["IO-4"], ranges: block(92) },
   "loc-wp3": { ids: ["KB-806", "KB-807", "KB-811"], ranges: block(93) },
-  "loc-wp4": { ids: ["KB-808", "KB-809", "KB-810", "XLS-6"], ranges: block(94) },
+  "loc-wp4": {
+    ids: ["KB-808", "KB-809", "KB-810", "XLS-6"],
+    ranges: block(94),
+  },
   "loc-wp5": { ids: ["UI-4", "UI-6", "UI-9", "A8"], ranges: block(95) },
   "loc-wp6": { ranges: block(96) },
   "loc-wp7": { ids: ["D3", "KB-814"], ranges: block(97) },
@@ -99,7 +188,10 @@ export const SCOPES = {
   "users-wp3": { ranges: block(109) },
   "users-wp4": { ranges: block(110) },
   "users-wp5": { ranges: block(111) },
-  "users-wp6": { ids: ["KB-11001", "KB-11002", "KB-11004"], ranges: block(112) },
+  "users-wp6": {
+    ids: ["KB-11001", "KB-11002", "KB-11004"],
+    ranges: block(112),
+  },
   /* owner answers to work/users-open-points.md (U-D7): spare block, plus the KB-10705 logout case */
   "users-followup": { ids: ["KB-10705"], ranges: block(113) },
 
@@ -128,7 +220,24 @@ export const SCOPES = {
   "api-wp4": { ranges: block(127) },
   "api-wp5": { ranges: block(128) },
   "api-wp6": {
-    ids: ["KB-11002", "F34", "S4", "S17", "F39", "KB-1", "KB-103", "KB-10807", "KB-10703", "KB-10705", "F42", "F31", "KB-10455", "KB-11301", "KB-11302", "KB-11304"],
+    ids: [
+      "KB-11002",
+      "F34",
+      "S4",
+      "S17",
+      "F39",
+      "KB-1",
+      "KB-103",
+      "KB-10807",
+      "KB-10703",
+      "KB-10705",
+      "F42",
+      "F31",
+      "KB-10455",
+      "KB-11301",
+      "KB-11302",
+      "KB-11304",
+    ],
     ranges: block(129),
   },
   "api-wp7": {
@@ -136,11 +245,43 @@ export const SCOPES = {
     ranges: block(130),
   },
   "api-wp8": {
-    ids: ["KB-306", "KB-307", "KB-308", "KB-9103", "KB-309", "KB-310", "KB-311", "KB-10101", "KB-10102", "KB-312", "KB-313", "KB-314", "KB-10405", "KB-10406", "KB-10407", "S10", "KB-301", "KB-10201", "KB-10305", "KB-12701"],
+    ids: [
+      "KB-306",
+      "KB-307",
+      "KB-308",
+      "KB-9103",
+      "KB-309",
+      "KB-310",
+      "KB-311",
+      "KB-10101",
+      "KB-10102",
+      "KB-312",
+      "KB-313",
+      "KB-314",
+      "KB-10405",
+      "KB-10406",
+      "KB-10407",
+      "S10",
+      "KB-301",
+      "KB-10201",
+      "KB-10305",
+      "KB-12701",
+    ],
     ranges: block(131),
   },
   "api-wp9": {
-    ids: ["KB-10802", "KB-11305", "KB-10805", "S7", "IO-1", "IO-4", "S15", "CSV-7", "KB-9302", "KB-12702"],
+    ids: [
+      "KB-10802",
+      "KB-11305",
+      "KB-10805",
+      "S7",
+      "IO-1",
+      "IO-4",
+      "S15",
+      "CSV-7",
+      "KB-9302",
+      "KB-12702",
+    ],
     ranges: block(132),
   },
   "api-wp10": {
@@ -148,22 +289,83 @@ export const SCOPES = {
     ranges: block(133),
   },
   "api-wp11": {
-    ids: ["S6", "F33", "F35", "EV-3", "F29", "KB-302", "KB-303", "KB-401", "KB-10701", "KB-10704", "KB-10804", "KB-10806", "KB-202"],
+    ids: [
+      "S6",
+      "F33",
+      "F35",
+      "EV-3",
+      "F29",
+      "KB-302",
+      "KB-303",
+      "KB-401",
+      "KB-10701",
+      "KB-10704",
+      "KB-10804",
+      "KB-10806",
+      "KB-202",
+    ],
     ranges: block(134),
   },
   "api-wp12": {
-    ids: ["S1", "S2", "S3", "IO-5", "IO-6", "IO-7", "IO-8", "IO-3", "F37", "KB-201", "KB-203", "KB-204", "XLS-6", "KB-13302"],
+    ids: [
+      "S1",
+      "S2",
+      "S3",
+      "IO-5",
+      "IO-6",
+      "IO-7",
+      "IO-8",
+      "IO-3",
+      "F37",
+      "KB-201",
+      "KB-203",
+      "KB-204",
+      "XLS-6",
+      "KB-13302",
+    ],
     ranges: block(135),
   },
   "api-wp13": {
-    ids: ["KB-101", "KB-805", "S13", "KB-102", "S18", "D7", "EV-2", "KB-305", "KB-10426", "EV-4", "KB-315", "KB-316", "KB-317", "KB-10206", "D13", "KB-10422"],
+    ids: [
+      "KB-101",
+      "KB-805",
+      "S13",
+      "KB-102",
+      "S18",
+      "D7",
+      "EV-2",
+      "KB-305",
+      "KB-10426",
+      "EV-4",
+      "KB-315",
+      "KB-316",
+      "KB-317",
+      "KB-10206",
+      "D13",
+      "KB-10422",
+    ],
     ranges: block(136),
   },
   /* WP13a (API-D25..D27): admin app to React 18 / Chakra UI 2 / TypeScript 5.9.3, in two sub-steps */
   "api-wp13a1": { ranges: block(155) },
   "api-wp13a2": { ranges: block(156) },
   "api-wp14": {
-    ids: ["KB-3", "KB-603", "KB-604", "UI-1", "KB-11802", "KB-10401", "UI-8", "KB-9501", "KB-11803", "KB-10404", "UI-9", "UI-10", "KB-605", "UI-12"],
+    ids: [
+      "KB-3",
+      "KB-603",
+      "KB-604",
+      "UI-1",
+      "KB-11802",
+      "KB-10401",
+      "UI-8",
+      "KB-9501",
+      "KB-11803",
+      "KB-10404",
+      "UI-9",
+      "UI-10",
+      "KB-605",
+      "UI-12",
+    ],
     ranges: block(137),
   },
   "api-wp15": {
@@ -195,9 +397,15 @@ export const SCOPES = {
   "chakra-wp0": { ranges: block(158) },
   "chakra-wp1": { ranges: block(159) },
   "chakra-wp2": { ranges: block(160) },
-  "chakra-wp3": { ids: ["A11", "A9", "KB-9505", "KB-10403"], ranges: block(161) },
+  "chakra-wp3": {
+    ids: ["A11", "A9", "KB-9505", "KB-10403"],
+    ranges: block(161),
+  },
   "chakra-wp4": { ranges: block(162) },
-  "chakra-wp5": { ids: ["UI-11", "UI-4", "KB-11901", "KB-11902"], ranges: block(163) },
+  "chakra-wp5": {
+    ids: ["UI-11", "UI-4", "KB-11901", "KB-11902"],
+    ranges: block(163),
+  },
   "chakra-wp6": { ranges: block(164) },
   "chakra-wp7": { ids: ["KB-15805"], ranges: block(165) },
   "chakra-wp8": { ranges: block(166) },
@@ -207,31 +415,94 @@ export const SCOPES = {
 
   /* round admin-deps (plan under tag round/admin-deps); ids = at-risk [BUG] tests (watch list, no planned closures) */
   "admin-deps-wp0": { ranges: [...block(170), ...block(182), ...block(183)] },
-  "admin-deps-wp1": { ids: ["KB-10414", "KB-10424", "KB-10428", "KB-9502", "KB-17001", "KB-18201", "KB-18301"], ranges: block(171) },
+  "admin-deps-wp1": {
+    ids: [
+      "KB-10414",
+      "KB-10424",
+      "KB-10428",
+      "KB-9502",
+      "KB-17001",
+      "KB-18201",
+      "KB-18301",
+    ],
+    ranges: block(171),
+  },
   "admin-deps-wp2": {
-    ids: ["KB-11010", "KB-11503", "KB-602", "KB-11701", "KB-11702", "KB-15801", "KB-15803", "KB-15806", "A10"],
+    ids: [
+      "KB-11010",
+      "KB-11503",
+      "KB-602",
+      "KB-11701",
+      "KB-11702",
+      "KB-15801",
+      "KB-15803",
+      "KB-15806",
+      "A10",
+    ],
     ranges: block(172),
   },
   "admin-deps-wp3": {
     ids: [
-      "KB-10409", "KB-10410", "KB-10411", "KB-10412", "KB-10425", "KB-10429", "KB-10440", "KB-10441", "KB-10442",
-      "KB-10444", "KB-10446", "KB-10450", "KB-10452", "KB-10453", "KB-10454",
-      "KB-10413", "KB-10415", "KB-10418", "KB-10419", "KB-10420", "KB-10447", "KB-10448",
+      "KB-10409",
+      "KB-10410",
+      "KB-10411",
+      "KB-10412",
+      "KB-10425",
+      "KB-10429",
+      "KB-10440",
+      "KB-10441",
+      "KB-10442",
+      "KB-10444",
+      "KB-10446",
+      "KB-10450",
+      "KB-10452",
+      "KB-10453",
+      "KB-10454",
+      "KB-10413",
+      "KB-10415",
+      "KB-10418",
+      "KB-10419",
+      "KB-10420",
+      "KB-10447",
+      "KB-10448",
     ],
     ranges: block(173),
   },
   "admin-deps-wp4": {
-    ids: ["KB-11003", "KB-11004", "KB-11009", "KB-11502", "KB-12101", "KB-12102"],
+    ids: [
+      "KB-11003",
+      "KB-11004",
+      "KB-11009",
+      "KB-11502",
+      "KB-12101",
+      "KB-12102",
+    ],
     ranges: block(174),
   },
-  "admin-deps-wp5": { ids: ["KB-11005", "KB-11006", "KB-12302", "KB-9502"], ranges: block(175) },
+  "admin-deps-wp5": {
+    ids: ["KB-11005", "KB-11006", "KB-12302", "KB-9502"],
+    ranges: block(175),
+  },
   "admin-deps-wp6": { ids: [], ranges: block(176) },
   "admin-deps-wp7": {
-    ids: ["KB-12302", "KB-12001", "KB-12002", "KB-12003", "KB-12004", "KB-12005", "KB-12006", "KB-12101", "KB-12104"],
+    ids: [
+      "KB-12302",
+      "KB-12001",
+      "KB-12002",
+      "KB-12003",
+      "KB-12004",
+      "KB-12005",
+      "KB-12006",
+      "KB-12101",
+      "KB-12104",
+    ],
     ranges: block(177),
   },
   "admin-deps-wp8": { ranges: block(178) },
-  "admin-deps-wp8m": { ids: ["KB-9502", "KB-9503", "KB-10402", "KB-812"], ranges: block(184) },
+  "admin-deps-wp8m": {
+    ids: ["KB-9502", "KB-9503", "KB-10402", "KB-812"],
+    ranges: block(184),
+  },
   "admin-deps-wps": { ids: [], ranges: block(185) },
   "admin-deps-wpv": { ranges: block(179) },
   "admin-deps-wp9": { ranges: block(180) },
@@ -247,7 +518,8 @@ export const wpScope = (wp) => `${CURRENT_ROUND}-${String(wp).toLowerCase()}`;
 
 const parseRange = (r) => {
   const m = /^([A-Z]+)-(\d+)\.\.(\d+)$/.exec(r);
-  if (!m) throw new Error(`bug-scopes: bad range "${r}" (expected e.g. KB-301..319)`);
+  if (!m)
+    throw new Error(`bug-scopes: bad range "${r}" (expected e.g. KB-301..319)`);
   return { prefix: m[1], from: Number(m[2]), to: Number(m[3]) };
 };
 
@@ -262,7 +534,14 @@ export function scopeMatcher(def) {
     if (exclude.has(id)) return false;
     if (ids.has(id)) return true;
     const m = /^([A-Z]+)-(\d+)$/.exec(id);
-    if (m && ranges.some((r) => r.prefix === m[1] && Number(m[2]) >= r.from && Number(m[2]) <= r.to)) return true;
+    if (
+      m &&
+      ranges.some(
+        (r) =>
+          r.prefix === m[1] && Number(m[2]) >= r.from && Number(m[2]) <= r.to
+      )
+    )
+      return true;
     if (patterns.some((re) => re.test(id))) return true;
     return entryModules.some((x) => modules.has(x));
   };
@@ -282,7 +561,8 @@ export function scopeTestPattern(names) {
     for (const r of (def.ranges ?? []).map(parseRange)) {
       for (let n = r.from; n <= r.to; n += 1) alts.push(`${r.prefix}\\-${n}`);
     }
-    for (const re of def.patterns ?? []) alts.push(re.source.replace(/^\^/, "").replace(/\$$/, ""));
+    for (const re of def.patterns ?? [])
+      alts.push(re.source.replace(/^\^/, "").replace(/\$$/, ""));
   }
   return alts.length ? `\\[BUG\\] (?:${alts.join("|")})(?![\\w-])` : null;
 }

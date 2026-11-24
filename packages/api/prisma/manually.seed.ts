@@ -117,7 +117,6 @@ async function main() {
 
   console.log("Create modules");
 
-
   await Promise.all(
     [
       { key: "location", name: { de: "Kartenpunkte", en: "Locations" } },

@@ -2,7 +2,11 @@ import dotenv from "dotenv";
 import merge from "deepmerge";
 import { isPlainObject } from "is-plain-object";
 import type { CorsOptions } from "cors";
-import { type PartialRecord, type AppScopes, safeGuardVariable } from "@culturemap/core";
+import {
+  type PartialRecord,
+  type AppScopes,
+  safeGuardVariable,
+} from "@culturemap/core";
 import type {
   ApiImageFormatInfo,
   ApiImageSizeInfoType,

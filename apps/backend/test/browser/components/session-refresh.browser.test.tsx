@@ -15,9 +15,15 @@ import { fakeAuthTokens } from "../../support/tokens";
 import { userHandlers, userListItem } from "../../support/data";
 
 describe("services/user.ts refreshToken with an unusable answer", () => {
-  const session = useSessionMode({ fallback: userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }) });
+  const session = useSessionMode({
+    fallback: userHandlers({
+      list: [userListItem({ id: 7, email: "seven@test.local" })],
+    }),
+  });
 
-  const expectLoggedOutOnLogin = async (r: ReturnType<typeof session.render>) => {
+  const expectLoggedOutOnLogin = async (
+    r: ReturnType<typeof session.render>
+  ) => {
     await expect.poll(() => r.history.location.pathname).toBe("/login");
     expect(session.callsOf("authRefresh")).toHaveLength(1);
     expect(session.store.getState().user.authenticated).toBe(false);
@@ -28,7 +34,15 @@ describe("services/user.ts refreshToken with an unusable answer", () => {
 
   it("a refresh answered without the preview token logs out and lands on /login (AG-CM15)", async () => {
     const fresh = fakeAuthTokens("administrator");
-    session.setHandlers({ authRefresh: { data: { authRefresh: { tokens: { access: fresh.access, refresh: fresh.refresh } } } } });
+    session.setHandlers({
+      authRefresh: {
+        data: {
+          authRefresh: {
+            tokens: { access: fresh.access, refresh: fresh.refresh },
+          },
+        },
+      },
+    });
     await session.loginAs("administrator");
     const r = session.render({ route: "/users" });
     await expect.element(page.getByText("seven@test.local")).toBeVisible();
@@ -42,7 +56,17 @@ describe("services/user.ts refreshToken with an unusable answer", () => {
     const fresh = fakeAuthTokens("administrator");
     const unreadable = { token: "not-a-token", expires: fresh.access.expires };
     session.setHandlers({
-      authRefresh: { data: { authRefresh: { tokens: { access: unreadable, preview: unreadable, refresh: fresh.refresh } } } },
+      authRefresh: {
+        data: {
+          authRefresh: {
+            tokens: {
+              access: unreadable,
+              preview: unreadable,
+              refresh: fresh.refresh,
+            },
+          },
+        },
+      },
     });
     await session.loginAs("administrator");
     const r = session.render({ route: "/users" });

@@ -10,7 +10,10 @@ export default async function globalTeardown() {
   if (!existsSync(STATE_FILE)) return;
   const state = JSON.parse(readFileSync(STATE_FILE, "utf8")) as E2eState;
   // give the API (webServer) a moment to be stopped by Playwright first
-  for (const args of [["stop", "-t", "5", state.containerId], ["rm", "-f", state.containerId]]) {
+  for (const args of [
+    ["stop", "-t", "5", state.containerId],
+    ["rm", "-f", state.containerId],
+  ]) {
     try {
       execFileSync("docker", args, { stdio: "ignore" });
     } catch {

@@ -59,7 +59,11 @@ export const TOURS_STOPS = /* GraphQL */ `
 
 const ml = (de: string, en = de) => ({ de, en });
 
-export const createPayload = (tourId: number, locationId: number, title: string) => ({
+export const createPayload = (
+  tourId: number,
+  locationId: number,
+  title: string
+) => ({
   tourId,
   locationId,
   title: ml(title),
@@ -72,7 +76,12 @@ export interface StopForm {
   title: string;
   locationId: number;
   metaDesc?: string;
-  heroImage?: { id: number; alt: string; credits: string; cropPosition: number };
+  heroImage?: {
+    id: number;
+    alt: string;
+    credits: string;
+    cropPosition: number;
+  };
   images?: { id: number; alt: string; credits: string }[];
 }
 
@@ -101,7 +110,13 @@ export const updatePayload = (o: StopForm) => ({
           set: o.images.map((i) => ({ id: i.id })),
           update: o.images.map((i, index) => ({
             where: { id: i.id },
-            data: { orderNumber: index, alt_de: i.alt, alt_en: i.alt, credits_de: i.credits, credits_en: i.credits },
+            data: {
+              orderNumber: index,
+              alt_de: i.alt,
+              alt_en: i.alt,
+              credits_de: i.credits,
+              credits_en: i.credits,
+            },
           })),
         },
       }
@@ -109,9 +124,21 @@ export const updatePayload = (o: StopForm) => ({
   locationId: o.locationId,
 });
 
-export const storedNumbers = async (tourId: number): Promise<Record<number, number | null>> =>
-  Object.fromEntries((await testDb().tourStop.findMany({ where: { tourId } })).map((s) => [s.id, s.number]));
+export const storedNumbers = async (
+  tourId: number
+): Promise<Record<number, number | null>> =>
+  Object.fromEntries(
+    (await testDb().tourStop.findMany({ where: { tourId } })).map((s) => [
+      s.id,
+      s.number,
+    ])
+  );
 
 /** Stop ids of a tour ordered by their stored number (ties by id). */
 export const idsByNumber = async (tourId: number): Promise<number[]> =>
-  (await testDb().tourStop.findMany({ where: { tourId }, orderBy: [{ number: "asc" }, { id: "asc" }] })).map((s) => s.id);
+  (
+    await testDb().tourStop.findMany({
+      where: { tourId },
+      orderBy: [{ number: "asc" }, { id: "asc" }],
+    })
+  ).map((s) => s.id);

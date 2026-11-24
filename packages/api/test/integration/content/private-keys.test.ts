@@ -17,9 +17,14 @@ import { getFactories, testDb } from "../../support/db";
 describe("privateJSONDataKeys from the site config", () => {
   it("the event test key from culturemap.js is stripped from event output", async () => {
     const api = await startTestApi();
-    const ev = await getFactories().event({ meta: { test3: "geheim", source: "test" } });
+    const ev = await getFactories().event({
+      meta: { test3: "geheim", source: "test" },
+    });
 
-    const res = await api.gql("query ($id: Int!) { event(id: $id) { id meta } }", { id: ev.id });
+    const res = await api.gql(
+      "query ($id: Int!) { event(id: $id) { id meta } }",
+      { id: ev.id }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.event?.meta).toEqual({ source: "test" });
   });
@@ -27,11 +32,18 @@ describe("privateJSONDataKeys from the site config", () => {
   it("the location test key from culturemap.js is stripped from location output", async () => {
     const api = await startTestApi();
     const loc = await getFactories().location();
-    await testDb().location.update({ where: { id: loc.id }, data: { meta: { test2: "geheim", source: "test" } } });
+    await testDb().location.update({
+      where: { id: loc.id },
+      data: { meta: { test2: "geheim", source: "test" } },
+    });
     // location meta is shown to logged-in content users only
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql("query ($id: Int!) { location(id: $id) { id meta } }", { id: loc.id }, { as: editor });
+    const res = await api.gql(
+      "query ($id: Int!) { location(id: $id) { id meta } }",
+      { id: loc.id },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.location?.meta).toEqual({ source: "test" });
   });
@@ -44,7 +56,10 @@ describe("privateJSONDataKeys from the site config", () => {
 
     const { daoEvent } = await import("../../../src/dao/event");
     const { defineSystemAbility } = await import("@culturemap/core");
-    const out = (await daoEvent.getById(defineSystemAbility(), ev.id)) as Record<string, unknown>;
+    const out = (await daoEvent.getById(
+      defineSystemAbility(),
+      ev.id
+    )) as Record<string, unknown>;
     expect(out).not.toHaveProperty("fullText");
   });
 });

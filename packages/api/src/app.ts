@@ -20,7 +20,10 @@ import {
   errorProcessErrors,
 } from "./middlewares/error.js";
 
-import { morganErrorHandler, morganSuccessHandler } from "./middlewares/morgan.js";
+import {
+  morganErrorHandler,
+  morganSuccessHandler,
+} from "./middlewares/morgan.js";
 import { ApiError } from "./utils/index.js";
 import {
   imageUploadSpec,

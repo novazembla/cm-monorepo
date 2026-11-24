@@ -226,7 +226,7 @@ A generic data layer is the only path to the database. It applies the caller's a
 `apps/api/culturemap.js` is not in git. Each server keeps its own copy, which a deploy never overwrites. Tests and the e2e stack use `packages/api/test/fixtures/site-config/culturemap.js`. A failed start-up exits with code 1.
 
 **Style and lint**
-The Biome formatter uses double quotes, 80 columns and trailing commas `es5`. Biome lint covers `packages/*/src`, `apps/*/src`, `apps/backend`, `scripts/` and `e2e/`. The admin app renders in React `StrictMode`, and its styles live in the Chakra theme, not in Sass.
+The Biome formatter uses double quotes, 80 columns and trailing commas `es5`. Biome lint covers `packages/*/src`, `apps/*/src`, `apps/backend`, `scripts/` and `e2e/`. `npm run lint` also checks the formatting. A pre-commit hook (`.githooks/pre-commit`, registered as `core.hooksPath` by `npm install`) runs `biome check --staged`. The admin app renders in React `StrictMode`, and its styles live in the Chakra theme, not in Sass.
 
 **Admin app libraries**
 Forms validate with yup; the admin app takes no Zod. Tables use `@tanstack/react-table`. The page title and meta tags are React's own elements. Browser tests use the production route module; e2e tests navigate by literal URLs.

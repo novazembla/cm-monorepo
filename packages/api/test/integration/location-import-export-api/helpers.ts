@@ -43,11 +43,31 @@ export const LOC_CSV_DE_BOM_MIXED_CASE = `﻿${csv([
 
 /** Expected mapping of LOC_CSV_DE_BOM_MIXED_CASE: the header text as written (trimmed, no BOM), canonical keys. */
 export const LOC_CSV_DE_BOM_MIXED_CASE_MAPPING = [
-  { header: "NAME DER EINRICHTUNG (DE)", headerKey: "title-de", row: "Kulturhaus Mitte" },
-  { header: "name der einrichtung (en)", headerKey: "title-en", row: "Culture house Mitte" },
-  { header: "Kurzbeschreibung (de)", headerKey: "description-de", row: "Ein Haus" },
-  { header: "KURZBESCHREIBUNG (EN)", headerKey: "description-en", row: "A house" },
-  { header: "einrichtungsart (PRIMÄR)", headerKey: "tax-type-1", row: "Museum" },
+  {
+    header: "NAME DER EINRICHTUNG (DE)",
+    headerKey: "title-de",
+    row: "Kulturhaus Mitte",
+  },
+  {
+    header: "name der einrichtung (en)",
+    headerKey: "title-en",
+    row: "Culture house Mitte",
+  },
+  {
+    header: "Kurzbeschreibung (de)",
+    headerKey: "description-de",
+    row: "Ein Haus",
+  },
+  {
+    header: "KURZBESCHREIBUNG (EN)",
+    headerKey: "description-en",
+    row: "A house",
+  },
+  {
+    header: "einrichtungsart (PRIMÄR)",
+    headerKey: "tax-type-1",
+    row: "Museum",
+  },
   { header: "STRAßE (1)", headerKey: "street1", row: "Hauptstraße" },
   { header: "hausnummer", headerKey: "houseNumber", row: "12" },
   { header: "plz", headerKey: "postCode", row: "10115" },

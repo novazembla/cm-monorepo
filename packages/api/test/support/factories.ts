@@ -44,13 +44,50 @@ import { hashPassword } from "./passwords";
 
 /** Numeric enums as stored in the DB (mirrors packages/core/src/utils/enums.ts; core is not imported here). */
 export const PublishStatus = {
-  AUTODRAFT: 0, DRAFT: 1, FORREVIEW: 2, REJECTED: 3, PUBLISHED: 4, TRASHED: 5,
-  DELETED: 6, IMPORTED: 7, IMPORTEDWARNINGS: 8, SUGGESTION: 9,
+  AUTODRAFT: 0,
+  DRAFT: 1,
+  FORREVIEW: 2,
+  REJECTED: 3,
+  PUBLISHED: 4,
+  TRASHED: 5,
+  DELETED: 6,
+  IMPORTED: 7,
+  IMPORTEDWARNINGS: 8,
+  SUGGESTION: 9,
 } as const;
-export const ImageStatus = { UPLOADED: 0, PROCESSING: 1, FAILEDRETRY: 2, ERROR: 3, READY: 4, TRASHED: 5, DELETED: 6 } as const;
-export const FileStatus = { UPLOADED: 0, PROCESSING: 1, OK: 2, ERROR: 3, DELETED: 4 } as const;
-export const DataImportStatus = { CREATED: 0, ASSIGN: 1, PROCESS: 2, PROCESSING: 3, PROCESSED: 4, ERROR: 5, DELETED: 6 } as const;
-export const DataExportStatus = { CREATED: 0, PROCESS: 1, PROCESSING: 2, PROCESSED: 3, ERROR: 4, DELETED: 5 } as const;
+export const ImageStatus = {
+  UPLOADED: 0,
+  PROCESSING: 1,
+  FAILEDRETRY: 2,
+  ERROR: 3,
+  READY: 4,
+  TRASHED: 5,
+  DELETED: 6,
+} as const;
+export const FileStatus = {
+  UPLOADED: 0,
+  PROCESSING: 1,
+  OK: 2,
+  ERROR: 3,
+  DELETED: 4,
+} as const;
+export const DataImportStatus = {
+  CREATED: 0,
+  ASSIGN: 1,
+  PROCESS: 2,
+  PROCESSING: 3,
+  PROCESSED: 4,
+  ERROR: 5,
+  DELETED: 6,
+} as const;
+export const DataExportStatus = {
+  CREATED: 0,
+  PROCESS: 1,
+  PROCESSING: 2,
+  PROCESSED: 3,
+  ERROR: 4,
+  DELETED: 5,
+} as const;
 
 export type DateSpec = { day: string; begin?: string; end?: string };
 
@@ -106,9 +143,27 @@ export interface LocationOverrides {
   /** null stores a location without coordinates. */
   lat?: number | null;
   lng?: number | null;
-  address?: { co?: string; street1?: string; street2?: string; houseNumber?: string; postCode?: string; city?: string };
-  contactInfo?: { email1?: string; email2?: string; phone1?: string; phone2?: string };
-  socialMedia?: { website?: string; facebook?: string; twitter?: string; instagram?: string; youtube?: string };
+  address?: {
+    co?: string;
+    street1?: string;
+    street2?: string;
+    houseNumber?: string;
+    postCode?: string;
+    city?: string;
+  };
+  contactInfo?: {
+    email1?: string;
+    email2?: string;
+    phone1?: string;
+    phone2?: string;
+  };
+  socialMedia?: {
+    website?: string;
+    facebook?: string;
+    twitter?: string;
+    instagram?: string;
+    youtube?: string;
+  };
   geoCodingInfo?: object;
   /** Term ids (any taxonomy). */
   terms?: number[];
@@ -131,7 +186,14 @@ export const TOUR_PATH = {
       type: "Feature",
       id: "id-1",
       properties: { type: "polyline", options: { weight: 2, color: "black" } },
-      geometry: { type: "LineString", coordinates: [[13.4, 52.52], [13.41, 52.515], [13.42, 52.51]] },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [13.4, 52.52],
+          [13.41, 52.515],
+          [13.42, 52.51],
+        ],
+      },
     },
   ],
 };
@@ -139,7 +201,10 @@ export const TOUR_PATH = {
 type Translated = { de?: string; en?: string };
 
 /** `{ key_de, key_en }` columns for the given optional translated fields (only the ones passed). */
-const translated = <K extends string>(o: Partial<Record<K, Translated>>, keys: readonly K[]) => {
+const translated = <K extends string>(
+  o: Partial<Record<K, Translated>>,
+  keys: readonly K[]
+) => {
   const out: Record<string, string> = {};
   for (const key of keys) {
     const v = o[key];
@@ -195,18 +260,34 @@ const TINY_JPEG = Buffer.from(
 
 let nanoCounter = 0;
 const nano = (prefix: string) =>
-  `${prefix}${Date.now().toString(36)}${(nanoCounter += 1).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  `${prefix}${Date.now().toString(36)}${((nanoCounter += 1)).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryOptions = {}) {
+export function createFactories(
+  db: PrismaClient,
+  base: Baseline,
+  opts: FactoryOptions = {}
+) {
   const n = {
-    user: 0, event: 0, location: 0, taxonomy: 0, image: 0, file: 0, dataImport: 0, dataExport: 0,
-    page: 0, tour: 0, tourStop: 0, token: 0,
+    user: 0,
+    event: 0,
+    location: 0,
+    taxonomy: 0,
+    image: 0,
+    file: 0,
+    dataImport: 0,
+    dataExport: 0,
+    page: 0,
+    tour: 0,
+    tourStop: 0,
+    token: 0,
   };
   const next = (k: keyof typeof n) => (n[k] += 1);
 
   const moduleId = (key: "event" | "location") => base.modules[key].id;
 
-  async function image(o: ImageOverrides = {}): Promise<{ id: number; nanoid: string; files: string[] }> {
+  async function image(
+    o: ImageOverrides = {}
+  ): Promise<{ id: number; nanoid: string; files: string[] }> {
     const i = next("image");
     const nanoid = nano("img");
     let meta: Record<string, unknown> = {
@@ -236,8 +317,20 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
         originalFilePath: original,
         size: TINY_JPEG.length,
         availableSizes: {
-          original: { width: 1, height: 1, url: `${baseUrl}${folder}/${nanoid}.jpg`, isJpg: true, isWebP: false },
-          "480-480-jpg": { width: 1, height: 1, url: `${baseUrl}${folder}/${nanoid}-480-480.jpg`, isJpg: true, isWebP: false },
+          original: {
+            width: 1,
+            height: 1,
+            url: `${baseUrl}${folder}/${nanoid}.jpg`,
+            isJpg: true,
+            isWebP: false,
+          },
+          "480-480-jpg": {
+            width: 1,
+            height: 1,
+            url: `${baseUrl}${folder}/${nanoid}-480-480.jpg`,
+            isJpg: true,
+            isWebP: false,
+          },
         },
       };
     }
@@ -249,8 +342,12 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
         meta: meta as any,
         ...(o.orderNumber !== undefined ? { orderNumber: o.orderNumber } : {}),
         ...(o.alt ? { alt_de: o.alt.de ?? "", alt_en: o.alt.en ?? "" } : {}),
-        ...(o.credits ? { credits_de: o.credits.de ?? "", credits_en: o.credits.en ?? "" } : {}),
-        ...(o.cropPosition !== undefined ? { cropPosition: o.cropPosition } : {}),
+        ...(o.credits
+          ? { credits_de: o.credits.de ?? "", credits_en: o.credits.en ?? "" }
+          : {}),
+        ...(o.cropPosition !== undefined
+          ? { cropPosition: o.cropPosition }
+          : {}),
         owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
       },
     });
@@ -258,15 +355,34 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
   }
 
   /** READY image with real files (hero/gallery images of the content factories). */
-  const fileImage = (o: boolean | ImageOverrides | undefined, ownerId: number | undefined, orderNumber?: number) =>
-    image({ ownerId, orderNumber, ...(typeof o === "object" ? o : {}), withFiles: true });
+  const fileImage = (
+    o: boolean | ImageOverrides | undefined,
+    ownerId: number | undefined,
+    orderNumber?: number
+  ) =>
+    image({
+      ownerId,
+      orderNumber,
+      ...(typeof o === "object" ? o : {}),
+      withFiles: true,
+    });
 
   return {
-    async user(o: {
-      role?: Role; email?: string; password?: string; firstName?: string; lastName?: string;
-      ownsEventImports?: boolean; ownsSubmittedSuggestions?: boolean; ownsContentOnDelete?: boolean;
-      emailVerified?: boolean; userBanned?: boolean; updatedAt?: Date;
-    } = {}) {
+    async user(
+      o: {
+        role?: Role;
+        email?: string;
+        password?: string;
+        firstName?: string;
+        lastName?: string;
+        ownsEventImports?: boolean;
+        ownsSubmittedSuggestions?: boolean;
+        ownsContentOnDelete?: boolean;
+        emailVerified?: boolean;
+        userBanned?: boolean;
+        updatedAt?: Date;
+      } = {}
+    ) {
       const i = next("user");
       const email = o.email ?? `user${i}@factory.test.local`;
       const password = o.password ?? `pw-factory-${i}`;
@@ -293,12 +409,24 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
     },
 
     async taxonomy(o: {
-      name: string; nameEn?: string; modules?: ("event" | "location")[];
-      terms: (string | { name: string; nameEn?: string; berlinDeKey?: string })[];
-      isRequired?: boolean; collectPrimaryTerm?: boolean; hasIcons?: boolean; multiTerm?: boolean;
+      name: string;
+      nameEn?: string;
+      modules?: ("event" | "location")[];
+      terms: (
+        | string
+        | { name: string; nameEn?: string; berlinDeKey?: string }
+      )[];
+      isRequired?: boolean;
+      collectPrimaryTerm?: boolean;
+      hasIcons?: boolean;
+      multiTerm?: boolean;
     }) {
       next("taxonomy");
-      const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      const slug = (s: string) =>
+        s
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "");
       const nameEn = o.nameEn ?? o.name;
       const tax = await db.taxonomy.create({
         data: {
@@ -311,7 +439,9 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
           hasIcons: o.hasIcons ?? false,
           multiTerm: o.multiTerm ?? true,
           fullText: ` ${o.name} ${nameEn} ${slug(o.name)} ${slug(nameEn)}`,
-          modules: { connect: (o.modules ?? ["event"]).map((k) => ({ id: moduleId(k) })) },
+          modules: {
+            connect: (o.modules ?? ["event"]).map((k) => ({ id: moduleId(k) })),
+          },
         },
       });
       const terms: { id: number; name_de: string }[] = [];
@@ -340,11 +470,16 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
       const slugDe = o.slug?.de ?? `location-${i}`;
       const slugEn = o.slug?.en ?? `location-${i}-en`;
       let fullText = ` ${title} ${title} ${slugDe} ${slugEn}`;
-      if (o.description) fullText += ` ${o.description.de ?? ""} ${o.description.en ?? ""}`;
+      if (o.description)
+        fullText += ` ${o.description.de ?? ""} ${o.description.en ?? ""}`;
 
-      const hero = o.heroImage ? await fileImage(o.heroImage, o.ownerId) : undefined;
+      const hero = o.heroImage
+        ? await fileImage(o.heroImage, o.ownerId)
+        : undefined;
       const imageSpecs: ImageOverrides[] =
-        typeof o.images === "number" ? Array.from({ length: o.images }, () => ({})) : o.images ?? [];
+        typeof o.images === "number"
+          ? Array.from({ length: o.images }, () => ({}))
+          : (o.images ?? []);
       const gallery: { id: number; files: string[] }[] = [];
       for (const [k, spec] of imageSpecs.entries()) {
         const img = await fileImage(spec, o.ownerId, spec.orderNumber ?? k);
@@ -357,7 +492,12 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
           title_en: title,
           slug_de: slugDe,
           slug_en: slugEn,
-          ...(o.description ? { description_de: o.description.de ?? "", description_en: o.description.en ?? "" } : {}),
+          ...(o.description
+            ? {
+                description_de: o.description.de ?? "",
+                description_en: o.description.en ?? "",
+              }
+            : {}),
           status: o.status ?? PublishStatus.PUBLISHED,
           eventLocationId: o.eventLocationId ?? null,
           lat: o.lat !== undefined ? o.lat : 52.52,
@@ -368,10 +508,18 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
           ...(o.contactInfo ? { contactInfo: o.contactInfo } : {}),
           ...(o.socialMedia ? { socialMedia: o.socialMedia } : {}),
           ...(o.geoCodingInfo ? { geoCodingInfo: o.geoCodingInfo as any } : {}),
-          ...(o.terms?.length ? { terms: { connect: o.terms.map((id) => ({ id })) } } : {}),
-          ...(o.primaryTerms?.length ? { primaryTerms: { connect: o.primaryTerms.map((id) => ({ id })) } } : {}),
+          ...(o.terms?.length
+            ? { terms: { connect: o.terms.map((id) => ({ id })) } }
+            : {}),
+          ...(o.primaryTerms?.length
+            ? {
+                primaryTerms: { connect: o.primaryTerms.map((id) => ({ id })) },
+              }
+            : {}),
           ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
-          ...(gallery.length ? { images: { connect: gallery.map((g) => ({ id: g.id })) } } : {}),
+          ...(gallery.length
+            ? { images: { connect: gallery.map((g) => ({ id: g.id })) } }
+            : {}),
           ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
@@ -386,22 +534,36 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
     async event(o: EventOverrides = {}) {
       const i = next("event");
       const title =
-        typeof o.title === "string" ? { de: o.title, en: o.title } : { de: o.title?.de ?? `Event ${i}`, en: o.title?.en ?? o.title?.de ?? `Event ${i}` };
+        typeof o.title === "string"
+          ? { de: o.title, en: o.title }
+          : {
+              de: o.title?.de ?? `Event ${i}`,
+              en: o.title?.en ?? o.title?.de ?? `Event ${i}`,
+            };
       const slug = o.slug ?? { de: `event-${i}`, en: `event-${i}-en` };
-      const dateSpecs: DateSpec[] =
-        Array.isArray(o.dates) ? o.dates : Array.from({ length: o.dates ?? 1 }, (_, k) => ({ day: addDays("2030-05-01", k) }));
+      const dateSpecs: DateSpec[] = Array.isArray(o.dates)
+        ? o.dates
+        : Array.from({ length: o.dates ?? 1 }, (_, k) => ({
+            day: addDays("2030-05-01", k),
+          }));
       const dates = dateSpecs.map((d) => ({
         date: berlin(d.day),
         begin: berlin(`${d.day} ${d.begin ?? "10:00"}`),
         end: berlin(`${d.day} ${d.end ?? "18:00"}`),
       }));
-      const sorted = [...dates].sort((a, b) => a.date.getTime() - b.date.getTime());
+      const sorted = [...dates].sort(
+        (a, b) => a.date.getTime() - b.date.getTime()
+      );
 
       let fullText = ` ${title.de} ${title.en} ${slug.de} ${slug.en}`;
-      if (o.description) fullText += ` ${o.description.de ?? ""} ${o.description.en ?? ""}`;
-      if (o.metaDesc) fullText += ` ${o.metaDesc.de ?? ""} ${o.metaDesc.en ?? ""}`;
+      if (o.description)
+        fullText += ` ${o.description.de ?? ""} ${o.description.en ?? ""}`;
+      if (o.metaDesc)
+        fullText += ` ${o.metaDesc.de ?? ""} ${o.metaDesc.en ?? ""}`;
 
-      const heroImageId = o.heroImage ? (await image({ ownerId: o.ownerId })).id : undefined;
+      const heroImageId = o.heroImage
+        ? (await image({ ownerId: o.ownerId })).id
+        : undefined;
 
       const row = await db.event.create({
         data: {
@@ -425,10 +587,22 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
           lastEventDate: sorted[sorted.length - 1]?.date ?? null,
           owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
           ...(dates.length ? { dates: { create: dates } } : {}),
-          ...(o.termIds?.length ? { terms: { connect: o.termIds.map((id) => ({ id })) } } : {}),
-          ...(o.primaryTermIds?.length ? { primaryTerms: { connect: o.primaryTermIds.map((id) => ({ id })) } } : {}),
-          ...(o.locationIds?.length ? { locations: { connect: o.locationIds.map((id) => ({ id })) } } : {}),
-          ...(heroImageId ? { heroImage: { connect: { id: heroImageId } } } : {}),
+          ...(o.termIds?.length
+            ? { terms: { connect: o.termIds.map((id) => ({ id })) } }
+            : {}),
+          ...(o.primaryTermIds?.length
+            ? {
+                primaryTerms: {
+                  connect: o.primaryTermIds.map((id) => ({ id })),
+                },
+              }
+            : {}),
+          ...(o.locationIds?.length
+            ? { locations: { connect: o.locationIds.map((id) => ({ id })) } }
+            : {}),
+          ...(heroImageId
+            ? { heroImage: { connect: { id: heroImageId } } }
+            : {}),
           ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
@@ -438,11 +612,22 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
     image,
 
     /** Page: default PUBLISHED, owner editor, title "Page <n>", slugs page-<n> / page-<n>-en. */
-    async page(o: { title?: string; slug?: { de: string; en: string }; status?: number; ownerId?: number; heroImage?: boolean | ImageOverrides; updatedAt?: Date } = {}) {
+    async page(
+      o: {
+        title?: string;
+        slug?: { de: string; en: string };
+        status?: number;
+        ownerId?: number;
+        heroImage?: boolean | ImageOverrides;
+        updatedAt?: Date;
+      } = {}
+    ) {
       const i = next("page");
       const title = o.title ?? `Page ${i}`;
       const slug = o.slug ?? { de: `page-${i}`, en: `page-${i}-en` };
-      const hero = o.heroImage ? await fileImage(o.heroImage, o.ownerId) : undefined;
+      const hero = o.heroImage
+        ? await fileImage(o.heroImage, o.ownerId)
+        : undefined;
       const row = await db.page.create({
         data: {
           title_de: title,
@@ -456,7 +641,11 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
           ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
-      return { id: row.id, slug, heroImage: hero ? { id: hero.id, files: hero.files } : undefined };
+      return {
+        id: row.id,
+        slug,
+        heroImage: hero ? { id: hero.id, files: hero.files } : undefined,
+      };
     },
 
     /**
@@ -467,22 +656,40 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
     async tour(o: TourOverrides = {}) {
       const i = next("tour");
       const title =
-        typeof o.title === "object" ? { de: o.title.de, en: o.title.en ?? o.title.de } : { de: o.title ?? `Tour ${i}`, en: o.title ?? `Tour ${i}` };
+        typeof o.title === "object"
+          ? { de: o.title.de, en: o.title.en ?? o.title.de }
+          : { de: o.title ?? `Tour ${i}`, en: o.title ?? `Tour ${i}` };
       const slug = o.slug ?? { de: `tour-${i}`, en: `tour-${i}-en` };
       let fullText = ` ${title.de} ${title.en} ${slug.de} ${slug.en}`;
-      for (const key of ["duration", "distance", "teaser", "description", "metaDesc"] as const) {
+      for (const key of [
+        "duration",
+        "distance",
+        "teaser",
+        "description",
+        "metaDesc",
+      ] as const) {
         const v = o[key];
         if (v) fullText += ` ${v.de ?? ""} ${v.en ?? ""}`;
       }
-      const hero = o.heroImage ? await fileImage(o.heroImage, o.ownerId) : undefined;
+      const hero = o.heroImage
+        ? await fileImage(o.heroImage, o.ownerId)
+        : undefined;
       const row = await db.tour.create({
         data: {
           title_de: title.de,
           title_en: title.en,
           slug_de: slug.de,
           slug_en: slug.en,
-          ...translated(o, ["duration", "distance", "teaser", "description", "metaDesc"]),
-          ...(o.orderNumber !== undefined ? { orderNumber: o.orderNumber } : {}),
+          ...translated(o, [
+            "duration",
+            "distance",
+            "teaser",
+            "description",
+            "metaDesc",
+          ]),
+          ...(o.orderNumber !== undefined
+            ? { orderNumber: o.orderNumber }
+            : {}),
           path: (o.path ?? {}) as any,
           status: o.status ?? PublishStatus.PUBLISHED,
           fullText,
@@ -491,7 +698,11 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
           ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
-      return { id: row.id, slug, heroImage: hero ? { id: hero.id, files: hero.files } : undefined };
+      return {
+        id: row.id,
+        slug,
+        heroImage: hero ? { id: hero.id, files: hero.files } : undefined,
+      };
     },
 
     /**
@@ -506,13 +717,19 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
      */
     async tourStop(o: TourStopOverrides) {
       const i = next("tourStop");
-      if (o.ownerFromTour && o.ownerId !== undefined) throw new Error("f.tourStop: give either ownerFromTour or ownerId");
-      if (o.numberByCount && o.number !== undefined) throw new Error("f.tourStop: give either numberByCount or number");
+      if (o.ownerFromTour && o.ownerId !== undefined)
+        throw new Error("f.tourStop: give either ownerFromTour or ownerId");
+      if (o.numberByCount && o.number !== undefined)
+        throw new Error("f.tourStop: give either numberByCount or number");
       if ((o.ownerFromTour || o.numberByCount) && o.tourId === null)
-        throw new Error("f.tourStop: ownerFromTour and numberByCount need a tourId");
+        throw new Error(
+          "f.tourStop: ownerFromTour and numberByCount need a tourId"
+        );
       const tourId = o.tourId;
       const title =
-        typeof o.title === "object" ? { de: o.title.de, en: o.title.en ?? o.title.de } : { de: o.title ?? `Stop ${i}`, en: o.title ?? `Stop ${i}` };
+        typeof o.title === "object"
+          ? { de: o.title.de, en: o.title.en ?? o.title.de }
+          : { de: o.title ?? `Stop ${i}`, en: o.title ?? `Stop ${i}` };
       let fullText = ` ${title.de} ${title.en}`;
       for (const key of ["description", "metaDesc", "teaser"] as const) {
         const v = o[key];
@@ -520,16 +737,25 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
       }
       let ownerId = o.ownerId ?? base.users.editor.id;
       if (o.ownerFromTour && tourId !== null) {
-        const tour = await db.tour.findUnique({ where: { id: tourId }, select: { ownerId: true } });
+        const tour = await db.tour.findUnique({
+          where: { id: tourId },
+          select: { ownerId: true },
+        });
         if (!tour) throw new Error(`f.tourStop: tour ${tourId} not found`);
         ownerId = tour.ownerId;
       }
       const number =
-        o.numberByCount && tourId !== null ? (await db.tourStop.count({ where: { tourId } })) + 1 : o.number ?? 1;
+        o.numberByCount && tourId !== null
+          ? (await db.tourStop.count({ where: { tourId } })) + 1
+          : (o.number ?? 1);
 
-      const hero = o.heroImage ? await fileImage(o.heroImage, ownerId) : undefined;
+      const hero = o.heroImage
+        ? await fileImage(o.heroImage, ownerId)
+        : undefined;
       const imageSpecs: ImageOverrides[] =
-        typeof o.images === "number" ? Array.from({ length: o.images }, () => ({})) : o.images ?? [];
+        typeof o.images === "number"
+          ? Array.from({ length: o.images }, () => ({}))
+          : (o.images ?? []);
       const gallery: { id: number; files: string[] }[] = [];
       for (const [k, spec] of imageSpecs.entries()) {
         const img = await fileImage(spec, ownerId, spec.orderNumber ?? k);
@@ -547,15 +773,35 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
           location: { connect: { id: o.locationId } },
           owner: { connect: { id: ownerId } },
           ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
-          ...(gallery.length ? { images: { connect: gallery.map((g) => ({ id: g.id })) } } : {}),
+          ...(gallery.length
+            ? { images: { connect: gallery.map((g) => ({ id: g.id })) } }
+            : {}),
           ...(o.updatedAt ? { updatedAt: o.updatedAt } : {}),
         },
       });
-      return { id: row.id, number, ownerId, heroImage: hero ? { id: hero.id, files: hero.files } : undefined, images: gallery };
+      return {
+        id: row.id,
+        number,
+        ownerId,
+        heroImage: hero ? { id: hero.id, files: hero.files } : undefined,
+        images: gallery,
+      };
     },
 
     /** Token row (default: type "access" of the baseline editor, expires in 1 h of the real/fake clock). */
-    async token(o: { userId?: number; type?: "access" | "refresh" | "resetPassword" | "verifyEmail" | "preview"; expires?: Date; token?: string } = {}) {
+    async token(
+      o: {
+        userId?: number;
+        type?:
+          | "access"
+          | "refresh"
+          | "resetPassword"
+          | "verifyEmail"
+          | "preview";
+        expires?: Date;
+        token?: string;
+      } = {}
+    ) {
       const i = next("token");
       const row = await db.token.create({
         data: {
@@ -579,7 +825,12 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
       return { id: row.id };
     },
 
-    async file(o: { path: string; ownerId?: number; status?: number; mimeType?: string }) {
+    async file(o: {
+      path: string;
+      ownerId?: number;
+      status?: number;
+      mimeType?: string;
+    }) {
       next("file");
       const nanoid = nano("file");
       const name = o.path.split("/").pop() ?? "file";
@@ -601,7 +852,15 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
       return { id: row.id };
     },
 
-    async dataImport(o: { type?: "event" | "location"; status: number; ownerId?: number; fileId?: number; mapping?: object[]; lang?: string; title?: string }) {
+    async dataImport(o: {
+      type?: "event" | "location";
+      status: number;
+      ownerId?: number;
+      fileId?: number;
+      mapping?: object[];
+      lang?: string;
+      title?: string;
+    }) {
       const i = next("dataImport");
       const row = await db.dataImport.create({
         data: {
@@ -617,7 +876,14 @@ export function createFactories(db: PrismaClient, base: Baseline, opts: FactoryO
       return { id: row.id };
     },
 
-    async dataExport(o: { type?: "event" | "location"; status: number; ownerId?: number; meta?: object; lang?: string; title?: string }) {
+    async dataExport(o: {
+      type?: "event" | "location";
+      status: number;
+      ownerId?: number;
+      meta?: object;
+      lang?: string;
+      title?: string;
+    }) {
       const i = next("dataExport");
       const row = await db.dataExport.create({
         data: {

@@ -14,7 +14,14 @@ import { PublishStatus } from "../../support/factories";
 let counter = 0;
 const next = () => (counter += 1);
 
-export async function contentTour(o: { ownerId?: number; status?: number; title?: string; slug?: { de: string; en: string } } = {}) {
+export async function contentTour(
+  o: {
+    ownerId?: number;
+    status?: number;
+    title?: string;
+    slug?: { de: string; en: string };
+  } = {}
+) {
   const i = next();
   const title = o.title ?? `Tour ${i}`;
   const slug = o.slug ?? { de: `tour-${i}`, en: `tour-${i}-en` };
@@ -33,7 +40,13 @@ export async function contentTour(o: { ownerId?: number; status?: number; title?
   return { id: row.id, slug };
 }
 
-export async function contentTourStop(o: { tourId: number; locationId: number; ownerId?: number; title?: string; number?: number }) {
+export async function contentTourStop(o: {
+  tourId: number;
+  locationId: number;
+  ownerId?: number;
+  title?: string;
+  number?: number;
+}) {
   const i = next();
   const title = o.title ?? `Stop ${i}`;
   const row = await testDb().tourStop.create({
@@ -50,7 +63,14 @@ export async function contentTourStop(o: { tourId: number; locationId: number; o
   return { id: row.id };
 }
 
-export async function contentPage(o: { ownerId?: number; status?: number; title?: string; slug?: { de: string; en: string } } = {}) {
+export async function contentPage(
+  o: {
+    ownerId?: number;
+    status?: number;
+    title?: string;
+    slug?: { de: string; en: string };
+  } = {}
+) {
   const i = next();
   const title = o.title ?? `Page ${i}`;
   const slug = o.slug ?? { de: `page-${i}`, en: `page-${i}-en` };
@@ -69,11 +89,23 @@ export async function contentPage(o: { ownerId?: number; status?: number; title?
 }
 
 /** One Setting row as the settings form stores it (`value: { json }`). */
-export async function contentSetting(scope: string, key: string, json: unknown) {
-  const row = await testDb().setting.create({ data: { scope, key, value: { json } as any } });
+export async function contentSetting(
+  scope: string,
+  key: string,
+  json: unknown
+) {
+  const row = await testDb().setting.create({
+    data: { scope, key, value: { json } as any },
+  });
   return { id: row.id };
 }
 
-export async function connectLocationTerms(locationId: number, termIds: number[]) {
-  await testDb().location.update({ where: { id: locationId }, data: { terms: { connect: termIds.map((id) => ({ id })) } } });
+export async function connectLocationTerms(
+  locationId: number,
+  termIds: number[]
+) {
+  await testDb().location.update({
+    where: { id: locationId },
+    data: { terms: { connect: termIds.map((id) => ({ id })) } },
+  });
 }

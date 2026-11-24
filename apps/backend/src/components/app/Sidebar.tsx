@@ -74,12 +74,7 @@ const NavItem = ({
         }}
         asChild
       >
-        <NavLink
-          end={exact}
-          to={path}
-          key={path}
-          onClick={onClick}
-        >
+        <NavLink end={exact} to={path} key={path} onClick={onClick}>
           <Icon as={icon} mr="2" />
           {title}
         </NavLink>

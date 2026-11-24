@@ -25,7 +25,12 @@ import {
 async function editorWithLocationImport(lang: "de" | "en") {
   const api = await startTestApi();
   const editor = await api.loginAs("editor");
-  const imp = await getFactories().dataImport({ type: "location", status: DataImportStatus.CREATED, ownerId: editor.user.id, lang });
+  const imp = await getFactories().dataImport({
+    type: "location",
+    status: DataImportStatus.CREATED,
+    ownerId: editor.user.id,
+    lang,
+  });
   return { api, editor, importId: imp.id };
 }
 
@@ -33,7 +38,12 @@ describe("POST /import with a location import", () => {
   it("a valid location CSV with English headers creates the File, sets the import to ASSIGN and maps every header except ### (L-IO5)", async () => {
     const { api, editor, importId } = await editorWithLocationImport("en");
 
-    const res = await api.rest.importCsv({ importId, content: LOC_CSV_EN_VALID, filename: "locations.csv", as: editor });
+    const res = await api.rest.importCsv({
+      importId,
+      content: LOC_CSV_EN_VALID,
+      filename: "locations.csv",
+      as: editor,
+    });
 
     expect(res.status).toBe(200);
     const body = res.json();
@@ -41,19 +51,38 @@ describe("POST /import with a location import", () => {
     expect(body.initialParseResult?.warnings).toEqual([]);
     expect(body.file?.id).toEqual(expect.any(Number));
 
-    const file = await testDb().file.findUnique({ where: { id: body.file.id } });
-    expect(file).toMatchObject({ ownerId: editor.user.id, status: FileStatus.UPLOADED });
-    expect((file?.meta as any)?.originalFilePath).toMatch(/\/csv\/\d{4}\/\d{1,2}\/[^/]+\.csv$/);
+    const file = await testDb().file.findUnique({
+      where: { id: body.file.id },
+    });
+    expect(file).toMatchObject({
+      ownerId: editor.user.id,
+      status: FileStatus.UPLOADED,
+    });
+    expect((file?.meta as any)?.originalFilePath).toMatch(
+      /\/csv\/\d{4}\/\d{1,2}\/[^/]+\.csv$/
+    );
 
     const state = await importState(importId);
-    expect(state).toMatchObject({ status: DataImportStatus.ASSIGN, fileId: body.file.id, errors: [], warnings: [] });
-    expect(state?.mapping).toEqual(LOC_CSV_EN_VALID_MAPPING.map((m) => ({ ...m, match: m.headerKey })));
+    expect(state).toMatchObject({
+      status: DataImportStatus.ASSIGN,
+      fileId: body.file.id,
+      errors: [],
+      warnings: [],
+    });
+    expect(state?.mapping).toEqual(
+      LOC_CSV_EN_VALID_MAPPING.map((m) => ({ ...m, match: m.headerKey }))
+    );
   });
 
   it("German headers in mixed case after a byte order mark map to the same keys; the import moves to ASSIGN (L-IO6)", async () => {
     const { api, editor, importId } = await editorWithLocationImport("de");
 
-    const res = await api.rest.importCsv({ importId, content: LOC_CSV_DE_BOM_MIXED_CASE, filename: "einrichtungen.csv", as: editor });
+    const res = await api.rest.importCsv({
+      importId,
+      content: LOC_CSV_DE_BOM_MIXED_CASE,
+      filename: "einrichtungen.csv",
+      as: editor,
+    });
 
     expect(res.status).toBe(200);
     const body = res.json();
@@ -62,14 +91,28 @@ describe("POST /import with a location import", () => {
     expect(body.file?.id).toEqual(expect.any(Number));
 
     const state = await importState(importId);
-    expect(state).toMatchObject({ status: DataImportStatus.ASSIGN, fileId: body.file.id, warnings: [] });
-    expect(state?.mapping).toEqual(LOC_CSV_DE_BOM_MIXED_CASE_MAPPING.map((m) => ({ ...m, match: m.headerKey })));
+    expect(state).toMatchObject({
+      status: DataImportStatus.ASSIGN,
+      fileId: body.file.id,
+      warnings: [],
+    });
+    expect(state?.mapping).toEqual(
+      LOC_CSV_DE_BOM_MIXED_CASE_MAPPING.map((m) => ({
+        ...m,
+        match: m.headerKey,
+      }))
+    );
   });
 
   it("a missing required group (Street (1)) is listed as a warning; the import still moves to ASSIGN (L-IO7)", async () => {
     const { api, editor, importId } = await editorWithLocationImport("en");
 
-    const res = await api.rest.importCsv({ importId, content: LOC_CSV_EN_NO_STREET, filename: "no-street.csv", as: editor });
+    const res = await api.rest.importCsv({
+      importId,
+      content: LOC_CSV_EN_NO_STREET,
+      filename: "no-street.csv",
+      as: editor,
+    });
 
     expect(res.status).toBe(200);
     const body = res.json();
@@ -98,31 +141,57 @@ describe("POST /import with a location import", () => {
     const { api, editor, importId } = await editorWithLocationImport("en");
     const before = csvFilesInSandbox();
 
-    const res = await api.rest.importCsv({ importId, content: LOC_CSV_TOO_FEW_COLUMNS, filename: "short.csv", as: editor });
+    const res = await api.rest.importCsv({
+      importId,
+      content: LOC_CSV_TOO_FEW_COLUMNS,
+      filename: "short.csv",
+      as: editor,
+    });
 
     expect(res.status).toBe(200);
     const body = res.json();
     expect(body.file).toBeNull();
     expect(body.initialParseResult?.errors).toEqual(
-      expect.arrayContaining([expect.stringContaining("The uploaded CSV did not contain the minimum number of columns")])
+      expect.arrayContaining([
+        expect.stringContaining(
+          "The uploaded CSV did not contain the minimum number of columns"
+        ),
+      ])
     );
     expect(csvFilesInSandbox()).toEqual(before);
     expect(await testDb().file.count()).toBe(0);
-    expect(await importState(importId)).toMatchObject({ status: DataImportStatus.CREATED, fileId: null, mapping: [], warnings: [] });
+    expect(await importState(importId)).toMatchObject({
+      status: DataImportStatus.CREATED,
+      fileId: null,
+      mapping: [],
+      warnings: [],
+    });
   });
 
   it("a wrong column count in one of the first 5 data rows is rejected like too few columns (L-IO9)", async () => {
     const { api, editor, importId } = await editorWithLocationImport("en");
     const before = csvFilesInSandbox();
 
-    const res = await api.rest.importCsv({ importId, content: LOC_CSV_BAD_ROW, filename: "bad-row.csv", as: editor });
+    const res = await api.rest.importCsv({
+      importId,
+      content: LOC_CSV_BAD_ROW,
+      filename: "bad-row.csv",
+      as: editor,
+    });
 
     expect(res.status).toBe(200);
     const body = res.json();
     expect(body.file).toBeNull();
-    expect(body.initialParseResult?.errors).toEqual([expect.stringMatching(/^Invalid row .*Theater Süd/)]);
+    expect(body.initialParseResult?.errors).toEqual([
+      expect.stringMatching(/^Invalid row .*Theater Süd/),
+    ]);
     expect(csvFilesInSandbox()).toEqual(before);
     expect(await testDb().file.count()).toBe(0);
-    expect(await importState(importId)).toMatchObject({ status: DataImportStatus.CREATED, fileId: null, mapping: [], warnings: [] });
+    expect(await importState(importId)).toMatchObject({
+      status: DataImportStatus.CREATED,
+      fileId: null,
+      mapping: [],
+      warnings: [],
+    });
   });
 });

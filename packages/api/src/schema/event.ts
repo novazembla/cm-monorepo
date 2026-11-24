@@ -7,9 +7,16 @@ import type {
 } from "../generated/prisma/client.js";
 
 import { ApiError, isObject } from "../utils/index.js";
-import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers/index.js";
+import {
+  apiUserCan,
+  requestedPageSize,
+  singleRecordWhere,
+} from "./helpers/index.js";
 import { daoEvent } from "../dao/index.js";
-import { eventSuggestionCreate, eventUpdate } from "../services/serviceEvent.js";
+import {
+  eventSuggestionCreate,
+  eventUpdate,
+} from "../services/serviceEvent.js";
 
 import { builder } from "./builder.js";
 import { listArgs, translatedField } from "./fields.js";

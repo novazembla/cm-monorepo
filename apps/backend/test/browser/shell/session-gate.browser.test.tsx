@@ -13,12 +13,16 @@ import { useSessionMode } from "../../support/session";
 import { userHandlers } from "../../support/data";
 
 describe("AuthenticationSessionActiveGate", () => {
-  const session = useSessionMode({ fallback: userHandlers({ role: "administrator" }) });
+  const session = useSessionMode({
+    fallback: userHandlers({ role: "administrator" }),
+  });
 
   it("without a local session on a private path it logs out and goes to /login (U-UI36)", async () => {
     const r = session.render({ route: "/users", gate: true });
 
-    await expect.element(page.getByRole("heading", { name: "Login" })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Login" }))
+      .toBeVisible();
     expect(r.history.location.pathname).toBe("/login");
     expect(localStorage.getItem("loginStatus")).toBe("logged-out");
     expect(session.store.getState().user.authenticated).toBe(false);
@@ -28,7 +32,9 @@ describe("AuthenticationSessionActiveGate", () => {
   it("without a local session on a public path it logs out but stays on the path (U-UI36)", async () => {
     const r = session.render({ route: "/forgot-password", gate: true });
 
-    await expect.element(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Forgot your password?" }))
+      .toBeVisible();
     expect(r.history.location.pathname).toBe("/forgot-password");
     expect(localStorage.getItem("loginStatus")).toBe("logged-out");
     expect(session.calls).toHaveLength(0);
@@ -37,7 +43,9 @@ describe("AuthenticationSessionActiveGate", () => {
   it("without a local session on /email-confirmation (public and private) it stays on the path (U-UI36)", async () => {
     const r = session.render({ route: "/email-confirmation", gate: true });
 
-    await expect.poll(() => localStorage.getItem("loginStatus")).toBe("logged-out");
+    await expect
+      .poll(() => localStorage.getItem("loginStatus"))
+      .toBe("logged-out");
     expect(r.history.location.pathname).toBe("/email-confirmation");
     expect(session.calls).toHaveLength(0);
   });
@@ -46,7 +54,9 @@ describe("AuthenticationSessionActiveGate", () => {
     const first = await session.loginAs("administrator");
     const r = session.render({ route: "/users", gate: true });
 
-    await expect.poll(() => authentication.getAuthToken()?.token).not.toBe(first.access.token);
+    await expect
+      .poll(() => authentication.getAuthToken()?.token)
+      .not.toBe(first.access.token);
     await expect.element(page.getByText("editor@test.local")).toBeVisible();
     expect(session.callsOf("authRefresh")).toHaveLength(1);
     expect(r.history.location.pathname).toBe("/users");
@@ -58,7 +68,9 @@ describe("AuthenticationSessionActiveGate", () => {
       const first = await session.loginAs("administrator");
       const r = session.render({ route: "/users", gate: true, strict: true });
 
-      await expect.poll(() => authentication.getAuthToken()?.token).not.toBe(first.access.token);
+      await expect
+        .poll(() => authentication.getAuthToken()?.token)
+        .not.toBe(first.access.token);
       await expect.element(page.getByText("editor@test.local")).toBeVisible();
       expect(session.callsOf("authRefresh")).toHaveLength(1);
       expect(r.history.location.pathname).toBe("/users");

@@ -9,11 +9,21 @@ import i18n from "i18next";
 import Create from "~/modules/Taxonomies/Create";
 import Update from "~/modules/Taxonomies/Update";
 import { renderWithProviders } from "../../support/render";
-import { TAXONOMY_CREATE_ROUTE, taxonomyHandlers, taxonomyUpdateRoute } from "../../support/data";
-import { BUG_ASSERT, savedToasts, savedToastsAddedSince } from "../events/fixtures";
+import {
+  TAXONOMY_CREATE_ROUTE,
+  taxonomyHandlers,
+  taxonomyUpdateRoute,
+} from "../../support/data";
+import {
+  BUG_ASSERT,
+  savedToasts,
+  savedToastsAddedSince,
+} from "../events/fixtures";
 
-const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
-const button = (name: string) => page.getByRole("button", { name, exact: true });
+const textbox = (name: string) =>
+  page.getByRole("textbox", { name, exact: true });
+const button = (name: string) =>
+  page.getByRole("button", { name, exact: true });
 const leaveGuardArmed = () => typeof window.onbeforeunload === "function";
 
 // the sticky sub navigation (top: 70px) expects the app header above it
@@ -26,7 +36,11 @@ beforeEach(() => {
 });
 
 const renderCreate = () =>
-  renderWithProviders(<Create />, { ...TAXONOMY_CREATE_ROUTE, user: "administrator", handlers: taxonomyHandlers() });
+  renderWithProviders(<Create />, {
+    ...TAXONOMY_CREATE_ROUTE,
+    user: "administrator",
+    handlers: taxonomyHandlers(),
+  });
 
 describe("Taxonomy Create save", () => {
   it("a valid taxonomy sends name, slug, the flags and the checked modules, then opens the list AG-TX1", async () => {
@@ -37,8 +51,12 @@ describe("Taxonomy Create save", () => {
     await userEvent.type(textbox("Slug (en)"), "genre");
     await page.getByText("Locations", { exact: true }).click();
     await page.getByText("Show color fields", { exact: true }).click();
-    await page.getByText("Selection of at least one term is required", { exact: true }).click();
-    await expect.element(page.getByRole("checkbox", { name: "Events" })).not.toBeChecked();
+    await page
+      .getByText("Selection of at least one term is required", { exact: true })
+      .click();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Events" }))
+      .not.toBeChecked();
 
     await button("Save").click();
 
@@ -61,34 +79,55 @@ describe("Taxonomy Create save", () => {
   it("[BUG] KB-11701 the Create screen's breadcrumb reads 'Add new taxonomy' AG-TX1", async () => {
     renderCreate();
     const heading = page.getByRole("heading", { level: 2 });
-    await expect.element(heading.getByRole("link", { name: "Taxonomies" })).toBeVisible();
+    await expect
+      .element(heading.getByRole("link", { name: "Taxonomies" }))
+      .toBeVisible();
     await expect.element(textbox("Name (en)")).toBeVisible();
 
-    await expect.element(heading, BUG_ASSERT).toMatchTextContent(/Add new taxonomy$/);
+    await expect
+      .element(heading, BUG_ASSERT)
+      .toMatchTextContent(/Add new taxonomy$/);
   });
 
   it("[BUG] KB-11701 German UI: the Create screen's breadcrumb reads 'Neue Taxonomie hinzufügen' AG-TX1", async () => {
-    renderWithProviders(<Create />, { ...TAXONOMY_CREATE_ROUTE, user: "administrator", language: "de", handlers: taxonomyHandlers() });
+    renderWithProviders(<Create />, {
+      ...TAXONOMY_CREATE_ROUTE,
+      user: "administrator",
+      language: "de",
+      handlers: taxonomyHandlers(),
+    });
     expect(i18n.language).toBe("de");
     const heading = page.getByRole("heading", { level: 2 });
     await expect.element(heading.getByRole("link")).toBeVisible();
     await expect.element(textbox("Name (de)")).toBeVisible();
 
-    await expect.element(heading, BUG_ASSERT).toMatchTextContent(/Neue Taxonomie hinzufügen$/);
+    await expect
+      .element(heading, BUG_ASSERT)
+      .toMatchTextContent(/Neue Taxonomie hinzufügen$/);
   });
 });
 
 describe("Taxonomy Update save", () => {
   it("unchecking a module removes it from modules.set; the flags are booleans and the id comes from the route AG-TX2", async () => {
-    const r = renderWithProviders(<Update />, { ...taxonomyUpdateRoute(13), user: "administrator", handlers: taxonomyHandlers() });
+    const r = renderWithProviders(<Update />, {
+      ...taxonomyUpdateRoute(13),
+      user: "administrator",
+      handlers: taxonomyHandlers(),
+    });
     await expect.element(textbox("Name (en)")).toHaveValue("Accessibility");
-    await expect.element(page.getByRole("checkbox", { name: "Locations" })).toBeChecked();
-    await expect.element(page.getByRole("checkbox", { name: "Events" })).toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Locations" }))
+      .toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Events" }))
+      .toBeChecked();
 
     await userEvent.fill(textbox("Name (en)"), "Accessibility features");
     await page.getByText("Locations", { exact: true }).click();
     await page.getByText("Show color fields", { exact: true }).click();
-    await expect.element(page.getByRole("checkbox", { name: "Locations" })).not.toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Locations" }))
+      .not.toBeChecked();
     await expect.poll(leaveGuardArmed).toBe(true);
 
     const before = savedToasts();
@@ -114,13 +153,25 @@ describe("Taxonomy Update save", () => {
   });
 
   it("checking a further module adds it to modules.set AG-TX2", async () => {
-    const r = renderWithProviders(<Update />, { ...taxonomyUpdateRoute(12), user: "administrator", handlers: taxonomyHandlers() });
-    await expect.element(textbox("Name (en)")).toHaveValue("Type of organisation");
-    await expect.element(page.getByRole("checkbox", { name: "Locations" })).toBeChecked();
-    await expect.element(page.getByRole("checkbox", { name: "Events" })).not.toBeChecked();
+    const r = renderWithProviders(<Update />, {
+      ...taxonomyUpdateRoute(12),
+      user: "administrator",
+      handlers: taxonomyHandlers(),
+    });
+    await expect
+      .element(textbox("Name (en)"))
+      .toHaveValue("Type of organisation");
+    await expect
+      .element(page.getByRole("checkbox", { name: "Locations" }))
+      .toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Events" }))
+      .not.toBeChecked();
 
     await page.getByText("Events", { exact: true }).click();
-    await expect.element(page.getByRole("checkbox", { name: "Events" })).toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Events" }))
+      .toBeChecked();
     await button("Update").click();
 
     await expect.poll(() => r.apollo.callsOf("taxonomyUpdate").length).toBe(1);

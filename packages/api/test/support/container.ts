@@ -9,18 +9,32 @@
  * The developer database is never involved: every URL built here points at the
  * container that was just started.
  */
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import {
+  PostgreSqlContainer,
+  type StartedPostgreSqlContainer,
+} from "@testcontainers/postgresql";
 import { execFileSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { DUMMY_DATABASE_URL, TEST_ENV } from "./env";
 import { REPO_ROOT } from "./paths";
-import { STARTUP_LABEL, attemptId, removeContainersByLabel, startWithRetry } from "./startup";
+import {
+  STARTUP_LABEL,
+  attemptId,
+  removeContainersByLabel,
+  startWithRetry,
+} from "./startup";
 
 export { REPO_ROOT };
-export const PRISMA_SCHEMA = resolve(REPO_ROOT, "packages/api/prisma/schema.prisma");
-export const PRISMA_CONFIG = resolve(REPO_ROOT, "packages/api/prisma.config.ts");
+export const PRISMA_SCHEMA = resolve(
+  REPO_ROOT,
+  "packages/api/prisma/schema.prisma"
+);
+export const PRISMA_CONFIG = resolve(
+  REPO_ROOT,
+  "packages/api/prisma.config.ts"
+);
 const PRISMA_CLI = resolve(REPO_ROOT, "node_modules/prisma/build/index.js");
 
 export const POSTGRES_IMAGE = "postgres:15.15-alpine";
@@ -37,7 +51,9 @@ export interface TestPostgres {
 /** Explicit wait-strategy timeout of the Postgres start (health check + listening port). */
 export const POSTGRES_STARTUP_TIMEOUT_MS = 120_000;
 
-export async function startTestPostgres(initialDb = "cm_template"): Promise<TestPostgres> {
+export async function startTestPostgres(
+  initialDb = "cm_template"
+): Promise<TestPostgres> {
   // Guarded start: one logged retry of the container start (support/startup.ts). Testcontainers
   // waits a fixed 30 s for Docker to bind the ports (not configurable); after that the wait
   // strategy has POSTGRES_STARTUP_TIMEOUT_MS. A half-started container is removed before the retry.
@@ -53,10 +69,14 @@ export async function startTestPostgres(initialDb = "cm_template"): Promise<Test
         .withTmpFs({ "/var/lib/postgresql/data": "rw" })
         .withCommand([
           "postgres",
-          "-c", "fsync=off",
-          "-c", "synchronous_commit=off",
-          "-c", "full_page_writes=off",
-          "-c", "max_connections=200",
+          "-c",
+          "fsync=off",
+          "-c",
+          "synchronous_commit=off",
+          "-c",
+          "full_page_writes=off",
+          "-c",
+          "max_connections=200",
         ])
         .withLabels({ [STARTUP_LABEL]: attempt })
         .withStartupTimeout(POSTGRES_STARTUP_TIMEOUT_MS)
@@ -64,7 +84,8 @@ export async function startTestPostgres(initialDb = "cm_template"): Promise<Test
     },
     { cleanup: () => removeContainersByLabel(attempt) }
   );
-  const host = container.getHost() === "localhost" ? "127.0.0.1" : container.getHost();
+  const host =
+    container.getHost() === "localhost" ? "127.0.0.1" : container.getHost();
   const port = container.getPort();
   return {
     container,
@@ -86,7 +107,14 @@ export async function startTestPostgres(initialDb = "cm_template"): Promise<Test
  *   prismaCli(["migrate", "diff", "--from-migrations", dir, "--to-schema", PRISMA_SCHEMA, "--exit-code"],
  *             { env: { SHADOW_DATABASE_URL: scratchUrl } })
  */
-export function prismaCli(args: string[], opts: { databaseUrl?: string; env?: Record<string, string>; cwd?: string } = {}): string {
+export function prismaCli(
+  args: string[],
+  opts: {
+    databaseUrl?: string;
+    env?: Record<string, string>;
+    cwd?: string;
+  } = {}
+): string {
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? "",
     HOME: process.env.HOME ?? tmpdir(),
@@ -98,17 +126,26 @@ export function prismaCli(args: string[], opts: { databaseUrl?: string; env?: Re
   };
   const fullArgs = [PRISMA_CLI, ...args, "--config", PRISMA_CONFIG];
   try {
-    return execFileSync(process.execPath, fullArgs, { cwd: opts.cwd ?? tmpdir(), env, stdio: "pipe" }).toString();
+    return execFileSync(process.execPath, fullArgs, {
+      cwd: opts.cwd ?? tmpdir(),
+      env,
+      stdio: "pipe",
+    }).toString();
   } catch (err: any) {
     const out = `${err?.stdout ?? ""}\n${err?.stderr ?? ""}`;
-    const e = new Error(`prisma ${args.join(" ")} failed (exit ${err?.status}):\n${out}`) as Error & { status?: number; stdout?: string };
+    const e = new Error(
+      `prisma ${args.join(" ")} failed (exit ${err?.status}):\n${out}`
+    ) as Error & { status?: number; stdout?: string };
     e.status = err?.status;
     e.stdout = `${err?.stdout ?? ""}`;
     throw e;
   }
 }
 
-const GENERATED_CLIENT = resolve(REPO_ROOT, "packages/api/src/generated/prisma/client.ts");
+const GENERATED_CLIENT = resolve(
+  REPO_ROOT,
+  "packages/api/src/generated/prisma/client.ts"
+);
 
 /**
  * The Prisma client lives in `packages/api/src/generated/prisma` and is not committed: `prisma generate`
@@ -117,11 +154,18 @@ const GENERATED_CLIENT = resolve(REPO_ROOT, "packages/api/src/generated/prisma/c
  * fresh clone can see a half-written folder, so generate once before starting parallel runs.
  */
 export function ensurePrismaClient(): void {
-  const stale = !existsSync(GENERATED_CLIENT) || [PRISMA_SCHEMA, PRISMA_CONFIG].some((f) => statSync(f).mtimeMs > statSync(GENERATED_CLIENT).mtimeMs);
+  const stale =
+    !existsSync(GENERATED_CLIENT) ||
+    [PRISMA_SCHEMA, PRISMA_CONFIG].some(
+      (f) => statSync(f).mtimeMs > statSync(GENERATED_CLIENT).mtimeMs
+    );
   if (stale) prismaCli(["generate"]);
 }
 
-export const PRISMA_MIGRATIONS_DIR = resolve(REPO_ROOT, "packages/api/prisma/migrations");
+export const PRISMA_MIGRATIONS_DIR = resolve(
+  REPO_ROOT,
+  "packages/api/prisma/migrations"
+);
 
 /** `prisma migrate deploy` against `databaseUrl` (explicit env, cwd = os.tmpdir()). */
 export function migrateDeploy(databaseUrl: string): void {

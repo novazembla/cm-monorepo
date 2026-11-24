@@ -28,7 +28,7 @@ import { logger } from "../../../src/services/serviceLogging";
 const levels = ["error", "warn", "info", "debug"] as const;
 const spies = Object.fromEntries(
   levels.map((level) => [level, vi.spyOn(logger, level)])
-) as Record<typeof levels[number], ReturnType<typeof vi.spyOn>>;
+) as Record<(typeof levels)[number], ReturnType<typeof vi.spyOn>>;
 
 let server: Server;
 let baseUrl: string;
@@ -55,14 +55,17 @@ beforeEach(() => {
 });
 
 // the request line ends up at exactly one level, and only there
-const expectLoggedAt = async (status: number, level: typeof levels[number]) => {
+const expectLoggedAt = async (
+  status: number,
+  level: (typeof levels)[number]
+) => {
   const res = await fetch(`${baseUrl}/status/${status}`);
   expect(res.status).toBe(status);
   await vi.waitFor(() => {
     const all = levels.flatMap((l) => spies[l].mock.calls);
     expect(all.length).toBeGreaterThan(0);
   });
-  const lines = (l: typeof levels[number]) =>
+  const lines = (l: (typeof levels)[number]) =>
     spies[l].mock.calls.filter((c) =>
       String(c[0]).includes(`GET /status/${status} ${status}`)
     );

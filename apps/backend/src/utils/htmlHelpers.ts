@@ -52,7 +52,6 @@ export const isEmptyHtml = (html: string, fast?: boolean) => {
   return true;
 };
 
-
 /** @public */
 export const htmlToTrimmedString = (val: any, length: number) => {
   if (typeof val !== "string") return val;

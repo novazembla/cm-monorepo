@@ -11,10 +11,14 @@ describe("upload rate limit window", () => {
   it("the configured window is the one the limiter announces", async () => {
     // the app module is loaded before the config is set, as the real server does
     await import("../../../src/app");
-    const api = await startTestApi({ config: { uploadRateLimit: { windowSeconds: 1, public: 1 } } });
+    const api = await startTestApi({
+      config: { uploadRateLimit: { windowSeconds: 1, public: 1 } },
+    });
     const img = await fixtureImages();
 
-    const res = await upload(api, "/suggestionImage", { file: { path: img.png, type: "image/png" } });
+    const res = await upload(api, "/suggestionImage", {
+      file: { path: img.png, type: "image/png" },
+    });
 
     expect(res.headers.get("ratelimit-policy")).toBe("1;w=1");
   });

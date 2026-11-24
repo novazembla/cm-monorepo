@@ -43,7 +43,7 @@ export const useDeleteByIdButton = (
     onDelete: undefined,
   });
   const [isDeleteError, setIsDeleteError] = useState(false);
-  
+
   const deleteButtonOnClick = (id: number, onDelete?: (id: number) => void) => {
     setDZAD({
       open: true,
@@ -63,17 +63,20 @@ export const useDeleteByIdButton = (
   const onDeleteYes = async () => {
     try {
       if (appUser) {
-        const { errors } = withGraphQLErrors(await deleteMutation({
-          variables: {
-            id: dZAD.id,
-            scope: config.scope,
-            ...(typeof options?.additionalDeleteData === "object" ? options?.additionalDeleteData : {}),
-          },
-        }));
+        const { errors } = withGraphQLErrors(
+          await deleteMutation({
+            variables: {
+              id: dZAD.id,
+              scope: config.scope,
+              ...(typeof options?.additionalDeleteData === "object"
+                ? options?.additionalDeleteData
+                : {}),
+            },
+          })
+        );
         if (!errors) {
-
           if (typeof dZAD.onDelete === "function")
-            dZAD.onDelete.call(null, dZAD.id)
+            dZAD.onDelete.call(null, dZAD.id);
 
           setDZAD({
             open: false,
@@ -85,8 +88,6 @@ export const useDeleteByIdButton = (
 
           setIsDeleteError(false);
           successfullyDeletedToast();
-
-
         } else {
           setIsDeleteError(true);
           setDZAD({

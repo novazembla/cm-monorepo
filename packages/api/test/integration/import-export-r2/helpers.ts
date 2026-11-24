@@ -20,67 +20,163 @@ import { testDb } from "../../support/db";
 import { DataExportStatus, DataImportStatus } from "../../support/factories";
 import type { MappingEntry, PreparedImport } from "../csv-import/helpers";
 
-export { DataExportStatus, DataImportStatus, FileStatus, PublishStatus } from "../../support/factories";
+export {
+  DataExportStatus,
+  DataImportStatus,
+  FileStatus,
+  PublishStatus,
+} from "../../support/factories";
 
 /** Header line used by the inline CSVs of this directory (EN labels of dataImportHeadersEvent). */
-export const CSV_HEADER = "Event ID;Title (DE);Title (EN);Description (DE);Event type (1);Dates (ISO)";
+export const CSV_HEADER =
+  "Event ID;Title (DE);Title (EN);Description (DE);Event type (1);Dates (ISO)";
 
 /** One CSV row in the CSV_HEADER layout. */
-export const csvRow = (o: { id: string; de: string; en?: string; type?: string; dates?: string; description?: string }) =>
-  [o.id, o.de, o.en ?? o.de, o.description ?? "Text.", o.type ?? "", o.dates ?? "2030-07-01T08:00:00.000Z - 2030-07-01T10:00:00.000Z"].join(";");
+export const csvRow = (o: {
+  id: string;
+  de: string;
+  en?: string;
+  type?: string;
+  dates?: string;
+  description?: string;
+}) =>
+  [
+    o.id,
+    o.de,
+    o.en ?? o.de,
+    o.description ?? "Text.",
+    o.type ?? "",
+    o.dates ?? "2030-07-01T08:00:00.000Z - 2030-07-01T10:00:00.000Z",
+  ].join(";");
 
 /**
  * dataImportCreate → POST /import (inline CSV content) → dataImportUpdate(PROCESS), as the SPA does it.
  */
-export async function prepareImportFromText(o: { csv: string; as: Session; lang?: "en" | "de"; title?: string }): Promise<PreparedImport> {
+export async function prepareImportFromText(o: {
+  csv: string;
+  as: Session;
+  lang?: "en" | "de";
+  title?: string;
+}): Promise<PreparedImport> {
   const api = await startTestApi();
   const title = o.title ?? "R2 inline CSV";
   const created = await api.gql(
     dataImportCreateMutationGQL,
-    { data: { title, type: "event", status: DataImportStatus.CREATED, lang: o.lang ?? "en" } },
+    {
+      data: {
+        title,
+        type: "event",
+        status: DataImportStatus.CREATED,
+        lang: o.lang ?? "en",
+      },
+    },
     { as: o.as }
   );
   const importId = created.data?.dataImportCreate?.id;
-  if (created.errors || !importId) throw new Error(`setup: dataImportCreate failed: ${JSON.stringify(created.errors)}`);
+  if (created.errors || !importId)
+    throw new Error(
+      `setup: dataImportCreate failed: ${JSON.stringify(created.errors)}`
+    );
 
-  const up = await api.rest.importCsv({ importId, content: o.csv, filename: "r2-inline.csv", as: o.as });
-  if (up.status !== 200) throw new Error(`setup: POST /import returned ${up.status}: ${up.text().slice(0, 300)}`);
-  if (!up.json().file) throw new Error(`setup: POST /import rejected the CSV: ${JSON.stringify(up.json().initialParseResult?.errors)}`);
+  const up = await api.rest.importCsv({
+    importId,
+    content: o.csv,
+    filename: "r2-inline.csv",
+    as: o.as,
+  });
+  if (up.status !== 200)
+    throw new Error(
+      `setup: POST /import returned ${up.status}: ${up.text().slice(0, 300)}`
+    );
+  if (!up.json().file)
+    throw new Error(
+      `setup: POST /import rejected the CSV: ${JSON.stringify(up.json().initialParseResult?.errors)}`
+    );
 
-  const read = await api.gql(dataImportReadQueryGQL, { id: importId, type: "event" }, { as: o.as });
+  const read = await api.gql(
+    dataImportReadQueryGQL,
+    { id: importId, type: "event" },
+    { as: o.as }
+  );
   const mapping: MappingEntry[] = read.data?.dataImportRead?.mapping;
-  if (read.errors || read.data?.dataImportRead?.status !== DataImportStatus.ASSIGN)
-    throw new Error(`setup: import ${importId} not in ASSIGN: ${JSON.stringify(read.errors ?? read.data)}`);
+  if (
+    read.errors ||
+    read.data?.dataImportRead?.status !== DataImportStatus.ASSIGN
+  )
+    throw new Error(
+      `setup: import ${importId} not in ASSIGN: ${JSON.stringify(read.errors ?? read.data)}`
+    );
 
   const updated = await api.gql(
     dataImportUpdateMutationGQL,
-    { id: importId, data: { title, type: "event", status: DataImportStatus.PROCESS, mapping } },
+    {
+      id: importId,
+      data: { title, type: "event", status: DataImportStatus.PROCESS, mapping },
+    },
     { as: o.as }
   );
-  if (updated.errors || updated.data?.dataImportUpdate?.status !== DataImportStatus.PROCESS)
-    throw new Error(`setup: dataImportUpdate(PROCESS) failed: ${JSON.stringify(updated.errors)}`);
+  if (
+    updated.errors ||
+    updated.data?.dataImportUpdate?.status !== DataImportStatus.PROCESS
+  )
+    throw new Error(
+      `setup: dataImportUpdate(PROCESS) failed: ${JSON.stringify(updated.errors)}`
+    );
 
-  const fileRow = await testDb().file.findFirst({ where: { dataImports: { some: { id: importId } } } });
-  return { importId, mapping, filePath: (fileRow?.meta as any)?.originalFilePath };
+  const fileRow = await testDb().file.findFirst({
+    where: { dataImports: { some: { id: importId } } },
+  });
+  return {
+    importId,
+    mapping,
+    filePath: (fileRow?.meta as any)?.originalFilePath,
+  };
 }
 
 /** An import created over GraphQL by `as` with the given stored `type`. */
-export async function createImportOfType(type: string, as: Session): Promise<number> {
+export async function createImportOfType(
+  type: string,
+  as: Session
+): Promise<number> {
   const api = await startTestApi();
-  const res = await api.gql(dataImportCreateMutationGQL, { data: { title: `R2 ${type} import`, type, status: DataImportStatus.CREATED } }, { as });
+  const res = await api.gql(
+    dataImportCreateMutationGQL,
+    {
+      data: {
+        title: `R2 ${type} import`,
+        type,
+        status: DataImportStatus.CREATED,
+      },
+    },
+    { as }
+  );
   const id = res.data?.dataImportCreate?.id;
-  if (res.errors || !id) throw new Error(`setup: dataImportCreate(${type}) failed: ${JSON.stringify(res.errors)}`);
+  if (res.errors || !id)
+    throw new Error(
+      `setup: dataImportCreate(${type}) failed: ${JSON.stringify(res.errors)}`
+    );
   return id;
 }
 
 /** An export created over GraphQL by `as` with the given stored `type`. */
-export async function createExportOfType(type: string, as: Session): Promise<number> {
+export async function createExportOfType(
+  type: string,
+  as: Session
+): Promise<number> {
   const api = await startTestApi();
-  const res = await api.gql(dataExportCreateMutationGQL, { data: { title: `R2 ${type} export`, type, lang: "en", meta: {} } }, { as });
+  const res = await api.gql(
+    dataExportCreateMutationGQL,
+    { data: { title: `R2 ${type} export`, type, lang: "en", meta: {} } },
+    { as }
+  );
   const id = res.data?.dataExportCreate?.id;
-  if (res.errors || !id) throw new Error(`setup: dataExportCreate(${type}) failed: ${JSON.stringify(res.errors)}`);
+  if (res.errors || !id)
+    throw new Error(
+      `setup: dataExportCreate(${type}) failed: ${JSON.stringify(res.errors)}`
+    );
   const row = await testDb().dataExport.findUnique({ where: { id } });
-  if (row?.status !== DataExportStatus.PROCESS) throw new Error(`setup: export ${id} not in PROCESS`);
+  if (row?.status !== DataExportStatus.PROCESS)
+    throw new Error(`setup: export ${id} not in PROCESS`);
   return id;
 }
 
@@ -91,7 +187,10 @@ export async function createExportOfType(type: string, as: Session): Promise<num
 export const FALLBACK_MS = 5_000;
 
 /** True when `p` settles (resolves or rejects) within `ms`. */
-export const settlesWithin = (p: Promise<unknown>, ms: number): Promise<boolean> =>
+export const settlesWithin = (
+  p: Promise<unknown>,
+  ms: number
+): Promise<boolean> =>
   Promise.race([
     p.then(
       () => true,

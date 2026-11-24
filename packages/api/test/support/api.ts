@@ -51,7 +51,11 @@ export interface RequestOptions {
 export interface GqlResult<T = any> {
   status: number;
   data: T | null | undefined;
-  errors?: { message: string; extensions?: { code?: string; [k: string]: unknown }; path?: (string | number)[] }[];
+  errors?: {
+    message: string;
+    extensions?: { code?: string; [k: string]: unknown };
+    path?: (string | number)[];
+  }[];
   headers: Headers;
   /** Raw Set-Cookie headers of the response. */
   setCookie: string[];
@@ -78,16 +82,40 @@ export interface UploadFile {
 
 export interface TestApi {
   url: string;
-  gql<T = any>(doc: DocumentNode | string, variables?: Record<string, unknown>, opts?: RequestOptions): Promise<GqlResult<T>>;
+  gql<T = any>(
+    doc: DocumentNode | string,
+    variables?: Record<string, unknown>,
+    opts?: RequestOptions
+  ): Promise<GqlResult<T>>;
   login(email: string, password: string): Promise<Session>;
   loginAs(role: Role): Promise<Session>;
   rest: {
     get(path: string, opts?: RequestOptions): Promise<RestResult>;
-    post(path: string, body: { form?: Record<string, string>; json?: unknown } & RequestOptions): Promise<RestResult>;
+    post(
+      path: string,
+      body: { form?: Record<string, string>; json?: unknown } & RequestOptions
+    ): Promise<RestResult>;
     /** `order`: "fields-first" (default, the helper's own order) or "file-first" (the admin app's order: the file part, then the fields). */
-    upload(path: string, o: { field?: string; file: UploadFile; fields?: Record<string, unknown>; order?: UploadOrder } & RequestOptions): Promise<RestResult>;
+    upload(
+      path: string,
+      o: {
+        field?: string;
+        file: UploadFile;
+        fields?: Record<string, unknown>;
+        order?: UploadOrder;
+      } & RequestOptions
+    ): Promise<RestResult>;
     /** POST /import the way the SPA does it (file, ownerId, connectWith.dataImports.connect.id). */
-    importCsv(o: { importId: number; ownerId?: number; csvPath?: string; content?: string; filename?: string; order?: UploadOrder } & RequestOptions): Promise<RestResult>;
+    importCsv(
+      o: {
+        importId: number;
+        ownerId?: number;
+        csvPath?: string;
+        content?: string;
+        filename?: string;
+        order?: UploadOrder;
+      } & RequestOptions
+    ): Promise<RestResult>;
   };
   close(): Promise<void>;
 }
@@ -102,11 +130,16 @@ const LOGIN_MUTATION = /* GraphQL */ `
 
 const g = globalThis as { __cmTestApi?: Promise<TestApi> };
 
-const buildHeaders = (opts: RequestOptions = {}, extra: Record<string, string> = {}) => {
+const buildHeaders = (
+  opts: RequestOptions = {},
+  extra: Record<string, string> = {}
+) => {
   const h: Record<string, string> = { ...extra, ...(opts.headers ?? {}) };
   const token = opts.token ?? opts.as?.accessToken;
   if (token) h.authorization = `Bearer ${token}`;
-  const cookie = [opts.as?.refreshCookie, opts.cookie].filter(Boolean).join("; ");
+  const cookie = [opts.as?.refreshCookie, opts.cookie]
+    .filter(Boolean)
+    .join("; ");
   if (cookie) h.cookie = cookie;
   return h;
 };
@@ -136,10 +169,15 @@ export function startTestApi(opts: StartTestApiOptions = {}): Promise<TestApi> {
 async function boot(opts: StartTestApiOptions): Promise<TestApi> {
   const config = await import("../../src/config");
   if (opts.culturemapConfig !== false) {
-    const cm = await import(resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js"));
+    const cm = await import(
+      resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js")
+    );
     config.updateApiConfig(cm.default);
   }
-  if (opts.rateLimits !== "production") config.updateApiConfig({ graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT } as any);
+  if (opts.rateLimits !== "production")
+    config.updateApiConfig({
+      graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT,
+    } as any);
   if (opts.config) config.updateApiConfig(opts.config as any);
 
   const appMod = await import("../../src/app");
@@ -170,7 +208,11 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
   };
   onFileTeardown(close);
 
-  const gql = async <T = any>(doc: DocumentNode | string, variables?: Record<string, unknown>, o?: RequestOptions): Promise<GqlResult<T>> => {
+  const gql = async <T = any>(
+    doc: DocumentNode | string,
+    variables?: Record<string, unknown>,
+    o?: RequestOptions
+  ): Promise<GqlResult<T>> => {
     const query = typeof doc === "string" ? doc : print(doc);
     const res = await fetch(`${url}/graphql`, {
       method: "POST",
@@ -182,18 +224,44 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
     try {
       json = JSON.parse(text);
     } catch {
-      json = { errors: [{ message: `non-JSON response (${res.status}): ${text.slice(0, 200)}` }] };
+      json = {
+        errors: [
+          {
+            message: `non-JSON response (${res.status}): ${text.slice(0, 200)}`,
+          },
+        ],
+      };
     }
-    return { status: res.status, data: json.data, errors: json.errors, headers: res.headers, setCookie: res.headers.getSetCookie() };
+    return {
+      status: res.status,
+      data: json.data,
+      errors: json.errors,
+      headers: res.headers,
+      setCookie: res.headers.getSetCookie(),
+    };
   };
 
   const login = async (email: string, password: string): Promise<Session> => {
-    const res = await gql(LOGIN_MUTATION, { scope: "backend", email, password });
+    const res = await gql(LOGIN_MUTATION, {
+      scope: "backend",
+      email,
+      password,
+    });
     const accessToken = res.data?.authLogin?.tokens?.access?.token;
     const raw = res.setCookie.find((c) => c.startsWith("refreshToken="));
-    if (!accessToken || !raw) throw new Error(`login failed for ${email}: ${JSON.stringify(res.errors ?? res.data)}`);
-    const user = await testDb().user.findUnique({ where: { email }, select: { id: true } });
-    return { accessToken, refreshCookie: raw.split(";")[0], user: { id: user!.id, email } };
+    if (!accessToken || !raw)
+      throw new Error(
+        `login failed for ${email}: ${JSON.stringify(res.errors ?? res.data)}`
+      );
+    const user = await testDb().user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+    return {
+      accessToken,
+      refreshCookie: raw.split(";")[0],
+      user: { id: user!.id, email },
+    };
   };
 
   const upload: TestApi["rest"]["upload"] = async (path, o) => {
@@ -201,13 +269,29 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
     const appendFields = () => {
       for (const [k, v] of Object.entries(o.fields ?? {})) {
         if (v === undefined) continue;
-        form.append(k, typeof v === "string" ? v : typeof v === "number" ? String(v) : JSON.stringify(v));
+        form.append(
+          k,
+          typeof v === "string"
+            ? v
+            : typeof v === "number"
+              ? String(v)
+              : JSON.stringify(v)
+        );
       }
     };
-    const content = o.file.path ? await readFile(o.file.path) : o.file.content ?? "";
-    const filename = o.file.filename ?? (o.file.path ? basename(o.file.path) : "upload.bin");
+    const content = o.file.path
+      ? await readFile(o.file.path)
+      : (o.file.content ?? "");
+    const filename =
+      o.file.filename ?? (o.file.path ? basename(o.file.path) : "upload.bin");
     const appendFile = () =>
-      form.append(o.field ?? "file", new Blob([content as any], { type: o.file.type ?? "application/octet-stream" }), filename);
+      form.append(
+        o.field ?? "file",
+        new Blob([content as any], {
+          type: o.file.type ?? "application/octet-stream",
+        }),
+        filename
+      );
     if (o.order === "file-first") {
       appendFile();
       appendFields();
@@ -215,7 +299,13 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
       appendFields();
       appendFile();
     }
-    return toRest(await fetch(`${url}${path}`, { method: "POST", headers: buildHeaders(o), body: form }));
+    return toRest(
+      await fetch(`${url}${path}`, {
+        method: "POST",
+        headers: buildHeaders(o),
+        body: form,
+      })
+    );
   };
 
   const api: TestApi = {
@@ -227,17 +317,34 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
       return login(u.email, u.password);
     },
     rest: {
-      get: async (path, o) => toRest(await fetch(`${url}${path}`, { headers: buildHeaders(o) })),
+      get: async (path, o) =>
+        toRest(await fetch(`${url}${path}`, { headers: buildHeaders(o) })),
       post: async (path, o) => {
-        const headers = buildHeaders(o, o.json !== undefined ? { "content-type": "application/json" } : {});
-        const body = o.json !== undefined ? JSON.stringify(o.json) : o.form ? new URLSearchParams(o.form) : undefined;
-        return toRest(await fetch(`${url}${path}`, { method: "POST", headers, body }));
+        const headers = buildHeaders(
+          o,
+          o.json !== undefined ? { "content-type": "application/json" } : {}
+        );
+        const body =
+          o.json !== undefined
+            ? JSON.stringify(o.json)
+            : o.form
+              ? new URLSearchParams(o.form)
+              : undefined;
+        return toRest(
+          await fetch(`${url}${path}`, { method: "POST", headers, body })
+        );
       },
       upload,
       importCsv: (o) =>
         upload("/import", {
           ...o,
-          file: { path: o.csvPath, content: o.content, filename: o.filename ?? (o.csvPath ? basename(o.csvPath) : "import.csv"), type: "text/csv" },
+          file: {
+            path: o.csvPath,
+            content: o.content,
+            filename:
+              o.filename ?? (o.csvPath ? basename(o.csvPath) : "import.csv"),
+            type: "text/csv",
+          },
           fields: {
             ownerId: o.ownerId ?? o.as?.user.id,
             connectWith: { dataImports: { connect: { id: o.importId } } },

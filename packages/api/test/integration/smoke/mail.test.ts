@@ -14,9 +14,12 @@ describe("R2 WP0 smoke: mail capture", () => {
     mail = await startMailCapture();
     const api = await startTestApi({ config: mail.apiConfig }); // first startTestApi of the file
     const editor = getBaseline().users.editor;
-    const res = await api.gql("mutation ($email: EmailAddress!) { authPasswordRequest(email: $email, scope: \"backend\") { result } }", {
-      email: editor.email,
-    });
+    const res = await api.gql(
+      'mutation ($email: EmailAddress!) { authPasswordRequest(email: $email, scope: "backend") { result } }',
+      {
+        email: editor.email,
+      }
+    );
     expect(res.errors).toBeUndefined();
     const [msg] = await mail.waitFor(editor.email);
     expect(msg.to).toEqual([editor.email]);

@@ -66,7 +66,9 @@ const CreateTerm = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  const onSubmit = async (newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>) => {
+  const onSubmit = async (
+    newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>
+  ) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {

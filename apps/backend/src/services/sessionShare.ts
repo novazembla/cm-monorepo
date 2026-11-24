@@ -35,7 +35,9 @@ interface SessionMessage {
 export type AdoptedTarget = "start" | "role";
 
 const channel: BroadcastChannel | null =
-  typeof BroadcastChannel === "function" ? new BroadcastChannel(CHANNEL_NAME) : null;
+  typeof BroadcastChannel === "function"
+    ? new BroadcastChannel(CHANNEL_NAME)
+    : null;
 
 /** Counts the changes of the tokens this tab did not wait for itself: tokens taken over from another tab, or from a refresh of this tab. */
 let adopted = 0;
@@ -47,7 +49,9 @@ export const noteOwnTokens = () => {
 
 let waiters: (() => void)[] = [];
 
-let onAdopted: ((target: AdoptedTarget, user: AuthenticatedAppUserData) => void) | null = null;
+let onAdopted:
+  | ((target: AdoptedTarget, user: AuthenticatedAppUserData) => void)
+  | null = null;
 export const setOnAdopted = (callback: typeof onAdopted) => {
   onAdopted = callback;
 };
@@ -56,7 +60,13 @@ export const setOnAdopted = (callback: typeof onAdopted) => {
 export const publish = (reason: Reason) => {
   const access = authentication.getAuthToken();
   if (!channel || !access) return;
-  const message: SessionMessage = { kind: "cm-session", v: 1, reason, access, preview: authentication.getPreviewToken() };
+  const message: SessionMessage = {
+    kind: "cm-session",
+    v: 1,
+    reason,
+    access,
+    preview: authentication.getPreviewToken(),
+  };
   channel.postMessage(message);
 };
 
@@ -85,7 +95,9 @@ const isToken = (value: unknown): value is Token =>
   typeof (value as Token).expires === "string";
 
 /** The message, if it is one of ours with tokens that can be used; anything else is ignored. */
-const readMessage = (data: unknown): { message: SessionMessage; user: AuthenticatedAppUserData } | null => {
+const readMessage = (
+  data: unknown
+): { message: SessionMessage; user: AuthenticatedAppUserData } | null => {
   if (typeof data !== "object" || data === null) return null;
   const message = data as SessionMessage;
   if (message.kind !== "cm-session" || message.v !== 1) return null;
@@ -102,12 +114,23 @@ const readMessage = (data: unknown): { message: SessionMessage; user: Authentica
 
   // a message that arrives late or out of order must not replace a newer token
   const current = authentication.getAuthToken();
-  if (current && new Date(message.access.expires).getTime() <= new Date(current.expires).getTime()) return null;
+  if (
+    current &&
+    new Date(message.access.expires).getTime() <=
+      new Date(current.expires).getTime()
+  )
+    return null;
 
   return { message, user: payload.user };
 };
 
-const adopt = ({ message, user: appUser }: { message: SessionMessage; user: AuthenticatedAppUserData }) => {
+const adopt = ({
+  message,
+  user: appUser,
+}: {
+  message: SessionMessage;
+  user: AuthenticatedAppUserData;
+}) => {
   authentication.setAuthToken(message.access);
   if (message.preview) authentication.setPreviewToken(message.preview);
   else authentication.removePreviewToken();
@@ -164,26 +187,36 @@ interface LockOptions {
 }
 
 /** Runs `fn` while no other tab refreshes or logs in. */
-export const withRefreshLock = async <T>(fn: () => Promise<T>, { reentrant = false, maxWaitMs }: LockOptions = {}): Promise<T> => {
+export const withRefreshLock = async <T>(
+  fn: () => Promise<T>,
+  { reentrant = false, maxWaitMs }: LockOptions = {}
+): Promise<T> => {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
   if (!locks || (reentrant && heldHere)) return fn();
 
   let granted = false;
   const controller = new AbortController();
-  const timer = maxWaitMs === undefined ? undefined : setTimeout(() => controller.abort(), maxWaitMs);
+  const timer =
+    maxWaitMs === undefined
+      ? undefined
+      : setTimeout(() => controller.abort(), maxWaitMs);
   try {
     // the lock is held until the promise of `fn` settles
-    return await locks.request(REFRESH_LOCK, { mode: "exclusive", signal: controller.signal }, async () => {
-      granted = true;
-      clearTimeout(timer);
-      const outer = heldHere;
-      heldHere = true;
-      try {
-        return await fn();
-      } finally {
-        heldHere = outer;
+    return await locks.request(
+      REFRESH_LOCK,
+      { mode: "exclusive", signal: controller.signal },
+      async () => {
+        granted = true;
+        clearTimeout(timer);
+        const outer = heldHere;
+        heldHere = true;
+        try {
+          return await fn();
+        } finally {
+          heldHere = outer;
+        }
       }
-    });
+    );
   } catch (error) {
     // the wait ran out before the lock was granted
     if (!granted && controller.signal.aborted) return fn();

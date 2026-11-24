@@ -28,21 +28,42 @@ function deadFallbacks(files: string[], cwd: string): string[] {
   try {
     stdout = execFileSync(
       join(REPO_ROOT, "node_modules/.bin/biome"),
-      ["lint", "--only=suspicious/noConstantBinaryExpressions", "--reporter=json", "--max-diagnostics=none", ...files],
-      { cwd, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] }
+      [
+        "lint",
+        "--only=suspicious/noConstantBinaryExpressions",
+        "--reporter=json",
+        "--max-diagnostics=none",
+        ...files,
+      ],
+      {
+        cwd,
+        encoding: "utf8",
+        maxBuffer: 64 << 20,
+        stdio: ["ignore", "pipe", "pipe"],
+      }
     );
   } catch (err) {
     stdout = (err as { stdout?: string }).stdout ?? "";
     if (!stdout) throw err;
   }
-  const report = JSON.parse(stdout) as { diagnostics: { category: string; message: string; location?: { start?: { line: number } } }[] };
+  const report = JSON.parse(stdout) as {
+    diagnostics: {
+      category: string;
+      message: string;
+      location?: { start?: { line: number } };
+    }[];
+  };
   // with --only the level may be "info" or "warn", so the findings are filtered by category
-  return report.diagnostics.filter((d) => d.category === RULE).map((d) => `${d.location?.start?.line ?? 0}: ${d.message}`);
+  return report.diagnostics
+    .filter((d) => d.category === RULE)
+    .map((d) => `${d.location?.start?.line ?? 0}: ${d.message}`);
 }
 
 describe("export scripts: status check", () => {
   it("the export status check has no dead ?? fallback on the comparison result", () => {
-    const found = Object.fromEntries(SCRIPTS.map((f) => [f, deadFallbacks([f], REPO_ROOT)]));
+    const found = Object.fromEntries(
+      SCRIPTS.map((f) => [f, deadFallbacks([f], REPO_ROOT)])
+    );
 
     expect(found).toEqual(Object.fromEntries(SCRIPTS.map((f) => [f, []])));
   });
@@ -51,8 +72,14 @@ describe("export scripts: status check", () => {
     const tmp = mkdtempSync(join(tmpdir(), "cm-dead-fallback-"));
     try {
       mkdirSync(tmp, { recursive: true });
-      writeFileSync(join(tmp, "biome.json"), JSON.stringify({ linter: { rules: { preset: "none" } } }));
-      writeFileSync(join(tmp, "probe.ts"), "declare const a: number, b: number | null;\nexport const x = a !== b ?? -1;\n");
+      writeFileSync(
+        join(tmp, "biome.json"),
+        JSON.stringify({ linter: { rules: { preset: "none" } } })
+      );
+      writeFileSync(
+        join(tmp, "probe.ts"),
+        "declare const a: number, b: number | null;\nexport const x = a !== b ?? -1;\n"
+      );
       expect(deadFallbacks(["probe.ts"], tmp)).toHaveLength(1);
     } finally {
       rmSync(tmp, { recursive: true, force: true });

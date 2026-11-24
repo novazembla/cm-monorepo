@@ -11,7 +11,17 @@ import { PublishStatus } from "@culturemap/core";
 import Create from "~/modules/Pages/Create";
 import Update from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { ADMIN_USERS, BUG_ASSERT, INVALID_SLUG, REQUIRED, button, fieldOf, hasStar, labelHasStar, textbox } from "./helpers";
+import {
+  ADMIN_USERS,
+  BUG_ASSERT,
+  INVALID_SLUG,
+  REQUIRED,
+  button,
+  fieldOf,
+  hasStar,
+  labelHasStar,
+  textbox,
+} from "./helpers";
 
 const pageFixture = (overrides: Record<string, unknown> = {}) => ({
   id: 8,
@@ -62,7 +72,8 @@ const fillCreate = async (skip: string[] = []) => {
     ["Content (DE)", "Inhalt"],
     ["Content (EN)", "Content"],
   ];
-  for (const [name, text] of fields) if (!skip.includes(name)) await userEvent.type(textbox(name), text);
+  for (const [name, text] of fields)
+    if (!skip.includes(name)) await userEvent.type(textbox(name), text);
 };
 
 describe("Pages Create: slug", () => {
@@ -73,7 +84,9 @@ describe("Pages Create: slug", () => {
     await button("Save draft").click();
 
     await expect.element(textbox("Slug (en)")).toBeInvalid();
-    await expect.element(textbox("Slug (en)"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Slug (en)"), BUG_ASSERT)
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("pageCreate")).toHaveLength(0);
   });
 
@@ -84,7 +97,9 @@ describe("Pages Create: slug", () => {
 
     await button("Save draft").click();
 
-    await expect.element(textbox("Slug (en)")).toHaveAccessibleDescription(INVALID_SLUG);
+    await expect
+      .element(textbox("Slug (en)"))
+      .toHaveAccessibleDescription(INVALID_SLUG);
     expect(r.apollo.callsOf("pageCreate")).toHaveLength(0);
   });
 
@@ -93,14 +108,20 @@ describe("Pages Create: slug", () => {
       route: "/pages/create",
       path: "/pages/create",
       user: "editor",
-      handlers: { pageCreate: () => ({ errors: [{ message: "Slug is not unique in [en]" }] }) },
+      handlers: {
+        pageCreate: () => ({
+          errors: [{ message: "Slug is not unique in [en]" }],
+        }),
+      },
     });
     await fillCreate();
 
     await button("Save draft").click();
 
     await expect.poll(() => r.apollo.callsOf("pageCreate").length).toBe(1);
-    await expect.element(textbox("Slug (en)")).toHaveAccessibleDescription(/not unique/);
+    await expect
+      .element(textbox("Slug (en)"))
+      .toHaveAccessibleDescription(/not unique/);
     await expect.element(textbox("Slug (de)")).not.toBeInvalid();
   });
 
@@ -110,7 +131,9 @@ describe("Pages Create: slug", () => {
 
     await button("Save draft").click();
 
-    await expect.element(textbox("Title (en)")).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Title (en)"))
+      .toHaveAccessibleDescription(REQUIRED);
   });
 });
 
@@ -123,7 +146,9 @@ describe("Pages Update: slug", () => {
     await button("Update").click();
 
     await expect.element(textbox("Slug (en)")).toBeInvalid();
-    await expect.element(textbox("Slug (en)"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Slug (en)"), BUG_ASSERT)
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("pageUpdate")).toHaveLength(0);
   });
 });
@@ -143,12 +168,21 @@ describe("Pages Create: intro", () => {
     expect(labelHasStar("Intro (")).toBe(true);
     // the star and the rule may follow different default-language settings, so the message may
     // appear under either Intro field
-    const intros = [fieldOf(textbox("Intro (DE)")), fieldOf(textbox("Intro (EN)"))];
+    const intros = [
+      fieldOf(textbox("Intro (DE)")),
+      fieldOf(textbox("Intro (EN)")),
+    ];
 
     await button("Save draft").click();
 
     await expect
-      .poll(() => intros.some((g) => (g.element().textContent ?? "").includes(REQUIRED)), BUG_ASSERT)
+      .poll(
+        () =>
+          intros.some((g) =>
+            (g.element().textContent ?? "").includes(REQUIRED)
+          ),
+        BUG_ASSERT
+      )
       .toBe(true);
     expect(r.apollo.callsOf("pageCreate")).toHaveLength(0);
   });
@@ -159,9 +193,13 @@ describe("Pages Create: intro", () => {
 
     await button("Save draft").click();
 
-    await expect.element(fieldOf(textbox("Content (EN)")).getByText(REQUIRED)).toBeVisible();
+    await expect
+      .element(fieldOf(textbox("Content (EN)")).getByText(REQUIRED))
+      .toBeVisible();
     expect(r.apollo.callsOf("pageCreate")).toHaveLength(0);
     // the form stays on the screen
-    await expect.element(page.getByRole("button", { name: "Save draft" })).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Save draft" }))
+      .toBeVisible();
   });
 });

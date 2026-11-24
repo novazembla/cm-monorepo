@@ -5,9 +5,15 @@ import * as slices from "./slices";
 
 // The refresh flags describe a request of the page that saved them; a new page starts with none running.
 const loadState = (): ReturnType<typeof load> => {
-  const saved = load() as { user?: Record<string, unknown> } & Record<string, unknown>;
+  const saved = load() as { user?: Record<string, unknown> } & Record<
+    string,
+    unknown
+  >;
   return saved.user
-    ? { ...saved, user: { ...saved.user, refreshing: false, allowRefresh: true } }
+    ? {
+        ...saved,
+        user: { ...saved.user, refreshing: false, allowRefresh: true },
+      }
     : saved;
 };
 

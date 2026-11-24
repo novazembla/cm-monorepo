@@ -34,7 +34,8 @@ const TAXONOMY_CREATE = `mutation ($data: TaxonomyUpsertInput!) {
 const TAXONOMY_UPDATE = `mutation ($id: Int!, $data: TaxonomyUpsertInput!) {
   taxonomyUpdate(id: $id, data: $data) { id name slug hasColor }
 }`;
-const TAXONOMY_DELETE = "mutation ($id: Int!) { taxonomyDelete(id: $id) { result } }";
+const TAXONOMY_DELETE =
+  "mutation ($id: Int!) { taxonomyDelete(id: $id) { result } }";
 const TERM_CREATE = `mutation ($data: TermCreateInput!) {
   termCreate(data: $data) { id taxonomyId name slug iconKey berlinDeKey hasReducedVisibility color colorDark }
 }`;
@@ -58,13 +59,21 @@ const taxData = (modules: unknown, over: Record<string, unknown> = {}) => ({
 // the first call of a file decides the site config: a page size of 2 for every test of this file
 const startApi = () => startTestApi({ config: { defaultPageSize: 2 } });
 
-const FORBIDDEN = [{ message: "Access Denied", extensions: { code: "FORBIDDEN" } }];
+const FORBIDDEN = [
+  { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+];
 
 describe("reading taxonomies and terms", () => {
   it("taxonomies answers the page with translated name and slug, the term count and the terms", async () => {
     const api = await startApi();
     const f = getFactories();
-    const tax = await f.taxonomy({ name: "Zielgruppe", nameEn: "Audience", modules: ["event"], hasIcons: true, terms: ["Kinder", "Senioren"] });
+    const tax = await f.taxonomy({
+      name: "Zielgruppe",
+      nameEn: "Audience",
+      modules: ["event"],
+      hasIcons: true,
+      terms: ["Kinder", "Senioren"],
+    });
 
     const res = await api.gql(TAXONOMIES, { where: { id: tax.id } });
 
@@ -84,8 +93,13 @@ describe("reading taxonomies and terms", () => {
     });
     expect(typeof row.createdAt).toBe("string");
     expect(typeof row.updatedAt).toBe("string");
-    expect(row.terms.map((t: { id: number }) => t.id).sort()).toEqual(tax.terms.map((t) => t.id).sort());
-    expect(row.terms[0].name).toEqual({ de: expect.any(String), en: expect.any(String) });
+    expect(row.terms.map((t: { id: number }) => t.id).sort()).toEqual(
+      tax.terms.map((t) => t.id).sort()
+    );
+    expect(row.terms[0].name).toEqual({
+      de: expect.any(String),
+      en: expect.any(String),
+    });
   });
 
   it("taxonomies pages and orders", async () => {
@@ -95,7 +109,11 @@ describe("reading taxonomies and terms", () => {
     await f.taxonomy({ name: "Bbb", terms: [] });
     await f.taxonomy({ name: "Ccc", terms: [] });
 
-    const res = await api.gql(TAXONOMIES, { pageIndex: 1, pageSize: 2, orderBy: { id: "asc" } });
+    const res = await api.gql(TAXONOMIES, {
+      pageIndex: 1,
+      pageSize: 2,
+      orderBy: { id: "asc" },
+    });
 
     expect(res.errors).toBeUndefined();
     expect(res.data.taxonomies.totalCount).toBe(4);
@@ -110,7 +128,9 @@ describe("reading taxonomies and terms", () => {
     await f.taxonomy({ name: "Aaa", terms: [] });
     await f.taxonomy({ name: "Bbb", terms: [] });
 
-    const res = await api.gql("query { taxonomies { totalCount taxonomies { id } } }");
+    const res = await api.gql(
+      "query { taxonomies { totalCount taxonomies { id } } }"
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data.taxonomies.totalCount).toBe(3);
@@ -126,7 +146,12 @@ describe("reading taxonomies and terms", () => {
 
   it("taxonomy(id) answers the taxonomy with its modules", async () => {
     const api = await startApi();
-    const tax = await getFactories().taxonomy({ name: "Zielgruppe", nameEn: "Audience", modules: ["location"], terms: ["Kinder"] });
+    const tax = await getFactories().taxonomy({
+      name: "Zielgruppe",
+      nameEn: "Audience",
+      modules: ["location"],
+      terms: ["Kinder"],
+    });
 
     const res = await api.gql(TAXONOMY, { id: tax.id });
 
@@ -144,14 +169,23 @@ describe("reading taxonomies and terms", () => {
   it("terms(taxonomyId) answers the terms of that taxonomy with translated name and slug", async () => {
     const api = await startApi();
     const f = getFactories();
-    const tax = await f.taxonomy({ name: "Zielgruppe", modules: ["event"], terms: [{ name: "Kinder", nameEn: "Children", berlinDeKey: "kids" }, "Senioren"] });
+    const tax = await f.taxonomy({
+      name: "Zielgruppe",
+      modules: ["event"],
+      terms: [
+        { name: "Kinder", nameEn: "Children", berlinDeKey: "kids" },
+        "Senioren",
+      ],
+    });
     await f.taxonomy({ name: "Anderes", modules: ["event"], terms: ["Fremd"] });
 
     const res = await api.gql(TERMS, { taxonomyId: tax.id });
 
     expect(res.errors).toBeUndefined();
     expect(res.data.terms.totalCount).toBe(2);
-    const kids = res.data.terms.terms.find((t: { berlinDeKey: string }) => t.berlinDeKey === "kids");
+    const kids = res.data.terms.terms.find(
+      (t: { berlinDeKey: string }) => t.berlinDeKey === "kids"
+    );
     expect(kids).toMatchObject({
       taxonomyId: tax.id,
       name: { de: "Kinder", en: "Children" },
@@ -164,22 +198,40 @@ describe("reading taxonomies and terms", () => {
 
   it("terms honours where, orderBy, pageIndex and pageSize", async () => {
     const api = await startApi();
-    const tax = await getFactories().taxonomy({ name: "Zielgruppe", modules: ["event"], terms: ["A", "B", "C"] });
+    const tax = await getFactories().taxonomy({
+      name: "Zielgruppe",
+      modules: ["event"],
+      terms: ["A", "B", "C"],
+    });
 
-    const filtered = await api.gql(TERMS, { taxonomyId: tax.id, where: { name_de: "B" } });
+    const filtered = await api.gql(TERMS, {
+      taxonomyId: tax.id,
+      where: { name_de: "B" },
+    });
     expect(filtered.errors).toBeUndefined();
     expect(filtered.data.terms.totalCount).toBe(1);
     expect(filtered.data.terms.terms[0].name.de).toBe("B");
 
-    const paged = await api.gql(TERMS, { taxonomyId: tax.id, orderBy: { name_de: "desc" }, pageIndex: 1, pageSize: 2 });
+    const paged = await api.gql(TERMS, {
+      taxonomyId: tax.id,
+      orderBy: { name_de: "desc" },
+      pageIndex: 1,
+      pageSize: 2,
+    });
     expect(paged.errors).toBeUndefined();
     expect(paged.data.terms.totalCount).toBe(3);
-    expect(paged.data.terms.terms.map((t: { name: { de: string } }) => t.name.de)).toEqual(["A"]);
+    expect(
+      paged.data.terms.terms.map((t: { name: { de: string } }) => t.name.de)
+    ).toEqual(["A"]);
   });
 
   it("terms without pageSize returns as many as the configured page size", async () => {
     const api = await startApi();
-    const tax = await getFactories().taxonomy({ name: "Zielgruppe", modules: ["event"], terms: ["A", "B", "C"] });
+    const tax = await getFactories().taxonomy({
+      name: "Zielgruppe",
+      modules: ["event"],
+      terms: ["A", "B", "C"],
+    });
 
     const res = await api.gql(TERMS_DEFAULT_PAGE, { taxonomyId: tax.id });
 
@@ -190,7 +242,12 @@ describe("reading taxonomies and terms", () => {
 
   it("term(id) answers the term with its taxonomy", async () => {
     const api = await startApi();
-    const tax = await getFactories().taxonomy({ name: "Zielgruppe", nameEn: "Audience", modules: ["event"], terms: [{ name: "Kinder", nameEn: "Children", berlinDeKey: "kids" }] });
+    const tax = await getFactories().taxonomy({
+      name: "Zielgruppe",
+      nameEn: "Audience",
+      modules: ["event"],
+      terms: [{ name: "Kinder", nameEn: "Children", berlinDeKey: "kids" }],
+    });
 
     const res = await api.gql(TERM, { id: tax.terms[0].id });
 
@@ -219,7 +276,11 @@ describe("writing taxonomies (editor)", () => {
     const editor = await api.loginAs("editor");
     const base = getBaseline();
 
-    const res = await api.gql(TAXONOMY_CREATE, { data: taxData({ connect: [{ id: base.modules.event.id }] }) }, { as: editor });
+    const res = await api.gql(
+      TAXONOMY_CREATE,
+      { data: taxData({ connect: [{ id: base.modules.event.id }] }) },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data.taxonomyCreate).toMatchObject({
@@ -229,8 +290,17 @@ describe("writing taxonomies (editor)", () => {
       hasColor: true,
       collectPrimaryTerm: true,
     });
-    const row = await testDb().taxonomy.findUnique({ where: { id: res.data.taxonomyCreate.id }, include: { modules: true } });
-    expect(row).toMatchObject({ name_de: "Zielgruppe", name_en: "Audience", slug_de: "zielgruppe", hasIcons: true, hasColor: true });
+    const row = await testDb().taxonomy.findUnique({
+      where: { id: res.data.taxonomyCreate.id },
+      include: { modules: true },
+    });
+    expect(row).toMatchObject({
+      name_de: "Zielgruppe",
+      name_en: "Audience",
+      slug_de: "zielgruppe",
+      hasIcons: true,
+      hasColor: true,
+    });
     expect(row?.modules.map((m) => m.id)).toEqual([base.modules.event.id]);
   });
 
@@ -241,26 +311,49 @@ describe("writing taxonomies (editor)", () => {
 
     const res = await api.gql(
       TAXONOMY_UPDATE,
-      { id: base.eventType.taxonomyId, data: taxData({ connect: [{ id: base.modules.event.id }] }, { name: { de: "Neu", en: "New" }, slug: { de: "neu", en: "new" } }) },
+      {
+        id: base.eventType.taxonomyId,
+        data: taxData(
+          { connect: [{ id: base.modules.event.id }] },
+          { name: { de: "Neu", en: "New" }, slug: { de: "neu", en: "new" } }
+        ),
+      },
       { as: editor }
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.taxonomyUpdate).toMatchObject({ id: base.eventType.taxonomyId, name: { de: "Neu", en: "New" }, hasColor: true });
-    const row = await testDb().taxonomy.findUnique({ where: { id: base.eventType.taxonomyId } });
-    expect(row).toMatchObject({ name_de: "Neu", name_en: "New", slug_de: "neu", hasColor: true });
+    expect(res.data.taxonomyUpdate).toMatchObject({
+      id: base.eventType.taxonomyId,
+      name: { de: "Neu", en: "New" },
+      hasColor: true,
+    });
+    const row = await testDb().taxonomy.findUnique({
+      where: { id: base.eventType.taxonomyId },
+    });
+    expect(row).toMatchObject({
+      name_de: "Neu",
+      name_en: "New",
+      slug_de: "neu",
+      hasColor: true,
+    });
   });
 
   it("taxonomyDelete removes the taxonomy and answers result true", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
-    const tax = await getFactories().taxonomy({ name: "Weg", modules: ["event"], terms: [] });
+    const tax = await getFactories().taxonomy({
+      name: "Weg",
+      modules: ["event"],
+      terms: [],
+    });
 
     const res = await api.gql(TAXONOMY_DELETE, { id: tax.id }, { as: editor });
 
     expect(res.errors).toBeUndefined();
     expect(res.data.taxonomyDelete).toEqual({ result: true });
-    expect(await testDb().taxonomy.findUnique({ where: { id: tax.id } })).toBeNull();
+    expect(
+      await testDb().taxonomy.findUnique({ where: { id: tax.id } })
+    ).toBeNull();
   });
 });
 
@@ -298,8 +391,17 @@ describe("writing terms (editor)", () => {
       color: "#112233",
       colorDark: "#223344",
     });
-    const row = await testDb().term.findUnique({ where: { id: res.data.termCreate.id } });
-    expect(row).toMatchObject({ name_de: "Lesung", name_en: "Reading", taxonomyId, hasReducedVisibility: true, iconKey: "book", color: "#112233" });
+    const row = await testDb().term.findUnique({
+      where: { id: res.data.termCreate.id },
+    });
+    expect(row).toMatchObject({
+      name_de: "Lesung",
+      name_en: "Reading",
+      taxonomyId,
+      hasReducedVisibility: true,
+      iconKey: "book",
+      color: "#112233",
+    });
   });
 
   it("termUpdate changes the term and answers it", async () => {
@@ -309,26 +411,53 @@ describe("writing terms (editor)", () => {
 
     const res = await api.gql(
       TERM_UPDATE,
-      { id: term.id, data: { name: { de: "Neu", en: "New" }, slug: { de: "neu", en: "new" }, color: "#abcdef", hasReducedVisibility: true } },
+      {
+        id: term.id,
+        data: {
+          name: { de: "Neu", en: "New" },
+          slug: { de: "neu", en: "new" },
+          color: "#abcdef",
+          hasReducedVisibility: true,
+        },
+      },
       { as: editor }
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.termUpdate).toMatchObject({ id: term.id, name: { de: "Neu", en: "New" }, color: "#abcdef", hasReducedVisibility: true });
+    expect(res.data.termUpdate).toMatchObject({
+      id: term.id,
+      name: { de: "Neu", en: "New" },
+      color: "#abcdef",
+      hasReducedVisibility: true,
+    });
     const row = await testDb().term.findUnique({ where: { id: term.id } });
-    expect(row).toMatchObject({ name_de: "Neu", slug_en: "new", color: "#abcdef" });
+    expect(row).toMatchObject({
+      name_de: "Neu",
+      slug_en: "new",
+      color: "#abcdef",
+    });
   });
 
   it("termDelete removes the term and answers result true", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
-    const tax = await getFactories().taxonomy({ name: "Zielgruppe", modules: ["event"], terms: ["Kinder"] });
+    const tax = await getFactories().taxonomy({
+      name: "Zielgruppe",
+      modules: ["event"],
+      terms: ["Kinder"],
+    });
 
-    const res = await api.gql(TERM_DELETE, { id: tax.terms[0].id }, { as: editor });
+    const res = await api.gql(
+      TERM_DELETE,
+      { id: tax.terms[0].id },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data.termDelete).toEqual({ result: true });
-    expect(await testDb().term.findUnique({ where: { id: tax.terms[0].id } })).toBeNull();
+    expect(
+      await testDb().term.findUnique({ where: { id: tax.terms[0].id } })
+    ).toBeNull();
   });
 });
 
@@ -339,37 +468,71 @@ describe("refused callers on the taxonomy and term mutations", () => {
     taxonomyId,
     hasReducedVisibility: false,
   });
-  const termUpdateData = { name: { de: "X", en: "X" }, slug: { de: "x", en: "x" } };
+  const termUpdateData = {
+    name: { de: "X", en: "X" },
+    slug: { de: "x", en: "x" },
+  };
 
   const cases = (taxonomyId: number, termId: number, moduleId: number) => [
-    { name: "taxonomyCreate", doc: TAXONOMY_CREATE, vars: { data: taxData({ connect: [{ id: moduleId }] }) } },
-    { name: "taxonomyUpdate", doc: TAXONOMY_UPDATE, vars: { id: taxonomyId, data: taxData({ connect: [{ id: moduleId }] }) } },
+    {
+      name: "taxonomyCreate",
+      doc: TAXONOMY_CREATE,
+      vars: { data: taxData({ connect: [{ id: moduleId }] }) },
+    },
+    {
+      name: "taxonomyUpdate",
+      doc: TAXONOMY_UPDATE,
+      vars: { id: taxonomyId, data: taxData({ connect: [{ id: moduleId }] }) },
+    },
     { name: "taxonomyDelete", doc: TAXONOMY_DELETE, vars: { id: taxonomyId } },
-    { name: "termCreate", doc: TERM_CREATE, vars: { data: termCreateData(taxonomyId) } },
-    { name: "termUpdate", doc: TERM_UPDATE, vars: { id: termId, data: termUpdateData } },
+    {
+      name: "termCreate",
+      doc: TERM_CREATE,
+      vars: { data: termCreateData(taxonomyId) },
+    },
+    {
+      name: "termUpdate",
+      doc: TERM_UPDATE,
+      vars: { id: termId, data: termUpdateData },
+    },
     { name: "termDelete", doc: TERM_DELETE, vars: { id: termId } },
   ];
 
   const snapshot = async () => ({
     // the modules of each taxonomy are the module-taxonomy join table
-    taxonomies: await testDb().taxonomy.findMany({ orderBy: { id: "asc" }, include: { modules: { orderBy: { id: "asc" } } } }),
+    taxonomies: await testDb().taxonomy.findMany({
+      orderBy: { id: "asc" },
+      include: { modules: { orderBy: { id: "asc" } } },
+    }),
     terms: await testDb().term.findMany({ orderBy: { id: "asc" } }),
   });
 
-  it.each(["anonymous", "contributor"] as const)("%s is refused every write with Access Denied / FORBIDDEN and nothing is written", async (caller) => {
-    const api = await startApi();
-    const base = getBaseline();
-    const session = caller === "anonymous" ? undefined : await api.loginAs("contributor");
-    const before = await snapshot();
+  it.each(["anonymous", "contributor"] as const)(
+    "%s is refused every write with Access Denied / FORBIDDEN and nothing is written",
+    async (caller) => {
+      const api = await startApi();
+      const base = getBaseline();
+      const session =
+        caller === "anonymous" ? undefined : await api.loginAs("contributor");
+      const before = await snapshot();
 
-    for (const c of cases(base.eventType.taxonomyId, base.eventType.terms[0].id, base.modules.event.id)) {
-      const res = await api.gql(c.doc, c.vars, session ? { as: session } : {});
-      expect(res.errors, c.name).toEqual(FORBIDDEN);
-      expect(res.data ?? null, c.name).toBeNull();
+      for (const c of cases(
+        base.eventType.taxonomyId,
+        base.eventType.terms[0].id,
+        base.modules.event.id
+      )) {
+        const res = await api.gql(
+          c.doc,
+          c.vars,
+          session ? { as: session } : {}
+        );
+        expect(res.errors, c.name).toEqual(FORBIDDEN);
+        expect(res.data ?? null, c.name).toBeNull();
+      }
+
+      expect(await snapshot()).toEqual(before);
     }
-
-    expect(await snapshot()).toEqual(before);
-  });
+  );
 
   it("a caller with only a refresh cookie is told to refresh (UNAUTHENTICATED) on every write and nothing is written", async () => {
     const api = await startApi();
@@ -377,9 +540,20 @@ describe("refused callers on the taxonomy and term mutations", () => {
     const session = await api.loginAs("editor");
     const before = await snapshot();
 
-    for (const c of cases(base.eventType.taxonomyId, base.eventType.terms[0].id, base.modules.event.id)) {
-      const res = await api.gql(c.doc, c.vars, { cookie: session.refreshCookie });
-      expect(res.errors, c.name).toEqual([{ message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } }]);
+    for (const c of cases(
+      base.eventType.taxonomyId,
+      base.eventType.terms[0].id,
+      base.modules.event.id
+    )) {
+      const res = await api.gql(c.doc, c.vars, {
+        cookie: session.refreshCookie,
+      });
+      expect(res.errors, c.name).toEqual([
+        {
+          message: "Authentication failed (maybe refresh)",
+          extensions: { code: "UNAUTHENTICATED" },
+        },
+      ]);
       expect(res.data ?? null, c.name).toBeNull();
     }
 
@@ -391,7 +565,11 @@ describe("refused callers on the taxonomy and term mutations", () => {
     const contributor = await api.loginAs("contributor");
     const before = await snapshot();
 
-    const res = await api.gql(TAXONOMY_CREATE, { data: taxData({ create: [{ key: "evil", withTaxonomies: true }] }) }, { as: contributor });
+    const res = await api.gql(
+      TAXONOMY_CREATE,
+      { data: taxData({ create: [{ key: "evil", withTaxonomies: true }] }) },
+      { as: contributor }
+    );
 
     expect(res.errors).toEqual(FORBIDDEN);
     expect(await snapshot()).toEqual(before);
@@ -402,7 +580,11 @@ describe("refused callers on the taxonomy and term mutations", () => {
     const editor = await api.loginAs("editor");
     const before = await snapshot();
 
-    const res = await api.gql(TAXONOMY_CREATE, { data: taxData({ create: [{ key: "evil", withTaxonomies: true }] }) }, { as: editor });
+    const res = await api.gql(
+      TAXONOMY_CREATE,
+      { data: taxData({ create: [{ key: "evil", withTaxonomies: true }] }) },
+      { as: editor }
+    );
 
     expect(res.data ?? null).toBeNull();
     expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");

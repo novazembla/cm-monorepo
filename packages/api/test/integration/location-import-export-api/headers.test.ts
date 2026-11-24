@@ -5,7 +5,10 @@
  * export all depend on these exact keys and labels, so the full lists are pinned literally.
  */
 import { describe, expect, it } from "vitest";
-import { dataImportHeadersLocation, dataImportRequiredHeadersLocation } from "@culturemap/core";
+import {
+  dataImportHeadersLocation,
+  dataImportRequiredHeadersLocation,
+} from "@culturemap/core";
 
 const LOCATION_HEADERS = {
   "title-de": { en: "Title (DE)", de: "Name der Einrichtung (DE)" },
@@ -40,14 +43,23 @@ const LOCATION_HEADERS = {
   "description-en": { en: "Description (EN)", de: "Kurzbeschreibung (EN)" },
   "offers-de": { en: "Offers (DE)", de: "Angebotsbeschreibung (DE)" },
   "offers-en": { en: "Offers (EN)", de: "Angebotsbeschreibung (EN)" },
-  "accessibility-de": { en: "Accessibility Info (DE)", de: "Barrierefreiheit (DE)" },
-  "accessibility-en": { en: "Accessibility Info (EN)", de: "Barrierefreiheit (EN)" },
+  "accessibility-de": {
+    en: "Accessibility Info (DE)",
+    de: "Barrierefreiheit (DE)",
+  },
+  "accessibility-en": {
+    en: "Accessibility Info (EN)",
+    de: "Barrierefreiheit (EN)",
+  },
   website: { en: "Website", de: "Webseite" },
   facebook: { en: "Facebook", de: "Facebook" },
   instagram: { en: "Instagram", de: "Instagram" },
   twitter: { en: "Twitter", de: "Twitter" },
   youtube: { en: "Youtube", de: "Youtube" },
-  eventLocationId: { en: "Berlin.de Event Location Nummer", de: "Berlin.de Veranstaltungsort Nummer" },
+  eventLocationId: {
+    en: "Berlin.de Event Location Nummer",
+    de: "Berlin.de Veranstaltungsort Nummer",
+  },
 };
 
 const LOCATION_REQUIRED_HEADERS = {
@@ -62,15 +74,21 @@ const LOCATION_REQUIRED_HEADERS = {
 
 describe("location import header definitions", () => {
   it("dataImportHeadersLocation and dataImportRequiredHeadersLocation hold the exact keys and labels, in order (L-IO18)", () => {
-    expect(Object.keys(dataImportHeadersLocation)).toEqual(Object.keys(LOCATION_HEADERS));
+    expect(Object.keys(dataImportHeadersLocation)).toEqual(
+      Object.keys(LOCATION_HEADERS)
+    );
     expect(dataImportHeadersLocation).toEqual(LOCATION_HEADERS);
-    expect(dataImportRequiredHeadersLocation).toEqual(LOCATION_REQUIRED_HEADERS);
+    expect(dataImportRequiredHeadersLocation).toEqual(
+      LOCATION_REQUIRED_HEADERS
+    );
   });
 
   it("every required location header key is a defined header with an English and a German label (L-IO18)", () => {
     const keys = Object.values(dataImportRequiredHeadersLocation).flat();
     expect(keys.filter((k) => !(k in dataImportHeadersLocation))).toEqual([]);
-    const unlabelled = Object.entries(dataImportHeadersLocation).filter(([, l]) => !l.en || !l.de);
+    const unlabelled = Object.entries(dataImportHeadersLocation).filter(
+      ([, l]) => !l.en || !l.de
+    );
     expect(unlabelled).toEqual([]);
   });
 });

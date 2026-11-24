@@ -15,13 +15,22 @@ import { page, userEvent } from "vitest/browser";
 import { authentication, user } from "~/services";
 import { httpAnswer, useSessionMode } from "../../support/session";
 import { fakeAuthTokens } from "../../support/tokens";
-import { locationHandlers, userHandlers, userListItem } from "../../support/data";
+import {
+  locationHandlers,
+  userHandlers,
+  userListItem,
+} from "../../support/data";
 import { BUG_ASSERT } from "../form-messages-other/helpers";
 
-const byId = (id: string) => page.elementLocator(document.getElementById(id) as HTMLElement);
+const byId = (id: string) =>
+  page.elementLocator(document.getElementById(id) as HTMLElement);
 
 describe("Header logout", () => {
-  const session = useSessionMode({ fallback: userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }) });
+  const session = useSessionMode({
+    fallback: userHandlers({
+      list: [userListItem({ id: 7, email: "seven@test.local" })],
+    }),
+  });
 
   const logoutFromMenu = async () => {
     await expect.element(page.getByText("seven@test.local")).toBeVisible();
@@ -45,7 +54,9 @@ describe("Header logout", () => {
   });
 
   it("an authLogout answered with an error still logs out locally (U-UI25)", async () => {
-    session.setHandlers({ authLogout: { errors: [{ message: "Logout failed" }] } });
+    session.setHandlers({
+      authLogout: { errors: [{ message: "Logout failed" }] },
+    });
     await session.loginAs("administrator");
     const r = session.render({ route: "/users" });
 
@@ -64,7 +75,9 @@ describe("Header logout", () => {
 
     await logoutFromMenu();
 
-    await expect.poll(() => r.history.location.pathname, { timeout: 10000 }).toBe("/login");
+    await expect
+      .poll(() => r.history.location.pathname, { timeout: 10000 })
+      .toBe("/login");
     expect(session.store.getState().user.authenticated).toBe(false);
     expect(authentication.getAuthToken()).toBeNull();
   });
@@ -74,25 +87,39 @@ describe("landing after a login", () => {
   const session = useSessionMode();
 
   const loginThroughThePage = async () => {
-    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "someone@test.local");
+    await userEvent.type(
+      page.getByRole("textbox", { name: "Email Address" }),
+      "someone@test.local"
+    );
     await userEvent.type(byId("password"), "a-password");
     await page.getByRole("button", { name: "Login", exact: true }).click();
-    await expect.poll(() => session.store.getState().user.authenticated).toBe(true);
+    await expect
+      .poll(() => session.store.getState().user.authenticated)
+      .toBe(true);
   };
 
   it("role user lands on /profile after the login, not on Access denied (U-UI22)", async () => {
-    session.setHandlers({ ...locationHandlers(), ...userHandlers({ role: "user" }) });
+    session.setHandlers({
+      ...locationHandlers(),
+      ...userHandlers({ role: "user" }),
+    });
     const r = session.render({ route: "/login" });
 
     await loginThroughThePage();
 
-    await expect.poll(() => r.history.location.pathname, BUG_ASSERT).toBe("/profile");
-    expect(page.getByRole("heading", { name: "Access denied" }).elements()).toHaveLength(0);
+    await expect
+      .poll(() => r.history.location.pathname, BUG_ASSERT)
+      .toBe("/profile");
+    expect(
+      page.getByRole("heading", { name: "Access denied" }).elements()
+    ).toHaveLength(0);
   });
 });
 
 describe("services/user.ts", () => {
-  const session = useSessionMode({ fallback: userHandlers({ role: "editor" }) });
+  const session = useSessionMode({
+    fallback: userHandlers({ role: "editor" }),
+  });
 
   it("login keeps the user in the store and writes loginStatus 'logged-in' (U-UI37)", async () => {
     await session.loginAs("editor");
@@ -118,7 +145,11 @@ describe("services/user.ts", () => {
     expect(authentication.getAuthToken()).toBeNull();
     expect(authentication.getPreviewToken()).toBeNull();
     expect(authentication.getRefreshCookie()).toBeUndefined();
-    expect(session.store.getState().user).toMatchObject({ authenticated: false, appUserData: null, emailVerified: "unknown" });
+    expect(session.store.getState().user).toMatchObject({
+      authenticated: false,
+      appUserData: null,
+      emailVerified: "unknown",
+    });
   });
 
   it("refreshToken without the refresh cookie logs out and sends nothing (U-UI37)", async () => {
@@ -137,17 +168,29 @@ describe("services/user.ts", () => {
 
     await user.refreshToken();
 
-    await expect.poll(() => authentication.getAuthToken()?.token).not.toBe(first.access.token);
+    await expect
+      .poll(() => authentication.getAuthToken()?.token)
+      .not.toBe(first.access.token);
     expect(session.callsOf("authRefresh")).toHaveLength(1);
-    expect(session.lastCall("authRefresh")?.variables).toEqual({ scope: "backend" });
-    expect(session.store.getState().user).toMatchObject({ authenticated: true, refreshing: false, allowRefresh: true });
+    expect(session.lastCall("authRefresh")?.variables).toEqual({
+      scope: "backend",
+    });
+    expect(session.store.getState().user).toMatchObject({
+      authenticated: true,
+      refreshing: false,
+      allowRefresh: true,
+    });
   });
 
   it("a login arms a refresh for 10 seconds before the access token expires (U-UI37)", async () => {
     const first = await session.loginAs("editor", fakeAuthTokensShortLived());
 
-    await expect.poll(() => session.callsOf("authRefresh").length, { timeout: 4000 }).toBe(1);
-    await expect.poll(() => authentication.getAuthToken()?.token).not.toBe(first.access.token);
+    await expect
+      .poll(() => session.callsOf("authRefresh").length, { timeout: 4000 })
+      .toBe(1);
+    await expect
+      .poll(() => authentication.getAuthToken()?.token)
+      .not.toBe(first.access.token);
   });
 });
 

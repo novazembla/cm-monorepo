@@ -27,12 +27,23 @@ describe("location(id) for the admin Update screen", () => {
     const api = await startTestApi();
     const base = getBaseline();
     const f = getFactories();
-    const tax = await f.taxonomy({ name: "Sparte", modules: ["location"], terms: ["Kunst", "Musik"], collectPrimaryTerm: true });
+    const tax = await f.taxonomy({
+      name: "Sparte",
+      modules: ["location"],
+      terms: ["Kunst", "Musik"],
+      collectPrimaryTerm: true,
+    });
     const [kunst, musik] = tax.terms.map((t) => t.id);
     const loc = await f.location({
       title: "Haus am See",
       ownerId: base.users.contributor.id,
-      address: { co: "c/o Verein", street1: "Seestraße", houseNumber: "5", postCode: "13353", city: "Berlin" },
+      address: {
+        co: "c/o Verein",
+        street1: "Seestraße",
+        houseNumber: "5",
+        postCode: "13353",
+        city: "Berlin",
+      },
       contactInfo: { email1: "info@haus.test", phone1: "030 123" },
       socialMedia: { website: "https://haus.test", instagram: "@haus" },
       geoCodingInfo: { count: 1, source: "stub" },
@@ -40,13 +51,26 @@ describe("location(id) for the admin Update screen", () => {
       primaryTerms: [kunst],
       heroImage: { cropPosition: 2, alt: { de: "Fassade", en: "Facade" } },
       // created in this order, but the gallery order is the reverse
-      images: [{ orderNumber: 1, alt: { de: "Zweites", en: "Second" } }, { orderNumber: 0, alt: { de: "Erstes", en: "First" } }],
+      images: [
+        { orderNumber: 1, alt: { de: "Zweites", en: "Second" } },
+        { orderNumber: 0, alt: { de: "Erstes", en: "First" } },
+      ],
     });
-    await testDb().location.update({ where: { id: loc.id }, data: { meta: { suggestionSubmittersName: "Anna" } } });
-    const ev = await f.event({ title: "Konzert am See", locationIds: [loc.id] });
+    await testDb().location.update({
+      where: { id: loc.id },
+      data: { meta: { suggestionSubmittersName: "Anna" } },
+    });
+    const ev = await f.event({
+      title: "Konzert am See",
+      locationIds: [loc.id],
+    });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(LOCATION_UPDATE_SCREEN_QUERY, { id: loc.id }, { as: editor });
+    const res = await api.gql(
+      LOCATION_UPDATE_SCREEN_QUERY,
+      { id: loc.id },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     const l = res.data?.location;
     expect(l).toMatchObject({
@@ -54,7 +78,13 @@ describe("location(id) for the admin Update screen", () => {
       title: { de: "Haus am See", en: "Haus am See" },
       ownerId: base.users.contributor.id,
       status: PUBLISHED,
-      address: { co: "c/o Verein", street1: "Seestraße", houseNumber: "5", postCode: "13353", city: "Berlin" },
+      address: {
+        co: "c/o Verein",
+        street1: "Seestraße",
+        houseNumber: "5",
+        postCode: "13353",
+        city: "Berlin",
+      },
       contactInfo: { email1: "info@haus.test", phone1: "030 123" },
       socialMedia: { website: "https://haus.test", instagram: "@haus" },
       geoCodingInfo: { count: 1, source: "stub" },
@@ -64,22 +94,49 @@ describe("location(id) for the admin Update screen", () => {
     });
     expect(idsOf(l?.terms)).toEqual([kunst, musik].sort((a, b) => a - b));
     expect(l?.primaryTerms.map((t: { id: number }) => t.id)).toEqual([kunst]);
-    expect(l?.images.map((i: { id: number }) => i.id)).toEqual([loc.images[1].id, loc.images[0].id]);
-    expect(l?.images.map((i: { alt: { de: string } }) => i.alt.de)).toEqual(["Erstes", "Zweites"]);
-    expect(l?.heroImage).toMatchObject({ id: loc.heroImage!.id, cropPosition: 2, alt: { de: "Fassade", en: "Facade" } });
-    expect(l?.events).toEqual([{ id: ev.id, title: { de: "Konzert am See", en: "Konzert am See" } }]);
+    expect(l?.images.map((i: { id: number }) => i.id)).toEqual([
+      loc.images[1].id,
+      loc.images[0].id,
+    ]);
+    expect(l?.images.map((i: { alt: { de: string } }) => i.alt.de)).toEqual([
+      "Erstes",
+      "Zweites",
+    ]);
+    expect(l?.heroImage).toMatchObject({
+      id: loc.heroImage!.id,
+      cropPosition: 2,
+      alt: { de: "Fassade", en: "Facade" },
+    });
+    expect(l?.events).toEqual([
+      { id: ev.id, title: { de: "Konzert am See", en: "Konzert am See" } },
+    ]);
 
-    const adminIds = (res.data?.adminUsers ?? []).map((u: { id: number }) => u.id);
-    expect(adminIds).toEqual(expect.arrayContaining([base.users.administrator.id, base.users.editor.id, base.users.contributor.id]));
+    const adminIds = (res.data?.adminUsers ?? []).map(
+      (u: { id: number }) => u.id
+    );
+    expect(adminIds).toEqual(
+      expect.arrayContaining([
+        base.users.administrator.id,
+        base.users.editor.id,
+        base.users.contributor.id,
+      ])
+    );
     expect(adminIds).not.toContain(base.users.user.id);
-    expect((res.data?.moduleTaxonomies ?? []).map((t: { id: number }) => t.id)).toContain(tax.id);
+    expect(
+      (res.data?.moduleTaxonomies ?? []).map((t: { id: number }) => t.id)
+    ).toContain(tax.id);
   });
 
   it("an anonymous caller finds a published location by slug_de and by slug_en; an unpublished one answers Not found with data null (L-A13)", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const pub = await f.location({ slug: { de: "haus-am-see", en: "lake-house" } });
-    await f.location({ status: DRAFT, slug: { de: "entwurf", en: "draft-house" } });
+    const pub = await f.location({
+      slug: { de: "haus-am-see", en: "lake-house" },
+    });
+    await f.location({
+      status: DRAFT,
+      slug: { de: "entwurf", en: "draft-house" },
+    });
 
     const byDe = await api.gql(LOCATION_BY_SLUG_QUERY, { slug: "haus-am-see" });
     expect(byDe.errors).toBeUndefined();
@@ -96,10 +153,17 @@ describe("location(id) for the admin Update screen", () => {
 
   it("a contributor asking for another owner's location by id gets Not found (L-A14)", async () => {
     const api = await startTestApi();
-    const foreign = await getFactories().location({ ownerId: getBaseline().users.editor.id, status: DRAFT });
+    const foreign = await getFactories().location({
+      ownerId: getBaseline().users.editor.id,
+      status: DRAFT,
+    });
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(LOCATION_FIELDS_QUERY, { id: foreign.id }, { as: contributor });
+    const res = await api.gql(
+      LOCATION_FIELDS_QUERY,
+      { id: foreign.id },
+      { as: contributor }
+    );
     expect(res.errors?.[0]?.message).toBe("Not found");
     expect(res.data ?? null).toBeNull();
   });
@@ -109,7 +173,13 @@ describe("location(id) for the admin Update screen", () => {
     const loc = await getFactories().location({ title: "Haus" });
     await testDb().location.update({
       where: { id: loc.id },
-      data: { title_en: "House", offers_de: "Führungen", offers_en: null, accessibilityInformation_de: null, accessibilityInformation_en: "Step-free" },
+      data: {
+        title_en: "House",
+        offers_de: "Führungen",
+        offers_en: null,
+        accessibilityInformation_de: null,
+        accessibilityInformation_en: "Step-free",
+      },
     });
 
     const res = await api.gql(LOCATION_FIELDS_QUERY, { id: loc.id });
@@ -123,17 +193,28 @@ describe("location(id) for the admin Update screen", () => {
 
   it("Location.meta is null for anonymous callers and present for the contributor on an own location (L-A16)", async () => {
     const api = await startTestApi();
-    const loc = await getFactories().location({ ownerId: getBaseline().users.contributor.id });
-    await testDb().location.update({ where: { id: loc.id }, data: { meta: { suggestionSubmittersEmail: "anna@example.org" } } });
+    const loc = await getFactories().location({
+      ownerId: getBaseline().users.contributor.id,
+    });
+    await testDb().location.update({
+      where: { id: loc.id },
+      data: { meta: { suggestionSubmittersEmail: "anna@example.org" } },
+    });
     const contributor = await api.loginAs("contributor");
 
     const anon = await api.gql(LOCATION_FIELDS_QUERY, { id: loc.id });
     expect(anon.errors).toBeUndefined();
     expect(anon.data?.location?.meta).toBeNull();
 
-    const own = await api.gql(LOCATION_FIELDS_QUERY, { id: loc.id }, { as: contributor });
+    const own = await api.gql(
+      LOCATION_FIELDS_QUERY,
+      { id: loc.id },
+      { as: contributor }
+    );
     expect(own.errors).toBeUndefined();
-    expect(own.data?.location?.meta).toEqual({ suggestionSubmittersEmail: "anna@example.org" });
+    expect(own.data?.location?.meta).toEqual({
+      suggestionSubmittersEmail: "anna@example.org",
+    });
   });
 });
 
@@ -142,33 +223,68 @@ describe("Location.events", () => {
     const api = await startTestApi();
     const f = getFactories();
     const loc = await f.location();
-    const upcoming = await f.event({ locationIds: [loc.id], dates: [1, 2, 3, 4, 5].map((d) => ({ day: berlinDay(d) })) });
-    await f.event({ locationIds: [loc.id], dates: [{ day: berlinDay(-3) }, { day: berlinDay(-2) }] });
-    const draft = await f.event({ locationIds: [loc.id], status: DRAFT, dates: [{ day: berlinDay(5) }] });
+    const upcoming = await f.event({
+      locationIds: [loc.id],
+      dates: [1, 2, 3, 4, 5].map((d) => ({ day: berlinDay(d) })),
+    });
+    await f.event({
+      locationIds: [loc.id],
+      dates: [{ day: berlinDay(-3) }, { day: berlinDay(-2) }],
+    });
+    const draft = await f.event({
+      locationIds: [loc.id],
+      status: DRAFT,
+      dates: [{ day: berlinDay(5) }],
+    });
     const editor = await api.loginAs("editor");
 
     const anon = await api.gql(LOCATION_EVENTS_QUERY, { id: loc.id });
     expect(anon.errors).toBeUndefined();
     expect(idsOf(anon.data?.location?.events)).toEqual([upcoming.id]);
     expect(anon.data?.location?.events[0].dates).toHaveLength(3);
-    const firstDates = anon.data?.location?.events[0].dates.map((d: { date: string }) => new Date(d.date).getTime());
-    expect(firstDates).toEqual([...firstDates].sort((a: number, b: number) => a - b));
+    const firstDates = anon.data?.location?.events[0].dates.map(
+      (d: { date: string }) => new Date(d.date).getTime()
+    );
+    expect(firstDates).toEqual(
+      [...firstDates].sort((a: number, b: number) => a - b)
+    );
 
-    const asEditor = await api.gql(LOCATION_EVENTS_QUERY, { id: loc.id }, { as: editor });
+    const asEditor = await api.gql(
+      LOCATION_EVENTS_QUERY,
+      { id: loc.id },
+      { as: editor }
+    );
     expect(asEditor.errors).toBeUndefined();
-    expect(idsOf(asEditor.data?.location?.events)).toEqual([upcoming.id, draft.id].sort((a, b) => a - b));
+    expect(idsOf(asEditor.data?.location?.events)).toEqual(
+      [upcoming.id, draft.id].sort((a, b) => a - b)
+    );
   });
 
   it("KB-9103 Location.events never returns TRASHED or DELETED events, also not to an editor (L-A17b)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const loc = await f.location();
-    const published = await f.event({ locationIds: [loc.id], dates: [{ day: berlinDay(5) }] });
-    await f.event({ locationIds: [loc.id], status: TRASHED, dates: [{ day: berlinDay(5) }] });
-    await f.event({ locationIds: [loc.id], status: DELETED, dates: [{ day: berlinDay(5) }] });
+    const published = await f.event({
+      locationIds: [loc.id],
+      dates: [{ day: berlinDay(5) }],
+    });
+    await f.event({
+      locationIds: [loc.id],
+      status: TRASHED,
+      dates: [{ day: berlinDay(5) }],
+    });
+    await f.event({
+      locationIds: [loc.id],
+      status: DELETED,
+      dates: [{ day: berlinDay(5) }],
+    });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(LOCATION_EVENTS_QUERY, { id: loc.id }, { as: editor });
+    const res = await api.gql(
+      LOCATION_EVENTS_QUERY,
+      { id: loc.id },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.location?.events)).toEqual([published.id]);
   });
@@ -178,12 +294,19 @@ describe("GET /geojson", () => {
   const featuresFor = async (url: string, s: string) => {
     const res = await fetch(`${url}/geojson?s=${encodeURIComponent(s)}`);
     expect(res.status).toBe(200);
-    return (await res.json()).features as { geometry: { coordinates: number[] }; properties: { id: string } }[];
+    return (await res.json()).features as {
+      geometry: { coordinates: number[] };
+      properties: { id: string };
+    }[];
   };
 
   it("a published location with coordinates is listed with its coordinates (L-A48)", async () => {
     const api = await startTestApi();
-    const loc = await getFactories().location({ title: "Kartenpunkthaus", lat: 52.5, lng: 13.4 });
+    const loc = await getFactories().location({
+      title: "Kartenpunkthaus",
+      lat: 52.5,
+      lng: 13.4,
+    });
 
     const features = await featuresFor(api.url, "kartenpunkthaus");
     expect(features.map((x) => x.properties.id)).toEqual([`loc-${loc.id}`]);
@@ -193,10 +316,16 @@ describe("GET /geojson", () => {
   it("[BUG] KB-9104 /geojson leaves out a published location without coordinates and lists one with coordinates (L-A48)", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const withPoint = await f.location({ title: "Nullpunkthaus Eins", lat: 52.5, lng: 13.4 });
+    const withPoint = await f.location({
+      title: "Nullpunkthaus Eins",
+      lat: 52.5,
+      lng: 13.4,
+    });
     await f.location({ title: "Nullpunkthaus Zwei", lat: null, lng: null });
 
     const features = await featuresFor(api.url, "nullpunkthaus");
-    expect(features.map((x) => x.properties.id)).toEqual([`loc-${withPoint.id}`]);
+    expect(features.map((x) => x.properties.id)).toEqual([
+      `loc-${withPoint.id}`,
+    ]);
   });
 });

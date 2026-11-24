@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { object, boolean, mixed, number } from "yup";
 
@@ -109,33 +112,35 @@ const Update = () => {
                 return !!args.find((a) => a);
               },
               then: () => boolean(),
-              otherwise: () => number()
-                .typeError("validation.array.minOneItem")
-                .required(),
+              otherwise: () =>
+                number().typeError("validation.array.minOneItem").required(),
             }),
           })
         )
       );
     }
 
-    reset({
-      ...multiLangJsonToRHFormData(
-        filteredOutputByWhitelist(data.taxonomy, [], multiLangFields),
-        multiLangFields,
-        config.activeLanguages
-      ),
-      hasIcons: !!data.taxonomy.hasIcons,
-      hasReducedVisibility: !!data.taxonomy.hasReducedVisibility,
-      hasColor: !!data.taxonomy.hasColor,
-      collectPrimaryTerm: !!data.taxonomy.collectPrimaryTerm,
-      isRequired: !!data.taxonomy.isRequired,
-      modules: false,
-      ...mapDataToGroupOptions(
-        data?.taxonomy?.modules,
-        activeModules,
-        "modules"
-      ),
-    }, resetOnLoadOptions);
+    reset(
+      {
+        ...multiLangJsonToRHFormData(
+          filteredOutputByWhitelist(data.taxonomy, [], multiLangFields),
+          multiLangFields,
+          config.activeLanguages
+        ),
+        hasIcons: !!data.taxonomy.hasIcons,
+        hasReducedVisibility: !!data.taxonomy.hasReducedVisibility,
+        hasColor: !!data.taxonomy.hasColor,
+        collectPrimaryTerm: !!data.taxonomy.collectPrimaryTerm,
+        isRequired: !!data.taxonomy.isRequired,
+        modules: false,
+        ...mapDataToGroupOptions(
+          data?.taxonomy?.modules,
+          activeModules,
+          "modules"
+        ),
+      },
+      resetOnLoadOptions
+    );
   }, [
     reset,
     data,

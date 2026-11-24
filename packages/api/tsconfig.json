@@ -4,10 +4,18 @@
     "noEmit": true,
     "rootDir": "../..",
     "paths": {
-      "is-plain-object": ["../../node_modules/is-plain-object/is-plain-object.d.ts"],
+      "is-plain-object": [
+        "../../node_modules/is-plain-object/is-plain-object.d.ts"
+      ],
       "@culturemap/core": ["../core/src/index.ts"],
       "@culturemap/api": ["./src/index.ts"]
     }
   },
-  "include": ["src", "prisma/*.ts", "prisma.config.ts", "../core/src", "../../apps/api/src"]
+  "include": [
+    "src",
+    "prisma/*.ts",
+    "prisma.config.ts",
+    "../core/src",
+    "../../apps/api/src"
+  ]
 }

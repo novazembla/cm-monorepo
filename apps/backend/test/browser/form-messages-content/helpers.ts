@@ -11,15 +11,23 @@ export { button, textbox } from "../pages/helpers";
 /** Render option that makes LocationPicker return early (no Leaflet/maplibre map). */
 export const NO_MAP = { mapStyleUrl: "" };
 
-export const spin = (name: "Latitude" | "Longitude") => page.getByRole("spinbutton", { name });
+export const spin = (name: "Latitude" | "Longitude") =>
+  page.getByRole("spinbutton", { name });
 
 /** The form control (Chakra FormControl, `role="group"`) that holds the element of `locator`. */
 export const fieldOf = (locator: { element(): Element }) =>
-  page.elementLocator(locator.element().closest('[role="group"]') as HTMLElement);
+  page.elementLocator(
+    locator.element().closest('[role="group"]') as HTMLElement
+  );
 
 /** The checkbox group of a taxonomy: the form control around the fieldset named `name`. */
 export const taxonomyField = (name: string) =>
-  page.elementLocator(page.getByRole("group", { name, exact: true }).element().parentElement?.closest('[role="group"]') as HTMLElement);
+  page.elementLocator(
+    page
+      .getByRole("group", { name, exact: true })
+      .element()
+      .parentElement?.closest('[role="group"]') as HTMLElement
+  );
 
 /**
  * True when the label of the form control around `locator` carries the required star: the label's
@@ -41,13 +49,17 @@ export const hasStar = (locator: { element(): Element }) => {
  */
 export const messageAt = (locator: { element(): Element }) => {
   const el = locator.element();
-  const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+  const ids = (el.getAttribute("aria-describedby") ?? "")
+    .split(/\s+/)
+    .filter(Boolean);
   const described = ids
     .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ")
     .trim();
   if (described !== "" || ids.length > 0) return described;
-  const live = [...(el.closest('[role="group"]')?.querySelectorAll('[aria-live]') ?? [])];
+  const live = [
+    ...(el.closest('[role="group"]')?.querySelectorAll("[aria-live]") ?? []),
+  ];
   return live
     .map((n) => n.textContent ?? "")
     .join(" ")

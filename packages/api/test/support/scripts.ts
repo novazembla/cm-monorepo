@@ -39,15 +39,24 @@ export type ScriptName =
   | "settings.homepage.highlights.clear" // no argv
   | "dev-seed"; // dev seed src/db/seed/dev/index.ts, argv ["--reset", "--skip-image-conversion"?]
 
-const loaders: Record<ScriptName, () => Promise<{ run: (argv?: string[]) => Promise<unknown> }>> = {
-  "import.berlin.de.calendar": () => import("../../src/scripts/import.berlin.de.calendar") as any,
-  processEventDataImportFile: () => import("../../src/scripts/processEventDataImportFile") as any,
-  processEventDataExportFile: () => import("../../src/scripts/processEventDataExportFile") as any,
-  processLocationDataImportFile: () => import("../../src/scripts/processLocationDataImportFile") as any,
-  processLocationDataExportFile: () => import("../../src/scripts/processLocationDataExportFile") as any,
+const loaders: Record<
+  ScriptName,
+  () => Promise<{ run: (argv?: string[]) => Promise<unknown> }>
+> = {
+  "import.berlin.de.calendar": () =>
+    import("../../src/scripts/import.berlin.de.calendar") as any,
+  processEventDataImportFile: () =>
+    import("../../src/scripts/processEventDataImportFile") as any,
+  processEventDataExportFile: () =>
+    import("../../src/scripts/processEventDataExportFile") as any,
+  processLocationDataImportFile: () =>
+    import("../../src/scripts/processLocationDataImportFile") as any,
+  processLocationDataExportFile: () =>
+    import("../../src/scripts/processLocationDataExportFile") as any,
   generateSitemaps: () => import("../../src/scripts/generateSitemaps") as any,
   dbConvertImages: () => import("../../src/scripts/dbConvertImages") as any,
-  "settings.homepage.highlights.clear": () => import("../../src/scripts/settings.homepage.highlights.clear") as any,
+  "settings.homepage.highlights.clear": () =>
+    import("../../src/scripts/settings.homepage.highlights.clear") as any,
   "dev-seed": () => import("../../src/db/seed/dev/index") as any,
 };
 
@@ -58,12 +67,24 @@ export interface RunScriptOptions {
   env?: Record<string, string | undefined>;
 }
 
-export async function runScript(name: ScriptName, argv: string[] = [], opts: RunScriptOptions = {}): Promise<unknown> {
+export async function runScript(
+  name: ScriptName,
+  argv: string[] = [],
+  opts: RunScriptOptions = {}
+): Promise<unknown> {
   const loader = loaders[name];
   if (!loader) throw new Error(`runScript: unknown script "${name}"`);
 
-  const watched = ["uncaughtException", "unhandledRejection", "rejectionHandled", "exit", "beforeExit"] as const;
-  const listenersBefore = new Map(watched.map((e) => [e, new Set(process.listeners(e as any))]));
+  const watched = [
+    "uncaughtException",
+    "unhandledRejection",
+    "rejectionHandled",
+    "exit",
+    "beforeExit",
+  ] as const;
+  const listenersBefore = new Map(
+    watched.map((e) => [e, new Set(process.listeners(e as any))])
+  );
   const saved: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(opts.env ?? {})) {
     saved[k] = process.env[k];
@@ -77,7 +98,10 @@ export async function runScript(name: ScriptName, argv: string[] = [], opts: Run
       config.updateApiConfig(opts.config as any);
     }
     const mod = await loader();
-    if (typeof mod.run !== "function") throw new Error(`runScript: ${name} exports no run() (seam A2–A4 missing?)`);
+    if (typeof mod.run !== "function")
+      throw new Error(
+        `runScript: ${name} exports no run() (seam A2–A4 missing?)`
+      );
     return name === "import.berlin.de.calendar" ||
       name === "generateSitemaps" ||
       name === "dbConvertImages" ||
@@ -90,7 +114,8 @@ export async function runScript(name: ScriptName, argv: string[] = [], opts: Run
     vi.resetModules();
     for (const e of watched) {
       for (const l of process.listeners(e as any)) {
-        if (!listenersBefore.get(e)!.has(l)) process.removeListener(e as any, l as any);
+        if (!listenersBefore.get(e)!.has(l))
+          process.removeListener(e as any, l as any);
       }
     }
     for (const [k, v] of Object.entries(saved)) {

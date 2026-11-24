@@ -25,7 +25,9 @@ const shown = async (error: Message, language: "en" | "de") => {
   );
   await expect.poll(() => i18n.language).toBe(language);
   // the message follows the language change with the next render
-  await expect.poll(() => r.container.querySelector('[role="group"]') !== null).toBe(true);
+  await expect
+    .poll(() => r.container.querySelector('[role="group"]') !== null)
+    .toBe(true);
   // rerender replaces the whole tree, so the Chakra provider that Field needs comes along
   r.rerender(
     <ChakraProvider value={system}>
@@ -39,86 +41,143 @@ const shown = async (error: Message, language: "en" | "de") => {
 
 describe("German limit in the length message", () => {
   it("[BUG] KB-10415 the German 'too long' message states the limit", async () => {
-    expect(await shown({ key: "validation.string.max", values: { max: 200 } }, "de")).toMatch(/200/);
+    expect(
+      await shown({ key: "validation.string.max", values: { max: 200 } }, "de")
+    ).toMatch(/200/);
   });
 });
 
 describe("Latitude and longitude messages", () => {
   it("[BUG] KB-10413 the English latitude message speaks of latitudes", async () => {
-    expect(await shown("validation.number.nolatitude", "en")).toMatch(/^Latitudes /);
+    expect(await shown("validation.number.nolatitude", "en")).toMatch(
+      /^Latitudes /
+    );
   });
 
   it("[BUG] KB-10413 the German latitude message speaks of Breitengrade", async () => {
-    expect(await shown("validation.number.nolatitude", "de")).toMatch(/^Breitengrade /);
+    expect(await shown("validation.number.nolatitude", "de")).toMatch(
+      /^Breitengrade /
+    );
   });
 
   it("[BUG] KB-10413 the German longitude message speaks of Längengrade", async () => {
-    expect(await shown("validation.number.nolongitude", "de")).toMatch(/^Längengrade /);
+    expect(await shown("validation.number.nolongitude", "de")).toMatch(
+      /^Längengrade /
+    );
   });
 
   it("the English longitude message speaks of longitudes between -180 and 180", async () => {
-    expect(await shown("validation.number.nolongitude", "en")).toBe("Longitudes are numbers between -180.00 and 180.00");
+    expect(await shown("validation.number.nolongitude", "en")).toBe(
+      "Longitudes are numbers between -180.00 and 180.00"
+    );
   });
 });
 
 describe("English message texts", () => {
   it("[BUG] KB-10418 the signup terms message reads 'Please accept our terms & conditions'", async () => {
-    expect(await shown("validation.page.register.acceptedTermsRequiredError", "en")).toBe("Please accept our terms & conditions");
+    expect(
+      await shown("validation.page.register.acceptedTermsRequiredError", "en")
+    ).toBe("Please accept our terms & conditions");
   });
 
   it("[BUG] KB-10418 the Settings latitude message spells 'latitude'", async () => {
-    expect(await shown("form.error.notCorrectLatitude", "en")).not.toMatch(/latitiude/);
+    expect(await shown("form.error.notCorrectLatitude", "en")).not.toMatch(
+      /latitiude/
+    );
   });
 
   it("[BUG] KB-10418 the 'date too late' message reads 'must be earlier than'", async () => {
-    expect(await shown({ key: "validation.date.max", values: { max: "2030-01-01" } }, "en")).toMatch(/must be earlier than 2030-01-01/);
+    expect(
+      await shown(
+        { key: "validation.date.max", values: { max: "2030-01-01" } },
+        "en"
+      )
+    ).toMatch(/must be earlier than 2030-01-01/);
   });
 
   it("[BUG] KB-10418 the upper case message reads 'an upper case string'", async () => {
-    expect(await shown({ key: "validation.string.uppercase", values: {} }, "en")).toMatch(/an upper case string/);
+    expect(
+      await shown({ key: "validation.string.uppercase", values: {} }, "en")
+    ).toMatch(/an upper case string/);
   });
 });
 
 describe("German message texts", () => {
   it("[BUG] KB-10419 the German 'select at least one item' message uses the formal address", async () => {
-    expect(await shown("validation.array.minOneItem", "de")).toMatch(/wählen Sie/);
+    expect(await shown("validation.array.minOneItem", "de")).toMatch(
+      /wählen Sie/
+    );
   });
 
   it("[BUG] KB-10419 the German login password message writes 'Ihr Passwort'", async () => {
-    expect(await shown("validation.page.login.passwordRequiredError", "de")).toMatch(/Ihr Passwort/);
+    expect(
+      await shown("validation.page.login.passwordRequiredError", "de")
+    ).toMatch(/Ihr Passwort/);
   });
 
   it("[BUG] KB-10419 the German signup password message writes 'Ihr Passwort'", async () => {
-    expect(await shown("validation.page.register.passwordRequiredError", "de")).toMatch(/Ihr Passwort/);
+    expect(
+      await shown("validation.page.register.passwordRequiredError", "de")
+    ).toMatch(/Ihr Passwort/);
   });
 
   it("[BUG] KB-10419 the German email required message writes 'E-Mail-Adresse' like the email format message", async () => {
-    expect(await shown("validation.string.email", "de")).toMatch(/E-Mail-Adresse/);
-    expect(await shown("validation.page.login.emailRequiredError", "de")).toMatch(/E-Mail-Adresse/);
+    expect(await shown("validation.string.email", "de")).toMatch(
+      /E-Mail-Adresse/
+    );
+    expect(
+      await shown("validation.page.login.emailRequiredError", "de")
+    ).toMatch(/E-Mail-Adresse/);
   });
 
   it("[BUG] KB-10419 the German slug message writes 'ausschließlich'", async () => {
-    expect(await shown("validation.slug.invalidcharacters", "de")).toMatch(/ausschließlich/);
+    expect(await shown("validation.slug.invalidcharacters", "de")).toMatch(
+      /ausschließlich/
+    );
   });
 
   it("[BUG] KB-10419 the German 'greater than' message writes 'größer' like the 'at least' message", async () => {
-    expect(await shown({ key: "validation.number.min", values: { min: 1 } }, "de")).toMatch(/größer/);
-    expect(await shown({ key: "validation.number.moreThan", values: { more: 1 } }, "de")).toMatch(/größer/);
+    expect(
+      await shown({ key: "validation.number.min", values: { min: 1 } }, "de")
+    ).toMatch(/größer/);
+    expect(
+      await shown(
+        { key: "validation.number.moreThan", values: { more: 1 } },
+        "de"
+      )
+    ).toMatch(/größer/);
   });
 
   it("[BUG] KB-10419 the German 'must not be one of' message says 'nicht'", async () => {
-    expect(await shown({ key: "validation.mixed.notOneOf", values: { values: "a, b" } }, "de")).toMatch(/nicht/);
+    expect(
+      await shown(
+        { key: "validation.mixed.notOneOf", values: { values: "a, b" } },
+        "de"
+      )
+    ).toMatch(/nicht/);
   });
 
   it("[BUG] KB-10419 the German array length message reads 'Dieses Feld muss'", async () => {
-    expect(await shown({ key: "validation.array.length", values: { length: 2 } }, "de")).toMatch(/^Dieses Feld muss/);
+    expect(
+      await shown(
+        { key: "validation.array.length", values: { length: 2 } },
+        "de"
+      )
+    ).toMatch(/^Dieses Feld muss/);
   });
 
   it("[BUG] KB-10419 the German text length message names the field ('in diesem Feld')", async () => {
-    expect(await shown({ key: "validation.string.length", values: { length: 5 } }, "de")).toMatch(/in diesem Feld/);
+    expect(
+      await shown(
+        { key: "validation.string.length", values: { length: 5 } },
+        "de"
+      )
+    ).toMatch(/in diesem Feld/);
   });
 
   it("[BUG] KB-10419 the German ticket fee message spells 'Veranstaltung'", async () => {
-    expect(await shown("validation.slug.ticketFee", "de")).toMatch(/Veranstaltung/);
+    expect(await shown("validation.slug.ticketFee", "de")).toMatch(
+      /Veranstaltung/
+    );
   });
 });

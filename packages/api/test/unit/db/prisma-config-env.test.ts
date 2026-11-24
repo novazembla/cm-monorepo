@@ -17,7 +17,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PRISMA_CONFIG, prismaCli } from "../../support/container";
 import { TEST_ENV } from "../../support/env";
 
-const CLI = resolve(__dirname, "../../../../../node_modules/prisma/build/index.js");
+const CLI = resolve(
+  __dirname,
+  "../../../../../node_modules/prisma/build/index.js"
+);
 let dir: string;
 
 beforeAll(() => {
@@ -40,16 +43,26 @@ const deployOutput = (run: () => string): string => {
 
 describe("prisma.config.ts and .env", () => {
   it("control: without explicit variables the config takes the DATABASE_URL of the .env in the working directory", () => {
-    const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? tmpdir(), CHECKPOINT_DISABLE: "1" };
+    const env: Record<string, string> = {
+      PATH: process.env.PATH ?? "",
+      HOME: process.env.HOME ?? tmpdir(),
+      CHECKPOINT_DISABLE: "1",
+    };
     const out = deployOutput(() =>
-      execFileSync(process.execPath, [CLI, "migrate", "deploy", "--config", PRISMA_CONFIG], { cwd: dir, env, stdio: "pipe" }).toString()
+      execFileSync(
+        process.execPath,
+        [CLI, "migrate", "deploy", "--config", PRISMA_CONFIG],
+        { cwd: dir, env, stdio: "pipe" }
+      ).toString()
     );
     expect(out).toContain("127.0.0.1:2");
   }, 60_000);
 
   it("a harness CLI call ignores the .env in its working directory (DATABASE_URL and SHADOW_DATABASE_URL are set explicitly)", () => {
     expect(TEST_ENV).toHaveProperty("SHADOW_DATABASE_URL", "");
-    const out = deployOutput(() => prismaCli(["migrate", "deploy"], { cwd: dir }));
+    const out = deployOutput(() =>
+      prismaCli(["migrate", "deploy"], { cwd: dir })
+    );
     expect(out).toContain("127.0.0.1:1");
     expect(out).not.toContain("127.0.0.1:2");
     expect(out).not.toContain("from_dotenv");

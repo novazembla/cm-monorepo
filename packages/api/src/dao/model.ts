@@ -8,7 +8,10 @@ import {
 } from "@culturemap/core";
 import type { AppAbility, AppSubjectName } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
+import {
+  ApiError,
+  filteredOutputByBlacklistOrNotFound,
+} from "../utils/index.js";
 import { authorizationRejected } from "../errors/index.js";
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
@@ -324,7 +327,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
   ) => {
     const fixed = [
       ...(d.unchangeable ?? []),
-      ...(isSystemAbility(ability) ? [] : d.serverWritten ?? []),
+      ...(isSystemAbility(ability) ? [] : (d.serverWritten ?? [])),
     ];
 
     fixed.forEach((column) => {

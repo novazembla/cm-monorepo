@@ -31,19 +31,30 @@ import { BUG_ASSERT } from "../events/fixtures";
 const CONTACT_INFO = SETTINGS_VALUES.contactInfo as string;
 const mapBuilt = () => !!document.querySelector(".leaflet-container");
 /** Alerts in the rendered layout (not in Chakra's toast portal, which keeps toasts of earlier tests). */
-const alertsIn = (container: HTMLElement) => container.querySelectorAll('[role="alert"]').length;
+const alertsIn = (container: HTMLElement) =>
+  container.querySelectorAll('[role="alert"]').length;
 
 describe("SettingsLoader", () => {
   it("fills the store with {key, value} per setting, defaults for missing keys, and the modules keyed by key AG-ST5", async () => {
-    const modules = moduleRows().map((m) => (m.key === "tour" ? { ...m, withTaxonomies: null } : m));
+    const modules = moduleRows().map((m) =>
+      m.key === "tour" ? { ...m, withTaxonomies: null } : m
+    );
     const r = renderWithProviders(<SettingsLoader />, {
       user: "administrator",
       handlers: {
-        settings: settingsQueryHandler({ settings: settingsFixture({ contactInfo: undefined, centerOfGravity: undefined }), modules }),
+        settings: settingsQueryHandler({
+          settings: settingsFixture({
+            contactInfo: undefined,
+            centerOfGravity: undefined,
+          }),
+          modules,
+        }),
       },
     });
 
-    await expect.poll(() => Object.keys(r.store.getState().settings.settings).length).toBeGreaterThan(0);
+    await expect
+      .poll(() => Object.keys(r.store.getState().settings.settings).length)
+      .toBeGreaterThan(0);
     const expected = Object.fromEntries(
       Object.entries({
         ...SETTINGS_VALUES,
@@ -53,7 +64,9 @@ describe("SettingsLoader", () => {
     );
     expect(r.store.getState().settings.settings).toEqual(expected);
 
-    await expect.poll(() => Object.keys(r.store.getState().modules.modules).length).toBe(Object.keys(defaultModules).length);
+    await expect
+      .poll(() => Object.keys(r.store.getState().modules.modules).length)
+      .toBe(Object.keys(defaultModules).length);
     expect(r.store.getState().modules.modules).toEqual({
       ...defaultModules,
       tour: { ...defaultModules.tour, withTaxonomies: false },
@@ -63,7 +76,10 @@ describe("SettingsLoader", () => {
 });
 
 describe("a failed settings load", () => {
-  const renderWithFailedLoad = (settings: Parameters<typeof settingsQueryHandler>[0] | any, config?: { mapStyleUrl: string }) =>
+  const renderWithFailedLoad = (
+    settings: Parameters<typeof settingsQueryHandler>[0] | any,
+    config?: { mapStyleUrl: string }
+  ) =>
     renderAppRoutes({
       ...locationUpdateRoute(),
       user: "administrator",
@@ -74,45 +90,74 @@ describe("a failed settings load", () => {
     });
 
   const screenRendered = async (r: ReturnType<typeof renderWithFailedLoad>) => {
-    await expect.element(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue("Haus am See");
-    await expect.poll(() => r.apollo.callsOf("settings").length).toBeGreaterThan(0);
+    await expect
+      .element(page.getByRole("textbox", { name: "Title (de)" }))
+      .toHaveValue("Haus am See");
+    await expect
+      .poll(() => r.apollo.callsOf("settings").length)
+      .toBeGreaterThan(0);
   };
 
   it("does not crash: the footer keeps the last known contact info and the Locations map renders AG-ST6", async () => {
-    const r = renderWithFailedLoad({ errors: [{ message: "settings could not be loaded" }] });
+    const r = renderWithFailedLoad({
+      errors: [{ message: "settings could not be loaded" }],
+    });
     await screenRendered(r);
 
-    await expect.element(page.getByText("Kulturamt Mitte", { exact: false })).toBeVisible();
-    await expect.element(page.getByRole("link", { name: "info@test.local" })).toHaveAttribute("href", "mailto:info@test.local");
+    await expect
+      .element(page.getByText("Kulturamt Mitte", { exact: false }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: "info@test.local" }))
+      .toHaveAttribute("href", "mailto:info@test.local");
     await expect.poll(mapBuilt).toBe(true);
-    expect((r.store.getState().settings.settings as any).contactInfo).toEqual({ key: "contactInfo", value: CONTACT_INFO });
+    expect((r.store.getState().settings.settings as any).contactInfo).toEqual({
+      key: "contactInfo",
+      value: CONTACT_INFO,
+    });
   });
 
   it("[BUG] KB-11502 a settings load answered with errors shows an error alert in the layout AG-ST6", async () => {
-    const r = renderWithFailedLoad({ errors: [{ message: "settings could not be loaded" }] }, { mapStyleUrl: "" });
+    const r = renderWithFailedLoad(
+      { errors: [{ message: "settings could not be loaded" }] },
+      { mapStyleUrl: "" }
+    );
     await screenRendered(r);
 
-    await expect.poll(() => alertsIn(r.container), BUG_ASSERT).toBeGreaterThan(0);
+    await expect
+      .poll(() => alertsIn(r.container), BUG_ASSERT)
+      .toBeGreaterThan(0);
   });
 
   it("[BUG] KB-11502 a settings load that fails with a network error shows an error alert in the layout AG-ST6", async () => {
-    const r = renderWithFailedLoad(() => Promise.reject(new Error("Failed to fetch")), { mapStyleUrl: "" });
+    const r = renderWithFailedLoad(
+      () => Promise.reject(new Error("Failed to fetch")),
+      { mapStyleUrl: "" }
+    );
     await screenRendered(r);
 
-    await expect.poll(() => alertsIn(r.container), BUG_ASSERT).toBeGreaterThan(0);
+    await expect
+      .poll(() => alertsIn(r.container), BUG_ASSERT)
+      .toBeGreaterThan(0);
   });
 });
 
 describe("Footer", () => {
   it("renders the contact info HTML AG-ST10", async () => {
-    const r = renderWithProviders(<Footer />, { settings: settingsState({ contactInfo: CONTACT_INFO }) });
+    const r = renderWithProviders(<Footer />, {
+      settings: settingsState({ contactInfo: CONTACT_INFO }),
+    });
 
-    await expect.element(page.getByRole("link", { name: "info@test.local" })).toHaveAttribute("href", "mailto:info@test.local");
+    await expect
+      .element(page.getByRole("link", { name: "info@test.local" }))
+      .toHaveAttribute("href", "mailto:info@test.local");
     expect(r.container.textContent).toBe("Kulturamt Mitte, info@test.local");
   });
 
   it("renders nothing for an empty paragraph AG-ST10", async () => {
-    const r = renderWithProviders(<Footer />, { settings: settingsState({ contactInfo: "<p></p>" }) });
+    const r = renderWithProviders(<Footer />, {
+      settings: settingsState({ contactInfo: "<p></p>" }),
+    });
 
     expect(r.container.innerHTML).toBe("");
   });

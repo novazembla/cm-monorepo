@@ -28,11 +28,15 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const KNOWN_BUGS_PATH = KNOWN_BUGS_DIR;
-export const KNOWN_SEC_PATH = resolve(REPO_ROOT, "docs/known-security-issues.md");
+export const KNOWN_SEC_PATH = resolve(
+  REPO_ROOT,
+  "docs/known-security-issues.md"
+);
 
 const ID_RE = /^(?:(?:EV|IO|BD|CSV|XLS|UI|KB)-\d+|[SDFA]\d+)$/;
 const RATINGS = ["critical", "high", "medium", "low"];
-const SEC_DEF = /^(SEC-\d+)\s*[–—-]\s*(critical|high|medium|low)\s*[–—-]\s*(.+)$/i;
+const SEC_DEF =
+  /^(SEC-\d+)\s*[–—-]\s*(critical|high|medium|low)\s*[–—-]\s*(.+)$/i;
 const NOT_SECURITY = /^judged not a security issue\b[^:]*:\s*(.+)$/i;
 
 /** Parse the entries of the bug list (all files joined) with the bullets this view needs. */
@@ -51,7 +55,16 @@ export function parseSecurityEntries(text) {
     }
     const h3 = /^###\s+(\S+)\s*(.*)$/.exec(line);
     if (h3) {
-      cur = ID_RE.test(h3[1]) ? { id: h3[1], title: h3[2].replace(/\s*\(rest\)\s*$/, "").trim(), bullets: {}, security: null, proven: [], provenText: null } : null;
+      cur = ID_RE.test(h3[1])
+        ? {
+            id: h3[1],
+            title: h3[2].replace(/\s*\(rest\)\s*$/, "").trim(),
+            bullets: {},
+            security: null,
+            proven: [],
+            provenText: null,
+          }
+        : null;
       if (cur) entries.push(cur);
       last = null;
       continue;
@@ -61,17 +74,21 @@ export function parseSecurityEntries(text) {
     if (bullet) {
       last = bullet[1].trim().toLowerCase();
       const value = bullet[2].trim();
-      if (last === "security") cur.security = { value, verified: null, fix: null };
+      if (last === "security")
+        cur.security = { value, verified: null, fix: null };
       else if (last === "proven by") cur.provenText = value;
       else cur.bullets[last] = value;
-      if (last === "proven by" && value.startsWith("`")) cur.proven.push(...backticked(value));
+      if (last === "proven by" && value.startsWith("`"))
+        cur.proven.push(...backticked(value));
       continue;
     }
     const sub = /^\s{2,}-\s+(.*)$/.exec(line);
     if (sub && last === "security" && cur.security) {
       const sb = /^\*\*([^*]+?):\*\*\s*(.*)$/.exec(sub[1].trim());
-      if (sb && sb[1].toLowerCase() === "verified") cur.security.verified = sb[2].trim();
-      else if (sb && sb[1].toLowerCase() === "fix") cur.security.fix = sb[2].trim();
+      if (sb && sb[1].toLowerCase() === "verified")
+        cur.security.verified = sb[2].trim();
+      else if (sb && sb[1].toLowerCase() === "fix")
+        cur.security.fix = sb[2].trim();
     } else if (sub && last === "proven by") {
       cur.proven.push(...backticked(sub[1]));
     }
@@ -79,7 +96,8 @@ export function parseSecurityEntries(text) {
   return entries;
 }
 
-const backticked = (s) => [...s.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((x) => x.includes("›"));
+const backticked = (s) =>
+  [...s.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((x) => x.includes("›"));
 
 /** The SEC issues defined by the entries, their references and problems (duplicates, undefined refs). */
 export function collectIssues(entries) {
@@ -93,8 +111,18 @@ export function collectIssues(entries) {
     const def = SEC_DEF.exec(v);
     if (def) {
       const id = def[1];
-      if (issues.has(id)) problems.push(`${id} is defined twice (${issues.get(id).entry.id} and ${e.id})`);
-      else issues.set(id, { id, rating: def[2].toLowerCase(), attacker: def[3].trim(), entry: e, also: [] });
+      if (issues.has(id))
+        problems.push(
+          `${id} is defined twice (${issues.get(id).entry.id} and ${e.id})`
+        );
+      else
+        issues.set(id, {
+          id,
+          rating: def[2].toLowerCase(),
+          attacker: def[3].trim(),
+          entry: e,
+          also: [],
+        });
       continue;
     }
     const ns = NOT_SECURITY.exec(v);
@@ -103,12 +131,18 @@ export function collectIssues(entries) {
       continue;
     }
     const ids = v.match(/SEC-\d+/g) ?? [];
-    if (!ids.length) problems.push(`${e.id}: **Security:** bullet names no SEC issue and is not "judged not a security issue: …"`);
+    if (!ids.length)
+      problems.push(
+        `${e.id}: **Security:** bullet names no SEC issue and is not "judged not a security issue: …"`
+      );
     for (const id of new Set(ids)) refs.push({ id, entry: e });
   }
   for (const r of refs) {
     const issue = issues.get(r.id);
-    if (!issue) problems.push(`${r.entry.id} references ${r.id}, which no entry defines ("**Security:** ${r.id} – <rating> – …")`);
+    if (!issue)
+      problems.push(
+        `${r.entry.id} references ${r.id}, which no entry defines ("**Security:** ${r.id} – <rating> – …")`
+      );
     else if (!issue.also.includes(r.entry.id)) issue.also.push(r.entry.id);
   }
   return { issues, problems, reviewed };
@@ -133,10 +167,15 @@ function testLine(e) {
 function fixLine(e) {
   if (e.security.fix) return e.security.fix;
   const should = e.bullets["what it should do"];
-  const intended = Object.entries(e.bullets).find(([k]) => k.startsWith("intended"));
+  const intended = Object.entries(e.bullets).find(([k]) =>
+    k.startsWith("intended")
+  );
   const parts = [];
   if (should) parts.push(`intended behaviour: ${should}`);
-  if (intended) parts.push(`${intended[0].replace(/^intended/, "Intended")}: ${intended[1]}`);
+  if (intended)
+    parts.push(
+      `${intended[0].replace(/^intended/, "Intended")}: ${intended[1]}`
+    );
   return parts.length ? parts.join(" ") : "not decided";
 }
 
@@ -156,24 +195,33 @@ export function generateSecurityList(knownBugsText) {
     "",
   ];
   for (const rating of RATINGS) {
-    const list = [...issues.values()].filter((i) => i.rating === rating).sort((a, b) => secNum(a.id) - secNum(b.id));
+    const list = [...issues.values()]
+      .filter((i) => i.rating === rating)
+      .sort((a, b) => secNum(a.id) - secNum(b.id));
     out.push("---", "", `## ${rating[0].toUpperCase()}${rating.slice(1)}`, "");
     if (!list.length) out.push("None.", "");
     for (const i of list) {
       const e = i.entry;
       out.push(`### ${i.id} ${e.title}`);
-      out.push(`- **Bug entry:** ${e.id}${i.also.length ? ` (also: ${i.also.join(", ")})` : ""}`);
+      out.push(
+        `- **Bug entry:** ${e.id}${i.also.length ? ` (also: ${i.also.join(", ")})` : ""}`
+      );
       out.push(`- **Attacker can:** ${i.attacker}`);
-      if (e.security.verified) out.push(`- **Verified:** ${e.security.verified}`);
+      if (e.security.verified)
+        out.push(`- **Verified:** ${e.security.verified}`);
       out.push(`- **Test:** ${testLine(e)}`);
       out.push(`- **Fix:** ${fixLine(e)}`);
       out.push("");
     }
   }
   out.push("---", "", "## Reviewed, not security issues", "");
-  out.push("Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.", "");
+  out.push(
+    "Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.",
+    ""
+  );
   if (!reviewed.length) out.push("None.");
-  for (const r of reviewed) out.push(`- **${r.entry.id} ${r.entry.title}:** ${r.text}`);
+  for (const r of reviewed)
+    out.push(`- **${r.entry.id} ${r.entry.title}:** ${r.text}`);
   out.push("");
   return out.join("\n");
 }
@@ -183,7 +231,9 @@ export function securityProblems(knownBugsText) {
   return collectIssues(parseSecurityEntries(knownBugsText)).problems;
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain =
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const args = process.argv.slice(2);
   const opt = (name, dflt) => {
@@ -204,7 +254,9 @@ if (isMain) {
       /* missing file = out of date */
     }
     const upToDate = current === generated;
-    console.log(`security-view: ${outPath} is ${upToDate ? "up to date" : "OUT OF DATE – run node scripts/test/security-view.mjs"}`);
+    console.log(
+      `security-view: ${outPath} is ${upToDate ? "up to date" : "OUT OF DATE – run node scripts/test/security-view.mjs"}`
+    );
     process.exit(upToDate && !problems.length ? 0 : 1);
   }
   writeFileSync(outPath, generated);

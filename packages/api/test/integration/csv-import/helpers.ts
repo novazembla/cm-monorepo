@@ -72,34 +72,73 @@ export async function prepareImport(o: {
   const a = await api();
   const created = await a.gql(
     dataImportCreateMutationGQL,
-    { data: { title: `CSV ${o.csv}`, type: "event", status: DataImportStatus.CREATED, lang: o.lang ?? "en" } },
+    {
+      data: {
+        title: `CSV ${o.csv}`,
+        type: "event",
+        status: DataImportStatus.CREATED,
+        lang: o.lang ?? "en",
+      },
+    },
     { as: o.as }
   );
   const importId = created.data?.dataImportCreate?.id;
-  if (created.errors || !importId) throw new Error(`setup: dataImportCreate failed: ${JSON.stringify(created.errors)}`);
+  if (created.errors || !importId)
+    throw new Error(
+      `setup: dataImportCreate failed: ${JSON.stringify(created.errors)}`
+    );
 
-  const up = await a.rest.importCsv({ importId, csvPath: csvFixture(o.csv), as: o.as });
-  if (up.status !== 200) throw new Error(`setup: POST /import returned ${up.status}: ${up.text().slice(0, 300)}`);
+  const up = await a.rest.importCsv({
+    importId,
+    csvPath: csvFixture(o.csv),
+    as: o.as,
+  });
+  if (up.status !== 200)
+    throw new Error(
+      `setup: POST /import returned ${up.status}: ${up.text().slice(0, 300)}`
+    );
   const body = up.json();
   if (!body.file)
-    throw new Error(`setup: POST /import rejected ${o.csv}: ${JSON.stringify(body.initialParseResult?.errors)}`);
+    throw new Error(
+      `setup: POST /import rejected ${o.csv}: ${JSON.stringify(body.initialParseResult?.errors)}`
+    );
 
   const read = await readImport(importId, o.as);
-  if (read.status !== DataImportStatus.ASSIGN) throw new Error(`setup: import ${importId} is ${read.status}, not ASSIGN`);
-  const mapping = o.remap ? o.remap(read.mapping.map((m) => ({ ...m }))) : read.mapping;
+  if (read.status !== DataImportStatus.ASSIGN)
+    throw new Error(`setup: import ${importId} is ${read.status}, not ASSIGN`);
+  const mapping = o.remap
+    ? o.remap(read.mapping.map((m) => ({ ...m })))
+    : read.mapping;
 
   const updated = await a.gql(
     dataImportUpdateMutationGQL,
-    { id: importId, data: { title: `CSV ${o.csv}`, type: "event", status: DataImportStatus.PROCESS, mapping } },
+    {
+      id: importId,
+      data: {
+        title: `CSV ${o.csv}`,
+        type: "event",
+        status: DataImportStatus.PROCESS,
+        mapping,
+      },
+    },
     { as: o.as }
   );
-  if (updated.errors) throw new Error(`setup: dataImportUpdate failed: ${JSON.stringify(updated.errors)}`);
+  if (updated.errors)
+    throw new Error(
+      `setup: dataImportUpdate failed: ${JSON.stringify(updated.errors)}`
+    );
   if (updated.data?.dataImportUpdate?.status !== DataImportStatus.PROCESS)
     throw new Error(`setup: import ${importId} not set to PROCESS`);
 
   // dataImportRead did not return file.meta.originalFilePath here; read the stored path from the DB
-  const fileRow = read.file?.id ? await testDb().file.findUnique({ where: { id: read.file.id } }) : null;
-  return { importId, mapping, filePath: (fileRow?.meta as any)?.originalFilePath };
+  const fileRow = read.file?.id
+    ? await testDb().file.findUnique({ where: { id: read.file.id } })
+    : null;
+  return {
+    importId,
+    mapping,
+    filePath: (fileRow?.meta as any)?.originalFilePath,
+  };
 }
 
 /** Runs the import script in-process; resolves/rejects like the CLI exits 0/1. */
@@ -107,7 +146,9 @@ export const runImport = (importId: number) =>
   runScript("processEventDataImportFile", [`--importId=${importId}`]);
 
 /** Runs the script and swallows a rejection (for cases that assert only DB state). */
-export const runImportSettled = async (importId: number): Promise<{ ok: boolean; error?: unknown }> => {
+export const runImportSettled = async (
+  importId: number
+): Promise<{ ok: boolean; error?: unknown }> => {
   try {
     await runImport(importId);
     return { ok: true };
@@ -117,16 +158,27 @@ export const runImportSettled = async (importId: number): Promise<{ ok: boolean;
 };
 
 /** dataImportRead over GraphQL. */
-export async function readImport(importId: number, as: Session): Promise<ImportRead> {
+export async function readImport(
+  importId: number,
+  as: Session
+): Promise<ImportRead> {
   const a = await api();
-  const res = await a.gql(dataImportReadQueryGQL, { id: importId, type: "event" }, { as });
+  const res = await a.gql(
+    dataImportReadQueryGQL,
+    { id: importId, type: "event" },
+    { as }
+  );
   if (res.errors || !res.data?.dataImportRead)
-    throw new Error(`setup: dataImportRead ${importId} failed: ${JSON.stringify(res.errors)}`);
+    throw new Error(
+      `setup: dataImportRead ${importId} failed: ${JSON.stringify(res.errors)}`
+    );
   return res.data.dataImportRead;
 }
 
 /** Full flow: prepare + run (rejections propagate) + read back. */
-export async function importCsv(o: Parameters<typeof prepareImport>[0]): Promise<ImportRead & PreparedImport> {
+export async function importCsv(
+  o: Parameters<typeof prepareImport>[0]
+): Promise<ImportRead & PreparedImport> {
   const prepared = await prepareImport(o);
   await runImport(prepared.importId);
   const read = await readImport(prepared.importId, o.as);
@@ -137,15 +189,24 @@ export async function importCsv(o: Parameters<typeof prepareImport>[0]): Promise
 export const eventsInDb = () =>
   testDb().event.findMany({
     orderBy: { id: "asc" },
-    include: { dates: { orderBy: { date: "asc" } }, terms: { orderBy: { id: "asc" } }, locations: true },
+    include: {
+      dates: { orderBy: { date: "asc" } },
+      terms: { orderBy: { id: "asc" } },
+      locations: true,
+    },
   });
 
 export const eventByTitle = async (titleEn: string) => {
   const rows = await testDb().event.findMany({
     where: { title_en: titleEn },
-    include: { dates: { orderBy: { date: "asc" } }, terms: { orderBy: { id: "asc" } }, locations: true },
+    include: {
+      dates: { orderBy: { date: "asc" } },
+      terms: { orderBy: { id: "asc" } },
+      locations: true,
+    },
   });
-  if (rows.length > 1) throw new Error(`setup: ${rows.length} events titled "${titleEn}"`);
+  if (rows.length > 1)
+    throw new Error(`setup: ${rows.length} events titled "${titleEn}"`);
   return rows[0] ?? null;
 };
 
@@ -169,7 +230,9 @@ export function mappingForCsv(csvText: string): MappingEntry[] {
       t === ""
         ? undefined
         : Object.keys(dataImportHeadersEvent).find((k) =>
-            Object.values(dataImportHeadersEvent[k]).some((label) => label.toLowerCase() === t.toLowerCase())
+            Object.values(dataImportHeadersEvent[k]).some(
+              (label) => label.toLowerCase() === t.toLowerCase()
+            )
           );
     const headerKey = key ?? `unkown-${(unknown += 1)}`;
     acc.push({ header: t, headerKey, row: values[i] ?? "", match: headerKey });
@@ -197,7 +260,10 @@ export async function seedImport(o: {
   const filePath = resolve(dir, `${Date.now().toString(36)}-${o.csv}`);
   copyFileSync(csvFixture(o.csv), filePath);
   const mapping = o.mapping ?? mappingForCsv(readFileSync(filePath, "utf8"));
-  const file = o.withFile === false ? undefined : await f.file({ path: filePath, ownerId: o.ownerId });
+  const file =
+    o.withFile === false
+      ? undefined
+      : await f.file({ path: filePath, ownerId: o.ownerId });
   const imp = await f.dataImport({
     type: "event",
     status: o.status ?? DataImportStatus.PROCESS,
@@ -209,4 +275,5 @@ export async function seedImport(o: {
   return { importId: imp.id, mapping, filePath };
 }
 
-export const importRow = (importId: number) => testDb().dataImport.findUnique({ where: { id: importId } });
+export const importRow = (importId: number) =>
+  testDb().dataImport.findUnique({ where: { id: importId } });

@@ -164,32 +164,70 @@ describe("export runs in batches keep the export's filter for every batch", () =
   // longer matches the export's filter `status = PUBLISHED` when its batch is read
   const unpublishLastRow = (table: "Location" | "Event") =>
     `UPDATE "${table}" SET status = 1 WHERE id = (SELECT max(id) FROM "${table}")`;
-  const meta = { pageIndex: 0, pageSize: 50, where: { status: 4 }, orderBy: { id: "asc" } };
+  const meta = {
+    pageIndex: 0,
+    pageSize: 50,
+    where: { status: 4 },
+    orderBy: { id: "asc" },
+  };
 
   it("a location that leaves the filter while the export runs is not written", async () => {
-    await installExportAudit({ logText: "Wrote 2 of", sql: unpublishLastRow("Location") });
+    await installExportAudit({
+      logText: "Wrote 2 of",
+      sql: unpublishLastRow("Location"),
+    });
     await locationExport.locationTaxonomies();
     locationExport.clearExportsDir();
-    await sql(`INSERT INTO "Location" (status, "ownerId", title_en) SELECT 4, $1, 'Place ' || g FROM generate_series(1, 5) g`, [getBaseline().users.editor.id]);
-    const ids = (await sql<{ id: number }>(`SELECT id FROM "Location" WHERE status = 4 ORDER BY id`)).map((r) => r.id);
-    const id = await locationExport.createLocationExport({ as: "editor", meta });
+    await sql(
+      `INSERT INTO "Location" (status, "ownerId", title_en) SELECT 4, $1, 'Place ' || g FROM generate_series(1, 5) g`,
+      [getBaseline().users.editor.id]
+    );
+    const ids = (
+      await sql<{ id: number }>(
+        `SELECT id FROM "Location" WHERE status = 4 ORDER BY id`
+      )
+    ).map((r) => r.id);
+    const id = await locationExport.createLocationExport({
+      as: "editor",
+      meta,
+    });
 
-    expect(await locationExport.runLocationExport(id, { env: { EXPORT_BATCH_SIZE: "2" } })).toBeNull();
+    expect(
+      await locationExport.runLocationExport(id, {
+        env: { EXPORT_BATCH_SIZE: "2" },
+      })
+    ).toBeNull();
 
     const { sheet } = await locationExport.readExportSheet(id);
-    expect(sheet.data.map((r) => Number(r[locationExport.COL.id - 1]))).toEqual(ids.slice(0, -1));
+    expect(sheet.data.map((r) => Number(r[locationExport.COL.id - 1]))).toEqual(
+      ids.slice(0, -1)
+    );
   });
 
   it("an event that leaves the filter while the export runs is not written", async () => {
-    await installExportAudit({ logText: "Wrote 2 of", sql: unpublishLastRow("Event") });
+    await installExportAudit({
+      logText: "Wrote 2 of",
+      sql: unpublishLastRow("Event"),
+    });
     eventExport.clearExportsDir();
-    await sql(`INSERT INTO "Event" (status, "ownerId", title_en) SELECT 4, $1, 'Event ' || g FROM generate_series(1, 5) g`, [getBaseline().users.editor.id]);
-    const ids = (await sql<{ id: number }>(`SELECT id FROM "Event" WHERE status = 4 ORDER BY id`)).map((r) => r.id);
+    await sql(
+      `INSERT INTO "Event" (status, "ownerId", title_en) SELECT 4, $1, 'Event ' || g FROM generate_series(1, 5) g`,
+      [getBaseline().users.editor.id]
+    );
+    const ids = (
+      await sql<{ id: number }>(
+        `SELECT id FROM "Event" WHERE status = 4 ORDER BY id`
+      )
+    ).map((r) => r.id);
     const id = await eventExport.createExport({ as: "editor", meta });
 
-    expect(await eventExport.runExport(id, { env: { EXPORT_BATCH_SIZE: "2" } })).toBeNull();
+    expect(
+      await eventExport.runExport(id, { env: { EXPORT_BATCH_SIZE: "2" } })
+    ).toBeNull();
 
     const { sheet } = await eventExport.readExportSheet(id);
-    expect(sheet.data.map((r) => Number(r[eventExport.COL.id - 1]))).toEqual(ids.slice(0, -1));
+    expect(sheet.data.map((r) => Number(r[eventExport.COL.id - 1]))).toEqual(
+      ids.slice(0, -1)
+    );
   });
 });

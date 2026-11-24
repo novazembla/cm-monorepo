@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import {
   backButtonAccessRules,
   updateButtonAccessRules,
@@ -132,11 +135,14 @@ const Update = () => {
     ModuleEventUpdateSchema
   );
 
-  const { data, loading, error } = useQuery<any>(eventAndContentAuthorsQueryGQL, {
-    variables: {
-      id: parseInt(router.query.id, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<any>(
+    eventAndContentAuthorsQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.id, 10),
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useEventUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
@@ -209,9 +215,8 @@ const Update = () => {
                 return !!args.find((a) => a);
               },
               then: () => boolean(),
-              otherwise: () => number()
-                .typeError("validation.array.minOneItem")
-                .required(),
+              otherwise: () =>
+                number().typeError("validation.array.minOneItem").required(),
             }),
           };
         },
@@ -239,41 +244,47 @@ const Update = () => {
       }, {});
     }
 
-    reset({
-      ...multiLangJsonToRHFormData(
-        filteredOutputByWhitelist(
-          data.event,
-          ["ownerId", "status"],
-          multiLangFields
+    reset(
+      {
+        ...multiLangJsonToRHFormData(
+          filteredOutputByWhitelist(
+            data.event,
+            ["ownerId", "status"],
+            multiLangFields
+          ),
+          multiLangFields,
+          config.activeLanguages ?? ["en"]
         ),
-        multiLangFields,
-        config.activeLanguages ?? ["en"]
-      ),
-      ...moduleTerms,
-      ...mapDataToPrimaryTerms(data.event.primaryTerms, data.moduleTaxonomies),
-      address: data?.event.address ?? "",
-      organiser: data?.event.organiser ?? "",
-      isFree: !!data?.event?.isFree,
-      ticketFee: data?.event?.ticketFee ?? "",
-      isImported: !!data.event.isImported,
-      date: new Date("12/20/2021"),
-      dates: parseIncomingDates(data?.event?.dates),
-      locationId:
-        data?.event?.locations && data?.event?.locations.length
-          ? data?.event?.locations[0].id
-          : 0,
-      heroImage: data.event.heroImage?.id,
-      heroImage_cropPosition: data.event.heroImage?.cropPosition,
-      ...multiLangTranslationsJsonRHFormData(
-        data?.event?.heroImage,
-        ["alt", "credits"],
-        config.activeLanguages ?? ["en"],
-        "heroImage"
-      ),
-      website: data?.event?.socialMedia?.website,
-      facebook: data?.event?.socialMedia?.facebook,
-      instagram: data?.event?.socialMedia?.instagram,
-    }, resetOnLoadOptions);
+        ...moduleTerms,
+        ...mapDataToPrimaryTerms(
+          data.event.primaryTerms,
+          data.moduleTaxonomies
+        ),
+        address: data?.event.address ?? "",
+        organiser: data?.event.organiser ?? "",
+        isFree: !!data?.event?.isFree,
+        ticketFee: data?.event?.ticketFee ?? "",
+        isImported: !!data.event.isImported,
+        date: new Date("12/20/2021"),
+        dates: parseIncomingDates(data?.event?.dates),
+        locationId:
+          data?.event?.locations && data?.event?.locations.length
+            ? data?.event?.locations[0].id
+            : 0,
+        heroImage: data.event.heroImage?.id,
+        heroImage_cropPosition: data.event.heroImage?.cropPosition,
+        ...multiLangTranslationsJsonRHFormData(
+          data?.event?.heroImage,
+          ["alt", "credits"],
+          config.activeLanguages ?? ["en"],
+          "heroImage"
+        ),
+        website: data?.event?.socialMedia?.website,
+        facebook: data?.event?.socialMedia?.facebook,
+        instagram: data?.event?.socialMedia?.instagram,
+      },
+      resetOnLoadOptions
+    );
   }, [reset, data, config.activeLanguages, setExtendedValidationSchema]);
 
   const onSubmit = async (

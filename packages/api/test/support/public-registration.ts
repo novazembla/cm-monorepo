@@ -21,7 +21,9 @@ let original: boolean | undefined;
 
 export async function setPublicRegistration(enabled: boolean): Promise<void> {
   if (!(globalThis as { __cmTestApi?: unknown }).__cmTestApi) {
-    throw new Error("setPublicRegistration: start the test API first (await startTestApi()); culturemap.js is applied at its start");
+    throw new Error(
+      "setPublicRegistration: start the test API first (await startTestApi()); culturemap.js is applied at its start"
+    );
   }
   const config = await apiModule<typeof import("../../src/config")>("config");
   original ??= config.getApiConfig().enablePublicRegistration;

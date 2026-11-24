@@ -7,13 +7,19 @@ import { describe, expect, it } from "vitest";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error – plain .mjs module without types
-import { BUG_IN_TITLE, ID_RE, checkBugs, parseKnownBugs } from "../check-bugs.mjs";
+import {
+  BUG_IN_TITLE,
+  ID_RE,
+  checkBugs,
+  parseKnownBugs,
+} from "../check-bugs.mjs";
 // @ts-expect-error – plain .mjs module without types
 import { generateSecurityList, securityProblems } from "../security-view.mjs";
 import { SCOPES, scopeMatcher, scopeTestPattern } from "../bug-scopes.mjs";
 import { REPO_ROOT } from "./support";
 
-const TITLE = "[BUG] KB-10101 a contributor cannot create a tour owned by another user (T-A16)";
+const TITLE =
+  "[BUG] KB-10101 a contributor cannot create a tour owned by another user (T-A16)";
 
 const FIXTURE = `
 ## Tour API
@@ -63,23 +69,38 @@ describe("five-digit IDs", () => {
     );
     const bugs = join(sandbox, `bugs-${tag}.md`);
     writeFileSync(bugs, FIXTURE);
-    const r = checkBugs({ reports: [report], scopes: [], modules: [], only: ["KB-10101"], level: "strict", bugs, sec: "/nonexistent" });
+    const r = checkBugs({
+      reports: [report],
+      scopes: [],
+      modules: [],
+      only: ["KB-10101"],
+      level: "strict",
+      bugs,
+      sec: "/nonexistent",
+    });
     expect(r.errors).toEqual([]);
   });
 
   it("security-view defines SEC-10101 from the entry's Security bullet", () => {
     expect(securityProblems(FIXTURE)).toEqual([]);
     const list = generateSecurityList(FIXTURE);
-    expect(list).toContain("### SEC-10101 tourCreate takes the owner from the client");
+    expect(list).toContain(
+      "### SEC-10101 tourCreate takes the owner from the client"
+    );
     expect(list).toContain("- **Bug entry:** KB-10101");
   });
 
   it("the tours scopes and their test pattern match five-digit IDs exactly", () => {
     const wp1 = scopeMatcher(SCOPES["tours-wp1"]);
-    expect(["KB-10101", "KB-10119", "SEC-10101"].every((id) => wp1(id))).toBe(true);
-    expect(["KB-1010", "KB-101010", "KB-10120", "KB-10201"].some((id) => wp1(id))).toBe(false);
+    expect(["KB-10101", "KB-10119", "SEC-10101"].every((id) => wp1(id))).toBe(
+      true
+    );
+    expect(
+      ["KB-1010", "KB-101010", "KB-10120", "KB-10201"].some((id) => wp1(id))
+    ).toBe(false);
     const pattern = scopeTestPattern(["tours-wp1"]);
-    if (pattern === null) throw new Error("scopeTestPattern returned no pattern for tours-wp1");
+    if (pattern === null)
+      throw new Error("scopeTestPattern returned no pattern for tours-wp1");
     const re = new RegExp(pattern);
     expect(re.test(TITLE)).toBe(true);
     expect(re.test("[BUG] KB-101010 x")).toBe(false);

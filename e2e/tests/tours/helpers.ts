@@ -10,30 +10,49 @@
  * description, and, once a hero image is set, its English alt text and credits.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { PublishStatus, TOUR_PATH, type Factories } from "../../../packages/api/test/support/factories";
+import {
+  PublishStatus,
+  TOUR_PATH,
+  type Factories,
+} from "../../../packages/api/test/support/factories";
 import { seededAt, sidebarLink, totalCount } from "../locations/helpers";
 
-export { chooseInSelect, enterSpaUrl, savedToast, seededAt, sidebarLink, totalCount } from "../locations/helpers";
+export {
+  chooseInSelect,
+  enterSpaUrl,
+  savedToast,
+  seededAt,
+  sidebarLink,
+  totalCount,
+} from "../locations/helpers";
 
-export const textbox = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
+export const textbox = (page: Page, name: string) =>
+  page.getByRole("textbox", { name, exact: true });
 export const titleDe = (page: Page) => textbox(page, "Title (de)");
-export const updateButton = (page: Page) => page.getByRole("button", { name: "Update", exact: true });
-export const saveButton = (page: Page) => page.getByRole("button", { name: "Save", exact: true });
+export const updateButton = (page: Page) =>
+  page.getByRole("button", { name: "Update", exact: true });
+export const saveButton = (page: Page) =>
+  page.getByRole("button", { name: "Save", exact: true });
 
 /** Data rows of the Tours list (every data row has an "Edit tour" action). */
-export const tourRows = (page: Page) => page.getByRole("row").filter({ has: page.getByRole("link", { name: "Edit tour" }) });
+export const tourRows = (page: Page) =>
+  page
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: "Edit tour" }) });
 /** A list row by its Id (the first column; the row's accessible name starts with it). */
 export const tourRowById = (page: Page, id: number) =>
   tourRows(page).and(page.getByRole("row", { name: new RegExp(`^${id} `) }));
 
 /** Columns of the Tours list: Id, status, Order number, Title, Tour Stops, Actions. */
 export const STOP_COUNT_COLUMN = 4;
-export const stopCountCell = (row: Locator) => row.getByRole("cell").nth(STOP_COUNT_COLUMN);
+export const stopCountCell = (row: Locator) =>
+  row.getByRole("cell").nth(STOP_COUNT_COLUMN);
 
 export async function openToursList(page: Page, expectedTotal?: number) {
   await sidebarLink(page, "Tours").click();
   await expect(page).toHaveURL(/\/tours$/);
-  if (expectedTotal !== undefined) await expect(totalCount(page, expectedTotal)).toBeVisible();
+  if (expectedTotal !== undefined)
+    await expect(totalCount(page, expectedTotal)).toBeVisible();
   else await expect(page.getByText(/^Total count: \d+$/)).toBeVisible();
 }
 
@@ -52,22 +71,31 @@ export async function openTourForEdit(page: Page, title: string, id: number) {
 
 /** The stop rows of the Update screen's listing (each has an "Update tour stop" action). */
 export const stopRows = (page: Page) =>
-  page.locator("[data-rfd-draggable-id]").filter({ has: page.getByRole("button", { name: "Update tour stop" }) });
-export const stopRow = (page: Page, title: string) => stopRows(page).filter({ hasText: title });
+  page
+    .locator("[data-rfd-draggable-id]")
+    .filter({ has: page.getByRole("button", { name: "Update tour stop" }) });
+export const stopRow = (page: Page, title: string) =>
+  stopRows(page).filter({ hasText: title });
 
 /** Texts of the listing rows in screen order, as "<shown number> <title>". */
 export async function listedStops(page: Page): Promise<string[]> {
-  return (await stopRows(page).allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+  return (await stopRows(page).allInnerTexts()).map((t) =>
+    t.replace(/\s+/g, " ").trim()
+  );
 }
 
 /** The path editor's map container (Leaflet builds into it; the style request is blocked). */
-export const mapContainer = (page: Page) => page.locator(".mapcontainer.leaflet-container");
+export const mapContainer = (page: Page) =>
+  page.locator(".mapcontainer.leaflet-container");
 /** Drawn path(s) of the path editor. */
-export const drawnPaths = (page: Page) => page.locator(".mapcontainer .leaflet-overlay-pane path");
+export const drawnPaths = (page: Page) =>
+  page.locator(".mapcontainer .leaflet-overlay-pane path");
 /** The stop markers the path editor puts on the map; each shows the stop's number. */
-export const stopMarkers = (page: Page) => page.locator(".mapcontainer .number-icon");
+export const stopMarkers = (page: Page) =>
+  page.locator(".mapcontainer .number-icon");
 /** The length box below the map: "~<km>km / <mi>mi". */
-export const lengthBox = (page: Page) => page.getByText(/^~\d+\.\d\dkm \/ \d+\.\d\dmi$/);
+export const lengthBox = (page: Page) =>
+  page.getByText(/^~\d+\.\d\dkm \/ \d+\.\d\dmi$/);
 export async function shownKm(page: Page): Promise<number> {
   const text = (await lengthBox(page).innerText()).trim();
   return Number(text.match(/^~(\d+\.\d\d)km/)?.[1] ?? NaN);
@@ -76,7 +104,9 @@ export async function shownKm(page: Page): Promise<number> {
 /** Move a stop one place down with the keyboard (@hello-pangea/dnd): Space, ArrowDown, Space. */
 export async function moveStopDownByKeyboard(page: Page, stopId: number) {
   // the library's own drag handle attribute (not a test id); the only handle of the row
-  const handle = page.locator(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);
+  const handle = page.locator(
+    `[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`
+  );
   const announcement = page.locator("[id^='rfd-announcement']");
   await handle.focus();
   await page.keyboard.press("Space");
@@ -94,7 +124,10 @@ export async function typeRichText(page: Page, name: string, text: string) {
 }
 
 /** Fill the four rich-text fields the stop and tour create forms need (DE and EN). */
-export async function fillIntroAndDescription(page: Page, o: { introDe: string; introEn: string; descDe: string; descEn: string }) {
+export async function fillIntroAndDescription(
+  page: Page,
+  o: { introDe: string; introEn: string; descDe: string; descEn: string }
+) {
   await typeRichText(page, "Intro (DE)", o.introDe);
   await typeRichText(page, "Intro (EN)", o.introEn);
   await typeRichText(page, "Description (DE)", o.descDe);
@@ -102,10 +135,18 @@ export async function fillIntroAndDescription(page: Page, o: { introDe: string; 
 }
 
 /** Stop form: search the location by text and choose the option. */
-export async function chooseLocation(page: Page, search: string, option: string) {
-  await page.getByRole("combobox", { name: "Location", exact: true }).fill(search);
+export async function chooseLocation(
+  page: Page,
+  search: string,
+  option: string
+) {
+  await page
+    .getByRole("combobox", { name: "Location", exact: true })
+    .fill(search);
   await page.getByRole("option", { name: option, exact: true }).click();
-  await expect(page.getByRole("button", { name: "Clear selected element" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Clear selected element" })
+  ).toBeVisible();
 }
 
 /**
@@ -138,7 +179,12 @@ export async function editableTour(
       ownerId: o.locationOwnerId,
       lat: 52.52 - (n - 1) * 0.005,
       lng: 13.405 + (n - 1) * 0.005,
-      address: { street1: "Unter den Linden", houseNumber: String(n), postCode: "10117", city: "Berlin" },
+      address: {
+        street1: "Unter den Linden",
+        houseNumber: String(n),
+        postCode: "10117",
+        city: "Berlin",
+      },
     });
     locations.push({ id, title });
   }
@@ -149,14 +195,22 @@ export async function editableTour(
     ownerId: o.ownerId,
     orderNumber: o.orderNumber,
     path: o.path ?? TOUR_PATH,
-    heroImage: { alt: { de: "Alt", en: "Alt" }, credits: { de: "Foto", en: "Photo" } },
+    heroImage: {
+      alt: { de: "Alt", en: "Alt" },
+      credits: { de: "Foto", en: "Photo" },
+    },
     teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
     description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },
     duration: { de: "2 Stunden", en: "2 hours" },
     distance: { de: "3 km", en: "3 km" },
     updatedAt: o.hours !== undefined ? seededAt(o.hours) : undefined,
   });
-  const stops: { id: number; number: number; title: string; locationId: number }[] = [];
+  const stops: {
+    id: number;
+    number: number;
+    title: string;
+    locationId: number;
+  }[] = [];
   for (const [k, loc] of locations.entries()) {
     const title = `Halt ${k + 1}`;
     const stop = await f.tourStop({

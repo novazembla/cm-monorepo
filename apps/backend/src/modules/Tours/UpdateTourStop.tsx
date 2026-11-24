@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import {
   backButtonAccessRules,
   updateButtonAccessRules,
@@ -90,28 +93,31 @@ const UpdateTourStop = () => {
   useEffect(() => {
     if (!data || !data.tourStopRead) return;
 
-    reset({
-      ...multiLangJsonToRHFormData(
-        filteredOutputByWhitelist(
-          data.tourStopRead,
-          [],
-          multiLangFieldsTourStop
+    reset(
+      {
+        ...multiLangJsonToRHFormData(
+          filteredOutputByWhitelist(
+            data.tourStopRead,
+            [],
+            multiLangFieldsTourStop
+          ),
+          multiLangFieldsTourStop,
+          config.activeLanguages
         ),
-        multiLangFieldsTourStop,
-        config.activeLanguages
-      ),
-      locationId: data.tourStopRead?.location?.id,
-      tourId: data.tourStopRead?.tourId,
-      images: fieldImagesParseIncomingImages(data.tourStopRead.images),
-      heroImage: data?.tourStopRead?.heroImage?.id,
-      heroImage_cropPosition: data.tourStopRead.heroImage?.cropPosition,
-      ...multiLangTranslationsJsonRHFormData(
-        data?.tourStopRead?.heroImage,
-        ["alt", "credits"],
-        config.activeLanguages,
-        "heroImage"
-      ),
-    }, resetOnLoadOptions);
+        locationId: data.tourStopRead?.location?.id,
+        tourId: data.tourStopRead?.tourId,
+        images: fieldImagesParseIncomingImages(data.tourStopRead.images),
+        heroImage: data?.tourStopRead?.heroImage?.id,
+        heroImage_cropPosition: data.tourStopRead.heroImage?.cropPosition,
+        ...multiLangTranslationsJsonRHFormData(
+          data?.tourStopRead?.heroImage,
+          ["alt", "credits"],
+          config.activeLanguages,
+          "heroImage"
+        ),
+      },
+      resetOnLoadOptions
+    );
   }, [reset, data, config.activeLanguages]);
 
   const onSubmit = async (

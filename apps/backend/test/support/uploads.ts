@@ -25,7 +25,11 @@
  * a file row. Any other route (e.g. `import`) without `respondWith` is rejected with HTTP 500 "No upload answer
  * for <route>" (and a console warning), like an unhandled GraphQL operation.
  */
-import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
+import axios, {
+  AxiosError,
+  type AxiosRequestConfig,
+  type AxiosResponse,
+} from "axios";
 import { afterEach, vi } from "vitest";
 import { FileStatus, ImageStatus } from "@culturemap/core";
 import { importMapping, type ImportExportType } from "./data";
@@ -34,27 +38,50 @@ import { importMapping, type ImportExportType } from "./data";
 export const IMAGE_MIN_BYTES = Math.ceil(1024 * 1024 * 0.0977);
 
 /** A `File` of exactly `size` bytes (zeros unless `content` is given) with the given MIME type. */
-export function makeFile(o: { name: string; type: string; size?: number; content?: string }): File {
-  const body = o.content !== undefined ? [o.content] : [new Uint8Array(o.size ?? 0)];
+export function makeFile(o: {
+  name: string;
+  type: string;
+  size?: number;
+  content?: string;
+}): File {
+  const body =
+    o.content !== undefined ? [o.content] : [new Uint8Array(o.size ?? 0)];
   return new File(body, o.name, { type: o.type });
 }
 
 /** An image the uploaders accept: `photo.jpg`, `image/jpeg`, 120 KB (above IMAGE_MIN_BYTES). */
-export const imageFile = (o: { name?: string; type?: string; size?: number } = {}) =>
-  makeFile({ name: o.name ?? "photo.jpg", type: o.type ?? "image/jpeg", size: o.size ?? 120 * 1024 });
+export const imageFile = (
+  o: { name?: string; type?: string; size?: number } = {}
+) =>
+  makeFile({
+    name: o.name ?? "photo.jpg",
+    type: o.type ?? "image/jpeg",
+    size: o.size ?? 120 * 1024,
+  });
 
-export const DEFAULT_CSV = "Titel;ID;Beschreibung;Art;Termine\nJazzabend;e-1;Ein Abend;Konzert;2030-05-01T10:00\n";
+export const DEFAULT_CSV =
+  "Titel;ID;Beschreibung;Art;Termine\nJazzabend;e-1;Ein Abend;Konzert;2030-05-01T10:00\n";
 
 /** A CSV file (`text/csv`) with the given text. */
-export const csvFile = (content: string = DEFAULT_CSV, name = "import.csv") => makeFile({ name, type: "text/csv", content });
+export const csvFile = (content: string = DEFAULT_CSV, name = "import.csv") =>
+  makeFile({ name, type: "text/csv", content });
 
 /** The body `POST /image` answers with: the new Image row (status UPLOADED, so the uploader shows "processing"). */
-export const imageUploadResponse = (id = 9001, overrides: Record<string, unknown> = {}) => ({
+export const imageUploadResponse = (
+  id = 9001,
+  overrides: Record<string, unknown> = {}
+) => ({
   id,
   nanoid: `img${id}`,
   status: ImageStatus.UPLOADED,
   ownerId: 2,
-  meta: { uploadFolder: "/img/2030/1", originalFileName: "photo.jpg", mimeType: "image/jpeg", imageType: "normal", size: 120 * 1024 },
+  meta: {
+    uploadFolder: "/img/2030/1",
+    originalFileName: "photo.jpg",
+    mimeType: "image/jpeg",
+    imageType: "normal",
+    size: 120 * 1024,
+  },
   ...overrides,
 });
 
@@ -65,7 +92,13 @@ export const imageUploadResponse = (id = 9001, overrides: Record<string, unknown
  */
 export const importUploadResponse = (
   type: ImportExportType,
-  o: { mapping?: unknown[]; errors?: string[]; warnings?: string[]; log?: string[]; fileId?: number } = {}
+  o: {
+    mapping?: unknown[];
+    errors?: string[];
+    warnings?: string[];
+    log?: string[];
+    fileId?: number;
+  } = {}
 ) => {
   const errors = o.errors ?? [];
   return {
@@ -75,7 +108,11 @@ export const importUploadResponse = (
         : {
             id: o.fileId ?? 32,
             status: FileStatus.UPLOADED,
-            meta: { originalFileName: "import.csv", originalFileUrl: "http://127.0.0.1:9/csv/2030/1/import.csv", mimeType: "text/csv" },
+            meta: {
+              originalFileName: "import.csv",
+              originalFileUrl: "http://127.0.0.1:9/csv/2030/1/import.csv",
+              mimeType: "text/csv",
+            },
           },
     initialParseResult: {
       mapping: o.mapping ?? importMapping(type),
@@ -87,8 +124,12 @@ export const importUploadResponse = (
 };
 
 /** Success `{ data }` (HTTP `status`, default 200), or an error: `{ status: >= 400, data? }` or `{ error }` (rejects with it). */
-export type UploadAnswer = { data?: unknown; status?: number } | { error: unknown };
-export type UploadAnswerFn = UploadAnswer | ((req: UploadRequest) => UploadAnswer);
+export type UploadAnswer =
+  | { data?: unknown; status?: number }
+  | { error: unknown };
+export type UploadAnswerFn =
+  | UploadAnswer
+  | ((req: UploadRequest) => UploadAnswer);
 
 export interface UploadRequest {
   /** 1-based position among this stub's requests. */
@@ -129,11 +170,21 @@ export interface UploadStub {
   restore(): void;
 }
 
-const DEFAULT_ROUTE_ANSWERS = (next: () => number): Record<string, UploadAnswerFn> => ({
+const DEFAULT_ROUTE_ANSWERS = (
+  next: () => number
+): Record<string, UploadAnswerFn> => ({
   image: () => ({ data: imageUploadResponse(next()) }),
-  profileImage: () => ({ data: imageUploadResponse(next(), { imageType: "profile" }) }),
+  profileImage: () => ({
+    data: imageUploadResponse(next(), { imageType: "profile" }),
+  }),
   suggestionImage: () => ({ data: imageUploadResponse(next()) }),
-  file: () => ({ data: { id: next(), status: FileStatus.UPLOADED, meta: { originalFileName: "file.pdf" } } }),
+  file: () => ({
+    data: {
+      id: next(),
+      status: FileStatus.UPLOADED,
+      meta: { originalFileName: "file.pdf" },
+    },
+  }),
 });
 
 let active: UploadStub | undefined;
@@ -143,31 +194,51 @@ afterEach(() => {
 });
 
 /** Install the stub on `axios.request` (replaces an active one). Restored after each test. */
-export function stubUploads(answers: Record<string, UploadAnswerFn> = {}): UploadStub {
+export function stubUploads(
+  answers: Record<string, UploadAnswerFn> = {}
+): UploadStub {
   active?.restore();
 
   let nextId = 9000;
-  const routeAnswers: Record<string, UploadAnswerFn> = { ...DEFAULT_ROUTE_ANSWERS(() => ++nextId), ...answers };
+  const routeAnswers: Record<string, UploadAnswerFn> = {
+    ...DEFAULT_ROUTE_ANSWERS(() => ++nextId),
+    ...answers,
+  };
   const requests: UploadRequest[] = [];
-  const holds: { hold: UploadHold; arrive(req: UploadRequest, answer: (a?: UploadAnswerFn) => void): void }[] = [];
+  const holds: {
+    hold: UploadHold;
+    arrive(req: UploadRequest, answer: (a?: UploadAnswerFn) => void): void;
+  }[] = [];
 
-  const resolveAnswer = (req: UploadRequest, a?: UploadAnswerFn): UploadAnswer => {
+  const resolveAnswer = (
+    req: UploadRequest,
+    a?: UploadAnswerFn
+  ): UploadAnswer => {
     const fn = a ?? routeAnswers[req.route];
     if (!fn) {
       console.warn(`[test uploads] no answer for upload route "${req.route}"`);
-      return { status: 500, data: { message: `No upload answer for ${req.route}` } };
+      return {
+        status: 500,
+        data: { message: `No upload answer for ${req.route}` },
+      };
     }
     return typeof fn === "function" ? fn(req) : fn;
   };
 
-  const spy = vi.spyOn(axios, "request").mockImplementation(((config: AxiosRequestConfig) => {
+  const spy = vi.spyOn(axios, "request").mockImplementation(((
+    config: AxiosRequestConfig
+  ) => {
     const url = config.url ?? "";
     const fields: UploadRequest["fields"] = {};
     let file: File | undefined;
     if (config.data instanceof FormData) {
       config.data.forEach((value, key) => {
         if (value instanceof File) {
-          fields[key] = { name: value.name, size: value.size, type: value.type };
+          fields[key] = {
+            name: value.name,
+            size: value.size,
+            type: value.type,
+          };
           file = file ?? value;
         } else fields[key] = value;
       });
@@ -185,7 +256,12 @@ export function stubUploads(answers: Record<string, UploadAnswerFn> = {}): Uploa
       const req: UploadRequest = {
         n: requests.length + 1,
         url,
-        route: url.replace(/[?#].*$/, "").split("/").filter(Boolean).pop() ?? "",
+        route:
+          url
+            .replace(/[?#].*$/, "")
+            .split("/")
+            .filter(Boolean)
+            .pop() ?? "",
         method: (config.method ?? "get").toLowerCase(),
         fields,
         file,
@@ -194,7 +270,13 @@ export function stubUploads(answers: Record<string, UploadAnswerFn> = {}): Uploa
         state: "pending",
         progress(loaded, total) {
           if (req.state !== "pending") return;
-          config.onUploadProgress?.({ loaded, total, progress: total ? loaded / total : undefined, bytes: loaded, lengthComputable: true } as any);
+          config.onUploadProgress?.({
+            loaded,
+            total,
+            progress: total ? loaded / total : undefined,
+            bytes: loaded,
+            lengthComputable: true,
+          } as any);
         },
       };
       requests.push(req);
@@ -208,10 +290,24 @@ export function stubUploads(answers: Record<string, UploadAnswerFn> = {}): Uploa
           return;
         }
         const status = result.status ?? 200;
-        const response = { data: result.data, status, statusText: status < 400 ? "OK" : "Error", headers: {}, config } as AxiosResponse;
+        const response = {
+          data: result.data,
+          status,
+          statusText: status < 400 ? "OK" : "Error",
+          headers: {},
+          config,
+        } as AxiosResponse;
         if (status >= 400) {
           req.state = "failed";
-          reject(new AxiosError(`Request failed with status code ${status}`, AxiosError.ERR_BAD_RESPONSE, config as any, null, response));
+          reject(
+            new AxiosError(
+              `Request failed with status code ${status}`,
+              AxiosError.ERR_BAD_RESPONSE,
+              config as any,
+              null,
+              response
+            )
+          );
         } else {
           req.state = "succeeded";
           resolve(response);

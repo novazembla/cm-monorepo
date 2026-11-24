@@ -22,7 +22,7 @@ import.meta.hot?.dispose(() => router.dispose());
 
 const App = () => {
   const config = getAppConfig();
-  
+
   return (
     <AppProviders>
       <SettingsLoader />

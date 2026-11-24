@@ -2,7 +2,9 @@
 import type { ApolloClient } from "@apollo/client";
 import { useApolloClient } from ".";
 
-const suspend = <TData = any>(promise: Promise<ApolloClient.QueryResult<TData>>) => {
+const suspend = <TData = any>(
+  promise: Promise<ApolloClient.QueryResult<TData>>
+) => {
   let status = "pending";
   let response: ApolloClient.QueryResult<TData>;
 

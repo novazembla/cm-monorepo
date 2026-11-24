@@ -20,7 +20,10 @@ describe("daoSharedCheckSlugUnique with empty slugs", () => {
   it("an empty slug is not looked up in the other records, a filled one is", async () => {
     const findMany = vi.fn().mockResolvedValue([{ slug_de: "", slug_en: "" }]);
 
-    const res = await daoSharedCheckSlugUnique(findMany, { de: "haus", en: "" });
+    const res = await daoSharedCheckSlugUnique(findMany, {
+      de: "haus",
+      en: "",
+    });
 
     expect(res.ok).toBe(true);
     expect(JSON.stringify(findMany.mock.calls[0][0].where)).toContain("haus");
@@ -30,7 +33,9 @@ describe("daoSharedCheckSlugUnique with empty slugs", () => {
   it("nothing but empty slugs asks the table nothing", async () => {
     const findMany = vi.fn().mockResolvedValue([{ slug_de: "" }]);
 
-    expect(await daoSharedCheckSlugUnique(findMany, { de: "", en: "" })).toMatchObject({ ok: true });
+    expect(
+      await daoSharedCheckSlugUnique(findMany, { de: "", en: "" })
+    ).toMatchObject({ ok: true });
     expect(findMany).not.toHaveBeenCalled();
   });
 });

@@ -42,7 +42,8 @@ export const locationsRoutes: RoutePrivateParams[] = [
     path: `${moduleRootPath}/exports`,
     component: DataExports,
     userCan: "locationUpdateOwn",
-  },{
+  },
+  {
     key: "export",
     path: `${moduleRootPath}/export/:id`,
     component: Export,

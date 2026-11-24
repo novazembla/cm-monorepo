@@ -2,7 +2,10 @@ import { useEffect, useRef } from "react";
 
 // Hook
 /** @public */
-export const useWhyDidYouUpdate = (name: string, props: Record<string, unknown>) => {
+export const useWhyDidYouUpdate = (
+  name: string,
+  props: Record<string, unknown>
+) => {
   // Get a mutable ref object where we can store props ...
   // ... for comparison next time this hook runs.
   const previousProps = useRef<Record<string, unknown>>(undefined);

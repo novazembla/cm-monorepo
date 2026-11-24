@@ -9,11 +9,18 @@ import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
 import { apiModule } from "../../support/interleave";
 import { sandboxDir } from "../../support/sandbox";
-import { clearExportsDir, createExport, exportRow, readExportSheet, runExport } from "../xlsx-export/helpers";
+import {
+  clearExportsDir,
+  createExport,
+  exportRow,
+  readExportSheet,
+  runExport,
+} from "../xlsx-export/helpers";
 
 type Signing = typeof import("../../../src/uploads/exportDownload");
 
-const isXlsx = (body: Buffer) => body.subarray(0, 2).toString("latin1") === "PK";
+const isXlsx = (body: Buffer) =>
+  body.subarray(0, 2).toString("latin1") === "PK";
 
 async function exportedFile() {
   const api = await startTestApi();
@@ -45,8 +52,15 @@ describe("signed export downloads", () => {
   it("an expired, a tampered, a foreign and a missing signature are refused with 403 and no xlsx body", async () => {
     const { api, fileName, url } = await exportedFile();
     const signing = await apiModule<Signing>("uploads/exportDownload");
-    const expired = new URL(signing.signExportUrl(fileName, new Date(Date.now() - 60_000)));
-    const other = new URL(signing.signExportUrl("export-other.xlsx", new Date(Date.now() + 3_600_000)));
+    const expired = new URL(
+      signing.signExportUrl(fileName, new Date(Date.now() - 60_000))
+    );
+    const other = new URL(
+      signing.signExportUrl(
+        "export-other.xlsx",
+        new Date(Date.now() + 3_600_000)
+      )
+    );
     const tampered = `${url.pathname}?expires=${url.searchParams.get("expires")}&signature=${url.searchParams.get("signature")!.slice(0, -2)}xx`;
     const longer = `${url.pathname}?expires=${Number(url.searchParams.get("expires")) + 1000}&signature=${url.searchParams.get("signature")}`;
 
@@ -61,14 +75,23 @@ describe("signed export downloads", () => {
     ];
     for (const p of paths) {
       const res = await api.rest.get(p);
-      expect({ p, status: res.status, xlsx: isXlsx(res.body) }).toEqual({ p, status: 403, xlsx: false });
+      expect({ p, status: res.status, xlsx: isXlsx(res.body) }).toEqual({
+        p,
+        status: 403,
+        xlsx: false,
+      });
     }
   });
 
   it("a signed link of a file that is gone answers 404", async () => {
     const { api } = await exportedFile();
     const signing = await apiModule<Signing>("uploads/exportDownload");
-    const u = new URL(signing.signExportUrl("export-gone.xlsx", new Date(Date.now() + 3_600_000)));
+    const u = new URL(
+      signing.signExportUrl(
+        "export-gone.xlsx",
+        new Date(Date.now() + 3_600_000)
+      )
+    );
 
     expect((await api.rest.get(`${u.pathname}${u.search}`)).status).toBe(404);
   });
@@ -76,10 +99,16 @@ describe("signed export downloads", () => {
   it("a file name that is no export name is never served, signed or not", async () => {
     const { api } = await exportedFile();
     const signing = await apiModule<Signing>("uploads/exportDownload");
-    const u = new URL(signing.signExportUrl("../package.json", new Date(Date.now() + 3_600_000)));
+    const u = new URL(
+      signing.signExportUrl("../package.json", new Date(Date.now() + 3_600_000))
+    );
 
-    expect((await api.rest.get(`/exports/..%2Fpackage.json${u.search}`)).status).not.toBe(200);
-    expect((await api.rest.get(`/exports/export-x.txt${u.search}`)).status).toBe(404);
+    expect(
+      (await api.rest.get(`/exports/..%2Fpackage.json${u.search}`)).status
+    ).not.toBe(200);
+    expect(
+      (await api.rest.get(`/exports/export-x.txt${u.search}`)).status
+    ).toBe(404);
   });
 
   it("no spelling of the path reaches the file through the static folder", async () => {
@@ -101,7 +130,11 @@ describe("signed export downloads", () => {
     ];
     for (const p of spellings) {
       const res = await api.rest.get(p);
-      expect({ p, xlsx: isXlsx(res.body), ok: res.status === 200 }).toEqual({ p, xlsx: false, ok: false });
+      expect({ p, xlsx: isXlsx(res.body), ok: res.status === 200 }).toEqual({
+        p,
+        xlsx: false,
+        ok: false,
+      });
     }
   });
 
@@ -109,7 +142,10 @@ describe("signed export downloads", () => {
     const { api } = await exportedFile();
     expect((await api.rest.get("/%E0%A4%A")).status).toBe(400);
     mkdirSync(join(sandboxDir(), "public"), { recursive: true });
-    writeFileSync(join(sandboxDir(), "public", "plain-public-file.txt"), "hello");
+    writeFileSync(
+      join(sandboxDir(), "public", "plain-public-file.txt"),
+      "hello"
+    );
     const plain = await api.rest.get("/plain-public-file.txt");
     expect(plain.status).toBe(200);
     expect(plain.text()).toBe("hello");
@@ -119,13 +155,22 @@ describe("signed export downloads", () => {
   it("signing refuses an empty secret", async () => {
     await startTestApi();
     const signing = await apiModule<Signing>("uploads/exportDownload");
-    const { getApiConfig } = await apiModule<typeof import("../../../src/config")>("config");
+    const { getApiConfig } =
+      await apiModule<typeof import("../../../src/config")>("config");
     const jwt = getApiConfig().jwt;
     const secret = jwt.secret;
     try {
       jwt.secret = "";
-      expect(() => signing.signExportUrl("export-a.xlsx", new Date(Date.now() + 1000))).toThrow();
-      expect(signing.verifyExportSignature("export-a.xlsx", String(Math.floor(Date.now() / 1000) + 100), "abc")).toBe(false);
+      expect(() =>
+        signing.signExportUrl("export-a.xlsx", new Date(Date.now() + 1000))
+      ).toThrow();
+      expect(
+        signing.verifyExportSignature(
+          "export-a.xlsx",
+          String(Math.floor(Date.now() / 1000) + 100),
+          "abc"
+        )
+      ).toBe(false);
     } finally {
       jwt.secret = secret;
     }

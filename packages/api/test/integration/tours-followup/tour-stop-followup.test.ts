@@ -26,12 +26,17 @@ describe("tour stop create input", () => {
   it("[BUG] KB-10203 the tour stop create input has no images field", async () => {
     const api = await startTestApi();
 
-    const res = await api.gql(`query ($name: String!) { __type(name: $name) { inputFields { name } } }`, {
-      name: "TourStopCreateInput",
-    });
+    const res = await api.gql(
+      `query ($name: String!) { __type(name: $name) { inputFields { name } } }`,
+      {
+        name: "TourStopCreateInput",
+      }
+    );
 
     expect(res.errors).toBeUndefined();
-    const names = ((res.data?.__type?.inputFields ?? []) as { name: string }[]).map((f) => f.name);
+    const names = (
+      (res.data?.__type?.inputFields ?? []) as { name: string }[]
+    ).map((f) => f.name);
     expect(names).toContain("tourId");
     expect(names).not.toContain("images");
   });
@@ -42,7 +47,11 @@ describe("tourStopRead of a missing stop", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql("query ($id: Int!) { tourStopRead(id: $id) { id } }", { id: 999999 }, { as: editor });
+    const res = await api.gql(
+      "query ($id: Int!) { tourStopRead(id: $id) { id } }",
+      { id: 999999 },
+      { as: editor }
+    );
 
     expect(res.data?.tourStopRead ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");
@@ -52,7 +61,11 @@ describe("tourStopRead of a missing stop", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql("query ($id: Int!) { tourStopRead(id: $id) { id } }", { id: 999999 }, { as: editor });
+    const res = await api.gql(
+      "query ($id: Int!) { tourStopRead(id: $id) { id } }",
+      { id: 999999 },
+      { as: editor }
+    );
 
     expect(res.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
   });

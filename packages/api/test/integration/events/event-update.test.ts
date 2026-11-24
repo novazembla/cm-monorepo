@@ -25,7 +25,10 @@ describe("eventUpdate: fields and relations", () => {
     const base = getBaseline();
     const f = getFactories();
     const [konzert] = base.eventType.terms;
-    const ev = await f.event({ ownerId: base.users.contributor.id, status: PublishStatus.FORREVIEW });
+    const ev = await f.event({
+      ownerId: base.users.contributor.id,
+      status: PublishStatus.FORREVIEW,
+    });
     const editor = await api.loginAs("editor");
 
     const form = await formStateOf(ev.id);
@@ -41,7 +44,11 @@ describe("eventUpdate: fields and relations", () => {
       socialMedia: { instagram: "@x" },
       status: PublishStatus.PUBLISHED,
     });
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.eventUpdate).toMatchObject({
       id: ev.id,
@@ -50,7 +57,10 @@ describe("eventUpdate: fields and relations", () => {
       title: { de: "Neuer Titel", en: "New title" },
     });
 
-    const row = await testDb().event.findUnique({ where: { id: ev.id }, include: { terms: true, dates: true } });
+    const row = await testDb().event.findUnique({
+      where: { id: ev.id },
+      include: { terms: true, dates: true },
+    });
     expect(row).toMatchObject({
       title_de: "Neuer Titel",
       title_en: "New title",
@@ -69,7 +79,13 @@ describe("eventUpdate: fields and relations", () => {
   it("E22 date diff: kept rows keep their id, a changed row is updated, a new row is added, a dropped row is deleted", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const ev = await f.event({ dates: [{ day: "2030-05-01" }, { day: "2030-05-02" }, { day: "2030-05-03" }] });
+    const ev = await f.event({
+      dates: [
+        { day: "2030-05-01" },
+        { day: "2030-05-02" },
+        { day: "2030-05-03" },
+      ],
+    });
     const editor = await api.loginAs("editor");
     const form = await formStateOf(ev.id);
     const [keep, change, drop] = form.dates!;
@@ -77,10 +93,17 @@ describe("eventUpdate: fields and relations", () => {
     const changed = dateRow(berlin, "2030-05-12", "20:00", "23:00", change.id);
     const added = dateRow(berlin, "2030-05-20", "11:00", "13:00");
     const data = updatePayload({ ...form, dates: [keep, changed, added] });
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
 
-    const rows = await testDb().eventDate.findMany({ where: { eventId: ev.id }, orderBy: { date: "asc" } });
+    const rows = await testDb().eventDate.findMany({
+      where: { eventId: ev.id },
+      orderBy: { date: "asc" },
+    });
     expect(rows).toHaveLength(3);
     const byId = new Map(rows.map((r) => [r.id, r]));
     expect(byId.get(keep.id!)?.begin.toISOString()).toBe(keep.begin);
@@ -101,9 +124,15 @@ describe("eventUpdate: fields and relations", () => {
     const editor = await api.loginAs("editor");
     const { dates: _omit, ...data } = updatePayload(await formStateOf(ev.id));
 
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
-    expect(await testDb().eventDate.count({ where: { eventId: ev.id } })).toBe(0);
+    expect(await testDb().eventDate.count({ where: { eventId: ev.id } })).toBe(
+      0
+    );
   });
 
   it("E24 locations `{ set: { id } }` replaces, `{ set: [] }` clears", async () => {
@@ -113,26 +142,66 @@ describe("eventUpdate: fields and relations", () => {
     const l2 = (await f.location()).id;
     const ev = await f.event({ locationIds: [l1] });
     const editor = await api.loginAs("editor");
-    const locs = async () => idsOf((await testDb().event.findUnique({ where: { id: ev.id }, include: { locations: true } }))?.locations);
+    const locs = async () =>
+      idsOf(
+        (
+          await testDb().event.findUnique({
+            where: { id: ev.id },
+            include: { locations: true },
+          })
+        )?.locations
+      );
 
-    const replaced = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), locationId: l2 }) }, { as: editor });
+    const replaced = await api.gql(
+      eventUpdateMutationGQL,
+      {
+        id: ev.id,
+        data: updatePayload({ ...(await formStateOf(ev.id)), locationId: l2 }),
+      },
+      { as: editor }
+    );
     expect(replaced.errors).toBeUndefined();
     expect(await locs()).toEqual([l2]);
 
-    const cleared = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), locationId: undefined }) }, { as: editor });
+    const cleared = await api.gql(
+      eventUpdateMutationGQL,
+      {
+        id: ev.id,
+        data: updatePayload({
+          ...(await formStateOf(ev.id)),
+          locationId: undefined,
+        }),
+      },
+      { as: editor }
+    );
     expect(cleared.errors).toBeUndefined();
     expect(await locs()).toEqual([]);
   });
 
   it("E25 terms `{ set: [...] }` replaces the terms", async () => {
     const api = await startTestApi();
-    const [konzert, theater, ausstellung] = getBaseline().eventType.terms.map((t) => t.id);
+    const [konzert, theater, ausstellung] = getBaseline().eventType.terms.map(
+      (t) => t.id
+    );
     const ev = await getFactories().event({ termIds: [konzert, theater] });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), termIds: [theater, ausstellung] }) }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      {
+        id: ev.id,
+        data: updatePayload({
+          ...(await formStateOf(ev.id)),
+          termIds: [theater, ausstellung],
+        }),
+      },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
-    const row = await testDb().event.findUnique({ where: { id: ev.id }, include: { terms: true } });
+    const row = await testDb().event.findUnique({
+      where: { id: ev.id },
+      include: { terms: true },
+    });
     expect(idsOf(row?.terms)).toEqual([theater, ausstellung]);
   });
 
@@ -145,15 +214,30 @@ describe("eventUpdate: fields and relations", () => {
 
     const data = updatePayload({
       ...(await formStateOf(ev.id)),
-      heroImage: { id: img.id, cropPosition: 2, alt: { de: "Bühne", en: "Stage" }, credits: { de: "Foto: A", en: "Photo: A" } },
+      heroImage: {
+        id: img.id,
+        cropPosition: 2,
+        alt: { de: "Bühne", en: "Stage" },
+        credits: { de: "Foto: A", en: "Photo: A" },
+      },
     });
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
 
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(row?.heroImageId).toBe(img.id);
     const image = await testDb().image.findUnique({ where: { id: img.id } });
-    expect(image).toMatchObject({ cropPosition: 2, alt_de: "Bühne", alt_en: "Stage", credits_de: "Foto: A", credits_en: "Photo: A" });
+    expect(image).toMatchObject({
+      cropPosition: 2,
+      alt_de: "Bühne",
+      alt_en: "Stage",
+      credits_de: "Foto: A",
+      credits_en: "Photo: A",
+    });
   });
 
   it("E26 heroImage update on an event that already shows that image updates crop position and texts", async () => {
@@ -162,11 +246,29 @@ describe("eventUpdate: fields and relations", () => {
     const editor = await api.loginAs("editor");
     const form = await formStateOf(ev.id);
 
-    const data = updatePayload({ ...form, heroImage: { id: form.heroImage!.id, cropPosition: 3, alt: { de: "Neu", en: "New" }, credits: { de: "C", en: "C" } } });
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const data = updatePayload({
+      ...form,
+      heroImage: {
+        id: form.heroImage!.id,
+        cropPosition: 3,
+        alt: { de: "Neu", en: "New" },
+        credits: { de: "C", en: "C" },
+      },
+    });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
-    const image = await testDb().image.findUnique({ where: { id: form.heroImage!.id } });
-    expect(image).toMatchObject({ cropPosition: 3, alt_de: "Neu", alt_en: "New" });
+    const image = await testDb().image.findUnique({
+      where: { id: form.heroImage!.id },
+    });
+    expect(image).toMatchObject({
+      cropPosition: 3,
+      alt_de: "Neu",
+      alt_en: "New",
+    });
   });
 });
 
@@ -178,11 +280,23 @@ describe("eventUpdate: known defects", () => {
     expect(before?.firstEventDate).not.toBeNull();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), dates: [] }) }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      {
+        id: ev.id,
+        data: updatePayload({ ...(await formStateOf(ev.id)), dates: [] }),
+      },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
-    expect(await testDb().eventDate.count({ where: { eventId: ev.id } })).toBe(0);
+    expect(await testDb().eventDate.count({ where: { eventId: ev.id } })).toBe(
+      0
+    );
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
-    expect({ firstEventDate: row?.firstEventDate ?? null, lastEventDate: row?.lastEventDate ?? null }).toEqual({
+    expect({
+      firstEventDate: row?.firstEventDate ?? null,
+      lastEventDate: row?.lastEventDate ?? null,
+    }).toEqual({
       firstEventDate: null,
       lastEventDate: null,
     });
@@ -190,10 +304,22 @@ describe("eventUpdate: known defects", () => {
 
   it("updating title.en to an empty string stores an empty title_en", async () => {
     const api = await startTestApi();
-    const ev = await getFactories().event({ title: { de: "Titel", en: "Title" } });
+    const ev = await getFactories().event({
+      title: { de: "Titel", en: "Title" },
+    });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload({ ...(await formStateOf(ev.id)), title: { de: "Titel", en: "" } }) }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      {
+        id: ev.id,
+        data: updatePayload({
+          ...(await formStateOf(ev.id)),
+          title: { de: "Titel", en: "" },
+        }),
+      },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(row?.title_de).toBe("Titel");
@@ -202,18 +328,32 @@ describe("eventUpdate: known defects", () => {
 
   it("an update that omits metaDesc keeps the event findable by a word from metaDesc", async () => {
     const api = await startTestApi();
-    const ev = await getFactories().event({ title: "Oper", metaDesc: { de: "Zauberflötenabend im Hof", en: "Magic flute night" } });
+    const ev = await getFactories().event({
+      title: "Oper",
+      metaDesc: { de: "Zauberflötenabend im Hof", en: "Magic flute night" },
+    });
     const editor = await api.loginAs("editor");
-    const where = { fullText: { contains: "zauberflötenabend", mode: "insensitive" } };
+    const where = {
+      fullText: { contains: "zauberflötenabend", mode: "insensitive" },
+    };
 
     const before = await api.gql(SEARCH, { where }, { as: editor });
     expect(idsOf(before.data?.events?.events)).toEqual([ev.id]);
 
-    const { metaDesc: _omit, ...data } = updatePayload({ ...(await formStateOf(ev.id)), title: { de: "Oper im Hof", en: "Opera" } });
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const { metaDesc: _omit, ...data } = updatePayload({
+      ...(await formStateOf(ev.id)),
+      title: { de: "Oper im Hof", en: "Opera" },
+    });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     // metaDesc itself is unchanged …
-    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.metaDesc_de).toBe("Zauberflötenabend im Hof");
+    expect(
+      (await testDb().event.findUnique({ where: { id: ev.id } }))?.metaDesc_de
+    ).toBe("Zauberflötenabend im Hof");
     // … so the keyword search must still find the event
     const after = await api.gql(SEARCH, { where }, { as: editor });
     expect(idsOf(after.data?.events?.events)).toEqual([ev.id]);
@@ -224,8 +364,18 @@ describe("eventUpdate: known defects", () => {
     const ev = await getFactories().event({ isImported: true });
     const editor = await api.loginAs("editor");
 
-    const data = { ...updatePayload({ ...(await formStateOf(ev.id)), title: { de: "Titel neu", en: "Title new" } }), isImported: null };
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const data = {
+      ...updatePayload({
+        ...(await formStateOf(ev.id)),
+        title: { de: "Titel neu", en: "Title new" },
+      }),
+      isImported: null,
+    };
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(row?.isImported).toBe(true);
@@ -238,34 +388,73 @@ describe("eventUpdate: access and errors", () => {
     const api = await startTestApi();
     const base = getBaseline();
     const f = getFactories();
-    const own = await f.event({ ownerId: base.users.contributor.id, status: PublishStatus.DRAFT, title: "Eigen" });
-    const foreign = await f.event({ ownerId: base.users.editor.id, status: PublishStatus.DRAFT, title: "Fremd" });
+    const own = await f.event({
+      ownerId: base.users.contributor.id,
+      status: PublishStatus.DRAFT,
+      title: "Eigen",
+    });
+    const foreign = await f.event({
+      ownerId: base.users.editor.id,
+      status: PublishStatus.DRAFT,
+      title: "Fremd",
+    });
     const contributor = await api.loginAs("contributor");
 
-    const ok = await api.gql(eventUpdateMutationGQL, { id: own.id, data: updatePayload({ ...(await formStateOf(own.id)), title: { de: "Eigen neu", en: "Own new" } }) }, { as: contributor });
+    const ok = await api.gql(
+      eventUpdateMutationGQL,
+      {
+        id: own.id,
+        data: updatePayload({
+          ...(await formStateOf(own.id)),
+          title: { de: "Eigen neu", en: "Own new" },
+        }),
+      },
+      { as: contributor }
+    );
     expect(ok.errors).toBeUndefined();
-    expect((await testDb().event.findUnique({ where: { id: own.id } }))?.title_de).toBe("Eigen neu");
+    expect(
+      (await testDb().event.findUnique({ where: { id: own.id } }))?.title_de
+    ).toBe("Eigen neu");
 
-    const before = await testDb().event.findUnique({ where: { id: foreign.id } });
+    const before = await testDb().event.findUnique({
+      where: { id: foreign.id },
+    });
     const denied = await api.gql(
       eventUpdateMutationGQL,
-      { id: foreign.id, data: updatePayload({ ...(await formStateOf(foreign.id)), title: { de: "Gekapert", en: "Hijacked" } }) },
+      {
+        id: foreign.id,
+        data: updatePayload({
+          ...(await formStateOf(foreign.id)),
+          title: { de: "Gekapert", en: "Hijacked" },
+        }),
+      },
       { as: contributor }
     );
     expect(denied.errors?.length ?? 0).toBeGreaterThan(0);
     expect(denied.data ?? null).toBeNull();
-    const after = await testDb().event.findUnique({ where: { id: foreign.id } });
+    const after = await testDb().event.findUnique({
+      where: { id: foreign.id },
+    });
     expect(after?.title_de).toBe("Fremd");
-    expect(after?.updatedAt.toISOString()).toBe(before?.updatedAt.toISOString());
+    expect(after?.updatedAt.toISOString()).toBe(
+      before?.updatedAt.toISOString()
+    );
   });
 
   it("E30 eventUpdate with an unknown id (editor) returns a GraphQL error and no data", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event();
     const editor = await api.loginAs("editor");
-    const data = updatePayload({ ...(await formStateOf(ev.id)), slug: { de: "unbekannt", en: "unknown" } });
+    const data = updatePayload({
+      ...(await formStateOf(ev.id)),
+      slug: { de: "unbekannt", en: "unknown" },
+    });
 
-    const res = await api.gql(eventUpdateMutationGQL, { id: 9999, data }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: 9999, data },
+      { as: editor }
+    );
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
     expect(res.data ?? null).toBeNull();
     expect(await testDb().event.count()).toBe(1);

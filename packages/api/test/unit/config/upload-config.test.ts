@@ -23,7 +23,9 @@ describe("upload config", () => {
 
   it("a site config changes size and types of one upload kind and keeps the others", async () => {
     const config = await freshConfig();
-    config.updateApiConfig({ uploads: { images: { maxFileSize: 5 * MIB, types: ["png"] } } } as any);
+    config.updateApiConfig({
+      uploads: { images: { maxFileSize: 5 * MIB, types: ["png"] } },
+    } as any);
     const uploads = config.getApiConfig().uploads;
     expect(uploads.images).toEqual({ maxFileSize: 5 * MIB, types: ["png"] });
     expect(uploads.documents.types).toEqual(["pdf", "doc", "docx"]);
@@ -33,28 +35,42 @@ describe("upload config", () => {
 
   it("an unknown upload type stops start-up with a message naming the kind and the type", async () => {
     const config = await freshConfig();
-    config.updateApiConfig({ uploads: { documents: { types: ["pdf", "exe"] } } } as any);
-    expect(() => config.assertUploadConfig(config.getApiConfig().uploads)).toThrow(/documents.*exe/);
+    config.updateApiConfig({
+      uploads: { documents: { types: ["pdf", "exe"] } },
+    } as any);
+    expect(() =>
+      config.assertUploadConfig(config.getApiConfig().uploads)
+    ).toThrow(/documents.*exe/);
   });
 
   it("a type another kind accepts (csv for images) stops start-up", async () => {
     const config = await freshConfig();
-    config.updateApiConfig({ uploads: { images: { types: ["jpeg", "csv"] } } } as any);
-    expect(() => config.assertUploadConfig(config.getApiConfig().uploads)).toThrow(/images.*csv/);
+    config.updateApiConfig({
+      uploads: { images: { types: ["jpeg", "csv"] } },
+    } as any);
+    expect(() =>
+      config.assertUploadConfig(config.getApiConfig().uploads)
+    ).toThrow(/images.*csv/);
   });
 
   it("a maxFileSize that is not a positive integer stops start-up", async () => {
     const config = await freshConfig();
     for (const bad of [0, -1, 1.5, "10", Number.NaN]) {
-      config.updateApiConfig({ uploads: { import: { maxFileSize: bad } } } as any);
-      expect(() => config.assertUploadConfig(config.getApiConfig().uploads)).toThrow(/import\.maxFileSize/);
+      config.updateApiConfig({
+        uploads: { import: { maxFileSize: bad } },
+      } as any);
+      expect(() =>
+        config.assertUploadConfig(config.getApiConfig().uploads)
+      ).toThrow(/import\.maxFileSize/);
     }
   });
 
   it("an unknown upload kind (a mistyped key) stops start-up with a message naming it", async () => {
     const config = await freshConfig();
     config.updateApiConfig({ uploads: { image: { maxFileSize: MIB } } } as any);
-    expect(() => config.assertUploadConfig(config.getApiConfig().uploads)).toThrow(/uploads\.image is not a known upload kind/);
+    expect(() =>
+      config.assertUploadConfig(config.getApiConfig().uploads)
+    ).toThrow(/uploads\.image is not a known upload kind/);
   });
 
   it("initializeExpressApp stops on an unknown upload type", async () => {

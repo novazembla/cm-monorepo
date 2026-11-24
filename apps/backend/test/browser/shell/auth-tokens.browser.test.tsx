@@ -25,16 +25,29 @@ describe("Tokens after a login (AD-T)", () => {
     });
     const r = session.render({ route: "/login" });
 
-    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
-    await userEvent.type(page.elementLocator(document.getElementById("password") as HTMLElement), "a-password");
+    await userEvent.type(
+      page.getByRole("textbox", { name: "Email Address" }),
+      "editor@test.local"
+    );
+    await userEvent.type(
+      page.elementLocator(document.getElementById("password") as HTMLElement),
+      "a-password"
+    );
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
     await expect.poll(() => r.history.location.pathname).toBe("/locations");
     expect(authentication.getAuthToken()).toEqual(answered.access);
     expect(authentication.getPreviewToken()).toEqual(answered.preview);
     expect(authentication.getRefreshCookie()).toBe(answered.refresh.expires);
-    expect(session.store.getState().user).toMatchObject({ authenticated: true, appUserData: { id: 2, role: "editor" } });
-    await expect.poll(() => session.callsOf("locations").length).toBeGreaterThan(0);
-    expect(session.lastCall("locations")?.authorization).toBe(`Bearer ${answered.access.token}`);
+    expect(session.store.getState().user).toMatchObject({
+      authenticated: true,
+      appUserData: { id: 2, role: "editor" },
+    });
+    await expect
+      .poll(() => session.callsOf("locations").length)
+      .toBeGreaterThan(0);
+    expect(session.lastCall("locations")?.authorization).toBe(
+      `Bearer ${answered.access.token}`
+    );
   });
 });

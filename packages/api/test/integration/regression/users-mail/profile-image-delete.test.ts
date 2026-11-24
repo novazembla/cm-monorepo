@@ -19,8 +19,14 @@ const USER_PROFILE_IMAGE_DELETE = /* GraphQL */ `
 
 /** Creates a READY image owned by the user and sets it as the user's profile image. */
 const giveProfileImage = async (userId: number) => {
-  const { id } = await getFactories().image({ ownerId: userId, type: "profile" });
-  await testDb().user.update({ where: { id: userId }, data: { profileImageId: id } });
+  const { id } = await getFactories().image({
+    ownerId: userId,
+    type: "profile",
+  });
+  await testDb().user.update({
+    where: { id: userId },
+    data: { profileImageId: id },
+  });
   return id;
 };
 
@@ -32,14 +38,26 @@ describe("userProfileImageDelete", () => {
     const ownImageId = await giveProfileImage(editor.id);
     const session = await api.loginAs("editor");
 
-    const res = await api.gql(USER_PROFILE_IMAGE_DELETE, { scope: "backend", id: victimImageId }, { as: session });
+    const res = await api.gql(
+      USER_PROFILE_IMAGE_DELETE,
+      { scope: "backend", id: victimImageId },
+      { as: session }
+    );
 
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
     expect(res.data?.userProfileImageDelete ?? null).toBeNull();
-    expect(await testDb().image.findUnique({ where: { id: victimImageId } })).toMatchObject({ status: ImageStatus.READY });
-    expect(await testDb().user.findUnique({ where: { id: contributor.id } })).toMatchObject({ profileImageId: victimImageId });
-    expect(await testDb().user.findUnique({ where: { id: editor.id } })).toMatchObject({ profileImageId: ownImageId });
-    expect(await testDb().image.findUnique({ where: { id: ownImageId } })).toMatchObject({ status: ImageStatus.READY });
+    expect(
+      await testDb().image.findUnique({ where: { id: victimImageId } })
+    ).toMatchObject({ status: ImageStatus.READY });
+    expect(
+      await testDb().user.findUnique({ where: { id: contributor.id } })
+    ).toMatchObject({ profileImageId: victimImageId });
+    expect(
+      await testDb().user.findUnique({ where: { id: editor.id } })
+    ).toMatchObject({ profileImageId: ownImageId });
+    expect(
+      await testDb().image.findUnique({ where: { id: ownImageId } })
+    ).toMatchObject({ status: ImageStatus.READY });
   });
 
   it("after a user deletes their own profile image, the image is DELETED and the user's profileImageId is null", async () => {
@@ -48,11 +66,19 @@ describe("userProfileImageDelete", () => {
     const imageId = await giveProfileImage(contributor.id);
     const session = await api.loginAs("contributor");
 
-    const res = await api.gql(USER_PROFILE_IMAGE_DELETE, { scope: "backend", id: imageId }, { as: session });
+    const res = await api.gql(
+      USER_PROFILE_IMAGE_DELETE,
+      { scope: "backend", id: imageId },
+      { as: session }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data?.userProfileImageDelete).toEqual({ result: true });
-    expect(await testDb().image.findUnique({ where: { id: imageId } })).toMatchObject({ status: ImageStatus.DELETED });
-    expect(await testDb().user.findUnique({ where: { id: contributor.id } })).toMatchObject({ profileImageId: null });
+    expect(
+      await testDb().image.findUnique({ where: { id: imageId } })
+    ).toMatchObject({ status: ImageStatus.DELETED });
+    expect(
+      await testDb().user.findUnique({ where: { id: contributor.id } })
+    ).toMatchObject({ profileImageId: null });
   });
 });

@@ -12,31 +12,61 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { authentication } from "~/services";
-import { forbidden, unauthenticated, useSessionMode } from "../../support/session";
-import { locationHandlers, userHandlers, userListItem } from "../../support/data";
+import {
+  forbidden,
+  unauthenticated,
+  useSessionMode,
+} from "../../support/session";
+import {
+  locationHandlers,
+  userHandlers,
+  userListItem,
+} from "../../support/data";
 
 describe("session mode", () => {
   const session = useSessionMode();
 
   it("a successful login through the Login page lands on the start route /locations", async () => {
-    session.setHandlers({ ...locationHandlers(), ...userHandlers({ role: "editor" }) });
+    session.setHandlers({
+      ...locationHandlers(),
+      ...userHandlers({ role: "editor" }),
+    });
     const r = session.render({ route: "/login" });
 
-    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
-    await userEvent.type(page.elementLocator(document.getElementById("password") as HTMLElement), "a-password");
+    await userEvent.type(
+      page.getByRole("textbox", { name: "Email Address" }),
+      "editor@test.local"
+    );
+    await userEvent.type(
+      page.elementLocator(document.getElementById("password") as HTMLElement),
+      "a-password"
+    );
     await page.getByRole("button", { name: "Login" }).click();
 
     await expect.poll(() => r.history.location.pathname).toBe("/locations");
     await expect.element(page.getByText("House by the lake")).toBeVisible();
     expect(session.callsOf("authLogin")).toHaveLength(1);
-    expect(session.lastCall("authLogin")?.variables).toEqual({ scope: "backend", email: "editor@test.local", password: "a-password" });
-    expect(session.store.getState().user).toMatchObject({ authenticated: true, appUserData: { id: 2, role: "editor" } });
+    expect(session.lastCall("authLogin")?.variables).toEqual({
+      scope: "backend",
+      email: "editor@test.local",
+      password: "a-password",
+    });
+    expect(session.store.getState().user).toMatchObject({
+      authenticated: true,
+      appUserData: { id: 2, role: "editor" },
+    });
     expect(localStorage.getItem("loginStatus")).toBe("logged-in");
-    expect(session.lastCall("locations")?.authorization).toBe(`Bearer ${authentication.getAuthToken()?.token}`);
+    expect(session.lastCall("locations")?.authorization).toBe(
+      `Bearer ${authentication.getAuthToken()?.token}`
+    );
   });
 
   it("an UNAUTHENTICATED answer leads to exactly one authRefresh and the query is repeated with the new token", async () => {
-    session.setFallback(userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }));
+    session.setFallback(
+      userHandlers({
+        list: [userListItem({ id: 7, email: "seven@test.local" })],
+      })
+    );
     session.setHandlers({ users: [unauthenticated({ users: null })] });
     const first = await session.loginAs("administrator");
     session.render({ route: "/users" });
@@ -60,7 +90,12 @@ describe("session mode", () => {
     const r = session.render({ route: "/users" });
 
     await expect
-      .element(page.getByText("Something went wrong and the needed information could not be loaded.", { exact: false }))
+      .element(
+        page.getByText(
+          "Something went wrong and the needed information could not be loaded.",
+          { exact: false }
+        )
+      )
       .toBeVisible();
     expect(session.callsOf("users")[0].n).toBe(1);
     expect(r.history.location.pathname).toBe("/users");

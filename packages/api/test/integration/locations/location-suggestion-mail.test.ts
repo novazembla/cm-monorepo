@@ -26,14 +26,25 @@ const suggestion = () => ({
   slug: { de: "hofgalerie", en: "courtyard-gallery" },
   description: { de: "<p>Vorschlag</p>", en: "<p>Suggestion</p>" },
   meta: {},
-  address: { co: "", street1: "Pariser Platz", street2: "", houseNumber: "1", postCode: "10117", city: "Berlin" },
+  address: {
+    co: "",
+    street1: "Pariser Platz",
+    street2: "",
+    houseNumber: "1",
+    postCode: "10117",
+    city: "Berlin",
+  },
 });
 
 beforeAll(async () => {
   mail = await startMailCapture();
   const here = await startGeocoderStub("here");
   api = await startTestApi({
-    config: { ...mail.apiConfig, ...geocoderConfig(here), geoCodingProvider: { autocomplete: "here", import: "here" } },
+    config: {
+      ...mail.apiConfig,
+      ...geocoderConfig(here),
+      geoCodingProvider: { autocomplete: "here", import: "here" },
+    },
   }); // first startTestApi of the file
 }, 120_000);
 
@@ -45,15 +56,26 @@ beforeEach(async () => {
 describe("location suggestion notification mail", () => {
   it("with contactEmail set, one mail with the link /locations/update/<id> goes to that address; unset, no mail is sent (L-A43)", async () => {
     // unset: stored, no mail
-    expect(await testDb().setting.findFirst({ where: { key: "contactEmail" } })).toBeNull();
+    expect(
+      await testDb().setting.findFirst({ where: { key: "contactEmail" } })
+    ).toBeNull();
     const silent = await api.gql(LOCATION_SUGGESTION, { data: suggestion() });
     expect(silent.errors).toBeUndefined();
-    expect(await testDb().location.findUnique({ where: { id: silent.data?.suggestion?.id } })).toMatchObject({ status: PublishStatus.SUGGESTION });
+    expect(
+      await testDb().location.findUnique({
+        where: { id: silent.data?.suggestion?.id },
+      })
+    ).toMatchObject({ status: PublishStatus.SUGGESTION });
     expect(await mail.messages()).toEqual([]);
 
     // set: exactly one mail to the contact address with the admin link
     await getFactories().setting({ key: "contactEmail", json: CONTACT });
-    const res = await api.gql(LOCATION_SUGGESTION, { data: { ...suggestion(), slug: { de: "hofgalerie-2", en: "courtyard-gallery-2" } } });
+    const res = await api.gql(LOCATION_SUGGESTION, {
+      data: {
+        ...suggestion(),
+        slug: { de: "hofgalerie-2", en: "courtyard-gallery-2" },
+      },
+    });
     expect(res.errors).toBeUndefined();
     const [msg] = await mail.waitFor(CONTACT);
     expect(msg.text).toContain(`/locations/update/${res.data?.suggestion?.id}`);

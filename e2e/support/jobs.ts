@@ -28,18 +28,35 @@ export type JobScript =
   | "processLocationDataImportFile"
   | "processLocationDataExportFile";
 
-const isLocationScript = (s: JobScript) => s === "processLocationDataImportFile" || s === "processLocationDataExportFile";
+const isLocationScript = (s: JobScript) =>
+  s === "processLocationDataImportFile" ||
+  s === "processLocationDataExportFile";
 
-export function runJob(script: JobScript, args: string[] = [], timeoutMs = 60_000): Promise<{ code: number | null; stdout: string; stderr: string }> {
+export function runJob(
+  script: JobScript,
+  args: string[] = [],
+  timeoutMs = 60_000
+): Promise<{ code: number | null; stdout: string; stderr: string }> {
   const { databaseUrl } = readState();
   const tsxCli = resolve(REPO_ROOT, "node_modules/tsx/dist/cli.mjs");
   const file = resolve(REPO_ROOT, "packages/api/src/scripts", `${script}.ts`);
-  const cmd = isLocationScript(script) ? [resolve(REPO_ROOT, "e2e/support/job-entry.ts"), script, ...args] : [file, ...args];
-  const extraEnv = isLocationScript(script) ? { HERE_API_KEY: E2E_HERE_API_KEY } : {};
+  const cmd = isLocationScript(script)
+    ? [resolve(REPO_ROOT, "e2e/support/job-entry.ts"), script, ...args]
+    : [file, ...args];
+  const extraEnv = isLocationScript(script)
+    ? { HERE_API_KEY: E2E_HERE_API_KEY }
+    : {};
   return new Promise((ok, fail) => {
     const child = spawn(process.execPath, [tsxCli, ...cmd], {
       cwd: CWD_DIR,
-      env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...TEST_ENV, ...API_ENV, DATABASE_URL: databaseUrl, ...extraEnv },
+      env: {
+        PATH: process.env.PATH ?? "",
+        HOME: process.env.HOME ?? "",
+        ...TEST_ENV,
+        ...API_ENV,
+        DATABASE_URL: databaseUrl,
+        ...extraEnv,
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
@@ -59,11 +76,18 @@ export function runJob(script: JobScript, args: string[] = [], timeoutMs = 60_00
 
 const mustSucceed = async (script: JobScript, args: string[]) => {
   const r = await runJob(script, args);
-  if (r.code !== 0) throw new Error(`${script} ${args.join(" ")} exited ${r.code}\n${r.stdout}\n${r.stderr}`);
+  if (r.code !== 0)
+    throw new Error(
+      `${script} ${args.join(" ")} exited ${r.code}\n${r.stdout}\n${r.stderr}`
+    );
   return r;
 };
 
-export const runImportJob = (importId: number) => mustSucceed("processEventDataImportFile", [`--importId=${importId}`]);
-export const runExportJob = (exportId: number) => mustSucceed("processEventDataExportFile", [`--exportId=${exportId}`]);
-export const runLocationImportJob = (importId: number) => mustSucceed("processLocationDataImportFile", [`--importId=${importId}`]);
-export const runLocationExportJob = (exportId: number) => mustSucceed("processLocationDataExportFile", [`--exportId=${exportId}`]);
+export const runImportJob = (importId: number) =>
+  mustSucceed("processEventDataImportFile", [`--importId=${importId}`]);
+export const runExportJob = (exportId: number) =>
+  mustSucceed("processEventDataExportFile", [`--exportId=${exportId}`]);
+export const runLocationImportJob = (importId: number) =>
+  mustSucceed("processLocationDataImportFile", [`--importId=${importId}`]);
+export const runLocationExportJob = (exportId: number) =>
+  mustSucceed("processLocationDataExportFile", [`--exportId=${exportId}`]);

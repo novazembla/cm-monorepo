@@ -44,7 +44,9 @@ const suggestion = () => ({
 
 beforeAll(async () => {
   const port = Number(new URL(await refusedUrl()).port);
-  await startTestApi({ config: { smtp: { host: "127.0.0.1", port, secure: false } } }); // first startTestApi of the file
+  await startTestApi({
+    config: { smtp: { host: "127.0.0.1", port, secure: false } },
+  }); // first startTestApi of the file
 }, 120_000);
 
 afterEach(() => {
@@ -54,9 +56,20 @@ afterEach(() => {
 describe("eventSuggestion with a failing mail transport", () => {
   it("an eventSuggestion with a failing mail transport still returns the created suggestion", async () => {
     const api = await startTestApi();
-    await getFactories().user({ role: "editor", ownsSubmittedSuggestions: true });
-    await testDb().setting.create({ data: { scope: "settings", key: "contactEmail", value: { json: CONTACT } } });
-    const email = await apiModule<typeof import("../../../../src/services/serviceEmail")>("services/serviceEmail");
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    await testDb().setting.create({
+      data: {
+        scope: "settings",
+        key: "contactEmail",
+        value: { json: CONTACT },
+      },
+    });
+    const email = await apiModule<
+      typeof import("../../../../src/services/serviceEmail")
+    >("services/serviceEmail");
     const sendMail = vi.spyOn(email.default.transport, "sendMail");
 
     const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
@@ -66,8 +79,13 @@ describe("eventSuggestion with a failing mail transport", () => {
     await expect(sendMail.mock.results[0].value).rejects.toThrow();
 
     expect(res.errors).toBeUndefined();
-    expect(res.data?.eventSuggestion).toMatchObject({ status: PublishStatus.SUGGESTION });
+    expect(res.data?.eventSuggestion).toMatchObject({
+      status: PublishStatus.SUGGESTION,
+    });
     const id = res.data.eventSuggestion.id;
-    expect(await testDb().event.findUnique({ where: { id } })).toMatchObject({ id, status: PublishStatus.SUGGESTION });
+    expect(await testDb().event.findUnique({ where: { id } })).toMatchObject({
+      id,
+      status: PublishStatus.SUGGESTION,
+    });
   });
 });

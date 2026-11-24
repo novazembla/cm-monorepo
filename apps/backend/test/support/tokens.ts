@@ -21,7 +21,11 @@
  * Lifetimes: keep the access lifetime long (default 30 min). `services/user.ts › login` arms a timer that runs a
  * real `authRefresh` 10 s before the access token expires.
  */
-import { roles, type AuthenticatedAppUserData, type RoleNames } from "@culturemap/core";
+import {
+  roles,
+  type AuthenticatedAppUserData,
+  type RoleNames,
+} from "@culturemap/core";
 import { appUser, type Role } from "./data";
 
 export interface FakeToken {
@@ -52,13 +56,18 @@ const base64url = (value: unknown) => {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   let binary = "";
   bytes.forEach((b) => (binary += String.fromCharCode(b)));
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 };
 
 const fromBase64url = (part: string) => {
   const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
-  return JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0))));
+  return JSON.parse(
+    new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)))
+  );
 };
 
 /** An unsigned JWT (`alg: none`) with the given payload. */
@@ -66,12 +75,20 @@ export const fakeJwt = (payload: Record<string, unknown>): string =>
   `${base64url({ alg: "none", typ: "JWT" })}.${base64url(payload)}.fake-signature`;
 
 /** The decoded payload of a fake (or real) JWT. */
-export const fakeTokenPayload = (token: string): Record<string, any> => fromBase64url(token.split(".")[1]);
+export const fakeTokenPayload = (token: string): Record<string, any> =>
+  fromBase64url(token.split(".")[1]);
 
-export function fakeAuthTokens(role: Role, o: FakeAuthTokensOptions = {}): FakeAuthTokens {
+export function fakeAuthTokens(
+  role: Role,
+  o: FakeAuthTokensOptions = {}
+): FakeAuthTokens {
   const now = Date.now();
-  const accessExpires = new Date(o.expired ? now - 60_000 : now + (o.accessExpiresInMs ?? 30 * 60_000));
-  const refreshExpires = new Date(now + (o.refreshExpiresInMs ?? 7 * 24 * 3600_000));
+  const accessExpires = new Date(
+    o.expired ? now - 60_000 : now + (o.accessExpiresInMs ?? 30 * 60_000)
+  );
+  const refreshExpires = new Date(
+    now + (o.refreshExpiresInMs ?? 7 * 24 * 3600_000)
+  );
   const user = appUser(role, o.user);
   const n = ++counter;
   const claims = (type: string, u: Record<string, unknown>) => ({
@@ -84,11 +101,19 @@ export function fakeAuthTokens(role: Role, o: FakeAuthTokensOptions = {}): FakeA
   const previewUser = {
     ...user,
     roles: ["preview"],
-    permissions: roles.getExtendedPermissions(user.role as RoleNames).filter((p) => p.indexOf("Read") > -1),
+    permissions: roles
+      .getExtendedPermissions(user.role as RoleNames)
+      .filter((p) => p.indexOf("Read") > -1),
   };
   return {
-    access: { token: fakeJwt(claims("access", { ...user })), expires: accessExpires.toISOString() },
-    preview: { token: fakeJwt(claims("preview", previewUser)), expires: accessExpires.toISOString() },
+    access: {
+      token: fakeJwt(claims("access", { ...user })),
+      expires: accessExpires.toISOString(),
+    },
+    preview: {
+      token: fakeJwt(claims("preview", previewUser)),
+      expires: accessExpires.toISOString(),
+    },
     refresh: { expires: refreshExpires.toISOString() },
   };
 }

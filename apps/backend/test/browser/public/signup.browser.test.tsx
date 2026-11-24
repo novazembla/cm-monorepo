@@ -12,7 +12,8 @@ import Signup from "~/pages/Signup/Signup";
 import { renderWithProviders } from "../../support/render";
 import { userHandlers } from "../../support/data";
 
-const byId = (id: string) => page.elementLocator(document.getElementById(id) as HTMLElement);
+const byId = (id: string) =>
+  page.elementLocator(document.getElementById(id) as HTMLElement);
 const PASSWORD = "a-long-enough-password";
 
 const fill = async () => {
@@ -25,11 +26,20 @@ const fill = async () => {
   await page.getByText("I do accept the terms and conditions").click();
 };
 
-const submit = () => page.elementLocator(document.querySelector('form button[type="submit"]') as HTMLElement).click();
+const submit = () =>
+  page
+    .elementLocator(
+      document.querySelector('form button[type="submit"]') as HTMLElement
+    )
+    .click();
 
 describe("Signup page", () => {
   it("a valid form sends userSignup with the scope and the typed fields, then goes to the start route (U-UI4)", async () => {
-    const r = renderWithProviders(<Signup />, { route: "/register", user: null, handlers: userHandlers({ role: "user" }) });
+    const r = renderWithProviders(<Signup />, {
+      route: "/register",
+      user: null,
+      handlers: userHandlers({ role: "user" }),
+    });
     await fill();
 
     await submit();
@@ -46,12 +56,22 @@ describe("Signup page", () => {
   });
 
   it("a signup while logged in is refused by the hook: no request, and the page shows its form error (U-UI6)", async () => {
-    const r = renderWithProviders(<Signup />, { route: "/register", user: "editor", handlers: userHandlers({ role: "user" }) });
+    const r = renderWithProviders(<Signup />, {
+      route: "/register",
+      user: "editor",
+      handlers: userHandlers({ role: "user" }),
+    });
     await fill();
 
     await submit();
 
-    await expect.element(page.getByText("We're sorry something went wrong. Please check your data and try again.")).toBeVisible();
+    await expect
+      .element(
+        page.getByText(
+          "We're sorry something went wrong. Please check your data and try again."
+        )
+      )
+      .toBeVisible();
     expect(r.apollo.callsOf("userSignup")).toHaveLength(0);
     expect(r.history.location.pathname).toBe("/register");
   });

@@ -19,9 +19,15 @@ import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginAs, loginWithSession } from "../../support/auth";
 import { eventsList35, tourWithStops } from "../../support/scenarios";
-import { eventRow, openEventsList, sidebarLink, totalCount } from "../events/helpers";
+import {
+  eventRow,
+  openEventsList,
+  sidebarLink,
+  totalCount,
+} from "../events/helpers";
 
-const titleDe = (page: Page) => page.getByRole("textbox", { name: "Title (de)", exact: true });
+const titleDe = (page: Page) =>
+  page.getByRole("textbox", { name: "Title (de)", exact: true });
 /**
  * Log in and wait until the store has saved the logged-in user to localStorage (it saves with a delay). A full page load
  * before that moment finds no local session and ends on the post-login landing page instead of the requested path.
@@ -29,15 +35,27 @@ const titleDe = (page: Page) => page.getByRole("textbox", { name: "Title (de)", 
 async function loginForFullLoad(page: Page) {
   await loginWithSession(page, "editor");
   await expect
-    .poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem("redux_localstorage_simple") ?? "{}").user?.authenticated))
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(
+            window.localStorage.getItem("redux_localstorage_simple") ?? "{}"
+          ).user?.authenticated
+      )
+    )
     .toBe(true);
 }
 
-const notFoundHeading = (page: Page) => page.getByRole("heading", { name: "Not found", exact: true });
-const goHome = (page: Page) => page.getByRole("link", { name: "Go back to home screen" });
+const notFoundHeading = (page: Page) =>
+  page.getByRole("heading", { name: "Not found", exact: true });
+const goHome = (page: Page) =>
+  page.getByRole("link", { name: "Go back to home screen" });
 
 test.describe("Admin routing @admin", () => {
-  test("AD-R1 deep link to an event's update screen shows the form of that event", async ({ page, network }) => {
+  test("AD-R1 deep link to an event's update screen shows the form of that event", async ({
+    page,
+    network,
+  }) => {
     const { base, f } = await resetAndSeed();
     const list = await eventsList35(f, base);
     const event = list.byTitle("Listevent 12");
@@ -49,47 +67,67 @@ test.describe("Admin routing @admin", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R1 deep link to a tour stop's update screen shows the form of that stop", async ({ page, network }) => {
+  test("AD-R1 deep link to a tour stop's update screen shows the form of that stop", async ({
+    page,
+    network,
+  }) => {
     const { f } = await resetAndSeed();
     const t = await tourWithStops(f, { stops: 2 });
     const stop = t.stops[1];
     await loginForFullLoad(page);
 
     await page.goto(`/tours/${t.tour.id}/update/${stop.id}/`);
-    await expect(page).toHaveURL(new RegExp(`/tours/${t.tour.id}/update/${stop.id}/?$`));
+    await expect(page).toHaveURL(
+      new RegExp(`/tours/${t.tour.id}/update/${stop.id}/?$`)
+    );
     await expect(titleDe(page)).toHaveValue("Halt 2");
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R2 an unknown top-level path shows the full-page Not found screen with the way home", async ({ page, network }) => {
+  test("AD-R2 an unknown top-level path shows the full-page Not found screen with the way home", async ({
+    page,
+    network,
+  }) => {
     await resetAndSeed();
     await loginForFullLoad(page);
 
     await page.goto("/nonsense");
     await expect(page).toHaveURL(/\/nonsense$/);
     await expect(notFoundHeading(page)).toBeVisible();
-    await expect(page.getByText("The requested URL could not be found.")).toBeVisible();
+    await expect(
+      page.getByText("The requested URL could not be found.")
+    ).toBeVisible();
     await expect(goHome(page)).toBeVisible();
     // blank layout: no Sidebar
-    await expect(page.getByRole("link", { name: "Events", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Events", exact: true })
+    ).toHaveCount(0);
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R2 an unknown path inside a module shows the module's Not found inside the app layout", async ({ page, network }) => {
+  test("AD-R2 an unknown path inside a module shows the module's Not found inside the app layout", async ({
+    page,
+    network,
+  }) => {
     await resetAndSeed();
     await loginForFullLoad(page);
 
     await page.goto("/events/nonsense");
     await expect(page).toHaveURL(/\/events\/nonsense$/);
     await expect(notFoundHeading(page)).toBeVisible();
-    await expect(page.getByText("The requested URL could not be found.")).toBeVisible();
+    await expect(
+      page.getByText("The requested URL could not be found.")
+    ).toBeVisible();
     // module catch-all: inside the layout (Sidebar present), without the "home" button of the full-page screen
     await expect(sidebarLink(page, "Events")).toBeVisible();
     await expect(goHome(page)).toHaveCount(0);
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R3 logged out, a private path ends on /login", async ({ page, network }) => {
+  test("AD-R3 logged out, a private path ends on /login", async ({
+    page,
+    network,
+  }) => {
     await resetAndSeed();
     await page.goto("/events");
     await expect(page).toHaveURL(/\/login$/);
@@ -97,7 +135,10 @@ test.describe("Admin routing @admin", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R3 after the login the app lands on the locations list, not on the page asked for", async ({ page, network }) => {
+  test("AD-R3 after the login the app lands on the locations list, not on the page asked for", async ({
+    page,
+    network,
+  }) => {
     await resetAndSeed();
     await page.goto("/events");
     await expect(page).toHaveURL(/\/login$/);
@@ -111,7 +152,10 @@ test.describe("Admin routing @admin", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R4 a list path with and without a trailing slash shows the events list", async ({ page, network }) => {
+  test("AD-R4 a list path with and without a trailing slash shows the events list", async ({
+    page,
+    network,
+  }) => {
     const { base, f } = await resetAndSeed();
     await eventsList35(f, base);
     await loginForFullLoad(page);
@@ -127,14 +171,19 @@ test.describe("Admin routing @admin", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R5 back from an update screen returns to the events list", async ({ page, network }) => {
+  test("AD-R5 back from an update screen returns to the events list", async ({
+    page,
+    network,
+  }) => {
     const { base, f } = await resetAndSeed();
     const list = await eventsList35(f, base);
     await loginAs(page, "editor");
     await openEventsList(page, 35);
 
     const event = list.byTitle("Listevent 12");
-    await eventRow(page, "Listevent 12").getByRole("link", { name: "Edit event" }).click();
+    await eventRow(page, "Listevent 12")
+      .getByRole("link", { name: "Edit event" })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/events/update/${event.id}$`));
     await expect(titleDe(page)).toHaveValue("Listevent 12");
 
@@ -144,26 +193,43 @@ test.describe("Admin routing @admin", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R6 on a nested events route the Events link is the current one in the Sidebar, other modules are not", async ({ page, network }) => {
+  test("AD-R6 on a nested events route the Events link is the current one in the Sidebar, other modules are not", async ({
+    page,
+    network,
+  }) => {
     const { base, f } = await resetAndSeed();
     const list = await eventsList35(f, base);
     await loginForFullLoad(page);
 
     await page.goto(`/events/update/${list.byTitle("Listevent 12").id}`);
     await expect(titleDe(page)).toHaveValue("Listevent 12");
-    await expect(sidebarLink(page, "Events")).toHaveAttribute("aria-current", "page");
-    await expect(sidebarLink(page, "Locations")).not.toHaveAttribute("aria-current", "page");
-    await expect(sidebarLink(page, "Tours")).not.toHaveAttribute("aria-current", "page");
+    await expect(sidebarLink(page, "Events")).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    await expect(sidebarLink(page, "Locations")).not.toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    await expect(sidebarLink(page, "Tours")).not.toHaveAttribute(
+      "aria-current",
+      "page"
+    );
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R7 leaving a dirty update form through the Sidebar asks first; dismissing keeps the screen and the text", async ({ page, network }) => {
+  test("AD-R7 leaving a dirty update form through the Sidebar asks first; dismissing keeps the screen and the text", async ({
+    page,
+    network,
+  }) => {
     const { base, f } = await resetAndSeed();
     const list = await eventsList35(f, base);
     await loginAs(page, "editor");
     await openEventsList(page, 35);
     const event = list.byTitle("Listevent 12");
-    await eventRow(page, "Listevent 12").getByRole("link", { name: "Edit event" }).click();
+    await eventRow(page, "Listevent 12")
+      .getByRole("link", { name: "Edit event" })
+      .click();
     await expect(titleDe(page)).toHaveValue("Listevent 12");
     await titleDe(page).fill("Listevent 12 geaendert");
 
@@ -175,7 +241,9 @@ test.describe("Admin routing @admin", () => {
     await sidebarLink(page, "Locations").click();
     await expect.poll(() => seen.length).toBe(1);
     expect(seen[0].type()).toBe("confirm");
-    expect(seen[0].message()).toBe("It looks like you've unsaved changes. Leave without saving?");
+    expect(seen[0].message()).toBe(
+      "It looks like you've unsaved changes. Leave without saving?"
+    );
 
     // the guard must still be armed after the first dismissal: a second click asks again
     page.once("dialog", (d) => {
@@ -191,12 +259,17 @@ test.describe("Admin routing @admin", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R7 accepting the leave question navigates to the clicked module", async ({ page, network }) => {
+  test("AD-R7 accepting the leave question navigates to the clicked module", async ({
+    page,
+    network,
+  }) => {
     const { base, f } = await resetAndSeed();
     await eventsList35(f, base);
     await loginAs(page, "editor");
     await openEventsList(page, 35);
-    await eventRow(page, "Listevent 12").getByRole("link", { name: "Edit event" }).click();
+    await eventRow(page, "Listevent 12")
+      .getByRole("link", { name: "Edit event" })
+      .click();
     await expect(titleDe(page)).toHaveValue("Listevent 12");
     await titleDe(page).fill("Listevent 12 geaendert");
 

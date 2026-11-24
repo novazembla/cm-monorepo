@@ -8,18 +8,33 @@ import { join } from "node:path";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { DataExportStatus, DataImportStatus } from "../../support/factories";
 import { runScript } from "../../support/scripts";
-import { loadBerlinBase, loadBerlinMeta, refusedUrl, startFixtureServer } from "../../support/fixture-server";
+import {
+  loadBerlinBase,
+  loadBerlinMeta,
+  refusedUrl,
+  startFixtureServer,
+} from "../../support/fixture-server";
 import { berlin, freezeDate, toBerlinDay } from "../../support/time";
 import { listSandboxFiles, sandboxPath } from "../../support/sandbox";
 import { readXlsx } from "../../support/xlsx";
 import { startTestApi } from "../../support/api";
-import { dataExportCreateMutationGQL, dataExportReadQueryGQL } from "@culturemap/core";
+import {
+  dataExportCreateMutationGQL,
+  dataExportReadQueryGQL,
+} from "@culturemap/core";
 
 describe("WP0 smoke: scripts", () => {
   it("processEventDataExportFile run() writes an xlsx into the sandbox (A4)", async () => {
     const f = getFactories();
-    await f.event({ title: "Export Smoke", termIds: [getBaseline().eventType.terms[0].id] });
-    const exp = await f.dataExport({ type: "event", status: DataExportStatus.PROCESS, meta: {} });
+    await f.event({
+      title: "Export Smoke",
+      termIds: [getBaseline().eventType.terms[0].id],
+    });
+    const exp = await f.dataExport({
+      type: "event",
+      status: DataExportStatus.PROCESS,
+      meta: {},
+    });
 
     await runScript("processEventDataExportFile", [`--exportId=${exp.id}`]);
 
@@ -33,14 +48,23 @@ describe("WP0 smoke: scripts", () => {
   });
 
   it("processEventDataExportFile run() without --exportId rejects (CLI would exit 1)", async () => {
-    await expect(runScript("processEventDataExportFile", [])).rejects.toThrow(/exportId/);
+    await expect(runScript("processEventDataExportFile", [])).rejects.toThrow(
+      /exportId/
+    );
   });
 
   it("processEventDataImportFile run() reads argv (A3)", async () => {
-    await expect(runScript("processEventDataImportFile", [])).rejects.toThrow(/importId/);
-    const imp = await getFactories().dataImport({ type: "event", status: DataImportStatus.CREATED });
+    await expect(runScript("processEventDataImportFile", [])).rejects.toThrow(
+      /importId/
+    );
+    const imp = await getFactories().dataImport({
+      type: "event",
+      status: DataImportStatus.CREATED,
+    });
     // not in PROCESS: the script refuses (behaviour itself is WP4's business)
-    await runScript("processEventDataImportFile", [`--importId=${imp.id}`]).catch(() => undefined);
+    await runScript("processEventDataImportFile", [
+      `--importId=${imp.id}`,
+    ]).catch(() => undefined);
   });
 
   it("import.berlin.de.calendar run() imports base.json from the local fixture server (A2)", async () => {
@@ -49,7 +73,9 @@ describe("WP0 smoke: scripts", () => {
     await getFactories().user({ role: "editor", ownsEventImports: true });
     const feed = await startFixtureServer({ body: loadBerlinBase() });
     try {
-      await runScript("import.berlin.de.calendar", [], { config: { eventDataImportUrl: feed.url } });
+      await runScript("import.berlin.de.calendar", [], {
+        config: { eventDataImportUrl: feed.url },
+      });
     } finally {
       await feed.close();
     }
@@ -61,7 +87,10 @@ describe("WP0 smoke: scripts", () => {
 
   it("fixture server: status sequences and refused connections", async () => {
     const feed = await startFixtureServer({ status: 503 });
-    feed.respondSequence([{ status: 500 }, { raw: "<html/>", contentType: "text/html" }]);
+    feed.respondSequence([
+      { status: 500 },
+      { raw: "<html/>", contentType: "text/html" },
+    ]);
     const a = await fetch(feed.url);
     const b = await fetch(feed.url);
     const c = await fetch(feed.url);
@@ -86,10 +115,16 @@ describe("WP0 smoke: scripts", () => {
 
     await runScript("processEventDataExportFile", [`--exportId=${id}`]);
 
-    const read = await api.gql(dataExportReadQueryGQL, { id, type: "event" }, { as: editor });
+    const read = await api.gql(
+      dataExportReadQueryGQL,
+      { id, type: "event" },
+      { as: editor }
+    );
     expect(read.errors).toBeUndefined();
     expect(read.data.dataExportRead.status).toBe(DataExportStatus.PROCESSED);
-    expect(read.data.dataExportRead.file.meta.originalFileName).toMatch(/\.xlsx$/);
+    expect(read.data.dataExportRead.file.meta.originalFileName).toMatch(
+      /\.xlsx$/
+    );
   });
 
   it("runScript can be called many times in one file (fresh module state each time)", async () => {
@@ -98,7 +133,9 @@ describe("WP0 smoke: scripts", () => {
     process.on("warning", onWarning);
     try {
       for (let i = 0; i < 15; i += 1) {
-        await expect(runScript("processEventDataExportFile", [])).rejects.toThrow(/exportId/);
+        await expect(
+          runScript("processEventDataExportFile", [])
+        ).rejects.toThrow(/exportId/);
       }
       await new Promise((ok) => setTimeout(ok, 50));
     } finally {

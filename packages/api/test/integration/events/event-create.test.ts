@@ -25,12 +25,20 @@ describe("eventCreate", () => {
       slugDe: "sommerkonzert",
       description: { de: "<p>Draußen</p>", en: "<p>Outside</p>" },
       // not in date order
-      dates: [dateRow(berlin, "2030-06-10", "19:00", "21:00"), dateRow(berlin, "2030-06-01", "18:00", "20:00"), dateRow(berlin, "2030-06-05")],
+      dates: [
+        dateRow(berlin, "2030-06-10", "19:00", "21:00"),
+        dateRow(berlin, "2030-06-01", "18:00", "20:00"),
+        dateRow(berlin, "2030-06-05"),
+      ],
       termIds: [konzert.id, theater.id],
       locationId: loc,
       socialMedia: { website: "https://example.org" },
     });
-    const res = await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    const res = await api.gql(
+      eventCreateMutationGQL,
+      { data },
+      { as: contributor }
+    );
     expect(res.errors).toBeUndefined();
     const created = res.data?.eventCreate;
     expect(created).toMatchObject({
@@ -51,10 +59,16 @@ describe("eventCreate", () => {
     expect(row?.ownerId).toBe(base.users.contributor.id);
     expect(row?.isImported).toBe(false);
     expect(row?.dates).toHaveLength(3);
-    expect(row?.terms.map((t) => t.id).sort()).toEqual([konzert.id, theater.id].sort());
+    expect(row?.terms.map((t) => t.id).sort()).toEqual(
+      [konzert.id, theater.id].sort()
+    );
     expect(row?.locations.map((l) => l.id)).toEqual([loc]);
-    expect(row?.firstEventDate?.toISOString()).toBe(berlin("2030-06-01 00:00").toISOString());
-    expect(row?.lastEventDate?.toISOString()).toBe(berlin("2030-06-10 00:00").toISOString());
+    expect(row?.firstEventDate?.toISOString()).toBe(
+      berlin("2030-06-01 00:00").toISOString()
+    );
+    expect(row?.lastEventDate?.toISOString()).toBe(
+      berlin("2030-06-10 00:00").toISOString()
+    );
     // fullText is built like the DAO does (admin keyword search depends on it)
     expect(row?.fullText).toContain("Sommerkonzert");
     expect(row?.fullText).toContain("sommerkonzert-en");
@@ -65,7 +79,13 @@ describe("eventCreate", () => {
     const base = getBaseline();
     const editor = await api.loginAs("editor");
 
-    const data = { ...createPayload({ ownerId: base.users.editor.id, slugDe: "ohne-import-flag" }), isImported: null };
+    const data = {
+      ...createPayload({
+        ownerId: base.users.editor.id,
+        slugDe: "ohne-import-flag",
+      }),
+      isImported: null,
+    };
     const res = await api.gql(eventCreateMutationGQL, { data }, { as: editor });
     expect(res.errors).toBeUndefined();
     const id = res.data?.eventCreate?.id;
@@ -84,7 +104,16 @@ describe("eventCreate", () => {
     const contributor = await api.loginAs("contributor");
 
     // Create.tsx derives slug.en = slug.de + "-en", so typing "jazz" collides in both languages
-    const res = await api.gql(eventCreateMutationGQL, { data: createPayload({ ownerId: base.users.contributor.id, slugDe: "jazz" }) }, { as: contributor });
+    const res = await api.gql(
+      eventCreateMutationGQL,
+      {
+        data: createPayload({
+          ownerId: base.users.contributor.id,
+          slugDe: "jazz",
+        }),
+      },
+      { as: contributor }
+    );
     expect(res.data ?? null).toBeNull();
     const msg = res.errors?.[0]?.message ?? "";
     expect(msg).toContain("Slug is not unique");
@@ -94,7 +123,15 @@ describe("eventCreate", () => {
     // only the EN slug collides -> the SPA marks only slug_en
     const enOnly = await api.gql(
       eventCreateMutationGQL,
-      { data: { ...createPayload({ ownerId: base.users.contributor.id, slugDe: "anderes" }), slug: { de: "anderes", en: "jazz-en" } } },
+      {
+        data: {
+          ...createPayload({
+            ownerId: base.users.contributor.id,
+            slugDe: "anderes",
+          }),
+          slug: { de: "anderes", en: "jazz-en" },
+        },
+      },
       { as: contributor }
     );
     expect(enOnly.errors?.[0]?.message).toContain("Slug is not unique");
@@ -106,23 +143,40 @@ describe("eventCreate", () => {
     const api = await startTestApi();
     const base = getBaseline();
     const contributor = await api.loginAs("contributor");
-    const data = { ...createPayload({ ownerId: base.users.contributor.id }), slug: { de: "gleich", en: "gleich" } };
+    const data = {
+      ...createPayload({ ownerId: base.users.contributor.id }),
+      slug: { de: "gleich", en: "gleich" },
+    };
 
-    const res = await api.gql(eventCreateMutationGQL, { data }, { as: contributor });
+    const res = await api.gql(
+      eventCreateMutationGQL,
+      { data },
+      { as: contributor }
+    );
     expect(res.errors?.[0]?.message).toContain("Slug is not unique");
     expect(res.data ?? null).toBeNull();
     expect(await testDb().event.count()).toBe(0);
   });
 
-  it.each(["user", "anonymous"] as const)("E19 eventCreate as %s is rejected and nothing is written", async (who) => {
-    const api = await startTestApi();
-    const base = getBaseline();
-    const session = who === "user" ? await api.loginAs("user") : undefined;
-    const data = createPayload({ ownerId: base.users.user.id, slugDe: "verboten" });
+  it.each(["user", "anonymous"] as const)(
+    "E19 eventCreate as %s is rejected and nothing is written",
+    async (who) => {
+      const api = await startTestApi();
+      const base = getBaseline();
+      const session = who === "user" ? await api.loginAs("user") : undefined;
+      const data = createPayload({
+        ownerId: base.users.user.id,
+        slugDe: "verboten",
+      });
 
-    const res = await api.gql(eventCreateMutationGQL, { data }, { as: session });
-    expect(res.errors?.length ?? 0).toBeGreaterThan(0);
-    expect(res.data ?? null).toBeNull();
-    expect(await testDb().event.count()).toBe(0);
-  });
+      const res = await api.gql(
+        eventCreateMutationGQL,
+        { data },
+        { as: session }
+      );
+      expect(res.errors?.length ?? 0).toBeGreaterThan(0);
+      expect(res.data ?? null).toBeNull();
+      expect(await testDb().event.count()).toBe(0);
+    }
+  );
 });

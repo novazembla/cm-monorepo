@@ -24,10 +24,14 @@ const READ_FULL = /* GraphQL */ `
   }
 `;
 
-const READ_LOCATION_ID = "query ($id: Int!) { tourStopRead(id: $id) { id locationId } }";
+const READ_LOCATION_ID =
+  "query ($id: Int!) { tourStopRead(id: $id) { id locationId } }";
 
 /** The answer for an id that does not exist, as the reference for "not found". */
-async function missingAnswer(api: Awaited<ReturnType<typeof startTestApi>>, as?: Session) {
+async function missingAnswer(
+  api: Awaited<ReturnType<typeof startTestApi>>,
+  as?: Session
+) {
   return api.gql(READ_STOP, { id: 999999 }, as ? { as } : {});
 }
 
@@ -37,11 +41,25 @@ function expectNotFound(res: GqlResult, missing: GqlResult) {
   expect(res.errors?.[0]?.message).toBe(missing.errors?.[0]?.message);
 }
 
-async function stopIn(o: { tourOwner?: number; tourStatus?: number; locationStatus?: number } = {}) {
+async function stopIn(
+  o: { tourOwner?: number; tourStatus?: number; locationStatus?: number } = {}
+) {
   const f = getFactories();
-  const loc = await f.location({ status: o.locationStatus ?? PublishStatus.PUBLISHED, title: "Halteort" });
-  const tour = await f.tour({ ownerId: o.tourOwner, status: o.tourStatus ?? PublishStatus.PUBLISHED });
-  const stop = await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, numberByCount: true, title: "Halt" });
+  const loc = await f.location({
+    status: o.locationStatus ?? PublishStatus.PUBLISHED,
+    title: "Halteort",
+  });
+  const tour = await f.tour({
+    ownerId: o.tourOwner,
+    status: o.tourStatus ?? PublishStatus.PUBLISHED,
+  });
+  const stop = await f.tourStop({
+    tourId: tour.id,
+    locationId: loc.id,
+    ownerFromTour: true,
+    numberByCount: true,
+    title: "Halt",
+  });
   return { loc, tour, stop };
 }
 
@@ -51,7 +69,11 @@ describe("tourStopRead: editor", () => {
     const base = getBaseline();
     const f = getFactories();
     const loc = await f.location({ title: "Halteort" });
-    const tour = await f.tour({ ownerId: base.users.contributor.id, status: PublishStatus.DRAFT, title: "Rundgang" });
+    const tour = await f.tour({
+      ownerId: base.users.contributor.id,
+      status: PublishStatus.DRAFT,
+      title: "Rundgang",
+    });
     const stop = await f.tourStop({
       tourId: tour.id,
       locationId: loc.id,
@@ -73,16 +95,25 @@ describe("tourStopRead: editor", () => {
       number: 1,
       tour: { id: tour.id, title: { de: "Rundgang", en: "Rundgang" } },
       location: { id: loc.id },
-      heroImage: { id: stop.heroImage!.id, alt: { de: "Held", en: "Hero" }, cropPosition: 2 },
+      heroImage: {
+        id: stop.heroImage!.id,
+        alt: { de: "Held", en: "Hero" },
+        cropPosition: 2,
+      },
     });
-    expect(read.images.map((i: { id: number }) => i.id).sort()).toEqual(stop.images.map((i) => i.id).sort());
+    expect(read.images.map((i: { id: number }) => i.id).sort()).toEqual(
+      stop.images.map((i) => i.id).sort()
+    );
   });
 });
 
 describe("tourStopRead: contributor", () => {
   it("a contributor reads a stop of an own tour (T-S2)", async () => {
     const api = await startTestApi();
-    const { stop } = await stopIn({ tourOwner: getBaseline().users.contributor.id, tourStatus: PublishStatus.DRAFT });
+    const { stop } = await stopIn({
+      tourOwner: getBaseline().users.contributor.id,
+      tourStatus: PublishStatus.DRAFT,
+    });
     const contributor = await api.loginAs("contributor");
 
     const res = await api.gql(READ_STOP, { id: stop.id }, { as: contributor });
@@ -103,7 +134,10 @@ describe("tourStopRead: contributor", () => {
 
   it("a contributor reads a stop of an own trashed tour, as tour does (T-S2)", async () => {
     const api = await startTestApi();
-    const { stop } = await stopIn({ tourOwner: getBaseline().users.contributor.id, tourStatus: PublishStatus.TRASHED });
+    const { stop } = await stopIn({
+      tourOwner: getBaseline().users.contributor.id,
+      tourStatus: PublishStatus.TRASHED,
+    });
     const contributor = await api.loginAs("contributor");
 
     const res = await api.gql(READ_STOP, { id: stop.id }, { as: contributor });
@@ -121,7 +155,10 @@ describe("tourStopRead: anonymous", () => {
     const res = await api.gql(READ_STOP, { id: stop.id });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tourStopRead).toMatchObject({ id: stop.id, location: { id: loc.id } });
+    expect(res.data.tourStopRead).toMatchObject({
+      id: stop.id,
+      location: { id: loc.id },
+    });
   });
 
   it("an anonymous caller does not find a stop of a draft tour (T-S3)", async () => {
@@ -149,7 +186,11 @@ describe("tourStopRead: locationId", () => {
     const { stop, loc } = await stopIn();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(READ_LOCATION_ID, { id: stop.id }, { as: editor });
+    const res = await api.gql(
+      READ_LOCATION_ID,
+      { id: stop.id },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data.tourStopRead.locationId).toBe(loc.id);

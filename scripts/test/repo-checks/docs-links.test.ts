@@ -21,7 +21,8 @@ const markdownFiles = (): string[] => {
   return out;
 };
 
-const LINK_RE = /\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|^\s*\[[^\]]+\]:\s*(\S+)/gm;
+const LINK_RE =
+  /\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|^\s*\[[^\]]+\]:\s*(\S+)/gm;
 
 describe("markdown links", () => {
   it("every relative link in docs/ and README.md resolves to an existing file", () => {
@@ -37,9 +38,12 @@ describe("markdown links", () => {
         const raw = m[1] ?? m[2];
         if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("#")) continue;
         const target = decodeURIComponent(raw.split("#")[0].split("?")[0]);
-        const abs = target.startsWith("/") ? join(REPO_ROOT, target) : resolve(dirname(file), target);
+        const abs = target.startsWith("/")
+          ? join(REPO_ROOT, target)
+          : resolve(dirname(file), target);
         checked++;
-        if (!existsSync(abs)) dangling.push(`${relative(REPO_ROOT, file)} -> ${raw}`);
+        if (!existsSync(abs))
+          dangling.push(`${relative(REPO_ROOT, file)} -> ${raw}`);
       }
     }
     expect(checked).toBeGreaterThan(10);

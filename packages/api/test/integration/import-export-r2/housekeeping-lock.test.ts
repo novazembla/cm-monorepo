@@ -12,7 +12,12 @@ import { describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { getFactories } from "../../support/db";
 import { apiModule, apiPrisma, holdCall } from "../../support/interleave";
-import { DataExportStatus, DataImportStatus, FALLBACK_MS, settlesWithin } from "./helpers";
+import {
+  DataExportStatus,
+  DataImportStatus,
+  FALLBACK_MS,
+  settlesWithin,
+} from "./helpers";
 
 const spawned = vi.hoisted(() => [] as { cmd: string; args: string[] }[]);
 
@@ -24,11 +29,19 @@ const fakeSpawn = (cmd: string, args: string[]) => {
   return child;
 };
 
-vi.mock("child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
-vi.mock("node:child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
+vi.mock("child_process", async (orig) => ({
+  ...(await orig<any>()),
+  spawn: vi.fn(fakeSpawn),
+}));
+vi.mock("node:child_process", async (orig) => ({
+  ...(await orig<any>()),
+  spawn: vi.fn(fakeSpawn),
+}));
 
 const housekeeping = () =>
-  apiModule<typeof import("../../../src/cron-jobs/cronDbHouseKeeping")>("cron-jobs/cronDbHouseKeeping");
+  apiModule<typeof import("../../../src/cron-jobs/cronDbHouseKeeping")>(
+    "cron-jobs/cronDbHouseKeeping"
+  );
 
 /** Starts two job runs, holds the first one's `findFirst` on `delegate`, lets the other finish, then releases. */
 async function twoOverlappingRuns(delegate: object) {
@@ -46,24 +59,34 @@ async function twoOverlappingRuns(delegate: object) {
 
 describe("housekeeping: one script run per import/export", () => {
   it("two overlapping housekeeping runs start the import script for an import in PROCESS only once", async () => {
-    const imp = await getFactories().dataImport({ type: "event", status: DataImportStatus.PROCESS });
+    const imp = await getFactories().dataImport({
+      type: "event",
+      status: DataImportStatus.PROCESS,
+    });
     const prisma = await apiPrisma();
     spawned.length = 0;
 
     await twoOverlappingRuns(prisma.dataImport);
 
-    const forImport = spawned.filter((s) => s.args[1] === `--importId=${imp.id}`);
+    const forImport = spawned.filter(
+      (s) => s.args[1] === `--importId=${imp.id}`
+    );
     expect(forImport).toHaveLength(1);
   }, 20_000);
 
   it("two overlapping housekeeping runs start the export script for an export in PROCESS only once", async () => {
-    const exp = await getFactories().dataExport({ type: "event", status: DataExportStatus.PROCESS });
+    const exp = await getFactories().dataExport({
+      type: "event",
+      status: DataExportStatus.PROCESS,
+    });
     const prisma = await apiPrisma();
     spawned.length = 0;
 
     await twoOverlappingRuns(prisma.dataExport);
 
-    const forExport = spawned.filter((s) => s.args[1] === `--exportId=${exp.id}`);
+    const forExport = spawned.filter(
+      (s) => s.args[1] === `--exportId=${exp.id}`
+    );
     expect(forExport).toHaveLength(1);
   }, 20_000);
 });

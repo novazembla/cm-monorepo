@@ -6,9 +6,16 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import Update from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { BUG_ASSERT, eventFixture, updateQueryResult, updateRoute } from "./fixtures";
+import {
+  BUG_ASSERT,
+  eventFixture,
+  updateQueryResult,
+  updateRoute,
+} from "./fixtures";
 
-const okUpdate = (vars: Record<string, any>) => ({ data: { eventUpdate: { id: vars.id } } });
+const okUpdate = (vars: Record<string, any>) => ({
+  data: { eventUpdate: { id: vars.id } },
+});
 
 // saving a published event fires 8 cache-warming fetches; keep them off the network
 const renderUpdate = (event = eventFixture()) => {
@@ -20,17 +27,31 @@ const renderUpdate = (event = eventFixture()) => {
   });
 };
 
-const dateInputs = () => page.getByRole("textbox", { name: "Date", exact: true });
-const beginInputs = () => page.getByRole("textbox", { name: "Begin", exact: true });
+const dateInputs = () =>
+  page.getByRole("textbox", { name: "Date", exact: true });
+const beginInputs = () =>
+  page.getByRole("textbox", { name: "Begin", exact: true });
 const endInputs = () => page.getByRole("textbox", { name: "End", exact: true });
-const removeButtons = () => page.getByRole("button", { name: "Remove", exact: true });
-const cloneButtons = () => page.getByRole("button", { name: "Clone current line", exact: true });
+const removeButtons = () =>
+  page.getByRole("button", { name: "Remove", exact: true });
+const cloneButtons = () =>
+  page.getByRole("button", { name: "Clone current line", exact: true });
 
 const twoDates = () =>
   eventFixture({
     dates: [
-      { id: 101, date: "2030-04-30T22:00:00.000Z", begin: "2030-05-01T08:00:00.000Z", end: "2030-05-01T16:00:00.000Z" },
-      { id: 102, date: "2030-05-02T22:00:00.000Z", begin: "2030-05-03T17:00:00.000Z", end: "2030-05-03T20:30:00.000Z" },
+      {
+        id: 101,
+        date: "2030-04-30T22:00:00.000Z",
+        begin: "2030-05-01T08:00:00.000Z",
+        end: "2030-05-01T16:00:00.000Z",
+      },
+      {
+        id: 102,
+        date: "2030-05-02T22:00:00.000Z",
+        begin: "2030-05-03T17:00:00.000Z",
+        end: "2030-05-03T20:30:00.000Z",
+      },
     ],
   });
 
@@ -47,8 +68,17 @@ describe("Events dates table", () => {
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
     expect(r.apollo.lastCall("eventUpdate")?.variables.data.dates).toEqual([
-      { id: 101, date: "2030-04-30T22:00:00.000Z", begin: "2030-05-01T08:00:00.000Z", end: "2030-05-01T16:00:00.000Z" },
-      { date: "2030-05-01T22:00:00.000Z", begin: "2030-05-02T08:00:00.000Z", end: "2030-05-02T16:00:00.000Z" },
+      {
+        id: 101,
+        date: "2030-04-30T22:00:00.000Z",
+        begin: "2030-05-01T08:00:00.000Z",
+        end: "2030-05-01T16:00:00.000Z",
+      },
+      {
+        date: "2030-05-01T22:00:00.000Z",
+        begin: "2030-05-02T08:00:00.000Z",
+        end: "2030-05-02T16:00:00.000Z",
+      },
     ]);
   });
 
@@ -70,7 +100,12 @@ describe("Events dates table", () => {
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
     expect(r.apollo.lastCall("eventUpdate")?.variables.data.dates).toEqual([
-      { id: 102, date: "2030-05-02T22:00:00.000Z", begin: "2030-05-03T17:00:00.000Z", end: "2030-05-03T20:30:00.000Z" },
+      {
+        id: 102,
+        date: "2030-05-02T22:00:00.000Z",
+        begin: "2030-05-03T17:00:00.000Z",
+        end: "2030-05-03T20:30:00.000Z",
+      },
     ]);
   });
 

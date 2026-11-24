@@ -13,18 +13,27 @@ function failingThen(...outcomes: Array<Error | "ok">) {
 
 describe("start-up retry of the browser setup", () => {
   it.each([
-    ["Frame was detached", "keyboard.press: Error: frame.evaluate: Frame was detached"],
-    ["a missing vitest-iframe", 'Cannot find "vitest-iframe" on the page. This is a bug in Vitest'],
-  ])("first attempt fails with %s: retried once, succeeds, logged once", async (_name, message) => {
-    const command = failingThen(new Error(message));
-    const log = vi.fn();
-    const retry = await retryStartupOnce(command, LABEL, log);
-    expect(command).toHaveBeenCalledTimes(2);
-    expect(log).toHaveBeenCalledTimes(1);
-    expect(log.mock.calls[0][0]).toContain("[startup-retry]");
-    expect(log.mock.calls[0][0]).toContain(message);
-    expect(retry).toEqual({ label: LABEL, error: message });
-  });
+    [
+      "Frame was detached",
+      "keyboard.press: Error: frame.evaluate: Frame was detached",
+    ],
+    [
+      "a missing vitest-iframe",
+      'Cannot find "vitest-iframe" on the page. This is a bug in Vitest',
+    ],
+  ])(
+    "first attempt fails with %s: retried once, succeeds, logged once",
+    async (_name, message) => {
+      const command = failingThen(new Error(message));
+      const log = vi.fn();
+      const retry = await retryStartupOnce(command, LABEL, log);
+      expect(command).toHaveBeenCalledTimes(2);
+      expect(log).toHaveBeenCalledTimes(1);
+      expect(log.mock.calls[0][0]).toContain("[startup-retry]");
+      expect(log.mock.calls[0][0]).toContain(message);
+      expect(retry).toEqual({ label: LABEL, error: message });
+    }
+  );
 
   it("a command that works at once is not retried and not logged", async () => {
     const command = failingThen();
@@ -45,7 +54,9 @@ describe("start-up retry of the browser setup", () => {
 
   it("both attempts fail with the lookup error: the second error is thrown, no second retry", async () => {
     const first = new Error("frame.evaluate: Frame was detached");
-    const second = new Error('Cannot find "vitest-iframe" on the page. This is a bug in Vitest');
+    const second = new Error(
+      'Cannot find "vitest-iframe" on the page. This is a bug in Vitest'
+    );
     const command = failingThen(first, second);
     const log = vi.fn();
     await expect(retryStartupOnce(command, LABEL, log)).rejects.toBe(second);

@@ -22,12 +22,30 @@ import Update from "~/modules/Tours/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
-import { tourFixture, tourHandlers, tourStopItem, tourUpdateRoute, tourWithoutStopsFixture } from "../../support/data";
-import { BUG_ASSERT, FRONTEND, button, cancelEntry, leaveGuardArmed, mapBuilt, sleep, textbox, tourCacheWarmingUrls } from "./helpers";
+import {
+  tourFixture,
+  tourHandlers,
+  tourStopItem,
+  tourUpdateRoute,
+  tourWithoutStopsFixture,
+} from "../../support/data";
+import {
+  BUG_ASSERT,
+  FRONTEND,
+  button,
+  cancelEntry,
+  leaveGuardArmed,
+  mapBuilt,
+  sleep,
+  textbox,
+  tourCacheWarmingUrls,
+} from "./helpers";
 
 const CONTRIBUTOR_ID = 3;
 
-const renderUpdate = (opts: { user?: Role; tour?: Record<string, unknown> } = {}) => {
+const renderUpdate = (
+  opts: { user?: Role; tour?: Record<string, unknown> } = {}
+) => {
   const fetchSpy = mockWindowFetch();
   const tour = opts.tour ?? tourFixture();
   const r = renderWithProviders(<Update />, {
@@ -39,26 +57,40 @@ const renderUpdate = (opts: { user?: Role; tour?: Record<string, unknown> } = {}
 };
 
 const titleDe = () => textbox("Title (de)");
-const lastUpdateData = (r: ReturnType<typeof renderUpdate>) => r.apollo.lastCall("tourUpdate")?.variables.data;
+const lastUpdateData = (r: ReturnType<typeof renderUpdate>) =>
+  r.apollo.lastCall("tourUpdate")?.variables.data;
 /** The cache-warming requests among the window.fetch calls (maplibre's style request goes to the same host). */
 const warmingCalls = (r: ReturnType<typeof renderUpdate>, urls: string[]) =>
-  r.fetchSpy.mock.calls.map((c) => String(c[0])).filter((url) => urls.includes(url));
+  r.fetchSpy.mock.calls
+    .map((c) => String(c[0]))
+    .filter((url) => urls.includes(url));
 
-const statusSelect = () => page.getByRole("combobox", { name: "Publish status" });
-const option = (name: string) => page.getByRole("option", { name, exact: true });
+const statusSelect = () =>
+  page.getByRole("combobox", { name: "Publish status" });
+const option = (name: string) =>
+  page.getByRole("option", { name, exact: true });
 const chooseStatus = async (label: string) => {
   await statusSelect().click();
   await option(label).click();
 };
-const ownerSelect = () => page.getByRole("combobox", { name: /^(Tour author|Owner|Author)$/ });
+const ownerSelect = () =>
+  page.getByRole("combobox", { name: /^(Tour author|Owner|Author)$/ });
 
-const mapContainer = () => document.querySelector<HTMLElement>(".mapcontainer.leaflet-container");
-const lengthText = () => document.body.innerText.match(/~(\d+\.\d\d)km \/ \d+\.\d\dmi/)?.[1];
+const mapContainer = () =>
+  document.querySelector<HTMLElement>(".mapcontainer.leaflet-container");
+const lengthText = () =>
+  document.body.innerText.match(/~(\d+\.\d\d)km \/ \d+\.\d\dmi/)?.[1];
 
 describe("Tours Update: load", () => {
   it("loads title, slug, order number, texts, duration, distance, hero image and the stops in number order (T-UI6)", async () => {
     // the query delivers the stops out of order; the listing sorts them by number
-    const tour = tourFixture({ tourStops: [tourStopItem(53, 3), tourStopItem(51, 1), tourStopItem(52, 2)] });
+    const tour = tourFixture({
+      tourStops: [
+        tourStopItem(53, 3),
+        tourStopItem(51, 1),
+        tourStopItem(52, 2),
+      ],
+    });
     const r = renderUpdate({ tour });
 
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
@@ -73,24 +105,38 @@ describe("Tours Update: load", () => {
     await expect.element(textbox("Distance (en)")).toHaveValue("3 km");
     await expect.element(textbox("Intro (DE)")).toMatchTextContent("Anriss");
     await expect.element(textbox("Intro (EN)")).toMatchTextContent("Teaser");
-    await expect.element(textbox("Description (EN)")).toMatchTextContent("Description");
+    await expect
+      .element(textbox("Description (EN)"))
+      .toMatchTextContent("Description");
 
-    await expect.element(page.getByRole("img", { name: "Featured image" })).toBeInTheDocument();
+    await expect
+      .element(page.getByRole("img", { name: "Featured image" }))
+      .toBeInTheDocument();
     const hero = page.getByRole("group", { name: "Featured image" });
-    await expect.element(hero.getByRole("textbox", { name: "Alternative text (de)" })).toHaveValue("Bild 311");
+    await expect
+      .element(hero.getByRole("textbox", { name: "Alternative text (de)" }))
+      .toHaveValue("Bild 311");
 
     await expect.element(page.getByText("Stop 3")).toBeVisible();
     const order = () =>
-      [...document.querySelectorAll("[data-rfd-draggable-id]")].map((el) => el.getAttribute("data-rfd-draggable-id"));
+      [...document.querySelectorAll("[data-rfd-draggable-id]")].map((el) =>
+        el.getAttribute("data-rfd-draggable-id")
+      );
     expect(order()).toEqual(["stop-51", "stop-52", "stop-53"]);
-    expect([...document.querySelectorAll("[data-rfd-draggable-id] .number")].map((el) => el.textContent)).toEqual(["1", "2", "3"]);
+    expect(
+      [...document.querySelectorAll("[data-rfd-draggable-id] .number")].map(
+        (el) => el.textContent
+      )
+    ).toEqual(["1", "2", "3"]);
     await expect.poll(mapBuilt).toBe(true);
   });
 });
 
 describe("Tours Update: path editor", () => {
   it("drawing a path on a tour without path marks the form dirty once the path editor reports it (T-UI7)", async () => {
-    renderUpdate({ tour: tourWithoutStopsFixture({ status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      tour: tourWithoutStopsFixture({ status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Leere Tour");
     await expect.poll(() => !!mapContainer(), { timeout: 5_000 }).toBe(true);
     expect(lengthText()).toBe("0.00");
@@ -102,17 +148,37 @@ describe("Tours Update: path editor", () => {
     expect(leaveGuardArmed()).toBe(false);
 
     // keep the toolbar clear of the sticky sub navigation
-    present(mapContainer(), "the map container").scrollIntoView({ block: "center" });
+    present(mapContainer(), "the map container").scrollIntoView({
+      block: "center",
+    });
     await page.getByTitle("Draw Polyline").click();
-    const { width, height } = present(mapContainer(), "the map container").getBoundingClientRect();
+    const { width, height } = present(
+      mapContainer(),
+      "the map container"
+    ).getBoundingClientRect();
     const points = [
       { x: Math.round(width * 0.3), y: Math.round(height * 0.3) },
       { x: Math.round(width * 0.6), y: Math.round(height * 0.5) },
     ];
     // a fresh locator per click: the derived locator depends on the container's text (Geoman's tooltip changes)
-    for (const position of points) await userEvent.click(page.elementLocator(present(mapContainer(), "the map container")), { position });
-    await page.elementLocator(present(document.querySelector<HTMLElement>(".leaflet-pm-actions-container .action-finish"), "the finish action of the drawing toolbar")).click();
-    await expect.poll(() => Number(lengthText()), { timeout: 5_000 }).toBeGreaterThan(0);
+    for (const position of points)
+      await userEvent.click(
+        page.elementLocator(present(mapContainer(), "the map container")),
+        { position }
+      );
+    await page
+      .elementLocator(
+        present(
+          document.querySelector<HTMLElement>(
+            ".leaflet-pm-actions-container .action-finish"
+          ),
+          "the finish action of the drawing toolbar"
+        )
+      )
+      .click();
+    await expect
+      .poll(() => Number(lengthText()), { timeout: 5_000 })
+      .toBeGreaterThan(0);
 
     await expect.poll(leaveGuardArmed, { timeout: 5_000 }).toBe(true);
   });
@@ -122,31 +188,40 @@ describe("Tours Update: cache warming after saving", () => {
   const urls = tourCacheWarmingUrls(FRONTEND, "rundgang-mitte", "walk-mitte");
 
   it("setting Published and saving requests the 8 frontend URLs (T-UI9)", async () => {
-    const r = renderUpdate({ tour: tourFixture({ status: PublishStatus.DRAFT }) });
+    const r = renderUpdate({
+      tour: tourFixture({ status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
 
     await chooseStatus("Published");
     await button("Update").click();
 
-    await expect.poll(() => lastUpdateData(r)?.status).toBe(PublishStatus.PUBLISHED);
+    await expect
+      .poll(() => lastUpdateData(r)?.status)
+      .toBe(PublishStatus.PUBLISHED);
     await expect.poll(() => warmingCalls(r, urls).length).toBe(8);
     expect(warmingCalls(r, urls)).toEqual(urls);
   });
 
   it("[BUG] KB-10402 changing a published tour to Draft and saving also requests the frontend URLs (T-UI9)", async () => {
-    const r = renderUpdate({ tour: tourFixture({ status: PublishStatus.PUBLISHED }) });
+    const r = renderUpdate({
+      tour: tourFixture({ status: PublishStatus.PUBLISHED }),
+    });
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
 
     await chooseStatus("Draft");
     await button("Update").click();
-    await expect.poll(() => lastUpdateData(r)?.status).toBe(PublishStatus.DRAFT);
+    await expect
+      .poll(() => lastUpdateData(r)?.status)
+      .toBe(PublishStatus.DRAFT);
 
     await expect.poll(() => warmingCalls(r, urls).length, BUG_ASSERT).toBe(8);
   });
 });
 
 describe("Tours Update: contributor on an own tour", () => {
-  const ownTour = () => tourFixture({ ownerId: CONTRIBUTOR_ID, status: PublishStatus.DRAFT });
+  const ownTour = () =>
+    tourFixture({ ownerId: CONTRIBUTOR_ID, status: PublishStatus.DRAFT });
 
   it("a contributor sees the Update button on an own tour and saving sends tourUpdate (T-UI8)", async () => {
     const r = renderUpdate({ user: "contributor", tour: ownTour() });
@@ -155,7 +230,9 @@ describe("Tours Update: contributor on an own tour", () => {
 
     await expect.element(button("Update"), BUG_ASSERT).toBeVisible();
     await button("Update").click();
-    await expect.poll(() => lastUpdateData(r)?.owner).toEqual({ connect: { id: CONTRIBUTOR_ID } });
+    await expect
+      .poll(() => lastUpdateData(r)?.owner)
+      .toEqual({ connect: { id: CONTRIBUTOR_ID } });
   });
 
   it("a contributor gets the Cancel button on the Update screen of an own tour (T-UI10)", async () => {
@@ -166,10 +243,15 @@ describe("Tours Update: contributor on an own tour", () => {
   });
 
   it("an editor can use the author select on an own-by-contributor tour (control)", async () => {
-    renderUpdate({ user: "editor", tour: tourFixture({ ownerId: CONTRIBUTOR_ID }) });
+    renderUpdate({
+      user: "editor",
+      tour: tourFixture({ ownerId: CONTRIBUTOR_ID }),
+    });
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
 
-    await expect.element(page.getByRole("combobox", { name: /^(Tour author|Owner)$/ })).toBeEnabled();
+    await expect
+      .element(page.getByRole("combobox", { name: /^(Tour author|Owner)$/ }))
+      .toBeEnabled();
   });
 
   it("an editor gets the Cancel button on the Update screen (control for T-UI10)", async () => {
@@ -184,7 +266,9 @@ describe("Tours Update: contributor on an own tour", () => {
     await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
     await expect.element(ownerSelect()).toBeVisible();
     // the form disables the field (its label is marked disabled); the combobox itself must follow
-    await expect.element(page.getByText(/^(Tour author|Owner|Author)\s*\*?$/)).toHaveAttribute("data-disabled");
+    await expect
+      .element(page.getByText(/^(Tour author|Owner|Author)\s*\*?$/))
+      .toHaveAttribute("data-disabled");
 
     await expect.element(ownerSelect(), BUG_ASSERT).toBeDisabled();
   });
@@ -205,6 +289,12 @@ describe("Tours Update: status select", () => {
     renderUpdate({ tour: tourFixture({ status: PublishStatus.AUTODRAFT }) });
     await expect.element(titleDe()).toHaveValue(tourFixture().title.de);
 
-    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("Draft");
+    await expect
+      .poll(
+        () =>
+          page.getByRole("combobox", { name: "Publish status" }).element()
+            .textContent
+      )
+      .toBe("Draft");
   });
 });

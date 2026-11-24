@@ -25,7 +25,9 @@ export interface NetworkLog {
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 const frontendOrigin = new URL(FRONTEND_URL).origin;
 
-export async function installNetworkGuard(context: BrowserContext): Promise<NetworkLog> {
+export async function installNetworkGuard(
+  context: BrowserContext
+): Promise<NetworkLog> {
   const log: NetworkLog = { frontendRequests: [], blocked: [] };
   await context.route("**/*", (route) => {
     const url = route.request().url();
@@ -35,7 +37,8 @@ export async function installNetworkGuard(context: BrowserContext): Promise<Netw
     } catch {
       return route.continue();
     }
-    if (u.protocol === "data:" || u.protocol === "blob:") return route.continue();
+    if (u.protocol === "data:" || u.protocol === "blob:")
+      return route.continue();
     if (u.origin === frontendOrigin) {
       log.frontendRequests.push(url);
       return route.abort();

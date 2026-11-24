@@ -35,10 +35,14 @@ export interface FrontendFixture {
 
 export const FRONTEND_FIXTURE = resolve(FIXTURES, "frontend/documents.json");
 
-export const loadFrontendFixture = (): FrontendFixture => JSON.parse(readFileSync(FRONTEND_FIXTURE, "utf8"));
+export const loadFrontendFixture = (): FrontendFixture =>
+  JSON.parse(readFileSync(FRONTEND_FIXTURE, "utf8"));
 
-export const loadFrontendDocuments = (): FrontendDocument[] => loadFrontendFixture().documents;
+export const loadFrontendDocuments = (): FrontendDocument[] =>
+  loadFrontendFixture().documents;
 
-export const previewDocuments = (): FrontendDocument[] => loadFrontendDocuments().filter((d) => d.preview);
+export const previewDocuments = (): FrontendDocument[] =>
+  loadFrontendDocuments().filter((d) => d.preview);
 
-export const previewRootFields = (): string[] => [...new Set(previewDocuments().flatMap((d) => d.rootFields))].sort();
+export const previewRootFields = (): string[] =>
+  [...new Set(previewDocuments().flatMap((d) => d.rootFields))].sort();

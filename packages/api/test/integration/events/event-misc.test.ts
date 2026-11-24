@@ -7,7 +7,12 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import { berlin } from "../../support/time";
-import { ADMIN_USERS_QUERY, EVENT_SUGGESTION_MUTATION, MODULE_TAXONOMIES_QUERY, dateRow } from "./documents";
+import {
+  ADMIN_USERS_QUERY,
+  EVENT_SUGGESTION_MUTATION,
+  MODULE_TAXONOMIES_QUERY,
+  dateRow,
+} from "./documents";
 
 const suggestionData = (termId: number) => ({
   title: { de: "Hofkonzert", en: "Courtyard concert" },
@@ -25,13 +30,20 @@ const suggestionData = (termId: number) => ({
 describe("eventSuggestion (public)", () => {
   it("E35 creates an event with status SUGGESTION owned by the ownsSubmittedSuggestions user (response typed Location)", async () => {
     const api = await startTestApi();
-    const owner = await getFactories().user({ role: "editor", ownsSubmittedSuggestions: true });
+    const owner = await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
     const [konzert] = getBaseline().eventType.terms;
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, { data: suggestionData(konzert.id) });
+    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+      data: suggestionData(konzert.id),
+    });
     expect(res.errors).toBeUndefined();
 
-    const rows = await testDb().event.findMany({ include: { dates: true, terms: true } });
+    const rows = await testDb().event.findMany({
+      include: { dates: true, terms: true },
+    });
     expect(rows).toHaveLength(1);
     const row = rows[0];
     expect(row).toMatchObject({
@@ -57,7 +69,9 @@ describe("eventSuggestion (public)", () => {
     const api = await startTestApi();
     const [konzert] = getBaseline().eventType.terms;
 
-    const res = await api.gql(EVENT_SUGGESTION_MUTATION, { data: suggestionData(konzert.id) });
+    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+      data: suggestionData(konzert.id),
+    });
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
     expect(res.data ?? null).toBeNull();
     expect(await testDb().event.count()).toBe(0);
@@ -71,18 +85,32 @@ describe("expired access token", () => {
     await getFactories().event({ status: PublishStatus.PUBLISHED });
     const editor = await api.loginAs("editor");
     // 02 §1.3: an access token is a JWT signed with the API secret; generateToken writes nothing to the DB
-    const { generateToken } = await import("../../../src/services/serviceToken");
-    const expired = generateToken("backend", { id: editor.user.id }, "editor", new Date(Date.now() - 60_000), "access");
+    const { generateToken } = await import(
+      "../../../src/services/serviceToken"
+    );
+    const expired = generateToken(
+      "backend",
+      { id: editor.user.id },
+      "editor",
+      new Date(Date.now() - 60_000),
+      "access"
+    );
 
-    const res = await api.gql("query { events { totalCount events { id } } }", {}, { token: expired, cookie: editor.refreshCookie });
+    const res = await api.gql(
+      "query { events { totalCount events { id } } }",
+      {},
+      { token: expired, cookie: editor.refreshCookie }
+    );
     expect(res.errors?.[0]?.extensions?.code).toBe("UNAUTHENTICATED");
-    expect(res.errors?.[0]?.message).toBe("Authentication failed (maybe refresh)");
+    expect(res.errors?.[0]?.message).toBe(
+      "Authentication failed (maybe refresh)"
+    );
     expect(res.data?.events ?? null).toBeNull();
   });
 });
 
 describe("Events screen side queries", () => {
-  it("E38 moduleTaxonomies(key: \"event\") returns the baseline taxonomy with its terms", async () => {
+  it('E38 moduleTaxonomies(key: "event") returns the baseline taxonomy with its terms', async () => {
     const api = await startTestApi();
     const base = getBaseline();
 
@@ -96,8 +124,14 @@ describe("Events screen side queries", () => {
       slug: { de: "veranstaltungsart", en: "event-type" },
       isRequired: false,
     });
-    expect([...(tax?.terms ?? [])].sort((a: any, b: any) => a.id - b.id)).toEqual(
-      base.eventType.terms.map((t) => ({ id: t.id, name: { de: t.name_de, en: t.name_en }, slug: { de: t.name_de.toLowerCase(), en: t.name_en.toLowerCase() } }))
+    expect(
+      [...(tax?.terms ?? [])].sort((a: any, b: any) => a.id - b.id)
+    ).toEqual(
+      base.eventType.terms.map((t) => ({
+        id: t.id,
+        name: { de: t.name_de, en: t.name_en },
+        slug: { de: t.name_de.toLowerCase(), en: t.name_en.toLowerCase() },
+      }))
     );
   });
 
@@ -109,12 +143,27 @@ describe("Events screen side queries", () => {
     const res = await api.gql(ADMIN_USERS_QUERY, {}, { as: editor });
     expect(res.errors).toBeUndefined();
     const users = res.data?.adminUsers ?? [];
-    expect(users.map((u: any) => u.id).sort()).toEqual([base.users.administrator.id, base.users.editor.id, base.users.contributor.id].sort());
-    for (const u of users) expect(Object.keys(u).sort()).toEqual(["firstName", "id", "lastName"]);
-    expect(users.find((u: any) => u.id === base.users.editor.id)).toEqual({ id: base.users.editor.id, firstName: "Editor", lastName: "Test" });
+    expect(users.map((u: any) => u.id).sort()).toEqual(
+      [
+        base.users.administrator.id,
+        base.users.editor.id,
+        base.users.contributor.id,
+      ].sort()
+    );
+    for (const u of users)
+      expect(Object.keys(u).sort()).toEqual(["firstName", "id", "lastName"]);
+    expect(users.find((u: any) => u.id === base.users.editor.id)).toEqual({
+      id: base.users.editor.id,
+      firstName: "Editor",
+      lastName: "Test",
+    });
 
     // no other user data is reachable through this public-ish list (AdminUser exposes only these fields)
-    const email = await api.gql('query { adminUsers(roles: ["editor"]) { id email } }', {}, { as: editor });
+    const email = await api.gql(
+      'query { adminUsers(roles: ["editor"]) { id email } }',
+      {},
+      { as: editor }
+    );
     expect(email.errors?.length ?? 0).toBeGreaterThan(0);
     expect(email.data?.adminUsers ?? null).toBeNull();
   });

@@ -15,7 +15,15 @@ import { RetryLink } from "@apollo/client/link/retry";
 import { OperationTypeNode } from "graphql";
 
 import { authentication, user } from ".";
-import { adoptedCount, lockHeldHere, noteOwnTokens, publish, waitForShared, withRefreshLock, SHARE_WAIT_MS } from "./sessionShare";
+import {
+  adoptedCount,
+  lockHeldHere,
+  noteOwnTokens,
+  publish,
+  waitForShared,
+  withRefreshLock,
+  SHARE_WAIT_MS,
+} from "./sessionShare";
 
 import { getAppConfig, AppConfig } from "~/config";
 
@@ -58,12 +66,14 @@ export const refreshSession = (): Promise<string> => {
   }
   const started = refresh();
   refreshing = started;
-  started.then(
-    () => undefined,
-    () => undefined
-  ).finally(() => {
-    if (refreshing === started) refreshing = null;
-  });
+  started
+    .then(
+      () => undefined,
+      () => undefined
+    )
+    .finally(() => {
+      if (refreshing === started) refreshing = null;
+    });
   return started;
 };
 
@@ -71,29 +81,33 @@ export const refreshSession = (): Promise<string> => {
 let refreshGranted = false;
 
 const refresh = async (): Promise<string> => {
-    // the flags are set before the first await: the page's first route render must see a running refresh
-    user.setAllowRefresh(false);
-    user.setRefreshing(true);
+  // the flags are set before the first await: the page's first route render must see a running refresh
+  user.setAllowRefresh(false);
+  user.setRefreshing(true);
 
-    const before = {
-      marker: authentication.getRefreshCookie(),
-      adopted: adoptedCount(),
-    };
+  const before = {
+    marker: authentication.getRefreshCookie(),
+    adopted: adoptedCount(),
+  };
 
-    // refreshes of all open tabs take turns; a failed one logs out inside its turn, so the next tab sees it
-    return withRefreshLock(async () => {
+  // refreshes of all open tabs take turns; a failed one logs out inside its turn, so the next tab sees it
+  return withRefreshLock(
+    async () => {
       const outerGranted = refreshGranted;
       refreshGranted = true;
       try {
         if (!client) throw new Error("Can't refresh session");
 
         // another tab ended the session while this one waited: a send would only carry a dead cookie
-        if (!authentication.getRefreshCookie()) throw new Error("The session ended in another tab");
+        if (!authentication.getRefreshCookie())
+          throw new Error("The session ended in another tab");
 
         // another tab refreshed or logged in while this one waited: its tokens are the answer
         const shared = () => {
           const current = authentication.getAuthToken();
-          return adoptedCount() !== before.adopted && current && authentication.getTokenPayload(current)
+          return adoptedCount() !== before.adopted &&
+            current &&
+            authentication.getTokenPayload(current)
             ? current.token
             : null;
         };
@@ -154,7 +168,9 @@ const refresh = async (): Promise<string> => {
       } finally {
         refreshGranted = outerGranted;
       }
-    }, { reentrant: true });
+    },
+    { reentrant: true }
+  );
 };
 
 // The message text is a contract with the API (AUTH_MESSAGES.refresh in
@@ -239,7 +255,8 @@ const isNetworkError = (error: unknown) =>
   !CombinedGraphQLErrors.is(error) &&
   !CombinedProtocolErrors.is(error);
 
-const HTTP_DATE = /^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+const HTTP_DATE =
+  /^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 
 /** The wait the server asked for with `Retry-After`, in ms (seconds or an HTTP date); undefined if absent or unreadable. */
 export const retryAfterOf = (error: unknown): number | undefined => {
@@ -261,7 +278,8 @@ const createApolloClient = (settings: AppConfig) => {
       new RetryLink({
         // a retry waits as long as the server asked; otherwise the back-off (initial 500 ms, at most 20 s, full jitter)
         delay: (count, _operation, error) =>
-          retryAfterOf(error) ?? Math.random() * Math.min(RETRY_AFTER_LIMIT_MS, 500 * 2 ** count),
+          retryAfterOf(error) ??
+          Math.random() * Math.min(RETRY_AFTER_LIMIT_MS, 500 * 2 ** count),
         // only transient failures of queries are retried: a mutation may have been done by the API
         // even if its answer was lost. The refresh is the one mutation that is retried, and only when the
         // API most likely never saw it (no answer at all, or 503): after any other failure the API may
@@ -269,12 +287,16 @@ const createApolloClient = (settings: AppConfig) => {
         attempts: (count, operation, error) => {
           if (count >= MAX_SENDS) return false;
           const isRefresh = operation.operationName === "authRefresh";
-          if (!isRefresh && operation.operationType !== OperationTypeNode.QUERY) return false;
+          if (!isRefresh && operation.operationType !== OperationTypeNode.QUERY)
+            return false;
           const status = statusOf(error);
           const transient =
             status === undefined
               ? isNetworkError(error)
-              : (isRefresh ? REFRESH_RETRY_STATUSES : TRANSIENT_STATUSES).includes(status);
+              : (isRefresh
+                  ? REFRESH_RETRY_STATUSES
+                  : TRANSIENT_STATUSES
+                ).includes(status);
           if (!transient) return false;
           const wait = retryAfterOf(error);
           return wait === undefined || wait <= RETRY_AFTER_LIMIT_MS;
@@ -291,7 +313,7 @@ const createApolloClient = (settings: AppConfig) => {
       }),
     ]),
     cache: new InMemoryCache({
-      // TODO: add caching info ... 
+      // TODO: add caching info ...
     }),
     defaultOptions: {
       watchQuery: {

@@ -13,7 +13,11 @@ import {
   daoSharedMapTranslatedColumnsInRowToJson,
   daoSharedGetTranslatedSelectColumns,
 } from "../dao/index.js";
-import { htmlToTrimmedString, htmlToText, toPublicImageMeta } from "../utils/index.js";
+import {
+  htmlToTrimmedString,
+  htmlToText,
+  toPublicImageMeta,
+} from "../utils/index.js";
 import { getApiConfig } from "../config/index.js";
 import { getSettings } from "../services/serviceSetting.js";
 

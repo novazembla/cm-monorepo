@@ -31,7 +31,8 @@ const data = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const signup = async (d: Record<string, unknown>) => (await startTestApi()).gql(USER_SIGNUP, { scope: "backend", data: d });
+const signup = async (d: Record<string, unknown>) =>
+  (await startTestApi()).gql(USER_SIGNUP, { scope: "backend", data: d });
 const userCount = (email: string) => testDb().user.count({ where: { email } });
 
 beforeEach(async () => {
@@ -44,7 +45,9 @@ describe("userSignup", () => {
     const res = await signup(data({ acceptedTerms: false }));
     expect(res.data).toBeNull();
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe("Please accept our terms and conditions");
+    expect(res.errors![0].message).toBe(
+      "Please accept our terms and conditions"
+    );
     expect(await userCount("signup-new@test.local")).toBe(0);
   });
 
@@ -57,7 +60,10 @@ describe("userSignup", () => {
     const taken = "editor@test.local";
     const before = await testDb().user.count();
     const res = await signup(data({ email: taken }));
-    expect(bodyOf(res)).toEqual({ errors: [{ message: "Email already taken", code: "BAD_REQUEST" }], data: null });
+    expect(bodyOf(res)).toEqual({
+      errors: [{ message: "Email already taken", code: "BAD_REQUEST" }],
+      data: null,
+    });
     expect(await testDb().user.count()).toBe(before);
   });
 
@@ -66,7 +72,9 @@ describe("userSignup", () => {
     expect(res.status).toBe(400);
     expect(res.errors).toHaveLength(1);
     expect(res.errors![0].extensions?.code).toBe("BAD_USER_INPUT");
-    expect(res.errors![0].message).toContain('Field "role" is not defined by type "UserSignupInput"');
+    expect(res.errors![0].message).toContain(
+      'Field "role" is not defined by type "UserSignupInput"'
+    );
     expect(await userCount("signup-new@test.local")).toBe(0);
   });
 

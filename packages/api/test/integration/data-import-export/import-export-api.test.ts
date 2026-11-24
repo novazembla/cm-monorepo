@@ -12,13 +12,24 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import type { Session } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
-import { DataExportStatus, DataImportStatus, FileStatus } from "../../support/factories";
+import {
+  DataExportStatus,
+  DataImportStatus,
+  FileStatus,
+} from "../../support/factories";
 
 // the first call of a file decides the site config: a page size of 2 for every test of this file
 const startApi = () => startTestApi({ config: { defaultPageSize: 2 } });
 
-const FORBIDDEN = [{ message: "Access Denied", extensions: { code: "FORBIDDEN" } }];
-const REFRESH = [{ message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } }];
+const FORBIDDEN = [
+  { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+];
+const REFRESH = [
+  {
+    message: "Authentication failed (maybe refresh)",
+    extensions: { code: "UNAUTHENTICATED" },
+  },
+];
 
 const IMPORT_FIELDS = `__typename id title log errors warnings mapping status lang createdAt updatedAt file { id }`;
 const EXPORT_FIELDS = `__typename id title lang type log errors meta status createdAt updatedAt file { id }`;
@@ -38,8 +49,20 @@ const EXPORT_READ = `query ($id: Int!) { dataExportRead(id: $id, type: "event") 
 const EXPORT_CREATE = `mutation ($data: DataExportUpsertInput!) { dataExportCreate(data: $data) { ${EXPORT_FIELDS} } }`;
 const EXPORT_DELETE = `mutation ($id: Int!) { dataExportDelete(id: $id, type: "event") { result } }`;
 
-const importInput = (o: Record<string, unknown> = {}) => ({ title: "Char import", type: "event", status: DataImportStatus.CREATED, lang: "de", ...o });
-const exportInput = (o: Record<string, unknown> = {}) => ({ title: "Char export", type: "event", lang: "de", meta: { where: { status: { in: [1] } } }, ...o });
+const importInput = (o: Record<string, unknown> = {}) => ({
+  title: "Char import",
+  type: "event",
+  status: DataImportStatus.CREATED,
+  lang: "de",
+  ...o,
+});
+const exportInput = (o: Record<string, unknown> = {}) => ({
+  title: "Char export",
+  type: "event",
+  lang: "de",
+  meta: { where: { status: { in: [1] } } },
+  ...o,
+});
 
 /** Every row of the module's tables and of all implicit join tables (names start with an underscore). */
 const snapshot = async () => {
@@ -52,13 +75,18 @@ const snapshot = async () => {
     files: await db.file.findMany({ orderBy: { id: "asc" } }),
   };
   for (const { table_name } of joins)
-    out[table_name] = await db.$queryRawUnsafe(`select to_jsonb(t) as r from "${table_name}" t order by 1`);
+    out[table_name] = await db.$queryRawUnsafe(
+      `select to_jsonb(t) as r from "${table_name}" t order by 1`
+    );
   return out;
 };
 
 const iso = (d: Date) => d.toISOString();
 
-const importAnswer = (row: Awaited<ReturnType<typeof importRow>>, fileId: number | null) => ({
+const importAnswer = (
+  row: Awaited<ReturnType<typeof importRow>>,
+  fileId: number | null
+) => ({
   __typename: "DataImport",
   id: row.id,
   title: row.title,
@@ -72,9 +100,13 @@ const importAnswer = (row: Awaited<ReturnType<typeof importRow>>, fileId: number
   updatedAt: iso(row.updatedAt),
   file: fileId === null ? null : { id: fileId },
 });
-const importRow = (id: number) => testDb().dataImport.findUniqueOrThrow({ where: { id } });
+const importRow = (id: number) =>
+  testDb().dataImport.findUniqueOrThrow({ where: { id } });
 
-const exportAnswer = (row: Awaited<ReturnType<typeof exportRow>>, fileId: number | null) => ({
+const exportAnswer = (
+  row: Awaited<ReturnType<typeof exportRow>>,
+  fileId: number | null
+) => ({
   __typename: "DataExport",
   id: row.id,
   title: row.title,
@@ -88,25 +120,61 @@ const exportAnswer = (row: Awaited<ReturnType<typeof exportRow>>, fileId: number
   updatedAt: iso(row.updatedAt),
   file: fileId === null ? null : { id: fileId },
 });
-const exportRow = (id: number) => testDb().dataExport.findUniqueOrThrow({ where: { id } });
+const exportRow = (id: number) =>
+  testDb().dataExport.findUniqueOrThrow({ where: { id } });
 
 const MAPPING = [{ header: "Titel", headerKey: "title-de" }];
 
 /** An import of the editor with a file, a mapping and a log, so every field has a value. */
 async function fullImport(ownerId: number) {
   const f = getFactories();
-  const file = await f.file({ path: "/srv/culturemap/csv/char.csv", ownerId, status: FileStatus.OK });
-  const imp = await f.dataImport({ status: DataImportStatus.ASSIGN, ownerId, fileId: file.id, mapping: MAPPING, lang: "de", title: "Mit Datei" });
-  await testDb().dataImport.update({ where: { id: imp.id }, data: { log: [{ msg: "a" }], errors: [{ msg: "b" }], warnings: [{ msg: "c" }] } });
+  const file = await f.file({
+    path: "/srv/culturemap/csv/char.csv",
+    ownerId,
+    status: FileStatus.OK,
+  });
+  const imp = await f.dataImport({
+    status: DataImportStatus.ASSIGN,
+    ownerId,
+    fileId: file.id,
+    mapping: MAPPING,
+    lang: "de",
+    title: "Mit Datei",
+  });
+  await testDb().dataImport.update({
+    where: { id: imp.id },
+    data: {
+      log: [{ msg: "a" }],
+      errors: [{ msg: "b" }],
+      warnings: [{ msg: "c" }],
+    },
+  });
   return { importId: imp.id, fileId: file.id };
 }
 
 /** An export of the owner with a file, meta and a log. */
 async function fullExport(ownerId: number) {
   const f = getFactories();
-  const file = await f.file({ path: "/srv/culturemap/public/exports/char.xlsx", ownerId, status: FileStatus.OK });
-  const exp = await f.dataExport({ status: DataExportStatus.PROCESSED, ownerId, meta: { where: { status: { in: [1] } } }, lang: "de", title: "Mit Datei" });
-  await testDb().dataExport.update({ where: { id: exp.id }, data: { file: { connect: { id: file.id } }, log: [{ msg: "a" }], errors: [{ msg: "b" }] } });
+  const file = await f.file({
+    path: "/srv/culturemap/public/exports/char.xlsx",
+    ownerId,
+    status: FileStatus.OK,
+  });
+  const exp = await f.dataExport({
+    status: DataExportStatus.PROCESSED,
+    ownerId,
+    meta: { where: { status: { in: [1] } } },
+    lang: "de",
+    title: "Mit Datei",
+  });
+  await testDb().dataExport.update({
+    where: { id: exp.id },
+    data: {
+      file: { connect: { id: file.id } },
+      log: [{ msg: "a" }],
+      errors: [{ msg: "b" }],
+    },
+  });
   return { exportId: exp.id, fileId: file.id };
 }
 
@@ -115,14 +183,34 @@ describe("imports: answers", () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
     const { importId, fileId } = await fullImport(editor.user.id);
-    await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.user.id });
-    await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.user.id });
+    await getFactories().dataImport({
+      status: DataImportStatus.CREATED,
+      ownerId: editor.user.id,
+    });
+    await getFactories().dataImport({
+      status: DataImportStatus.CREATED,
+      ownerId: editor.user.id,
+    });
 
-    const one = await api.gql(IMPORTS, { where: { type: "event", id: importId } }, { as: editor });
-    const page = await api.gql(IMPORTS, { where: { type: "event" }, orderBy: { id: "asc" } }, { as: editor });
+    const one = await api.gql(
+      IMPORTS,
+      { where: { type: "event", id: importId } },
+      { as: editor }
+    );
+    const page = await api.gql(
+      IMPORTS,
+      { where: { type: "event" }, orderBy: { id: "asc" } },
+      { as: editor }
+    );
 
     expect(one.errors).toBeUndefined();
-    expect(one.data).toEqual({ dataImports: { __typename: "DataImportQueryResult", totalCount: 1, dataImports: [importAnswer(await importRow(importId), null)] } });
+    expect(one.data).toEqual({
+      dataImports: {
+        __typename: "DataImportQueryResult",
+        totalCount: 1,
+        dataImports: [importAnswer(await importRow(importId), null)],
+      },
+    });
     // the list does not include the file, the single read does
     expect(page.data.dataImports.totalCount).toBe(3);
     expect(page.data.dataImports.dataImports).toHaveLength(2);
@@ -133,11 +221,25 @@ describe("imports: answers", () => {
     const editor = await api.loginAs("editor");
     await fullImport(editor.user.id);
 
-    const total = await api.gql(`query { dataImports(where: { type: "event" }) { totalCount } }`, {}, { as: editor });
-    const none = await api.gql(IMPORTS, { where: { type: "event", id: 999999 } }, { as: editor });
+    const total = await api.gql(
+      `query { dataImports(where: { type: "event" }) { totalCount } }`,
+      {},
+      { as: editor }
+    );
+    const none = await api.gql(
+      IMPORTS,
+      { where: { type: "event", id: 999999 } },
+      { as: editor }
+    );
 
     expect(total.data).toEqual({ dataImports: { totalCount: 1 } });
-    expect(none.data).toEqual({ dataImports: { __typename: "DataImportQueryResult", totalCount: 0, dataImports: [] } });
+    expect(none.data).toEqual({
+      dataImports: {
+        __typename: "DataImportQueryResult",
+        totalCount: 0,
+        dataImports: [],
+      },
+    });
   });
 
   it("dataImportRead answers every DataImport field", async () => {
@@ -148,18 +250,34 @@ describe("imports: answers", () => {
     const res = await api.gql(IMPORT_READ, { id: importId }, { as: editor });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ dataImportRead: importAnswer(await importRow(importId), fileId) });
+    expect(res.data).toEqual({
+      dataImportRead: importAnswer(await importRow(importId), fileId),
+    });
   });
 
   it("dataImportCreate answers the new import with every field", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(IMPORT_CREATE, { data: importInput({ log: [], mapping: MAPPING }) }, { as: editor });
+    const res = await api.gql(
+      IMPORT_CREATE,
+      { data: importInput({ log: [], mapping: MAPPING }) },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ dataImportCreate: importAnswer(await importRow(res.data.dataImportCreate.id), null) });
-    expect(res.data.dataImportCreate).toMatchObject({ title: "Char import", lang: "de", status: DataImportStatus.CREATED, mapping: MAPPING });
+    expect(res.data).toEqual({
+      dataImportCreate: importAnswer(
+        await importRow(res.data.dataImportCreate.id),
+        null
+      ),
+    });
+    expect(res.data.dataImportCreate).toMatchObject({
+      title: "Char import",
+      lang: "de",
+      status: DataImportStatus.CREATED,
+      mapping: MAPPING,
+    });
   });
 
   it("dataImportUpdate answers the changed import with every field", async () => {
@@ -167,21 +285,44 @@ describe("imports: answers", () => {
     const editor = await api.loginAs("editor");
     const { importId } = await fullImport(editor.user.id);
 
-    const res = await api.gql(IMPORT_UPDATE, { id: importId, data: importInput({ title: "Neu", status: DataImportStatus.PROCESS, mapping: MAPPING }) }, { as: editor });
+    const res = await api.gql(
+      IMPORT_UPDATE,
+      {
+        id: importId,
+        data: importInput({
+          title: "Neu",
+          status: DataImportStatus.PROCESS,
+          mapping: MAPPING,
+        }),
+      },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
     // the answer of an update does not include the file
-    expect(res.data).toEqual({ dataImportUpdate: importAnswer(await importRow(importId), null) });
-    expect(res.data.dataImportUpdate).toMatchObject({ title: "Neu", status: DataImportStatus.PROCESS });
+    expect(res.data).toEqual({
+      dataImportUpdate: importAnswer(await importRow(importId), null),
+    });
+    expect(res.data.dataImportUpdate).toMatchObject({
+      title: "Neu",
+      status: DataImportStatus.PROCESS,
+    });
   });
 
   it("dataImportFileDelete and dataImportDelete answer result true", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
     const { fileId } = await fullImport(editor.user.id);
-    const other = await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.user.id });
+    const other = await getFactories().dataImport({
+      status: DataImportStatus.CREATED,
+      ownerId: editor.user.id,
+    });
 
-    const file = await api.gql(IMPORT_FILE_DELETE, { id: fileId }, { as: editor });
+    const file = await api.gql(
+      IMPORT_FILE_DELETE,
+      { id: fileId },
+      { as: editor }
+    );
     const imp = await api.gql(IMPORT_DELETE, { id: other.id }, { as: editor });
 
     expect(file.errors).toBeUndefined();
@@ -202,7 +343,12 @@ describe("imports: who is refused", () => {
       ["dataImports", IMPORTS, { where: { type: "event" } }, true],
       ["dataImportRead", IMPORT_READ, { id: importId }, false],
       ["dataImportCreate", IMPORT_CREATE, { data: importInput() }, false],
-      ["dataImportUpdate", IMPORT_UPDATE, { id: importId, data: importInput({ title: "X" }) }, false],
+      [
+        "dataImportUpdate",
+        IMPORT_UPDATE,
+        { id: importId, data: importInput({ title: "X" }) },
+        false,
+      ],
       ["dataImportFileDelete", IMPORT_FILE_DELETE, { id: fileId }, false],
       ["dataImportDelete", IMPORT_DELETE, { id: importId }, false],
     ];
@@ -215,7 +361,9 @@ describe("imports: who is refused", () => {
       ] as const) {
         const res = await api.gql(doc, vars, opts);
         expect(res.errors, `${name} ${who}`).toEqual(errors);
-        expect(res.data, `${name} ${who}`).toEqual(nullable ? { [name]: null } : null);
+        expect(res.data, `${name} ${who}`).toEqual(
+          nullable ? { [name]: null } : null
+        );
       }
     }
     expect(await snapshot()).toEqual(before);
@@ -227,15 +375,34 @@ describe("exports: answers", () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
     const { exportId } = await fullExport(editor.user.id);
-    await getFactories().dataExport({ status: DataExportStatus.PROCESSED, ownerId: editor.user.id });
-    await getFactories().dataExport({ status: DataExportStatus.PROCESSED, ownerId: editor.user.id });
+    await getFactories().dataExport({
+      status: DataExportStatus.PROCESSED,
+      ownerId: editor.user.id,
+    });
+    await getFactories().dataExport({
+      status: DataExportStatus.PROCESSED,
+      ownerId: editor.user.id,
+    });
 
     // without the total: how the total is counted is a known bug and not asserted here
-    const one = await api.gql(EXPORTS.replace("totalCount ", ""), { where: { type: "event", id: exportId } }, { as: editor });
-    const page = await api.gql(EXPORTS, { where: { type: "event" }, orderBy: { id: "asc" } }, { as: editor });
+    const one = await api.gql(
+      EXPORTS.replace("totalCount ", ""),
+      { where: { type: "event", id: exportId } },
+      { as: editor }
+    );
+    const page = await api.gql(
+      EXPORTS,
+      { where: { type: "event" }, orderBy: { id: "asc" } },
+      { as: editor }
+    );
 
     expect(one.errors).toBeUndefined();
-    expect(one.data).toEqual({ dataExports: { __typename: "DataExportQueryResult", dataExports: [exportAnswer(await exportRow(exportId), null)] } });
+    expect(one.data).toEqual({
+      dataExports: {
+        __typename: "DataExportQueryResult",
+        dataExports: [exportAnswer(await exportRow(exportId), null)],
+      },
+    });
     expect(page.data.dataExports.dataExports).toHaveLength(2);
   });
 
@@ -244,7 +411,11 @@ describe("exports: answers", () => {
     const editor = await api.loginAs("editor");
     await fullExport(editor.user.id);
 
-    const total = await api.gql(`query { dataExports(where: { type: "event" }) { totalCount } }`, {}, { as: editor });
+    const total = await api.gql(
+      `query { dataExports(where: { type: "event" }) { totalCount } }`,
+      {},
+      { as: editor }
+    );
 
     expect(total.data).toEqual({ dataExports: { totalCount: 1 } });
   });
@@ -257,18 +428,34 @@ describe("exports: answers", () => {
     const res = await api.gql(EXPORT_READ, { id: exportId }, { as: editor });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ dataExportRead: exportAnswer(await exportRow(exportId), fileId) });
+    expect(res.data).toEqual({
+      dataExportRead: exportAnswer(await exportRow(exportId), fileId),
+    });
   });
 
   it("dataExportCreate answers the new export with every field", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(EXPORT_CREATE, { data: exportInput() }, { as: editor });
+    const res = await api.gql(
+      EXPORT_CREATE,
+      { data: exportInput() },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ dataExportCreate: exportAnswer(await exportRow(res.data.dataExportCreate.id), null) });
-    expect(res.data.dataExportCreate).toMatchObject({ title: "Char export", lang: "de", type: "event", status: DataExportStatus.PROCESS });
+    expect(res.data).toEqual({
+      dataExportCreate: exportAnswer(
+        await exportRow(res.data.dataExportCreate.id),
+        null
+      ),
+    });
+    expect(res.data.dataExportCreate).toMatchObject({
+      title: "Char export",
+      lang: "de",
+      type: "event",
+      status: DataExportStatus.PROCESS,
+    });
   });
 
   it("dataExportDelete answers result true", async () => {
@@ -303,7 +490,9 @@ describe("exports: who is refused", () => {
       ] as const) {
         const res = await api.gql(doc, vars, opts);
         expect(res.errors, `${name} ${who}`).toEqual(errors);
-        expect(res.data, `${name} ${who}`).toEqual(nullable ? { [name]: null } : null);
+        expect(res.data, `${name} ${who}`).toEqual(
+          nullable ? { [name]: null } : null
+        );
       }
     }
     expect(await snapshot()).toEqual(before);
@@ -316,18 +505,44 @@ describe("exports: who is refused", () => {
     const { exportId } = await fullExport(editor.id);
     const before = await snapshot();
 
-    const read = await api.gql(EXPORT_READ, { id: exportId }, { as: contributor });
-    const del = await api.gql(EXPORT_DELETE, { id: exportId }, { as: contributor });
-    const unknown = await api.gql(EXPORT_READ, { id: 999999 }, { as: contributor });
-    const unknownDelete = await api.gql(EXPORT_DELETE, { id: 999999 }, { as: contributor });
+    const read = await api.gql(
+      EXPORT_READ,
+      { id: exportId },
+      { as: contributor }
+    );
+    const del = await api.gql(
+      EXPORT_DELETE,
+      { id: exportId },
+      { as: contributor }
+    );
+    const unknown = await api.gql(
+      EXPORT_READ,
+      { id: 999999 },
+      { as: contributor }
+    );
+    const unknownDelete = await api.gql(
+      EXPORT_DELETE,
+      { id: 999999 },
+      { as: contributor }
+    );
 
     expect(read.errors).toEqual(FORBIDDEN);
     expect(read.data).toBeNull();
     expect(del.errors).toEqual(FORBIDDEN);
     expect(del.data).toBeNull();
-    expect(unknown.errors?.map((e) => ({ message: e.message, code: e.extensions?.code }))).toEqual([{ message: "Not found", code: "NOT_FOUND" }]);
+    expect(
+      unknown.errors?.map((e) => ({
+        message: e.message,
+        code: e.extensions?.code,
+      }))
+    ).toEqual([{ message: "Not found", code: "NOT_FOUND" }]);
     expect(unknown.data).toBeNull();
-    expect(unknownDelete.errors?.map((e) => ({ message: e.message, code: e.extensions?.code }))).toEqual([{ message: "Not found", code: "NOT_FOUND" }]);
+    expect(
+      unknownDelete.errors?.map((e) => ({
+        message: e.message,
+        code: e.extensions?.code,
+      }))
+    ).toEqual([{ message: "Not found", code: "NOT_FOUND" }]);
     expect(await snapshot()).toEqual(before);
   });
 });

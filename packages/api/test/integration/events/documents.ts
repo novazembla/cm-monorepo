@@ -16,7 +16,12 @@ import {
   eventsSearchGQL,
 } from "@culturemap/core";
 
-export { eventCreateMutationGQL, eventDeleteMutationGQL, eventUpdateMutationGQL, eventsSearchGQL };
+export {
+  eventCreateMutationGQL,
+  eventDeleteMutationGQL,
+  eventUpdateMutationGQL,
+  eventsSearchGQL,
+};
 
 /** Copied from apps/backend/src/modules/Events/Index.tsx (`eventsQueryGQL`). */
 export const EVENTS_INDEX_QUERY = /* GraphQL */ `
@@ -203,7 +208,13 @@ export interface DateRow {
 }
 
 /** Berlin wall-time day + times -> the ISO strings the SPA sends (Date#toJSON). */
-export const dateRow = (berlinFn: (s: string) => Date, day: string, begin = "10:00", end = "18:00", id?: number): DateRow => ({
+export const dateRow = (
+  berlinFn: (s: string) => Date,
+  day: string,
+  begin = "10:00",
+  end = "18:00",
+  id?: number
+): DateRow => ({
   ...(id !== undefined ? { id } : {}),
   date: berlinFn(`${day} 00:00`).toISOString(),
   begin: berlinFn(`${day} ${begin}`).toISOString(),
@@ -267,13 +278,20 @@ export interface UpdateOptions {
   isFree?: boolean;
   ticketFee?: string;
   socialMedia?: { facebook?: string; instagram?: string; website?: string };
-  heroImage?: { id: number; cropPosition?: number; alt?: { de: string; en: string }; credits?: { de: string; en: string } };
+  heroImage?: {
+    id: number;
+    cropPosition?: number;
+    alt?: { de: string; en: string };
+    credits?: { de: string; en: string };
+  };
 }
 
 /** Variables `data` exactly as Update.tsx builds them. */
 export const updatePayload = (o: UpdateOptions): Record<string, any> => ({
   owner: { connect: { id: o.ownerId } },
-  ...(o.locationId ? { locations: { set: { id: o.locationId } } } : { locations: { set: [] } }),
+  ...(o.locationId
+    ? { locations: { set: { id: o.locationId } } }
+    : { locations: { set: [] } }),
   address: o.address ?? "",
   organiser: o.organiser ?? "",
   isFree: o.isFree ?? false,

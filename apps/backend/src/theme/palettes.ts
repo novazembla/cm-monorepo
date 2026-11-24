@@ -1,7 +1,10 @@
 // Chakra 2 colour scales, kept so the screens look as they did. "wine" is the app brand scale
 // (https://smart-swatch.netlify.app/#b248bb).
 
-type Scale = Record<"50" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900", { value: string }>;
+type Scale = Record<
+  "50" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900",
+  { value: string }
+>;
 
 const gray: Scale = {
   50: { value: "#F7FAFC" },

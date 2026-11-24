@@ -7,7 +7,15 @@
  * temporary "repo" (the script takes its root from its own location), with sentinel files around it.
  */
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -16,17 +24,24 @@ import { repoPath } from "./support";
 let root: string;
 
 const runSuite = (args: string[], env: Record<string, string> = {}) =>
-  spawnSync(process.execPath, [join(root, "scripts/test/run-suite.mjs"), "--all", "--skip-e2e", ...args], {
-    cwd: root,
-    encoding: "utf8",
-    env: { PATH: process.env.PATH ?? "", ...env },
-    timeout: 60_000,
-  });
+  spawnSync(
+    process.execPath,
+    [join(root, "scripts/test/run-suite.mjs"), "--all", "--skip-e2e", ...args],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "", ...env },
+      timeout: 60_000,
+    }
+  );
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "cm-run-suite-guard-"));
   mkdirSync(join(root, "scripts/test"), { recursive: true });
-  for (const f of readdirSync(repoPath("scripts/test")).filter((n) => n.endsWith(".mjs"))) cpSync(repoPath("scripts/test", f), join(root, "scripts/test", f));
+  for (const f of readdirSync(repoPath("scripts/test")).filter((n) =>
+    n.endsWith(".mjs")
+  ))
+    cpSync(repoPath("scripts/test", f), join(root, "scripts/test", f));
   mkdirSync(join(root, "test-results/other"), { recursive: true });
   writeFileSync(join(root, "test-results/other/keep.txt"), "keep");
   writeFileSync(join(root, "sentinel.txt"), "keep");

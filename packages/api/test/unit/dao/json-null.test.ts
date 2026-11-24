@@ -11,7 +11,10 @@ import { jsonNullToDbNull } from "../../../src/dao/model";
 
 describe("jsonNullToDbNull", () => {
   it("turns a null in a declared column into Prisma.DbNull", () => {
-    const out = jsonNullToDbNull({ meta: null, socialMedia: null, title: "x" }, ["meta", "socialMedia"]);
+    const out = jsonNullToDbNull(
+      { meta: null, socialMedia: null, title: "x" },
+      ["meta", "socialMedia"]
+    );
 
     expect(out.meta).toBe(Prisma.DbNull);
     expect(out.socialMedia).toBe(Prisma.DbNull);
@@ -20,7 +23,11 @@ describe("jsonNullToDbNull", () => {
 
   it("keeps objects, arrays and undefined", () => {
     const meta = { a: 1 };
-    const out = jsonNullToDbNull({ meta, socialMedia: undefined, list: [1] }, ["meta", "socialMedia", "list"]);
+    const out = jsonNullToDbNull({ meta, socialMedia: undefined, list: [1] }, [
+      "meta",
+      "socialMedia",
+      "list",
+    ]);
 
     expect(out.meta).toBe(meta);
     expect("socialMedia" in out && out.socialMedia === undefined).toBe(true);
@@ -39,7 +46,9 @@ describe("jsonNullToDbNull", () => {
   });
 
   it("leaves undeclared keys and nested nulls alone", () => {
-    const out = jsonNullToDbNull({ heroImage: null, meta: { inner: null } }, ["meta"]);
+    const out = jsonNullToDbNull({ heroImage: null, meta: { inner: null } }, [
+      "meta",
+    ]);
 
     expect(out.heroImage).toBeNull();
     expect(out.meta).toEqual({ inner: null });

@@ -12,7 +12,11 @@ import { e2eDb } from "./db";
 
 export type Role = "administrator" | "editor" | "contributor" | "user";
 
-export async function login(page: Page, email: string, password: string): Promise<void> {
+export async function login(
+  page: Page,
+  email: string,
+  password: string
+): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Email Address").fill(email);
   await page.getByLabel("Your password").fill(password);
@@ -20,7 +24,8 @@ export async function login(page: Page, email: string, password: string): Promis
   await expect(page).not.toHaveURL(/\/login$/, { timeout: 15_000 });
 }
 
-export const loginAs = (page: Page, role: Role) => login(page, `${role}@test.local`, `pw-${role}`);
+export const loginAs = (page: Page, role: Role) =>
+  login(page, `${role}@test.local`, `pw-${role}`);
 
 /**
  * Log out through the Header: avatar menu → "Logout". Ends on /login (the app navigates there itself).
@@ -29,7 +34,12 @@ export const loginAs = (page: Page, role: Role) => login(page, `${role}@test.loc
  * page, but a screen with other image buttons above it would need `who`).
  */
 export async function logout(page: Page, who?: string): Promise<void> {
-  const menuButton = who ? page.getByRole("button", { name: who, exact: true }) : page.getByRole("button").filter({ has: page.getByRole("img") }).first();
+  const menuButton = who
+    ? page.getByRole("button", { name: who, exact: true })
+    : page
+        .getByRole("button")
+        .filter({ has: page.getByRole("img") })
+        .first();
   await menuButton.click();
   await page.getByRole("menuitem", { name: "Logout" }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -43,15 +53,31 @@ export async function logout(page: Page, who?: string): Promise<void> {
  * Use it for every journey that reloads, restores the session or triggers `authRefresh` after logging in. This repeats a
  * precondition, never an assertion: tests must not use it to retry a failing check.
  */
-export async function loginWithSession(page: Page, role: Role, o: { attempts?: number; waitMs?: number } = {}): Promise<number> {
+export async function loginWithSession(
+  page: Page,
+  role: Role,
+  o: { attempts?: number; waitMs?: number } = {}
+): Promise<number> {
   const attempts = o.attempts ?? 3;
   const email = `${role}@test.local`;
-  const user = await e2eDb().user.findUnique({ where: { email }, select: { id: true } });
-  if (!user) throw new Error(`loginWithSession: no user ${email} (call resetAndSeed first)`);
+  const user = await e2eDb().user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+  if (!user)
+    throw new Error(
+      `loginWithSession: no user ${email} (call resetAndSeed first)`
+    );
   for (let n = 1; n <= attempts; n++) {
     await loginAs(page, role);
     const hasRow = await expect
-      .poll(async () => (await e2eDb().token.count({ where: { userId: user.id, type: "refresh" } })) > 0, { timeout: o.waitMs ?? 3_000 })
+      .poll(
+        async () =>
+          (await e2eDb().token.count({
+            where: { userId: user.id, type: "refresh" },
+          })) > 0,
+        { timeout: o.waitMs ?? 3_000 }
+      )
       .toBe(true)
       .then(
         () => true,
@@ -62,5 +88,7 @@ export async function loginWithSession(page: Page, role: Role, o: { attempts?: n
     await page.goto("/login");
     await page.evaluate(() => window.localStorage.clear());
   }
-  throw new Error(`loginWithSession: no refresh-token row for ${email} after ${attempts} logins`);
+  throw new Error(
+    `loginWithSession: no refresh-token row for ${email} after ${attempts} logins`
+  );
 }

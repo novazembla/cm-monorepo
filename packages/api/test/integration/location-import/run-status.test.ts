@@ -32,7 +32,10 @@ describe("location CSV import: status during a run", () => {
   it("[BUG] KB-806 while a later row is being geocoded the import is PROCESSING and dataImportDelete is refused (L-CSV14)", async () => {
     const a = await api();
     const editor = await a.loginAs("editor");
-    const { importId } = await prepareImport({ csv: "locations-en-basic.csv", as: editor });
+    const { importId } = await prepareImport({
+      csv: "locations-en-basic.csv",
+      as: editor,
+    });
 
     const row1 = here.hold();
     const row2 = here.hold();
@@ -41,16 +44,25 @@ describe("location CSV import: status during a run", () => {
       await row1.reached;
       row1.release();
       await row2.reached;
-      if ((await testDb().location.count()) !== 1) throw new Error("setup: row 1 is not done while row 2 is held");
+      if ((await testDb().location.count()) !== 1)
+        throw new Error("setup: row 1 is not done while row 2 is held");
 
       const statusMidRun = (await importRow(importId))?.status;
-      const del = await a.gql(dataImportDeleteMutationGQL, { id: importId, type: "location" }, { as: editor });
+      const del = await a.gql(
+        dataImportDeleteMutationGQL,
+        { id: importId, type: "location" },
+        { as: editor }
+      );
 
       expect({
         statusMidRun,
         deleteSucceeded: del.data?.dataImportDelete?.result === true,
         importStillThere: (await importRow(importId)) !== null,
-      }).toEqual({ statusMidRun: DataImportStatus.PROCESSING, deleteSucceeded: false, importStillThere: true });
+      }).toEqual({
+        statusMidRun: DataImportStatus.PROCESSING,
+        deleteSucceeded: false,
+        importStillThere: true,
+      });
     } finally {
       row1.release();
       row2.release();
@@ -69,14 +81,22 @@ describe("location CSV import: a refused run", () => {
     });
     await testDb().dataImport.update({
       where: { id: importId },
-      data: { log: ["Import done: processed 3 rows"], warnings: ["an earlier warning"], errors: [] },
+      data: {
+        log: ["Import done: processed 3 rows"],
+        warnings: ["an earlier warning"],
+        errors: [],
+      },
     });
 
     const res = await runImportSettled(importId);
     if (res.ok) throw new Error("setup: the run was not refused");
 
     const after = await importRow(importId);
-    expect({ log: after?.log, warnings: after?.warnings, errors: after?.errors }).toEqual({
+    expect({
+      log: after?.log,
+      warnings: after?.warnings,
+      errors: after?.errors,
+    }).toEqual({
       log: ["Import done: processed 3 rows"],
       warnings: ["an earlier warning"],
       errors: [],

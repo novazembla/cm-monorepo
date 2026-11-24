@@ -206,7 +206,7 @@ export const formatClientError = (
     const message =
       authCode === "FORBIDDEN" && err.message === AUTH_MESSAGES.rejected
         ? AUTH_MESSAGES.denied
-        : err?.extensions?.exception?.message ?? err.message;
+        : (err?.extensions?.exception?.message ?? err.message);
 
     return { message, extensions: { code: authCode } };
   }

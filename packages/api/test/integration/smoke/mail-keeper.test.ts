@@ -22,12 +22,21 @@ let a: MailCapture;
 let b: MailCapture;
 
 const transportOf = (c: MailCapture) =>
-  nodemailer.createTransport({ host: c.smtp.host, port: c.smtp.port, secure: false, auth: { user: c.apiConfig.smtp.user, pass: "x" } });
+  nodemailer.createTransport({
+    host: c.smtp.host,
+    port: c.smtp.port,
+    secure: false,
+    auth: { user: c.apiConfig.smtp.user, pass: "x" },
+  });
 
 /** Every message in Mailpit under the capture's tag, keeper included (raw search). */
-async function rawTagged(c: MailCapture): Promise<{ ID: string; To: { Address: string }[] }[]> {
+async function rawTagged(
+  c: MailCapture
+): Promise<{ ID: string; To: { Address: string }[] }[]> {
   const query = encodeURIComponent(`tag:"${c.apiConfig.smtp.user}"`);
-  const res = await fetch(`${c.httpUrl}/api/v1/search?query=${query}&limit=500`);
+  const res = await fetch(
+    `${c.httpUrl}/api/v1/search?query=${query}&limit=500`
+  );
   if (!res.ok) throw new Error(`mailpit search: HTTP ${res.status}`);
   return ((await res.json()) as any).messages ?? [];
 }
@@ -46,17 +55,26 @@ describe("smoke: mail capture keeper in the shared Mailpit", () => {
   it("the keeper is in Mailpit under the capture's tag, but clear() spares it and messages()/waitFor() never return it", async () => {
     const ta = transportOf(a);
     try {
-      await ta.sendMail({ from: "noreply@test.local", to: "keeper-smoke@test.local", subject: "one", text: "one" });
+      await ta.sendMail({
+        from: "noreply@test.local",
+        to: "keeper-smoke@test.local",
+        subject: "one",
+        text: "one",
+      });
     } finally {
       ta.close();
     }
-    expect((await a.waitFor("keeper-smoke@test.local")).map((m) => m.subject)).toEqual(["one"]);
+    expect(
+      (await a.waitFor("keeper-smoke@test.local")).map((m) => m.subject)
+    ).toEqual(["one"]);
     expect((await a.messages()).map((m) => m.subject)).toEqual(["one"]);
 
     await a.clear();
     expect(await a.messages()).toEqual([]);
     expect(await a.messages(KEEPER_TO)).toEqual([]);
-    await expect(a.waitFor(KEEPER_TO, { timeoutMs: 300 })).rejects.toThrow("expected 1 message(s)");
+    await expect(a.waitFor(KEEPER_TO, { timeoutMs: 300 })).rejects.toThrow(
+      "expected 1 message(s)"
+    );
     const raw = await rawTagged(a);
     expect(raw.map((m) => m.To.map((r) => r.Address))).toEqual([[KEEPER_TO]]);
   });
@@ -68,7 +86,12 @@ describe("smoke: mail capture keeper in the shared Mailpit", () => {
     let bRounds = 0;
     const other = (async () => {
       while (!stop) {
-        await tb.sendMail({ from: "noreply@test.local", to: "other@test.local", subject: `b${bRounds}`, text: "b" });
+        await tb.sendMail({
+          from: "noreply@test.local",
+          to: "other@test.local",
+          subject: `b${bRounds}`,
+          text: "b",
+        });
         await b.clear();
         bRounds += 1;
       }
@@ -79,8 +102,15 @@ describe("smoke: mail capture keeper in the shared Mailpit", () => {
       for (let i = 0; i < ROUNDS; i++) {
         await a.clear();
         const subject = `a${i}`;
-        await ta.sendMail({ from: "noreply@test.local", to: "round@test.local", subject, text: subject });
-        const got = await a.waitFor("round@test.local", { timeoutMs: 2_000 }).catch(() => []);
+        await ta.sendMail({
+          from: "noreply@test.local",
+          to: "round@test.local",
+          subject,
+          text: subject,
+        });
+        const got = await a
+          .waitFor("round@test.local", { timeoutMs: 2_000 })
+          .catch(() => []);
         if (!got.some((m) => m.subject === subject)) missing.push(subject);
       }
     } finally {

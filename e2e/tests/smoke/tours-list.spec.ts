@@ -11,11 +11,20 @@ import { loginAs } from "../../support/auth";
 import { tourWithStops } from "../../support/scenarios";
 
 test.describe("Tours smoke", () => {
-  test("editor opens Tours, sees the seeded tour and opens its update page", async ({ page, network }) => {
+  test("editor opens Tours, sees the seeded tour and opens its update page", async ({
+    page,
+    network,
+  }) => {
     const { base, f } = await resetAndSeed();
-    const seeded = await tourWithStops(f, { title: "Smoke Rundgang E2E", ownerId: base.users.contributor.id });
+    const seeded = await tourWithStops(f, {
+      title: "Smoke Rundgang E2E",
+      ownerId: base.users.contributor.id,
+    });
 
-    const rows = await e2eDb().tourStop.findMany({ where: { tourId: seeded.tour.id }, orderBy: { number: "asc" } });
+    const rows = await e2eDb().tourStop.findMany({
+      where: { tourId: seeded.tour.id },
+      orderBy: { number: "asc" },
+    });
     expect(rows.map((r) => [r.number, r.ownerId, r.title_de])).toEqual([
       [1, base.users.contributor.id, "Halt 1"],
       [2, base.users.contributor.id, "Halt 2"],
@@ -23,23 +32,37 @@ test.describe("Tours smoke", () => {
     ]);
 
     await loginAs(page, "editor");
-    await page.getByRole("link", { name: "Tours", exact: true }).first().click();
+    await page
+      .getByRole("link", { name: "Tours", exact: true })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/tours$/);
     const row = page.getByRole("row", { name: /Smoke Rundgang E2E/ });
     await expect(row).toBeVisible();
-    await expect(page.getByText("Total count: 1", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Total count: 1", { exact: true })
+    ).toBeVisible();
 
     await row.getByRole("link", { name: "Edit tour" }).click();
-    await expect(page).toHaveURL(new RegExp(`/tours/update/${seeded.tour.id}$`));
-    await expect(page.getByRole("textbox", { name: "Title (de)", exact: true })).toHaveValue("Smoke Rundgang E2E");
-    for (const stop of seeded.stops) await expect(page.getByText(stop.title, { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(
+      new RegExp(`/tours/update/${seeded.tour.id}$`)
+    );
+    await expect(
+      page.getByRole("textbox", { name: "Title (de)", exact: true })
+    ).toHaveValue("Smoke Rundgang E2E");
+    for (const stop of seeded.stops)
+      await expect(page.getByText(stop.title, { exact: true })).toBeVisible();
     // the path editor builds its map; the stored path is drawn
     await expect(page.locator(".mapcontainer.leaflet-container")).toBeVisible();
-    await expect(page.locator(".mapcontainer .leaflet-overlay-pane path")).toHaveCount(1);
+    await expect(
+      page.locator(".mapcontainer .leaflet-overlay-pane path")
+    ).toHaveCount(1);
     // the hero image is served by the e2e API
     const hero = page.getByRole("img", { name: "Featured image" });
     await expect(hero).toBeVisible();
-    await expect.poll(() => hero.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect
+      .poll(() => hero.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
     expect(network.blocked).toEqual([]);
   });
 });

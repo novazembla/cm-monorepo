@@ -15,7 +15,13 @@ import hash from "object-hash";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { testDb } from "../../support/db";
 import { getFactories } from "../../support/db";
-import { loadBerlinBase, loadBerlinIndex, loadBerlinMeta, startFixtureServer, type FixtureResponse } from "../../support/fixture-server";
+import {
+  loadBerlinBase,
+  loadBerlinIndex,
+  loadBerlinMeta,
+  startFixtureServer,
+  type FixtureResponse,
+} from "../../support/fixture-server";
 import { runScript } from "../../support/scripts";
 import { berlin, freezeDate, toBerlinDay } from "../../support/time";
 import { sandboxPath } from "../../support/sandbox";
@@ -36,7 +42,8 @@ const INDEX = loadBerlinIndex();
 /** event_id of a recorded role (index.json). */
 export const role = (name: string): number => {
   const v = INDEX[name];
-  if (typeof v !== "number") throw new Error(`index.json: role ${name} is not a single event`);
+  if (typeof v !== "number")
+    throw new Error(`index.json: role ${name} is not a single event`);
   return v;
 };
 export const ordinary = (): number[] => INDEX.ordinary as number[];
@@ -44,22 +51,38 @@ export const ordinary = (): number[] => INDEX.ordinary as number[];
 export const base = (): BerlinFeed => loadBerlinBase();
 
 /** importedEventHash exactly as the script computes it (`object-hash({ id: event_id })`). */
-export const eventHash = (eventId: number | string): string => hash({ id: eventId });
+export const eventHash = (eventId: number | string): string =>
+  hash({ id: eventId });
 
 /** The default import owner (Appendix C setup). */
 export const importOwner = (role: "editor" | "administrator" = "editor") =>
-  getFactories().user({ role, ownsEventImports: true, email: `import-${role}@test.local` });
+  getFactories().user({
+    role,
+    ownsEventImports: true,
+    email: `import-${role}@test.local`,
+  });
 
 export interface SyncResult {
   outcome: "resolved" | "rejected";
   error?: unknown;
-  requests: { method: string; path: string; headers: Record<string, unknown> }[];
+  requests: {
+    method: string;
+    path: string;
+    headers: Record<string, unknown>;
+  }[];
 }
 
-type FeedInput = BerlinFeed | { response: FixtureResponse } | { sequence: FixtureResponse[] } | { url: string };
+type FeedInput =
+  | BerlinFeed
+  | { response: FixtureResponse }
+  | { sequence: FixtureResponse[] }
+  | { url: string };
 
 /** Run the sync once against `input`; never throws (outcome tells how run() settled). */
-export async function syncSettled(input: FeedInput, env: Record<string, string | undefined> = {}): Promise<SyncResult> {
+export async function syncSettled(
+  input: FeedInput,
+  env: Record<string, string | undefined> = {}
+): Promise<SyncResult> {
   let url: string;
   let close = async () => {};
   let requests: SyncResult["requests"] = [];
@@ -69,14 +92,22 @@ export async function syncSettled(input: FeedInput, env: Record<string, string |
     const server =
       "sequence" in input
         ? await startFixtureServer((input.sequence as FixtureResponse[])[0])
-        : await startFixtureServer("response" in input ? (input.response as FixtureResponse) : { body: input });
-    if ("sequence" in input) server.respondSequence(input.sequence as FixtureResponse[]);
+        : await startFixtureServer(
+            "response" in input
+              ? (input.response as FixtureResponse)
+              : { body: input }
+          );
+    if ("sequence" in input)
+      server.respondSequence(input.sequence as FixtureResponse[]);
     url = server.url;
     requests = server.requests;
     close = () => server.close();
   }
   try {
-    await runScript("import.berlin.de.calendar", [], { config: { eventDataImportUrl: url }, env });
+    await runScript("import.berlin.de.calendar", [], {
+      config: { eventDataImportUrl: url },
+      env,
+    });
     return { outcome: "resolved", requests };
   } catch (error) {
     return { outcome: "rejected", error, requests };
@@ -86,7 +117,10 @@ export async function syncSettled(input: FeedInput, env: Record<string, string |
 }
 
 /** Run the sync once; rejects like run() does. */
-export async function sync(input: FeedInput, env: Record<string, string | undefined> = {}): Promise<SyncResult> {
+export async function sync(
+  input: FeedInput,
+  env: Record<string, string | undefined> = {}
+): Promise<SyncResult> {
   const r = await syncSettled(input, env);
   if (r.outcome === "rejected") throw r.error;
   return r;
@@ -107,21 +141,30 @@ export async function events() {
 export type DbEvent = Awaited<ReturnType<typeof events>>[number];
 
 /** The DB event imported from berlin.de event `id` (matched on meta.event.event_id, type-insensitive). */
-export async function eventFor(id: number | string): Promise<DbEvent | undefined> {
+export async function eventFor(
+  id: number | string
+): Promise<DbEvent | undefined> {
   const all = await events();
-  const hits = all.filter((e) => String((e.meta as any)?.event?.event_id) === String(id));
-  if (hits.length > 1) throw new Error(`more than one DB event for berlin.de id ${id}: ${hits.map((h) => h.id)}`);
+  const hits = all.filter(
+    (e) => String((e.meta as any)?.event?.event_id) === String(id)
+  );
+  if (hits.length > 1)
+    throw new Error(
+      `more than one DB event for berlin.de id ${id}: ${hits.map((h) => h.id)}`
+    );
   return hits[0];
 }
 
-export const importRows = () => testDb().dataImport.findMany({ orderBy: { id: "asc" } });
+export const importRows = () =>
+  testDb().dataImport.findMany({ orderBy: { id: "asc" } });
 
 export async function lastImport() {
   const rows = await importRows();
   return rows[rows.length - 1];
 }
 
-export const asStrings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+export const asStrings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.map(String) : [];
 
 /** Everything a failing run must not touch: events (with dates, terms, locations), terms, locations. */
 export async function snapshot() {
@@ -137,10 +180,22 @@ export async function snapshot() {
 export async function seedMixedEvents() {
   const f = getFactories();
   const imported = [
-    await f.event({ title: "Importiert A", isImported: true, importedEventHash: eventHash(9000901) }),
-    await f.event({ title: "Importiert B", isImported: true, importedEventHash: eventHash(9000902) }),
+    await f.event({
+      title: "Importiert A",
+      isImported: true,
+      importedEventHash: eventHash(9000901),
+    }),
+    await f.event({
+      title: "Importiert B",
+      isImported: true,
+      importedEventHash: eventHash(9000902),
+    }),
   ];
-  const takenOver = await f.event({ title: "Übernommen", isImported: false, importedEventHash: eventHash(9000903) });
+  const takenOver = await f.event({
+    title: "Übernommen",
+    isImported: false,
+    importedEventHash: eventHash(9000903),
+  });
   const manual = await f.event({ title: "Manuell" });
   return { imported, takenOver, manual };
 }
@@ -149,15 +204,22 @@ export async function seedMixedEvents() {
 
 export const errorLogPath = () => sandboxPath("logs", "error.log");
 
-export const errorLogSize = (): number => (existsSync(errorLogPath()) ? statSync(errorLogPath()).size : 0);
+export const errorLogSize = (): number =>
+  existsSync(errorLogPath()) ? statSync(errorLogPath()).size : 0;
 
 /** Poll the part of logs/error.log written after `offset` until it matches (winston writes async). */
-export async function waitForErrorLog(offset: number, re: RegExp, timeoutMs = 3000): Promise<string> {
+export async function waitForErrorLog(
+  offset: number,
+  re: RegExp,
+  timeoutMs = 3000
+): Promise<string> {
   // performance.now(): Date is frozen in these tests
   const until = performance.now() + timeoutMs;
   let text = "";
   for (;;) {
-    text = existsSync(errorLogPath()) ? readFileSync(errorLogPath()).subarray(offset).toString("utf8") : "";
+    text = existsSync(errorLogPath())
+      ? readFileSync(errorLogPath()).subarray(offset).toString("utf8")
+      : "";
     if (re.test(text) || performance.now() > until) return text;
     await new Promise((ok) => setTimeout(ok, 50));
   }

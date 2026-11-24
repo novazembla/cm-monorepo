@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -87,18 +90,22 @@ const Update = () => {
         {}
       );
 
-    reset({
-      type: dataImportExportType,
-      title: data.dataImportRead.title,
-      status: parseInt(data.dataImportRead.status),
-      file: data.dataImportRead.fileId,
-      mapping: data.dataImportRead.mapping,
-      ...mappedValues,
-    }, resetOnLoadOptions);
+    reset(
+      {
+        type: dataImportExportType,
+        title: data.dataImportRead.title,
+        status: parseInt(data.dataImportRead.status),
+        file: data.dataImportRead.fileId,
+        mapping: data.dataImportRead.mapping,
+        ...mappedValues,
+      },
+      resetOnLoadOptions
+    );
   }, [reset, data]);
 
   const onSubmit = async (
-    newData: yup.InferType<typeof ModuleImportUpdateSchema> & Record<string, any>
+    newData: yup.InferType<typeof ModuleImportUpdateSchema> &
+      Record<string, any>
   ) => {
     let newMapping = {};
     if (Array.isArray(newData.mapping))

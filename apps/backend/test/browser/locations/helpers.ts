@@ -30,7 +30,8 @@ export { savedToasts, savedToastsAddedSince } from "../events/fixtures";
  * the same `shouldBlock` flag as the in-app prompt. renderWithProviders' MemoryRouter cannot
  * show react-router's <Prompt>, so the tests observe the armed handler.
  */
-export const leaveGuardArmed = () => typeof window.onbeforeunload === "function";
+export const leaveGuardArmed = () =>
+  typeof window.onbeforeunload === "function";
 
 /**
  * The sticky sub-navigation (top: 70px) expects the app header above it; without that header it

@@ -31,7 +31,10 @@ interface State {
 const g = globalThis as { __cmDb?: State };
 
 const state = (): State => {
-  if (!g.__cmDb) throw new Error("test DB not initialised – is this an integration test (setup/db.worker.ts)?");
+  if (!g.__cmDb)
+    throw new Error(
+      "test DB not initialised – is this an integration test (setup/db.worker.ts)?"
+    );
   return g.__cmDb;
 };
 
@@ -44,7 +47,9 @@ export async function initTestDb(url: string): Promise<void> {
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename"
   );
   const truncateSql = `TRUNCATE ${rows.map((r: any) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`;
-  const prisma = new Prisma.PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 5 }) });
+  const prisma = new Prisma.PrismaClient({
+    adapter: new PrismaPg({ connectionString: url, max: 5 }),
+  });
   g.__cmDb = { url, pg: client, prisma, truncateSql, cleanups: [] };
 }
 
@@ -82,18 +87,27 @@ export const testDbUrl = (): string => state().url;
 
 export const getBaseline = (): Baseline => {
   const b = state().baseline;
-  if (!b) throw new Error("baseline not seeded yet (call getBaseline() inside a test or beforeEach)");
+  if (!b)
+    throw new Error(
+      "baseline not seeded yet (call getBaseline() inside a test or beforeEach)"
+    );
   return b;
 };
 
 export const getFactories = (): Factories => {
   const f = state().factories;
-  if (!f) throw new Error("factories not ready yet (call getFactories() inside a test or beforeEach)");
+  if (!f)
+    throw new Error(
+      "factories not ready yet (call getFactories() inside a test or beforeEach)"
+    );
   return f;
 };
 
 /** Raw SQL through the reset connection. */
-export async function sql<T = any>(text: string, params: unknown[] = []): Promise<T[]> {
+export async function sql<T = any>(
+  text: string,
+  params: unknown[] = []
+): Promise<T[]> {
   const { rows } = await state().pg.query(text, params as any[]);
   return rows as T[];
 }

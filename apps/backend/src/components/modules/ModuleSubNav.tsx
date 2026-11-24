@@ -152,8 +152,7 @@ export const ModuleSubNav = ({
 
       pButtonList.push(b);
       return pButtonList;
-    },
-    [] as React.ReactNode[]);
+    }, [] as React.ReactNode[]);
   }
 
   return (

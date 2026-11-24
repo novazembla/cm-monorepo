@@ -57,19 +57,30 @@ beforeEach(async () => {
 describe("eventSuggestion notification mail and the contactEmail setting", () => {
   it("with contactEmail unset, an eventSuggestion is stored and no mail is sent", async () => {
     const api = await startTestApi();
-    expect(await testDb().setting.findFirst({ where: { key: "contactEmail" } })).toBeNull();
+    expect(
+      await testDb().setting.findFirst({ where: { key: "contactEmail" } })
+    ).toBeNull();
 
     const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
 
     expect(res.errors).toBeUndefined();
     const id = res.data?.eventSuggestion?.id;
-    expect(await testDb().event.findUnique({ where: { id } })).toMatchObject({ id, status: PublishStatus.SUGGESTION });
+    expect(await testDb().event.findUnique({ where: { id } })).toMatchObject({
+      id,
+      status: PublishStatus.SUGGESTION,
+    });
     expect(await mail.messages()).toEqual([]);
   });
 
   it("with contactEmail set, the eventSuggestion notification mail goes to that address", async () => {
     const api = await startTestApi();
-    await testDb().setting.create({ data: { scope: "settings", key: "contactEmail", value: { json: CONTACT } } });
+    await testDb().setting.create({
+      data: {
+        scope: "settings",
+        key: "contactEmail",
+        value: { json: CONTACT },
+      },
+    });
 
     const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
 

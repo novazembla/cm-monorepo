@@ -28,7 +28,12 @@ const renderUpdate = (answered: number) => {
   return renderWithProviders(<Update />, {
     ...updateRoute(),
     user: "editor",
-    handlers: { event: updateQueryResult(eventFixture({ status: PublishStatus.PUBLISHED })), eventUpdate: answer(answered) },
+    handlers: {
+      event: updateQueryResult(
+        eventFixture({ status: PublishStatus.PUBLISHED })
+      ),
+      eventUpdate: answer(answered),
+    },
   });
 };
 
@@ -42,7 +47,13 @@ describe("Events Update: the leave guard after a save", () => {
 
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
-    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
+    await expect
+      .poll(
+        () =>
+          page.getByRole("combobox", { name: "Publish status" }).element()
+            .textContent
+      )
+      .toBe("For review");
 
     await expect.poll(() => window.onbeforeunload).toBeNull();
   });

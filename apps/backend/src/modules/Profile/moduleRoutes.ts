@@ -1,6 +1,6 @@
 import { lazy } from "react";
-import type { RoutePrivateParams } from '~/types';
-import { moduleRootPath } from './moduleConfig';
+import type { RoutePrivateParams } from "~/types";
+import { moduleRootPath } from "./moduleConfig";
 
 const Index = lazy(() => import("./Index"));
 const Password = lazy(() => import("./Password"));
@@ -24,5 +24,5 @@ export const profileRoutes: RoutePrivateParams[] = [
     path: `${moduleRootPath}/update`,
     component: Update,
     userCan: "profileUpdate",
-  }   
+  },
 ];

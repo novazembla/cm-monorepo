@@ -37,7 +37,9 @@ export const Header = (/* props */) => {
     if (appUser) {
       try {
         // takes its turn: a refresh of another tab in flight would answer after the logout and start a new session
-        await withRefreshLock(() => logoutMutation(appUser.id), { maxWaitMs: LOCK_WAIT_LIMIT_MS });
+        await withRefreshLock(() => logoutMutation(appUser.id), {
+          maxWaitMs: LOCK_WAIT_LIMIT_MS,
+        });
       } catch (err) {
         // do nothing
       }

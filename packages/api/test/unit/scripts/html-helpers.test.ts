@@ -22,6 +22,8 @@ describe("htmlToText", () => {
 
 describe("convertToHtml", () => {
   it("converts every newline and every blank line", () => {
-    expect(convertToHtml("a\nb\nc\n\nd\n\ne")).toBe("<p>a<br>b<br>c</p><p>d</p><p>e</p>");
+    expect(convertToHtml("a\nb\nc\n\nd\n\ne")).toBe(
+      "<p>a<br>b<br>c</p><p>d</p><p>e</p>"
+    );
   });
 });

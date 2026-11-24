@@ -6,14 +6,45 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 // @ts-expect-error – plain .mjs module without types
-import { parseHistory, renderReport, summariseHistory } from "../flake-report.mjs";
+import {
+  parseHistory,
+  renderReport,
+  summariseHistory,
+} from "../flake-report.mjs";
 import { repoPath } from "./support";
 
-const run = (n: number, unexpected: Record<string, unknown>[] = [], startupRetries: Record<string, unknown>[] = [], extra: Record<string, unknown> = {}) =>
-  JSON.stringify({ date: `2026-11-1${n}T10:00:00.000Z`, runId: `r${n}`, e2e: true, head: "abc1234", dirty: false, result: unexpected.length ? "FAILED" : "OK", unexpected, startupRetries, ...extra });
+const run = (
+  n: number,
+  unexpected: Record<string, unknown>[] = [],
+  startupRetries: Record<string, unknown>[] = [],
+  extra: Record<string, unknown> = {}
+) =>
+  JSON.stringify({
+    date: `2026-11-1${n}T10:00:00.000Z`,
+    runId: `r${n}`,
+    e2e: true,
+    head: "abc1234",
+    dirty: false,
+    result: unexpected.length ? "FAILED" : "OK",
+    unexpected,
+    startupRetries,
+    ...extra,
+  });
 
-const A8 = { kind: "bug-unknown", project: "browser", file: "apps/x.browser.test.tsx", title: "lists [BUG] A8 refetch", error: "frame.evaluate: Frame was detached" };
-const MAIL = { kind: "failed", project: "integration", file: "packages/api/test/integration/smoke/mail.test.ts", title: "mail arrives", error: "Timed out after 30000ms" };
+const A8 = {
+  kind: "bug-unknown",
+  project: "browser",
+  file: "apps/x.browser.test.tsx",
+  title: "lists [BUG] A8 refetch",
+  error: "frame.evaluate: Frame was detached",
+};
+const MAIL = {
+  kind: "failed",
+  project: "integration",
+  file: "packages/api/test/integration/smoke/mail.test.ts",
+  title: "mail arrives",
+  error: "Timed out after 30000ms",
+};
 const HISTORY = [
   run(1, [A8]),
   "not json",
@@ -30,11 +61,19 @@ describe("flake-report", () => {
     expect(records).toHaveLength(5);
     expect(bad).toEqual([2]);
     const sum = summariseHistory(records);
-    expect({ runs: sum.runs, partial: sum.partial, clean: sum.clean, withRetries: sum.withRetries }).toEqual({ runs: 4, partial: 1, clean: 1, withRetries: 1 });
+    expect({
+      runs: sum.runs,
+      partial: sum.partial,
+      clean: sum.clean,
+      withRetries: sum.withRetries,
+    }).toEqual({ runs: 4, partial: 1, clean: 1, withRetries: 1 });
   });
 
   it("a run with result FAILED is not clean even without unexpected results (e.g. check-bugs failed)", () => {
-    const sum = summariseHistory(parseHistory([run(1), run(2, [], [], { result: "FAILED" })].join("\n")).records);
+    const sum = summariseHistory(
+      parseHistory([run(1), run(2, [], [], { result: "FAILED" })].join("\n"))
+        .records
+    );
     expect({ runs: sum.runs, clean: sum.clean }).toEqual({ runs: 2, clean: 1 });
   });
 
@@ -42,19 +81,39 @@ describe("flake-report", () => {
     const sum = summariseHistory(parseHistory(HISTORY).records);
     expect(sum.tests.map((t: any) => [t.key, t.count, t.kinds])).toEqual([
       ["apps/x.browser.test.tsx › lists [BUG] A8 refetch", 2, ["bug-unknown"]],
-      ["packages/api/test/integration/smoke/mail.test.ts › mail arrives", 1, ["failed"]],
+      [
+        "packages/api/test/integration/smoke/mail.test.ts › mail arrives",
+        1,
+        ["failed"],
+      ],
     ]);
-    expect(sum.tests[0].runs).toEqual(["2026-11-11T10:00:00.000Z r1 @abc1234", "2026-11-14T10:00:00.000Z r4 @abc1234"]);
-    expect(sum.retries).toEqual([{ label: "mailpit container", count: 1, runs: ["2026-11-14T10:00:00.000Z r4 @abc1234"], lastError: "Timed out" }]);
+    expect(sum.tests[0].runs).toEqual([
+      "2026-11-11T10:00:00.000Z r1 @abc1234",
+      "2026-11-14T10:00:00.000Z r4 @abc1234",
+    ]);
+    expect(sum.retries).toEqual([
+      {
+        label: "mailpit container",
+        count: 1,
+        runs: ["2026-11-14T10:00:00.000Z r4 @abc1234"],
+        lastError: "Timed out",
+      },
+    ]);
     const text = renderReport(sum);
-    expect(text).toContain("flake history: 4 full run(s), 1 clean, 3 not clean, 1 with start-up retries (1 partial run(s) without e2e not counted)");
-    expect(text).toContain("2/4  apps/x.browser.test.tsx › lists [BUG] A8 refetch  [bug-unknown]");
+    expect(text).toContain(
+      "flake history: 4 full run(s), 1 clean, 3 not clean, 1 with start-up retries (1 partial run(s) without e2e not counted)"
+    );
+    expect(text).toContain(
+      "2/4  apps/x.browser.test.tsx › lists [BUG] A8 refetch  [bug-unknown]"
+    );
     expect(text).toContain("last error: frame.evaluate: Frame was detached");
   });
 
   it("is wired: run-suite appends the history and passes the start-up log, the flake list states the retry rule", () => {
     const suite = readFileSync(repoPath("scripts/test/run-suite.mjs"), "utf8");
-    expect(suite).toContain('resolve(REPO_ROOT, "test-results", "flake-history.jsonl")');
+    expect(suite).toContain(
+      'resolve(REPO_ROOT, "test-results", "flake-history.jsonl")'
+    );
     expect(suite).toContain("CM_STARTUP_LOG");
     expect(suite).toContain('kind: "project-missing"');
     const doc = readFileSync(repoPath("docs/testing/flaky-tests.md"), "utf8");

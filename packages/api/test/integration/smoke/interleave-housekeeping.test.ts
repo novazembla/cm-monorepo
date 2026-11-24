@@ -22,13 +22,24 @@ const fakeSpawn = (cmd: string, args: string[]) => {
   return child;
 };
 
-vi.mock("child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
-vi.mock("node:child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
+vi.mock("child_process", async (orig) => ({
+  ...(await orig<any>()),
+  spawn: vi.fn(fakeSpawn),
+}));
+vi.mock("node:child_process", async (orig) => ({
+  ...(await orig<any>()),
+  spawn: vi.fn(fakeSpawn),
+}));
 
 describe("R2 WP0 smoke: N2 housekeeping run + D4 call site", () => {
   it("cronDbHouseKeepingRun runs once without the 30 s delay and spawns the import script (mocked)", async () => {
-    const imp = await getFactories().dataImport({ type: "event", status: DataImportStatus.PROCESS });
-    const cron = await apiModule<typeof import("../../../src/cron-jobs/cronDbHouseKeeping")>("cron-jobs/cronDbHouseKeeping");
+    const imp = await getFactories().dataImport({
+      type: "event",
+      status: DataImportStatus.PROCESS,
+    });
+    const cron = await apiModule<
+      typeof import("../../../src/cron-jobs/cronDbHouseKeeping")
+    >("cron-jobs/cronDbHouseKeeping");
     const prisma = await apiPrisma();
     const hold = holdCall(prisma.dataImport, "findFirst");
     spawned.length = 0;
@@ -41,7 +52,9 @@ describe("R2 WP0 smoke: N2 housekeeping run + D4 call site", () => {
 
     expect(spawned).toHaveLength(1);
     expect(spawned[0].cmd).toBe("node");
-    expect(spawned[0].args[0]).toMatch(/dist\/scripts\/processEventDataImportFile\.js$/);
+    expect(spawned[0].args[0]).toMatch(
+      /dist\/scripts\/processEventDataImportFile\.js$/
+    );
     expect(spawned[0].args[1]).toBe(`--importId=${imp.id}`);
   }, 20_000);
 });

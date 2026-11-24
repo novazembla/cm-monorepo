@@ -33,7 +33,13 @@
  * browser retries from the report's task meta). Read it with `node scripts/test/flake-report.mjs`.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUG_IN_TITLE, classifyFailure, readReport } from "./check-bugs.mjs";
@@ -42,36 +48,62 @@ import { SCOPES, scopeTestPattern, wpScope } from "./bug-scopes.mjs";
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const argv = process.argv.slice(2);
-const mode = argv.includes("--bugs") ? "bugs" : argv.includes("--all") ? "all" : null;
+const mode = argv.includes("--bugs")
+  ? "bugs"
+  : argv.includes("--all")
+    ? "all"
+    : null;
 if (!mode) {
-  console.error("usage: run-suite.mjs --all|--bugs [--run-id <id>] [--scope <name>]... [--wp WPn] [--module <name>]... [--only <IDs>] [--skip-e2e]");
+  console.error(
+    "usage: run-suite.mjs --all|--bugs [--run-id <id>] [--scope <name>]... [--wp WPn] [--module <name>]... [--only <IDs>] [--skip-e2e]"
+  );
   process.exit(2);
 }
 const opt = (name) => {
   const i = argv.indexOf(name);
   return i > -1 ? argv[i + 1] : undefined;
 };
-const opts = (name) => argv.flatMap((a, i) => (a === name && argv[i + 1] !== undefined ? [argv[i + 1]] : []));
+const opts = (name) =>
+  argv.flatMap((a, i) =>
+    a === name && argv[i + 1] !== undefined ? [argv[i + 1]] : []
+  );
 const scopes = [...opts("--scope"), ...opts("--wp").map(wpScope)];
 for (const sc of scopes) {
   if (!SCOPES[sc]) {
-    console.error(`unknown scope ${sc} (known: ${Object.keys(SCOPES).join(", ")})`);
+    console.error(
+      `unknown scope ${sc} (known: ${Object.keys(SCOPES).join(", ")})`
+    );
     process.exit(2);
   }
 }
-const passThrough = [...opts("--module").flatMap((m) => ["--module", m]), ...(opt("--only") ? ["--only", opt("--only")] : [])];
+const passThrough = [
+  ...opts("--module").flatMap((m) => ["--module", m]),
+  ...(opt("--only") ? ["--only", opt("--only")] : []),
+];
 const scopePattern = scopes.length ? scopeTestPattern(scopes) : null;
-const rawRunId = opt("--run-id") ?? process.env.CM_TEST_RUN_ID ?? (scopes.length ? `${mode}-${scopes.join("+")}` : mode);
+const rawRunId =
+  opt("--run-id") ??
+  process.env.CM_TEST_RUN_ID ??
+  (scopes.length ? `${mode}-${scopes.join("+")}` : mode);
 // The run id names a directory that is deleted below: refuse anything that is not one plain name.
-if (rawRunId.trim() === "" || rawRunId === "." || rawRunId === ".." || /[\\/]/.test(rawRunId)) {
-  console.error(`refusing run id ${JSON.stringify(rawRunId)}: it must be a plain name (not empty, ".", "..", and without "/" or "\\")`);
+if (
+  rawRunId.trim() === "" ||
+  rawRunId === "." ||
+  rawRunId === ".." ||
+  /[\\/]/.test(rawRunId)
+) {
+  console.error(
+    `refusing run id ${JSON.stringify(rawRunId)}: it must be a plain name (not empty, ".", "..", and without "/" or "\\")`
+  );
   process.exit(2);
 }
 const runId = rawRunId.replace(/[^\w.+-]/g, "_");
 const resultsRoot = resolve(REPO_ROOT, "test-results");
 const outDir = resolve(resultsRoot, runId);
 if (!outDir.startsWith(`${resultsRoot}${sep}`)) {
-  console.error(`refusing to delete ${outDir}: it is not inside ${resultsRoot}`);
+  console.error(
+    `refusing to delete ${outDir}: it is not inside ${resultsRoot}`
+  );
   process.exit(2);
 }
 rmSync(outDir, { recursive: true, force: true });
@@ -84,7 +116,11 @@ const runStarted = Date.now();
 const run = (label, cmd, args, extraEnv = {}) => {
   console.log(`\n=== ${label}: ${[cmd, ...args].join(" ")}`);
   const t0 = Date.now();
-  const r = spawnSync(cmd, args, { cwd: REPO_ROOT, stdio: "inherit", env: { ...env, ...extraEnv } });
+  const r = spawnSync(cmd, args, {
+    cwd: REPO_ROOT,
+    stdio: "inherit",
+    env: { ...env, ...extraEnv },
+  });
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
   console.log(`=== ${label}: exit ${r.status} (${secs} s)`);
   return { status: r.status ?? 1, secs };
@@ -93,10 +129,16 @@ const run = (label, cmd, args, extraEnv = {}) => {
 const steps = [];
 const runVitest = true;
 const runE2e = !argv.includes("--skip-e2e");
-const bugPattern = mode === "bugs" ? scopePattern ?? "\\[BUG\\]" : null;
+const bugPattern = mode === "bugs" ? (scopePattern ?? "\\[BUG\\]") : null;
 
-const vitestJson = resolve(outDir, mode === "bugs" ? "vitest-bugs.json" : "vitest.json");
-const pwJson = resolve(outDir, mode === "bugs" ? "playwright-bugs.json" : "playwright.json");
+const vitestJson = resolve(
+  outDir,
+  mode === "bugs" ? "vitest-bugs.json" : "vitest.json"
+);
+const pwJson = resolve(
+  outDir,
+  mode === "bugs" ? "playwright-bugs.json" : "playwright.json"
+);
 
 // The build (verify:build: prisma generate, tsc -b for core, api and apps/api, vite build of the admin app) runs
 // before Vitest, because the build smoke tests and the e2e stack use packages/*/dist and apps/api/build.
@@ -107,15 +149,35 @@ if (runE2e || mode === "all") {
 }
 
 if (runVitest) {
-  const args = ["run", "--project", "unit", "--project", "integration", "--project", "browser", "--passWithNoTests"];
+  const args = [
+    "run",
+    "--project",
+    "unit",
+    "--project",
+    "integration",
+    "--project",
+    "browser",
+    "--passWithNoTests",
+  ];
   if (bugPattern) args.push("-t", bugPattern);
-  args.push("--reporter=default", "--reporter=json", `--outputFile.json=${vitestJson}`);
+  args.push(
+    "--reporter=default",
+    "--reporter=json",
+    `--outputFile.json=${vitestJson}`
+  );
   steps.push({ name: "vitest", ...run("vitest", bin("vitest"), args) });
 }
 
 if (runE2e) {
   if (build?.status === 0) {
-    const args = ["test", "-c", "e2e/playwright.config.ts", "--project=e2e", "--reporter=list,json", "--pass-with-no-tests"];
+    const args = [
+      "test",
+      "-c",
+      "e2e/playwright.config.ts",
+      "--project=e2e",
+      "--reporter=list,json",
+      "--pass-with-no-tests",
+    ];
     if (bugPattern) args.push("--grep", bugPattern);
     steps.push({
       name: "playwright",
@@ -131,15 +193,20 @@ if (runE2e) {
 // ---------- summary ----------
 const reports = [vitestJson, pwJson].filter((f) => existsSync(f));
 const missing = [];
-if (runVitest && !existsSync(vitestJson)) missing.push("vitest JSON report missing (Vitest crashed?)");
-if (runE2e && steps.find((s) => s.name === "playwright") && !existsSync(pwJson)) missing.push("Playwright JSON report missing");
-if (build && build.status !== 0) missing.push(runE2e ? "build failed – e2e not run" : "build failed");
+if (runVitest && !existsSync(vitestJson))
+  missing.push("vitest JSON report missing (Vitest crashed?)");
+if (runE2e && steps.find((s) => s.name === "playwright") && !existsSync(pwJson))
+  missing.push("Playwright JSON report missing");
+if (build && build.status !== 0)
+  missing.push(runE2e ? "build failed – e2e not run" : "build failed");
 
 const tests = reports.flatMap((f) => {
   try {
     return readReport(f);
   } catch (err) {
-    missing.push(`${f.replace(`${REPO_ROOT}/`, "")} unreadable: ${err?.message ?? err}`);
+    missing.push(
+      `${f.replace(`${REPO_ROOT}/`, "")} unreadable: ${err?.message ?? err}`
+    );
     return [];
   }
 });
@@ -162,46 +229,85 @@ const readJson = (f) => {
 for (const f of reports) {
   const json = readJson(f);
   for (const tr of json.testResults ?? []) {
-    if (tr.status === "failed" && !(tr.assertionResults ?? []).some((a) => a.status === "failed")) {
-      other.push({ file: tr.name.replace(`${REPO_ROOT}/`, ""), title: "(file failed to run)", message: tr.message ?? "" });
+    if (
+      tr.status === "failed" &&
+      !(tr.assertionResults ?? []).some((a) => a.status === "failed")
+    ) {
+      other.push({
+        file: tr.name.replace(`${REPO_ROOT}/`, ""),
+        title: "(file failed to run)",
+        message: tr.message ?? "",
+      });
     }
   }
-  for (const e of json.errors ?? []) other.push({ file: "(playwright)", title: "global error", message: e.message ?? String(e) });
+  for (const e of json.errors ?? [])
+    other.push({
+      file: "(playwright)",
+      title: "global error",
+      message: e.message ?? String(e),
+    });
 }
 
 // a runner that exits non-zero without any recorded failure crashed (unhandled error,
 // globalSetup/webServer failure, …) – never report that as OK
-const failedBy = (runner) => tests.some((t) => t.runner === runner && t.status === "failed") || other.some((t) => (runner === "playwright" ? t.file === "(playwright)" : t.file !== "(playwright)"));
+const failedBy = (runner) =>
+  tests.some((t) => t.runner === runner && t.status === "failed") ||
+  other.some((t) =>
+    runner === "playwright"
+      ? t.file === "(playwright)"
+      : t.file !== "(playwright)"
+  );
 const vStep = steps.find((s) => s.name === "vitest");
-if (vStep && vStep.status !== 0 && !failedBy("vitest")) missing.push(`vitest exited ${vStep.status} without a failed test (unhandled error or setup failure – see log above)`);
+if (vStep && vStep.status !== 0 && !failedBy("vitest"))
+  missing.push(
+    `vitest exited ${vStep.status} without a failed test (unhandled error or setup failure – see log above)`
+  );
 const pStep = steps.find((s) => s.name === "playwright");
-if (pStep && pStep.status !== 0 && !failedBy("playwright")) missing.push(`playwright exited ${pStep.status} without a failed test (webServer/globalSetup failure? – see log above)`);
+if (pStep && pStep.status !== 0 && !failedBy("playwright"))
+  missing.push(
+    `playwright exited ${pStep.status} without a failed test (webServer/globalSetup failure? – see log above)`
+  );
 
 const check = run("check-bugs", process.execPath, [
   resolve(REPO_ROOT, "scripts/test/check-bugs.mjs"),
-  "--run-id", runId,
+  "--run-id",
+  runId,
   ...scopes.flatMap((sc) => ["--scope", sc]),
   ...passThrough,
   ...reports.flatMap((f) => ["--report", f]),
 ]);
 
-console.log(`\n================ ${mode === "all" ? "test:all" : "test:bugs"} summary (${runId}) ================`);
-for (const s of steps) console.log(`  ${s.name.padEnd(12)} exit ${s.status}  ${s.secs} s`);
-console.log(`  passed:                          ${passed.length}${passingBug.length ? `  (of which ${passingBug.length} [BUG] tests PASS – see check-bugs)` : ""}`);
+console.log(
+  `\n================ ${mode === "all" ? "test:all" : "test:bugs"} summary (${runId}) ================`
+);
+for (const s of steps)
+  console.log(`  ${s.name.padEnd(12)} exit ${s.status}  ${s.secs} s`);
+console.log(
+  `  passed:                          ${passed.length}${passingBug.length ? `  (of which ${passingBug.length} [BUG] tests PASS – see check-bugs)` : ""}`
+);
 console.log(`  failed [BUG] tests (expected):   ${failedBug.length}`);
 console.log(`  skipped / todo:                  ${skipped.length}`);
 console.log(`  OTHER failures (regressions):    ${other.length}`);
 for (const t of other) console.log(`    ✗ ${t.file} › ${t.title}`);
 for (const m of missing) console.log(`  ! ${m}`);
-console.log(`  check-bugs:                      ${check.status === 0 ? "ok" : "FAILED"}`);
-console.log(`  reports:                         ${reports.map((f) => f.replace(`${REPO_ROOT}/`, "")).join(", ") || "none"}`);
+console.log(
+  `  check-bugs:                      ${check.status === 0 ? "ok" : "FAILED"}`
+);
+console.log(
+  `  reports:                         ${reports.map((f) => f.replace(`${REPO_ROOT}/`, "")).join(", ") || "none"}`
+);
 
 const ok = other.length === 0 && check.status === 0 && missing.length === 0;
 if (mode === "all") {
   try {
     const record = flakeRecord(ok);
-    appendFileSync(resolve(REPO_ROOT, "test-results", "flake-history.jsonl"), `${JSON.stringify(record)}\n`);
-    console.log(`  flake history:                   ${record.unexpected.length} unexpected, ${record.startupRetries.length} start-up retries (test-results/flake-history.jsonl)`);
+    appendFileSync(
+      resolve(REPO_ROOT, "test-results", "flake-history.jsonl"),
+      `${JSON.stringify(record)}\n`
+    );
+    console.log(
+      `  flake history:                   ${record.unexpected.length} unexpected, ${record.startupRetries.length} start-up retries (test-results/flake-history.jsonl)`
+    );
   } catch (err) {
     console.log(`  ! flake history not written: ${err?.message ?? err}`);
   }
@@ -211,16 +317,36 @@ process.exit(ok ? 0 : 1);
 
 // ---------- flake history (one record per full run) ----------
 function flakeRecord(ok) {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern names control characters on purpose
-  const firstLine = (m) => (`${m ?? ""}`.replace(/\u001b\[[0-9;]*m/g, "").split("\n").find((l) => l.trim()) ?? "").trim().slice(0, 300);
+  const firstLine = (m) =>
+    (
+      `${m ?? ""}`
+        // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern names control characters on purpose
+        .replace(/\u001b\[[0-9;]*m/g, "")
+        .split("\n")
+        .find((l) => l.trim()) ?? ""
+    )
+      .trim()
+      .slice(0, 300);
   const project = (t) =>
-    t.runner === "playwright" ? "e2e" : /\.browser\.test\.tsx$/.test(t.file) ? "browser" : /^packages\/api\/test\/integration\//.test(t.file) ? "integration" : "unit";
+    t.runner === "playwright"
+      ? "e2e"
+      : /\.browser\.test\.tsx$/.test(t.file)
+        ? "browser"
+        : /^packages\/api\/test\/integration\//.test(t.file)
+          ? "integration"
+          : "unit";
   // browser tests: the JSON failure text of a command error can be just "STACK_TRACE_ERROR";
   // the browser setup stores the real first line in task meta (firstError, startupRetry)
   const meta = new Map();
-  for (const file of existsSync(vitestJson) ? readJson(vitestJson).testResults ?? [] : []) {
+  for (const file of existsSync(vitestJson)
+    ? (readJson(vitestJson).testResults ?? [])
+    : []) {
     for (const a of file.assertionResults ?? []) {
-      if (a.meta && Object.keys(a.meta).length) meta.set(`${file.name.replace(`${REPO_ROOT}/`, "")}|${a.fullName}`, a.meta);
+      if (a.meta && Object.keys(a.meta).length)
+        meta.set(
+          `${file.name.replace(`${REPO_ROOT}/`, "")}|${a.fullName}`,
+          a.meta
+        );
     }
   }
   const counts = {};
@@ -233,24 +359,69 @@ function flakeRecord(ok) {
     if (t.status === "skipped") c.skipped++;
     else if (t.status === "passed") {
       c.passed++;
-      if (isBug(t)) unexpected.push({ kind: "bug-passed", project: pr, file: t.file, title: t.title, error: "" });
+      if (isBug(t))
+        unexpected.push({
+          kind: "bug-passed",
+          project: pr,
+          file: t.file,
+          title: t.title,
+          error: "",
+        });
     } else if (isBug(t)) {
       c.bug++;
       const how = t.timedOut ? "timeout" : classifyFailure(t.message); // exactly check-bugs' classification
-      if (how !== "assertion") unexpected.push({ kind: t.timedOut ? "timeout" : `bug-${how}`, project: pr, file: t.file, title: t.title, error });
+      if (how !== "assertion")
+        unexpected.push({
+          kind: t.timedOut ? "timeout" : `bug-${how}`,
+          project: pr,
+          file: t.file,
+          title: t.title,
+          error,
+        });
     } else {
       c.other++;
-      unexpected.push({ kind: t.timedOut ? "timeout" : "failed", project: pr, file: t.file, title: t.title, error });
+      unexpected.push({
+        kind: t.timedOut ? "timeout" : "failed",
+        project: pr,
+        file: t.file,
+        title: t.title,
+        error,
+      });
     }
   }
   for (const o of other.filter((x) => !tests.includes(x))) {
-    unexpected.push({ kind: o.file === "(playwright)" ? "runner-error" : "file-failed", project: o.file === "(playwright)" ? "e2e" : project({ file: o.file }), file: o.file, title: o.title, error: firstLine(o.message) });
+    unexpected.push({
+      kind: o.file === "(playwright)" ? "runner-error" : "file-failed",
+      project: o.file === "(playwright)" ? "e2e" : project({ file: o.file }),
+      file: o.file,
+      title: o.title,
+      error: firstLine(o.message),
+    });
   }
-  for (const msg of missing) unexpected.push({ kind: "crash", project: "", file: "", title: "", error: firstLine(msg) });
+  for (const msg of missing)
+    unexpected.push({
+      kind: "crash",
+      project: "",
+      file: "",
+      title: "",
+      error: firstLine(msg),
+    });
   // a project that crashed or never ran leaves no results at all (the [BUG] failures of the
   // other projects would hide its non-zero exit)
-  for (const pr of ["unit", "integration", "browser", ...(runE2e ? ["e2e"] : [])]) {
-    if (!counts[pr]) unexpected.push({ kind: "project-missing", project: pr, file: "", title: "", error: `no ${pr} results in the reports (project crashed or did not run)` });
+  for (const pr of [
+    "unit",
+    "integration",
+    "browser",
+    ...(runE2e ? ["e2e"] : []),
+  ]) {
+    if (!counts[pr])
+      unexpected.push({
+        kind: "project-missing",
+        project: pr,
+        file: "",
+        title: "",
+        error: `no ${pr} results in the reports (project crashed or did not run)`,
+      });
   }
 
   const startupRetries = [];
@@ -260,19 +431,38 @@ function flakeRecord(ok) {
       try {
         startupRetries.push(JSON.parse(line));
       } catch {
-        startupRetries.push({ label: "(unreadable line)", error: line.slice(0, 200) });
+        startupRetries.push({
+          label: "(unreadable line)",
+          error: line.slice(0, 200),
+        });
       }
     }
   }
   for (const [key, m] of meta) {
-    if (m.startupRetry) startupRetries.push({ label: m.startupRetry.label, error: m.startupRetry.error, file: key.split("|")[0] });
+    if (m.startupRetry)
+      startupRetries.push({
+        label: m.startupRetry.label,
+        error: m.startupRetry.error,
+        file: key.split("|")[0],
+      });
   }
 
   let head = "";
   let dirty = null;
   try {
-    head = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: REPO_ROOT, stdio: "pipe" }).toString().trim();
-    dirty = execFileSync("git", ["status", "--porcelain"], { cwd: REPO_ROOT, stdio: "pipe" }).toString().trim().length > 0;
+    head = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+      cwd: REPO_ROOT,
+      stdio: "pipe",
+    })
+      .toString()
+      .trim();
+    dirty =
+      execFileSync("git", ["status", "--porcelain"], {
+        cwd: REPO_ROOT,
+        stdio: "pipe",
+      })
+        .toString()
+        .trim().length > 0;
   } catch {
     // no git
   }
@@ -285,7 +475,11 @@ function flakeRecord(ok) {
     result: ok ? "OK" : "FAILED",
     checkBugs: check.status === 0 ? "ok" : "failed",
     runtimeSecs: Math.round((Date.now() - runStarted) / 100) / 10,
-    steps: steps.map((st) => ({ name: st.name, exit: st.status, secs: Number(st.secs) })),
+    steps: steps.map((st) => ({
+      name: st.name,
+      exit: st.status,
+      secs: Number(st.secs),
+    })),
     counts,
     unexpected,
     startupRetries,

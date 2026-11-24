@@ -21,7 +21,12 @@ import { getApiConfig } from "../config/index.js";
 import type { ApiPrismaClient } from "../db/client.js";
 import { createPrismaClient } from "../db/client.js";
 
-import { slugify, convertToHtml, isObject, parseSettings } from "../utils/index.js";
+import {
+  slugify,
+  convertToHtml,
+  isObject,
+  parseSettings,
+} from "../utils/index.js";
 import { isMainModule } from "../utils/isMainModule.js";
 
 const getTodayInCurrentTZ = () => {
@@ -482,19 +487,19 @@ const doChores = async () => {
                   organiser: convertToHtml(
                     dedent`${getValue(veranstalter?.name)}
                   ${getValue(veranstalter?.strasse)} ${getValue(
-                      veranstalter?.hausnummer
-                    )}
+                    veranstalter?.hausnummer
+                  )}
                   ${getValue(veranstalter?.plz)} ${getValue(veranstalter?.ort)}
                   `.trim()
                   ),
                   address: convertToHtml(
                     dedent`${getValue(veranstaltungsort?.name)}
                   ${getValue(veranstaltungsort?.strasse)} ${getValue(
-                      veranstaltungsort?.hausnummer
-                    )}
+                    veranstaltungsort?.hausnummer
+                  )}
                   ${getValue(veranstaltungsort?.plz)} ${getValue(
-                      veranstaltungsort?.ort
-                    )}
+                    veranstaltungsort?.ort
+                  )}
                   `.trim()
                   ),
                   socialMedia: {

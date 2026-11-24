@@ -31,7 +31,9 @@ const { TEST_ENV, TEST_VITE_ENV, NETWORK_GUARD_ENV } = await import(
 const argv = process.argv.slice(2);
 const sep = argv.indexOf("--");
 if (sep < 0 || sep === argv.length - 1) {
-  console.error("usage: with-test-env.mjs [--db <url>] [--cwd <dir>] [--vite] [--no-proxy] -- <cmd> [args...]");
+  console.error(
+    "usage: with-test-env.mjs [--db <url>] [--cwd <dir>] [--vite] [--no-proxy] -- <cmd> [args...]"
+  );
   process.exit(2);
 }
 const opts = argv.slice(0, sep);
@@ -43,7 +45,8 @@ for (let i = 0; i < opts.length; i += 1) {
   if (opts[i] === "--db") env.DATABASE_URL = opts[(i += 1)] ?? "";
   else if (opts[i] === "--cwd") cwd = resolve(opts[(i += 1)]);
   else if (opts[i] === "--vite") Object.assign(env, TEST_VITE_ENV);
-  else if (opts[i] === "--no-proxy") for (const k of Object.keys(NETWORK_GUARD_ENV)) delete env[k];
+  else if (opts[i] === "--no-proxy")
+    for (const k of Object.keys(NETWORK_GUARD_ENV)) delete env[k];
   else {
     console.error(`with-test-env: unknown option ${opts[i]}`);
     process.exit(2);

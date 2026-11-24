@@ -1,4 +1,10 @@
-import { Box, DatePicker, Portal, parseDate, useDatePickerContext } from "@chakra-ui/react";
+import {
+  Box,
+  DatePicker,
+  Portal,
+  parseDate,
+  useDatePickerContext,
+} from "@chakra-ui/react";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -21,7 +27,9 @@ const fromCalendarDate = (c: CalendarDay) => c.toDate(browserTimeZone());
 
 // German writes dd.MM.yy, English dd/MM/yy; the locale also names months, weekdays and day buttons
 const localeOf = (language: string) =>
-  language === "de" ? { locale: "de-DE", separator: "." } : { locale: "en-GB", separator: "/" };
+  language === "de"
+    ? { locale: "de-DE", separator: "." }
+    : { locale: "en-GB", separator: "/" };
 
 const formatDate = (d: CalendarDay, separator: string) =>
   [pad(d.day), pad(d.month), pad(d.year % 100)].join(separator);
@@ -164,7 +172,10 @@ const DayTable = ({ locale }: { locale: string }) => {
                   css={{
                     "&[data-outside-range]": { visibility: "hidden" },
                     // the calendar does not mark today
-                    "&[data-today]": { textDecoration: "none", fontWeight: "normal" },
+                    "&[data-today]": {
+                      textDecoration: "none",
+                      fontWeight: "normal",
+                    },
                     "&[data-today]:not([data-selected])": { color: "#000" },
                   }}
                 >
@@ -189,8 +200,12 @@ const focusCalendarDay = () => {
     '[data-scope="date-picker"][data-part="content"][data-state="open"]'
   );
   const day =
-    calendar?.querySelector<HTMLElement>('[data-part="table-cell-trigger"][data-selected]') ??
-    calendar?.querySelector<HTMLElement>('[data-part="table-cell-trigger"][data-today]') ??
+    calendar?.querySelector<HTMLElement>(
+      '[data-part="table-cell-trigger"][data-selected]'
+    ) ??
+    calendar?.querySelector<HTMLElement>(
+      '[data-part="table-cell-trigger"][data-today]'
+    ) ??
     calendar?.querySelector<HTMLElement>(
       '[data-part="table-cell-trigger"][data-selectable]:not([data-outside-range])'
     );
@@ -230,7 +245,11 @@ const DateInput = ({
       pl="40px"
       pr="5px"
       fontSize="md"
-      _focusVisible={{ outline: "none", boxShadow: "none", borderColor: "gray.400" }}
+      _focusVisible={{
+        outline: "none",
+        boxShadow: "none",
+        borderColor: "gray.400",
+      }}
       onFocus={(event) => {
         // focus that returns from the calendar after a pick or Escape does not open it again.
         // A click on the field opens the calendar and leaves the focus in the field; opening it
@@ -296,10 +315,16 @@ export const SingleDatePicker = ({
         content: t("forms.datepicker.calendar", "calendar"),
         dayCell: (day) =>
           day.selected
-            ? t("forms.datepicker.selectedDay", "Selected date. {{date}}", { date: day.valueText })
-            : t("forms.datepicker.chooseDay", "Choose {{date}}", { date: day.valueText }),
-        prevTrigger: () => t("forms.datepicker.previousMonth", "Switch to previous month"),
-        nextTrigger: () => t("forms.datepicker.nextMonth", "Switch to next month"),
+            ? t("forms.datepicker.selectedDay", "Selected date. {{date}}", {
+                date: day.valueText,
+              })
+            : t("forms.datepicker.chooseDay", "Choose {{date}}", {
+                date: day.valueText,
+              }),
+        prevTrigger: () =>
+          t("forms.datepicker.previousMonth", "Switch to previous month"),
+        nextTrigger: () =>
+          t("forms.datepicker.nextMonth", "Switch to next month"),
       }}
       startOfWeek={1}
       timeZone={browserTimeZone()}
@@ -311,7 +336,12 @@ export const SingleDatePicker = ({
       closeOnSelect
       selectionMode="single"
       width="100%"
-      positioning={{ placement: "bottom-start", gutter: 8, flip: false, offset: { crossAxis: -6 } }}
+      positioning={{
+        placement: "bottom-start",
+        gutter: 8,
+        flip: false,
+        offset: { crossAxis: -6 },
+      }}
     >
       <DatePicker.Control position="relative">
         <Box

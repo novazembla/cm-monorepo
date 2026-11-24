@@ -39,7 +39,11 @@
  */
 import { inject } from "vitest";
 import { onFileTeardown } from "./db";
-import { mailClient, providedMailpitOrThrow, type CapturedMail } from "./mailpit";
+import {
+  mailClient,
+  providedMailpitOrThrow,
+  type CapturedMail,
+} from "./mailpit";
 import { startWithRetry } from "./startup";
 
 export { MAILPIT_IMAGE, type CapturedMail } from "./mailpit";
@@ -47,11 +51,16 @@ export { MAILPIT_IMAGE, type CapturedMail } from "./mailpit";
 export interface MailCapture {
   smtp: { host: string; port: number };
   /** Pass to startTestApi({ config }) – sets smtp.host/port/secure and this file's SMTP user (the tag). */
-  apiConfig: { smtp: { host: string; port: number; secure: boolean; user: string } };
+  apiConfig: {
+    smtp: { host: string; port: number; secure: boolean; user: string };
+  };
   /** Mailpit's HTTP API base, e.g. http://127.0.0.1:55001 */
   httpUrl: string;
   messages(to?: string): Promise<CapturedMail[]>;
-  waitFor(to: string, opts?: { count?: number; timeoutMs?: number }): Promise<CapturedMail[]>;
+  waitFor(
+    to: string,
+    opts?: { count?: number; timeoutMs?: number }
+  ): Promise<CapturedMail[]>;
   clear(): Promise<void>;
   stop(): Promise<void>;
 }

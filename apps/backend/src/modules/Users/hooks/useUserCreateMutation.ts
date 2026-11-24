@@ -15,7 +15,7 @@ export const useUserCreateMutation = () => {
       variables: {
         scope: config.scope,
         data,
-      }
+      },
     }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;

@@ -54,7 +54,7 @@ export const andWhere = (
 /** What the read rules of one model do with a client `where`. */
 export const readShape = (ability: AppAbility, model: AppSubjectName) => {
   const rules = ability.rulesFor("read", model);
-  const conditionsOf = (rule: typeof rules[number]) =>
+  const conditionsOf = (rule: (typeof rules)[number]) =>
     (rule.conditions ?? {}) as Record<string, unknown>;
 
   return {

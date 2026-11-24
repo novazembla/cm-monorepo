@@ -1,4 +1,3 @@
-
 import type {
   AppAction,
   AppSubjectName,
@@ -21,7 +20,7 @@ export interface AbilityQuestion {
   requireRecord?: boolean;
 }
 
-export type RouteCompontent = React.ComponentType
+export type RouteCompontent = React.ComponentType;
 
 export interface RouteParams {
   key: string;

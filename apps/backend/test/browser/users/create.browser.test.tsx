@@ -11,7 +11,14 @@ import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
 import { USER_CREATE_ROUTE, userHandlers } from "../../support/data";
-import { byId, shown, savedToasts, savedToastsAddedSince, submit, WRITE_ERROR } from "./helpers";
+import {
+  byId,
+  shown,
+  savedToasts,
+  savedToastsAddedSince,
+  submit,
+  WRITE_ERROR,
+} from "./helpers";
 
 const PASSWORD = "a-long-enough-password";
 
@@ -44,7 +51,10 @@ describe("Users Create", () => {
     await submit().click();
 
     await expect.poll(() => r.apollo.callsOf("userCreate").length).toBe(1);
-    const call = present(r.apollo.lastCall("userCreate"), "the userCreate call");
+    const call = present(
+      r.apollo.lastCall("userCreate"),
+      "the userCreate call"
+    );
     expect(call.variables.scope).toBe("backend");
     expect(call.variables.data).toEqual({
       firstName: "Erika",
@@ -58,19 +68,25 @@ describe("Users Create", () => {
       ownsContentOnDelete: false,
       ownsSubmittedSuggestions: false,
     });
-    expect("confirmPassword" in JSON.parse(JSON.stringify(call.variables.data))).toBe(false);
+    expect(
+      "confirmPassword" in JSON.parse(JSON.stringify(call.variables.data))
+    ).toBe(false);
     await expect.poll(() => r.history.location.pathname).toBe("/users");
     await expect.poll(savedToastsAddedSince(toastsBefore)).toBeGreaterThan(0);
   });
 
   it("an error answer shows the general write error, stays on the form and shows no toast (U-UI43)", async () => {
-    const r = renderCreate(() => ({ errors: [{ message: "Something broke" }] }));
+    const r = renderCreate(() => ({
+      errors: [{ message: "Something broke" }],
+    }));
     await fill();
     const toastsBefore = savedToasts();
 
     await submit().click();
 
-    await expect.element(page.getByText(WRITE_ERROR, { exact: false })).toBeVisible();
+    await expect
+      .element(page.getByText(WRITE_ERROR, { exact: false }))
+      .toBeVisible();
     expect(r.apollo.callsOf("userCreate")).toHaveLength(1);
     expect(r.history.location.pathname).toBe("/users/create");
     expect(savedToastsAddedSince(toastsBefore)()).toBe(0);
@@ -80,8 +96,16 @@ describe("Users Create", () => {
     renderCreate();
     await expect.element(await shown("confirmPassword")).toBeVisible();
 
-    expect(page.getByRole("checkbox", { name: "Ban user on the platform" }).elements()).toHaveLength(0);
-    expect(byId("password").element().getAttribute("autocomplete")).toBe("new-password");
-    expect(byId("confirmPassword").element().getAttribute("autocomplete")).toBe("new-password");
+    expect(
+      page
+        .getByRole("checkbox", { name: "Ban user on the platform" })
+        .elements()
+    ).toHaveLength(0);
+    expect(byId("password").element().getAttribute("autocomplete")).toBe(
+      "new-password"
+    );
+    expect(byId("confirmPassword").element().getAttribute("autocomplete")).toBe(
+      "new-password"
+    );
   });
 });

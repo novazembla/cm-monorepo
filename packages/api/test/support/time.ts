@@ -28,7 +28,12 @@
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { berlin } from "./berlin-time";
 
-export { berlin, berlinOffsetMinutes, toBerlinDay, addDays } from "./berlin-time";
+export {
+  berlin,
+  berlinOffsetMinutes,
+  toBerlinDay,
+  addDays,
+} from "./berlin-time";
 
 export const FIXED_NOW = berlin("2030-04-01 12:00");
 

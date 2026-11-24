@@ -2,26 +2,26 @@ import { string, object, number, mixed, boolean } from "yup";
 
 import { activeLanguages, defaultLanguage } from "~/config";
 
-export const ModuleEventCreateSchema = object().shape(
-    {
-      "title_de": string().required(),
-      "slug_de": string().required(),
-      "description_de": string().nonEmptyHtml({ max: 2000 }).required("validation.mixed.required"),
-      ownerId: number(),
-      isImported: boolean(),
-      // t("validation.slug.chooselocation", "Please choose a location")
-      locationId: mixed().nullable(),
-      status: number(),
-      isFree: boolean(),
-      // t("validation.slug.ticketFee", "Please state further information regarding the admission fee/costs of the event")
-      ticketFee: string(),
-      address: string(),
-      organiser: string(),
-      facebook: string().url(),
-      instagram: string().url(),
-      website: string().url(),
-    }
-);
+export const ModuleEventCreateSchema = object().shape({
+  title_de: string().required(),
+  slug_de: string().required(),
+  description_de: string()
+    .nonEmptyHtml({ max: 2000 })
+    .required("validation.mixed.required"),
+  ownerId: number(),
+  isImported: boolean(),
+  // t("validation.slug.chooselocation", "Please choose a location")
+  locationId: mixed().nullable(),
+  status: number(),
+  isFree: boolean(),
+  // t("validation.slug.ticketFee", "Please state further information regarding the admission fee/costs of the event")
+  ticketFee: string(),
+  address: string(),
+  organiser: string(),
+  facebook: string().url(),
+  instagram: string().url(),
+  website: string().url(),
+});
 
 export const ModuleEventUpdateSchema = ModuleEventCreateSchema.concat(
   object().shape(

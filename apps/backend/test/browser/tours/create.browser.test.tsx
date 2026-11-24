@@ -33,12 +33,20 @@ const fillTour = async () => {
   await userEvent.type(textbox("Slug (de)"), "neue-tour");
   await userEvent.type(textbox("Slug (en)"), "new-tour");
   await userEvent.type(textbox("Order number"), "4");
-  for (const [name, text] of [["Intro (DE)", "Anriss"], ["Intro (EN)", "Teaser"], ["Description (DE)", "Beschreibung"], ["Description (EN)", "Description"]])
+  for (const [name, text] of [
+    ["Intro (DE)", "Anriss"],
+    ["Intro (EN)", "Teaser"],
+    ["Description (DE)", "Beschreibung"],
+    ["Description (EN)", "Description"],
+  ])
     await userEvent.type(textbox(name), text);
 };
 
 /** The form control (Chakra `role="group"`) that holds the textbox `name`. */
-const fieldOf = (name: string) => page.elementLocator(textbox(name).element().closest('[role="group"]') as HTMLElement);
+const fieldOf = (name: string) =>
+  page.elementLocator(
+    textbox(name).element().closest('[role="group"]') as HTMLElement
+  );
 
 describe("Tours Create", () => {
   it("an empty submit shows the required errors and sends nothing (T-UI5)", async () => {
@@ -47,9 +55,19 @@ describe("Tours Create", () => {
 
     await button("Save").click();
 
-    for (const name of ["Title (de)", "Title (en)", "Slug (de)", "Slug (en)", "Order number"])
+    for (const name of [
+      "Title (de)",
+      "Title (en)",
+      "Slug (de)",
+      "Slug (en)",
+      "Order number",
+    ])
       await expect.element(textbox(name)).toBeInvalid();
-    await expect.element(fieldOf("Title (de)").getByText("This field is a required field")).toBeVisible();
+    await expect
+      .element(
+        fieldOf("Title (de)").getByText("This field is a required field")
+      )
+      .toBeVisible();
     expect(r.apollo.callsOf("tourCreate")).toHaveLength(0);
   });
 
@@ -60,7 +78,10 @@ describe("Tours Create", () => {
     await button("Save").click();
 
     await expect.poll(() => r.apollo.callsOf("tourCreate").length).toBe(1);
-    const { data } = present(r.apollo.lastCall("tourCreate"), "the tourCreate call").variables;
+    const { data } = present(
+      r.apollo.lastCall("tourCreate"),
+      "the tourCreate call"
+    ).variables;
     expect(data).toMatchObject({
       owner: { connect: { id: 2 } },
       status: PublishStatus.DRAFT,
@@ -74,14 +95,22 @@ describe("Tours Create", () => {
   });
 
   it("a slug that is not unique is reported at that slug field (T-UI5)", async () => {
-    const r = renderCreate({ extra: { tourCreate: () => ({ errors: [{ message: "Slug is not unique in [en]" }] }) } });
+    const r = renderCreate({
+      extra: {
+        tourCreate: () => ({
+          errors: [{ message: "Slug is not unique in [en]" }],
+        }),
+      },
+    });
     await fillTour();
 
     await button("Save").click();
 
     await expect.poll(() => r.apollo.callsOf("tourCreate").length).toBe(1);
     await expect.element(textbox("Slug (en)")).toBeInvalid();
-    await expect.element(fieldOf("Slug (en)").getByText(/not unique/)).toBeVisible();
+    await expect
+      .element(fieldOf("Slug (en)").getByText(/not unique/))
+      .toBeVisible();
     await expect.element(textbox("Slug (de)")).not.toBeInvalid();
     expect(r.history.location.pathname).toBe("/tours/create");
   });

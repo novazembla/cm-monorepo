@@ -7,20 +7,34 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { connectLocationTerms, contentPage, contentSetting } from "./helpers";
 
-const HOMEPAGE = "query { homepage { highlights missionStatementPage missionStatement } }";
+const HOMEPAGE =
+  "query { homepage { highlights missionStatementPage missionStatement } }";
 
 /** A published location with one term of the "type of institution" taxonomy, mapped in the settings. */
 async function locationHighlight() {
   const f = getFactories();
-  const tax = await f.taxonomy({ name: "Art der Einrichtung", modules: ["location"], terms: [{ name: "Museum", nameEn: "Museum" }] });
+  const tax = await f.taxonomy({
+    name: "Art der Einrichtung",
+    modules: ["location"],
+    terms: [{ name: "Museum", nameEn: "Museum" }],
+  });
   const base = getBaseline();
   await testDb().setting.update({
     where: { key: "taxMapping" },
-    data: { value: { json: { eventType: String(base.eventType.taxonomyId), typeOfInstitution: String(tax.id) } } },
+    data: {
+      value: {
+        json: {
+          eventType: String(base.eventType.taxonomyId),
+          typeOfInstitution: String(tax.id),
+        },
+      },
+    },
   });
   const loc = await f.location({ title: "Stadtmuseum" });
   await connectLocationTerms(loc.id, [tax.terms[0].id]);
-  await contentSetting("homepage", "highlights", [{ type: "location", id: loc.id, item: { id: loc.id } }]);
+  await contentSetting("homepage", "highlights", [
+    { type: "location", id: loc.id, item: { id: loc.id } },
+  ]);
   return { loc, term: tax.terms[0] };
 }
 
@@ -33,8 +47,13 @@ describe("homepage", () => {
 
     const res = await api.gql(HOMEPAGE);
     expect(res.errors).toBeUndefined();
-    expect(res.data?.homepage?.missionStatementPage).toMatchObject({ id: page.id, title: { de: "Leitbild", en: "Leitbild" } });
-    expect(res.data?.homepage?.highlights).toEqual([expect.objectContaining({ id: loc.id, type: "location" })]);
+    expect(res.data?.homepage?.missionStatementPage).toMatchObject({
+      id: page.id,
+      title: { de: "Leitbild", en: "Leitbild" },
+    });
+    expect(res.data?.homepage?.highlights).toEqual([
+      expect.objectContaining({ id: loc.id, type: "location" }),
+    ]);
   });
 
   it("[BUG] F8 a missing mission statement page leaves it out and still returns the homepage", async () => {
@@ -45,7 +64,9 @@ describe("homepage", () => {
     const res = await api.gql(HOMEPAGE);
     expect(res.errors).toBeUndefined();
     expect(res.data?.homepage?.missionStatementPage ?? null).toBeNull();
-    expect(res.data?.homepage?.highlights).toEqual([expect.objectContaining({ id: loc.id, type: "location" })]);
+    expect(res.data?.homepage?.highlights).toEqual([
+      expect.objectContaining({ id: loc.id, type: "location" }),
+    ]);
   });
 
   it("[BUG] F8 a location highlight lists the location's term of the type-of-institution taxonomy", async () => {
@@ -54,7 +75,15 @@ describe("homepage", () => {
 
     const res = await api.gql(HOMEPAGE);
     expect(res.errors).toBeUndefined();
-    const highlight = res.data?.homepage?.highlights?.find((h: { id: number }) => h.id === loc.id);
-    expect(highlight?.terms).toEqual([{ id: term.id, name: { de: "Museum", en: "Museum" }, slug: expect.any(Object) }]);
+    const highlight = res.data?.homepage?.highlights?.find(
+      (h: { id: number }) => h.id === loc.id
+    );
+    expect(highlight?.terms).toEqual([
+      {
+        id: term.id,
+        name: { de: "Museum", en: "Museum" },
+        slug: expect.any(Object),
+      },
+    ]);
   });
 });

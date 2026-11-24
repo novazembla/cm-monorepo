@@ -13,11 +13,22 @@ import { page, userEvent } from "vitest/browser";
 import SettingsUpdate from "~/modules/Settings/Update";
 import DashBoard from "~/modules/DashBoard/DashBoard";
 import { renderWithProviders } from "../../support/render";
-import { BUG_ASSERT, REQUIRED, fieldOf, hasStar, labelHasStar, textbox } from "./helpers";
+import {
+  BUG_ASSERT,
+  REQUIRED,
+  fieldOf,
+  hasStar,
+  labelHasStar,
+  textbox,
+} from "./helpers";
 
 const never = () => new Promise<never>(() => undefined);
-const submit = () => page.elementLocator(document.querySelector('form button[type="submit"]') as HTMLElement);
-const spin = (name: "Latitude" | "Longitude") => page.getByRole("spinbutton", { name });
+const submit = () =>
+  page.elementLocator(
+    document.querySelector('form button[type="submit"]') as HTMLElement
+  );
+const spin = (name: "Latitude" | "Longitude") =>
+  page.getByRole("spinbutton", { name });
 
 const setting = (id: number, key: string, json: unknown) => ({
   id,
@@ -27,7 +38,13 @@ const setting = (id: number, key: string, json: unknown) => ({
   updatedAt: "2030-01-01T00:00:00.000Z",
 });
 
-const TAX_MAPPING = { typeOfInstitution: "1", typeOfOrganisation: "1", targetAudience: "1", eventType: "1", accessibility: "1" };
+const TAX_MAPPING = {
+  typeOfInstitution: "1",
+  typeOfOrganisation: "1",
+  targetAudience: "1",
+  eventType: "1",
+  accessibility: "1",
+};
 
 const renderSettings = (taxMapping: Record<string, string> = TAX_MAPPING) =>
   renderWithProviders(<SettingsUpdate />, {
@@ -49,7 +66,19 @@ const renderSettings = (taxMapping: Record<string, string> = TAX_MAPPING) =>
       taxonomies: {
         data: {
           taxonomies: {
-            taxonomies: [{ id: 1, name: { de: "Sparte", en: "Genre" }, slug: { de: "sparte", en: "genre" }, hasIcons: false, hasReducedVisibility: false, hasColor: false, isRequired: false, collectPrimaryTerm: false, termCount: 0 }],
+            taxonomies: [
+              {
+                id: 1,
+                name: { de: "Sparte", en: "Genre" },
+                slug: { de: "sparte", en: "genre" },
+                hasIcons: false,
+                hasReducedVisibility: false,
+                hasColor: false,
+                isRequired: false,
+                collectPrimaryTerm: false,
+                termCount: 0,
+              },
+            ],
             totalCount: 1,
           },
         },
@@ -58,17 +87,23 @@ const renderSettings = (taxMapping: Record<string, string> = TAX_MAPPING) =>
     },
   });
 
-const taxonomySelects = () => page.getByRole("combobox", { name: "Taxonomies" });
+const taxonomySelects = () =>
+  page.getByRole("combobox", { name: "Taxonomies" });
 
 /** True when `el` and its ancestors up to `stop` are all wider than a 1px clip box (the box of visually hidden content). */
 const isSeen = (el: Element, stop: Element) => {
-  for (let node: Element | null = el; node && node !== stop; node = node.parentElement) {
+  for (
+    let node: Element | null = el;
+    node && node !== stop;
+    node = node.parentElement
+  ) {
     if (node.getBoundingClientRect().width <= 1) return false;
   }
   return true;
 };
 
-const contactEmail = () => textbox("Contact email address (receives location suggestion notifications)");
+const contactEmail = () =>
+  textbox("Contact email address (receives location suggestion notifications)");
 
 // what each taxonomy select shows: the chosen option, or its placeholder while nothing is chosen
 const shownTexts = () =>
@@ -81,12 +116,30 @@ describe("Settings: mapped taxonomies", () => {
     renderSettings({ targetAudience: "", eventType: "", accessibility: "" });
     await expect.poll(() => taxonomySelects().all().length).toBe(5);
 
-    await expect.poll(() => shownTexts().filter((text) => text === "Select...").length, BUG_ASSERT).toBe(0);
-    await expect.poll(() => shownTexts().filter((text) => text === "Please choose a taxonomy").length, BUG_ASSERT).toBe(5);
+    await expect
+      .poll(
+        () => shownTexts().filter((text) => text === "Select...").length,
+        BUG_ASSERT
+      )
+      .toBe(0);
+    await expect
+      .poll(
+        () =>
+          shownTexts().filter((text) => text === "Please choose a taxonomy")
+            .length,
+        BUG_ASSERT
+      )
+      .toBe(5);
   });
 
   it("[BUG] KB-15804 a mapped taxonomy that shows the required message also shows a visible required star", async () => {
-    const empty = { typeOfInstitution: "", typeOfOrganisation: "", targetAudience: "", eventType: "", accessibility: "" };
+    const empty = {
+      typeOfInstitution: "",
+      typeOfOrganisation: "",
+      targetAudience: "",
+      eventType: "",
+      accessibility: "",
+    };
     const r = renderSettings(empty);
     await expect.poll(() => taxonomySelects().all().length).toBe(5);
 
@@ -94,15 +147,21 @@ describe("Settings: mapped taxonomies", () => {
 
     await expect.poll(() => r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
     // the row: the nearest ancestor of the select that also holds the row's visible name (bold text)
-    const rows = taxonomySelects().all().map((box) => {
-      let node = box.element().parentElement;
-      while (node && !node.querySelector("b")) node = node.parentElement;
-      return node as Element;
-    });
-    await expect.poll(() => rows.every((row) => row.textContent?.includes(REQUIRED))).toBe(true);
+    const rows = taxonomySelects()
+      .all()
+      .map((box) => {
+        let node = box.element().parentElement;
+        while (node && !node.querySelector("b")) node = node.parentElement;
+        return node as Element;
+      });
+    await expect
+      .poll(() => rows.every((row) => row.textContent?.includes(REQUIRED)))
+      .toBe(true);
     const seen = () =>
       rows.map((row) => {
-        const star = [...row.querySelectorAll("*")].find((n) => n.textContent?.trim() === "*" && n.children.length === 0);
+        const star = [...row.querySelectorAll("*")].find(
+          (n) => n.textContent?.trim() === "*" && n.children.length === 0
+        );
         return !!star && star.checkVisibility() && isSeen(star, row);
       });
     await expect.poll(seen, BUG_ASSERT).toEqual(rows.map(() => true));
@@ -127,7 +186,9 @@ describe("Settings", () => {
     await userEvent.fill(contactEmail(), "not an email");
     await submit().click();
 
-    await expect.element(contactEmail(), BUG_ASSERT).toHaveAccessibleDescription("This field must be a valid email address");
+    await expect
+      .element(contactEmail(), BUG_ASSERT)
+      .toHaveAccessibleDescription("This field must be a valid email address");
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
   });
 
@@ -147,7 +208,9 @@ describe("Settings", () => {
     await submit().click();
 
     await expect.element(spin("Latitude")).toBeInvalid();
-    await expect.element(spin("Latitude"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(spin("Latitude"), BUG_ASSERT)
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
   });
 });
@@ -161,8 +224,13 @@ const renderDashBoard = () =>
       settings: {
         data: {
           settings: [
-            setting(11, "missionStatement", { de: "<p>Mission</p>", en: "<p>Mission</p>" }),
-            setting(12, "highlights", [{ type: "event", id: 12, item: { id: 12, label: "Jazzabend" } }]),
+            setting(11, "missionStatement", {
+              de: "<p>Mission</p>",
+              en: "<p>Mission</p>",
+            }),
+            setting(12, "highlights", [
+              { type: "event", id: 12, item: { id: 12, label: "Jazzabend" } },
+            ]),
           ],
           modules: [],
         },
@@ -177,12 +245,16 @@ describe("DashBoard", () => {
     await expect.element(page.getByText("Jazzabend")).toBeVisible();
     expect(labelHasStar("Mission Statement Page")).toBe(true);
     const missionStatementPage = page.elementLocator(
-      document.getElementById("missionStatementPage")?.closest('[role="group"]') as HTMLElement
+      document
+        .getElementById("missionStatementPage")
+        ?.closest('[role="group"]') as HTMLElement
     );
 
     await submit().click();
 
-    await expect.element(missionStatementPage.getByText(REQUIRED), BUG_ASSERT).toBeVisible();
+    await expect
+      .element(missionStatementPage.getByText(REQUIRED), BUG_ASSERT)
+      .toBeVisible();
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
   });
 
@@ -196,7 +268,9 @@ describe("DashBoard", () => {
           data: {
             settings: [
               setting(11, "missionStatement", { de: "", en: "" }),
-              setting(12, "highlights", [{ type: "event", id: 12, item: { id: 12, label: "Jazzabend" } }]),
+              setting(12, "highlights", [
+                { type: "event", id: 12, item: { id: 12, label: "Jazzabend" } },
+              ]),
             ],
             modules: [],
           },
@@ -206,13 +280,16 @@ describe("DashBoard", () => {
     });
     await expect.element(page.getByText("Jazzabend")).toBeVisible();
     const languages = ["de", "en"];
-    const fields = languages.map((lang) => textbox(`Mission statement (${lang.toUpperCase()})`));
+    const fields = languages.map((lang) =>
+      textbox(`Mission statement (${lang.toUpperCase()})`)
+    );
     const stars = languages.map((lang) => hasStar(`missionStatement_${lang}`));
     expect(stars.some(Boolean)).toBe(true);
 
     await submit().click();
 
-    const shows = (field: (typeof fields)[number]) => fieldOf(field).getByText(REQUIRED).all().length > 0;
+    const shows = (field: (typeof fields)[number]) =>
+      fieldOf(field).getByText(REQUIRED).all().length > 0;
     await expect.poll(() => fields.some(shows)).toBe(true);
     await expect.poll(() => fields.map(shows), BUG_ASSERT).toEqual(stars);
   });
@@ -221,10 +298,15 @@ describe("DashBoard", () => {
     const r = renderDashBoard();
     await expect.element(page.getByText("Jazzabend")).toBeVisible();
 
-    await page.getByRole("button", { name: /Remove|Delete/ }).first().click();
+    await page
+      .getByRole("button", { name: /Remove|Delete/ })
+      .first()
+      .click();
     await submit().click();
 
-    await expect.element(page.getByText(/Choosing highlights is mandatory/)).toBeVisible();
+    await expect
+      .element(page.getByText(/Choosing highlights is mandatory/))
+      .toBeVisible();
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
   });
 
@@ -236,18 +318,28 @@ describe("DashBoard", () => {
       handlers: {
         settings: {
           data: {
-            settings: [setting(11, "missionStatement", { de: "<p>Mission</p>", en: "<p>Mission</p>" }), setting(12, "highlights", [])],
+            settings: [
+              setting(11, "missionStatement", {
+                de: "<p>Mission</p>",
+                en: "<p>Mission</p>",
+              }),
+              setting(12, "highlights", []),
+            ],
             modules: [],
           },
         },
         settingsUpdate: never,
       },
     });
-    await expect.element(page.getByText(/No highlights configured/)).toBeVisible();
+    await expect
+      .element(page.getByText(/No highlights configured/))
+      .toBeVisible();
 
     await submit().click();
 
-    await expect.element(page.getByText(/Choosing highlights is mandatory/)).toBeVisible();
+    await expect
+      .element(page.getByText(/Choosing highlights is mandatory/))
+      .toBeVisible();
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
   });
 });

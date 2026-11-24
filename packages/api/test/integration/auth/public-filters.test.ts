@@ -22,7 +22,9 @@ const listQuery = (name: ListName) => /* GraphQL */ `
 const observe = async (name: ListName, where: unknown) => {
   const api = await startTestApi();
   const res = await api.gql(listQuery(name), { where });
-  return res.errors?.length ? "rejected" : (res.data?.[name]?.totalCount ?? null);
+  return res.errors?.length
+    ? "rejected"
+    : (res.data?.[name]?.totalCount ?? null);
 };
 
 const seedPublished = async (name: ListName, ownerId: number) => {
@@ -37,12 +39,27 @@ const seedPublished = async (name: ListName, ownerId: number) => {
       break;
     case "tours":
       await db.tour.create({
-        data: { title_de: "Tour", title_en: "Tour", slug_de: "tour", slug_en: "tour-en", path: [], status: PublishStatus.PUBLISHED, ownerId },
+        data: {
+          title_de: "Tour",
+          title_en: "Tour",
+          slug_de: "tour",
+          slug_en: "tour-en",
+          path: [],
+          status: PublishStatus.PUBLISHED,
+          ownerId,
+        },
       });
       break;
     case "pages":
       await db.page.create({
-        data: { title_de: "Seite", title_en: "Page", slug_de: "seite", slug_en: "page", status: PublishStatus.PUBLISHED, ownerId },
+        data: {
+          title_de: "Seite",
+          title_en: "Page",
+          slug_de: "seite",
+          slug_en: "page",
+          status: PublishStatus.PUBLISHED,
+          ownerId,
+        },
       });
       break;
     case "images":
@@ -58,8 +75,12 @@ describe("anonymous raw where filters", () => {
     it(`anonymous ${name}: a filter on owner.email gives the same answer for a registered and an unregistered address`, async () => {
       const editor = getBaseline().users.editor;
       await seedPublished(name, editor.id);
-      const registered = await observe(name, { owner: { email: editor.email } });
-      const unregistered = await observe(name, { owner: { email: "nobody@test.local" } });
+      const registered = await observe(name, {
+        owner: { email: editor.email },
+      });
+      const unregistered = await observe(name, {
+        owner: { email: "nobody@test.local" },
+      });
       expect(registered).toEqual(unregistered);
     });
   }
@@ -67,40 +88,67 @@ describe("anonymous raw where filters", () => {
   it("anonymous events: a filter on the owner's password hash prefix gives the same answer for a matching and a non-matching prefix", async () => {
     const editor = getBaseline().users.editor;
     await seedPublished("events", editor.id);
-    const matching = await observe("events", { owner: { email: editor.email, password: { startsWith: "$2" } } });
-    const other = await observe("events", { owner: { email: editor.email, password: { startsWith: "not-a-hash" } } });
+    const matching = await observe("events", {
+      owner: { email: editor.email, password: { startsWith: "$2" } },
+    });
+    const other = await observe("events", {
+      owner: { email: editor.email, password: { startsWith: "not-a-hash" } },
+    });
     expect(matching).toEqual(other);
   });
 
   it("anonymous taxonomies: a filter through terms and events on owner.email gives the same answer for a registered and an unregistered address", async () => {
     const base = getBaseline();
-    await getFactories().event({ ownerId: base.users.editor.id, termIds: [base.eventType.terms[0].id] });
-    const byOwner = (email: string) => ({ terms: { some: { events: { some: { owner: { email } } } } } });
+    await getFactories().event({
+      ownerId: base.users.editor.id,
+      termIds: [base.eventType.terms[0].id],
+    });
+    const byOwner = (email: string) => ({
+      terms: { some: { events: { some: { owner: { email } } } } },
+    });
     const api = await startTestApi();
-    const q = "query ($where: JSON) { taxonomies(where: $where) { totalCount } }";
+    const q =
+      "query ($where: JSON) { taxonomies(where: $where) { totalCount } }";
     const seen = async (email: string) => {
       const res = await api.gql(q, { where: byOwner(email) });
-      return res.errors?.length ? "rejected" : (res.data?.taxonomies?.totalCount ?? null);
+      return res.errors?.length
+        ? "rejected"
+        : (res.data?.taxonomies?.totalCount ?? null);
     };
-    expect(await seen(base.users.editor.email)).toEqual(await seen("nobody@test.local"));
+    expect(await seen(base.users.editor.email)).toEqual(
+      await seen("nobody@test.local")
+    );
   });
 
   it("anonymous terms: a filter through events on owner.email gives the same answer for a registered and an unregistered address", async () => {
     const base = getBaseline();
-    await getFactories().event({ ownerId: base.users.editor.id, termIds: [base.eventType.terms[0].id] });
+    await getFactories().event({
+      ownerId: base.users.editor.id,
+      termIds: [base.eventType.terms[0].id],
+    });
     const api = await startTestApi();
-    const q = "query ($taxonomyId: Int!, $where: JSON) { terms(taxonomyId: $taxonomyId, where: $where) { totalCount } }";
+    const q =
+      "query ($taxonomyId: Int!, $where: JSON) { terms(taxonomyId: $taxonomyId, where: $where) { totalCount } }";
     const seen = async (email: string) => {
-      const res = await api.gql(q, { taxonomyId: base.eventType.taxonomyId, where: { events: { some: { owner: { email } } } } });
-      return res.errors?.length ? "rejected" : (res.data?.terms?.totalCount ?? null);
+      const res = await api.gql(q, {
+        taxonomyId: base.eventType.taxonomyId,
+        where: { events: { some: { owner: { email } } } },
+      });
+      return res.errors?.length
+        ? "rejected"
+        : (res.data?.terms?.totalCount ?? null);
     };
-    expect(await seen(base.users.editor.email)).toEqual(await seen("nobody@test.local"));
+    expect(await seen(base.users.editor.email)).toEqual(
+      await seen("nobody@test.local")
+    );
   });
 
   it("anonymous users list is refused whatever the filter", async () => {
     const api = await startTestApi();
     const q = "query ($where: JSON) { users(where: $where) { totalCount } }";
-    const res = await api.gql(q, { where: { email: getBaseline().users.editor.email } });
+    const res = await api.gql(q, {
+      where: { email: getBaseline().users.editor.email },
+    });
     expect(res.errors?.length).toBeGreaterThan(0);
     expect(res.data?.users ?? null).toBeNull();
   });

@@ -8,11 +8,11 @@ type RouterInfo = {
 const routerSlice = createSlice({
   name: "router",
   initialState: {
-    router :{
+    router: {
       current: undefined,
       previous: undefined,
-    }as RouterInfo
-  } ,
+    } as RouterInfo,
+  },
   reducers: {
     setPreviousRoute(state, action: PayloadAction<string>) {
       state.router = {

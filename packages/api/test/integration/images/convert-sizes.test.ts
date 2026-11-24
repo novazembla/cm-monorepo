@@ -15,7 +15,9 @@ import { runScript } from "../../support/scripts";
 async function derivedSizes(id: number) {
   const row: any = await testDb().image.findUnique({ where: { id } });
   expect(row.status).toBe(ImageStatus.READY);
-  return Object.entries(row.meta.availableSizes as Record<string, { width: number; height: number }>)
+  return Object.entries(
+    row.meta.availableSizes as Record<string, { width: number; height: number }>
+  )
     .filter(([key]) => key !== "original")
     .map(([key, s]) => ({ key, width: s.width, height: s.height }));
 }
@@ -27,7 +29,9 @@ describe("generated image sizes", () => {
 
     await runScript("dbConvertImages");
 
-    const upscaled = (await derivedSizes(id)).filter((s) => s.width > 3000 || s.height > 200);
+    const upscaled = (await derivedSizes(id)).filter(
+      (s) => s.width > 3000 || s.height > 200
+    );
     expect(upscaled).toEqual([]);
   }, 60_000);
 
@@ -38,7 +42,15 @@ describe("generated image sizes", () => {
 
     await runScript("dbConvertImages");
 
-    expect((await derivedSizes(wide.id)).filter((s) => s.width > 3000 || s.height > 200)).toEqual([]);
-    expect((await derivedSizes(photo.id)).filter((s) => s.width > 800 || s.height > 600)).toEqual([]);
+    expect(
+      (await derivedSizes(wide.id)).filter(
+        (s) => s.width > 3000 || s.height > 200
+      )
+    ).toEqual([]);
+    expect(
+      (await derivedSizes(photo.id)).filter(
+        (s) => s.width > 800 || s.height > 600
+      )
+    ).toEqual([]);
   }, 60_000);
 });

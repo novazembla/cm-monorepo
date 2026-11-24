@@ -12,19 +12,42 @@ import Create from "~/modules/Pages/Create";
 import Update from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
-import { BASELINE_USERS, PAGE_CREATE_ROUTE, pageFixture, pageHandlers, pageUpdateRoute } from "../../support/data";
-import { BUG_ASSERT, button, cancelEntry, savedToasts, savedToastsAddedSince, textbox } from "./helpers";
+import {
+  BASELINE_USERS,
+  PAGE_CREATE_ROUTE,
+  pageFixture,
+  pageHandlers,
+  pageUpdateRoute,
+} from "../../support/data";
+import {
+  BUG_ASSERT,
+  button,
+  cancelEntry,
+  savedToasts,
+  savedToastsAddedSince,
+  textbox,
+} from "./helpers";
 
 const CONTRIBUTOR_ID = BASELINE_USERS.contributor.id;
 
-const ownPage = () => pageFixture({ ownerId: CONTRIBUTOR_ID, status: PublishStatus.DRAFT });
+const ownPage = () =>
+  pageFixture({ ownerId: CONTRIBUTOR_ID, status: PublishStatus.DRAFT });
 
 const renderUpdate = (user: Role, pageData: Record<string, unknown>) => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, { ...pageUpdateRoute(), user, handlers: pageHandlers({ page: pageData }) });
+  return renderWithProviders(<Update />, {
+    ...pageUpdateRoute(),
+    user,
+    handlers: pageHandlers({ page: pageData }),
+  });
 };
 
-const renderCreate = (user: Role) => renderWithProviders(<Create />, { ...PAGE_CREATE_ROUTE, user, handlers: pageHandlers() });
+const renderCreate = (user: Role) =>
+  renderWithProviders(<Create />, {
+    ...PAGE_CREATE_ROUTE,
+    user,
+    handlers: pageHandlers(),
+  });
 
 const titleDe = () => textbox("Title (de)");
 
@@ -49,7 +72,9 @@ describe("Pages Update: contributor on an own page", () => {
 
     await expect.element(button("Update"), BUG_ASSERT).toBeVisible();
     await button("Update").click();
-    await expect.poll(() => r.apollo.lastCall("pageUpdate")?.variables.data.owner).toEqual({ connect: { id: CONTRIBUTOR_ID } });
+    await expect
+      .poll(() => r.apollo.lastCall("pageUpdate")?.variables.data.owner)
+      .toEqual({ connect: { id: CONTRIBUTOR_ID } });
   });
 
   it("an editor sees the Update button on a page (control for AG-PG3)", async () => {
@@ -106,7 +131,9 @@ describe("Pages Create: contributor", () => {
     expect(data.owner).toEqual({ connect: { id: CONTRIBUTOR_ID } });
     expect(data.title).toEqual({ de: "Neue Seite", en: "New page" });
     expect(data.slug).toEqual({ de: "neue-seite", en: "new-page" });
-    await expect.poll(() => r.history.location.pathname).toBe("/pages/update/99");
+    await expect
+      .poll(() => r.history.location.pathname)
+      .toBe("/pages/update/99");
     await expect.poll(savedToastsAddedSince(before)).toBeGreaterThan(0);
   });
 });

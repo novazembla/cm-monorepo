@@ -7,7 +7,12 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
-import { TOURS_IDS_QUERY, TOURS_QUERY, TOUR_BY_SLUG_QUERY, idsOf } from "./documents";
+import {
+  TOURS_IDS_QUERY,
+  TOURS_QUERY,
+  TOUR_BY_SLUG_QUERY,
+  idsOf,
+} from "./documents";
 
 const { DRAFT, FORREVIEW, PUBLISHED, TRASHED } = PublishStatus;
 
@@ -23,16 +28,37 @@ const TOURS_WITH_STOPS = /* GraphQL */ `
   }
 `;
 
-const countsById = (tours: { id: number; tourStopCount: number }[] | undefined) => Object.fromEntries((tours ?? []).map((t) => [t.id, t.tourStopCount]));
+const countsById = (
+  tours: { id: number; tourStopCount: number }[] | undefined
+) => Object.fromEntries((tours ?? []).map((t) => [t.id, t.tourStopCount]));
 
 /** A tour with three stops: two at published locations, one at a DRAFT location. */
 async function tourWithMixedStops(slug: { de: string; en: string }) {
   const f = getFactories();
   const tour = await f.tour({ slug });
-  const [pubA, hidden, pubB] = [await f.location({ title: "Ort A" }), await f.location({ title: "Ort versteckt", status: DRAFT }), await f.location({ title: "Ort B" })];
-  const s1 = await f.tourStop({ tourId: tour.id, locationId: pubA.id, ownerFromTour: true, number: 1 });
-  const s2 = await f.tourStop({ tourId: tour.id, locationId: hidden.id, ownerFromTour: true, number: 2 });
-  const s3 = await f.tourStop({ tourId: tour.id, locationId: pubB.id, ownerFromTour: true, number: 3 });
+  const [pubA, hidden, pubB] = [
+    await f.location({ title: "Ort A" }),
+    await f.location({ title: "Ort versteckt", status: DRAFT }),
+    await f.location({ title: "Ort B" }),
+  ];
+  const s1 = await f.tourStop({
+    tourId: tour.id,
+    locationId: pubA.id,
+    ownerFromTour: true,
+    number: 1,
+  });
+  const s2 = await f.tourStop({
+    tourId: tour.id,
+    locationId: hidden.id,
+    ownerFromTour: true,
+    number: 2,
+  });
+  const s3 = await f.tourStop({
+    tourId: tour.id,
+    locationId: pubB.id,
+    ownerFromTour: true,
+    number: 3,
+  });
   return { tour, stops: { s1, s2, s3 }, locations: { pubA, hidden, pubB } };
 }
 
@@ -47,7 +73,11 @@ describe("tours: visibility per role", () => {
     expect(res.errors).toBeUndefined();
     expect(idsOf(res.data?.tours?.tours)).toEqual(idsOf(published));
     expect(res.data?.tours?.totalCount).toBe(2);
-    expect(res.data?.tours?.tours.every((t: { status: number }) => t.status === PUBLISHED)).toBe(true);
+    expect(
+      res.data?.tours?.tours.every(
+        (t: { status: number }) => t.status === PUBLISHED
+      )
+    ).toBe(true);
   });
 
   it("a contributor lists only own tours in any status incl. TRASHED; an editor lists the tours of all owners (T-A2)", async () => {
@@ -55,8 +85,12 @@ describe("tours: visibility per role", () => {
     const f = getFactories();
     const base = getBaseline();
     const own = [];
-    for (const status of [DRAFT, FORREVIEW, PUBLISHED, TRASHED]) own.push(await f.tour({ ownerId: base.users.contributor.id, status }));
-    const foreign = [await f.tour({ ownerId: base.users.editor.id }), await f.tour({ ownerId: base.users.administrator.id, status: DRAFT })];
+    for (const status of [DRAFT, FORREVIEW, PUBLISHED, TRASHED])
+      own.push(await f.tour({ ownerId: base.users.contributor.id, status }));
+    const foreign = [
+      await f.tour({ ownerId: base.users.editor.id }),
+      await f.tour({ ownerId: base.users.administrator.id, status: DRAFT }),
+    ];
 
     const contributor = await api.loginAs("contributor");
     const c = await api.gql(TOURS_IDS_QUERY, {}, { as: contributor });
@@ -77,7 +111,10 @@ describe("tours: visibility per role", () => {
     const base = getBaseline();
     const pub = await f.tour();
     await f.tour({ status: DRAFT });
-    const own = await f.tour({ ownerId: base.users.contributor.id, status: DRAFT });
+    const own = await f.tour({
+      ownerId: base.users.contributor.id,
+      status: DRAFT,
+    });
 
     const anon = await api.gql(TOURS_IDS_QUERY, { where: { status: DRAFT } });
     expect(anon.errors).toBeUndefined();
@@ -85,7 +122,11 @@ describe("tours: visibility per role", () => {
     expect(anon.data?.tours?.totalCount).toBe(1);
 
     const contributor = await api.loginAs("contributor");
-    const c = await api.gql(TOURS_IDS_QUERY, { where: { owner: { id: base.users.editor.id } } }, { as: contributor });
+    const c = await api.gql(
+      TOURS_IDS_QUERY,
+      { where: { owner: { id: base.users.editor.id } } },
+      { as: contributor }
+    );
     expect(c.errors).toBeUndefined();
     expect(idsOf(c.data?.tours?.tours)).toEqual([own.id]);
     expect(c.data?.tours?.totalCount).toBe(1);
@@ -101,22 +142,52 @@ describe("tours: paging, ordering and partial selections", () => {
     // orderNumber 5, 4, 3, 2, 1 (ascending = reverse creation order); ages in days 2, 4, 1, 5, 3
     const ages = [2, 4, 1, 5, 3];
     const tours = [];
-    for (let k = 0; k < 5; k++) tours.push(await f.tour({ orderNumber: 5 - k, updatedAt: new Date(now - ages[k] * day) }));
+    for (let k = 0; k < 5; k++)
+      tours.push(
+        await f.tour({
+          orderNumber: 5 - k,
+          updatedAt: new Date(now - ages[k] * day),
+        })
+      );
     const byOrderNumber = [...tours].reverse().map((t) => t.id);
-    const byUpdatedDesc = [tours[2], tours[0], tours[4], tours[1], tours[3]].map((t) => t.id);
+    const byUpdatedDesc = [
+      tours[2],
+      tours[0],
+      tours[4],
+      tours[1],
+      tours[3],
+    ].map((t) => t.id);
 
-    const page1 = await api.gql(TOURS_IDS_QUERY, { orderBy: { orderNumber: "asc" }, pageIndex: 1, pageSize: 2 });
+    const page1 = await api.gql(TOURS_IDS_QUERY, {
+      orderBy: { orderNumber: "asc" },
+      pageIndex: 1,
+      pageSize: 2,
+    });
     expect(page1.errors).toBeUndefined();
-    expect(page1.data?.tours?.tours.map((t: { id: number }) => t.id)).toEqual(byOrderNumber.slice(2, 4));
+    expect(page1.data?.tours?.tours.map((t: { id: number }) => t.id)).toEqual(
+      byOrderNumber.slice(2, 4)
+    );
     expect(page1.data?.tours?.totalCount).toBe(5);
 
-    const last = await api.gql(TOURS_IDS_QUERY, { orderBy: { orderNumber: "asc" }, pageIndex: 2, pageSize: 2 });
-    expect(last.data?.tours?.tours.map((t: { id: number }) => t.id)).toEqual(byOrderNumber.slice(4));
+    const last = await api.gql(TOURS_IDS_QUERY, {
+      orderBy: { orderNumber: "asc" },
+      pageIndex: 2,
+      pageSize: 2,
+    });
+    expect(last.data?.tours?.tours.map((t: { id: number }) => t.id)).toEqual(
+      byOrderNumber.slice(4)
+    );
     expect(last.data?.tours?.totalCount).toBe(5);
 
-    const updated = await api.gql(TOURS_IDS_QUERY, { orderBy: { updatedAt: "desc" }, pageIndex: 1, pageSize: 3 });
+    const updated = await api.gql(TOURS_IDS_QUERY, {
+      orderBy: { updatedAt: "desc" },
+      pageIndex: 1,
+      pageSize: 3,
+    });
     expect(updated.errors).toBeUndefined();
-    expect(updated.data?.tours?.tours.map((t: { id: number }) => t.id)).toEqual(byUpdatedDesc.slice(3));
+    expect(updated.data?.tours?.tours.map((t: { id: number }) => t.id)).toEqual(
+      byUpdatedDesc.slice(3)
+    );
     expect(updated.data?.tours?.totalCount).toBe(5);
   });
 
@@ -138,7 +209,10 @@ describe("tours: paging, ordering and partial selections", () => {
     expect(none.errors).toBeUndefined();
     expect(none.data?.tours).toEqual({ totalCount: 0, tours: [] });
 
-    const noneListOnly = await api.gql("query ($where: JSON) { tours(where: $where) { tours { id } } }", { where: { id: -1 } });
+    const noneListOnly = await api.gql(
+      "query ($where: JSON) { tours(where: $where) { tours { id } } }",
+      { where: { id: -1 } }
+    );
     expect(noneListOnly.errors).toBeUndefined();
     expect(noneListOnly.data?.tours?.tours).toEqual([]);
   });
@@ -151,13 +225,22 @@ describe("tours: tourStopCount and stops", () => {
     const loc = await f.location();
     const hidden = await f.location({ status: DRAFT });
     const three = await f.tour();
-    for (const locationId of [loc.id, hidden.id, loc.id]) await f.tourStop({ tourId: three.id, locationId, ownerFromTour: true, numberByCount: true });
+    for (const locationId of [loc.id, hidden.id, loc.id])
+      await f.tourStop({
+        tourId: three.id,
+        locationId,
+        ownerFromTour: true,
+        numberByCount: true,
+      });
     const empty = await f.tour({ status: DRAFT });
     const editor = await api.loginAs("editor");
 
     const res = await api.gql(TOURS_QUERY, {}, { as: editor });
     expect(res.errors).toBeUndefined();
-    expect(countsById(res.data?.tours?.tours)).toEqual({ [three.id]: 3, [empty.id]: 0 });
+    expect(countsById(res.data?.tours?.tours)).toEqual({
+      [three.id]: 3,
+      [empty.id]: 0,
+    });
   });
 
   it("[BUG] KB-10104 an anonymous tours query selecting tourStopCount without tourStops returns the number of stops at published locations (T-A7)", async () => {
@@ -171,11 +254,16 @@ describe("tours: tourStopCount and stops", () => {
 
   it("anonymous tours and tour(slug) leave out stops at unpublished locations (tour(slug) ordered and numbered 1..n after filtering); an editor sees every stop (T-A8)", async () => {
     const api = await startTestApi();
-    const { tour, stops, locations } = await tourWithMixedStops({ de: "rundgang", en: "walk" });
+    const { tour, stops, locations } = await tourWithMixedStops({
+      de: "rundgang",
+      en: "walk",
+    });
 
     const list = await api.gql(TOURS_WITH_STOPS, {});
     expect(list.errors).toBeUndefined();
-    const item = list.data?.tours?.tours.find((t: { id: number }) => t.id === tour.id);
+    const item = list.data?.tours?.tours.find(
+      (t: { id: number }) => t.id === tour.id
+    );
     expect(idsOf(item?.tourStops)).toEqual(idsOf([stops.s1, stops.s3]));
     expect(item?.tourStopCount).toBe(2);
 
@@ -189,12 +277,24 @@ describe("tours: tourStopCount and stops", () => {
     const editor = await api.loginAs("editor");
     const editorList = await api.gql(TOURS_WITH_STOPS, {}, { as: editor });
     expect(editorList.errors).toBeUndefined();
-    const editorItem = editorList.data?.tours?.tours.find((t: { id: number }) => t.id === tour.id);
-    expect(idsOf(editorItem?.tourStops)).toEqual(idsOf([stops.s1, stops.s2, stops.s3]));
+    const editorItem = editorList.data?.tours?.tours.find(
+      (t: { id: number }) => t.id === tour.id
+    );
+    expect(idsOf(editorItem?.tourStops)).toEqual(
+      idsOf([stops.s1, stops.s2, stops.s3])
+    );
 
-    const editorSingle = await api.gql(TOUR_BY_SLUG_QUERY, { slug: "rundgang" }, { as: editor });
+    const editorSingle = await api.gql(
+      TOUR_BY_SLUG_QUERY,
+      { slug: "rundgang" },
+      { as: editor }
+    );
     expect(editorSingle.errors).toBeUndefined();
-    expect(editorSingle.data?.tour?.tourStops.map((s: { id: number; number: number }) => [s.id, s.number])).toEqual([
+    expect(
+      editorSingle.data?.tour?.tourStops.map(
+        (s: { id: number; number: number }) => [s.id, s.number]
+      )
+    ).toEqual([
       [stops.s1.id, 1],
       [stops.s2.id, 2],
       [stops.s3.id, 3],

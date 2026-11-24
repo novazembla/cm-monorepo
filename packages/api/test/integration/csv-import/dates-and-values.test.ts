@@ -3,7 +3,14 @@
  * Runs under TZ=Europe/Berlin (npm scripts / TEST_ENV); CSV-c10 depends on it.
  */
 import { describe, expect, it } from "vitest";
-import { api, DataImportStatus, eventByTitle, eventsInDb, importCsv, iso } from "./helpers";
+import {
+  api,
+  DataImportStatus,
+  eventByTitle,
+  eventsInDb,
+  importCsv,
+  iso,
+} from "./helpers";
 
 describe("CSV import: dates and values", () => {
   it("CSV-c7 stores one range, several ranges and ranges separated by ',\\n' (export format); first/last event date set", async () => {
@@ -14,8 +21,14 @@ describe("CSV import: dates and values", () => {
     expect(result.errors).toEqual([]);
 
     const one = await eventByTitle("One Range");
-    expect(one!.dates.map((d) => [iso(d.date), iso(d.begin), iso(d.end)])).toEqual([
-      ["2030-07-01T08:00:00.000Z", "2030-07-01T08:00:00.000Z", "2030-07-01T10:00:00.000Z"],
+    expect(
+      one!.dates.map((d) => [iso(d.date), iso(d.begin), iso(d.end)])
+    ).toEqual([
+      [
+        "2030-07-01T08:00:00.000Z",
+        "2030-07-01T08:00:00.000Z",
+        "2030-07-01T10:00:00.000Z",
+      ],
     ]);
     expect([iso(one!.firstEventDate), iso(one!.lastEventDate)]).toEqual([
       "2030-07-01T08:00:00.000Z",
@@ -47,7 +60,10 @@ describe("CSV import: dates and values", () => {
   it("CSV-c8 drops a range with a bad separator silently and still imports the row", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "events-dates-bad-separator.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-dates-bad-separator.csv",
+      as: editor,
+    });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.errors).toEqual([]);
@@ -62,18 +78,27 @@ describe("CSV import: dates and values", () => {
   it("CSV-c9 an invalid date is a row error: import ERROR, the other rows are imported", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "events-dates-invalid.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-dates-invalid.csv",
+      as: editor,
+    });
 
     expect(result.status).toBe(DataImportStatus.ERROR);
     expect(result.errors).toHaveLength(1);
-    expect((await eventsInDb()).map((e) => e.title_en)).toEqual(["Valid One", "Valid Three"]);
+    expect((await eventsInDb()).map((e) => e.title_en)).toEqual([
+      "Valid One",
+      "Valid Three",
+    ]);
   });
 
   it("CSV-c10 a date without offset is read as Berlin time (2030-05-01 10:00 -> 08:00Z)", async () => {
     expect(process.env.TZ).toBe("Europe/Berlin");
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "events-dates-no-offset.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-dates-no-offset.csv",
+      as: editor,
+    });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     const ev = await eventByTitle("No Offset");
@@ -88,7 +113,9 @@ describe("CSV import: dates and values", () => {
     const result = await importCsv({ csv: "events-is-free.csv", as: editor });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
-    const byTitle = Object.fromEntries((await eventsInDb()).map((e) => [e.title_en, e.isFree]));
+    const byTitle = Object.fromEntries(
+      (await eventsInDb()).map((e) => [e.title_en, e.isFree])
+    );
     expect(byTitle).toEqual({
       "Free ja": true,
       "Free yes": true,

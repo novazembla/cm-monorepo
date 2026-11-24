@@ -13,17 +13,27 @@ describe("password-reset mail language", () => {
     const config = await import("../../../src/config");
     config.updateApiConfig({ defaultLanguage: "de" } as any);
     const email = await import("../../../src/services/serviceEmail");
-    const sendMail = vi.spyOn(email.default.transport, "sendMail").mockResolvedValue({} as any);
+    const sendMail = vi
+      .spyOn(email.default.transport, "sendMail")
+      .mockResolvedValue({} as any);
 
-    await email.sendResetPasswordEmail("backend" as any, "editor@test.local", "tok-123");
+    await email.sendResetPasswordEmail(
+      "backend" as any,
+      "editor@test.local",
+      "tok-123"
+    );
 
     expect(sendMail).toHaveBeenCalledTimes(1);
     const msg: any = sendMail.mock.calls[0][0];
     const { baseUrl, email: mailConfig } = config.getApiConfig();
     expect(msg.to).toBe("editor@test.local");
-    expect(msg.subject).toBe(`${mailConfig.subjectPrefix} Passwort zurück setzen`);
+    expect(msg.subject).toBe(
+      `${mailConfig.subjectPrefix} Passwort zurück setzen`
+    );
     expect(msg.text).toContain("Liebe NutzerIn");
-    expect(msg.text).toContain(`${baseUrl.backend}/reset-password/?token=tok-123`);
+    expect(msg.text).toContain(
+      `${baseUrl.backend}/reset-password/?token=tok-123`
+    );
     expect(msg.text).not.toContain("Dear user");
   });
 });

@@ -990,8 +990,8 @@ const importFullText = (data: any) => `
   ${data.slug_de} ${data.slug_en}
   ${data.isFree ? "free freier eintritt gratis" : ""}
   ${data?.meta?.veranstaltungsort?.name} ${
-  data?.meta?.veranstaltungsort?.strasse
-}
+    data?.meta?.veranstaltungsort?.strasse
+  }
   ${data?.meta?.veranstalter?.name} ${data?.meta?.veranstalter?.strasse}
 `;
 

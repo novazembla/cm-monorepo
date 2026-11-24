@@ -27,11 +27,17 @@ const renderUpdate = (answered: number = PublishStatus.FORREVIEW) => {
   return renderWithProviders(<Update />, {
     ...pageUpdateRoute(),
     user: "editor",
-    handlers: { ...pageHandlers({ page: pageFixture({ status: PublishStatus.PUBLISHED }) }), pageUpdate: (v: Record<string, any>) => answerWith(answered, v) },
+    handlers: {
+      ...pageHandlers({
+        page: pageFixture({ status: PublishStatus.PUBLISHED }),
+      }),
+      pageUpdate: (v: Record<string, any>) => answerWith(answered, v),
+    },
   });
 };
 
-const titleDe = () => page.getByRole("textbox", { name: "Title (de)", exact: true });
+const titleDe = () =>
+  page.getByRole("textbox", { name: "Title (de)", exact: true });
 const updateButton = () => page.getByRole("button", { name: "Update" });
 
 describe("Pages Update: the status after a save", () => {
@@ -41,12 +47,16 @@ describe("Pages Update: the status after a save", () => {
 
     await updateButton().click();
     await expect.poll(() => r.apollo.callsOf("pageUpdate")).toHaveLength(1);
-    expect(r.apollo.lastCall("pageUpdate")?.variables.data.status).toBe(PublishStatus.PUBLISHED);
+    expect(r.apollo.lastCall("pageUpdate")?.variables.data.status).toBe(
+      PublishStatus.PUBLISHED
+    );
 
     await expect.element(updateButton()).toBeEnabled();
     await updateButton().click();
     await expect.poll(() => r.apollo.callsOf("pageUpdate")).toHaveLength(2);
-    expect(r.apollo.lastCall("pageUpdate")?.variables.data.status).toBe(PublishStatus.FORREVIEW);
+    expect(r.apollo.lastCall("pageUpdate")?.variables.data.status).toBe(
+      PublishStatus.FORREVIEW
+    );
   });
 
   it("the Publish status select shows the status the API answered after a save", async () => {
@@ -56,7 +66,13 @@ describe("Pages Update: the status after a save", () => {
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("pageUpdate")).toBeDefined();
 
-    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
+    await expect
+      .poll(
+        () =>
+          page.getByRole("combobox", { name: "Publish status" }).element()
+            .textContent
+      )
+      .toBe("For review");
   });
 });
 
@@ -67,7 +83,13 @@ describe("Pages Update: the leave guard after a save", () => {
 
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("pageUpdate")).toBeDefined();
-    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
+    await expect
+      .poll(
+        () =>
+          page.getByRole("combobox", { name: "Publish status" }).element()
+            .textContent
+      )
+      .toBe("For review");
 
     await expect.poll(() => window.onbeforeunload).toBeNull();
   });

@@ -66,11 +66,15 @@ export const cell = (row: unknown[] | undefined, col: number): unknown => {
 };
 
 /** Cell as string ("" for empty cells). */
-export const text = (row: unknown[] | undefined, col: number): string => String(cell(row, col));
+export const text = (row: unknown[] | undefined, col: number): string =>
+  String(cell(row, col));
 
 /** Cells from..to (1-based, inclusive) as strings. */
-export const texts = (row: unknown[] | undefined, from: number, count: number): string[] =>
-  Array.from({ length: count }, (_, i) => text(row, from + i));
+export const texts = (
+  row: unknown[] | undefined,
+  from: number,
+  count: number
+): string[] => Array.from({ length: count }, (_, i) => text(row, from + i));
 
 /** The sandbox exports dir accumulates within a test file (only the DB is reset), so tests clear it. */
 export const clearExportsDir = (): void => {
@@ -87,42 +91,76 @@ export async function createLocationExport(o: {
   const session = typeof o.as === "string" ? await api.loginAs(o.as) : o.as;
   const res = await api.gql(
     dataExportCreateMutationGQL,
-    { data: { title: "Location export", lang: o.lang ?? "en", type: "location", meta: o.meta ?? { pageIndex: 0, pageSize: 50 } } },
+    {
+      data: {
+        title: "Location export",
+        lang: o.lang ?? "en",
+        type: "location",
+        meta: o.meta ?? { pageIndex: 0, pageSize: 50 },
+      },
+    },
     { as: session }
   );
   if (res.errors || !res.data?.dataExportCreate?.id) {
-    throw new Error(`dataExportCreate failed: ${JSON.stringify(res.errors ?? res.data)}`);
+    throw new Error(
+      `dataExportCreate failed: ${JSON.stringify(res.errors ?? res.data)}`
+    );
   }
   return res.data.dataExportCreate.id as number;
 }
 
 /** Runs the location export in-process: null when run() resolved (CLI exit 0), else the rejection message. */
-export async function runLocationExport(id: number, opts: Parameters<typeof runScript>[2] = {}): Promise<string | null> {
-  return runScript("processLocationDataExportFile", [`--exportId=${id}`], opts).then(
+export async function runLocationExport(
+  id: number,
+  opts: Parameters<typeof runScript>[2] = {}
+): Promise<string | null> {
+  return runScript(
+    "processLocationDataExportFile",
+    [`--exportId=${id}`],
+    opts
+  ).then(
     () => null,
     (e: unknown) => (e instanceof Error ? e.message : String(e))
   );
 }
 
 /** DataExport row with its File. */
-export const exportRow = (id: number) => testDb().dataExport.findUnique({ where: { id }, include: { file: true } });
+export const exportRow = (id: number) =>
+  testDb().dataExport.findUnique({ where: { id }, include: { file: true } });
 
 /** Reads the "Export" sheet of the file attached to the DataExport. */
-export async function readExportSheet(id: number): Promise<{ sheet: XlsxSheet; sheetNames: string[]; path: string; fileName: string }> {
+export async function readExportSheet(id: number): Promise<{
+  sheet: XlsxSheet;
+  sheetNames: string[];
+  path: string;
+  fileName: string;
+}> {
   const row = await exportRow(id);
-  const meta = (row?.file?.meta ?? {}) as { originalFilePath?: string; originalFileName?: string };
+  const meta = (row?.file?.meta ?? {}) as {
+    originalFilePath?: string;
+    originalFileName?: string;
+  };
   if (!meta.originalFilePath || !meta.originalFileName) {
-    throw new Error(`DataExport ${id} has no file (status ${row?.status}, errors ${JSON.stringify(row?.errors)})`);
+    throw new Error(
+      `DataExport ${id} has no file (status ${row?.status}, errors ${JSON.stringify(row?.errors)})`
+    );
   }
   const book = await readXlsx(meta.originalFilePath);
-  return { sheet: book.sheet("Export"), sheetNames: book.sheetNames, path: meta.originalFilePath, fileName: meta.originalFileName };
+  return {
+    sheet: book.sheet("Export"),
+    sheetNames: book.sheetNames,
+    path: meta.originalFilePath,
+    fileName: meta.originalFileName,
+  };
 }
 
 /** Rows of the export sheet keyed by the ID column. */
-export const rowsById = (sheet: XlsxSheet): Map<number, unknown[]> => new Map(sheet.data.map((r) => [Number(cell(r, COL.id)), r]));
+export const rowsById = (sheet: XlsxSheet): Map<number, unknown[]> =>
+  new Map(sheet.data.map((r) => [Number(cell(r, COL.id)), r]));
 
 /** Ids of the rows in sheet order. */
-export const ids = (rows: unknown[][]) => rows.map((r) => Number(cell(r, COL.id)));
+export const ids = (rows: unknown[][]) =>
+  rows.map((r) => Number(cell(r, COL.id)));
 
 /** One export by the editor (sees every location); returns its sheet and rows keyed by location id. */
 export async function exportRows(lang: "en" | "de" = "en") {

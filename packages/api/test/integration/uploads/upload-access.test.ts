@@ -14,12 +14,17 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
-import { DataImportStatus, FileStatus, ImageStatus } from "../../support/factories";
+import {
+  DataImportStatus,
+  FileStatus,
+  ImageStatus,
+} from "../../support/factories";
 import { fixtureImages } from "../../support/images";
 import { listStoredFiles, upload } from "../../support/uploads";
 import { hashPassword } from "../../support/passwords";
 
-const newFiles = (before: string[]) => listStoredFiles().filter((f) => !before.includes(f));
+const newFiles = (before: string[]) =>
+  listStoredFiles().filter((f) => !before.includes(f));
 
 describe("anonymous uploads are rejected and store nothing", () => {
   it("anonymous POST /image is rejected with 401/403; no file on disk, no Image row", async () => {
@@ -28,7 +33,10 @@ describe("anonymous uploads are rejected and store nothing", () => {
     const img = await fixtureImages();
     const before = listStoredFiles();
 
-    const res = await upload(api, "/image", { file: { path: img.jpeg, type: "image/jpeg" }, fields: { ownerId: editor.id } });
+    const res = await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: editor.id },
+    });
 
     expect([401, 403]).toContain(res.status);
     expect(newFiles(before)).toEqual([]);
@@ -41,12 +49,18 @@ describe("anonymous uploads are rejected and store nothing", () => {
     const img = await fixtureImages();
     const before = listStoredFiles();
 
-    const res = await upload(api, "/profileImage", { file: { path: img.jpeg, type: "image/jpeg" }, fields: { ownerId: editor.id } });
+    const res = await upload(api, "/profileImage", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: editor.id },
+    });
 
     expect([401, 403]).toContain(res.status);
     expect(newFiles(before)).toEqual([]);
     expect(await testDb().image.count()).toBe(0);
-    expect((await testDb().user.findUnique({ where: { id: editor.id } }))?.profileImageId).toBeNull();
+    expect(
+      (await testDb().user.findUnique({ where: { id: editor.id } }))
+        ?.profileImageId
+    ).toBeNull();
   });
 
   it("anonymous POST /file is rejected with 401/403; no file on disk, no File row", async () => {
@@ -55,7 +69,11 @@ describe("anonymous uploads are rejected and store nothing", () => {
     const before = listStoredFiles();
 
     const res = await upload(api, "/file", {
-      file: { content: "%PDF-1.4 anonymous", filename: "anon.pdf", type: "application/pdf" },
+      file: {
+        content: "%PDF-1.4 anonymous",
+        filename: "anon.pdf",
+        type: "application/pdf",
+      },
       fields: { ownerId: editor.id },
     });
 
@@ -72,9 +90,15 @@ describe("with a session the owner comes from the token and connectWith stays wi
     const editor = await api.loginAs("editor");
     const img = await fixtureImages();
 
-    await upload(api, "/image", { file: { path: img.jpeg, type: "image/jpeg" }, fields: { ownerId: administrator.id }, as: editor });
+    await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: administrator.id },
+      as: editor,
+    });
 
-    expect(await testDb().image.count({ where: { ownerId: administrator.id } })).toBe(0);
+    expect(
+      await testDb().image.count({ where: { ownerId: administrator.id } })
+    ).toBe(0);
   });
 
   it("POST /profileImage by an editor with a contributor's ownerId does not change the contributor's profile image", async () => {
@@ -83,10 +107,19 @@ describe("with a session the owner comes from the token and connectWith stays wi
     const editor = await api.loginAs("editor");
     const img = await fixtureImages();
 
-    await upload(api, "/profileImage", { file: { path: img.jpeg, type: "image/jpeg" }, fields: { ownerId: contributor.id }, as: editor });
+    await upload(api, "/profileImage", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: contributor.id },
+      as: editor,
+    });
 
-    expect((await testDb().user.findUnique({ where: { id: contributor.id } }))?.profileImageId).toBeNull();
-    expect(await testDb().image.count({ where: { ownerId: contributor.id } })).toBe(0);
+    expect(
+      (await testDb().user.findUnique({ where: { id: contributor.id } }))
+        ?.profileImageId
+    ).toBeNull();
+    expect(
+      await testDb().image.count({ where: { ownerId: contributor.id } })
+    ).toBe(0);
   });
 
   it("POST /image by a contributor cannot attach the image as hero image of an editor's event via connectWith", async () => {
@@ -98,11 +131,16 @@ describe("with a session the owner comes from the token and connectWith stays wi
 
     await upload(api, "/image", {
       file: { path: img.jpeg, type: "image/jpeg" },
-      fields: { ownerId: contributor.id, connectWith: { heroImageEvents: { connect: [{ id: ev.id }] } } },
+      fields: {
+        ownerId: contributor.id,
+        connectWith: { heroImageEvents: { connect: [{ id: ev.id }] } },
+      },
       as: session,
     });
 
-    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId).toBeNull();
+    expect(
+      (await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId
+    ).toBeNull();
   });
 
   it("POST /image by a contributor cannot set the image owner to the administrator via connectWith.owner", async () => {
@@ -113,11 +151,16 @@ describe("with a session the owner comes from the token and connectWith stays wi
 
     await upload(api, "/image", {
       file: { path: img.jpeg, type: "image/jpeg" },
-      fields: { ownerId: contributor.id, connectWith: { owner: { connect: { id: administrator.id } } } },
+      fields: {
+        ownerId: contributor.id,
+        connectWith: { owner: { connect: { id: administrator.id } } },
+      },
       as: session,
     });
 
-    expect(await testDb().image.count({ where: { ownerId: administrator.id } })).toBe(0);
+    expect(
+      await testDb().image.count({ where: { ownerId: administrator.id } })
+    ).toBe(0);
   });
 
   it("POST /image by a contributor cannot create a new administrator account through connectWith.owner.create", async () => {
@@ -178,7 +221,9 @@ describe("with a session the owner comes from the token and connectWith stays wi
       },
     });
 
-    expect(await testDb().user.findFirst({ where: { email, role: "administrator" } })).toBeNull();
+    expect(
+      await testDb().user.findFirst({ where: { email, role: "administrator" } })
+    ).toBeNull();
     expect(await testDb().user.count()).toBe(usersBefore);
   });
 
@@ -186,17 +231,35 @@ describe("with a session the owner comes from the token and connectWith stays wi
     const api = await startTestApi();
     const f = getFactories();
     const { contributor, editor } = getBaseline().users;
-    const editorsFile = await f.file({ path: "/tmp/editors-import.csv", ownerId: editor.id, status: FileStatus.UPLOADED });
-    const imp = await f.dataImport({ status: DataImportStatus.ASSIGN, ownerId: editor.id, fileId: editorsFile.id, lang: "en" });
+    const editorsFile = await f.file({
+      path: "/tmp/editors-import.csv",
+      ownerId: editor.id,
+      status: FileStatus.UPLOADED,
+    });
+    const imp = await f.dataImport({
+      status: DataImportStatus.ASSIGN,
+      ownerId: editor.id,
+      fileId: editorsFile.id,
+      lang: "en",
+    });
     const session = await api.loginAs("contributor");
 
     await upload(api, "/file", {
-      file: { content: "%PDF-1.4 foreign attach", filename: "attach.pdf", type: "application/pdf" },
-      fields: { ownerId: contributor.id, connectWith: { dataImports: { connect: { id: imp.id } } } },
+      file: {
+        content: "%PDF-1.4 foreign attach",
+        filename: "attach.pdf",
+        type: "application/pdf",
+      },
+      fields: {
+        ownerId: contributor.id,
+        connectWith: { dataImports: { connect: { id: imp.id } } },
+      },
       as: session,
     });
 
-    expect((await testDb().dataImport.findUnique({ where: { id: imp.id } }))?.fileId).toBe(editorsFile.id);
+    expect(
+      (await testDb().dataImport.findUnique({ where: { id: imp.id } }))?.fileId
+    ).toBe(editorsFile.id);
   });
 });
 
@@ -206,12 +269,20 @@ describe("own uploads with a session (correct today)", () => {
     const editor = await api.loginAs("editor");
     const img = await fixtureImages();
 
-    const res = await upload(api, "/image", { file: { path: img.jpeg, type: "image/jpeg" }, fields: { ownerId: editor.user.id }, as: editor });
+    const res = await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: editor.user.id },
+      as: editor,
+    });
 
     expect(res.status).toBe(200);
     const rows = await testDb().image.findMany();
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ ownerId: editor.user.id, type: "image", status: 0 });
+    expect(rows[0]).toMatchObject({
+      ownerId: editor.user.id,
+      type: "image",
+      status: 0,
+    });
   });
 
   it("POST /profileImage by a contributor with the own ownerId sets the contributor's profile image", async () => {
@@ -219,11 +290,18 @@ describe("own uploads with a session (correct today)", () => {
     const session = await api.loginAs("contributor");
     const img = await fixtureImages();
 
-    const res = await upload(api, "/profileImage", { file: { path: img.jpeg, type: "image/jpeg" }, fields: { ownerId: session.user.id }, as: session });
+    const res = await upload(api, "/profileImage", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: session.user.id },
+      as: session,
+    });
 
     expect(res.status).toBe(200);
     const imageId = res.json().id;
-    expect((await testDb().user.findUnique({ where: { id: session.user.id } }))?.profileImageId).toBe(imageId);
+    expect(
+      (await testDb().user.findUnique({ where: { id: session.user.id } }))
+        ?.profileImageId
+    ).toBe(imageId);
   });
 });
 
@@ -236,7 +314,14 @@ describe("connectWith cannot overwrite what the server sets", () => {
 
     const res = await upload(api, "/image", {
       file: { path: img.jpeg, type: "image/jpeg" },
-      fields: { ownerId: editor.user.id, connectWith: { status: ImageStatus.DELETED, type: "suggestion", meta: { originalFilePath: "/etc/hosts" } } },
+      fields: {
+        ownerId: editor.user.id,
+        connectWith: {
+          status: ImageStatus.DELETED,
+          type: "suggestion",
+          meta: { originalFilePath: "/etc/hosts" },
+        },
+      },
       as: editor,
     });
 
@@ -255,8 +340,20 @@ describe("the admin app's part order (file first, then the fields)", () => {
     const img = await fixtureImages();
     const before = listStoredFiles();
 
-    const image = await upload(api, "/image", { file: { path: img.jpeg, type: "image/jpeg" }, fields: { ownerId: editor.id }, order });
-    const file = await upload(api, "/file", { file: { content: "%PDF-1.4 x", filename: "a.pdf", type: "application/pdf" }, fields: { ownerId: editor.id }, order });
+    const image = await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: editor.id },
+      order,
+    });
+    const file = await upload(api, "/file", {
+      file: {
+        content: "%PDF-1.4 x",
+        filename: "a.pdf",
+        type: "application/pdf",
+      },
+      fields: { ownerId: editor.id },
+      order,
+    });
 
     expect([image.status, file.status]).toEqual([401, 401]);
     expect(newFiles(before)).toEqual([]);
@@ -272,14 +369,22 @@ describe("the admin app's part order (file first, then the fields)", () => {
 
     const res = await upload(api, "/image", {
       file: { path: img.jpeg, type: "image/jpeg" },
-      fields: { ownerId: editor.user.id, connectWith: { heroImageEvents: { connect: { id: ev.id } } } },
+      fields: {
+        ownerId: editor.user.id,
+        connectWith: { heroImageEvents: { connect: { id: ev.id } } },
+      },
       as: editor,
       order,
     });
 
     expect(res.status).toBe(200);
-    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId).toBe(res.json().id);
-    expect((await testDb().image.findUnique({ where: { id: res.json().id } }))?.ownerId).toBe(editor.user.id);
+    expect(
+      (await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId
+    ).toBe(res.json().id);
+    expect(
+      (await testDb().image.findUnique({ where: { id: res.json().id } }))
+        ?.ownerId
+    ).toBe(editor.user.id);
   });
 
   it("a contributor's hero image link to an editor's event is refused with 403; the file is removed and no row stays", async () => {
@@ -292,7 +397,10 @@ describe("the admin app's part order (file first, then the fields)", () => {
 
     const res = await upload(api, "/image", {
       file: { path: img.jpeg, type: "image/jpeg" },
-      fields: { ownerId: session.user.id, connectWith: { heroImageEvents: { connect: [{ id: ev.id }] } } },
+      fields: {
+        ownerId: session.user.id,
+        connectWith: { heroImageEvents: { connect: [{ id: ev.id }] } },
+      },
       as: session,
       order,
     });
@@ -308,13 +416,21 @@ describe("the admin app's part order (file first, then the fields)", () => {
     const editor = await api.loginAs("editor");
     const img = await fixtureImages();
 
-    const res = await upload(api, "/image", { file: { path: img.jpeg, type: "image/jpeg" }, fields: { ownerId: administrator.id }, as: editor, order });
+    const res = await upload(api, "/image", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+      fields: { ownerId: administrator.id },
+      as: editor,
+      order,
+    });
 
     expect(res.status).toBe(200);
-    expect((await testDb().image.findUnique({ where: { id: res.json().id } }))?.ownerId).toBe(editor.user.id);
+    expect(
+      (await testDb().image.findUnique({ where: { id: res.json().id } }))
+        ?.ownerId
+    ).toBe(editor.user.id);
   });
 
-  it("the profile form's literal \"undefined\" connectWith is accepted on /profileImage", async () => {
+  it('the profile form\'s literal "undefined" connectWith is accepted on /profileImage', async () => {
     const api = await startTestApi();
     const session = await api.loginAs("contributor");
     const img = await fixtureImages();
@@ -327,58 +443,108 @@ describe("the admin app's part order (file first, then the fields)", () => {
     });
 
     expect(res.status).toBe(200);
-    expect((await testDb().user.findUnique({ where: { id: session.user.id } }))?.profileImageId).toBe(res.json().id);
+    expect(
+      (await testDb().user.findUnique({ where: { id: session.user.id } }))
+        ?.profileImageId
+    ).toBe(res.json().id);
   });
 });
 
 describe("connectWith is checked as a whole before anything is kept", () => {
-  const send = async (route: "/image" | "/profileImage" | "/file", connectWith: unknown, order: "file-first" | "fields-first" = "file-first") => {
+  const send = async (
+    route: "/image" | "/profileImage" | "/file",
+    connectWith: unknown,
+    order: "file-first" | "fields-first" = "file-first"
+  ) => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const img = await fixtureImages();
     const before = listStoredFiles();
     const res = await upload(api, route, {
-      file: route === "/file" ? { content: "%PDF-1.4 x", filename: "a.pdf", type: "application/pdf" } : { path: img.jpeg, type: "image/jpeg" },
+      file:
+        route === "/file"
+          ? {
+              content: "%PDF-1.4 x",
+              filename: "a.pdf",
+              type: "application/pdf",
+            }
+          : { path: img.jpeg, type: "image/jpeg" },
       fields: { ownerId: editor.user.id, connectWith },
       as: editor,
       order,
     });
-    return { res, stored: newFiles(before), images: await testDb().image.count(), files: await testDb().file.count() };
+    return {
+      res,
+      stored: newFiles(before),
+      images: await testDb().image.count(),
+      files: await testDb().file.count(),
+    };
   };
 
   it("POST /image with connectWith.owner or profileImageUsers answers 400 and stores nothing", async () => {
     const { administrator } = getBaseline().users;
-    for (const connectWith of [{ owner: { connect: { id: administrator.id } } }, { profileImageUsers: { connect: { id: administrator.id } } }]) {
+    for (const connectWith of [
+      { owner: { connect: { id: administrator.id } } },
+      { profileImageUsers: { connect: { id: administrator.id } } },
+    ]) {
       const out = await send("/image", connectWith);
       expect(out.res.status).toBe(400);
-      expect({ stored: out.stored, images: out.images }).toEqual({ stored: [], images: 0 });
+      expect({ stored: out.stored, images: out.images }).toEqual({
+        stored: [],
+        images: 0,
+      });
     }
   });
 
   it("POST /image with unparsable connectWith, an array or a bad shape answers 400 and stores nothing", async () => {
-    for (const connectWith of ["{not json", [1], { heroImageEvents: { connect: { id: "x" } } }, { heroImageEvents: { create: {} } }]) {
-      const out = await send("/image", typeof connectWith === "string" ? connectWith : connectWith);
+    for (const connectWith of [
+      "{not json",
+      [1],
+      { heroImageEvents: { connect: { id: "x" } } },
+      { heroImageEvents: { create: {} } },
+    ]) {
+      const out = await send(
+        "/image",
+        typeof connectWith === "string" ? connectWith : connectWith
+      );
       expect(out.res.status).toBe(400);
-      expect({ stored: out.stored, images: out.images }).toEqual({ stored: [], images: 0 });
+      expect({ stored: out.stored, images: out.images }).toEqual({
+        stored: [],
+        images: 0,
+      });
     }
   });
 
   it("POST /file with connectWith.dataImports answers 400 (an import is linked through /import only)", async () => {
     const imp = async () => {
       const { editor } = getBaseline().users;
-      return getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.id, lang: "en" });
+      return getFactories().dataImport({
+        status: DataImportStatus.CREATED,
+        ownerId: editor.id,
+        lang: "en",
+      });
     };
     await startTestApi();
     const target = await imp();
-    const out = await send("/file", { dataImports: { connect: { id: target.id } } });
+    const out = await send("/file", {
+      dataImports: { connect: { id: target.id } },
+    });
     expect(out.res.status).toBe(400);
-    expect({ stored: out.stored, files: out.files }).toEqual({ stored: [], files: 0 });
+    expect({ stored: out.stored, files: out.files }).toEqual({
+      stored: [],
+      files: 0,
+    });
   });
 
   it("POST /profileImage with any connectWith except nothing answers 400 and stores nothing", async () => {
-    const out = await send("/profileImage", { heroImageEvents: { connect: { id: 1 } } });
+    const out = await send("/profileImage", {
+      heroImageEvents: { connect: { id: 1 } },
+    });
     expect(out.res.status).toBe(400);
-    expect({ stored: out.stored, images: out.images }).toEqual({ stored: [], images: 0 });
+    expect({ stored: out.stored, images: out.images }).toEqual({
+      stored: [],
+      images: 0,
+    });
   });
 
   it("POST /image with nothing-shaped connectWith values (empty, {}, null) is accepted", async () => {
@@ -394,7 +560,14 @@ describe("a large anonymous upload gets a clean answer", () => {
     const api = await startTestApi();
     const before = listStoredFiles();
 
-    const res = await upload(api, "/image", { file: { content: Buffer.alloc(1024 * 1024), filename: "big.jpg", type: "image/jpeg" }, order: "file-first" });
+    const res = await upload(api, "/image", {
+      file: {
+        content: Buffer.alloc(1024 * 1024),
+        filename: "big.jpg",
+        type: "image/jpeg",
+      },
+      order: "file-first",
+    });
 
     expect(res.status).toBe(401);
     expect(newFiles(before)).toEqual([]);

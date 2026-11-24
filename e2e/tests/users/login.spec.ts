@@ -14,20 +14,34 @@ import { loginAs, logout } from "../../support/auth";
 import { expectLoginRefused } from "./helpers";
 
 test.describe("Users login and logout @users", () => {
-  test("a wrong password shows the error and stays on /login (U-P1)", async ({ page, network }) => {
+  test("a wrong password shows the error and stays on /login (U-P1)", async ({
+    page,
+    network,
+  }) => {
     const { base } = await resetAndSeed();
     await expectLoginRefused(page, base.users.editor.email, "not-the-password");
     expect(network.blocked).toEqual([]);
   });
 
-  test("a banned user with the right password sees the same error and stays on /login (U-P1)", async ({ page, network }) => {
+  test("a banned user with the right password sees the same error and stays on /login (U-P1)", async ({
+    page,
+    network,
+  }) => {
     const { f } = await resetAndSeed();
-    await f.user({ role: "editor", email: "gesperrt@example.test", password: "pw-gesperrt-1", userBanned: true });
+    await f.user({
+      role: "editor",
+      email: "gesperrt@example.test",
+      password: "pw-gesperrt-1",
+      userBanned: true,
+    });
     await expectLoginRefused(page, "gesperrt@example.test", "pw-gesperrt-1");
     expect(network.blocked).toEqual([]);
   });
 
-  test("logout from the Header leads to /login, and a private page then redirects to /login (U-P2)", async ({ page, network }) => {
+  test("logout from the Header leads to /login, and a private page then redirects to /login (U-P2)", async ({
+    page,
+    network,
+  }) => {
     await resetAndSeed();
     await loginAs(page, "editor");
     await logout(page, "Editor Test");
@@ -37,11 +51,16 @@ test.describe("Users login and logout @users", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("role user lands on /profile after the login, not on Access denied (U-P9)", async ({ page, network }) => {
+  test("role user lands on /profile after the login, not on Access denied (U-P9)", async ({
+    page,
+    network,
+  }) => {
     await resetAndSeed();
     await loginAs(page, "user");
     await expect(page).toHaveURL(/\/profile$/);
-    await expect(page.getByRole("heading", { name: "Access denied" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Access denied" })
+    ).toHaveCount(0);
     expect(network.blocked).toEqual([]);
   });
 });

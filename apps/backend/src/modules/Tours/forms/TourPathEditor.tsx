@@ -2,13 +2,11 @@ import React, { useRef, useEffect, useState } from "react";
 
 import { Box, Heading } from "@chakra-ui/react";
 
-
 import { geoJSONLineLength, LeafletMapGeoman } from "../utils";
 import { NoBaseMapNotice } from "~/components/ui/NoBaseMapNotice";
 import { useConfig } from "~/hooks";
 import { useTranslation } from "react-i18next";
 import { useFormContext } from "react-hook-form";
-
 
 export const TourPathEditor = ({
   tourStops,
@@ -29,7 +27,6 @@ export const TourPathEditor = ({
 
   const [geoJSON, setGeoJSON] = useState<any>({});
   const [hasBaseMap, setHasBaseMap] = useState(true);
-  
 
   let length = 0;
   if (geoJSON && geoJSON?.features && Array.isArray(geoJSON?.features)) {
@@ -70,7 +67,7 @@ export const TourPathEditor = ({
     );
     setHasBaseMap(refMap.current.hasBaseMap);
 
-    // give the other effect a little bit of time to be applied 
+    // give the other effect a little bit of time to be applied
     // and then make any path change dirty the form
     const timer = setTimeout(() => {
       refInitialDataSet.current = false;
@@ -90,9 +87,7 @@ export const TourPathEditor = ({
     if (refMap.current) {
       refMap.current.setTourStops(tourStops);
       refMap.current.loadGeoJson(path);
-      
     }
-
   }, [refMap.current, JSON.stringify(path)]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the tour stops are pushed to the map when the map object or the stops change
@@ -100,7 +95,6 @@ export const TourPathEditor = ({
     if (refMap.current) {
       refMap.current.setTourStops(tourStops);
     }
-
   }, [refMap.current, JSON.stringify(tourStops)]);
 
   return (
@@ -110,14 +104,7 @@ export const TourPathEditor = ({
       </Heading>
       {!hasBaseMap && <NoBaseMapNotice />}
       <Box position="relative" w="100%" h="0" pb="66.66%">
-        <Box
-          position="absolute"
-          top="0"
-          left="0"
-          w="100%"
-          h="100%"
-          bg="#fff"
-        >
+        <Box position="absolute" top="0" left="0" w="100%" h="100%" bg="#fff">
           <Box className="mapcontainer" h="100%" ref={refMapContainer}></Box>
           <Box
             position="absolute"

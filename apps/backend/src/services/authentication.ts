@@ -1,6 +1,6 @@
 import Cookies, { CookieSetOptions } from "universal-cookie";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
-import {type JWTPayload, decodeJwt} from 'jose'
+import { type JWTPayload, decodeJwt } from "jose";
 
 export const HAS_REFRESH_COOKIE_NAME = "authRefresh";
 
@@ -40,7 +40,6 @@ export const getTokenPayload = (token: Token): TokenPayload | null => {
 
   try {
     if (new Date(token.expires).getTime() > Date.now()) {
- 
       const payload = decodeJwt<TokenPayload>(token.token);
 
       if (!payload) return null;

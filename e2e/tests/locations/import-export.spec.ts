@@ -9,7 +9,12 @@ import { present } from "../../support/narrow";
 import { loginAs } from "../../support/auth";
 import { runLocationExportJob, runLocationImportJob } from "../../support/jobs";
 import { resetGeocoderStubs } from "../../support/geocoder";
-import { DataExportStatus, DataImportStatus, PublishStatus, type Factories } from "../../../packages/api/test/support/factories";
+import {
+  DataExportStatus,
+  DataImportStatus,
+  PublishStatus,
+  type Factories,
+} from "../../../packages/api/test/support/factories";
 import type { Baseline } from "../../../packages/api/test/support/baseline";
 import {
   ADDRESS,
@@ -35,12 +40,42 @@ import {
  * German term names.
  */
 const CSV_ROWS = [
-  { de: "CSV Museum Eins", en: "CSV Museum One", type: "Museum", street: "Museumstraße", no: "1", plz: "10117", desc: "Ein Museum aus der CSV-Datei" },
-  { de: "CSV Galerie Zwei", en: "CSV Gallery Two", type: "Galerie", street: "Galerieweg", no: "2", plz: "10999", desc: "Eine Galerie aus der CSV-Datei" },
+  {
+    de: "CSV Museum Eins",
+    en: "CSV Museum One",
+    type: "Museum",
+    street: "Museumstraße",
+    no: "1",
+    plz: "10117",
+    desc: "Ein Museum aus der CSV-Datei",
+  },
+  {
+    de: "CSV Galerie Zwei",
+    en: "CSV Gallery Two",
+    type: "Galerie",
+    street: "Galerieweg",
+    no: "2",
+    plz: "10999",
+    desc: "Eine Galerie aus der CSV-Datei",
+  },
 ];
-const CSV_HEADER = ["Title (DE)", "Title (EN)", "Type (primary)", "Street (1)", "House number", "Post code", "City", "Beschreibung"];
+const CSV_HEADER = [
+  "Title (DE)",
+  "Title (EN)",
+  "Type (primary)",
+  "Street (1)",
+  "House number",
+  "Post code",
+  "City",
+  "Beschreibung",
+];
 const locationCsv = () =>
-  [CSV_HEADER.join(";"), ...CSV_ROWS.map((r) => [r.de, r.en, r.type, r.street, r.no, r.plz, "Berlin", r.desc].join(";"))].join("\n") + "\n";
+  [
+    CSV_HEADER.join(";"),
+    ...CSV_ROWS.map((r) =>
+      [r.de, r.en, r.type, r.street, r.no, r.plz, "Berlin", r.desc].join(";")
+    ),
+  ].join("\n") + "\n";
 
 test.describe("Locations export and import @locations", () => {
   let f: Factories;
@@ -52,22 +87,35 @@ test.describe("Locations export and import @locations", () => {
     await resetGeocoderStubs();
   });
 
-  test("export: filter, schedule, run the job, open the export, download: file rows = filtered count (L-P11)", async ({ page }) => {
+  test("export: filter, schedule, run the job, open the export, download: file rows = filtered count (L-P11)", async ({
+    page,
+  }) => {
     const list = await locationsList35(f);
-    const suggestions = list.titles((l) => l.status === PublishStatus.SUGGESTION);
+    const suggestions = list.titles(
+      (l) => l.status === PublishStatus.SUGGESTION
+    );
     await loginAs(page, "editor");
     await openLocationsList(page, 35);
     await filterToggle(page).click();
     await checkFilter(page, "Suggestion");
     await filterApply(page).click();
     await expect(totalCount(page, suggestions.length)).toBeVisible();
-    await expect(page.getByText(`Export all ${suggestions.length} items as .xlsx file`)).toBeVisible();
+    await expect(
+      page.getByText(`Export all ${suggestions.length} items as .xlsx file`)
+    ).toBeVisible();
 
     await page.getByRole("textbox", { name: "Export Name" }).fill("Vorschläge");
     await page.getByRole("button", { name: "Schedule export" }).click();
     await expect(savedToast(page)).toBeVisible();
-    const exp = present(await e2eDb().dataExport.findFirst({ where: { title: "Vorschläge" } }), "the export row");
-    expect(exp).toMatchObject({ type: "location", status: DataExportStatus.PROCESS, ownerId: base.users.editor.id });
+    const exp = present(
+      await e2eDb().dataExport.findFirst({ where: { title: "Vorschläge" } }),
+      "the export row"
+    );
+    expect(exp).toMatchObject({
+      type: "location",
+      status: DataExportStatus.PROCESS,
+      ownerId: base.users.editor.id,
+    });
     await mapLocationTaxonomies(f, base, { typeId: list.tax.id });
     await runLocationExportJob(exp.id);
 
@@ -77,16 +125,24 @@ test.describe("Locations export and import @locations", () => {
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
     await row.getByRole("link", { name: "View import" }).click();
     await expect(page).toHaveURL(new RegExp(`/locations/export/${exp.id}$`));
-    await expect(page.getByText("Your export has been processed.")).toBeVisible();
+    await expect(
+      page.getByText("Your export has been processed.")
+    ).toBeVisible();
 
     const titles = await downloadExportTitles(page);
     expect(titles.sort()).toEqual([...suggestions].sort());
   });
 
-  test("import: create, upload CSV, map, schedule, run the job: Processed with log; locations listed as Imported (L-P12)", async ({ page }) => {
+  test("import: create, upload CSV, map, schedule, run the job: Processed with log; locations listed as Imported (L-P12)", async ({
+    page,
+  }) => {
     const type = await locationTypeTaxonomy(f);
     await mapLocationTaxonomies(f, base, { typeId: type.id });
-    await f.location({ title: "Vorhandener Ort", address: ADDRESS, updatedAt: seededAt(1) });
+    await f.location({
+      title: "Vorhandener Ort",
+      address: ADDRESS,
+      updatedAt: seededAt(1),
+    });
     await loginAs(page, "editor");
 
     await openLocationsList(page, 1);
@@ -101,27 +157,55 @@ test.describe("Locations export and import @locations", () => {
 
     // upload through the drop zone's file chooser
     const chooserP = page.waitForEvent("filechooser");
-    await page.getByText("Drag & drop an file here, or click to select one").click();
-    await (await chooserP).setFiles({ name: "orte-juni.csv", mimeType: "text/csv", buffer: Buffer.from(locationCsv(), "utf8") });
+    await page
+      .getByText("Drag & drop an file here, or click to select one")
+      .click();
+    await (await chooserP).setFiles({
+      name: "orte-juni.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(locationCsv(), "utf8"),
+    });
 
     // mapping: "Beschreibung" is unknown, so the required description group is missing
-    await expect(page.getByText("CSV column(s) to database columns mapping")).toBeVisible();
-    await expect(page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")).toHaveValue("");
-    await expect(page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")).toHaveAttribute("placeholder", "Select...");
-    await expect(page.getByText(/Unknown column header "Beschreibung"/)).toBeVisible();
+    await expect(
+      page.getByText("CSV column(s) to database columns mapping")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")
+    ).toHaveValue("");
+    await expect(
+      page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")
+    ).toHaveAttribute("placeholder", "Select...");
+    await expect(
+      page.getByText(/Unknown column header "Beschreibung"/)
+    ).toBeVisible();
     const schedule = page.getByRole("button", { name: "Schedule import" });
     await expect(schedule).toBeDisabled();
     await chooseInSelect(page, `CSV ${CSV_HEADER.length}`, "Description (DE)");
-    await expect(page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")).toHaveValue("Description (DE)");
+    await expect(
+      page.getByRole("row", { name: /^Beschreibung / }).getByRole("combobox")
+    ).toHaveValue("Description (DE)");
     await page.getByRole("button", { name: "Update", exact: true }).click();
     // (the "Save draft" toast may still be on screen, so wait for the saved mapping itself)
     await expect
-      .poll(async () => ((await e2eDb().dataImport.findUnique({ where: { id: importId } }))?.mapping as any[])?.[CSV_HEADER.length - 1]?.match)
+      .poll(
+        async () =>
+          (
+            (await e2eDb().dataImport.findUnique({ where: { id: importId } }))
+              ?.mapping as any[]
+          )?.[CSV_HEADER.length - 1]?.match
+      )
       .toBe("description-de");
 
     await expect(schedule).toBeEnabled();
     await schedule.click();
-    await expect.poll(async () => (await e2eDb().dataImport.findUnique({ where: { id: importId } }))?.status).toBe(DataImportStatus.PROCESS);
+    await expect
+      .poll(
+        async () =>
+          (await e2eDb().dataImport.findUnique({ where: { id: importId } }))
+            ?.status
+      )
+      .toBe(DataImportStatus.PROCESS);
 
     await runLocationImportJob(importId);
 
@@ -132,18 +216,45 @@ test.describe("Locations export and import @locations", () => {
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
     await row.getByRole("link", { name: "Edit import" }).click();
     await expect(page.getByText("Log", { exact: true })).toBeVisible();
-    await expect(page.getByRole("listitem").filter({ hasText: /import/i }).first()).toBeVisible();
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: /import/i })
+        .first()
+    ).toBeVisible();
 
     await openLocationsList(page, 1 + CSV_ROWS.length);
     for (const r of CSV_ROWS) {
-      await expect(locationRow(page, r.en).getByText("Imported", { exact: true })).toBeVisible();
+      await expect(
+        locationRow(page, r.en).getByText("Imported", { exact: true })
+      ).toBeVisible();
     }
-    const imported = await e2eDb().location.findMany({ where: { title_de: { in: CSV_ROWS.map((r) => r.de) } }, include: { primaryTerms: true } });
-    expect(imported.map((l) => [l.title_de, l.status, l.ownerId, l.primaryTerms.map((t) => t.id)]).sort()).toEqual(
+    const imported = await e2eDb().location.findMany({
+      where: { title_de: { in: CSV_ROWS.map((r) => r.de) } },
+      include: { primaryTerms: true },
+    });
+    expect(
+      imported
+        .map((l) => [
+          l.title_de,
+          l.status,
+          l.ownerId,
+          l.primaryTerms.map((t) => t.id),
+        ])
+        .sort()
+    ).toEqual([
       [
-        ["CSV Galerie Zwei", PublishStatus.IMPORTED, base.users.editor.id, [type.galerie.id]],
-        ["CSV Museum Eins", PublishStatus.IMPORTED, base.users.editor.id, [type.museum.id]],
-      ]
-    );
+        "CSV Galerie Zwei",
+        PublishStatus.IMPORTED,
+        base.users.editor.id,
+        [type.galerie.id],
+      ],
+      [
+        "CSV Museum Eins",
+        PublishStatus.IMPORTED,
+        base.users.editor.id,
+        [type.museum.id],
+      ],
+    ]);
   });
 });

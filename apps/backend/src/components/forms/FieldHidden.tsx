@@ -11,9 +11,7 @@ export const FieldHidden = ({
   name: string;
   defaultValue: string | number;
 }) => {
-  const {
-    register,
-  } = useFormContext();
+  const { register } = useFormContext();
 
   return (
     <input

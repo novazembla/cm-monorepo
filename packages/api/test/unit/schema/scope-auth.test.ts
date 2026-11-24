@@ -16,7 +16,12 @@
 import { describe, expect, it } from "vitest";
 import { execute, parse } from "graphql";
 import type { GraphQLError } from "graphql";
-import { caslSubject, createAuthenticatedApiUser, defineAbilityFor, roles } from "@culturemap/core";
+import {
+  caslSubject,
+  createAuthenticatedApiUser,
+  defineAbilityFor,
+  roles,
+} from "@culturemap/core";
 import type { RoleNames } from "@culturemap/core";
 
 import { builder } from "../../../src/schema/builder";
@@ -26,13 +31,27 @@ import isCurrentApiUser from "../../../src/schema/helpers/isCurrentApiUser";
 import { maskError } from "../../../src/yoga/maskError";
 
 type Kind = "anonymous" | "refreshOnly" | "badToken" | RoleNames;
-const KINDS: Kind[] = ["anonymous", "refreshOnly", "badToken", "user", "contributor", "editor", "administrator"];
+const KINDS: Kind[] = [
+  "anonymous",
+  "refreshOnly",
+  "badToken",
+  "user",
+  "contributor",
+  "editor",
+  "administrator",
+];
 
 /** A resolver context as `src/schema/context.ts` builds it, for one kind of caller. */
 const contextFor = (kind: Kind) => {
   const loggedIn = !["anonymous", "refreshOnly", "badToken"].includes(kind);
   const role = (loggedIn ? kind : "user") as RoleNames;
-  const user = createAuthenticatedApiUser(7, role, [role], roles.getExtendedPermissions(role), "backend");
+  const user = createAuthenticatedApiUser(
+    7,
+    role,
+    [role],
+    roles.getExtendedPermissions(role),
+    "backend"
+  );
   const validRefresh = kind === "refreshOnly" || loggedIn;
   return {
     req: {},
@@ -56,7 +75,10 @@ const REFRESH = "Authentication failed (maybe refresh) / UNAUTHENTICATED";
 const NOT_AUTHORIZED = "Not authorized / UNAUTHENTICATED";
 
 // answers per kind, in the order of KINDS: anonymous, refreshOnly, badToken, user, contributor, editor, administrator
-const CHECKS: Record<string, { scopes: any; answers: Record<number, string[]> }> = {
+const CHECKS: Record<
+  string,
+  { scopes: any; answers: Record<number, string[]> }
+> = {
   permission: {
     scopes: { permission: "taxCreate" },
     answers: { 1: [DENIED, REFRESH, DENIED, DENIED, DENIED, OK, OK] },
@@ -68,7 +90,12 @@ const CHECKS: Record<string, { scopes: any; answers: Record<number, string[]> }>
   // the subject is built from the argument: id 1 is an event import (editors may read it), id 7 is none
   ability: {
     scopes: (_p: unknown, args: { id: number }) => ({
-      ability: { action: "read", subject: caslSubject("DataImport", { type: args.id === 1 ? "event" : "none" }) },
+      ability: {
+        action: "read",
+        subject: caslSubject("DataImport", {
+          type: args.id === 1 ? "event" : "none",
+        }),
+      },
     }),
     answers: {
       1: [DENIED, REFRESH, DENIED, DENIED, DENIED, OK, OK],
@@ -78,7 +105,8 @@ const CHECKS: Record<string, { scopes: any; answers: Record<number, string[]> }>
   // the permission and the caller being the user with that id (the contexts' user has id 7)
   compound: {
     scopes: (_p: unknown, args: { id: number }, ctx: any) => ({
-      rule: () => authorizeApiUser(ctx, "profileRead") && isCurrentApiUser(ctx, args.id),
+      rule: () =>
+        authorizeApiUser(ctx, "profileRead") && isCurrentApiUser(ctx, args.id),
     }),
     answers: {
       1: [DENIED, REFRESH, DENIED, DENIED, DENIED, DENIED, DENIED],
@@ -87,7 +115,17 @@ const CHECKS: Record<string, { scopes: any; answers: Record<number, string[]> }>
   },
   returnsFalse: {
     scopes: { rule: () => false },
-    answers: { 1: [NOT_AUTHORIZED, NOT_AUTHORIZED, NOT_AUTHORIZED, DENIED, DENIED, DENIED, DENIED] },
+    answers: {
+      1: [
+        NOT_AUTHORIZED,
+        NOT_AUTHORIZED,
+        NOT_AUTHORIZED,
+        DENIED,
+        DENIED,
+        DENIED,
+        DENIED,
+      ],
+    },
   },
   refreshFlow: {
     scopes: (_p: unknown, _args: unknown, ctx: any) => ({
@@ -96,16 +134,40 @@ const CHECKS: Record<string, { scopes: any; answers: Record<number, string[]> }>
     answers: { 1: [DENIED, OK, DENIED, OK, OK, OK, OK] },
   },
   plainThrowRejectedText: {
-    scopes: { rule: () => { throw new Error(AUTH_MESSAGES.rejected); } },
+    scopes: {
+      rule: () => {
+        throw new Error(AUTH_MESSAGES.rejected);
+      },
+    },
     answers: { 1: [DENIED, DENIED, DENIED, DENIED, DENIED, DENIED, DENIED] },
   },
   plainThrowNotAuthorizedText: {
-    scopes: { rule: async () => { throw new Error(AUTH_MESSAGES.notAuthorized); } },
-    answers: { 1: [NOT_AUTHORIZED, NOT_AUTHORIZED, NOT_AUTHORIZED, DENIED, DENIED, DENIED, DENIED] },
+    scopes: {
+      rule: async () => {
+        throw new Error(AUTH_MESSAGES.notAuthorized);
+      },
+    },
+    answers: {
+      1: [
+        NOT_AUTHORIZED,
+        NOT_AUTHORIZED,
+        NOT_AUTHORIZED,
+        DENIED,
+        DENIED,
+        DENIED,
+        DENIED,
+      ],
+    },
   },
   codedThrow: {
-    scopes: { rule: async () => { throw refreshRequired(); } },
-    answers: { 1: [REFRESH, REFRESH, REFRESH, REFRESH, REFRESH, REFRESH, REFRESH] },
+    scopes: {
+      rule: async () => {
+        throw refreshRequired();
+      },
+    },
+    answers: {
+      1: [REFRESH, REFRESH, REFRESH, REFRESH, REFRESH, REFRESH, REFRESH],
+    },
   },
 };
 
@@ -115,12 +177,18 @@ builder.mutationFields((t) =>
   Object.fromEntries(
     Object.entries(CHECKS).map(([name, c]) => [
       field(name),
-      t.int({ args: { id: t.arg.int({ required: true }) }, authScopes: c.scopes, resolve: () => 1 }),
+      t.int({
+        args: { id: t.arg.int({ required: true }) },
+        authScopes: c.scopes,
+        resolve: () => 1,
+      }),
     ])
   )
 );
 // a schema needs a query field to execute: this one is setup only
-builder.queryFields((t) => ({ scopeAuthProbe: t.boolean({ resolve: () => true }) }));
+builder.queryFields((t) => ({
+  scopeAuthProbe: t.boolean({ resolve: () => true }),
+}));
 const schema = builder.toSchema({ sortSchema: false });
 
 const answer = async (name: string, id: number, kind: Kind) => {
@@ -130,7 +198,10 @@ const answer = async (name: string, id: number, kind: Kind) => {
     contextValue: contextFor(kind),
   });
   const error = result.errors?.[0];
-  if (!error) return result.data?.[field(name)] === 1 ? OK : `data ${JSON.stringify(result.data)}`;
+  if (!error)
+    return result.data?.[field(name)] === 1
+      ? OK
+      : `data ${JSON.stringify(result.data)}`;
   const masked = maskError(error, "", false) as GraphQLError;
   return `${masked.message} / ${masked.extensions?.code}`;
 };
@@ -138,9 +209,12 @@ const answer = async (name: string, id: number, kind: Kind) => {
 describe("scope checks answer every kind of caller as the Nexus authorize callbacks did", () => {
   for (const [name, c] of Object.entries(CHECKS))
     for (const [id, expected] of Object.entries(c.answers))
-      it.each(KINDS.map((kind, i) => [kind, expected[i]]))(`${name} (id ${id}) for %s answers %s`, async (kind, want) => {
-        expect(await answer(name, Number(id), kind as Kind)).toBe(want);
-      });
+      it.each(KINDS.map((kind, i) => [kind, expected[i]]))(
+        `${name} (id ${id}) for %s answers %s`,
+        async (kind, want) => {
+          expect(await answer(name, Number(id), kind as Kind)).toBe(want);
+        }
+      );
 
   it("a refused field answers null and one error", async () => {
     const result = await execute({

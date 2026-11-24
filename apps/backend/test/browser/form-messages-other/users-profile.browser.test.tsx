@@ -20,8 +20,12 @@ const never = () => new Promise<never>(() => undefined);
 const EMAIL_TAKEN = () => ({ errors: [{ message: "Email already taken" }] });
 const EMAIL_IN_USE = /The given email address is already in use/;
 const PASSWORD = "a-long-enough-password";
-const byId = (id: string) => page.elementLocator(document.getElementById(id) as HTMLElement);
-const submit = () => page.elementLocator(document.querySelector('form button[type="submit"]') as HTMLElement);
+const byId = (id: string) =>
+  page.elementLocator(document.getElementById(id) as HTMLElement);
+const submit = () =>
+  page.elementLocator(
+    document.querySelector('form button[type="submit"]') as HTMLElement
+  );
 
 const userFixture = (overrides: Record<string, unknown> = {}) => ({
   id: 4,
@@ -39,7 +43,9 @@ const userFixture = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const renderUsersCreate = (opts: { language?: "en" | "de"; userCreate?: any } = {}) =>
+const renderUsersCreate = (
+  opts: { language?: "en" | "de"; userCreate?: any } = {}
+) =>
   renderWithProviders(<UsersCreate />, {
     route: "/users/create",
     path: "/users/create",
@@ -88,7 +94,8 @@ const fillUsersCreate = async (skip: string[] = []) => {
     ["password", PASSWORD],
     ["confirmPassword", PASSWORD],
   ];
-  for (const [id, text] of values) if (!skip.includes(id)) await userEvent.type(byId(id), text);
+  for (const [id, text] of values)
+    if (!skip.includes(id)) await userEvent.type(byId(id), text);
   if (!skip.includes("role")) {
     // the combobox input carries the field id; Enter picks the first role in the list
     await byId("role").click();
@@ -104,7 +111,9 @@ describe("Users Create", () => {
     await submit().click();
 
     await expect.element(byId("confirmPassword")).toBeInvalid();
-    await expect.element(byId("confirmPassword"), BUG_ASSERT).not.toHaveAccessibleDescription("The passwords do not match");
+    await expect
+      .element(byId("confirmPassword"), BUG_ASSERT)
+      .not.toHaveAccessibleDescription("The passwords do not match");
     expect(r.apollo.callsOf("userCreate")).toHaveLength(0);
   });
 
@@ -115,7 +124,9 @@ describe("Users Create", () => {
 
     await submit().click();
 
-    await expect.element(byId("confirmPassword")).toHaveAccessibleDescription("The passwords do not match");
+    await expect
+      .element(byId("confirmPassword"))
+      .toHaveAccessibleDescription("The passwords do not match");
   });
 
   it("[BUG] KB-10447 German UI: two different passwords show a message at the confirmation field", async () => {
@@ -126,7 +137,9 @@ describe("Users Create", () => {
     await submit().click();
 
     await expect.element(byId("confirmPassword")).toBeInvalid();
-    await expect.element(byId("confirmPassword"), BUG_ASSERT).toHaveAccessibleDescription(/\S/);
+    await expect
+      .element(byId("confirmPassword"), BUG_ASSERT)
+      .toHaveAccessibleDescription(/\S/);
   });
 
   it("[BUG] KB-10449 Users create: an email address that another user has is reported at the Email field", async () => {
@@ -136,7 +149,9 @@ describe("Users Create", () => {
     await submit().click();
 
     await expect.poll(() => r.apollo.callsOf("userCreate").length).toBe(1);
-    await expect.element(textbox("Email Address"), BUG_ASSERT).toHaveAccessibleDescription(EMAIL_IN_USE);
+    await expect
+      .element(textbox("Email Address"), BUG_ASSERT)
+      .toHaveAccessibleDescription(EMAIL_IN_USE);
   });
 
   it("[BUG] KB-10450 an empty first name shows 'Please enter your first name', as the Profile and Signup forms do", async () => {
@@ -146,7 +161,9 @@ describe("Users Create", () => {
     await submit().click();
 
     await expect.element(textbox("First Name")).toBeInvalid();
-    await expect.element(textbox("First Name"), BUG_ASSERT).toHaveAccessibleDescription("Please enter your first name");
+    await expect
+      .element(textbox("First Name"), BUG_ASSERT)
+      .toHaveAccessibleDescription("Please enter your first name");
     expect(r.apollo.callsOf("userCreate")).toHaveLength(0);
   });
 });
@@ -154,24 +171,32 @@ describe("Users Create", () => {
 describe("Users Update", () => {
   it("[BUG] KB-10449 Users update: an email address that another user has is reported at the Email field", async () => {
     const r = renderUsersUpdate(EMAIL_TAKEN);
-    await expect.element(textbox("Email Address")).toHaveValue("user@test.local");
+    await expect
+      .element(textbox("Email Address"))
+      .toHaveValue("user@test.local");
 
     await userEvent.fill(textbox("Email Address"), "editor@test.local");
     await submit().click();
 
     await expect.poll(() => r.apollo.callsOf("userUpdate").length).toBe(1);
-    await expect.element(textbox("Email Address"), BUG_ASSERT).toHaveAccessibleDescription(EMAIL_IN_USE);
+    await expect
+      .element(textbox("Email Address"), BUG_ASSERT)
+      .toHaveAccessibleDescription(EMAIL_IN_USE);
   });
 
   it("[BUG] KB-10450 an emptied email shows 'Please enter your email address', as the Profile form does", async () => {
     const r = renderUsersUpdate();
-    await expect.element(textbox("Email Address")).toHaveValue("user@test.local");
+    await expect
+      .element(textbox("Email Address"))
+      .toHaveValue("user@test.local");
 
     await userEvent.clear(textbox("Email Address"));
     await submit().click();
 
     await expect.element(textbox("Email Address")).toBeInvalid();
-    await expect.element(textbox("Email Address"), BUG_ASSERT).toHaveAccessibleDescription("Please enter your email address");
+    await expect
+      .element(textbox("Email Address"), BUG_ASSERT)
+      .toHaveAccessibleDescription("Please enter your email address");
     expect(r.apollo.callsOf("userUpdate")).toHaveLength(0);
   });
 });
@@ -179,23 +204,33 @@ describe("Users Update", () => {
 describe("Profile Update", () => {
   it("[BUG] KB-10449 Profile update: an email address that another user has is reported at the Email field", async () => {
     const r = renderProfileUpdate(EMAIL_TAKEN);
-    await expect.element(textbox("Email Address")).toHaveValue("editor@test.local");
+    await expect
+      .element(textbox("Email Address"))
+      .toHaveValue("editor@test.local");
 
     await userEvent.fill(textbox("Email Address"), "user@test.local");
     await submit().click();
 
-    await expect.poll(() => r.apollo.callsOf("userProfileUpdate").length).toBe(1);
-    await expect.element(textbox("Email Address"), BUG_ASSERT).toHaveAccessibleDescription(EMAIL_IN_USE);
+    await expect
+      .poll(() => r.apollo.callsOf("userProfileUpdate").length)
+      .toBe(1);
+    await expect
+      .element(textbox("Email Address"), BUG_ASSERT)
+      .toHaveAccessibleDescription(EMAIL_IN_USE);
   });
 
   it("an emptied email shows 'Please enter your email address'", async () => {
     const r = renderProfileUpdate();
-    await expect.element(textbox("Email Address")).toHaveValue("editor@test.local");
+    await expect
+      .element(textbox("Email Address"))
+      .toHaveValue("editor@test.local");
 
     await userEvent.clear(textbox("Email Address"));
     await submit().click();
 
-    await expect.element(textbox("Email Address")).toHaveAccessibleDescription("Please enter your email address");
+    await expect
+      .element(textbox("Email Address"))
+      .toHaveAccessibleDescription("Please enter your email address");
     expect(r.apollo.callsOf("userProfileUpdate")).toHaveLength(0);
   });
 });
@@ -214,7 +249,9 @@ describe("Profile password", () => {
     await submit().click();
 
     await expect.element(byId("confirmPassword")).toBeInvalid();
-    await expect.element(byId("confirmPassword"), BUG_ASSERT).toHaveAccessibleDescription("Please confirm your new password");
+    await expect
+      .element(byId("confirmPassword"), BUG_ASSERT)
+      .toHaveAccessibleDescription("Please confirm your new password");
     expect(r.apollo.callsOf("userProfilePasswordUpdate")).toHaveLength(0);
   });
 });

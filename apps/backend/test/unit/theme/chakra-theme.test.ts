@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { appConfig } from "~/theme/system";
 
 const variant = (recipe: string, name: string): Record<string, any> =>
-  (appConfig.theme?.recipes as Record<string, any> | undefined)?.[recipe]?.variants?.variant?.[name] ?? {};
+  (appConfig.theme?.recipes as Record<string, any> | undefined)?.[recipe]
+    ?.variants?.variant?.[name] ?? {};
 
 describe("Chakra theme", () => {
   it("the Input outline variant resolves the app's field background and border (control)", () => {

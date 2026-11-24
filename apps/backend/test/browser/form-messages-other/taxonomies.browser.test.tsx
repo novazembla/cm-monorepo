@@ -34,7 +34,10 @@ const taxonomyFixture = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const termFixture = (overrides: Record<string, unknown> = {}, taxonomy: Record<string, unknown> = {}) => ({
+const termFixture = (
+  overrides: Record<string, unknown> = {},
+  taxonomy: Record<string, unknown> = {}
+) => ({
   id: 51,
   name: { de: "Musik", en: "Music" },
   slug: { de: "musik", en: "music" },
@@ -72,7 +75,10 @@ const renderUpdate = () =>
     route: "/taxonomies/update/5",
     path: "/taxonomies/update/:id",
     user: "administrator",
-    handlers: { taxonomy: { data: { taxonomy: taxonomyFixture() } }, taxonomyUpdate: never },
+    handlers: {
+      taxonomy: { data: { taxonomy: taxonomyFixture() } },
+      taxonomyUpdate: never,
+    },
   });
 
 const renderCreateTerm = (taxonomy: Record<string, unknown> = {}) =>
@@ -80,15 +86,24 @@ const renderCreateTerm = (taxonomy: Record<string, unknown> = {}) =>
     route: "/taxonomies/5/create",
     path: "/taxonomies/:taxId/create",
     user: "administrator",
-    handlers: { taxonomy: { data: { taxonomy: taxonomyFixture(taxonomy) } }, termCreate: never },
+    handlers: {
+      taxonomy: { data: { taxonomy: taxonomyFixture(taxonomy) } },
+      termCreate: never,
+    },
   });
 
-const renderUpdateTerm = (term: Record<string, unknown> = {}, taxonomy: Record<string, unknown> = {}) =>
+const renderUpdateTerm = (
+  term: Record<string, unknown> = {},
+  taxonomy: Record<string, unknown> = {}
+) =>
   renderWithProviders(<UpdateTerm />, {
     route: "/taxonomies/5/update/51/",
     path: "/taxonomies/:taxId/update/:id/",
     user: "administrator",
-    handlers: { term: { data: { term: termFixture(term, taxonomy) } }, termUpdate: never },
+    handlers: {
+      term: { data: { term: termFixture(term, taxonomy) } },
+      termUpdate: never,
+    },
   });
 
 const fillNameAndSlug = async (skip: string[] = []) => {
@@ -98,7 +113,8 @@ const fillNameAndSlug = async (skip: string[] = []) => {
     ["Slug (de)", "sparte"],
     ["Slug (en)", "genre"],
   ];
-  for (const [name, text] of fields) if (!skip.includes(name)) await userEvent.type(textbox(name), text);
+  for (const [name, text] of fields)
+    if (!skip.includes(name)) await userEvent.type(textbox(name), text);
 };
 
 describe("Taxonomy Create", () => {
@@ -110,7 +126,9 @@ describe("Taxonomy Create", () => {
     await button("Save").click();
 
     await expect.element(textbox("Slug (en)")).toBeInvalid();
-    await expect.element(textbox("Slug (en)"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Slug (en)"), BUG_ASSERT)
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("taxonomyCreate")).toHaveLength(0);
   });
 
@@ -129,7 +147,9 @@ describe("Taxonomy Update", () => {
   it("a taxonomy whose modules are all unchecked shows 'Please select at least one item', as on Create", async () => {
     const r = renderUpdate();
     await expect.element(textbox("Slug (en)")).toHaveValue("genre");
-    await expect.element(page.getByRole("checkbox", { name: "Locations" })).toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Locations" }))
+      .toBeChecked();
 
     await page.getByText("Locations", { exact: true }).click();
     await button("Update").click();
@@ -148,7 +168,9 @@ describe("Term Create", () => {
     await button("Save").click();
 
     await expect.element(textbox("Slug (en)")).toBeInvalid();
-    await expect.element(textbox("Slug (en)"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Slug (en)"), BUG_ASSERT)
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("termCreate")).toHaveLength(0);
   });
 
@@ -159,7 +181,9 @@ describe("Term Create", () => {
 
     await button("Save").click();
 
-    await expect.element(textbox("Icon key"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Icon key"), BUG_ASSERT)
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("termCreate")).toHaveLength(0);
   });
 
@@ -170,7 +194,9 @@ describe("Term Create", () => {
 
     await button("Save").click();
 
-    await expect.element(textbox("Color (light)"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Color (light)"), BUG_ASSERT)
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("termCreate")).toHaveLength(0);
   });
 });
@@ -183,7 +209,9 @@ describe("Term Update", () => {
     await userEvent.clear(textbox("Icon key"));
     await button("Update").click();
 
-    await expect.element(textbox("Icon key")).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Icon key"))
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("termUpdate")).toHaveLength(0);
   });
 
@@ -195,7 +223,9 @@ describe("Term Update", () => {
     await button("Update").click();
 
     await expect.element(textbox("Color (light)")).toBeInvalid();
-    await expect.element(textbox("Color (light)"), BUG_ASSERT).toHaveAccessibleDescription(REQUIRED);
+    await expect
+      .element(textbox("Color (light)"), BUG_ASSERT)
+      .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("termUpdate")).toHaveLength(0);
   });
 
@@ -206,7 +236,9 @@ describe("Term Update", () => {
     await userEvent.fill(textbox("Color (light)"), "red");
     await button("Update").click();
 
-    await expect.element(textbox("Color (light)")).toHaveAccessibleDescription(NOT_A_HEX_COLOR);
+    await expect
+      .element(textbox("Color (light)"))
+      .toHaveAccessibleDescription(NOT_A_HEX_COLOR);
     expect(r.apollo.callsOf("termUpdate")).toHaveLength(0);
   });
 
@@ -218,7 +250,9 @@ describe("Term Update", () => {
     await button("Update").click();
 
     await expect.element(textbox("Color (dark)"), BUG_ASSERT).not.toBeInvalid();
-    await expect.poll(() => r.apollo.callsOf("termUpdate").length, BUG_ASSERT).toBe(1);
+    await expect
+      .poll(() => r.apollo.callsOf("termUpdate").length, BUG_ASSERT)
+      .toBe(1);
   });
 
   it("[BUG] KB-10444 the icon key of a taxonomy with icons carries the required star", async () => {

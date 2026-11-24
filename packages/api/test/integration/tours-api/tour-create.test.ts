@@ -6,7 +6,12 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
-import { TOURS_IDS_QUERY, TOUR_CREATE, createPayload, idsOf } from "./documents";
+import {
+  TOURS_IDS_QUERY,
+  TOUR_CREATE,
+  createPayload,
+  idsOf,
+} from "./documents";
 
 const { DRAFT, PUBLISHED } = PublishStatus;
 
@@ -28,7 +33,10 @@ describe("tourCreate", () => {
     const res = await api.gql(TOUR_CREATE, { data }, { as: editor });
     expect(res.errors).toBeUndefined();
     const id = res.data?.tourCreate?.id;
-    expect(res.data?.tourCreate).toMatchObject({ title: { de: "Rundgang", en: "Walk" }, slug: { de: "rundgang", en: "walk" } });
+    expect(res.data?.tourCreate).toMatchObject({
+      title: { de: "Rundgang", en: "Walk" },
+      slug: { de: "rundgang", en: "walk" },
+    });
 
     const row = await testDb().tour.findUnique({ where: { id } });
     expect(row).toMatchObject({
@@ -45,7 +53,15 @@ describe("tourCreate", () => {
       description_en: "<p>Long</p>",
     });
 
-    const search = await api.gql(TOURS_IDS_QUERY, { where: { fullText: { contains: "hinterhofgalerie", mode: "insensitive" } } }, { as: editor });
+    const search = await api.gql(
+      TOURS_IDS_QUERY,
+      {
+        where: {
+          fullText: { contains: "hinterhofgalerie", mode: "insensitive" },
+        },
+      },
+      { as: editor }
+    );
     expect(search.errors).toBeUndefined();
     expect(idsOf(search.data?.tours?.tours)).toEqual([id]);
   });
@@ -54,46 +70,77 @@ describe("tourCreate", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
-    const data = createPayload({ ownerId: contributor.user.id, title: { de: "Spaziergang", en: "Stroll" }, slug: { de: "spaziergang", en: "stroll" } });
+    const data = createPayload({
+      ownerId: contributor.user.id,
+      title: { de: "Spaziergang", en: "Stroll" },
+      slug: { de: "spaziergang", en: "stroll" },
+    });
     const res = await api.gql(TOUR_CREATE, { data }, { as: contributor });
     expect(res.errors).toBeUndefined();
-    const row = await testDb().tour.findUnique({ where: { id: res.data?.tourCreate?.id } });
-    expect(row).toMatchObject({ ownerId: contributor.user.id, status: DRAFT, title_de: "Spaziergang" });
+    const row = await testDb().tour.findUnique({
+      where: { id: res.data?.tourCreate?.id },
+    });
+    expect(row).toMatchObject({
+      ownerId: contributor.user.id,
+      status: DRAFT,
+      title_de: "Spaziergang",
+    });
   });
 
-  it.each(["user", "anonymous"] as const)("tourCreate as %s is rejected and nothing is written (T-A14)", async (who) => {
-    const api = await startTestApi();
-    const session = who === "user" ? await api.loginAs("user") : undefined;
+  it.each(["user", "anonymous"] as const)(
+    "tourCreate as %s is rejected and nothing is written (T-A14)",
+    async (who) => {
+      const api = await startTestApi();
+      const session = who === "user" ? await api.loginAs("user") : undefined;
 
-    const data = createPayload({ ownerId: getBaseline().users.user.id, title: { de: "Verboten", en: "Forbidden" }, slug: { de: "verboten", en: "forbidden" } });
-    const res = await api.gql(TOUR_CREATE, { data }, { as: session });
-    expect(res.errors?.length ?? 0).toBeGreaterThan(0);
-    expect(res.data ?? null).toBeNull();
-    expect(await testDb().tour.count()).toBe(0);
-  });
+      const data = createPayload({
+        ownerId: getBaseline().users.user.id,
+        title: { de: "Verboten", en: "Forbidden" },
+        slug: { de: "verboten", en: "forbidden" },
+      });
+      const res = await api.gql(TOUR_CREATE, { data }, { as: session });
+      expect(res.errors?.length ?? 0).toBeGreaterThan(0);
+      expect(res.data ?? null).toBeNull();
+      expect(await testDb().tour.count()).toBe(0);
+    }
+  );
 
   it.each([
     ["the same slug_de as another tour", { de: "rundgang", en: "other-walk" }],
-    ["the same slug_en as another tour", { de: "anderer-rundgang", en: "walk" }],
+    [
+      "the same slug_en as another tour",
+      { de: "anderer-rundgang", en: "walk" },
+    ],
     ["slug.de equal to slug.en", { de: "gleich", en: "gleich" }],
-  ] as const)("a slug collision (%s) is rejected with `Slug is not unique` and nothing is written (T-A15)", async (_name, slug) => {
-    const api = await startTestApi();
-    await getFactories().tour({ slug: { de: "rundgang", en: "walk" } });
-    const editor = await api.loginAs("editor");
+  ] as const)(
+    "a slug collision (%s) is rejected with `Slug is not unique` and nothing is written (T-A15)",
+    async (_name, slug) => {
+      const api = await startTestApi();
+      await getFactories().tour({ slug: { de: "rundgang", en: "walk" } });
+      const editor = await api.loginAs("editor");
 
-    const data = createPayload({ ownerId: editor.user.id, title: { de: "Neu", en: "New" }, slug });
-    const res = await api.gql(TOUR_CREATE, { data }, { as: editor });
-    expect(res.data ?? null).toBeNull();
-    expect(res.errors?.[0]?.message).toContain("Slug is not unique");
-    expect(await testDb().tour.count()).toBe(1);
-  });
+      const data = createPayload({
+        ownerId: editor.user.id,
+        title: { de: "Neu", en: "New" },
+        slug,
+      });
+      const res = await api.gql(TOUR_CREATE, { data }, { as: editor });
+      expect(res.data ?? null).toBeNull();
+      expect(res.errors?.[0]?.message).toContain("Slug is not unique");
+      expect(await testDb().tour.count()).toBe(1);
+    }
+  );
 
   it("KB-10101 a contributor's tourCreate with owner.connect of another user creates no tour owned by that user (T-A16)", async () => {
     const api = await startTestApi();
     const other = getBaseline().users.editor.id;
     const contributor = await api.loginAs("contributor");
 
-    const data = createPayload({ ownerId: other, title: { de: "Geschenk", en: "Gift" }, slug: { de: "geschenk", en: "gift" } });
+    const data = createPayload({
+      ownerId: other,
+      title: { de: "Geschenk", en: "Gift" },
+      slug: { de: "geschenk", en: "gift" },
+    });
     await api.gql(TOUR_CREATE, { data }, { as: contributor });
     expect(await testDb().tour.count({ where: { ownerId: other } })).toBe(0);
   });
@@ -102,7 +149,14 @@ describe("tourCreate", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
 
-    const data = { ...createPayload({ ownerId: contributor.user.id, title: { de: "Sofort", en: "Instant" }, slug: { de: "sofort", en: "instant" } }), status: PUBLISHED };
+    const data = {
+      ...createPayload({
+        ownerId: contributor.user.id,
+        title: { de: "Sofort", en: "Instant" },
+        slug: { de: "sofort", en: "instant" },
+      }),
+      status: PUBLISHED,
+    };
     await api.gql(TOUR_CREATE, { data }, { as: contributor });
     expect(await testDb().tour.count({ where: { status: PUBLISHED } })).toBe(0);
   });

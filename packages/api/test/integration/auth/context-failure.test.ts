@@ -13,9 +13,13 @@ import { apiModule, failCall } from "../../support/interleave";
 describe("a failure while building the request context", () => {
   it("is answered with HTTP 500 and one error without data", async () => {
     const api = await startTestApi();
-    const failure = failCall(await apiModule("auth/authenticateRequest"), "authenticateRequest", {
-      error: new Error("connect ECONNREFUSED db.internal:5432"),
-    });
+    const failure = failCall(
+      await apiModule("auth/authenticateRequest"),
+      "authenticateRequest",
+      {
+        error: new Error("connect ECONNREFUSED db.internal:5432"),
+      }
+    );
 
     const res = await api.gql("query { events { totalCount } }");
 
@@ -27,9 +31,13 @@ describe("a failure while building the request context", () => {
 
   it("[BUG] KB-12902 does not show the text of the failure to the client", async () => {
     const api = await startTestApi();
-    failCall(await apiModule("auth/authenticateRequest"), "authenticateRequest", {
-      error: new Error("connect ECONNREFUSED db.internal:5432"),
-    });
+    failCall(
+      await apiModule("auth/authenticateRequest"),
+      "authenticateRequest",
+      {
+        error: new Error("connect ECONNREFUSED db.internal:5432"),
+      }
+    );
 
     const res = await api.gql("query { events { totalCount } }");
 

@@ -20,7 +20,15 @@ const AUTH_LOGOUT = `mutation authLogout($userId: Int!) { authLogout(userId: $us
 type Variant = [string, (api: TestApi) => Promise<RequestOptions>];
 
 const VARIANTS: Variant[] = [
-  ["a preview token", async () => ({ token: await makeToken({ userId: getBaseline().users.editor.id, type: "preview" }) })],
+  [
+    "a preview token",
+    async () => ({
+      token: await makeToken({
+        userId: getBaseline().users.editor.id,
+        type: "preview",
+      }),
+    }),
+  ],
   [
     "a refresh cookie alone",
     async (api) => {
@@ -32,11 +40,23 @@ const VARIANTS: Variant[] = [
     "a revoked access token",
     async (api) => {
       const session = await api.loginAs("editor");
-      await api.gql(AUTH_LOGOUT, { userId: session.user.id }, { token: session.accessToken });
+      await api.gql(
+        AUTH_LOGOUT,
+        { userId: session.user.id },
+        { token: session.accessToken }
+      );
       return { token: session.accessToken };
     },
   ],
-  ["an expired access token", async () => ({ token: await makeToken({ userId: getBaseline().users.editor.id, expired: true }) })],
+  [
+    "an expired access token",
+    async () => ({
+      token: await makeToken({
+        userId: getBaseline().users.editor.id,
+        expired: true,
+      }),
+    }),
+  ],
   ["a malformed access token", async () => ({ token: "not.a.token" })],
 ];
 
@@ -49,7 +69,11 @@ describe("upload routes refuse every credential that is not a valid access token
         const api = await startTestApi();
         const { editor } = getBaseline().users;
         const img = await fixtureImages();
-        const imp = await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.id, lang: "en" });
+        const imp = await getFactories().dataImport({
+          status: DataImportStatus.CREATED,
+          ownerId: editor.id,
+          lang: "en",
+        });
         const options = await credential(api);
         const before = listStoredFiles();
 
@@ -58,15 +82,26 @@ describe("upload routes refuse every credential that is not a valid access token
           file: isImage
             ? { path: img.jpeg, type: "image/jpeg" }
             : route === "/file"
-              ? { content: "%PDF-1.4 x", filename: "a.pdf", type: "application/pdf" }
+              ? {
+                  content: "%PDF-1.4 x",
+                  filename: "a.pdf",
+                  type: "application/pdf",
+                }
               : { content: "a;b\n1;2\n", filename: "a.csv", type: "text/csv" },
-          fields: { ownerId: editor.id, ...(route === "/import" ? { connectWith: { dataImports: { connect: { id: imp.id } } } } : {}) },
+          fields: {
+            ownerId: editor.id,
+            ...(route === "/import"
+              ? { connectWith: { dataImports: { connect: { id: imp.id } } } }
+              : {}),
+          },
           order: "file-first",
           ...options,
         });
 
         expect(res.status).toBe(401);
-        expect(listStoredFiles().filter((f) => !before.includes(f))).toEqual([]);
+        expect(listStoredFiles().filter((f) => !before.includes(f))).toEqual(
+          []
+        );
         expect(await testDb().image.count()).toBe(0);
         expect(await testDb().file.count()).toBe(0);
       });

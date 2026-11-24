@@ -11,7 +11,7 @@ export const useTermCreateMutation = () => {
     return mutation({
       variables: {
         data,
-      }
+      },
     }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;

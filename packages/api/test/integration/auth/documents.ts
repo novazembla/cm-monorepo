@@ -71,14 +71,23 @@ export const PROFILE_READ = /* GraphQL */ `
 `;
 
 /** The access token of an authLogin result, or undefined when none was issued. */
-export const accessTokenOf = (res: GqlResult): string | undefined => res.data?.authLogin?.tokens?.access?.token ?? undefined;
+export const accessTokenOf = (res: GqlResult): string | undefined =>
+  res.data?.authLogin?.tokens?.access?.token ?? undefined;
 
 /** "refreshToken=<jwt>" → "<jwt>" */
-export const jwtOfCookie = (cookie: string): string => cookie.replace(/^refreshToken=/, "");
+export const jwtOfCookie = (cookie: string): string =>
+  cookie.replace(/^refreshToken=/, "");
 
 /** Runs authRefresh with only the refresh cookie (no Authorization header) and returns the new access token, if any. */
-export async function refreshWithCookie(api: TestApi, refreshCookie: string): Promise<string | undefined> {
-  const res = await api.gql(AUTH_REFRESH, { scope: "backend" }, { cookie: refreshCookie });
+export async function refreshWithCookie(
+  api: TestApi,
+  refreshCookie: string
+): Promise<string | undefined> {
+  const res = await api.gql(
+    AUTH_REFRESH,
+    { scope: "backend" },
+    { cookie: refreshCookie }
+  );
   return res.data?.authRefresh?.tokens?.access?.token ?? undefined;
 }
 
@@ -88,13 +97,22 @@ export async function refreshWithCookie(api: TestApi, refreshCookie: string): Pr
  * awaited and `p` wins at once; after a fix `p` waits for the hold and the fallback lets the
  * test release it instead of timing out.
  */
-export async function settlesWithin(p: Promise<unknown>, ms: number): Promise<boolean> {
+export async function settlesWithin(
+  p: Promise<unknown>,
+  ms: number
+): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const fallback = new Promise<boolean>((ok) => {
     timer = setTimeout(() => ok(false), ms);
   });
   try {
-    return await Promise.race([p.then(() => true, () => true), fallback]);
+    return await Promise.race([
+      p.then(
+        () => true,
+        () => true
+      ),
+      fallback,
+    ]);
   } finally {
     clearTimeout(timer);
   }

@@ -11,17 +11,37 @@ import Update from "~/modules/Locations/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
-import { locationFixture, locationHandlers, locationTaxonomies, locationUpdateRoute } from "../../support/data";
-import { BUG_ASSERT, NO_MAP, OWNER_SELECT_NAME, leaveGuardArmed, locationCacheWarmingUrls } from "./helpers";
+import {
+  locationFixture,
+  locationHandlers,
+  locationTaxonomies,
+  locationUpdateRoute,
+} from "../../support/data";
+import {
+  BUG_ASSERT,
+  NO_MAP,
+  OWNER_SELECT_NAME,
+  leaveGuardArmed,
+  locationCacheWarmingUrls,
+} from "./helpers";
 
-const renderUpdate = (opts: { user?: Role; location?: Record<string, unknown>; taxonomies?: unknown[] } = {}) => {
+const renderUpdate = (
+  opts: {
+    user?: Role;
+    location?: Record<string, unknown>;
+    taxonomies?: unknown[];
+  } = {}
+) => {
   // saving a published location fires 8 cache-warming fetches; keep them off the network
   // (tests that assert them install their own spy first)
   if (!vi.isMockFunction(window.fetch)) mockWindowFetch();
   return renderWithProviders(<Update />, {
     ...locationUpdateRoute(),
     user: opts.user ?? "editor",
-    handlers: locationHandlers({ location: opts.location ?? locationFixture(), taxonomies: opts.taxonomies }),
+    handlers: locationHandlers({
+      location: opts.location ?? locationFixture(),
+      taxonomies: opts.taxonomies,
+    }),
     config: NO_MAP,
   });
 };
@@ -34,17 +54,24 @@ const renderUpdate = (opts: { user?: Role; location?: Record<string, unknown>; t
  */
 const savedToasts = (): Element[] =>
   [...document.querySelectorAll('[role="status"], [role="alert"]')].filter(
-    (el) => el.textContent?.includes("The data has been saved") && !el.parentElement?.closest('[role="status"], [role="alert"]')
+    (el) =>
+      el.textContent?.includes("The data has been saved") &&
+      !el.parentElement?.closest('[role="status"], [role="alert"]')
   );
-const savedToastsAddedSince = (before: Element[]) => () => savedToasts().filter((el) => !before.includes(el)).length;
+const savedToastsAddedSince = (before: Element[]) => () =>
+  savedToasts().filter((el) => !before.includes(el)).length;
 
-const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
+const textbox = (name: string) =>
+  page.getByRole("textbox", { name, exact: true });
 const titleDe = () => textbox("Title (de)");
 const updateButton = () => page.getByRole("button", { name: "Update" });
-const lastUpdateData = (r: ReturnType<typeof renderUpdate>) => r.apollo.lastCall("locationUpdate")?.variables.data;
+const lastUpdateData = (r: ReturnType<typeof renderUpdate>) =>
+  r.apollo.lastCall("locationUpdate")?.variables.data;
 
-const statusSelect = () => page.getByRole("combobox", { name: "Publish status" });
-const option = (name: string) => page.getByRole("option", { name, exact: true });
+const statusSelect = () =>
+  page.getByRole("combobox", { name: "Publish status" });
+const option = (name: string) =>
+  page.getByRole("option", { name, exact: true });
 const chooseStatus = async (label: string) => {
   await statusSelect().click();
   await option(label).click();
@@ -65,34 +92,76 @@ describe("Locations Update: load and submit", () => {
     await expect.element(textbox("City")).toHaveValue("Berlin");
     await expect.element(textbox("C/O")).toHaveValue("c/o Verein");
 
-    await expect.element(textbox("Email address (1)")).toHaveValue("info@example.org");
-    await expect.element(textbox("Phone number (1)")).toHaveValue("+49 30 123456");
+    await expect
+      .element(textbox("Email address (1)"))
+      .toHaveValue("info@example.org");
+    await expect
+      .element(textbox("Phone number (1)"))
+      .toHaveValue("+49 30 123456");
     await expect.element(textbox("Website")).toHaveValue("https://example.org");
-    await expect.element(textbox("Facebook page")).toHaveValue("https://facebook.com/example");
+    await expect
+      .element(textbox("Facebook page"))
+      .toHaveValue("https://facebook.com/example");
 
-    await expect.element(page.getByRole("checkbox", { name: "Museum" })).toBeChecked();
-    await expect.element(page.getByRole("checkbox", { name: "Children" })).toBeChecked();
-    await expect.element(page.getByRole("checkbox", { name: "Gallery" })).not.toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Museum" }))
+      .toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Children" }))
+      .toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Gallery" }))
+      .not.toBeChecked();
     // the combobox shows the chosen primary term
-    const primary = page.getByRole("combobox", { name: "Type of institution (primary term)" });
+    const primary = page.getByRole("combobox", {
+      name: "Type of institution (primary term)",
+    });
     await expect.element(primary).toBeVisible();
     await expect.element(primary).toHaveValue("Museum");
 
-    await expect.element(page.getByRole("spinbutton", { name: "Latitude" })).toHaveValue("52.52000000");
-    await expect.element(page.getByRole("spinbutton", { name: "Longitude" })).toHaveValue("13.40500000");
+    await expect
+      .element(page.getByRole("spinbutton", { name: "Latitude" }))
+      .toHaveValue("52.52000000");
+    await expect
+      .element(page.getByRole("spinbutton", { name: "Longitude" }))
+      .toHaveValue("13.40500000");
 
     // hero image alt text and credits, and one row per gallery image
     const hero = page.getByRole("group", { name: "Featured image" });
-    await expect.element(hero.getByRole("textbox", { name: "Alternative text (de)" })).toHaveValue("Bild 301");
-    await expect.element(hero.getByRole("textbox", { name: "Copyright information (de)" })).toHaveValue("Fotograf 301");
+    await expect
+      .element(hero.getByRole("textbox", { name: "Alternative text (de)" }))
+      .toHaveValue("Bild 301");
+    await expect
+      .element(
+        hero.getByRole("textbox", { name: "Copyright information (de)" })
+      )
+      .toHaveValue("Fotograf 301");
     const gallery = page.getByRole("group", { name: "Images" });
-    await expect.poll(() => gallery.getByRole("textbox", { name: "Alternative text (de)" }).all().length).toBe(2);
-    await expect.element(gallery.getByRole("textbox", { name: "Alternative text (de)" }).first()).toHaveValue("Bild 302");
-    await expect.element(gallery.getByRole("textbox", { name: "Alternative text (de)" }).nth(1)).toHaveValue("Bild 303");
+    await expect
+      .poll(
+        () =>
+          gallery.getByRole("textbox", { name: "Alternative text (de)" }).all()
+            .length
+      )
+      .toBe(2);
+    await expect
+      .element(
+        gallery.getByRole("textbox", { name: "Alternative text (de)" }).first()
+      )
+      .toHaveValue("Bild 302");
+    await expect
+      .element(
+        gallery.getByRole("textbox", { name: "Alternative text (de)" }).nth(1)
+      )
+      .toHaveValue("Bild 303");
 
     await expect.element(page.getByText("Associated events")).toBeVisible();
-    await expect.element(page.getByRole("row", { name: /Concert by the lake/ })).toBeVisible();
-    await expect.element(page.getByRole("row", { name: /Reading/ })).toBeVisible();
+    await expect
+      .element(page.getByRole("row", { name: /Concert by the lake/ }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("row", { name: /Reading/ }))
+      .toBeVisible();
   });
 
   it("submits locationUpdate with terms.set, primary terms, geoCodingInfo, the hero image and the images (L-UI7)", async () => {
@@ -103,7 +172,10 @@ describe("Locations Update: load and submit", () => {
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("locationUpdate")).toBeDefined();
 
-    const { id, data } = present(r.apollo.lastCall("locationUpdate"), "the locationUpdate call").variables;
+    const { id, data } = present(
+      r.apollo.lastCall("locationUpdate"),
+      "the locationUpdate call"
+    ).variables;
     expect(id).toBe(21);
     expect(data.owner).toEqual({ connect: { id: 2 } });
     expect(data.status).toBe(PublishStatus.PUBLISHED);
@@ -115,16 +187,58 @@ describe("Locations Update: load and submit", () => {
     expect(data.heroImage).toEqual({
       connect: { id: 301 },
       // translated image columns are sent flat (alt_de, credits_en, …)
-      update: { cropPosition: 0, alt_de: "Bild 301", alt_en: "Image 301", credits_de: "Fotograf 301", credits_en: "Photographer 301" },
+      update: {
+        cropPosition: 0,
+        alt_de: "Bild 301",
+        alt_en: "Image 301",
+        credits_de: "Fotograf 301",
+        credits_en: "Photographer 301",
+      },
     });
     expect(data.images.set).toEqual([{ id: 302 }, { id: 303 }]);
     expect(data.images.update).toEqual([
-      { where: { id: 302 }, data: { orderNumber: 0, alt_de: "Bild 302", alt_en: "Image 302", credits_de: "Fotograf 302", credits_en: "Photographer 302" } },
-      { where: { id: 303 }, data: { orderNumber: 1, alt_de: "Bild 303", alt_en: "Image 303", credits_de: "Fotograf 303", credits_en: "Photographer 303" } },
+      {
+        where: { id: 302 },
+        data: {
+          orderNumber: 0,
+          alt_de: "Bild 302",
+          alt_en: "Image 302",
+          credits_de: "Fotograf 302",
+          credits_en: "Photographer 302",
+        },
+      },
+      {
+        where: { id: 303 },
+        data: {
+          orderNumber: 1,
+          alt_de: "Bild 303",
+          alt_en: "Image 303",
+          credits_de: "Fotograf 303",
+          credits_en: "Photographer 303",
+        },
+      },
     ]);
-    expect(data.address).toEqual({ co: "c/o Verein", street1: "Unter den Linden", street2: "Hinterhaus", houseNumber: "1", city: "Berlin", postCode: "10117" });
-    expect(data.contactInfo).toEqual({ email1: "info@example.org", email2: "", phone1: "+49 30 123456", phone2: "" });
-    expect(data.socialMedia).toEqual({ facebook: "https://facebook.com/example", twitter: "", instagram: "", youtube: "", website: "https://example.org" });
+    expect(data.address).toEqual({
+      co: "c/o Verein",
+      street1: "Unter den Linden",
+      street2: "Hinterhaus",
+      houseNumber: "1",
+      city: "Berlin",
+      postCode: "10117",
+    });
+    expect(data.contactInfo).toEqual({
+      email1: "info@example.org",
+      email2: "",
+      phone1: "+49 30 123456",
+      phone2: "",
+    });
+    expect(data.socialMedia).toEqual({
+      facebook: "https://facebook.com/example",
+      twitter: "",
+      instagram: "",
+      youtube: "",
+      website: "https://example.org",
+    });
     expect(data.title).toEqual({ de: "Haus am See", en: "House by the lake" });
     await expect.poll(savedToastsAddedSince(toastsBefore)).toBe(1);
   });
@@ -142,20 +256,32 @@ describe("Locations Update: load and submit", () => {
     const r = renderUpdate();
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
-    await page.getByRole("combobox", { name: "Type of institution (primary term)" }).click();
+    await page
+      .getByRole("combobox", { name: "Type of institution (primary term)" })
+      .click();
     await option("Gallery").click();
     await updateButton().click();
 
-    await expect.poll(() => lastUpdateData(r)?.primaryTerms).toEqual({ set: [{ id: 102 }] });
-    expect(lastUpdateData(r).terms).toEqual({ set: [{ id: 101 }, { id: 111 }, { id: 102 }] });
+    await expect
+      .poll(() => lastUpdateData(r)?.primaryTerms)
+      .toEqual({ set: [{ id: 102 }] });
+    expect(lastUpdateData(r).terms).toEqual({
+      set: [{ id: 101 }, { id: 111 }, { id: 102 }],
+    });
   });
 
   it("latitude and longitude typed into the number inputs are submitted (L-UI13)", async () => {
     const r = renderUpdate();
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
-    await userEvent.fill(page.getByRole("spinbutton", { name: "Latitude" }), "52.5301");
-    await userEvent.fill(page.getByRole("spinbutton", { name: "Longitude" }), "13.4102");
+    await userEvent.fill(
+      page.getByRole("spinbutton", { name: "Latitude" }),
+      "52.5301"
+    );
+    await userEvent.fill(
+      page.getByRole("spinbutton", { name: "Longitude" }),
+      "13.4102"
+    );
     await updateButton().click();
 
     await expect.poll(() => lastUpdateData(r)).toBeDefined();
@@ -166,16 +292,31 @@ describe("Locations Update: load and submit", () => {
 
 describe("Locations Update: status options, owner select and buttons by role", () => {
   it("an editor can choose every publish status (L-UI9)", async () => {
-    renderUpdate({ user: "editor", location: locationFixture({ status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "editor",
+      location: locationFixture({ status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
     await statusSelect().click();
-    for (const name of ["Suggestion", "Imported", "Imported with warning(s)", "Draft", "For review", "Rejected", "Published", "Trashed"])
+    for (const name of [
+      "Suggestion",
+      "Imported",
+      "Imported with warning(s)",
+      "Draft",
+      "For review",
+      "Rejected",
+      "Published",
+      "Trashed",
+    ])
       await expect.element(option(name)).toBeEnabled();
   });
 
   it("a contributor cannot choose Published or Rejected on an own location (L-UI9)", async () => {
-    renderUpdate({ user: "contributor", location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "contributor",
+      location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
     await statusSelect().click();
@@ -185,46 +326,72 @@ describe("Locations Update: status options, owner select and buttons by role", (
   });
 
   it("a contributor on an own location cannot choose Suggestion, Imported or Imported with warning(s) (L-UI10)", async () => {
-    renderUpdate({ user: "contributor", location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "contributor",
+      location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
     await statusSelect().click();
-    for (const name of ["Draft", "For review", "Trashed"]) await expect.element(option(name)).toBeVisible();
+    for (const name of ["Draft", "For review", "Trashed"])
+      await expect.element(option(name)).toBeVisible();
     for (const name of ["Suggestion", "Imported", "Imported with warning(s)"])
       await expect.element(option(name), BUG_ASSERT).toBeDisabled();
   });
 
   it("a contributor on an own location sees the Update button (L-UI11)", async () => {
-    const r = renderUpdate({ user: "contributor", location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    const r = renderUpdate({
+      user: "contributor",
+      location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
     await expect.element(updateButton()).toBeVisible();
     await updateButton().click();
-    await expect.poll(() => lastUpdateData(r)?.owner).toEqual({ connect: { id: 3 } });
+    await expect
+      .poll(() => lastUpdateData(r)?.owner)
+      .toEqual({ connect: { id: 3 } });
   });
 
   it("the owner select is enabled for an editor (L-UI12)", async () => {
     renderUpdate({ user: "editor", location: locationFixture({ ownerId: 3 }) });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
-    await expect.element(page.getByRole("combobox", { name: OWNER_SELECT_NAME })).toBeEnabled();
+    await expect
+      .element(page.getByRole("combobox", { name: OWNER_SELECT_NAME }))
+      .toBeEnabled();
   });
 
   it("the owner select is disabled for a contributor on another user's location (L-UI12)", async () => {
-    renderUpdate({ user: "contributor", location: locationFixture({ ownerId: 2 }) });
+    renderUpdate({
+      user: "contributor",
+      location: locationFixture({ ownerId: 2 }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
-    await expect.element(page.getByRole("combobox", { name: OWNER_SELECT_NAME })).toBeVisible();
+    await expect
+      .element(page.getByRole("combobox", { name: OWNER_SELECT_NAME }))
+      .toBeVisible();
 
-    await expect.element(page.getByRole("combobox", { name: OWNER_SELECT_NAME }), BUG_ASSERT).toBeDisabled();
+    await expect
+      .element(
+        page.getByRole("combobox", { name: OWNER_SELECT_NAME }),
+        BUG_ASSERT
+      )
+      .toBeDisabled();
   });
 
   it("a contributor on an own location sees the Preview link to the location", async () => {
-    renderUpdate({ user: "contributor", location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "contributor",
+      location: locationFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
     const preview = page.getByRole("link", { name: "Preview" });
     await expect.element(preview).toBeVisible();
     // the slug of the UI language (English here)
-    expect(preview.element().getAttribute("href")).toMatch(/\/api\/preview\?.*slug=\/location\/house-by-the-lake$/);
+    expect(preview.element().getAttribute("href")).toMatch(
+      /\/api\/preview\?.*slug=\/location\/house-by-the-lake$/
+    );
   });
 });
 
@@ -240,13 +407,18 @@ describe("Locations Update: dirty state", () => {
 
   it("changing only the description arms the leave-page confirmation (L-UI16)", async () => {
     renderUpdate();
-    const description = page.getByRole("textbox", { name: "Description (DE)", exact: true });
+    const description = page.getByRole("textbox", {
+      name: "Description (DE)",
+      exact: true,
+    });
     await expect.element(description).toMatchTextContent("Beschreibung");
     expect(leaveGuardArmed()).toBe(false);
 
     await userEvent.click(description);
     await userEvent.keyboard(" ergänzt");
-    await expect.element(description).toMatchTextContent("Beschreibung ergänzt");
+    await expect
+      .element(description)
+      .toMatchTextContent("Beschreibung ergänzt");
 
     await expect.poll(leaveGuardArmed, BUG_ASSERT).toBe(true);
   });
@@ -258,20 +430,40 @@ describe("Locations Update: geocoding alternatives and taxonomies", () => {
     geojson: {
       type: "FeatureCollection",
       features: [
-        { type: "Feature", geometry: { type: "Point", coordinates: [13.405, 52.52] }, properties: { title: "Unter den Linden 1, Berlin", distance: 0.5 } },
-        { type: "Feature", geometry: { type: "Point", coordinates: [13.38, 52.51] }, properties: { title: "Unter den Linden 1, Potsdam", distance: 2.25 } },
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [13.405, 52.52] },
+          properties: { title: "Unter den Linden 1, Berlin", distance: 0.5 },
+        },
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [13.38, 52.51] },
+          properties: { title: "Unter den Linden 1, Potsdam", distance: 2.25 },
+        },
       ],
     },
   };
 
   it("'Accept choice and remove alternatives' hides them and sends geoCodingInfo without alternatives (L-UI17)", async () => {
-    const r = renderUpdate({ location: locationFixture({ geoCodingInfo: alternatives }) });
+    const r = renderUpdate({
+      location: locationFixture({ geoCodingInfo: alternatives }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
     // one "Use address" button per alternative (the current one disabled)
-    await expect.poll(() => page.getByRole("button", { name: "Use address" }).all().length).toBe(2);
+    await expect
+      .poll(
+        () => page.getByRole("button", { name: "Use address" }).all().length
+      )
+      .toBe(2);
 
-    await page.getByRole("button", { name: "Accept choice and remove alternatives" }).click();
-    await expect.poll(() => page.getByRole("button", { name: "Use address" }).all().length).toBe(0);
+    await page
+      .getByRole("button", { name: "Accept choice and remove alternatives" })
+      .click();
+    await expect
+      .poll(
+        () => page.getByRole("button", { name: "Use address" }).all().length
+      )
+      .toBe(0);
     await expect.poll(leaveGuardArmed).toBe(true);
 
     await updateButton().click();
@@ -284,7 +476,15 @@ describe("Locations Update: geocoding alternatives and taxonomies", () => {
   it("a required taxonomy without a checked term shows an error at its group and sends nothing (L-UI18)", async () => {
     const taxonomies = locationTaxonomies({ audience: { isRequired: true } });
     const r = renderUpdate({
-      location: locationFixture({ terms: [{ id: 101, name: { de: "Museum", en: "Museum" }, slug: { de: "museum", en: "museum" } }] }),
+      location: locationFixture({
+        terms: [
+          {
+            id: 101,
+            name: { de: "Museum", en: "Museum" },
+            slug: { de: "museum", en: "museum" },
+          },
+        ],
+      }),
       taxonomies,
     });
     await expect.element(titleDe()).toHaveValue("Haus am See");
@@ -292,50 +492,74 @@ describe("Locations Update: geocoding alternatives and taxonomies", () => {
     await updateButton().click();
 
     const group = page.getByRole("group", { name: /Audience/ });
-    await expect.element(group.getByText(/This field is a required field|Please select at least one item/)).toBeVisible();
-    await expect.element(group.getByRole("checkbox", { name: "Children" })).toBeInvalid();
+    await expect
+      .element(
+        group.getByText(
+          /This field is a required field|Please select at least one item/
+        )
+      )
+      .toBeVisible();
+    await expect
+      .element(group.getByRole("checkbox", { name: "Children" }))
+      .toBeInvalid();
     expect(r.apollo.callsOf("locationUpdate")).toHaveLength(0);
 
     await group.getByText("Adults", { exact: true }).click();
     await updateButton().click();
-    await expect.poll(() => lastUpdateData(r)?.terms).toEqual({ set: [{ id: 101 }, { id: 112 }] });
+    await expect
+      .poll(() => lastUpdateData(r)?.terms)
+      .toEqual({ set: [{ id: 101 }, { id: 112 }] });
   });
 });
 
 describe("Locations Update: cache warming after saving", () => {
   it("setting Published and saving requests the 8 frontend URLs (L-UI19)", async () => {
     const fetchSpy = mockWindowFetch();
-    const r = renderUpdate({ location: locationFixture({ status: PublishStatus.DRAFT }) });
+    const r = renderUpdate({
+      location: locationFixture({ status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
     await chooseStatus("Published");
     await updateButton().click();
 
-    await expect.poll(() => lastUpdateData(r)?.status).toBe(PublishStatus.PUBLISHED);
+    await expect
+      .poll(() => lastUpdateData(r)?.status)
+      .toBe(PublishStatus.PUBLISHED);
     await expect.poll(() => fetchSpy.mock.calls.length).toBe(8);
-    expect(fetchSpy.mock.calls.map((c) => String(c[0]))).toEqual(locationCacheWarmingUrls("haus-am-see", "house-by-the-lake"));
+    expect(fetchSpy.mock.calls.map((c) => String(c[0]))).toEqual(
+      locationCacheWarmingUrls("haus-am-see", "house-by-the-lake")
+    );
   });
 
   it("saving a Draft location that stays Draft requests no frontend URL (control for L-UI19b)", async () => {
     const fetchSpy = mockWindowFetch();
-    const r = renderUpdate({ location: locationFixture({ status: PublishStatus.DRAFT }) });
+    const r = renderUpdate({
+      location: locationFixture({ status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
     const toastsBefore = savedToasts();
     await updateButton().click();
-    await expect.poll(() => lastUpdateData(r)?.status).toBe(PublishStatus.DRAFT);
+    await expect
+      .poll(() => lastUpdateData(r)?.status)
+      .toBe(PublishStatus.DRAFT);
     await expect.poll(savedToastsAddedSince(toastsBefore)).toBe(1);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("[BUG] KB-9503 changing a published location to Draft and saving also requests the frontend URLs (L-UI19b)", async () => {
     const fetchSpy = mockWindowFetch();
-    const r = renderUpdate({ location: locationFixture({ status: PublishStatus.PUBLISHED }) });
+    const r = renderUpdate({
+      location: locationFixture({ status: PublishStatus.PUBLISHED }),
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
 
     await chooseStatus("Draft");
     await updateButton().click();
-    await expect.poll(() => lastUpdateData(r)?.status).toBe(PublishStatus.DRAFT);
+    await expect
+      .poll(() => lastUpdateData(r)?.status)
+      .toBe(PublishStatus.DRAFT);
 
     await expect.poll(() => fetchSpy.mock.calls.length, BUG_ASSERT).toBe(8);
   });

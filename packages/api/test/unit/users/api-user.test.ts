@@ -24,13 +24,21 @@ describe("createApiUserFromUser", () => {
       permissions: roles.getExtendedPermissions("editor"),
       scope: "api",
     });
-    expect(user?.can("userRead")).toBe(roles.getExtendedPermissions("editor").includes("userRead"));
+    expect(user?.can("userRead")).toBe(
+      roles.getExtendedPermissions("editor").includes("userRead")
+    );
     expect(user?.is("editor")).toBe(true);
   });
 
   it("gives an administrator more permissions than a contributor (U-UN7)", () => {
-    const admin = createApiUserFromUser({ id: 1, role: "administrator" } as any);
-    const contributor = createApiUserFromUser({ id: 3, role: "contributor" } as any);
+    const admin = createApiUserFromUser({
+      id: 1,
+      role: "administrator",
+    } as any);
+    const contributor = createApiUserFromUser({
+      id: 3,
+      role: "contributor",
+    } as any);
     expect(admin?.can("userRead")).toBe(true);
     expect(contributor?.can("userRead")).toBe(false);
   });

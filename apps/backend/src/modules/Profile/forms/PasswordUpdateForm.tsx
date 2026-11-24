@@ -23,7 +23,10 @@ export const PasswordUpdateForm = ({
           name="newPassword"
           id="newPassword"
           type="password"
-          label={t("page.passwordreset.form_field_password_label", "New Password")}
+          label={t(
+            "page.passwordreset.form_field_password_label",
+            "New Password"
+          )}
           isRequired={yupIsFieldRequired(
             "newPassword",
             PasswordResetValidationSchema

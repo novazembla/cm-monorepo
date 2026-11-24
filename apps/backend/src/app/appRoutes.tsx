@@ -69,7 +69,10 @@ const toPrivateRoute = (
           (child): RouteObject => ({
             path: child.path,
             element: (
-              <RoutePrivate {...accessRules(child)} component={child.component} />
+              <RoutePrivate
+                {...accessRules(child)}
+                component={child.component}
+              />
             ),
           })
         ),

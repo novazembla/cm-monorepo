@@ -20,13 +20,17 @@ describe("pageDelete", () => {
     const hold = holdCall(prisma.page, "delete");
     const order: string[] = [];
 
-    const answer = api.gql(DELETE, { id: page.id }, { as: editor }).then((r) => {
-      order.push("answered");
-      return r;
-    });
+    const answer = api
+      .gql(DELETE, { id: page.id }, { as: editor })
+      .then((r) => {
+        order.push("answered");
+        return r;
+      });
     const [args] = await hold.reached;
     expect(args).toMatchObject({ where: { id: page.id } });
-    expect(await testDb().page.findUnique({ where: { id: page.id } })).not.toBeNull();
+    expect(
+      await testDb().page.findUnique({ where: { id: page.id } })
+    ).not.toBeNull();
     const deleted = hold.settled.then(() => order.push("deleted"));
     hold.release();
     const res = await answer;
@@ -35,6 +39,8 @@ describe("pageDelete", () => {
     expect(res.errors).toBeUndefined();
     expect(res.data?.pageDelete).toEqual({ result: true });
     expect(order).toEqual(["deleted", "answered"]);
-    expect(await testDb().page.findUnique({ where: { id: page.id } })).toBeNull();
+    expect(
+      await testDb().page.findUnique({ where: { id: page.id } })
+    ).toBeNull();
   });
 });

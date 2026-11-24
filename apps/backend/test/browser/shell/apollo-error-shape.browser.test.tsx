@@ -24,9 +24,13 @@ const SEARCH = gql`
   }
 `;
 
-const LIST_ERROR = "Something went wrong and the needed information could not be loaded.";
+const LIST_ERROR =
+  "Something went wrong and the needed information could not be loaded.";
 const FORM_ERROR = "The reset request has failed. Please try again.";
-const GRAPHQL_ERROR = { errors: [{ message: "Something broke on the server" }], data: null };
+const GRAPHQL_ERROR = {
+  errors: [{ message: "Something broke on the server" }],
+  data: null,
+};
 
 const Search = () => (
   <FieldAutocomplete
@@ -36,24 +40,43 @@ const Search = () => (
     settings={{ debounceInterval: 10 }}
     onItemSelect={() => undefined}
     createSearchVariables={(q) => ({ q })}
-    processSearchResult={(data) => (data.probeSearch ?? []).map((i: any) => ({ ...i, lat: 0, lng: 0, distance: 0 }))}
+    processSearchResult={(data) =>
+      (data.probeSearch ?? []).map((i: any) => ({
+        ...i,
+        lat: 0,
+        lng: 0,
+        distance: 0,
+      }))
+    }
     resultItemToString={(item) => item.title}
     searchQueryGQL={SEARCH}
   />
 );
 
-const typeEmail = () => userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
-const sendResetRequest = () => page.getByRole("button", { name: "Request reset link", exact: true }).click();
+const typeEmail = () =>
+  userEvent.type(
+    page.getByRole("textbox", { name: "Email Address" }),
+    "editor@test.local"
+  );
+const sendResetRequest = () =>
+  page.getByRole("button", { name: "Request reset link", exact: true }).click();
 
 describe("Error shape per Apollo hook (AD-E)", () => {
   const session = useSessionMode();
 
   it("useQuery, GraphQL error: the users list shows its read error, keeps the session and the screen (AD-E1)", async () => {
-    session.setHandlers({ users: { errors: [{ message: "Something broke on the server" }], data: { users: null } } });
+    session.setHandlers({
+      users: {
+        errors: [{ message: "Something broke on the server" }],
+        data: { users: null },
+      },
+    });
     await session.loginAs("administrator");
     const r = session.render({ route: "/users" });
 
-    await expect.element(page.getByText(LIST_ERROR, { exact: false })).toBeVisible();
+    await expect
+      .element(page.getByText(LIST_ERROR, { exact: false }))
+      .toBeVisible();
     expect(r.history.location.pathname).toBe("/users");
     expect(session.store.getState().user.authenticated).toBe(true);
     expect(session.callsOf("users")).toHaveLength(1);
@@ -64,7 +87,9 @@ describe("Error shape per Apollo hook (AD-E)", () => {
     await session.loginAs("administrator");
     const r = session.render({ route: "/users" });
 
-    await expect.element(page.getByText(LIST_ERROR, { exact: false }), { timeout: 15000 }).toBeVisible();
+    await expect
+      .element(page.getByText(LIST_ERROR, { exact: false }), { timeout: 15000 })
+      .toBeVisible();
     expect(r.history.location.pathname).toBe("/users");
     expect(session.store.getState().user.authenticated).toBe(true);
   });
@@ -79,7 +104,11 @@ describe("Error shape per Apollo hook (AD-E)", () => {
     await expect.element(page.getByText(FORM_ERROR)).toBeVisible();
     expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
     expect(r.history.location.pathname).toBe("/forgot-password");
-    await expect.element(page.getByRole("button", { name: "Request reset link", exact: true })).toBeEnabled();
+    await expect
+      .element(
+        page.getByRole("button", { name: "Request reset link", exact: true })
+      )
+      .toBeEnabled();
   });
 
   it("useMutation, HTTP 500: the forgot-password form shows the same form error and stays usable (AD-E4)", async () => {
@@ -89,28 +118,46 @@ describe("Error shape per Apollo hook (AD-E)", () => {
 
     await sendResetRequest();
 
-    await expect.element(page.getByText(FORM_ERROR), { timeout: 15000 }).toBeVisible();
+    await expect
+      .element(page.getByText(FORM_ERROR), { timeout: 15000 })
+      .toBeVisible();
     expect(r.history.location.pathname).toBe("/forgot-password");
-    await expect.element(page.getByRole("button", { name: "Request reset link", exact: true })).toBeEnabled();
+    await expect
+      .element(
+        page.getByRole("button", { name: "Request reset link", exact: true })
+      )
+      .toBeEnabled();
   });
 
   it("useLazyQuery, GraphQL error: the autocomplete says 'Nothing found' and keeps the input (AD-E5)", async () => {
     session.setHandlers({ probeSearch: GRAPHQL_ERROR });
     session.render({ ui: <Search /> });
 
-    await userEvent.type(page.getByRole("combobox", { name: "Probe search" }), "Berlin");
+    await userEvent.type(
+      page.getByRole("combobox", { name: "Probe search" }),
+      "Berlin"
+    );
 
     await expect.element(page.getByText("Nothing found")).toBeVisible();
-    await expect.element(page.getByRole("combobox", { name: "Probe search" })).toHaveValue("Berlin");
+    await expect
+      .element(page.getByRole("combobox", { name: "Probe search" }))
+      .toHaveValue("Berlin");
   });
 
   it("useLazyQuery, HTTP 500: the autocomplete says 'Nothing found' after the chain gave up, and keeps the input (AD-E6)", async () => {
     session.setHandlers({ probeSearch: httpAnswer(500) });
     session.render({ ui: <Search /> });
 
-    await userEvent.type(page.getByRole("combobox", { name: "Probe search" }), "Berlin");
+    await userEvent.type(
+      page.getByRole("combobox", { name: "Probe search" }),
+      "Berlin"
+    );
 
-    await expect.element(page.getByText("Nothing found"), { timeout: 15000 }).toBeVisible();
-    await expect.element(page.getByRole("combobox", { name: "Probe search" })).toHaveValue("Berlin");
+    await expect
+      .element(page.getByText("Nothing found"), { timeout: 15000 })
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("combobox", { name: "Probe search" }))
+      .toHaveValue("Berlin");
   });
 });

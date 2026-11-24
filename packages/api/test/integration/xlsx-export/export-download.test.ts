@@ -6,7 +6,12 @@ import { existsSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
-import { clearExportsDir, createExport, readExportSheet, runExport } from "./helpers";
+import {
+  clearExportsDir,
+  createExport,
+  readExportSheet,
+  runExport,
+} from "./helpers";
 
 describe("XLSX event export: download", () => {
   beforeEach(() => clearExportsDir());
@@ -23,6 +28,9 @@ describe("XLSX event export: download", () => {
     const res = await api.rest.get(`/exports/${fileName}`);
 
     const isZip = res.body.subarray(0, 2).toString("latin1") === "PK";
-    expect({ status: res.status, xlsxBody: isZip }).toEqual({ status: expect.toSatisfy((s: number) => s === 401 || s === 403), xlsxBody: false });
+    expect({ status: res.status, xlsxBody: isZip }).toEqual({
+      status: expect.toSatisfy((s: number) => s === 401 || s === 403),
+      xlsxBody: false,
+    });
   });
 });

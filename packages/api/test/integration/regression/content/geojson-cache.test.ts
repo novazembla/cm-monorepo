@@ -11,7 +11,10 @@ import { PublishStatus } from "../../../support/factories";
 describe("GET /geojson cache", () => {
   it("a request with s= reflects a location published after the cache was filled", async () => {
     const api = await startTestApi();
-    const loc = await getFactories().location({ title: "Kranichgalerie", status: PublishStatus.DRAFT });
+    const loc = await getFactories().location({
+      title: "Kranichgalerie",
+      status: PublishStatus.DRAFT,
+    });
 
     // fills the cache of the unfiltered map (its content is not asserted: another file in the
     // same worker may have filled it already)
@@ -19,11 +22,18 @@ describe("GET /geojson cache", () => {
     expect(unfiltered.status).toBe(200);
     await unfiltered.json();
 
-    await testDb().location.update({ where: { id: loc.id }, data: { status: PublishStatus.PUBLISHED } });
+    await testDb().location.update({
+      where: { id: loc.id },
+      data: { status: PublishStatus.PUBLISHED },
+    });
 
     const res = await fetch(`${api.url}/geojson?s=kranichgalerie`);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { features: { properties: { id: string } }[] };
-    expect(body.features.map((f) => f.properties.id)).toEqual([`loc-${loc.id}`]);
+    const body = (await res.json()) as {
+      features: { properties: { id: string } }[];
+    };
+    expect(body.features.map((f) => f.properties.id)).toEqual([
+      `loc-${loc.id}`,
+    ]);
   });
 });

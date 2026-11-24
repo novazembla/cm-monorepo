@@ -13,7 +13,15 @@ import { describe, expect, it, vi } from "vitest";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi, type Session, type TestApi } from "../../support/api";
 import { apiModule, holdCall } from "../../support/interleave";
-import { AUTH_LOGOUT, AUTH_PASSWORD_REQUEST, AUTH_PASSWORD_RESET, PROFILE_READ, jwtOfCookie, refreshWithCookie, settlesWithin } from "./documents";
+import {
+  AUTH_LOGOUT,
+  AUTH_PASSWORD_REQUEST,
+  AUTH_PASSWORD_RESET,
+  PROFILE_READ,
+  jwtOfCookie,
+  refreshWithCookie,
+  settlesWithin,
+} from "./documents";
 
 type TokenDao = typeof import("../../../src/dao/token");
 
@@ -25,7 +33,10 @@ const tokenDao = () => apiModule<TokenDao>("dao/token");
  * A login whose old-token delete has finished before the new refresh token is written
  * (the order the code intends), so the session is known to be good.
  */
-async function orderedLogin(api: TestApi, role: "editor" | "administrator"): Promise<Session> {
+async function orderedLogin(
+  api: TestApi,
+  role: "editor" | "administrator"
+): Promise<Session> {
   const dao = await tokenDao();
   const del = holdCall(dao, "daoTokenDeleteMany");
   const create = holdCall(dao, "daoTokenCreate");
@@ -42,11 +53,12 @@ async function orderedLogin(api: TestApi, role: "editor" | "administrator"): Pro
   return s;
 }
 
-
 /** the reset token of a password request: it is made after the request has been answered */
 const resetTokenOf = (userId: number) =>
   vi.waitFor(async () => {
-    const found = await testDb().token.findFirst({ where: { userId, type: "resetPassword" } });
+    const found = await testDb().token.findFirst({
+      where: { userId, type: "resetPassword" },
+    });
     if (!found) throw new Error("no reset token yet");
     return found;
   });
@@ -89,10 +101,22 @@ describe("login and the user's other sessions", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const f = getFactories();
-    const expired = await f.token({ userId: editor.id, type: "refresh", expires: new Date(Date.now() - 60_000) });
-    const live = await f.token({ userId: editor.id, type: "refresh", expires: new Date(Date.now() + 3_600_000) });
+    const expired = await f.token({
+      userId: editor.id,
+      type: "refresh",
+      expires: new Date(Date.now() - 60_000),
+    });
+    const live = await f.token({
+      userId: editor.id,
+      type: "refresh",
+      expires: new Date(Date.now() + 3_600_000),
+    });
     const s = await orderedLogin(api, "editor");
-    const tokens = (await testDb().token.findMany({ where: { userId: editor.id, type: "refresh" } })).map((row) => row.token);
+    const tokens = (
+      await testDb().token.findMany({
+        where: { userId: editor.id, type: "refresh" },
+      })
+    ).map((row) => row.token);
     expect(tokens).not.toContain(expired.token);
     expect(tokens).toContain(live.token);
     expect(tokens).toContain(jwtOfCookie(s.refreshCookie));
@@ -104,7 +128,11 @@ describe("logout and password reset token delete", () => {
     const api = await startTestApi();
     const s = await orderedLogin(api, "editor");
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
-    const out = api.gql(AUTH_LOGOUT, { userId: s.user.id }, { token: s.accessToken, cookie: s.refreshCookie });
+    const out = api.gql(
+      AUTH_LOGOUT,
+      { userId: s.user.id },
+      { token: s.accessToken, cookie: s.refreshCookie }
+    );
     await hold.reached;
     hold.release();
     await Promise.all([out, hold.settled]);
@@ -115,7 +143,11 @@ describe("logout and password reset token delete", () => {
     const api = await startTestApi();
     const s = await orderedLogin(api, "editor");
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
-    const out = api.gql(AUTH_LOGOUT, { userId: s.user.id }, { token: s.accessToken, cookie: s.refreshCookie });
+    const out = api.gql(
+      AUTH_LOGOUT,
+      { userId: s.user.id },
+      { token: s.accessToken, cookie: s.refreshCookie }
+    );
     await hold.reached;
     if (!(await settlesWithin(out, FALLBACK_MS))) {
       hold.release();
@@ -132,13 +164,19 @@ describe("logout and password reset token delete", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const s = await orderedLogin(api, "editor");
-    const req = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
+    const req = await api.gql(AUTH_PASSWORD_REQUEST, {
+      scope: "backend",
+      email: editor.email,
+    });
     expect(req.data?.authPasswordRequest?.result).toBe(true);
     const row = await resetTokenOf(editor.id);
     expect(row?.token).toBeTruthy();
 
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
-    const reset = api.gql(AUTH_PASSWORD_RESET, { password: "a-new-password-1", token: row!.token });
+    const reset = api.gql(AUTH_PASSWORD_RESET, {
+      password: "a-new-password-1",
+      token: row!.token,
+    });
     await hold.reached;
     if (!(await settlesWithin(reset, FALLBACK_MS))) {
       hold.release();
@@ -157,12 +195,23 @@ describe("password reset and tokens issued before", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const s = await orderedLogin(api, "editor");
-    const read = () => api.gql(PROFILE_READ, { scope: "backend", id: editor.id }, { token: s.accessToken });
+    const read = () =>
+      api.gql(
+        PROFILE_READ,
+        { scope: "backend", id: editor.id },
+        { token: s.accessToken }
+      );
     expect((await read()).data?.userProfileRead?.id).toBe(editor.id); // premise: the token works before the reset
 
-    await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: editor.email });
+    await api.gql(AUTH_PASSWORD_REQUEST, {
+      scope: "backend",
+      email: editor.email,
+    });
     const row = await resetTokenOf(editor.id);
-    const reset = await api.gql(AUTH_PASSWORD_RESET, { password: "a-new-password-1", token: row!.token });
+    const reset = await api.gql(AUTH_PASSWORD_RESET, {
+      password: "a-new-password-1",
+      token: row!.token,
+    });
     expect(reset.data?.authPasswordReset?.result).toBe(true);
 
     expect((await read()).data?.userProfileRead ?? null).toBeNull();

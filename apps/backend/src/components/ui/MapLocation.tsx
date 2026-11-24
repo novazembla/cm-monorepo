@@ -72,13 +72,7 @@ class LeafletLocationDisplay {
   }
 }
 
-export const MapLocation = ({
-  lat,
-  lng,
-}: {
-  lat: number;
-  lng: number;
-}) => {
+export const MapLocation = ({ lat, lng }: { lat: number; lng: number }) => {
   const { t } = useTranslation();
   const config = useConfig();
 
@@ -124,13 +118,12 @@ export const MapLocation = ({
       if (typeof val === "string") {
         return parseFloat(val).toFixed(8);
       }
-      
-      return val.toFixed(8);
 
+      return val.toFixed(8);
     } catch (err) {
       return "Number format error";
     }
-  }
+  };
 
   return (
     <Grid

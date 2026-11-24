@@ -5,7 +5,9 @@ import { CombinedGraphQLErrors, type ErrorLike } from "@apollo/client";
  * (same messages), and any other failure (network, HTTP status, a refused session refresh)
  * thrown, so the screen's catch branch handles it as before.
  */
-export const withGraphQLErrors = <T extends { data?: unknown; error?: ErrorLike }>(
+export const withGraphQLErrors = <
+  T extends { data?: unknown; error?: ErrorLike },
+>(
   result: T
 ) => {
   const { error, ...rest } = result;

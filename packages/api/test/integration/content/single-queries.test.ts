@@ -15,7 +15,11 @@ describe("the 404 answer used as reference", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql("query { event(id: 999999) { id } }", {}, { as: editor });
+    const res = await api.gql(
+      "query { event(id: 999999) { id } }",
+      {},
+      { as: editor }
+    );
     expect(res.errors?.[0]?.message).toBe("Not found");
     expect(res.data ?? null).toBeNull();
   });
@@ -98,24 +102,39 @@ describe("term(id)", () => {
     const base = getBaseline();
     const [konzert] = base.eventType.terms;
 
-    const res = await api.gql("query ($id: Int!) { term(id: $id) { id name taxonomy { id } } }", { id: konzert.id });
+    const res = await api.gql(
+      "query ($id: Int!) { term(id: $id) { id name taxonomy { id } } }",
+      { id: konzert.id }
+    );
     expect(res.errors).toBeUndefined();
-    expect(res.data?.term).toEqual({ id: konzert.id, name: { de: konzert.name_de, en: konzert.name_en }, taxonomy: { id: base.eventType.taxonomyId } });
+    expect(res.data?.term).toEqual({
+      id: konzert.id,
+      name: { de: konzert.name_de, en: konzert.name_en },
+      taxonomy: { id: base.eventType.taxonomyId },
+    });
   });
 
   it("term(id) returns an existing term when the taxonomy is not selected", async () => {
     const api = await startTestApi();
     const [konzert] = getBaseline().eventType.terms;
 
-    const res = await api.gql("query ($id: Int!) { term(id: $id) { id name } }", { id: konzert.id });
+    const res = await api.gql(
+      "query ($id: Int!) { term(id: $id) { id name } }",
+      { id: konzert.id }
+    );
     expect(res.errors).toBeUndefined();
-    expect(res.data?.term).toEqual({ id: konzert.id, name: { de: konzert.name_de, en: konzert.name_en } });
+    expect(res.data?.term).toEqual({
+      id: konzert.id,
+      name: { de: konzert.name_de, en: konzert.name_en },
+    });
   });
 
   it("term(id) of a missing term answers Not found", async () => {
     const api = await startTestApi();
 
-    const res = await api.gql("query { term(id: 999999) { id taxonomy { id } } }");
+    const res = await api.gql(
+      "query { term(id: 999999) { id taxonomy { id } } }"
+    );
     expect(res.data?.term ?? null).toBeNull();
     expect(res.errors?.[0]?.message).toBe("Not found");
   });
@@ -132,12 +151,20 @@ describe("setting(id)", () => {
   it("[BUG] F30 setting(id) gives an administrator the stored setting", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
-    const row = await testDb().setting.findUnique({ where: { key: "taxMapping" } });
+    const row = await testDb().setting.findUnique({
+      where: { key: "taxMapping" },
+    });
 
-    const res = await api.gql("query ($id: Int!) { setting(id: $id) { id key value } }", { id: row!.id }, { as: admin });
+    const res = await api.gql(
+      "query ($id: Int!) { setting(id: $id) { id key value } }",
+      { id: row!.id },
+      { as: admin }
+    );
     expect(res.errors).toBeUndefined();
     // the field is declared as a list; the answer holds exactly the requested row
-    expect([res.data?.setting].flat()).toEqual([{ id: row!.id, key: "taxMapping", value: row!.value }]);
+    expect([res.data?.setting].flat()).toEqual([
+      { id: row!.id, key: "taxMapping", value: row!.value },
+    ]);
   });
 });
 

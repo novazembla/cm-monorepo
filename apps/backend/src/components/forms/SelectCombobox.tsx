@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Combobox, createListCollection, useFilter } from "@chakra-ui/react";
+import {
+  Box,
+  Combobox,
+  createListCollection,
+  useFilter,
+} from "@chakra-ui/react";
 
 const FILTER_OPTIONS = { sensitivity: "base" } as const;
 
@@ -117,7 +122,12 @@ export const SelectCombobox = ({
       allowCustomValue={false}
       disabled={disabled}
       ids={id ? { input: id } : undefined}
-      positioning={{ sameWidth: true, gutter: 8, placement: "bottom-start", flip: false }}
+      positioning={{
+        sameWidth: true,
+        gutter: 8,
+        placement: "bottom-start",
+        flip: false,
+      }}
       onInputValueChange={(details) => {
         setInputValue(details.inputValue);
         setQuery(details.reason === "input-change" ? details.inputValue : "");
@@ -169,10 +179,7 @@ export const SelectCombobox = ({
         />
         <Combobox.IndicatorGroup px="0" gap="0">
           <Box w="1px" alignSelf="stretch" my="2" bg="#ccc" />
-          <Combobox.Trigger
-            w="38px"
-            color="#ccc"
-          />
+          <Combobox.Trigger w="38px" color="#ccc" />
         </Combobox.IndicatorGroup>
       </Combobox.Control>
       <Combobox.Positioner zIndex={1001}>

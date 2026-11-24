@@ -34,9 +34,14 @@ async function expectBasicThreeLocations(ownerId: number) {
   for (const l of locations) {
     expect(l.status).toBe(PublishStatus.IMPORTED);
     expect(l.ownerId).toBe(ownerId);
-    expect({ lat: l.lat, lng: l.lng }).toEqual({ lat: POINT_A.lat, lng: POINT_A.lng });
+    expect({ lat: l.lat, lng: l.lng }).toEqual({
+      lat: POINT_A.lat,
+      lng: POINT_A.lng,
+    });
     expect((l.geoCodingInfo as any)?.count).toBe(1);
-    expect((l.geoCodingInfo as any)?.geojson?.features?.[0]?.geometry?.coordinates).toEqual([POINT_A.lng, POINT_A.lat]);
+    expect(
+      (l.geoCodingInfo as any)?.geojson?.features?.[0]?.geometry?.coordinates
+    ).toEqual([POINT_A.lng, POINT_A.lat]);
   }
 
   const [nord, sued, west] = locations;
@@ -54,21 +59,41 @@ async function expectBasicThreeLocations(ownerId: number) {
     title_de: "Kunsthaus Nord",
     title_en: "Art House North",
     agency: "Kulturverein Nord",
-    address: { co: "", street1: "Chausseestraße", street2: "", houseNumber: "12", city: "Berlin", postCode: "10115" },
-    contactInfo: { email1: "info@kunsthaus.test", email2: "", phone1: "030 1111111", phone2: "" },
+    address: {
+      co: "",
+      street1: "Chausseestraße",
+      street2: "",
+      houseNumber: "12",
+      city: "Berlin",
+      postCode: "10115",
+    },
+    contactInfo: {
+      email1: "info@kunsthaus.test",
+      email2: "",
+      phone1: "030 1111111",
+      phone2: "",
+    },
     website: "https://kunsthaus.test",
     description_de: "<p>Ein Haus.</p><p>Zweiter Absatz.</p>",
     description_en: "<p>An art house.</p>",
     eventLocationId: 4711,
   });
   expect(nord.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
-    [agency["Öffentlich"], type["Museum"], type["Galerie"], audience["Kinder"], audience["Familien"]].sort((a, b) => a - b)
+    [
+      agency["Öffentlich"],
+      type["Museum"],
+      type["Galerie"],
+      audience["Kinder"],
+      audience["Familien"],
+    ].sort((a, b) => a - b)
   );
   expect(nord.primaryTerms.map((t) => t.id)).toEqual([type["Museum"]]);
 
   expect((sued.address as any)?.street2).toBe("Hinterhof");
   expect(sued.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
-    [agency["Privat"], type["Galerie"], audience["Familien"]].sort((a, b) => a - b)
+    [agency["Privat"], type["Galerie"], audience["Familien"]].sort(
+      (a, b) => a - b
+    )
   );
   expect(sued.primaryTerms.map((t) => t.id)).toEqual([type["Galerie"]]);
 
@@ -80,7 +105,10 @@ describe("location CSV import: headers and format", () => {
   it("imports 3 rows with EN headers: IMPORTED locations owned by the import owner, geocoded, with terms and HTML descriptions; import PROCESSED (L-CSV1)", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "locations-en-basic.csv", as: editor });
+    const result = await importCsv({
+      csv: "locations-en-basic.csv",
+      as: editor,
+    });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.errors).toEqual([]);
@@ -100,7 +128,10 @@ describe("location CSV import: headers and format", () => {
   it("DE headers in mixed case with surrounding spaces and a UTF-8 BOM give the same result (L-CSV2)", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "locations-de-bom-mixed-case.csv", as: editor });
+    const result = await importCsv({
+      csv: "locations-de-bom-mixed-case.csv",
+      as: editor,
+    });
 
     expect(result.mapping.map((m) => m.headerKey)).toEqual([
       "title-de",
@@ -132,11 +163,26 @@ describe("location CSV import: headers and format", () => {
   it("unknown and empty headers become unkown-<n> keys and their values are ignored (L-CSV3)", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "locations-unknown-headers.csv", as: editor });
+    const result = await importCsv({
+      csv: "locations-unknown-headers.csv",
+      as: editor,
+    });
 
-    expect(result.mapping.filter((m) => m.headerKey.startsWith("unkown-"))).toEqual([
-      { header: "Interne Notiz", headerKey: "unkown-1", row: "GEHEIME-NOTIZ", match: "unkown-1" },
-      { header: "", headerKey: "unkown-2", row: "LEERE-SPALTE", match: "unkown-2" },
+    expect(
+      result.mapping.filter((m) => m.headerKey.startsWith("unkown-"))
+    ).toEqual([
+      {
+        header: "Interne Notiz",
+        headerKey: "unkown-1",
+        row: "GEHEIME-NOTIZ",
+        match: "unkown-1",
+      },
+      {
+        header: "",
+        headerKey: "unkown-2",
+        row: "LEERE-SPALTE",
+        match: "unkown-2",
+      },
     ]);
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.errors).toEqual([]);
@@ -159,7 +205,8 @@ describe("location CSV import: headers and format", () => {
         mapping.map((m) => {
           if (m.headerKey === "website") return { ...m, match: "facebook" };
           if (m.headerKey === "facebook") return { ...m, match: "website" };
-          if (m.header === "Kurztext Englisch") return { ...m, match: "description-en" };
+          if (m.header === "Kurztext Englisch")
+            return { ...m, match: "description-en" };
           return m;
         }),
     });
@@ -181,7 +228,10 @@ describe("location CSV import: headers and format", () => {
   it("a row with the wrong column count is skipped with a warning; the other rows are imported (L-CSV5)", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "locations-invalid-row.csv", as: editor });
+    const result = await importCsv({
+      csv: "locations-invalid-row.csv",
+      as: editor,
+    });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.errors).toEqual([]);
@@ -190,13 +240,24 @@ describe("location CSV import: headers and format", () => {
     expect(result.warnings[0]).toContain("Zeile 7 kaputt");
 
     const titles = (await locationsInDb()).map((l) => l.title_de);
-    expect(titles).toEqual(["Zeile 1", "Zeile 2", "Zeile 3", "Zeile 4", "Zeile 5", "Zeile 6", "Zeile 8"]);
+    expect(titles).toEqual([
+      "Zeile 1",
+      "Zeile 2",
+      "Zeile 3",
+      "Zeile 4",
+      "Zeile 5",
+      "Zeile 6",
+      "Zeile 8",
+    ]);
   });
 
   it("a row with both titles empty is skipped with a warning; a single empty title is filled from the other language (L-CSV6)", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "locations-empty-title.csv", as: editor });
+    const result = await importCsv({
+      csv: "locations-empty-title.csv",
+      as: editor,
+    });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.warnings).toEqual(["Skipping empty row #1"]);
@@ -225,7 +286,11 @@ describe("location CSV import: headers and format", () => {
   it("an import with lang de writes its log and warnings in German (L-CSV12)", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "locations-de-messages.csv", as: editor, lang: "de" });
+    const result = await importCsv({
+      csv: "locations-de-messages.csv",
+      as: editor,
+      lang: "de",
+    });
 
     const loc = await locationByTitle("Deutsche Meldungen");
     expect(loc).not.toBeNull();

@@ -37,7 +37,12 @@ export const AuthenticationSessionActiveGate = ({
     if (!user.isLocalSessionValid()) {
       processLogout();
 
-      if (!publicRoutesPaths.includes(pathname.endsWith('/') ? pathname.slice(0, -1) : pathname)) void navigate("/login");
+      if (
+        !publicRoutesPaths.includes(
+          pathname.endsWith("/") ? pathname.slice(0, -1) : pathname
+        )
+      )
+        void navigate("/login");
     } else {
       // sets the refresh flags before it returns, so the first route that renders sees a refresh running
       refreshToken();

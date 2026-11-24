@@ -20,27 +20,50 @@ import { defaultLanguage } from "~/config";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
-import { locationImage, tourHandlers, tourStopCreateRoute, tourStopFixture, tourStopUpdateRoute } from "../../support/data";
+import {
+  locationImage,
+  tourHandlers,
+  tourStopCreateRoute,
+  tourStopFixture,
+  tourStopUpdateRoute,
+} from "../../support/data";
 import { BUG_ASSERT, button, cancelEntry, sleep, textbox } from "./helpers";
 
 const renderCreateStop = (user: Role = "editor") =>
-  renderWithProviders(<CreateTourStop />, { ...tourStopCreateRoute(), user, handlers: tourHandlers() });
+  renderWithProviders(<CreateTourStop />, {
+    ...tourStopCreateRoute(),
+    user,
+    handlers: tourHandlers(),
+  });
 
-const renderUpdateStop = (opts: { user?: Role; tourStop?: Record<string, unknown> } = {}) =>
+const renderUpdateStop = (
+  opts: { user?: Role; tourStop?: Record<string, unknown> } = {}
+) =>
   renderWithProviders(<UpdateTourStop />, {
     ...tourStopUpdateRoute(),
     user: opts.user ?? "editor",
     handlers: tourHandlers({ tourStop: opts.tourStop ?? tourStopFixture() }),
   });
 
-const locationSearch = () => page.getByRole("combobox", { name: "Location", exact: true });
+const locationSearch = () =>
+  page.getByRole("combobox", { name: "Location", exact: true });
 /** The form control (Chakra `role="group"`) around an element. */
-const groupOf = (el: Element) => page.elementLocator(el.closest('[role="group"]') as HTMLElement);
-const searchedTexts = (r: { apollo: { callsOf(n: string): { variables: Record<string, any> }[] } }) =>
-  r.apollo.callsOf("locations").map((c) => c.variables.where?.fullText?.contains);
+const groupOf = (el: Element) =>
+  page.elementLocator(el.closest('[role="group"]') as HTMLElement);
+const searchedTexts = (r: {
+  apollo: { callsOf(n: string): { variables: Record<string, any> }[] };
+}) =>
+  r.apollo
+    .callsOf("locations")
+    .map((c) => c.variables.where?.fullText?.contains);
 
 const fillTexts = async () => {
-  for (const [name, text] of [["Intro (DE)", "Anriss"], ["Intro (EN)", "Teaser"], ["Description (DE)", "Beschreibung"], ["Description (EN)", "Description"]])
+  for (const [name, text] of [
+    ["Intro (DE)", "Anriss"],
+    ["Intro (EN)", "Teaser"],
+    ["Description (DE)", "Beschreibung"],
+    ["Description (EN)", "Description"],
+  ])
     await userEvent.type(textbox(name), text);
 };
 
@@ -54,8 +77,12 @@ describe("CreateTourStop: location search and validation", () => {
     // every keystroke schedules its own search; once the one for "Ort" has run, one for "Or" would have run before it
     await expect.poll(() => searchedTexts(r)).toContain("Ort");
     expect(searchedTexts(r)).not.toContain("Or");
-    expect(r.apollo.lastCall("locations")?.variables.where).toEqual({ fullText: { contains: "Ort", mode: "insensitive" } });
-    await expect.element(page.getByRole("option", { name: "Place 2" })).toBeVisible();
+    expect(r.apollo.lastCall("locations")?.variables.where).toEqual({
+      fullText: { contains: "Ort", mode: "insensitive" },
+    });
+    await expect
+      .element(page.getByRole("option", { name: "Place 2" }))
+      .toBeVisible();
   });
 
   it("a submit without a chosen location shows an error at the location field and sends nothing (T-UI14)", async () => {
@@ -67,7 +94,13 @@ describe("CreateTourStop: location search and validation", () => {
     await button("Save").click();
 
     const field = groupOf(locationSearch().element());
-    await expect.element(field.getByText(/Please choose a location|This field is a required field/)).toBeVisible();
+    await expect
+      .element(
+        field.getByText(
+          /Please choose a location|This field is a required field/
+        )
+      )
+      .toBeVisible();
     expect(r.apollo.callsOf("tourStopCreate")).toHaveLength(0);
   });
 
@@ -77,7 +110,9 @@ describe("CreateTourStop: location search and validation", () => {
 
     await userEvent.type(locationSearch(), "Ort Mitte");
     await expect.element(locationSearch()).toHaveValue("Ort Mitte");
-    await expect.poll(() => searchedTexts(r), { timeout: 5_000 }).toContain("Ort Mitte");
+    await expect
+      .poll(() => searchedTexts(r), { timeout: 5_000 })
+      .toContain("Ort Mitte");
     // "exactly one" needs a quiet period after the last search: a further search scheduled by a
     // re-render shows no state to wait for, so the test waits longer than the 350 ms debounce
     await sleep(800);
@@ -91,35 +126,81 @@ describe("UpdateTourStop: load and submit", () => {
     const r = renderUpdateStop();
     await expect.element(textbox("Title (de)")).toHaveValue("Halt 1");
     const gallery = page.getByRole("group", { name: "Images" });
-    await expect.poll(() => gallery.getByRole("textbox", { name: "Alternative text (de)" }).all().length).toBe(2);
-    await expect.element(gallery.getByRole("textbox", { name: "Alternative text (de)" }).first()).toHaveValue("Bild 322");
-    await expect.element(gallery.getByRole("textbox", { name: "Alternative text (de)" }).nth(1)).toHaveValue("Bild 323");
+    await expect
+      .poll(
+        () =>
+          gallery.getByRole("textbox", { name: "Alternative text (de)" }).all()
+            .length
+      )
+      .toBe(2);
+    await expect
+      .element(
+        gallery.getByRole("textbox", { name: "Alternative text (de)" }).first()
+      )
+      .toHaveValue("Bild 322");
+    await expect
+      .element(
+        gallery.getByRole("textbox", { name: "Alternative text (de)" }).nth(1)
+      )
+      .toHaveValue("Bild 323");
 
     await button("Update").click();
     await expect.poll(() => r.apollo.callsOf("tourStopUpdate").length).toBe(1);
 
-    const { id, data } = present(r.apollo.lastCall("tourStopUpdate"), "the tourStopUpdate call").variables;
+    const { id, data } = present(
+      r.apollo.lastCall("tourStopUpdate"),
+      "the tourStopUpdate call"
+    ).variables;
     expect(id).toBe(51);
     expect(data.locationId).toBe(21);
     expect(data.heroImage).toEqual({
       connect: { id: 321 },
-      update: { cropPosition: 0, alt_de: "Bild 321", alt_en: "Image 321", credits_de: "Fotograf 321", credits_en: "Photographer 321" },
+      update: {
+        cropPosition: 0,
+        alt_de: "Bild 321",
+        alt_en: "Image 321",
+        credits_de: "Fotograf 321",
+        credits_en: "Photographer 321",
+      },
     });
     expect(data.images.set).toEqual([{ id: 322 }, { id: 323 }]);
     expect(data.images.update).toEqual([
-      { where: { id: 322 }, data: { orderNumber: 0, alt_de: "Bild 322", alt_en: "Image 322", credits_de: "Fotograf 322", credits_en: "Photographer 322" } },
-      { where: { id: 323 }, data: { orderNumber: 1, alt_de: "Bild 323", alt_en: "Image 323", credits_de: "Fotograf 323", credits_en: "Photographer 323" } },
+      {
+        where: { id: 322 },
+        data: {
+          orderNumber: 0,
+          alt_de: "Bild 322",
+          alt_en: "Image 322",
+          credits_de: "Fotograf 322",
+          credits_en: "Photographer 322",
+        },
+      },
+      {
+        where: { id: 323 },
+        data: {
+          orderNumber: 1,
+          alt_de: "Bild 323",
+          alt_en: "Image 323",
+          credits_de: "Fotograf 323",
+          credits_en: "Photographer 323",
+        },
+      },
     ]);
     expect(data.title).toEqual({ de: "Halt 1", en: "Stop 1" });
   });
 
   it("sends no heroImage and no images when the stop has none (T-UI16)", async () => {
-    const r = renderUpdateStop({ tourStop: tourStopFixture({ heroImage: null, images: [] }) });
+    const r = renderUpdateStop({
+      tourStop: tourStopFixture({ heroImage: null, images: [] }),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Halt 1");
 
     await button("Update").click();
     await expect.poll(() => r.apollo.callsOf("tourStopUpdate").length).toBe(1);
-    const { data } = present(r.apollo.lastCall("tourStopUpdate"), "the tourStopUpdate call").variables;
+    const { data } = present(
+      r.apollo.lastCall("tourStopUpdate"),
+      "the tourStopUpdate call"
+    ).variables;
     expect(Object.keys(data)).not.toContain("heroImage");
     expect(Object.keys(data)).not.toContain("images");
     expect(data.locationId).toBe(21);
@@ -127,14 +208,34 @@ describe("UpdateTourStop: load and submit", () => {
 
   it("a hero image without alt text and credits in the default language blocks the save (T-UI16)", async () => {
     const empty = { de: "", en: "" };
-    const r = renderUpdateStop({ tourStop: tourStopFixture({ heroImage: locationImage(321, { alt: empty, credits: empty, cropPosition: 0 }) }) });
+    const r = renderUpdateStop({
+      tourStop: tourStopFixture({
+        heroImage: locationImage(321, {
+          alt: empty,
+          credits: empty,
+          cropPosition: 0,
+        }),
+      }),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Halt 1");
 
     await button("Update").click();
 
     const hero = page.getByRole("group", { name: "Featured image" });
-    await expect.element(hero.getByRole("textbox", { name: `Alternative text (${defaultLanguage})` })).toBeInvalid();
-    await expect.element(hero.getByRole("textbox", { name: `Copyright information (${defaultLanguage})` })).toBeInvalid();
+    await expect
+      .element(
+        hero.getByRole("textbox", {
+          name: `Alternative text (${defaultLanguage})`,
+        })
+      )
+      .toBeInvalid();
+    await expect
+      .element(
+        hero.getByRole("textbox", {
+          name: `Copyright information (${defaultLanguage})`,
+        })
+      )
+      .toBeInvalid();
     expect(r.apollo.callsOf("tourStopUpdate")).toHaveLength(0);
   });
 });
@@ -172,6 +273,8 @@ describe("Tour stop screens: buttons by role", () => {
 
     await expect.element(button("Update"), BUG_ASSERT).toBeVisible();
     await button("Update").click();
-    await expect.poll(() => r.apollo.lastCall("tourStopUpdate")?.variables).toMatchObject({ id: 51, data: { locationId: 21 } });
+    await expect
+      .poll(() => r.apollo.lastCall("tourStopUpdate")?.variables)
+      .toMatchObject({ id: 51, data: { locationId: 21 } });
   });
 });

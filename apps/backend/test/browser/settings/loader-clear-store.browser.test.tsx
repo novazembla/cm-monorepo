@@ -10,7 +10,12 @@
 import { describe, expect, it } from "vitest";
 import { SettingsLoader } from "~/components/app/SettingsLoader";
 import { user } from "~/services";
-import { defaultModules, moduleRows, settingsFixture, settingsQueryHandler } from "../../support/data";
+import {
+  defaultModules,
+  moduleRows,
+  settingsFixture,
+  settingsQueryHandler,
+} from "../../support/data";
 import { useSessionMode } from "../../support/session";
 
 describe("SettingsLoader and a logout", () => {
@@ -21,7 +26,10 @@ describe("SettingsLoader and a logout", () => {
     const held = new Promise<void>((done) => {
       release = done;
     });
-    const answer = settingsQueryHandler({ settings: settingsFixture(), modules: moduleRows() });
+    const answer = settingsQueryHandler({
+      settings: settingsFixture(),
+      modules: moduleRows(),
+    });
     session.setHandlers({
       settings: async (variables: Record<string, any>) => {
         await held;
@@ -29,12 +37,18 @@ describe("SettingsLoader and a logout", () => {
       },
     });
     session.render({ ui: <SettingsLoader /> });
-    await expect.poll(() => session.callsOf("settings").length).toBeGreaterThan(0);
+    await expect
+      .poll(() => session.callsOf("settings").length)
+      .toBeGreaterThan(0);
 
     await user.logout();
     release?.();
 
-    await expect.poll(() => Object.keys(session.store.getState().modules.modules).length).toBe(Object.keys(defaultModules).length);
-    expect(Object.keys(session.store.getState().settings.settings).length).toBeGreaterThan(0);
+    await expect
+      .poll(() => Object.keys(session.store.getState().modules.modules).length)
+      .toBe(Object.keys(defaultModules).length);
+    expect(
+      Object.keys(session.store.getState().settings.settings).length
+    ).toBeGreaterThan(0);
   });
 });

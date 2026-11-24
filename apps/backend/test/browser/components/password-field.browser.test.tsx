@@ -15,7 +15,12 @@ const PasswordForm = () => {
   return (
     <FormProvider {...methods}>
       <form>
-        <FieldInput id="password" name="password" type="password" label="Password" />
+        <FieldInput
+          id="password"
+          name="password"
+          type="password"
+          label="Password"
+        />
       </form>
     </FormProvider>
   );
@@ -40,9 +45,13 @@ describe("FieldInput password reveal", () => {
     renderWithProviders(<PasswordForm />);
     await expect.element(passwordInput()).toHaveAttribute("type", "password");
 
-    await expect.element(revealButton(), BUG_ASSERT).toHaveAccessibleName("Show");
+    await expect
+      .element(revealButton(), BUG_ASSERT)
+      .toHaveAccessibleName("Show");
     await revealButton().click();
     await expect.element(passwordInput()).toHaveAttribute("type", "text");
-    await expect.element(revealButton(), BUG_ASSERT).toHaveAccessibleName("Hide");
+    await expect
+      .element(revealButton(), BUG_ASSERT)
+      .toHaveAccessibleName("Hide");
   });
 });

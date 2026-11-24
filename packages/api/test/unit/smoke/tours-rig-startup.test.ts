@@ -13,7 +13,13 @@ import { startWithRetry, type StartupRetryRecord } from "../../support/startup";
 
 const logFile = () => join(sandboxDir(), "startup-retries.rig-test.jsonl");
 const records = (): StartupRetryRecord[] =>
-  existsSync(logFile()) ? readFileSync(logFile(), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+  existsSync(logFile())
+    ? readFileSync(logFile(), "utf8")
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l))
+    : [];
 
 describe("start-up retry helper", () => {
   let warn: ReturnType<typeof vi.spyOn>;
@@ -34,7 +40,9 @@ describe("start-up retry helper", () => {
     const start = vi.fn(async (attempt: number) => `started ${attempt}`);
     const cleanup = vi.fn();
 
-    await expect(startWithRetry("rig (ok)", start, { cleanup })).resolves.toBe("started 1");
+    await expect(startWithRetry("rig (ok)", start, { cleanup })).resolves.toBe(
+      "started 1"
+    );
 
     expect(start).toHaveBeenCalledTimes(1);
     expect(cleanup).not.toHaveBeenCalled();
@@ -49,13 +57,24 @@ describe("start-up retry helper", () => {
     });
     const cleanup = vi.fn();
 
-    await expect(startWithRetry("rig (retry)", start, { cleanup })).resolves.toBe("started 2");
+    await expect(
+      startWithRetry("rig (retry)", start, { cleanup })
+    ).resolves.toBe("started 2");
 
     expect(start.mock.calls.map(([attempt]) => attempt)).toEqual([1, 2]);
     expect(cleanup.mock.calls).toEqual([[1]]);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0][0]).toBe("[startup-retry] rig (retry): attempt 1 failed (ports not bound); retrying once");
-    expect(records()).toEqual([expect.objectContaining({ label: "rig (retry)", attempt: 1, error: "ports not bound", pid: process.pid })]);
+    expect(warn.mock.calls[0][0]).toBe(
+      "[startup-retry] rig (retry): attempt 1 failed (ports not bound); retrying once"
+    );
+    expect(records()).toEqual([
+      expect.objectContaining({
+        label: "rig (retry)",
+        attempt: 1,
+        error: "ports not bound",
+        pid: process.pid,
+      }),
+    ]);
   });
 
   it("a second failure is rethrown with both attempts' errors, after one logged retry", async () => {
@@ -64,10 +83,14 @@ describe("start-up retry helper", () => {
     });
     const cleanup = vi.fn();
 
-    const err = await startWithRetry("rig (twice)", start, { cleanup }).catch((e: unknown) => e);
+    const err = await startWithRetry("rig (twice)", start, { cleanup }).catch(
+      (e: unknown) => e
+    );
 
     expect(err).toBeInstanceOf(Error);
-    expect((err as Error).message).toBe("[startup] rig (twice) failed twice: attempt 1: failure 1 | attempt 2: failure 2");
+    expect((err as Error).message).toBe(
+      "[startup] rig (twice) failed twice: attempt 1: failure 1 | attempt 2: failure 2"
+    );
     expect(((err as Error).cause as Error).message).toBe("failure 2");
     expect(start).toHaveBeenCalledTimes(2);
     expect(cleanup.mock.calls).toEqual([[1], [2]]);

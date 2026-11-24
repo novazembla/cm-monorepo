@@ -25,13 +25,18 @@ beforeEach(async () => {
   terms = await seedLocationTaxonomies();
 });
 
-const sortedIds = (rows: { id: number }[]) => rows.map((r) => r.id).sort((a, b) => a - b);
+const sortedIds = (rows: { id: number }[]) =>
+  rows.map((r) => r.id).sort((a, b) => a - b);
 
 /** First import of "Kunsthalle Mitte" by the editor. */
 async function firstImport() {
   const editor = await (await api()).loginAs("editor");
-  const first = await importCsv({ csv: "locations-reimport-1.csv", as: editor });
-  if (first.status !== DataImportStatus.PROCESSED) throw new Error(`setup: first import ended ${first.status}`);
+  const first = await importCsv({
+    csv: "locations-reimport-1.csv",
+    as: editor,
+  });
+  if (first.status !== DataImportStatus.PROCESSED)
+    throw new Error(`setup: first import ended ${first.status}`);
   const loc = await locationByTitle("Kunsthalle Mitte");
   if (!loc) throw new Error("setup: first import created no location");
   return { editor, loc };
@@ -42,12 +47,28 @@ async function foreignLocation(ownerId: number) {
   const { id } = await getFactories().location({
     title: "Fremdes Haus",
     slug: { de: "fremdes-haus", en: "fremdes-haus-en" },
-    description: { de: "<p>Alte Beschreibung.</p>", en: "<p>Old description.</p>" },
+    description: {
+      de: "<p>Alte Beschreibung.</p>",
+      en: "<p>Old description.</p>",
+    },
     status: PublishStatus.PUBLISHED,
     ownerId,
-    address: { co: "", street1: "Invalidenstraße", street2: "", houseNumber: "60", postCode: "10115", city: "Berlin" },
+    address: {
+      co: "",
+      street1: "Invalidenstraße",
+      street2: "",
+      houseNumber: "60",
+      postCode: "10115",
+      city: "Berlin",
+    },
     contactInfo: { email1: "", email2: "", phone1: "", phone2: "" },
-    socialMedia: { facebook: "", twitter: "", instagram: "", youtube: "", website: "" },
+    socialMedia: {
+      facebook: "",
+      twitter: "",
+      instagram: "",
+      youtube: "",
+      website: "",
+    },
   });
   return id;
 }
@@ -70,14 +91,26 @@ const snapshot = async (id: number) => {
 describe("location CSV import: re-import of an existing location", () => {
   it("a re-import with an empty cell keeps the stored value of that column (L-CSV10)", async () => {
     const { editor, loc } = await firstImport();
-    if ((loc.contactInfo as any)?.phone1 !== "030 2222222" || loc.description_en !== "<p>First description.</p>")
-      throw new Error("setup: first import did not store phone and description");
+    if (
+      (loc.contactInfo as any)?.phone1 !== "030 2222222" ||
+      loc.description_en !== "<p>First description.</p>"
+    )
+      throw new Error(
+        "setup: first import did not store phone and description"
+      );
 
-    const second = await importCsv({ csv: "locations-reimport-empty-cells.csv", as: editor });
+    const second = await importCsv({
+      csv: "locations-reimport-empty-cells.csv",
+      as: editor,
+    });
 
     expect(second.status).toBe(DataImportStatus.PROCESSED);
     const after = await locationByTitle("Kunsthalle Mitte");
-    expect({ id: after!.id, phone1: (after!.contactInfo as any)?.phone1, description_en: after!.description_en }).toEqual({
+    expect({
+      id: after!.id,
+      phone1: (after!.contactInfo as any)?.phone1,
+      description_en: after!.description_en,
+    }).toEqual({
       id: loc.id,
       phone1: "030 2222222",
       description_en: "<p>First description.</p>",
@@ -87,10 +120,16 @@ describe("location CSV import: re-import of an existing location", () => {
   it("[BUG] KB-9301 re-import of a location an editor PUBLISHED updates the description but keeps slugs and status (L-CSV16)", async () => {
     const { editor, loc } = await firstImport();
     // an editor publishes the imported location
-    await testDb().location.update({ where: { id: loc.id }, data: { status: PublishStatus.PUBLISHED } });
+    await testDb().location.update({
+      where: { id: loc.id },
+      data: { status: PublishStatus.PUBLISHED },
+    });
     const before = await snapshot(loc.id);
 
-    const second = await importCsv({ csv: "locations-reimport-description.csv", as: editor });
+    const second = await importCsv({
+      csv: "locations-reimport-description.csv",
+      as: editor,
+    });
     expect(second.status).toBe(DataImportStatus.PROCESSED);
 
     const after = await snapshot(loc.id);
@@ -109,11 +148,20 @@ describe("location CSV import: re-import of an existing location", () => {
 
   it("[BUG] KB-9304 a re-import with empty term cells keeps the location's terms (L-CSV20)", async () => {
     const { editor, loc } = await firstImport();
-    const expected = [terms.agency["Öffentlich"], terms.type["Museum"], terms.audience["Kinder"]].sort((a, b) => a - b);
+    const expected = [
+      terms.agency["Öffentlich"],
+      terms.type["Museum"],
+      terms.audience["Kinder"],
+    ].sort((a, b) => a - b);
     if (JSON.stringify(sortedIds(loc.terms)) !== JSON.stringify(expected))
-      throw new Error(`setup: first import linked terms ${JSON.stringify(sortedIds(loc.terms))}`);
+      throw new Error(
+        `setup: first import linked terms ${JSON.stringify(sortedIds(loc.terms))}`
+      );
 
-    const second = await importCsv({ csv: "locations-reimport-empty-terms.csv", as: editor });
+    const second = await importCsv({
+      csv: "locations-reimport-empty-terms.csv",
+      as: editor,
+    });
     expect(second.status).toBe(DataImportStatus.PROCESSED);
 
     const after = await locationByTitle("Kunsthalle Mitte");
@@ -126,7 +174,10 @@ describe("location CSV import: the import owner's rights", () => {
     const base = getBaseline();
     const id = await foreignLocation(base.users.editor.id);
     const before = await snapshot(id);
-    const { importId } = await seedImport({ csv: "locations-existing.csv", ownerId: base.users.contributor.id });
+    const { importId } = await seedImport({
+      csv: "locations-existing.csv",
+      ownerId: base.users.contributor.id,
+    });
 
     await runImportSettled(importId);
 
@@ -145,7 +196,10 @@ describe("location CSV import: the import owner's rights", () => {
     const base = getBaseline();
     const id = await foreignLocation(base.users.contributor.id);
     const before = await snapshot(id);
-    const { importId } = await seedImport({ csv: "locations-existing.csv", ownerId: base.users.contributor.id });
+    const { importId } = await seedImport({
+      csv: "locations-existing.csv",
+      ownerId: base.users.contributor.id,
+    });
 
     await runImportSettled(importId);
 
@@ -153,12 +207,19 @@ describe("location CSV import: the import owner's rights", () => {
       location: await snapshot(id),
       locationCount: await testDb().location.count(),
       importStatus: (await importRow(importId))?.status,
-    }).toEqual({ location: before, locationCount: 1, importStatus: DataImportStatus.ERROR });
+    }).toEqual({
+      location: before,
+      locationCount: 1,
+      importStatus: DataImportStatus.ERROR,
+    });
   });
 
   it("a contributor's import of new titles creates no location and ends in ERROR (imports are for editors)", async () => {
     const base = getBaseline();
-    const { importId } = await seedImport({ csv: "locations-reimport-1.csv", ownerId: base.users.contributor.id });
+    const { importId } = await seedImport({
+      csv: "locations-reimport-1.csv",
+      ownerId: base.users.contributor.id,
+    });
 
     await runImportSettled(importId);
 
@@ -173,12 +234,18 @@ describe("location CSV import: the import owner's rights", () => {
     const id = await foreignLocation(base.users.administrator.id);
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "locations-existing.csv", as: editor });
+    const result = await importCsv({
+      csv: "locations-existing.csv",
+      as: editor,
+    });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     const locations = await testDb().location.findMany();
     expect(locations.map((l) => l.id)).toEqual([id]);
-    expect({ description_en: locations[0].description_en, ownerId: locations[0].ownerId }).toEqual({
+    expect({
+      description_en: locations[0].description_en,
+      ownerId: locations[0].ownerId,
+    }).toEqual({
       description_en: "<p>Description from the CSV.</p>",
       ownerId: base.users.administrator.id,
     });

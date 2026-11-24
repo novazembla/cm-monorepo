@@ -15,7 +15,11 @@
  *   loadBerlinMeta()  -> base.meta.json ({ recordedAt, counts, missingRoles, … })
  *   loadBerlinIndex() -> index.json (role -> event_id)
  */
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,24 +37,40 @@ export interface FixtureResponse {
 
 export interface FixtureServer {
   url: string;
-  requests: { method: string; path: string; headers: IncomingMessage["headers"] }[];
+  requests: {
+    method: string;
+    path: string;
+    headers: IncomingMessage["headers"];
+  }[];
   respondWith(r: FixtureResponse): void;
   respondSequence(rs: FixtureResponse[]): void;
   close(): Promise<void>;
 }
 
-export async function startFixtureServer(initial: FixtureResponse = { body: { events: {} } }, path = "/land/kalender/json.php?c=5"): Promise<FixtureServer> {
+export async function startFixtureServer(
+  initial: FixtureResponse = { body: { events: {} } },
+  path = "/land/kalender/json.php?c=5"
+): Promise<FixtureServer> {
   let queue: FixtureResponse[] = [initial];
   const requests: FixtureServer["requests"] = [];
 
-  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    requests.push({ method: req.method ?? "GET", path: req.url ?? "/", headers: req.headers });
-    const r = queue.length > 1 ? queue.shift()! : queue[0];
-    if (r.delayMs) await new Promise((ok) => setTimeout(ok, r.delayMs));
-    const payload = r.raw !== undefined ? r.raw : JSON.stringify(r.body ?? null);
-    res.writeHead(r.status ?? 200, { "content-type": r.contentType ?? "application/json; charset=utf-8" });
-    res.end(payload);
-  });
+  const server = createServer(
+    async (req: IncomingMessage, res: ServerResponse) => {
+      requests.push({
+        method: req.method ?? "GET",
+        path: req.url ?? "/",
+        headers: req.headers,
+      });
+      const r = queue.length > 1 ? queue.shift()! : queue[0];
+      if (r.delayMs) await new Promise((ok) => setTimeout(ok, r.delayMs));
+      const payload =
+        r.raw !== undefined ? r.raw : JSON.stringify(r.body ?? null);
+      res.writeHead(r.status ?? 200, {
+        "content-type": r.contentType ?? "application/json; charset=utf-8",
+      });
+      res.end(payload);
+    }
+  );
   await new Promise<void>((ok) => server.listen(0, "127.0.0.1", () => ok()));
   const { port } = server.address() as AddressInfo;
 
@@ -73,7 +93,9 @@ export async function startFixtureServer(initial: FixtureResponse = { body: { ev
 }
 
 /** A loopback URL on a port that is closed again: requests get ECONNREFUSED. */
-export async function refusedUrl(path = "/land/kalender/json.php?c=5"): Promise<string> {
+export async function refusedUrl(
+  path = "/land/kalender/json.php?c=5"
+): Promise<string> {
   const s = createServer();
   await new Promise<void>((ok) => s.listen(0, "127.0.0.1", () => ok()));
   const { port } = s.address() as AddressInfo;
@@ -82,8 +104,10 @@ export async function refusedUrl(path = "/land/kalender/json.php?c=5"): Promise<
 }
 
 const BERLIN = resolve(FIXTURES, "berlin-de");
-const readJson = (f: string) => JSON.parse(readFileSync(resolve(BERLIN, f), "utf8"));
+const readJson = (f: string) =>
+  JSON.parse(readFileSync(resolve(BERLIN, f), "utf8"));
 
 export const loadBerlinBase = (): any => readJson("base.json");
 export const loadBerlinMeta = (): any => readJson("base.meta.json");
-export const loadBerlinIndex = (): Record<string, number | number[]> => readJson("index.json");
+export const loadBerlinIndex = (): Record<string, number | number[]> =>
+  readJson("index.json");

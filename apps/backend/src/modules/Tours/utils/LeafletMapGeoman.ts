@@ -175,7 +175,7 @@ export class LeafletMapGeoman {
     let layers: any[] = [];
 
     if (!this.map) return layers;
-    
+
     this.map.eachLayer((layer) => {
       if (
         layer instanceof L.Polyline ||

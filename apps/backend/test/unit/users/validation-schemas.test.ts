@@ -36,19 +36,35 @@ let passwordMinimumLength: number;
 beforeAll(async () => {
   await import("~/config/translations");
   ({ passwordMinimumLength } = await import("~/config/validation"));
-  ({ UserLoginValidationSchema: Login } = await import("~/validation/UserLoginValidationSchema"));
-  ({ UserSignupValidationSchema: Signup } = await import("~/validation/UserSignupValidationSchema"));
-  ({ PasswordRequestValidationSchema: PasswordRequest } = await import("~/validation/PasswordRequestValidationSchema"));
-  ({ PasswordResetValidationSchema: PasswordReset } = await import("~/validation/PasswordResetValidationSchema"));
-  ({ UserProfileUpdateValidationSchema: ProfileUpdate } = await import("~/modules/Profile/forms/ValidationSchema"));
-  ({ ModuleUsersUpdateSchema: UsersUpdate, ModuleUsersCreateSchema: UsersCreate } = await import("~/modules/Users/forms/ValidationSchemas"));
+  ({ UserLoginValidationSchema: Login } = await import(
+    "~/validation/UserLoginValidationSchema"
+  ));
+  ({ UserSignupValidationSchema: Signup } = await import(
+    "~/validation/UserSignupValidationSchema"
+  ));
+  ({ PasswordRequestValidationSchema: PasswordRequest } = await import(
+    "~/validation/PasswordRequestValidationSchema"
+  ));
+  ({ PasswordResetValidationSchema: PasswordReset } = await import(
+    "~/validation/PasswordResetValidationSchema"
+  ));
+  ({ UserProfileUpdateValidationSchema: ProfileUpdate } = await import(
+    "~/modules/Profile/forms/ValidationSchema"
+  ));
+  ({
+    ModuleUsersUpdateSchema: UsersUpdate,
+    ModuleUsersCreateSchema: UsersCreate,
+  } = await import("~/modules/Users/forms/ValidationSchemas"));
   ({ yupIsFieldRequired } = await import("~/validation/yupIsFieldRequired"));
 });
 
 const password = () => "x".repeat(passwordMinimumLength);
 
 /** path → first message of every failing field (all errors are collected, none thrown). */
-const errorsOf = async (schema: AnyObjectSchema, values: Record<string, unknown>) => {
+const errorsOf = async (
+  schema: AnyObjectSchema,
+  values: Record<string, unknown>
+) => {
   try {
     await schema.validate(values, { abortEarly: false });
     return {} as Record<string, string>;
@@ -67,7 +83,9 @@ describe("password minimum length", () => {
 
 describe("UserLoginValidationSchema", () => {
   it("accepts an e-mail address with a password (U-UN9)", async () => {
-    expect(await errorsOf(Login, { email: "a@test.local", password: "pw" })).toEqual({});
+    expect(
+      await errorsOf(Login, { email: "a@test.local", password: "pw" })
+    ).toEqual({});
   });
 
   it("requires the e-mail address and the password, with their login keys (U-UN9)", async () => {
@@ -78,7 +96,10 @@ describe("UserLoginValidationSchema", () => {
   });
 
   it("refuses a value that is not an e-mail address (U-UN9)", async () => {
-    const errors = await errorsOf(Login, { email: "not-an-email", password: "pw" });
+    const errors = await errorsOf(Login, {
+      email: "not-an-email",
+      password: "pw",
+    });
     expect(Object.keys(errors)).toEqual(["email"]);
   });
 
@@ -91,12 +112,18 @@ describe("UserLoginValidationSchema", () => {
 
 describe("PasswordRequestValidationSchema", () => {
   it("accepts an e-mail address (U-UN9)", async () => {
-    expect(await errorsOf(PasswordRequest, { email: "a@test.local" })).toEqual({});
+    expect(await errorsOf(PasswordRequest, { email: "a@test.local" })).toEqual(
+      {}
+    );
   });
 
   it("requires the e-mail address with its key and refuses an invalid one (U-UN9)", async () => {
-    expect(await errorsOf(PasswordRequest, { email: "" })).toEqual({ email: "validation.page.passwordrequest.emailRequiredError" });
-    expect(Object.keys(await errorsOf(PasswordRequest, { email: "nope" }))).toEqual(["email"]);
+    expect(await errorsOf(PasswordRequest, { email: "" })).toEqual({
+      email: "validation.page.passwordrequest.emailRequiredError",
+    });
+    expect(
+      Object.keys(await errorsOf(PasswordRequest, { email: "nope" }))
+    ).toEqual(["email"]);
   });
 });
 
@@ -115,7 +142,14 @@ describe("UserSignupValidationSchema", () => {
   });
 
   it("requires each field with its register key (U-UN9)", async () => {
-    const errors = await errorsOf(Signup, { firstName: "", lastName: "", email: "", password: "", confirmPassword: "", acceptedTerms: true });
+    const errors = await errorsOf(Signup, {
+      firstName: "",
+      lastName: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+      acceptedTerms: true,
+    });
     expect(errors).toMatchObject({
       firstName: "validation.page.register.firstNameRequiredError",
       lastName: "validation.page.register.lastNameRequiredError",
@@ -127,46 +161,85 @@ describe("UserSignupValidationSchema", () => {
 
   it("refuses a password one character shorter than the minimum and accepts one of exactly the minimum (U-UN9)", async () => {
     const short = "x".repeat(passwordMinimumLength - 1);
-    const errors = await errorsOf(Signup, { ...valid(), password: short, confirmPassword: short });
+    const errors = await errorsOf(Signup, {
+      ...valid(),
+      password: short,
+      confirmPassword: short,
+    });
     expect(Object.keys(errors)).toEqual(["password"]);
-    expect(await errorsOf(Signup, { ...valid(), password: password(), confirmPassword: password() })).toEqual({});
+    expect(
+      await errorsOf(Signup, {
+        ...valid(),
+        password: password(),
+        confirmPassword: password(),
+      })
+    ).toEqual({});
   });
 
   it("refuses a confirmation that differs from the password, with the do-not-match key (U-UN9)", async () => {
-    const errors = await errorsOf(Signup, { ...valid(), confirmPassword: password() + "y" });
-    expect(errors).toEqual({ confirmPassword: "validation.page.passwordreset.passwordDoNotMatch" });
+    const errors = await errorsOf(Signup, {
+      ...valid(),
+      confirmPassword: password() + "y",
+    });
+    expect(errors).toEqual({
+      confirmPassword: "validation.page.passwordreset.passwordDoNotMatch",
+    });
   });
 
   it("refuses unaccepted terms, with the terms key (U-UN9)", async () => {
-    expect(await errorsOf(Signup, { ...valid(), acceptedTerms: false })).toEqual({
+    expect(
+      await errorsOf(Signup, { ...valid(), acceptedTerms: false })
+    ).toEqual({
       acceptedTerms: "validation.page.register.acceptedTermsRequiredError",
     });
   });
 
   it("refuses an invalid e-mail address (U-UN9)", async () => {
-    expect(Object.keys(await errorsOf(Signup, { ...valid(), email: "nope" }))).toEqual(["email"]);
+    expect(
+      Object.keys(await errorsOf(Signup, { ...valid(), email: "nope" }))
+    ).toEqual(["email"]);
   });
 });
 
 describe("PasswordResetValidationSchema", () => {
   it("accepts a new password with a matching confirmation (U-UN9)", async () => {
-    expect(await errorsOf(PasswordReset, { newPassword: password(), confirmPassword: password() })).toEqual({});
+    expect(
+      await errorsOf(PasswordReset, {
+        newPassword: password(),
+        confirmPassword: password(),
+      })
+    ).toEqual({});
   });
 
   it("requires both fields with their keys (U-UN9)", async () => {
-    expect(await errorsOf(PasswordReset, { newPassword: "", confirmPassword: "" })).toEqual({
+    expect(
+      await errorsOf(PasswordReset, { newPassword: "", confirmPassword: "" })
+    ).toEqual({
       newPassword: "validation.page.passwordreset.pleaseProvideYourNewPassword",
-      confirmPassword: "validation.page.passwordreset.pleaseConfirmYourNewPassword",
+      confirmPassword:
+        "validation.page.passwordreset.pleaseConfirmYourNewPassword",
     });
   });
 
   it("refuses a new password shorter than the minimum (U-UN9)", async () => {
     const short = "x".repeat(passwordMinimumLength - 1);
-    expect(Object.keys(await errorsOf(PasswordReset, { newPassword: short, confirmPassword: short }))).toEqual(["newPassword"]);
+    expect(
+      Object.keys(
+        await errorsOf(PasswordReset, {
+          newPassword: short,
+          confirmPassword: short,
+        })
+      )
+    ).toEqual(["newPassword"]);
   });
 
   it("refuses a confirmation that differs from the new password (U-UN9)", async () => {
-    expect(await errorsOf(PasswordReset, { newPassword: password(), confirmPassword: "other-" + password() })).toEqual({
+    expect(
+      await errorsOf(PasswordReset, {
+        newPassword: password(),
+        confirmPassword: "other-" + password(),
+      })
+    ).toEqual({
       confirmPassword: "validation.page.passwordreset.passwordDoNotMatch",
     });
   });
@@ -174,11 +247,19 @@ describe("PasswordResetValidationSchema", () => {
 
 describe("UserProfileUpdateValidationSchema", () => {
   it("accepts names with an e-mail address (U-UN9)", async () => {
-    expect(await errorsOf(ProfileUpdate, { firstName: "Ada", lastName: "L", email: "a@test.local" })).toEqual({});
+    expect(
+      await errorsOf(ProfileUpdate, {
+        firstName: "Ada",
+        lastName: "L",
+        email: "a@test.local",
+      })
+    ).toEqual({});
   });
 
   it("requires the names and the e-mail address with the register keys (U-UN9)", async () => {
-    expect(await errorsOf(ProfileUpdate, { firstName: "", lastName: "", email: "" })).toEqual({
+    expect(
+      await errorsOf(ProfileUpdate, { firstName: "", lastName: "", email: "" })
+    ).toEqual({
       firstName: "validation.page.register.firstNameRequiredError",
       lastName: "validation.page.register.lastNameRequiredError",
       email: "validation.page.register.emailRequiredError",
@@ -186,52 +267,119 @@ describe("UserProfileUpdateValidationSchema", () => {
   });
 
   it("refuses an invalid e-mail address (U-UN9)", async () => {
-    expect(Object.keys(await errorsOf(ProfileUpdate, { firstName: "Ada", lastName: "L", email: "nope" }))).toEqual(["email"]);
+    expect(
+      Object.keys(
+        await errorsOf(ProfileUpdate, {
+          firstName: "Ada",
+          lastName: "L",
+          email: "nope",
+        })
+      )
+    ).toEqual(["email"]);
   });
 });
 
 describe("Users module schemas", () => {
-  const update = () => ({ firstName: "Ada", lastName: "L", email: "a@test.local", role: "editor" });
+  const update = () => ({
+    firstName: "Ada",
+    lastName: "L",
+    email: "a@test.local",
+    role: "editor",
+  });
 
   it("the update schema accepts a user with or without the two owner flags (U-UN9)", async () => {
     expect(await errorsOf(UsersUpdate, update())).toEqual({});
-    expect(await errorsOf(UsersUpdate, { ...update(), ownsEventImports: true, ownsContentOnDelete: false })).toEqual({});
+    expect(
+      await errorsOf(UsersUpdate, {
+        ...update(),
+        ownsEventImports: true,
+        ownsContentOnDelete: false,
+      })
+    ).toEqual({});
   });
 
   it("the update schema requires names, e-mail address and role (U-UN9)", async () => {
-    expect(Object.keys(await errorsOf(UsersUpdate, { firstName: "", lastName: "", email: "", role: "" })).sort()).toEqual([
-      "email",
-      "firstName",
-      "lastName",
-      "role",
-    ]);
+    expect(
+      Object.keys(
+        await errorsOf(UsersUpdate, {
+          firstName: "",
+          lastName: "",
+          email: "",
+          role: "",
+        })
+      ).sort()
+    ).toEqual(["email", "firstName", "lastName", "role"]);
   });
 
   it("the update schema refuses an invalid e-mail address and asks for no password (U-UN9)", async () => {
-    expect(Object.keys(await errorsOf(UsersUpdate, { ...update(), email: "nope" }))).toEqual(["email"]);
+    expect(
+      Object.keys(await errorsOf(UsersUpdate, { ...update(), email: "nope" }))
+    ).toEqual(["email"]);
     expect(UsersUpdate.fields).not.toHaveProperty("password");
   });
 
   it("the create schema is the update schema plus a password and its confirmation (U-UN9)", async () => {
-    expect(Object.keys(UsersCreate.fields).sort()).toEqual([...Object.keys(UsersUpdate.fields), "password", "confirmPassword"].sort());
-    expect(await errorsOf(UsersCreate, { ...update(), password: password(), confirmPassword: password() })).toEqual({});
+    expect(Object.keys(UsersCreate.fields).sort()).toEqual(
+      [...Object.keys(UsersUpdate.fields), "password", "confirmPassword"].sort()
+    );
+    expect(
+      await errorsOf(UsersCreate, {
+        ...update(),
+        password: password(),
+        confirmPassword: password(),
+      })
+    ).toEqual({});
   });
 
   it("the create schema requires the password and refuses one shorter than the minimum (U-UN9)", async () => {
-    expect(Object.keys(await errorsOf(UsersCreate, { ...update(), password: "", confirmPassword: "" })).sort()).toEqual(["confirmPassword", "password"]);
+    expect(
+      Object.keys(
+        await errorsOf(UsersCreate, {
+          ...update(),
+          password: "",
+          confirmPassword: "",
+        })
+      ).sort()
+    ).toEqual(["confirmPassword", "password"]);
     const short = "x".repeat(passwordMinimumLength - 1);
-    expect(Object.keys(await errorsOf(UsersCreate, { ...update(), password: short, confirmPassword: short }))).toEqual(["password"]);
+    expect(
+      Object.keys(
+        await errorsOf(UsersCreate, {
+          ...update(),
+          password: short,
+          confirmPassword: short,
+        })
+      )
+    ).toEqual(["password"]);
   });
 
   it("the create schema refuses a differing confirmation, with its key (U-UN9)", async () => {
-    expect(await errorsOf(UsersCreate, { ...update(), password: password(), confirmPassword: password() + "y" })).toEqual({
+    expect(
+      await errorsOf(UsersCreate, {
+        ...update(),
+        password: password(),
+        confirmPassword: password() + "y",
+      })
+    ).toEqual({
       confirmPassword: "module.users.forms.create.field.confirmPasswordNoMatch",
     });
   });
 
   it("the create schema still requires the update fields (U-UN9)", async () => {
-    const errors = await errorsOf(UsersCreate, { firstName: "", lastName: "", email: "", role: "", password: password(), confirmPassword: password() });
-    expect(Object.keys(errors).sort()).toEqual(["email", "firstName", "lastName", "role"]);
+    const errors = await errorsOf(UsersCreate, {
+      firstName: "",
+      lastName: "",
+      email: "",
+      role: "",
+      password: password(),
+      confirmPassword: password(),
+    });
+    expect(Object.keys(errors).sort()).toEqual([
+      "email",
+      "firstName",
+      "lastName",
+      "role",
+    ]);
   });
 });
 

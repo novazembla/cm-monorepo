@@ -10,10 +10,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { dataImportHeadersLocation } from "@culturemap/core";
 import { getFactories, testDb } from "../../support/db";
 import { DataImportStatus } from "../../support/factories";
-import { geocoderConfig, startGeocoderStub, type GeocoderStub } from "../../support/geocoder";
+import {
+  geocoderConfig,
+  startGeocoderStub,
+  type GeocoderStub,
+} from "../../support/geocoder";
 import { runScript } from "../../support/scripts";
 import { sandboxPath } from "../../support/sandbox";
-import { COLUMN_COUNT, clearExportsDir, exportRows, locationTaxonomies } from "./helpers";
+import {
+  COLUMN_COUNT,
+  clearExportsDir,
+  exportRows,
+  locationTaxonomies,
+} from "./helpers";
 
 let nominatim: GeocoderStub;
 let here: GeocoderStub;
@@ -32,7 +41,12 @@ const importConfig = () => ({
 });
 
 const csvCell = (v: unknown): string => {
-  const s = v === null || v === undefined ? "" : v instanceof Date ? v.toISOString() : String(v);
+  const s =
+    v === null || v === undefined
+      ? ""
+      : v instanceof Date
+        ? v.toISOString()
+        : String(v);
   return /[;"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
@@ -41,7 +55,9 @@ function sheetToCsv(rows: unknown[][]): string {
   const dir = sandboxPath("csv", "location-round-trip");
   mkdirSync(dir, { recursive: true });
   const path = resolve(dir, `round-trip-${Date.now().toString(36)}.csv`);
-  const lines = rows.map((r) => Array.from({ length: COLUMN_COUNT }, (_, i) => csvCell(r[i])).join(";"));
+  const lines = rows.map((r) =>
+    Array.from({ length: COLUMN_COUNT }, (_, i) => csvCell(r[i])).join(";")
+  );
   writeFileSync(path, lines.join("\n") + "\n");
   return path;
 }
@@ -50,7 +66,12 @@ function sheetToCsv(rows: unknown[][]): string {
 function mappingFor(header: unknown[], lang: "de" | "en") {
   return Object.keys(dataImportHeadersLocation)
     .filter((k) => header.includes(dataImportHeadersLocation[k][lang]))
-    .map((k) => ({ header: dataImportHeadersLocation[k][lang], headerKey: k, row: "", match: k }));
+    .map((k) => ({
+      header: dataImportHeadersLocation[k][lang],
+      headerKey: k,
+      row: "",
+      match: k,
+    }));
 }
 
 describe("location XLSX export: round trip", () => {
@@ -61,9 +82,26 @@ describe("location XLSX export: round trip", () => {
     const f = getFactories();
     const { type, audience, agency } = await locationTaxonomies();
     const [museum, buehne] = type.terms;
-    const termIds = [museum.id, buehne.id, ...audience.terms.map((t) => t.id), agency.terms[0].id];
-    const address = { co: "", street1: "Unter den Linden", street2: "Hinterhaus", houseNumber: "4a", postCode: "10117", city: "Berlin" };
-    const loc = await f.location({ title: "Haus der Kulturen", address, terms: termIds, primaryTerms: [buehne.id] });
+    const termIds = [
+      museum.id,
+      buehne.id,
+      ...audience.terms.map((t) => t.id),
+      agency.terms[0].id,
+    ];
+    const address = {
+      co: "",
+      street1: "Unter den Linden",
+      street2: "Hinterhaus",
+      houseNumber: "4a",
+      postCode: "10117",
+      city: "Berlin",
+    };
+    const loc = await f.location({
+      title: "Haus der Kulturen",
+      address,
+      terms: termIds,
+      primaryTerms: [buehne.id],
+    });
 
     const { sheet } = await exportRows("de");
     expect(sheet.data).toHaveLength(1);
@@ -79,16 +117,27 @@ describe("location XLSX export: round trip", () => {
       mapping: mappingFor(sheet.header, "de"),
     });
 
-    await runScript("processLocationDataImportFile", [`--importId=${imp.id}`], { config: importConfig() });
+    await runScript("processLocationDataImportFile", [`--importId=${imp.id}`], {
+      config: importConfig(),
+    });
 
-    const importRecord = await testDb().dataImport.findUnique({ where: { id: imp.id } });
+    const importRecord = await testDb().dataImport.findUnique({
+      where: { id: imp.id },
+    });
     expect(importRecord?.errors).toEqual([]);
-    const created = await testDb().location.findMany({ include: { terms: true, primaryTerms: true } });
+    const created = await testDb().location.findMany({
+      include: { terms: true, primaryTerms: true },
+    });
     expect(created).toHaveLength(1);
     const [again] = created;
-    expect({ de: again.title_de, en: again.title_en }).toEqual({ de: "Haus der Kulturen", en: "Haus der Kulturen" });
+    expect({ de: again.title_de, en: again.title_en }).toEqual({
+      de: "Haus der Kulturen",
+      en: "Haus der Kulturen",
+    });
     expect(again.address).toEqual(address);
-    expect(again.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual([...termIds].sort((a, b) => a - b));
+    expect(again.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
+      [...termIds].sort((a, b) => a - b)
+    );
     expect(again.primaryTerms.map((t) => t.id)).toEqual([buehne.id]);
   });
 });

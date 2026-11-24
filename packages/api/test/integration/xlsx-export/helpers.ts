@@ -48,7 +48,8 @@ export const cell = (row: unknown[] | undefined, col: number): unknown => {
 };
 
 /** Cell as string ("" for empty cells). */
-export const text = (row: unknown[] | undefined, col: number): string => String(cell(row, col));
+export const text = (row: unknown[] | undefined, col: number): string =>
+  String(cell(row, col));
 
 /** The sandbox exports dir accumulates within a test file (only the DB is reset), so tests clear it. */
 export const clearExportsDir = (): void => {
@@ -77,7 +78,9 @@ export async function createExport(o: {
     { as: session }
   );
   if (res.errors || !res.data?.dataExportCreate?.id) {
-    throw new Error(`dataExportCreate failed: ${JSON.stringify(res.errors ?? res.data)}`);
+    throw new Error(
+      `dataExportCreate failed: ${JSON.stringify(res.errors ?? res.data)}`
+    );
   }
   return res.data.dataExportCreate.id as number;
 }
@@ -87,8 +90,15 @@ export async function createExport(o: {
  * (CLI exit 0) or to the rejection message (CLI exit 1), so callers can assert
  * on the outcome instead of crashing.
  */
-export async function runExport(id: number, opts: Parameters<typeof runScript>[2] = {}): Promise<string | null> {
-  return runScript("processEventDataExportFile", [`--exportId=${id}`], opts).then(
+export async function runExport(
+  id: number,
+  opts: Parameters<typeof runScript>[2] = {}
+): Promise<string | null> {
+  return runScript(
+    "processEventDataExportFile",
+    [`--exportId=${id}`],
+    opts
+  ).then(
     () => null,
     (e: unknown) => (e instanceof Error ? e.message : String(e))
   );
@@ -99,14 +109,29 @@ export const exportRow = (id: number) =>
   testDb().dataExport.findUnique({ where: { id }, include: { file: true } });
 
 /** Reads the "Export" sheet of the file attached to the DataExport. */
-export async function readExportSheet(id: number): Promise<{ sheet: XlsxSheet; sheetNames: string[]; path: string; fileName: string }> {
+export async function readExportSheet(id: number): Promise<{
+  sheet: XlsxSheet;
+  sheetNames: string[];
+  path: string;
+  fileName: string;
+}> {
   const row = await exportRow(id);
-  const meta = (row?.file?.meta ?? {}) as { originalFilePath?: string; originalFileName?: string };
+  const meta = (row?.file?.meta ?? {}) as {
+    originalFilePath?: string;
+    originalFileName?: string;
+  };
   if (!meta.originalFilePath || !meta.originalFileName) {
-    throw new Error(`DataExport ${id} has no file (status ${row?.status}, errors ${JSON.stringify(row?.errors)})`);
+    throw new Error(
+      `DataExport ${id} has no file (status ${row?.status}, errors ${JSON.stringify(row?.errors)})`
+    );
   }
   const book = await readXlsx(meta.originalFilePath);
-  return { sheet: book.sheet("Export"), sheetNames: book.sheetNames, path: meta.originalFilePath, fileName: meta.originalFileName };
+  return {
+    sheet: book.sheet("Export"),
+    sheetNames: book.sheetNames,
+    path: meta.originalFilePath,
+    fileName: meta.originalFileName,
+  };
 }
 
 /** Rows of the export sheet keyed by the ID column. */

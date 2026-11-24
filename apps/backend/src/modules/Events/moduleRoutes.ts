@@ -1,7 +1,7 @@
 import { lazy } from "react";
-import type { RoutePrivateParams } from '~/types';
+import type { RoutePrivateParams } from "~/types";
 import { importAccessRules } from "~/config/moduleaccessrules";
-import { moduleRootPath } from './moduleConfig';
+import { moduleRootPath } from "./moduleConfig";
 
 const Create = lazy(() => import("./Create"));
 const Update = lazy(() => import("./Update"));
@@ -30,7 +30,8 @@ export const eventsRoutes: RoutePrivateParams[] = [
     path: `${moduleRootPath}/exports`,
     component: DataExports,
     userCan: "locationUpdateOwn",
-  },{
+  },
+  {
     key: "export",
     path: `${moduleRootPath}/export/:id`,
     component: Export,
@@ -59,5 +60,5 @@ export const eventsRoutes: RoutePrivateParams[] = [
     path: `${moduleRootPath}`,
     component: Index,
     userCan: "eventReadOwn",
-  }
+  },
 ];

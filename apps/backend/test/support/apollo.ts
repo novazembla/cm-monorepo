@@ -27,10 +27,16 @@ export interface RecordedCall {
   query: string;
 }
 
-export type GqlHandlerResult = { data?: any; errors?: { message: string; extensions?: Record<string, unknown> }[] };
+export type GqlHandlerResult = {
+  data?: any;
+  errors?: { message: string; extensions?: Record<string, unknown> }[];
+};
 export type GqlHandler =
   | GqlHandlerResult
-  | ((variables: Record<string, any>, operation: ApolloLink.Operation) => GqlHandlerResult | Promise<GqlHandlerResult>);
+  | ((
+      variables: Record<string, any>,
+      operation: ApolloLink.Operation
+    ) => GqlHandlerResult | Promise<GqlHandlerResult>);
 export type GqlHandlers = Record<string, GqlHandler>;
 
 export interface TestApollo {
@@ -62,7 +68,9 @@ export function createTestApollo(initial: GqlHandlers = {}): TestApollo {
           .then(() => {
             if (!h) {
               console.warn(`[test apollo] no handler for operation "${name}"`);
-              return { errors: [{ message: `No test handler for ${name}` }] } as GqlHandlerResult;
+              return {
+                errors: [{ message: `No test handler for ${name}` }],
+              } as GqlHandlerResult;
             }
             return typeof h === "function" ? h(call.variables, operation) : h;
           })
@@ -94,7 +102,8 @@ export function createTestApollo(initial: GqlHandlers = {}): TestApollo {
     client,
     calls,
     callsOf: (name) => calls.filter((c) => c.operationName === name),
-    lastCall: (name) => [...calls].reverse().find((c) => c.operationName === name),
+    lastCall: (name) =>
+      [...calls].reverse().find((c) => c.operationName === name),
     setHandlers: (h) => Object.assign(handlers, h),
   };
 }

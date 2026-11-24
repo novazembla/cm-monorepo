@@ -5,7 +5,12 @@
  */
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getFactories } from "../../support/db";
-import { clearExportsDir, createExport, readExportSheet, runExport } from "../xlsx-export/helpers";
+import {
+  clearExportsDir,
+  createExport,
+  readExportSheet,
+  runExport,
+} from "../xlsx-export/helpers";
 
 const alphabets = vi.hoisted(() => [] as { alphabet: string; size: number }[]);
 
@@ -20,7 +25,8 @@ vi.mock("nanoid", async (orig) => {
   };
 });
 
-const ALPHANUMERIC = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const ALPHANUMERIC =
+  "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 describe("XLSX export: file name", () => {
   beforeEach(() => clearExportsDir());
@@ -39,7 +45,9 @@ describe("XLSX export: file name", () => {
     const used = alphabets.find((a) => a.size === 24);
     expect(used, "export script built a 24-character generator").toBeDefined();
     expect(fileName).toMatch(/^export-[0-9A-Za-z]{24}\.xlsx$/);
-    const missing = [...ALPHANUMERIC].filter((c) => !used!.alphabet.includes(c));
+    const missing = [...ALPHANUMERIC].filter(
+      (c) => !used!.alphabet.includes(c)
+    );
     expect(missing).toEqual([]);
   });
 });

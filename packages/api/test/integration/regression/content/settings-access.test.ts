@@ -19,7 +19,12 @@ const DATA = [
 ];
 
 const snapshot = async () =>
-  (await testDb().setting.findMany({ orderBy: { id: "asc" } })).map((s) => ({ id: s.id, scope: s.scope, key: s.key, value: s.value }));
+  (await testDb().setting.findMany({ orderBy: { id: "asc" } })).map((s) => ({
+    id: s.id,
+    scope: s.scope,
+    key: s.key,
+    value: s.value,
+  }));
 
 describe("settingsUpdate access", () => {
   it("an editor's settingsUpdate is rejected and no setting changes", async () => {
@@ -41,8 +46,13 @@ describe("settingsUpdate access", () => {
     expect(res.errors).toBeUndefined();
     expect(res.data?.settingsUpdate?.result).toBe(true);
 
-    const rows = await testDb().setting.findMany({ where: { key: { in: ["taxMapping", "contactEmail"] } } });
+    const rows = await testDb().setting.findMany({
+      where: { key: { in: ["taxMapping", "contactEmail"] } },
+    });
     const byKey = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-    expect(byKey).toEqual({ taxMapping: { json: { eventType: "999999" } }, contactEmail: { json: "attacker@test.local" } });
+    expect(byKey).toEqual({
+      taxMapping: { json: { eventType: "999999" } },
+      contactEmail: { json: "attacker@test.local" },
+    });
   });
 });

@@ -5,7 +5,11 @@ import lodash from "lodash";
 import type { TourStop as TourStopRow } from "../generated/prisma/client.js";
 
 import { ApiError } from "../utils/index.js";
-import { daoTourStop, daoTourStopRead, daoTourStopDelete } from "../dao/index.js";
+import {
+  daoTourStop,
+  daoTourStopRead,
+  daoTourStopDelete,
+} from "../dao/index.js";
 
 import { builder } from "./builder.js";
 import { translatedField } from "./fields.js";

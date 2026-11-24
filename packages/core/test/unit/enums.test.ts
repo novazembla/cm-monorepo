@@ -4,11 +4,20 @@
  * renumbering is a breaking change. Snapshot: __snapshots__/enums.test.ts.snap.
  */
 import { describe, expect, it } from "vitest";
-import { DataExportStatus, DataImportStatus, FileStatus, ImageCropPosition, ImageStatus, PublishStatus } from "@culturemap/core";
+import {
+  DataExportStatus,
+  DataImportStatus,
+  FileStatus,
+  ImageCropPosition,
+  ImageStatus,
+  PublishStatus,
+} from "@culturemap/core";
 
 /** Name → number pairs only (TypeScript numeric enums also carry the reverse mapping). */
 const pairs = (e: Record<string, string | number>) =>
-  Object.fromEntries(Object.entries(e).filter(([, v]) => typeof v === "number"));
+  Object.fromEntries(
+    Object.entries(e).filter(([, v]) => typeof v === "number")
+  );
 
 describe("contract: numeric enums (C4)", () => {
   it("C4 enum values match the snapshot", () => {

@@ -18,7 +18,10 @@ import { invalidInput } from "./allowlist.js";
 import { defineModelDao } from "./model.js";
 import type { ModelDeclaration } from "./model.js";
 import { authorizationRejected } from "../errors/index.js";
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
+import {
+  ApiError,
+  filteredOutputByBlacklistOrNotFound,
+} from "../utils/index.js";
 
 /** Removes the files an image row points at; a missing file is logged, never an error. */
 const removeImageFiles = async (image: Image) => {

@@ -23,7 +23,9 @@ async function openTaxonomiesList(page: Page) {
   await sidebarLink(page, "Taxonomies").first().click();
   await expect(page).toHaveURL(/\/taxonomies$/);
   await expect(page.getByText("Total count: 6", { exact: true })).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: "Keywords" })).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: "Keywords" })
+  ).toBeVisible();
 }
 
 test.describe("Taxonomies screenshots @taxonomies @visual", () => {
@@ -38,9 +40,15 @@ test.describe("Taxonomies screenshots @taxonomies @visual", () => {
     const { base, f } = await resetAndSeed();
     const { tags } = await taxonomiesList(f, base);
     await openTaxonomiesList(page);
-    await page.getByRole("row").filter({ hasText: "Keywords" }).getByRole("link", { name: "Edit taxonomy" }).click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Keywords" })
+      .getByRole("link", { name: "Edit taxonomy" })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/taxonomies/update/${tags.id}$`));
-    await expect(page.getByRole("textbox", { name: "Name (de)" })).toHaveValue("Schlagworte");
+    await expect(page.getByRole("textbox", { name: "Name (de)" })).toHaveValue(
+      "Schlagworte"
+    );
     await shoot(page, "tv2-taxonomies-update.png");
   });
 
@@ -48,10 +56,18 @@ test.describe("Taxonomies screenshots @taxonomies @visual", () => {
     const { base, f } = await resetAndSeed();
     const { tags } = await taxonomiesList(f, base);
     await openTaxonomiesList(page);
-    await page.getByRole("row").filter({ hasText: "Keywords" }).getByRole("link", { name: "View taxonomy terms" }).click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Keywords" })
+      .getByRole("link", { name: "View taxonomy terms" })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/taxonomies/${tags.id}/terms$`));
-    await expect(page.getByText("Total count: 6", { exact: true })).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: "Open Air" })).toBeVisible();
+    await expect(
+      page.getByText("Total count: 6", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("row").filter({ hasText: "Open Air" })
+    ).toBeVisible();
     await shoot(page, "tv3-terms-list.png");
   });
 });

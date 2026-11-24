@@ -15,13 +15,20 @@ export default async function setup(project: TestProject) {
   const started = Date.now();
   try {
     const mp = await startMailpit();
-    project.provide("mailpit", { host: mp.host, smtpPort: mp.smtpPort, httpUrl: mp.httpUrl });
-    if (process.env.CM_TEST_VERBOSE) console.log(`[mail.global-setup] Mailpit in ${Date.now() - started} ms`);
+    project.provide("mailpit", {
+      host: mp.host,
+      smtpPort: mp.smtpPort,
+      httpUrl: mp.httpUrl,
+    });
+    if (process.env.CM_TEST_VERBOSE)
+      console.log(`[mail.global-setup] Mailpit in ${Date.now() - started} ms`);
     return async () => {
       await mp.stop();
     };
   } catch (err) {
-    console.error(`[mail.global-setup] Mailpit did not start: ${firstLine(err)}`);
+    console.error(
+      `[mail.global-setup] Mailpit did not start: ${firstLine(err)}`
+    );
     project.provide("mailpit", { error: firstLine(err) });
     return undefined;
   }

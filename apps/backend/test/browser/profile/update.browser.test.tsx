@@ -12,8 +12,20 @@ import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";
 import type { GqlHandler } from "../../support/apollo";
-import { locationHandlers, userHandlers, userProfileFixture } from "../../support/data";
-import { BUG_ASSERT, reserveHeaderSpace, savedToasts, savedToastsAddedSince, shown, submit, WRITE_ERROR } from "../users/helpers";
+import {
+  locationHandlers,
+  userHandlers,
+  userProfileFixture,
+} from "../../support/data";
+import {
+  BUG_ASSERT,
+  reserveHeaderSpace,
+  savedToasts,
+  savedToastsAddedSince,
+  shown,
+  submit,
+  WRITE_ERROR,
+} from "../users/helpers";
 
 const renderUpdate = (userProfileUpdate?: GqlHandler) => {
   const handlers = userHandlers({ role: "editor" });
@@ -35,7 +47,10 @@ describe("Profile Update", () => {
     await expect.element(await shown("firstName")).toHaveValue("Editor");
     await expect.element(await shown("lastName")).toHaveValue("Test");
     await expect.element(await shown("email")).toHaveValue("editor@test.local");
-    expect(r.apollo.lastCall("userProfileRead")?.variables).toEqual({ id: 2, scope: "backend" });
+    expect(r.apollo.lastCall("userProfileRead")?.variables).toEqual({
+      id: 2,
+      scope: "backend",
+    });
   });
 
   it("submit sends userProfileUpdate with the own id and only first name, last name and e-mail, then a toast (U-UI49)", async () => {
@@ -47,11 +62,22 @@ describe("Profile Update", () => {
     await userEvent.fill(await shown("lastName"), "Newname");
     await submit().click();
 
-    await expect.poll(() => r.apollo.callsOf("userProfileUpdate").length).toBe(1);
-    expect(present(r.apollo.lastCall("userProfileUpdate"), "the userProfileUpdate call").variables).toEqual({
+    await expect
+      .poll(() => r.apollo.callsOf("userProfileUpdate").length)
+      .toBe(1);
+    expect(
+      present(
+        r.apollo.lastCall("userProfileUpdate"),
+        "the userProfileUpdate call"
+      ).variables
+    ).toEqual({
       id: 2,
       scope: "backend",
-      data: { firstName: "Edith", lastName: "Newname", email: "editor@test.local" },
+      data: {
+        firstName: "Edith",
+        lastName: "Newname",
+        email: "editor@test.local",
+      },
     });
     await expect.poll(savedToastsAddedSince(toastsBefore)).toBeGreaterThan(0);
     // the name in the store follows; an unchanged e-mail keeps the verified state
@@ -72,16 +98,33 @@ describe("Profile Update", () => {
         changed = true;
         return (base.userProfileUpdate as any)(v);
       },
-      userProfileRead: () => ({ data: { userProfileRead: { ...userProfileFixture("editor"), emailVerified: !changed } } }),
+      userProfileRead: () => ({
+        data: {
+          userProfileRead: {
+            ...userProfileFixture("editor"),
+            emailVerified: !changed,
+          },
+        },
+      }),
     };
-    const r = renderAppRoutes({ route: "/profile/update", user: "editor", emailVerified: "yes", handlers });
+    const r = renderAppRoutes({
+      route: "/profile/update",
+      user: "editor",
+      emailVerified: "yes",
+      handlers,
+    });
     await expect.element(await shown("email")).toHaveValue("editor@test.local");
 
     await userEvent.fill(await shown("email"), "other@test.local");
     await submit().click();
 
     await expect.poll(() => r.store.getState().user.emailVerified).toBe("no");
-    expect(present(r.apollo.lastCall("userProfileUpdate"), "the userProfileUpdate call").variables.data.email).toBe("other@test.local");
+    expect(
+      present(
+        r.apollo.lastCall("userProfileUpdate"),
+        "the userProfileUpdate call"
+      ).variables.data.email
+    ).toBe("other@test.local");
     // the alert sits on the Locations list
     await userEvent.click(page.getByRole("link", { name: "Locations" }));
     await expect.element(page.getByText(ALERT, { exact: false })).toBeVisible();
@@ -94,20 +137,33 @@ describe("Profile Update", () => {
     await userEvent.fill(await shown("email"), "Editor@Test.local");
     await submit().click();
 
-    await expect.poll(() => r.apollo.callsOf("userProfileUpdate").length).toBe(1);
-    expect(present(r.apollo.lastCall("userProfileUpdate"), "the userProfileUpdate call").variables.data.email).toBe("Editor@Test.local");
-    await expect.poll(() => r.store.getState().user.emailVerified, BUG_ASSERT).toBe("yes");
+    await expect
+      .poll(() => r.apollo.callsOf("userProfileUpdate").length)
+      .toBe(1);
+    expect(
+      present(
+        r.apollo.lastCall("userProfileUpdate"),
+        "the userProfileUpdate call"
+      ).variables.data.email
+    ).toBe("Editor@Test.local");
+    await expect
+      .poll(() => r.store.getState().user.emailVerified, BUG_ASSERT)
+      .toBe("yes");
   });
 
   it("an error answer shows the general write error, no toast and keeps the state (U-UI49)", async () => {
-    const r = renderUpdate(() => ({ errors: [{ message: "Something broke" }] }));
+    const r = renderUpdate(() => ({
+      errors: [{ message: "Something broke" }],
+    }));
     await expect.element(await shown("firstName")).toHaveValue("Editor");
     const toastsBefore = savedToasts();
 
     await userEvent.fill(await shown("email"), "other@test.local");
     await submit().click();
 
-    await expect.element(page.getByText(WRITE_ERROR, { exact: false })).toBeVisible();
+    await expect
+      .element(page.getByText(WRITE_ERROR, { exact: false }))
+      .toBeVisible();
     expect(r.apollo.callsOf("userProfileUpdate")).toHaveLength(1);
     expect(savedToastsAddedSince(toastsBefore)()).toBe(0);
     expect(r.store.getState().user.emailVerified).toBe("yes");

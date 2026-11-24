@@ -12,8 +12,10 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { connectLocationTerms, contentSetting } from "./helpers";
 
-const SETTINGS = "query ($scope: String!) { settings(scope: $scope) { id key scope value createdAt updatedAt } }";
-const SETTING = "query ($id: Int!) { setting(id: $id) { id key scope value createdAt updatedAt } }";
+const SETTINGS =
+  "query ($scope: String!) { settings(scope: $scope) { id key scope value createdAt updatedAt } }";
+const SETTING =
+  "query ($id: Int!) { setting(id: $id) { id key scope value createdAt updatedAt } }";
 const FRONTEND_SETTINGS = `query {
   frontendSettings {
     suggestionsIntro suggestionsIntroEvent suggestionsMetaDesc suggestionsTandCInfo quickSearchInfo defaultMetaDesc
@@ -28,19 +30,41 @@ const MODULE_TAXONOMIES = `query ($key: String!) {
   moduleTaxonomies(key: $key) { id name slug collectPrimaryTerm isRequired hasColor terms { id name slug } }
 }`;
 
-const FORBIDDEN = [{ message: "Access Denied", extensions: { code: "FORBIDDEN" } }];
-const REFRESH = [{ message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } }];
+const FORBIDDEN = [
+  { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+];
+const REFRESH = [
+  {
+    message: "Authentication failed (maybe refresh)",
+    extensions: { code: "UNAUTHENTICATED" },
+  },
+];
 
 const settingRows = async () =>
-  (await testDb().setting.findMany({ orderBy: { id: "asc" } })).map((s) => ({ id: s.id, scope: s.scope, key: s.key, value: s.value }));
+  (await testDb().setting.findMany({ orderBy: { id: "asc" } })).map((s) => ({
+    id: s.id,
+    scope: s.scope,
+    key: s.key,
+    value: s.value,
+  }));
 
 describe("settings", () => {
   it("settings(scope) answers the rows of that scope for every caller, the scope column is not shown", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const hp = await f.setting({ key: "highlights", scope: "homepage", json: [{ type: "page", id: 3 }] });
-    await f.setting({ key: "contactEmail", scope: "settings", json: "a@test.local" });
-    const row = await testDb().setting.findUniqueOrThrow({ where: { id: hp.id } });
+    const hp = await f.setting({
+      key: "highlights",
+      scope: "homepage",
+      json: [{ type: "page", id: 3 }],
+    });
+    await f.setting({
+      key: "contactEmail",
+      scope: "settings",
+      json: "a@test.local",
+    });
+    const row = await testDb().setting.findUniqueOrThrow({
+      where: { id: hp.id },
+    });
     const expected = {
       settings: [
         {
@@ -67,33 +91,70 @@ describe("settings", () => {
 
   it("setting(id) is refused for everybody but an administrator", async () => {
     const api = await startTestApi();
-    const { id } = await contentSetting("settings", "contactEmail", "a@test.local");
+    const { id } = await contentSetting(
+      "settings",
+      "contactEmail",
+      "a@test.local"
+    );
     const editor = await api.loginAs("editor");
     const contributor = await api.loginAs("contributor");
 
     const anonymous = await api.gql(SETTING, { id });
-    expect({ data: anonymous.data, errors: anonymous.errors }).toEqual({ data: { setting: null }, errors: FORBIDDEN });
+    expect({ data: anonymous.data, errors: anonymous.errors }).toEqual({
+      data: { setting: null },
+      errors: FORBIDDEN,
+    });
     for (const session of [editor, contributor]) {
       const res = await api.gql(SETTING, { id }, { as: session });
-      expect({ data: res.data, errors: res.errors }).toEqual({ data: { setting: null }, errors: FORBIDDEN });
+      expect({ data: res.data, errors: res.errors }).toEqual({
+        data: { setting: null },
+        errors: FORBIDDEN,
+      });
     }
-    const refreshOnly = await api.gql(SETTING, { id }, { cookie: editor.refreshCookie });
-    expect({ data: refreshOnly.data, errors: refreshOnly.errors }).toEqual({ data: { setting: null }, errors: REFRESH });
+    const refreshOnly = await api.gql(
+      SETTING,
+      { id },
+      { cookie: editor.refreshCookie }
+    );
+    expect({ data: refreshOnly.data, errors: refreshOnly.errors }).toEqual({
+      data: { setting: null },
+      errors: REFRESH,
+    });
   });
 
   it("frontendSettings answers the public settings and the mapped taxonomies with their terms, for every caller", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const tax = await f.taxonomy({ name: "Art", nameEn: "Kind", modules: ["location"], terms: [{ name: "Museum", nameEn: "Museum en" }, "Galerie"] });
-    await f.setting({ key: "taxMapping", json: { eventType: String(getBaseline().eventType.taxonomyId), typeOfInstitution: String(tax.id) } });
-    await f.setting({ key: "suggestionsIntro", json: { de: "Intro", en: "Intro en" } });
-    await f.setting({ key: "suggestionsIntroEvent", json: { de: "Intro Ereignis" } });
+    const tax = await f.taxonomy({
+      name: "Art",
+      nameEn: "Kind",
+      modules: ["location"],
+      terms: [{ name: "Museum", nameEn: "Museum en" }, "Galerie"],
+    });
+    await f.setting({
+      key: "taxMapping",
+      json: {
+        eventType: String(getBaseline().eventType.taxonomyId),
+        typeOfInstitution: String(tax.id),
+      },
+    });
+    await f.setting({
+      key: "suggestionsIntro",
+      json: { de: "Intro", en: "Intro en" },
+    });
+    await f.setting({
+      key: "suggestionsIntroEvent",
+      json: { de: "Intro Ereignis" },
+    });
     await f.setting({ key: "suggestionsMetaDesc", json: { de: "Meta" } });
     await f.setting({ key: "suggestionsTandCInfo", json: { de: "AGB" } });
     await f.setting({ key: "quickSearchInfo", json: { de: "Suche" } });
     await f.setting({ key: "defaultMetaDesc", json: { de: "Standard" } });
     await f.setting({ key: "centerOfGravity", json: { lat: 52.5, lng: 13.4 } });
-    await f.setting({ key: "frontendMapStyeJsonUrl", json: "https://tiles.test/style.json" });
+    await f.setting({
+      key: "frontendMapStyeJsonUrl",
+      json: "https://tiles.test/style.json",
+    });
     const loc = await f.location();
     await connectLocationTerms(loc.id, [tax.terms[0].id]);
     const eventTaxonomy = getBaseline().eventType;
@@ -110,11 +171,18 @@ describe("settings", () => {
       quickSearchInfo: { de: "Suche" },
       defaultMetaDesc: { de: "Standard" },
       centerOfGravity: { lat: 52.5, lng: 13.4 },
-      taxMapping: { eventType: String(eventTaxonomy.taxonomyId), typeOfInstitution: String(tax.id) },
+      taxMapping: {
+        eventType: String(eventTaxonomy.taxonomyId),
+        typeOfInstitution: String(tax.id),
+      },
       mapJsonUrl: "https://tiles.test/style.json",
     });
-    const byId = Object.fromEntries(fs.taxonomies.map((t: { id: number }) => [t.id, t]));
-    expect(Object.keys(byId).sort()).toEqual([String(eventTaxonomy.taxonomyId), String(tax.id)].sort());
+    const byId = Object.fromEntries(
+      fs.taxonomies.map((t: { id: number }) => [t.id, t])
+    );
+    expect(Object.keys(byId).sort()).toEqual(
+      [String(eventTaxonomy.taxonomyId), String(tax.id)].sort()
+    );
     expect(byId[tax.id]).toMatchObject({
       id: tax.id,
       name: { de: "Art", en: "Kind" },
@@ -123,7 +191,9 @@ describe("settings", () => {
       collectPrimaryTerm: null,
       termCount: 0,
     });
-    const museum = byId[tax.id].terms.find((t: { id: number }) => t.id === tax.terms[0].id);
+    const museum = byId[tax.id].terms.find(
+      (t: { id: number }) => t.id === tax.terms[0].id
+    );
     expect(museum).toEqual({
       id: tax.terms[0].id,
       taxonomyId: tax.id,
@@ -135,9 +205,13 @@ describe("settings", () => {
       hasReducedVisibility: false,
       _count: { locations: 1, events: 0 },
     });
-    const galerie = byId[tax.id].terms.find((t: { id: number }) => t.id === tax.terms[1].id);
+    const galerie = byId[tax.id].terms.find(
+      (t: { id: number }) => t.id === tax.terms[1].id
+    );
     expect(galerie._count).toEqual({ locations: 0, events: 0 });
-    expect(byId[eventTaxonomy.taxonomyId].terms).toHaveLength(eventTaxonomy.terms.length);
+    expect(byId[eventTaxonomy.taxonomyId].terms).toHaveLength(
+      eventTaxonomy.terms.length
+    );
 
     for (const options of [{ cookie: user.refreshCookie }, { as: user }]) {
       const other = await api.gql(FRONTEND_SETTINGS, {}, options);
@@ -184,10 +258,23 @@ describe("settingsUpdate", () => {
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({ settingsUpdate: { result: true } });
-    const rows = await testDb().setting.findMany({ where: { key: { in: ["contactEmail", "highlights"] } }, orderBy: { key: "asc" } });
-    expect(rows.map((r) => ({ scope: r.scope, key: r.key, value: r.value }))).toEqual([
-      { scope: "settings", key: "contactEmail", value: { json: "neu@test.local" } },
-      { scope: "homepage", key: "highlights", value: { json: [{ type: "page", id: 4 }] } },
+    const rows = await testDb().setting.findMany({
+      where: { key: { in: ["contactEmail", "highlights"] } },
+      orderBy: { key: "asc" },
+    });
+    expect(
+      rows.map((r) => ({ scope: r.scope, key: r.key, value: r.value }))
+    ).toEqual([
+      {
+        scope: "settings",
+        key: "contactEmail",
+        value: { json: "neu@test.local" },
+      },
+      {
+        scope: "homepage",
+        key: "highlights",
+        value: { json: [{ type: "page", id: 4 }] },
+      },
     ]);
   });
 
@@ -199,8 +286,18 @@ describe("settingsUpdate", () => {
     const res = await api.gql(SETTINGS_UPDATE_NO_DATA, {}, { as: admin });
 
     expect(res.data).toBeNull();
-    expect(res.errors?.map((e) => ({ message: e.message, code: e.extensions?.code, path: e.path }))).toEqual([
-      { message: "Settings update failed", code: "INTERNAL_SERVER_ERROR", path: ["settingsUpdate"] },
+    expect(
+      res.errors?.map((e) => ({
+        message: e.message,
+        code: e.extensions?.code,
+        path: e.path,
+      }))
+    ).toEqual([
+      {
+        message: "Settings update failed",
+        code: "INTERNAL_SERVER_ERROR",
+        path: ["settingsUpdate"],
+      },
     ]);
     expect(await settingRows()).toEqual(before);
   });
@@ -212,13 +309,30 @@ describe("settingsUpdate", () => {
     const contributor = await api.loginAs("contributor");
 
     const anonymous = await api.gql(SETTINGS_UPDATE, { data: DATA });
-    expect({ data: anonymous.data, errors: anonymous.errors }).toEqual({ data: null, errors: FORBIDDEN });
+    expect({ data: anonymous.data, errors: anonymous.errors }).toEqual({
+      data: null,
+      errors: FORBIDDEN,
+    });
     for (const session of [editor, contributor]) {
-      const res = await api.gql(SETTINGS_UPDATE, { data: DATA }, { as: session });
-      expect({ data: res.data, errors: res.errors }).toEqual({ data: null, errors: FORBIDDEN });
+      const res = await api.gql(
+        SETTINGS_UPDATE,
+        { data: DATA },
+        { as: session }
+      );
+      expect({ data: res.data, errors: res.errors }).toEqual({
+        data: null,
+        errors: FORBIDDEN,
+      });
     }
-    const refreshOnly = await api.gql(SETTINGS_UPDATE, { data: DATA }, { cookie: editor.refreshCookie });
-    expect({ data: refreshOnly.data, errors: refreshOnly.errors }).toEqual({ data: null, errors: REFRESH });
+    const refreshOnly = await api.gql(
+      SETTINGS_UPDATE,
+      { data: DATA },
+      { cookie: editor.refreshCookie }
+    );
+    expect({ data: refreshOnly.data, errors: refreshOnly.errors }).toEqual({
+      data: null,
+      errors: REFRESH,
+    });
 
     expect(await settingRows()).toEqual(before);
   });
@@ -231,12 +345,42 @@ describe("modules", () => {
     const user = await api.loginAs("user");
     const expected = {
       modules: [
-        { id: m.location.id, key: "location", name: { de: "Kartenpunkte", en: "Locations" }, withTaxonomies: true },
-        { id: m.event.id, key: "event", name: { de: "Veranstaltungen", en: "Events" }, withTaxonomies: true },
-        { id: m.tour.id, key: "tour", name: { de: "Touren", en: "Tours" }, withTaxonomies: false },
-        { id: m.page.id, key: "page", name: { de: "Seiten", en: "Pages" }, withTaxonomies: false },
-        { id: m.users.id, key: "users", name: { de: "Nutzer", en: "Users" }, withTaxonomies: false },
-        { id: m.settings.id, key: "settings", name: { de: "Einstellungen", en: "Settings" }, withTaxonomies: false },
+        {
+          id: m.location.id,
+          key: "location",
+          name: { de: "Kartenpunkte", en: "Locations" },
+          withTaxonomies: true,
+        },
+        {
+          id: m.event.id,
+          key: "event",
+          name: { de: "Veranstaltungen", en: "Events" },
+          withTaxonomies: true,
+        },
+        {
+          id: m.tour.id,
+          key: "tour",
+          name: { de: "Touren", en: "Tours" },
+          withTaxonomies: false,
+        },
+        {
+          id: m.page.id,
+          key: "page",
+          name: { de: "Seiten", en: "Pages" },
+          withTaxonomies: false,
+        },
+        {
+          id: m.users.id,
+          key: "users",
+          name: { de: "Nutzer", en: "Users" },
+          withTaxonomies: false,
+        },
+        {
+          id: m.settings.id,
+          key: "settings",
+          name: { de: "Einstellungen", en: "Settings" },
+          withTaxonomies: false,
+        },
       ],
     };
 
@@ -250,11 +394,21 @@ describe("modules", () => {
   it("moduleTaxonomies(key) answers the taxonomies of the module with their terms, for every caller", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const tax = await f.taxonomy({ name: "Art", nameEn: "Kind", modules: ["location"], terms: ["Museum", "Galerie"], isRequired: true });
+    const tax = await f.taxonomy({
+      name: "Art",
+      nameEn: "Kind",
+      modules: ["location"],
+      terms: ["Museum", "Galerie"],
+      isRequired: true,
+    });
     const user = await api.loginAs("user");
 
     for (const options of [{}, { cookie: user.refreshCookie }, { as: user }]) {
-      const res = await api.gql(MODULE_TAXONOMIES, { key: "location" }, options);
+      const res = await api.gql(
+        MODULE_TAXONOMIES,
+        { key: "location" },
+        options
+      );
       expect(res.errors).toBeUndefined();
       expect(res.data).toEqual({
         moduleTaxonomies: [
@@ -266,8 +420,16 @@ describe("modules", () => {
             isRequired: true,
             hasColor: false,
             terms: [
-              { id: tax.terms[1].id, name: { de: "Galerie", en: "Galerie" }, slug: { de: "galerie", en: "galerie" } },
-              { id: tax.terms[0].id, name: { de: "Museum", en: "Museum" }, slug: { de: "museum", en: "museum" } },
+              {
+                id: tax.terms[1].id,
+                name: { de: "Galerie", en: "Galerie" },
+                slug: { de: "galerie", en: "galerie" },
+              },
+              {
+                id: tax.terms[0].id,
+                name: { de: "Museum", en: "Museum" },
+                slug: { de: "museum", en: "museum" },
+              },
             ],
           },
         ],

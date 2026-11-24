@@ -1,14 +1,13 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-
 import { AppSettings, AppSetting } from "~/config";
 
 const settingSlice = createSlice({
   name: "settings",
   initialState: {
-    settings: {}
+    settings: {},
   } as {
-    settings: AppSettings,
+    settings: AppSettings;
   },
   reducers: {
     settingUpdate(state, action: PayloadAction<AppSetting>) {

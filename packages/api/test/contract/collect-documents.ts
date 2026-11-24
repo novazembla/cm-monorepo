@@ -23,7 +23,9 @@ import { REPO_ROOT } from "../support/paths";
  * imports, and graphql refuses schema objects from "another module or realm".
  * Use this for every call that receives the runtime schema.
  */
-export const graphql = createRequire(import.meta.url)("graphql") as typeof import("graphql");
+export const graphql = createRequire(import.meta.url)(
+  "graphql"
+) as typeof import("graphql");
 const { Kind, parse } = graphql;
 
 export const BACKEND_SRC = resolve(REPO_ROOT, "apps/backend/src");
@@ -35,10 +37,15 @@ export async function loadRuntimeSchema(): Promise<GraphQLSchema> {
 }
 
 export const isDocumentNode = (v: unknown): v is DocumentNode =>
-  !!v && typeof v === "object" && (v as { kind?: unknown }).kind === Kind.DOCUMENT && Array.isArray((v as DocumentNode).definitions);
+  !!v &&
+  typeof v === "object" &&
+  (v as { kind?: unknown }).kind === Kind.DOCUMENT &&
+  Array.isArray((v as DocumentNode).definitions);
 
 /** Every DocumentNode exported by @culturemap/core, sorted by export name. */
-export function collectCoreDocuments(core: Record<string, unknown>): { name: string; doc: DocumentNode }[] {
+export function collectCoreDocuments(
+  core: Record<string, unknown>
+): { name: string; doc: DocumentNode }[] {
   return Object.entries(core)
     .filter(([, v]) => isDocumentNode(v))
     .map(([name, v]) => ({ name, doc: v as DocumentNode }))
@@ -65,10 +72,14 @@ export interface InlineDocument {
   source: string;
 }
 
-const GQL_TEMPLATE = /(?:(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*)?\bgql\s*`([^`]*)`/g;
+const GQL_TEMPLATE =
+  /(?:(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*)?\bgql\s*`([^`]*)`/g;
 
 /** Extract the gql`…` templates of one source text. Throws on `${` interpolation. */
-export function extractGqlTemplates(text: string, file: string): InlineDocument[] {
+export function extractGqlTemplates(
+  text: string,
+  file: string
+): InlineDocument[] {
   const out: InlineDocument[] = [];
   let m: RegExpExecArray | null;
   let n = 0;
@@ -98,10 +109,13 @@ export function collectInlineGql(root: string = BACKEND_SRC): InlineDocument[] {
   return out;
 }
 
-const CORE_IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']@culturemap\/core["']/g;
+const CORE_IMPORT =
+  /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']@culturemap\/core["']/g;
 
 /** Names ending in `GQL` that apps/backend/src imports from @culturemap/core, with the importing files. */
-export function collectSpaCoreImports(root: string = BACKEND_SRC): Map<string, string[]> {
+export function collectSpaCoreImports(
+  root: string = BACKEND_SRC
+): Map<string, string[]> {
   const used = new Map<string, string[]>();
   for (const f of walk(root, [".ts", ".tsx"])) {
     const text = readFileSync(f, "utf8");
@@ -109,7 +123,11 @@ export function collectSpaCoreImports(root: string = BACKEND_SRC): Map<string, s
     let m: RegExpExecArray | null;
     while ((m = CORE_IMPORT.exec(text))) {
       for (const part of m[1].split(",")) {
-        const name = part.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0].trim();
+        const name = part
+          .trim()
+          .replace(/^type\s+/, "")
+          .split(/\s+as\s+/)[0]
+          .trim();
         if (!name.endsWith("GQL")) continue;
         const files = used.get(name) ?? [];
         files.push(relative(REPO_ROOT, f));
@@ -123,12 +141,18 @@ export function collectSpaCoreImports(root: string = BACKEND_SRC): Map<string, s
 export const parseInline = (d: InlineDocument): DocumentNode => parse(d.source);
 
 /** Top-level fields of every operation in a document (fragments spread at the root are not used in this codebase). */
-export function rootFieldsOf(doc: DocumentNode): { operation: "query" | "mutation" | "subscription"; field: string }[] {
-  const out: { operation: "query" | "mutation" | "subscription"; field: string }[] = [];
+export function rootFieldsOf(
+  doc: DocumentNode
+): { operation: "query" | "mutation" | "subscription"; field: string }[] {
+  const out: {
+    operation: "query" | "mutation" | "subscription";
+    field: string;
+  }[] = [];
   for (const def of doc.definitions) {
     if (def.kind !== Kind.OPERATION_DEFINITION) continue;
     for (const sel of def.selectionSet.selections) {
-      if (sel.kind === Kind.FIELD && sel.name.value !== "__typename") out.push({ operation: def.operation, field: sel.name.value });
+      if (sel.kind === Kind.FIELD && sel.name.value !== "__typename")
+        out.push({ operation: def.operation, field: sel.name.value });
     }
   }
   return out;

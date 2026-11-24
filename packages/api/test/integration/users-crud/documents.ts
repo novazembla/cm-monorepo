@@ -114,14 +114,17 @@ export const updateInput = (o: Record<string, unknown> = {}) => ({
 });
 
 /** The message of the first error, or undefined when there was none. */
-export const firstError = (res: GqlResult): string | undefined => res.errors?.[0]?.message;
+export const firstError = (res: GqlResult): string | undefined =>
+  res.errors?.[0]?.message;
 
 /** True when the call was refused with "Access Denied" (FORBIDDEN) and gave no data. */
 export const isDenied = (res: GqlResult, field: string): boolean =>
-  res.errors?.[0]?.message === "Access Denied" && (res.data?.[field] ?? null) === null;
+  res.errors?.[0]?.message === "Access Denied" &&
+  (res.data?.[field] ?? null) === null;
 
 /** What an anonymous or role-less caller sees: not authorised (either text) and no data. */
-export const isRefused = (res: GqlResult, field: string): boolean => (res.errors?.length ?? 0) > 0 && (res.data?.[field] ?? null) === null;
+export const isRefused = (res: GqlResult, field: string): boolean =>
+  (res.errors?.length ?? 0) > 0 && (res.data?.[field] ?? null) === null;
 
 export type { Session, TestApi };
 

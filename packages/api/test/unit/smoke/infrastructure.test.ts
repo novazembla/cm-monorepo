@@ -34,7 +34,9 @@ describe("WP0 smoke: imports", () => {
   it("imports core, the schema and the whole API barrel without writing into the repo", async () => {
     const before = mtimes();
     const core = await import("@culturemap/core");
-    expect(core.roles.getExtendedPermissions("editor")).toContain("eventUpdate");
+    expect(core.roles.getExtendedPermissions("editor")).toContain(
+      "eventUpdate"
+    );
 
     const { schema } = await import("../../../src/schema/schema");
     expect(schema.getQueryType()?.getFields().events).toBeDefined();
@@ -53,10 +55,13 @@ describe("WP0 smoke: imports", () => {
     "import.berlin.de.calendar",
     "processEventDataImportFile",
     "processEventDataExportFile",
-  ])("script %s can be imported without running (seams A1–A4)", async (name) => {
-    const mod = await import(`../../../src/scripts/${name}.ts`);
-    expect(typeof mod.run).toBe("function");
-  });
+  ])(
+    "script %s can be imported without running (seams A1–A4)",
+    async (name) => {
+      const mod = await import(`../../../src/scripts/${name}.ts`);
+      expect(typeof mod.run).toBe("function");
+    }
+  );
 
   it("isMainModule is false for an imported module (A1)", async () => {
     const { isMainModule } = await import("../../../src/utils/isMainModule");
@@ -69,21 +74,29 @@ describe("WP0 smoke: network guard", () => {
   it("axios GET https://www.berlin.de fails fast", async () => {
     const axios = (await import("axios")).default;
     const t0 = Date.now();
-    await expect(axios.get("https://www.berlin.de/", { timeout: 5000 })).rejects.toThrow();
+    await expect(
+      axios.get("https://www.berlin.de/", { timeout: 5000 })
+    ).rejects.toThrow();
     expect(Date.now() - t0).toBeLessThan(2000);
   });
 
   it("fetch https://www.berlin.de fails fast", async () => {
     const t0 = Date.now();
-    await expect(fetch("https://www.berlin.de/", { signal: AbortSignal.timeout(5000) })).rejects.toThrow();
+    await expect(
+      fetch("https://www.berlin.de/", { signal: AbortSignal.timeout(5000) })
+    ).rejects.toThrow();
     expect(Date.now() - t0).toBeLessThan(2000);
   });
 });
 
 describe("WP0 smoke: time helpers", () => {
   it("berlin() converts wall time independent of TZ", () => {
-    expect(berlin("2030-05-01 10:00").toISOString()).toBe("2030-05-01T08:00:00.000Z");
-    expect(berlin("2030-01-15 10:00").toISOString()).toBe("2030-01-15T09:00:00.000Z");
+    expect(berlin("2030-05-01 10:00").toISOString()).toBe(
+      "2030-05-01T08:00:00.000Z"
+    );
+    expect(berlin("2030-01-15 10:00").toISOString()).toBe(
+      "2030-01-15T09:00:00.000Z"
+    );
     expect(toBerlinDay(new Date("2030-04-30T23:30:00Z"))).toBe("2030-05-01");
   });
 
@@ -91,7 +104,9 @@ describe("WP0 smoke: time helpers", () => {
     useTimeZone("UTC");
     it("switches process TZ and berlin() still gives Berlin time", () => {
       expect(new Date("2030-07-01T12:00:00Z").getHours()).toBe(12);
-      expect(berlin("2030-07-01 11:00").toISOString()).toBe("2030-07-01T09:00:00.000Z");
+      expect(berlin("2030-07-01 11:00").toISOString()).toBe(
+        "2030-07-01T09:00:00.000Z"
+      );
     });
   });
 

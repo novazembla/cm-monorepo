@@ -35,8 +35,16 @@ const CATEGORIES = [
   { title: "Category:Graffiti in Berlin-Lichtenberg", max: 3, kind: "art" },
   { title: "Category:Sculptures in Berlin-Lichtenberg", max: 5, kind: "art" },
   { title: "Category:Mosaics in Berlin-Lichtenberg", max: 2, kind: "art" },
-  { title: "Category:Monuments and memorials in Berlin-Lichtenberg", max: 5, kind: "memorial" },
-  { title: "Category:Buildings in Berlin-Lichtenberg", max: 7, kind: "building" },
+  {
+    title: "Category:Monuments and memorials in Berlin-Lichtenberg",
+    max: 5,
+    kind: "memorial",
+  },
+  {
+    title: "Category:Buildings in Berlin-Lichtenberg",
+    max: 7,
+    kind: "building",
+  },
   { title: "Category:Das Weite Theater", max: 2, kind: "venue" },
   { title: "Category:Fountains in Berlin-Lichtenberg", max: 2, kind: "place" },
   { title: "Category:Squares in Berlin-Lichtenberg", max: 3, kind: "place" },
@@ -60,15 +68,27 @@ const EXCLUDE = new Set([
 const ALLOWED_LICENSE = /^(public domain|pd(\b|-)|cc0|cc[ -]by(-sa)?[ -]\d)/i;
 
 const stripHtml = (s = "") =>
-  s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
+  s
+    .replace(/<[^>]*>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const slugify = (s) =>
   s
     .toLowerCase()
-    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-    .normalize("NFKD").replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-    .slice(0, 50).replace(/-+$/, "");
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50)
+    .replace(/-+$/, "");
 
 async function api(params) {
   const url = `${API}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`;
@@ -82,9 +102,13 @@ async function politeFetch(url) {
   for (let attempt = 1; attempt <= 5; attempt++) {
     const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
     if (res.ok) return res;
-    if (attempt === 5 || (res.status !== 429 && res.status < 500)) throw new Error(`Commons ${res.status} for ${url}`);
+    if (attempt === 5 || (res.status !== 429 && res.status < 500))
+      throw new Error(`Commons ${res.status} for ${url}`);
     const retryAfter = Number(res.headers.get("retry-after"));
-    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 5000 * 2 ** (attempt - 1);
+    const wait =
+      Number.isFinite(retryAfter) && retryAfter > 0
+        ? retryAfter * 1000
+        : 5000 * 2 ** (attempt - 1);
     console.warn(`  ${res.status}, waiting ${Math.round(wait / 1000)} s`);
     await sleep(wait);
   }
@@ -108,14 +132,17 @@ async function candidates(category) {
     for (const page of data.query?.pages ?? []) {
       const info = page.imageinfo?.[0];
       if (EXCLUDE.has(page.title)) continue;
-      if (!info || info.mime !== "image/jpeg" || info.width < MIN_WIDTH) continue;
+      if (!info || info.mime !== "image/jpeg" || info.width < MIN_WIDTH)
+        continue;
       if (info.height > info.width * 1.6) continue; // very tall portraits crop badly as hero images
       const m = info.extmetadata ?? {};
       const license = stripHtml(m.LicenseShortName?.value);
       if (!ALLOWED_LICENSE.test(license)) continue;
-      if (/nd|nc/i.test(license.replace(/^cc[ -]/i, "").split(/[ -]\d/)[0])) continue; // no ND/NC variants
+      if (/nd|nc/i.test(license.replace(/^cc[ -]/i, "").split(/[ -]\d/)[0]))
+        continue; // no ND/NC variants
       const author = stripHtml(m.Artist?.value) || "unknown";
-      if (/unknown/i.test(author) && !/public domain|pd/i.test(license)) continue; // BY needs a named author
+      if (/unknown/i.test(author) && !/public domain|pd/i.test(license))
+        continue; // BY needs a named author
       out.push({
         title: page.title,
         category: category.title,
@@ -133,7 +160,9 @@ async function candidates(category) {
     cont = data.continue ?? null;
   } while (cont && out.length < category.max * 4);
   // deterministic choice: widest first, then title
-  return out.sort((a, b) => b.width - a.width || a.title.localeCompare(b.title)).slice(0, category.max);
+  return out
+    .sort((a, b) => b.width - a.width || a.title.localeCompare(b.title))
+    .slice(0, category.max);
 }
 
 async function main() {
@@ -149,13 +178,15 @@ async function main() {
   }
   const chosen = picked.slice(0, TARGET);
   if (DRY_RUN) {
-    for (const c of chosen) console.log(`- ${c.title} | ${c.license} | ${c.author}`);
+    for (const c of chosen)
+      console.log(`- ${c.title} | ${c.license} | ${c.author}`);
     console.log(`${chosen.length} photos (dry run)`);
     return;
   }
 
   mkdirSync(OUT_DIR, { recursive: true });
-  for (const f of readdirSync(OUT_DIR)) if (f.endsWith(".jpg")) rmSync(join(OUT_DIR, f));
+  for (const f of readdirSync(OUT_DIR))
+    if (f.endsWith(".jpg")) rmSync(join(OUT_DIR, f));
 
   const manifest = [];
   for (const [i, c] of chosen.entries()) {
@@ -171,7 +202,12 @@ async function main() {
     const buf = Buffer.from(await res.arrayBuffer());
     const out = await sharp(buf)
       .rotate()
-      .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })
+      .resize({
+        width: MAX_EDGE,
+        height: MAX_EDGE,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
       .jpeg({ quality: 80, mozjpeg: true })
       .toBuffer({ resolveWithObject: true });
     writeFileSync(join(OUT_DIR, file), out.data);
@@ -192,7 +228,10 @@ async function main() {
     await sleep(1500); // be polite to the Commons servers
   }
 
-  writeFileSync(join(OUT_DIR, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(
+    join(OUT_DIR, "manifest.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`
+  );
   const lines = [
     "# Photo credits",
     "",

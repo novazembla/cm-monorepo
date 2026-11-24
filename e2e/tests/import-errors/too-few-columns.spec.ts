@@ -29,7 +29,10 @@ const MODULES = [
     type: "event",
     openList: (page: Page) => openEventsList(page, 0),
     // 3 recognised headers and one matching data row; events have 5 required column groups
-    csv: ["Event ID;Title (DE);Dates (ISO)", "csv-e2e-1;CSV Konzert Eins;2030-06-01T17:00:00.000Z - 2030-06-01T20:00:00.000Z"],
+    csv: [
+      "Event ID;Title (DE);Dates (ISO)",
+      "csv-e2e-1;CSV Konzert Eins;2030-06-01T17:00:00.000Z - 2030-06-01T20:00:00.000Z",
+    ],
     requiredGroups: 5,
   },
   {
@@ -56,37 +59,69 @@ test.describe("Import of a CSV with too few columns @import-errors", () => {
       await page.getByRole("link", { name: "Imports", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/${m.path}/import$`));
       await page.getByRole("link", { name: "New import" }).click();
-      await page.getByRole("textbox", { name: "Title" }).fill("Zu wenige Spalten");
+      await page
+        .getByRole("textbox", { name: "Title" })
+        .fill("Zu wenige Spalten");
       await page.getByRole("button", { name: "Save draft" }).click();
       await expect(savedToast(page)).toBeVisible();
       await expect(page).toHaveURL(new RegExp(`/${m.path}/import/\\d+$`));
       const importId = Number(page.url().split("/").pop());
 
       // real upload through the drop zone's file chooser
-      const uploaded = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname.endsWith("/import"));
+      const uploaded = page.waitForResponse(
+        (r) =>
+          r.request().method() === "POST" &&
+          new URL(r.url()).pathname.endsWith("/import")
+      );
       const chooserP = page.waitForEvent("filechooser");
-      await page.getByText("Drag & drop an file here, or click to select one").click();
-      await (await chooserP).setFiles({ name: "zu-wenige-spalten.csv", mimeType: "text/csv", buffer: Buffer.from(m.csv.join("\n") + "\n", "utf8") });
+      await page
+        .getByText("Drag & drop an file here, or click to select one")
+        .click();
+      await (await chooserP).setFiles({
+        name: "zu-wenige-spalten.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(m.csv.join("\n") + "\n", "utf8"),
+      });
 
       const response = await uploaded;
       expect(response.status()).toBe(200);
       const body = await response.json();
       expect(body.file).toBeNull();
-      expect(body.initialParseResult.errors).toEqual([minColumnsError(m.requiredGroups)]);
+      expect(body.initialParseResult.errors).toEqual([
+        minColumnsError(m.requiredGroups),
+      ]);
 
       // the screen has taken the answer: the error is listed
       await expect(page.getByText("Errors", { exact: true })).toBeVisible();
-      await expect(page.getByRole("listitem").filter({ hasText: minColumnsError(m.requiredGroups) })).toBeVisible();
+      await expect(
+        page
+          .getByRole("listitem")
+          .filter({ hasText: minColumnsError(m.requiredGroups) })
+      ).toBeVisible();
 
       // no mapping table, Schedule disabled, the drop zone is offered again
-      await expect(page.getByText("CSV column(s) to database columns mapping")).toHaveCount(0);
-      await expect(page.getByRole("combobox", { name: "CSV 1" })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Schedule import" })).toBeDisabled();
-      await expect(page.getByText("Drag & drop an file here, or click to select one")).toBeVisible();
+      await expect(
+        page.getByText("CSV column(s) to database columns mapping")
+      ).toHaveCount(0);
+      await expect(page.getByRole("combobox", { name: "CSV 1" })).toHaveCount(
+        0
+      );
+      await expect(
+        page.getByRole("button", { name: "Schedule import" })
+      ).toBeDisabled();
+      await expect(
+        page.getByText("Drag & drop an file here, or click to select one")
+      ).toBeVisible();
 
       // the import row is unchanged: CREATED, no file
-      const imp = await e2eDb().dataImport.findUnique({ where: { id: importId } });
-      expect(imp).toMatchObject({ type: m.type, status: DataImportStatus.CREATED, fileId: null });
+      const imp = await e2eDb().dataImport.findUnique({
+        where: { id: importId },
+      });
+      expect(imp).toMatchObject({
+        type: m.type,
+        status: DataImportStatus.CREATED,
+        fileId: null,
+      });
     });
   }
 });

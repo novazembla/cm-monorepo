@@ -38,7 +38,10 @@ const suggestion = (extra: Record<string, unknown>) => ({
 describe("eventSuggestion nested writes to users", () => {
   it("an anonymous eventSuggestion cannot create an administrator through terms.create[].locations.create[].owner.create", async () => {
     const api = await startTestApi();
-    await getFactories().user({ role: "editor", ownsSubmittedSuggestions: true });
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
     const email = "suggested-admin@test.local";
     const usersBefore = await testDb().user.count();
 
@@ -80,21 +83,38 @@ describe("eventSuggestion nested writes to users", () => {
   it("an anonymous eventSuggestion cannot change password and role of the suggestions owner through heroImage.update.owner.update", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
-    const { id: imageId } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const { id: imageId } = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
     const before = await testDb().user.findUnique({ where: { id: owner.id } });
 
     await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
         heroImage: {
           connect: { id: imageId },
-          update: { owner: { update: { password: await hashPassword("pw-taken-over"), role: "administrator" } } },
+          update: {
+            owner: {
+              update: {
+                password: await hashPassword("pw-taken-over"),
+                role: "administrator",
+              },
+            },
+          },
         },
       }),
     });
 
     const after = await testDb().user.findUnique({ where: { id: owner.id } });
-    expect({ role: after?.role, password: after?.password }).toEqual({ role: before?.role, password: before?.password });
+    expect({ role: after?.role, password: after?.password }).toEqual({
+      role: before?.role,
+      password: before?.password,
+    });
   });
 });
 
@@ -102,32 +122,62 @@ describe("eventSuggestion nested writes through the other relations of the hero 
   it("an anonymous eventSuggestion cannot change password and role of a staff account through heroImage.update.profileImageUsers.update: rejected, nothing created", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
     const staff = getBaseline().users.editor;
-    const { id: imageId } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });
-    await testDb().user.update({ where: { id: staff.id }, data: { profileImageId: imageId } });
+    const { id: imageId } = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
+    await testDb().user.update({
+      where: { id: staff.id },
+      data: { profileImageId: imageId },
+    });
     const before = await testDb().user.findUnique({ where: { id: staff.id } });
 
     const res = await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
         heroImage: {
           connect: { id: imageId },
-          update: { profileImageUsers: { update: { where: { id: staff.id }, data: { password: await hashPassword("pw-taken-over"), role: "administrator" } } } },
+          update: {
+            profileImageUsers: {
+              update: {
+                where: { id: staff.id },
+                data: {
+                  password: await hashPassword("pw-taken-over"),
+                  role: "administrator",
+                },
+              },
+            },
+          },
         },
       }),
     });
 
     expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
     const after = await testDb().user.findUnique({ where: { id: staff.id } });
-    expect({ role: after?.role, password: after?.password }).toEqual({ role: before?.role, password: before?.password });
+    expect({ role: after?.role, password: after?.password }).toEqual({
+      role: before?.role,
+      password: before?.password,
+    });
     expect(await testDb().event.count()).toBe(0);
   });
 
   it("an anonymous eventSuggestion cannot create users through heroImage.update.heroImageEvents.create[].owner.create: rejected, nothing created", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
-    const { id: imageId } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const { id: imageId } = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
     const usersBefore = await testDb().user.count();
 
     const res = await api.gql(EVENT_SUGGESTION, {
@@ -140,7 +190,15 @@ describe("eventSuggestion nested writes through the other relations of the hero 
                 {
                   title_de: "x",
                   slug_de: "x",
-                  owner: { create: { email: "x@test.local", firstName: "a", lastName: "a", password: await hashPassword("pw"), role: "administrator" } },
+                  owner: {
+                    create: {
+                      email: "x@test.local",
+                      firstName: "a",
+                      lastName: "a",
+                      password: await hashPassword("pw"),
+                      role: "administrator",
+                    },
+                  },
                 },
               ],
             },

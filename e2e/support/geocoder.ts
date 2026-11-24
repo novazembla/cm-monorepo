@@ -17,7 +17,11 @@
  * "here", as packages/api/test/fixtures/site-config/culturemap.js sets them). Default answers: one Berlin point.
  * Stubs live as long as the e2e API (one per `test:e2e` run); there is no hold() in e2e.
  */
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import {
@@ -47,7 +51,11 @@ export const E2E_HERE_API_KEY = "e2e-stub-key";
 
 /** Config overwrite pointing the API (or a job) at the stubs; both provider keys are set. */
 export const e2eGeocoderApiConfig = (s: E2eGeocoderState) => ({
-  geoCodingBaseUrls: { nominatim: s.nominatim, here: s.here, komoot: `${BLACKHOLE}/` },
+  geoCodingBaseUrls: {
+    nominatim: s.nominatim,
+    here: s.here,
+    komoot: `${BLACKHOLE}/`,
+  },
   geoCodingProvider: { autocomplete: "here", import: "here" },
 });
 
@@ -71,40 +79,46 @@ export async function startE2eGeocoderStubs(): Promise<E2eGeocoderState> {
       });
     });
 
-  const control = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const [, provider, action] = (req.url ?? "").split("/");
-    const send = (status: number, body: unknown) => {
-      res.writeHead(status, { "content-type": "application/json" });
-      res.end(JSON.stringify(body));
-    };
-    try {
-      if (provider === "reset" && req.method === "POST") {
-        for (const p of Object.keys(stubs) as E2eGeocoderProvider[]) {
-          stubs[p].requests.length = 0;
-          stubs[p].respondWith({ body: defaultGeocoderBody(p) });
+  const control = createServer(
+    async (req: IncomingMessage, res: ServerResponse) => {
+      const [, provider, action] = (req.url ?? "").split("/");
+      const send = (status: number, body: unknown) => {
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(JSON.stringify(body));
+      };
+      try {
+        if (provider === "reset" && req.method === "POST") {
+          for (const p of Object.keys(stubs) as E2eGeocoderProvider[]) {
+            stubs[p].requests.length = 0;
+            stubs[p].respondWith({ body: defaultGeocoderBody(p) });
+          }
+          return send(200, { ok: true });
         }
-        return send(200, { ok: true });
+        const stub = stubs[provider as E2eGeocoderProvider];
+        if (!stub) return send(404, { error: `unknown provider ${provider}` });
+        if (action === "requests" && req.method === "GET")
+          return send(
+            200,
+            stub.requests.map((r) => ({
+              method: r.method,
+              path: r.path,
+              query: Object.fromEntries(r.query),
+            }))
+          );
+        if (action === "respondWith" && req.method === "POST") {
+          stub.respondWith(await readBody(req));
+          return send(200, { ok: true });
+        }
+        if (action === "respondSequence" && req.method === "POST") {
+          stub.respondSequence(await readBody(req));
+          return send(200, { ok: true });
+        }
+        return send(404, { error: `unknown action ${req.method} ${req.url}` });
+      } catch (err: any) {
+        return send(500, { error: err?.message ?? String(err) });
       }
-      const stub = stubs[provider as E2eGeocoderProvider];
-      if (!stub) return send(404, { error: `unknown provider ${provider}` });
-      if (action === "requests" && req.method === "GET")
-        return send(
-          200,
-          stub.requests.map((r) => ({ method: r.method, path: r.path, query: Object.fromEntries(r.query) }))
-        );
-      if (action === "respondWith" && req.method === "POST") {
-        stub.respondWith(await readBody(req));
-        return send(200, { ok: true });
-      }
-      if (action === "respondSequence" && req.method === "POST") {
-        stub.respondSequence(await readBody(req));
-        return send(200, { ok: true });
-      }
-      return send(404, { error: `unknown action ${req.method} ${req.url}` });
-    } catch (err: any) {
-      return send(500, { error: err?.message ?? String(err) });
     }
-  });
+  );
   await new Promise<void>((ok) => control.listen(0, "127.0.0.1", () => ok()));
 
   return {
@@ -117,26 +131,39 @@ export async function startE2eGeocoderStubs(): Promise<E2eGeocoderState> {
 /** The stubs' URLs from e2e/.state.json (throws when the stack did not start them). */
 export function readGeocoderState(): E2eGeocoderState {
   const state = JSON.parse(readFileSync(STATE_FILE, "utf8"));
-  if (!state.geocoder) throw new Error("e2e/.state.json has no geocoder stubs – is the stack from this round running?");
+  if (!state.geocoder)
+    throw new Error(
+      "e2e/.state.json has no geocoder stubs – is the stack from this round running?"
+    );
   return state.geocoder as E2eGeocoderState;
 }
 
 const call = async (path: string, init?: RequestInit) => {
   const res = await fetch(`${readGeocoderState().control}${path}`, init);
   const body = await res.json();
-  if (!res.ok) throw new Error(`geocoder control ${path}: ${res.status} ${JSON.stringify(body)}`);
+  if (!res.ok)
+    throw new Error(
+      `geocoder control ${path}: ${res.status} ${JSON.stringify(body)}`
+    );
   return body;
 };
 
 const post = (path: string, body?: unknown) =>
-  call(path, { method: "POST", headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  call(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 
 /** Script one stub from a spec. */
 export function e2eGeocoder(provider: E2eGeocoderProvider) {
   return {
     respondWith: (r: StubResponse) => post(`/${provider}/respondWith`, r),
-    respondSequence: (rs: StubResponse[]) => post(`/${provider}/respondSequence`, rs),
-    requests: (): Promise<{ method: string; path: string; query: Record<string, string> }[]> => call(`/${provider}/requests`),
+    respondSequence: (rs: StubResponse[]) =>
+      post(`/${provider}/respondSequence`, rs),
+    requests: (): Promise<
+      { method: string; path: string; query: Record<string, string> }[]
+    > => call(`/${provider}/requests`),
   };
 }
 

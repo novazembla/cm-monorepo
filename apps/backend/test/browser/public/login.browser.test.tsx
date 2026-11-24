@@ -12,10 +12,20 @@ import Login from "~/pages/Login/Login";
 import { renderWithProviders } from "../../support/render";
 import { textbox } from "../form-messages-other/helpers";
 
-const byId = (id: string) => page.elementLocator(document.getElementById(id) as HTMLElement);
+const byId = (id: string) =>
+  page.elementLocator(document.getElementById(id) as HTMLElement);
 
-const renderLogin = (handlers: Record<string, any> = {}, config: Record<string, unknown> = {}) =>
-  renderWithProviders(<Login />, { route: "/login", path: "/login", user: null, handlers, config });
+const renderLogin = (
+  handlers: Record<string, any> = {},
+  config: Record<string, unknown> = {}
+) =>
+  renderWithProviders(<Login />, {
+    route: "/login",
+    path: "/login",
+    user: null,
+    handlers,
+    config,
+  });
 
 describe("Login page", () => {
   it("a malformed e-mail shows the e-mail format error and sends no authLogin (U-UI1)", async () => {
@@ -27,21 +37,30 @@ describe("Login page", () => {
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
     await expect.element(textbox("Email Address")).toBeInvalid();
-    await expect.element(textbox("Email Address")).toHaveAccessibleDescription("This field must be a valid email address");
+    await expect
+      .element(textbox("Email Address"))
+      .toHaveAccessibleDescription("This field must be a valid email address");
     expect(r.apollo.callsOf("authLogin")).toHaveLength(0);
   });
 
   it("an authLogin error answer shows 'The login failed. Please try again.' (U-UI2)", async () => {
-    const r = renderLogin({ authLogin: { errors: [{ message: "Invalid email or password" }] } });
+    const r = renderLogin({
+      authLogin: { errors: [{ message: "Invalid email or password" }] },
+    });
     await expect.element(textbox("Email Address")).toBeVisible();
 
     await userEvent.type(textbox("Email Address"), "editor@test.local");
     await userEvent.type(byId("password"), "wrong-password");
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
-    await expect.element(page.getByText("The login failed. Please try again.")).toBeVisible();
+    await expect
+      .element(page.getByText("The login failed. Please try again."))
+      .toBeVisible();
     expect(r.apollo.callsOf("authLogin")).toHaveLength(1);
-    expect(r.apollo.lastCall("authLogin")?.variables).toMatchObject({ email: "editor@test.local", password: "wrong-password" });
+    expect(r.apollo.lastCall("authLogin")?.variables).toMatchObject({
+      email: "editor@test.local",
+      password: "wrong-password",
+    });
     expect(r.history.location.pathname).toBe("/login");
   });
 
@@ -55,12 +74,18 @@ describe("Login page", () => {
 
   it("the register link is hidden by default and shown with open registration (U-UI2)", async () => {
     const hidden = renderLogin({}, { enableOpenRegistration: false });
-    await expect.element(page.getByRole("heading", { name: "Login" })).toBeVisible();
-    expect(page.getByRole("link", { name: "Register as new user" }).elements()).toHaveLength(0);
+    await expect
+      .element(page.getByRole("heading", { name: "Login" }))
+      .toBeVisible();
+    expect(
+      page.getByRole("link", { name: "Register as new user" }).elements()
+    ).toHaveLength(0);
     hidden.unmount();
 
     const shown = renderLogin({}, { enableOpenRegistration: true });
-    await expect.element(page.getByRole("link", { name: "Register as new user" })).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: "Register as new user" }))
+      .toBeVisible();
     await page.getByRole("link", { name: "Register as new user" }).click();
     expect(shown.history.location.pathname).toBe("/register");
   });

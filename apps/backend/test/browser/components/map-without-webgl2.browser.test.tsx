@@ -30,13 +30,16 @@ import { textbox } from "./helpers";
 /** The current value of an input found by a locator. */
 const inputValue = (locator: { element(): Element }) => {
   const el = locator.element();
-  if (!(el instanceof HTMLInputElement)) throw new Error("expected an input element");
+  if (!(el instanceof HTMLInputElement))
+    throw new Error("expected an input element");
   return el.value;
 };
 
 describe("a browser without WebGL2", () => {
-  const NOTICE_EN = "This browser cannot show the background map. You can still use the map tools.";
-  const NOTICE_DE = "Dieser Browser kann die Hintergrundkarte nicht anzeigen. Die Kartenwerkzeuge funktionieren trotzdem.";
+  const NOTICE_EN =
+    "This browser cannot show the background map. You can still use the map tools.";
+  const NOTICE_DE =
+    "Dieser Browser kann die Hintergrundkarte nicht anzeigen. Die Kartenwerkzeuge funktionieren trotzdem.";
 
   let spy: MockInstance | undefined;
   afterEach(() => {
@@ -47,39 +50,59 @@ describe("a browser without WebGL2", () => {
   /** Makes every canvas refuse a WebGL2 context, as a browser without it does; other contexts work as before. */
   const withoutWebGl2 = () => {
     const original = HTMLCanvasElement.prototype.getContext;
-    spy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
-      this: HTMLCanvasElement,
-      ...args: Parameters<typeof original>
-    ) {
-      if (args[0] === "webgl2") return null;
-      return original.apply(this, args);
-    });
+    spy = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockImplementation(function (
+        this: HTMLCanvasElement,
+        ...args: Parameters<typeof original>
+      ) {
+        if (args[0] === "webgl2") return null;
+        return original.apply(this, args);
+      });
   };
 
-  const notice = (text = NOTICE_EN) => page.getByRole("status").filter({ hasText: text });
-  const leafletContainer = () => document.querySelector<HTMLElement>(".leaflet-container");
+  const notice = (text = NOTICE_EN) =>
+    page.getByRole("status").filter({ hasText: text });
+  const leafletContainer = () =>
+    document.querySelector<HTMLElement>(".leaflet-container");
   const latitude = () => page.getByRole("spinbutton", { name: "Latitude" });
   const latitudeValue = () => inputValue(latitude());
 
   it("the location picker shows the notice, draws no base map and a click on the map still sets lat/lng", async () => {
     withoutWebGl2();
     mockWindowFetch();
-    const r = renderWithProviders(<LocationsUpdate />, { ...locationUpdateRoute(), handlers: locationHandlers() });
+    const r = renderWithProviders(<LocationsUpdate />, {
+      ...locationUpdateRoute(),
+      handlers: locationHandlers(),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Haus am See");
-    await expect.poll(() => !!leafletContainer(), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!leafletContainer(), { timeout: 5_000 })
+      .toBe(true);
     await expect.element(notice()).toBeVisible();
     expect(document.querySelector(".leaflet-container canvas")).toBeNull();
 
     const latBefore = latitudeValue();
-    present(leafletContainer(), "the map container").scrollIntoView({ block: "center" });
-    const { width, height } = present(leafletContainer(), "the map container").getBoundingClientRect();
-    await userEvent.click(page.elementLocator(present(leafletContainer(), "the map container")), { position: { x: Math.round(width * 0.25), y: Math.round(height * 0.3) } });
+    present(leafletContainer(), "the map container").scrollIntoView({
+      block: "center",
+    });
+    const { width, height } = present(
+      leafletContainer(),
+      "the map container"
+    ).getBoundingClientRect();
+    await userEvent.click(
+      page.elementLocator(present(leafletContainer(), "the map container")),
+      { position: { x: Math.round(width * 0.25), y: Math.round(height * 0.3) } }
+    );
     await expect.poll(latitudeValue).not.toBe(latBefore);
     const shownLat = Number(latitudeValue());
 
     await page.getByRole("button", { name: "Update", exact: true }).click();
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(1);
-    const data = present(r.apollo.lastCall("locationUpdate"), "the locationUpdate call").variables.data;
+    const data = present(
+      r.apollo.lastCall("locationUpdate"),
+      "the locationUpdate call"
+    ).variables.data;
     expect(data.lat).toBeCloseTo(shownLat, 6);
   });
 
@@ -88,8 +111,13 @@ describe("a browser without WebGL2", () => {
   it("the notice is a warning alert: a polite status announcement with a warning icon", async () => {
     withoutWebGl2();
     mockWindowFetch();
-    renderWithProviders(<LocationsUpdate />, { ...locationUpdateRoute(), handlers: locationHandlers() });
-    await expect.poll(() => !!leafletContainer(), { timeout: 5_000 }).toBe(true);
+    renderWithProviders(<LocationsUpdate />, {
+      ...locationUpdateRoute(),
+      handlers: locationHandlers(),
+    });
+    await expect
+      .poll(() => !!leafletContainer(), { timeout: 5_000 })
+      .toBe(true);
     await expect.element(notice()).toBeVisible();
 
     const element = present(notice().element(), "the notice");
@@ -106,7 +134,9 @@ describe("a browser without WebGL2", () => {
       user: "administrator",
       handlers: settingsHandlers({ settings: settingsFixture() }),
     });
-    await expect.poll(() => !!leafletContainer(), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!leafletContainer(), { timeout: 5_000 })
+      .toBe(true);
     await expect.element(notice()).toBeVisible();
     expect(document.querySelector(".leaflet-container canvas")).toBeNull();
   });
@@ -114,9 +144,16 @@ describe("a browser without WebGL2", () => {
   it("the tour path editor shows the notice, draws no base map and keeps its drawing tools", async () => {
     withoutWebGl2();
     mockWindowFetch();
-    renderWithProviders(<ToursUpdate />, { ...tourUpdateRoute(), handlers: tourHandlers() });
+    renderWithProviders(<ToursUpdate />, {
+      ...tourUpdateRoute(),
+      handlers: tourHandlers(),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Rundgang Mitte");
-    await expect.poll(() => !!document.querySelector(".leaflet-container"), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
     await expect.element(notice()).toBeVisible();
     expect(document.querySelector(".leaflet-container canvas")).toBeNull();
     await expect.element(page.getByTitle("Draw Polyline")).toBeInTheDocument();
@@ -130,7 +167,9 @@ describe("a browser without WebGL2", () => {
       handlers: locationHandlers(),
       language: "de",
     });
-    await expect.poll(() => !!leafletContainer(), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!leafletContainer(), { timeout: 5_000 })
+      .toBe(true);
     await expect.element(notice(NOTICE_DE)).toBeVisible();
   });
 });

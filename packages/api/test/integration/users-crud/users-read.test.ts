@@ -33,7 +33,11 @@ describe("userRead (administrator)", () => {
       ownsSubmittedSuggestions: true,
       emailVerified: false,
     });
-    const res = await api.gql(USER_READ, { scope: SCOPE, id: target.id }, { as: admin });
+    const res = await api.gql(
+      USER_READ,
+      { scope: SCOPE, id: target.id },
+      { as: admin }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data.userRead).toMatchObject({
       id: target.id,
@@ -58,32 +62,54 @@ describe("userRead (administrator)", () => {
     const base = getBaseline().users;
     for (const role of ["editor", "contributor", "user"] as const) {
       const s = await api.loginAs(role);
-      const foreign = await api.gql(USER_READ, { scope: SCOPE, id: base.administrator.id }, { as: s });
+      const foreign = await api.gql(
+        USER_READ,
+        { scope: SCOPE, id: base.administrator.id },
+        { as: s }
+      );
       expect(isDenied(foreign, "userRead")).toBe(true);
-      const own = await api.gql(USER_READ, { scope: SCOPE, id: base[role].id }, { as: s });
+      const own = await api.gql(
+        USER_READ,
+        { scope: SCOPE, id: base[role].id },
+        { as: s }
+      );
       expect(isDenied(own, "userRead")).toBe(true);
     }
   });
 
   it("an anonymous caller is refused (U-B10)", async () => {
     const api = await startTestApi();
-    const res = await api.gql(USER_READ, { scope: SCOPE, id: getBaseline().users.editor.id });
+    const res = await api.gql(USER_READ, {
+      scope: SCOPE,
+      id: getBaseline().users.editor.id,
+    });
     expect(isRefused(res, "userRead")).toBe(true);
   });
 
   it("an unknown id gives a not-found error and no data (U-B10)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
-    const res = await api.gql(USER_READ, { scope: SCOPE, id: 99999 }, { as: admin });
+    const res = await api.gql(
+      USER_READ,
+      { scope: SCOPE, id: 99999 },
+      { as: admin }
+    );
     expect(res.data ?? null).toBeNull();
     expect(res.errors).toHaveLength(1);
-    expect(res.errors?.[0]).toMatchObject({ message: "Not found", path: ["userRead"] });
+    expect(res.errors?.[0]).toMatchObject({
+      message: "Not found",
+      path: ["userRead"],
+    });
   });
 
   it("an unknown id is answered with code NOT_FOUND, not INTERNAL_SERVER_ERROR (U-B10)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
-    const res = await api.gql(USER_READ, { scope: SCOPE, id: 99999 }, { as: admin });
+    const res = await api.gql(
+      USER_READ,
+      { scope: SCOPE, id: 99999 },
+      { as: admin }
+    );
     expect(res.errors?.[0]?.extensions?.code).toBe("NOT_FOUND");
   });
 });
@@ -94,7 +120,11 @@ describe("userProfileRead", () => {
     const base = getBaseline().users;
     for (const role of ROLES) {
       const s = await api.loginAs(role);
-      const res = await api.gql(USER_PROFILE_READ, { scope: SCOPE, id: base[role].id }, { as: s });
+      const res = await api.gql(
+        USER_PROFILE_READ,
+        { scope: SCOPE, id: base[role].id },
+        { as: s }
+      );
       expect(res.errors).toBeUndefined();
       expect(res.data.userProfileRead).toEqual({
         id: base[role].id,
@@ -114,25 +144,44 @@ describe("userProfileRead", () => {
     const other = await getFactories().user({ role: "user" });
     for (const role of ROLES) {
       const s = await api.loginAs(role);
-      const foreign = await api.gql(USER_PROFILE_READ, { scope: SCOPE, id: other.id }, { as: s });
+      const foreign = await api.gql(
+        USER_PROFILE_READ,
+        { scope: SCOPE, id: other.id },
+        { as: s }
+      );
       expect(isDenied(foreign, "userProfileRead")).toBe(true);
       const otherRole = ROLES.find((r) => r !== role)!;
-      const second = await api.gql(USER_PROFILE_READ, { scope: SCOPE, id: base[otherRole].id }, { as: s });
+      const second = await api.gql(
+        USER_PROFILE_READ,
+        { scope: SCOPE, id: base[otherRole].id },
+        { as: s }
+      );
       expect(isDenied(second, "userProfileRead")).toBe(true);
     }
   });
 
   it("an anonymous caller is refused (U-B11)", async () => {
     const api = await startTestApi();
-    const res = await api.gql(USER_PROFILE_READ, { scope: SCOPE, id: getBaseline().users.user.id });
+    const res = await api.gql(USER_PROFILE_READ, {
+      scope: SCOPE,
+      id: getBaseline().users.user.id,
+    });
     expect(isRefused(res, "userProfileRead")).toBe(true);
   });
 
   it("an expired access token with a valid refresh cookie gets the refresh error (U-B13)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
-    const expired = await makeToken({ userId: editor.id, type: "access", expired: true });
-    const refresh = await makeToken({ userId: editor.id, type: "refresh", row: true });
+    const expired = await makeToken({
+      userId: editor.id,
+      type: "access",
+      expired: true,
+    });
+    const refresh = await makeToken({
+      userId: editor.id,
+      type: "refresh",
+      row: true,
+    });
     const res = await api.gql(
       USER_PROFILE_READ,
       { scope: SCOPE, id: editor.id },
@@ -140,16 +189,30 @@ describe("userProfileRead", () => {
     );
     expect(res.data ?? null).toBeNull();
     expect(res.errors).toEqual([
-      expect.objectContaining({ message: "Authentication failed (maybe refresh)", extensions: expect.objectContaining({ code: "UNAUTHENTICATED" }) }),
+      expect.objectContaining({
+        message: "Authentication failed (maybe refresh)",
+        extensions: expect.objectContaining({ code: "UNAUTHENTICATED" }),
+      }),
     ]);
   });
 
   it("only a refresh cookie and no access token gets the same refresh error (U-B13)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
-    const refresh = await makeToken({ userId: editor.id, type: "refresh", row: true });
-    const res = await api.gql(USER_PROFILE_READ, { scope: SCOPE, id: editor.id }, { cookie: `refreshToken=${refresh}` });
-    expect(res.errors?.[0]).toMatchObject({ message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } });
+    const refresh = await makeToken({
+      userId: editor.id,
+      type: "refresh",
+      row: true,
+    });
+    const res = await api.gql(
+      USER_PROFILE_READ,
+      { scope: SCOPE, id: editor.id },
+      { cookie: `refreshToken=${refresh}` }
+    );
+    expect(res.errors?.[0]).toMatchObject({
+      message: "Authentication failed (maybe refresh)",
+      extensions: { code: "UNAUTHENTICATED" },
+    });
   });
 });
 
@@ -157,10 +220,21 @@ describe("ProfileUser.profileImage", () => {
   it("returns the image with status and meta when the user has a profile image (U-B12)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
-    const image = await getFactories().image({ ownerId: editor.id, type: "profile", withFiles: true });
-    await testDb().user.update({ where: { id: editor.id }, data: { profileImageId: image.id } });
+    const image = await getFactories().image({
+      ownerId: editor.id,
+      type: "profile",
+      withFiles: true,
+    });
+    await testDb().user.update({
+      where: { id: editor.id },
+      data: { profileImageId: image.id },
+    });
     const s = await api.loginAs("editor");
-    const res = await api.gql(USER_PROFILE_READ, { scope: SCOPE, id: editor.id }, { as: s });
+    const res = await api.gql(
+      USER_PROFILE_READ,
+      { scope: SCOPE, id: editor.id },
+      { as: s }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data.userProfileRead.profileImageId).toBe(image.id);
     expect(res.data.userProfileRead.profileImage).toMatchObject({
@@ -173,7 +247,11 @@ describe("ProfileUser.profileImage", () => {
   it("is null for a user without a profile image (U-B12)", async () => {
     const api = await startTestApi();
     const s = await api.loginAs("contributor");
-    const res = await api.gql(USER_PROFILE_READ, { scope: SCOPE, id: s.user.id }, { as: s });
+    const res = await api.gql(
+      USER_PROFILE_READ,
+      { scope: SCOPE, id: s.user.id },
+      { as: s }
+    );
     expect(res.data.userProfileRead.profileImage).toBeNull();
     expect(res.data.userProfileRead.profileImageId).toBeNull();
   });

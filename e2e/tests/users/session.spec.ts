@@ -17,11 +17,18 @@ import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginWithSession, logout } from "../../support/auth";
 import { API_URL } from "../../paths";
-import { forbidden, routeGraphql, unauthenticated } from "../../support/graphql-route";
+import {
+  forbidden,
+  routeGraphql,
+  unauthenticated,
+} from "../../support/graphql-route";
 import { sidebarLink } from "./helpers";
 
 test.describe("Users session @users", () => {
-  test("a reload of a logged-in session keeps the user logged in on the same screen (U-P10)", async ({ page, network }) => {
+  test("a reload of a logged-in session keeps the user logged in on the same screen (U-P10)", async ({
+    page,
+    network,
+  }) => {
     const { f } = await resetAndSeed();
     await f.event({ title: "Sessionsevent" });
     await loginWithSession(page, "editor");
@@ -29,22 +36,42 @@ test.describe("Users session @users", () => {
     await expect(page.getByText("Sessionsevent")).toBeVisible();
     // the store saves its state to localStorage with a delay: wait until the logged-in user is in it
     await expect
-      .poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem("redux_localstorage_simple") ?? "{}").user?.authenticated))
+      .poll(() =>
+        page.evaluate(
+          () =>
+            JSON.parse(
+              window.localStorage.getItem("redux_localstorage_simple") ?? "{}"
+            ).user?.authenticated
+        )
+      )
       .toBe(true);
 
     await page.reload();
 
     await expect(page).toHaveURL(/\/events$/);
     await expect(page.getByText("Sessionsevent")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Editor Test", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Editor Test", exact: true })
+    ).toBeVisible();
     expect(network.blocked).toEqual([]);
   });
 
-  test("one query answered UNAUTHENTICATED leads to exactly one real authRefresh and the screen loads (U-P11)", async ({ page, network }) => {
+  test("one query answered UNAUTHENTICATED leads to exactly one real authRefresh and the screen loads (U-P11)", async ({
+    page,
+    network,
+  }) => {
     const { f } = await resetAndSeed();
-    await f.user({ role: "user", email: "eine.person@example.test", password: "pw-person-1", firstName: "Eine", lastName: "Person" });
+    await f.user({
+      role: "user",
+      email: "eine.person@example.test",
+      password: "pw-person-1",
+      firstName: "Eine",
+      lastName: "Person",
+    });
     await loginWithSession(page, "administrator");
-    const gql = await routeGraphql(page, [{ operation: "users", on: [1], body: unauthenticated({ users: null }) }]);
+    const gql = await routeGraphql(page, [
+      { operation: "users", on: [1], body: unauthenticated({ users: null }) },
+    ]);
 
     await sidebarLink(page, "Users").first().click();
 
@@ -55,21 +82,39 @@ test.describe("Users session @users", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("the queries of one screen sent with a refused token cause one authRefresh, and the user stays logged in (U-P12)", async ({ page, network }) => {
+  test("the queries of one screen sent with a refused token cause one authRefresh, and the user stays logged in (U-P12)", async ({
+    page,
+    network,
+  }) => {
     const { f } = await resetAndSeed();
     await f.event({ title: "Sessionsevent" });
     await loginWithSession(page, "editor");
     const gql = await routeGraphql(page, [
       // a request sent after the refresh carries the new token, which the real API accepts
-      { operation: "events", on: [1], body: unauthenticated({ events: null }), onlyFirstToken: true },
-      { operation: "locations", on: [1], body: unauthenticated({ locations: null }), onlyFirstToken: true },
+      {
+        operation: "events",
+        on: [1],
+        body: unauthenticated({ events: null }),
+        onlyFirstToken: true,
+      },
+      {
+        operation: "locations",
+        on: [1],
+        body: unauthenticated({ locations: null }),
+        onlyFirstToken: true,
+      },
     ]);
 
     await sidebarLink(page, "Events").first().click();
 
     // settled: either the list shows or the session was lost
     await expect
-      .poll(async () => page.url().endsWith("/login") || (await page.getByText("Sessionsevent").isVisible()), { timeout: 20_000 })
+      .poll(
+        async () =>
+          page.url().endsWith("/login") ||
+          (await page.getByText("Sessionsevent").isVisible()),
+        { timeout: 20_000 }
+      )
       .toBe(true);
     expect(gql.count("events")).toBeGreaterThanOrEqual(1);
     expect(gql.count("locations")).toBeGreaterThanOrEqual(1);
@@ -81,7 +126,10 @@ test.describe("Users session @users", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("a Bearer token the API does not accept on the events list leads to exactly one real authRefresh and the list loads", async ({ page, network }) => {
+  test("a Bearer token the API does not accept on the events list leads to exactly one real authRefresh and the list loads", async ({
+    page,
+    network,
+  }) => {
     const { f } = await resetAndSeed();
     await f.event({ title: "Sessionsevent" });
     await loginWithSession(page, "editor");
@@ -98,7 +146,12 @@ test.describe("Users session @users", () => {
       }
       if (request.method() === "POST" && operation === "events" && !rewritten) {
         rewritten = true;
-        return route.fallback({ headers: { ...request.headers(), authorization: "Bearer not-a-token" } });
+        return route.fallback({
+          headers: {
+            ...request.headers(),
+            authorization: "Bearer not-a-token",
+          },
+        });
       }
       return route.fallback();
     });
@@ -112,27 +165,51 @@ test.describe("Users session @users", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("one query answered FORBIDDEN shows an error and keeps the session (U-P13)", async ({ page, network }) => {
+  test("one query answered FORBIDDEN shows an error and keeps the session (U-P13)", async ({
+    page,
+    network,
+  }) => {
     await resetAndSeed();
     await loginWithSession(page, "administrator");
-    await routeGraphql(page, [{ operation: "users", on: [1], body: forbidden({ users: null }) }]);
+    await routeGraphql(page, [
+      { operation: "users", on: [1], body: forbidden({ users: null }) },
+    ]);
 
     await sidebarLink(page, "Users").first().click();
 
-    await expect(page.getByText("Something went wrong and the needed information could not be loaded.", { exact: false })).toBeVisible();
+    await expect(
+      page.getByText(
+        "Something went wrong and the needed information could not be loaded.",
+        { exact: false }
+      )
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/users$/);
-    await expect(page.getByRole("button", { name: "Administrator Test", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Administrator Test", exact: true })
+    ).toBeVisible();
     expect(network.blocked).toEqual([]);
   });
 
-  test("refresh flags persisted by a reload during a refresh do not stop the next page load from refreshing (U-UI38)", async ({ page, network }) => {
+  test("refresh flags persisted by a reload during a refresh do not stop the next page load from refreshing (U-UI38)", async ({
+    page,
+    network,
+  }) => {
     await resetAndSeed();
     await loginWithSession(page, "administrator");
     await sidebarLink(page, "Tours").first().click();
-    await expect(page.getByRole("heading", { name: "Tours" }).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Tours" }).first()
+    ).toBeVisible();
     // the store saves its state to localStorage with a delay: wait until the logged-in user is in it
     await expect
-      .poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem("redux_localstorage_simple") ?? "{}").user?.authenticated))
+      .poll(() =>
+        page.evaluate(
+          () =>
+            JSON.parse(
+              window.localStorage.getItem("redux_localstorage_simple") ?? "{}"
+            ).user?.authenticated
+        )
+      )
       .toBe(true);
     // the store as a tab leaves it when it is closed in the middle of a refresh: both flags are saved
     await page.addInitScript(() => {
@@ -148,102 +225,175 @@ test.describe("Users session @users", () => {
 
     await page.reload();
 
-    await expect(page.getByRole("heading", { name: "Tours" }).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Tours" }).first()
+    ).toBeVisible();
     await expect.poll(() => gql.count("tours")).toBeGreaterThanOrEqual(1);
     expect(gql.count("authRefresh")).toBe(1);
     expect(network.blocked).toEqual([]);
   });
 
-  test("a logout in another tab of the same browser reloads this tab, which then shows /login (U-UI28)", async ({ page, context, network }) => {
+  test("a logout in another tab of the same browser reloads this tab, which then shows /login (U-UI28)", async ({
+    page,
+    context,
+    network,
+  }) => {
     await resetAndSeed();
     await loginWithSession(page, "administrator");
     await sidebarLink(page, "Events").first().click();
     await expect(page).toHaveURL(/\/events$/);
-    await page.evaluate(() => ((window as unknown as { tabMarker: string }).tabMarker = "first load"));
+    await page.evaluate(
+      () =>
+        ((window as unknown as { tabMarker: string }).tabMarker = "first load")
+    );
 
     const other = await context.newPage();
     await other.goto("/events");
-    await expect(other.getByRole("button", { name: "Administrator Test", exact: true })).toBeVisible();
+    await expect(
+      other.getByRole("button", { name: "Administrator Test", exact: true })
+    ).toBeVisible();
     await logout(other, "Administrator Test");
 
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("heading", { name: "Login" })).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { tabMarker?: string }).tabMarker)).toBeUndefined();
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { tabMarker?: string }).tabMarker
+      )
+    ).toBeUndefined();
     expect(network.blocked).toEqual([]);
   });
   for (const [role, landing] of [
     ["user", /\/profile$/],
     ["administrator", /\/locations$/],
   ] as const) {
-    test(`three tabs: a login in one logged-out tab logs the other two in without a reload or a refresh, and they land by role: ${role} (U-UI28)`, async ({ context, network }) => {
+    test(`three tabs: a login in one logged-out tab logs the other two in without a reload or a refresh, and they land by role: ${role} (U-UI28)`, async ({
+      context,
+      network,
+    }) => {
       await resetAndSeed();
-      const [tab1, tab2, tab3] = [await context.newPage(), await context.newPage(), await context.newPage()];
+      const [tab1, tab2, tab3] = [
+        await context.newPage(),
+        await context.newPage(),
+        await context.newPage(),
+      ];
       await loginWithSession(tab1, role);
       await tab2.goto("/events");
       await tab3.goto("/events");
-      for (const tab of [tab2, tab3]) await expect(tab.getByRole("button", { name: /Test$/ })).toBeVisible();
+      for (const tab of [tab2, tab3])
+        await expect(tab.getByRole("button", { name: /Test$/ })).toBeVisible();
       // a logout in tab 3 reloads the other tabs, which end on /login
       await logout(tab3);
       await expect(tab1).toHaveURL(/\/login$/);
       await expect(tab2).toHaveURL(/\/login$/);
       await expect(tab1.getByRole("heading", { name: "Login" })).toBeVisible();
       await expect(tab2.getByRole("heading", { name: "Login" })).toBeVisible();
-      for (const tab of [tab1, tab2]) await tab.evaluate(() => ((window as unknown as { tabMarker: string }).tabMarker = "first load"));
-      const routes = await Promise.all([tab1, tab2, tab3].map((tab) => routeGraphql(tab, [])));
-      const refreshes = () => routes.reduce((sum, r) => sum + r.count("authRefresh"), 0);
+      for (const tab of [tab1, tab2])
+        await tab.evaluate(
+          () =>
+            ((window as unknown as { tabMarker: string }).tabMarker =
+              "first load")
+        );
+      const routes = await Promise.all(
+        [tab1, tab2, tab3].map((tab) => routeGraphql(tab, []))
+      );
+      const refreshes = () =>
+        routes.reduce((sum, r) => sum + r.count("authRefresh"), 0);
 
       await loginWithSession(tab3, role);
 
       for (const tab of [tab1, tab2]) {
         await expect(tab).toHaveURL(landing);
-        await expect(tab.getByRole("heading", { name: "Access denied" })).toHaveCount(0);
+        await expect(
+          tab.getByRole("heading", { name: "Access denied" })
+        ).toHaveCount(0);
         await expect(tab.getByRole("button", { name: /Test$/ })).toBeVisible();
         // no reload: the tab keeps its page and logs in with the tokens the other tab sent
-        expect(await tab.evaluate(() => (window as unknown as { tabMarker?: string }).tabMarker)).toBe("first load");
+        expect(
+          await tab.evaluate(
+            () => (window as unknown as { tabMarker?: string }).tabMarker
+          )
+        ).toBe("first load");
       }
       if (role === "administrator") {
         await sidebarLink(tab1, "Events").first().click();
         await expect(tab1).toHaveURL(/\/events$/);
-        await expect(tab1.getByRole("heading", { name: "Events" }).first()).toBeVisible();
+        await expect(
+          tab1.getByRole("heading", { name: "Events" }).first()
+        ).toBeVisible();
       }
       expect(refreshes()).toBe(0);
       expect(network.blocked).toEqual([]);
     });
   }
 
-  test("two logged-in tabs reloaded together send exactly one authRefresh and both stay logged in", async ({ context, network }) => {
+  test("two logged-in tabs reloaded together send exactly one authRefresh and both stay logged in", async ({
+    context,
+    network,
+  }) => {
     await resetAndSeed();
     const [a, b] = [await context.newPage(), await context.newPage()];
     await loginWithSession(a, "administrator");
     await a.goto("/events");
     await b.goto("/events");
-    await expect(b.getByRole("button", { name: "Administrator Test", exact: true })).toBeVisible();
-    await expect(a.getByRole("button", { name: "Administrator Test", exact: true })).toBeVisible();
+    await expect(
+      b.getByRole("button", { name: "Administrator Test", exact: true })
+    ).toBeVisible();
+    await expect(
+      a.getByRole("button", { name: "Administrator Test", exact: true })
+    ).toBeVisible();
     // the store saves its state with a delay: both tabs must have it before they reload
     for (const tab of [a, b]) {
       await expect
-        .poll(() => tab.evaluate(() => JSON.parse(window.localStorage.getItem("redux_localstorage_simple") ?? "{}").user?.authenticated))
+        .poll(() =>
+          tab.evaluate(
+            () =>
+              JSON.parse(
+                window.localStorage.getItem("redux_localstorage_simple") ?? "{}"
+              ).user?.authenticated
+          )
+        )
         .toBe(true);
     }
-    const routes = await Promise.all([a, b].map((tab) => routeGraphql(tab, [])));
+    const routes = await Promise.all(
+      [a, b].map((tab) => routeGraphql(tab, []))
+    );
     const visited: string[] = [];
-    for (const tab of [a, b]) tab.on("framenavigated", (frame) => frame === tab.mainFrame() && visited.push(frame.url()));
+    for (const tab of [a, b])
+      tab.on(
+        "framenavigated",
+        (frame) => frame === tab.mainFrame() && visited.push(frame.url())
+      );
     // the refresh of tab A is held until the refresh of tab B has been sent, or B waits for the lock of A: without
     // the lock both go out with the same refresh cookie, and the API refuses the one that comes second
     let bSent!: () => void;
     const bSentPromise = new Promise<void>((ok) => (bSent = ok));
     let held = false;
     await b.route(`${API_URL}/graphql`, async (route) => {
-      if (route.request().method() === "POST" && (route.request().postDataJSON() as { operationName?: string })?.operationName === "authRefresh") bSent();
+      if (
+        route.request().method() === "POST" &&
+        (route.request().postDataJSON() as { operationName?: string })
+          ?.operationName === "authRefresh"
+      )
+        bSent();
       await route.fallback();
     });
     await a.route(`${API_URL}/graphql`, async (route) => {
-      const post = route.request().method() === "POST" ? (route.request().postDataJSON() as { operationName?: string }) : null;
+      const post =
+        route.request().method() === "POST"
+          ? (route.request().postDataJSON() as { operationName?: string })
+          : null;
       if (post?.operationName === "authRefresh" && !held) {
         held = true;
         // the poll that loses the race must not reject later: it ends quietly
         const lockPending = expect
-          .poll(() => b.evaluate(async () => (await navigator.locks.query()).pending?.length ?? 0), { timeout: 15_000 })
+          .poll(
+            () =>
+              b.evaluate(
+                async () => (await navigator.locks.query()).pending?.length ?? 0
+              ),
+            { timeout: 15_000 }
+          )
           .toBeGreaterThan(0)
           .catch(() => undefined);
         await Promise.race([bSentPromise, lockPending]);
@@ -254,7 +404,9 @@ test.describe("Users session @users", () => {
     await Promise.all([a.reload(), b.reload()]);
 
     for (const tab of [a, b]) {
-      await expect(tab.getByRole("button", { name: "Administrator Test", exact: true })).toBeVisible();
+      await expect(
+        tab.getByRole("button", { name: "Administrator Test", exact: true })
+      ).toBeVisible();
       await expect(tab).toHaveURL(/\/events$/);
     }
     expect(visited.filter((url) => url.endsWith("/login"))).toEqual([]);

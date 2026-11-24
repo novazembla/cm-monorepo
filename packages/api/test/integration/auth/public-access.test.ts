@@ -27,11 +27,28 @@ const seed = async (): Promise<Ids> => {
   const event = (await f.event({ status: PublishStatus.PUBLISHED })).id;
   const location = (await f.location({ status: PublishStatus.PUBLISHED })).id;
   const page = (
-    await db.page.create({ data: { title_de: "Seite", title_en: "Page", slug_de: "seite", slug_en: "page", status: PublishStatus.PUBLISHED, ownerId: editorId } })
+    await db.page.create({
+      data: {
+        title_de: "Seite",
+        title_en: "Page",
+        slug_de: "seite",
+        slug_en: "page",
+        status: PublishStatus.PUBLISHED,
+        ownerId: editorId,
+      },
+    })
   ).id;
   const tour = (
     await db.tour.create({
-      data: { title_de: "Tour", title_en: "Tour", slug_de: "tour", slug_en: "tour-en", path: [], status: PublishStatus.PUBLISHED, ownerId: editorId },
+      data: {
+        title_de: "Tour",
+        title_en: "Tour",
+        slug_de: "tour",
+        slug_en: "tour-en",
+        path: [],
+        status: PublishStatus.PUBLISHED,
+        ownerId: editorId,
+      },
     })
   ).id;
   return { event, location, page, tour };
@@ -44,13 +61,41 @@ interface Case {
 }
 
 const PUBLIC_QUERIES: Case[] = [
-  { name: "events", doc: "query { events { totalCount events { id } } }", vars: () => ({}) },
-  { name: "locations", doc: "query { locations { totalCount locations { id } } }", vars: () => ({}) },
-  { name: "pages", doc: "query { pages { totalCount pages { id } } }", vars: () => ({}) },
-  { name: "event(id)", doc: "query ($id: Int!) { event(id: $id) { id } }", vars: (ids) => ({ id: ids.event }) },
-  { name: "location(id)", doc: "query ($id: Int!) { location(id: $id) { id } }", vars: (ids) => ({ id: ids.location }) },
-  { name: "page(id)", doc: "query ($id: Int!) { page(id: $id) { id } }", vars: (ids) => ({ id: ids.page }) },
-  { name: "tour(id)", doc: "query ($id: Int!) { tour(id: $id) { id } }", vars: (ids) => ({ id: ids.tour }) },
+  {
+    name: "events",
+    doc: "query { events { totalCount events { id } } }",
+    vars: () => ({}),
+  },
+  {
+    name: "locations",
+    doc: "query { locations { totalCount locations { id } } }",
+    vars: () => ({}),
+  },
+  {
+    name: "pages",
+    doc: "query { pages { totalCount pages { id } } }",
+    vars: () => ({}),
+  },
+  {
+    name: "event(id)",
+    doc: "query ($id: Int!) { event(id: $id) { id } }",
+    vars: (ids) => ({ id: ids.event }),
+  },
+  {
+    name: "location(id)",
+    doc: "query ($id: Int!) { location(id: $id) { id } }",
+    vars: (ids) => ({ id: ids.location }),
+  },
+  {
+    name: "page(id)",
+    doc: "query ($id: Int!) { page(id: $id) { id } }",
+    vars: (ids) => ({ id: ids.page }),
+  },
+  {
+    name: "tour(id)",
+    doc: "query ($id: Int!) { tour(id: $id) { id } }",
+    vars: (ids) => ({ id: ids.tour }),
+  },
 ];
 
 /** errors present or not, plus the data – what a public client sees. */
@@ -65,7 +110,10 @@ describe("public queries for logged-in callers", () => {
     const ids = await seed();
     for (const c of PUBLIC_QUERIES) {
       const anon = await view(c, ids);
-      expect({ query: c.name, errors: anon.errors }).toEqual({ query: c.name, errors: false });
+      expect({ query: c.name, errors: anon.errors }).toEqual({
+        query: c.name,
+        errors: false,
+      });
     }
   });
 
@@ -84,7 +132,11 @@ describe("public queries for logged-in callers", () => {
     const api = await startTestApi();
     const ids = await seed();
     const user = await api.loginAs("user");
-    const c: Case = { name: "tours", doc: "query { tours { totalCount tours { id } } }", vars: () => ({}) };
+    const c: Case = {
+      name: "tours",
+      doc: "query { tours { totalCount tours { id } } }",
+      vars: () => ({}),
+    };
     expect(await view(c, ids, { as: user })).toEqual(await view(c, ids));
   });
 
@@ -99,7 +151,9 @@ describe("public queries for logged-in callers", () => {
     expect(anon.errors).toBe(false);
     const expired = await api.gql(c.doc, c.vars(ids), { as: user });
     expect(expired.errors?.[0]?.extensions?.code).toBe("UNAUTHENTICATED");
-    expect(expired.errors?.[0]?.message).toBe("Authentication failed (maybe refresh)");
+    expect(expired.errors?.[0]?.message).toBe(
+      "Authentication failed (maybe refresh)"
+    );
     expect(expired.data?.events ?? null).toBeNull();
   });
 });

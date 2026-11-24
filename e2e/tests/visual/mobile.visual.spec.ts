@@ -36,7 +36,9 @@ test.describe("Mobile screenshots @mobile @visual", () => {
     await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
     // inside the SPA: a full page load right after the login loses the session in about 1 of 10 runs
     await enterSpaUrl(page, "/homepage");
-    await expect(page.getByText("Kulturhaus Mitte", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Kulturhaus Mitte", { exact: true })
+    ).toBeVisible();
     await shoot(page, "mv2-homepage-sidebar-closed.png");
   });
 
@@ -45,10 +47,16 @@ test.describe("Mobile screenshots @mobile @visual", () => {
     await homepageSeeded(f, base);
     await loginAs(page, "administrator");
     await enterSpaUrl(page, "/homepage");
-    await expect(page.getByText("Kulturhaus Mitte", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Kulturhaus Mitte", { exact: true })
+    ).toBeVisible();
     await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Close menu" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Settings", exact: true })
+    ).toBeVisible();
     await shootOpen(page, "mv3-homepage-sidebar-open.png");
   });
 });

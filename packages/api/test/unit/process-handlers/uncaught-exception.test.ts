@@ -48,14 +48,18 @@ describe("uncaught exception handler", () => {
     const p = fakeProcess();
     installProcessHandlers(p);
     p.emit("uncaughtException", new Error("boom"));
-    expect(p.stderr.write).toHaveBeenCalledWith(expect.stringContaining("boom"));
+    expect(p.stderr.write).toHaveBeenCalledWith(
+      expect.stringContaining("boom")
+    );
   });
 
   it("an unhandled rejection writes the reason to stderr and does not end the process (U-UN14)", () => {
     const p = fakeProcess();
     installProcessHandlers(p);
     p.emit("unhandledRejection", "no good", Promise.resolve());
-    expect(p.stderr.write).toHaveBeenCalledWith(expect.stringContaining("reason: no good"));
+    expect(p.stderr.write).toHaveBeenCalledWith(
+      expect.stringContaining("reason: no good")
+    );
     expect(p.exit).not.toHaveBeenCalled();
   });
 });

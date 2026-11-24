@@ -6,6 +6,9 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+export const REPO_ROOT = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../.."
+);
 export const API_SRC = resolve(REPO_ROOT, "packages/api/src");
 export const FIXTURES = resolve(REPO_ROOT, "packages/api/test/fixtures");

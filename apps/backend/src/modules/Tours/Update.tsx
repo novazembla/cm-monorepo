@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import {
   backButtonAccessRules,
   updateButtonAccessRules,
@@ -112,11 +115,14 @@ const Update = () => {
 
   const modules = useModules();
 
-  const { data, loading, error } = useQuery<any>(tourAndContentAuthorsQueryGQL, {
-    variables: {
-      id: parseInt(router.query.tourId, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<any>(
+    tourAndContentAuthorsQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.tourId, 10),
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useTourUpdateMutation();
   const [reorderMutation] = useTourReorderTourStopsMutation();
@@ -155,25 +161,28 @@ const Update = () => {
 
     setTourStops(data?.tour?.tourStops ?? []);
 
-    reset({
-      ...multiLangJsonToRHFormData(
-        filteredOutputByWhitelist(data?.tour, [], multiLangFieldsTour),
-        multiLangFieldsTour,
-        config.activeLanguages
-      ),
-      status: data?.tour?.status,
-      orderNumber: data?.tour?.orderNumber,
-      ownerId: data?.tour?.ownerId,
-      path: data?.tour?.path,
-      heroImage: data?.tour?.heroImage?.id,
-      heroImage_cropPosition: data.tour.heroImage?.cropPosition,
-      ...multiLangTranslationsJsonRHFormData(
-        data?.tour?.heroImage,
-        ["alt", "credits"],
-        config.activeLanguages,
-        "heroImage"
-      ),
-    }, resetOnLoadOptions);
+    reset(
+      {
+        ...multiLangJsonToRHFormData(
+          filteredOutputByWhitelist(data?.tour, [], multiLangFieldsTour),
+          multiLangFieldsTour,
+          config.activeLanguages
+        ),
+        status: data?.tour?.status,
+        orderNumber: data?.tour?.orderNumber,
+        ownerId: data?.tour?.ownerId,
+        path: data?.tour?.path,
+        heroImage: data?.tour?.heroImage?.id,
+        heroImage_cropPosition: data.tour.heroImage?.cropPosition,
+        ...multiLangTranslationsJsonRHFormData(
+          data?.tour?.heroImage,
+          ["alt", "credits"],
+          config.activeLanguages,
+          "heroImage"
+        ),
+      },
+      resetOnLoadOptions
+    );
   }, [reset, data, config.activeLanguages, modules]);
 
   const onSubmit = async (

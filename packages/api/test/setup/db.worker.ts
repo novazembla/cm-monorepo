@@ -14,7 +14,10 @@ import { assertTestDatabaseUrl } from "../support/env";
 import { closeTestDb, initTestDb, resetAndSeed } from "../support/db";
 
 const adminUrl = inject("dbAdminUrl");
-if (!adminUrl) throw new Error("[db.worker] no dbAdminUrl provided – is globalSetup db.global-setup.ts configured?");
+if (!adminUrl)
+  throw new Error(
+    "[db.worker] no dbAdminUrl provided – is globalSetup db.global-setup.ts configured?"
+  );
 
 const dbName = `cm_test_${process.env.VITEST_POOL_ID ?? "1"}`;
 const url = adminUrl.replace(/\/postgres$/, `/${dbName}`);
@@ -25,8 +28,12 @@ if (!g.__cmDbCreated) {
   const admin = new pg.Client({ connectionString: adminUrl });
   await admin.connect();
   try {
-    const { rowCount } = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [dbName]);
-    if (!rowCount) await admin.query(`CREATE DATABASE "${dbName}" TEMPLATE cm_template`);
+    const { rowCount } = await admin.query(
+      "SELECT 1 FROM pg_database WHERE datname = $1",
+      [dbName]
+    );
+    if (!rowCount)
+      await admin.query(`CREATE DATABASE "${dbName}" TEMPLATE cm_template`);
   } finally {
     await admin.end();
   }

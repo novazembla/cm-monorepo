@@ -134,8 +134,6 @@ temp/
 
 # End of https://www.gitignore.io/api/macos,node
 
-.husky/
-
 dist/
 build/
 !packages/api/test/integration/build/

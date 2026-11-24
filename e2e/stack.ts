@@ -17,15 +17,30 @@
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { TEST_ENV, assertTestDatabaseUrl } from "../packages/api/test/support/env";
+import {
+  TEST_ENV,
+  assertTestDatabaseUrl,
+} from "../packages/api/test/support/env";
 import { TEST_GRAPHQL_RATE_LIMIT } from "../packages/api/test/support/rate-limits";
-import { ensurePrismaClient, migrateDeploy, startTestPostgres } from "../packages/api/test/support/container";
+import {
+  ensurePrismaClient,
+  migrateDeploy,
+  startTestPostgres,
+} from "../packages/api/test/support/container";
 import { API_ENV, API_PORT, CWD_DIR, REPO_ROOT, STATE_FILE } from "./paths";
-import { E2E_HERE_API_KEY, e2eGeocoderApiConfig, startE2eGeocoderStubs } from "./support/geocoder";
+import {
+  E2E_HERE_API_KEY,
+  e2eGeocoderApiConfig,
+  startE2eGeocoderStubs,
+} from "./support/geocoder";
 
-if (process.cwd() !== CWD_DIR) throw new Error(`[stack] must run with cwd ${CWD_DIR}`);
+if (process.cwd() !== CWD_DIR)
+  throw new Error(`[stack] must run with cwd ${CWD_DIR}`);
 // factory image files of earlier runs (support/db.ts writes them here); nothing else under .cwd is touched
-rmSync(resolve(CWD_DIR, "public/img/factory"), { recursive: true, force: true });
+rmSync(resolve(CWD_DIR, "public/img/factory"), {
+  recursive: true,
+  force: true,
+});
 for (const d of ["public", "csv", "logs"]) {
   mkdirSync(resolve(CWD_DIR, d), { recursive: true });
 }
@@ -37,14 +52,25 @@ const adminUrl = pg.url("postgres");
 assertTestDatabaseUrl(databaseUrl, adminUrl);
 migrateDeploy(databaseUrl);
 const geocoder = await startE2eGeocoderStubs();
-const state = { databaseUrl, adminUrl, containerId: pg.container.getId(), startedAt: new Date().toISOString(), geocoder };
+const state = {
+  databaseUrl,
+  adminUrl,
+  containerId: pg.container.getId(),
+  startedAt: new Date().toISOString(),
+  geocoder,
+};
 writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 
-Object.assign(process.env, TEST_ENV, API_ENV, { DATABASE_URL: databaseUrl, HERE_API_KEY: E2E_HERE_API_KEY });
+Object.assign(process.env, TEST_ENV, API_ENV, {
+  DATABASE_URL: databaseUrl,
+  HERE_API_KEY: E2E_HERE_API_KEY,
+});
 assertTestDatabaseUrl(process.env.DATABASE_URL, adminUrl);
 
 const api: any = await import("../packages/api/src/index.ts");
-const cm: any = await import(resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js"));
+const cm: any = await import(
+  resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js")
+);
 api.config.updateApiConfig(cm.default);
 api.config.updateApiConfig(e2eGeocoderApiConfig(geocoder));
 // the specs log in through the UI many times per user and minute
@@ -55,4 +81,6 @@ api.initializeExpressApp();
 api.app.get("/health", (_req: any, res: any) => res.send("ok"));
 api.app.get("/", (_req: any, res: any) => res.send("ok"));
 await api.startApi();
-console.log(`[stack] API on :${API_PORT}, db ${state.containerId.slice(0, 12)}, geocoder stubs ${geocoder.nominatim} ${geocoder.here}`);
+console.log(
+  `[stack] API on :${API_PORT}, db ${state.containerId.slice(0, 12)}, geocoder stubs ${geocoder.nominatim} ${geocoder.here}`
+);

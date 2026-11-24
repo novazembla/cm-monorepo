@@ -1,4 +1,4 @@
-export const TIME_FIELD_DEFAULT_COLON = ':';
+export const TIME_FIELD_DEFAULT_COLON = ":";
 export const TIME_FIELD_DEFAULT_VALUE_SHORT = `00${TIME_FIELD_DEFAULT_COLON}00`;
 export const TIME_FIELD_DEFAULT_VALUE_FULL = `00${TIME_FIELD_DEFAULT_COLON}00${TIME_FIELD_DEFAULT_COLON}00`;
 
@@ -8,13 +8,13 @@ export function isNumber<T>(value: T): boolean {
 }
 
 export function formatTimeItem(value?: string | number): string {
-  return `${value || ''}00`.substr(0, 2);
+  return `${value || ""}00`.substr(0, 2);
 }
 
 export function validateTimeAndCursor(
   showSeconds = false,
-  value = '',
-  defaultValue = '',
+  value = "",
+  defaultValue = "",
   colon = TIME_FIELD_DEFAULT_COLON,
   cursorPosition = 0
 ): [string, number] {
@@ -32,7 +32,7 @@ export function validateTimeAndCursor(
       newH = `2${oldH[1]}`;
       newCursorPosition -= 2;
     } else if (Number(newH[1]) > 3) {
-      newH = '23';
+      newH = "23";
     }
   }
 
@@ -50,7 +50,9 @@ export function validateTimeAndCursor(
     }
   }
 
-  const validatedValue = showSeconds ? `${newH}${colon}${newM}${colon}${newS}` : `${newH}${colon}${newM}`;
+  const validatedValue = showSeconds
+    ? `${newH}${colon}${newM}${colon}${newS}`
+    : `${newH}${colon}${newM}`;
 
   return [validatedValue, newCursorPosition];
 }

@@ -12,10 +12,24 @@ import { getFactories, sql, testDb } from "../../support/db";
 import { DataImportStatus } from "../../support/factories";
 import { runScript } from "../../support/scripts";
 import { sandboxPath } from "../../support/sandbox";
-import { geocoderConfig, startGeocoderStub, type GeocoderStub } from "../../support/geocoder";
+import {
+  geocoderConfig,
+  startGeocoderStub,
+  type GeocoderStub,
+} from "../../support/geocoder";
 import { seedLocationTaxonomies } from "../location-import/helpers";
 
-const KEYS = ["title-de", "title-en", "description-de", "description-en", "tax-type-1", "street1", "houseNumber", "postCode", "city"];
+const KEYS = [
+  "title-de",
+  "title-en",
+  "description-de",
+  "description-en",
+  "tax-type-1",
+  "street1",
+  "houseNumber",
+  "postCode",
+  "city",
+];
 
 let nominatim: GeocoderStub;
 let here: GeocoderStub;
@@ -32,24 +46,45 @@ beforeEach(async () => {
   await seedLocationTaxonomies();
 });
 
-const scriptConfig = () => ({ ...geocoderConfig(nominatim, here, komoot), geoCodingThrottle: 0 });
+const scriptConfig = () => ({
+  ...geocoderConfig(nominatim, here, komoot),
+  geoCodingThrottle: 0,
+});
 
 let csvCounter = 0;
 
 /** CSV with the English header labels, `;`-separated, one `###` column; returns the File path. */
 function writeCsv(rows: Record<string, string>[]): string {
-  const header = ["###", ...KEYS.map((k) => dataImportHeadersLocation[k].en)].join(";");
-  const lines = rows.map((r, i) => [String(i + 1), ...KEYS.map((k) => r[k] ?? "")].join(";"));
+  const header = [
+    "###",
+    ...KEYS.map((k) => dataImportHeadersLocation[k].en),
+  ].join(";");
+  const lines = rows.map((r, i) =>
+    [String(i + 1), ...KEYS.map((k) => r[k] ?? "")].join(";")
+  );
   const dir = sandboxPath("csv", "locations");
   mkdirSync(dir, { recursive: true });
-  const path = resolve(dir, `locations-${Date.now().toString(36)}-${(csvCounter += 1)}.csv`);
+  const path = resolve(
+    dir,
+    `locations-${Date.now().toString(36)}-${(csvCounter += 1)}.csv`
+  );
   writeFileSync(path, [header, ...lines].join("\n") + "\n");
   return path;
 }
 
-const mapping = () => KEYS.map((k) => ({ header: dataImportHeadersLocation[k].en, headerKey: k, row: "", match: k }));
+const mapping = () =>
+  KEYS.map((k) => ({
+    header: dataImportHeadersLocation[k].en,
+    headerKey: k,
+    row: "",
+    match: k,
+  }));
 
-async function seedLocationImport(o: { rows: Record<string, string>[]; status?: number; mapping?: object[] }) {
+async function seedLocationImport(o: {
+  rows: Record<string, string>[];
+  status?: number;
+  mapping?: object[];
+}) {
   const f = getFactories();
   const file = await f.file({ path: writeCsv(o.rows) });
   const imp = await f.dataImport({
@@ -62,7 +97,9 @@ async function seedLocationImport(o: { rows: Record<string, string>[]; status?: 
 }
 
 const runImport = (importId: number) =>
-  runScript("processLocationDataImportFile", [`--importId=${importId}`], { config: scriptConfig() });
+  runScript("processLocationDataImportFile", [`--importId=${importId}`], {
+    config: scriptConfig(),
+  });
 
 /** Runs and reports whether the CLI would have exited 0 (resolved) or 1 (rejected). */
 const runSettled = async (importId: number) => {
@@ -74,7 +111,8 @@ const runSettled = async (importId: number) => {
   }
 };
 
-const importRow = (id: number) => testDb().dataImport.findUnique({ where: { id } });
+const importRow = (id: number) =>
+  testDb().dataImport.findUnique({ where: { id } });
 
 const ROW = {
   "title-de": "Haus am See",
@@ -97,12 +135,17 @@ describe("location import: existing locations with missing JSON data", () => {
     const row = await importRow(importId);
     expect(row?.errors).toEqual([]);
     expect(row?.status).toBe(DataImportStatus.PROCESSED);
-    expect((await testDb().location.findUnique({ where: { id: loc.id } }))?.description_en).toContain("Description");
+    expect(
+      (await testDb().location.findUnique({ where: { id: loc.id } }))
+        ?.description_en
+    ).toContain("Description");
   });
 
   it("[BUG] F20 an existing location without stored social media data is updated without a row error", async () => {
     const loc = await getFactories().location({ title: "Haus am See" });
-    await sql(`UPDATE "Location" SET "socialMedia" = NULL WHERE id = $1`, [loc.id]);
+    await sql(`UPDATE "Location" SET "socialMedia" = NULL WHERE id = $1`, [
+      loc.id,
+    ]);
     const importId = await seedLocationImport({ rows: [ROW] });
 
     await runSettled(importId);
@@ -127,16 +170,23 @@ describe("location import: existing locations with missing JSON data", () => {
 
 describe("location import: run status and exit code", () => {
   it("[BUG] KB-501 a run on an import that is not in PROCESS leaves its status unchanged", async () => {
-    const importId = await seedLocationImport({ rows: [ROW], status: DataImportStatus.PROCESSING });
+    const importId = await seedLocationImport({
+      rows: [ROW],
+      status: DataImportStatus.PROCESSING,
+    });
 
     const res = await runSettled(importId);
 
     expect(res.exitedZero).toBe(false);
-    expect((await importRow(importId))?.status).toBe(DataImportStatus.PROCESSING);
+    expect((await importRow(importId))?.status).toBe(
+      DataImportStatus.PROCESSING
+    );
   });
 
   it("a run without --importId is refused (exit 1)", async () => {
-    await expect(runScript("processLocationDataImportFile", [], { config: scriptConfig() })).rejects.toThrow(/importId/);
+    await expect(
+      runScript("processLocationDataImportFile", [], { config: scriptConfig() })
+    ).rejects.toThrow(/importId/);
   });
 
   it("[BUG] KB-502 an import that ends in ERROR exits non-zero (empty column mapping)", async () => {
@@ -145,12 +195,19 @@ describe("location import: run status and exit code", () => {
     const res = await runSettled(importId);
 
     const row = await importRow(importId);
-    if (row?.status !== DataImportStatus.ERROR) throw new Error(`setup: expected the import to end in ERROR, got ${row?.status}`);
+    if (row?.status !== DataImportStatus.ERROR)
+      throw new Error(
+        `setup: expected the import to end in ERROR, got ${row?.status}`
+      );
     expect(res.exitedZero).toBe(false);
   });
 
   it("an import without a file ends in ERROR and exits non-zero", async () => {
-    const imp = await getFactories().dataImport({ type: "location", status: DataImportStatus.PROCESS, mapping: mapping() });
+    const imp = await getFactories().dataImport({
+      type: "location",
+      status: DataImportStatus.PROCESS,
+      mapping: mapping(),
+    });
 
     const res = await runSettled(imp.id);
 

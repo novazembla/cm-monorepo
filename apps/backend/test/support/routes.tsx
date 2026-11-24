@@ -23,11 +23,18 @@
  */
 import { createAppRoutes } from "~/app/appRoutes";
 
-import { renderRoutes, type RenderOptions, type RenderWithProvidersResult } from "./render";
+import {
+  renderRoutes,
+  type RenderOptions,
+  type RenderWithProvidersResult,
+} from "./render";
 
-const testRoutes = (gate: boolean) => createAppRoutes({ sessionGate: gate, scrollOnNavigate: false });
+const testRoutes = (gate: boolean) =>
+  createAppRoutes({ sessionGate: gate, scrollOnNavigate: false });
 
 /** Renders the route tree with the test store and recording client (renderWithProviders). */
-export function renderAppRoutes(opts: Omit<RenderOptions, "path"> = {}): RenderWithProvidersResult {
+export function renderAppRoutes(
+  opts: Omit<RenderOptions, "path"> = {}
+): RenderWithProvidersResult {
   return renderRoutes(testRoutes(false), { ...opts, route: opts.route ?? "/" });
 }

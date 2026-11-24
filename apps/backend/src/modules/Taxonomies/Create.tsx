@@ -78,9 +78,10 @@ const Create = () => {
           return !!args.find((a) => a);
         },
         then: () => boolean(),
-        otherwise: () => number()
-          .typeError("validation.array.minOneItem")
-          .required("validation.array.minOneItem"),
+        otherwise: () =>
+          number()
+            .typeError("validation.array.minOneItem")
+            .required("validation.array.minOneItem"),
       }),
     })
   );

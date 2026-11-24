@@ -15,7 +15,14 @@ import { startTestApi, type Session } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { apiModule, apiPrisma } from "../../support/interleave";
 import { startMailCapture } from "../../support/mail";
-import { ADMIN_USERS, USERS_LIST, USER_CREATE, createInput, isDenied, isRefused } from "./documents";
+import {
+  ADMIN_USERS,
+  USERS_LIST,
+  USER_CREATE,
+  createInput,
+  isDenied,
+  isRefused,
+} from "./documents";
 
 beforeAll(async () => {
   const mail = await startMailCapture();
@@ -24,7 +31,11 @@ beforeAll(async () => {
 
 const createViaApi = async (admin: Session, o: Record<string, unknown>) => {
   const api = await startTestApi();
-  const res = await api.gql(USER_CREATE, { scope: "backend", data: createInput(o) }, { as: admin });
+  const res = await api.gql(
+    USER_CREATE,
+    { scope: "backend", data: createInput(o) },
+    { as: admin }
+  );
   expect(res.errors).toBeUndefined();
   return res.data.userCreate as { id: number; email: string };
 };
@@ -41,9 +52,14 @@ describe("users (administrator list)", () => {
     const res = await api.gql(USERS_LIST, {}, { as: admin });
     expect(res.errors).toBeUndefined();
     expect(res.data.users.totalCount).toBe(4);
-    expect(res.data.users.users.map((u: { email: string }) => u.email).sort()).toEqual(
-      ["administrator@test.local", "contributor@test.local", "editor@test.local", "user@test.local"]
-    );
+    expect(
+      res.data.users.users.map((u: { email: string }) => u.email).sort()
+    ).toEqual([
+      "administrator@test.local",
+      "contributor@test.local",
+      "editor@test.local",
+      "user@test.local",
+    ]);
   });
 
   it("an anonymous caller is refused (U-B2)", async () => {
@@ -56,31 +72,70 @@ describe("users (administrator list)", () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const f = getFactories();
-    for (const [firstName, lastName] of [["Cora", "Zimt"], ["Bert", "Yacht"], ["Anke", "Xenon"]]) {
+    for (const [firstName, lastName] of [
+      ["Cora", "Zimt"],
+      ["Bert", "Yacht"],
+      ["Anke", "Xenon"],
+    ]) {
       await f.user({ role: "user", firstName, lastName });
     }
-    const all = await api.gql(USERS_LIST, { orderBy: [{ id: "asc" }] }, { as: admin });
+    const all = await api.gql(
+      USERS_LIST,
+      { orderBy: [{ id: "asc" }] },
+      { as: admin }
+    );
     expect(all.data.users.totalCount).toBe(7);
     const ids = all.data.users.users.map((u: { id: number }) => u.id);
     expect(ids).toEqual([...ids].sort((a: number, b: number) => a - b));
 
-    const page1 = await api.gql(USERS_LIST, { pageIndex: 0, pageSize: 3, orderBy: [{ id: "asc" }] }, { as: admin });
-    const page2 = await api.gql(USERS_LIST, { pageIndex: 1, pageSize: 3, orderBy: [{ id: "asc" }] }, { as: admin });
-    const page3 = await api.gql(USERS_LIST, { pageIndex: 2, pageSize: 3, orderBy: [{ id: "asc" }] }, { as: admin });
+    const page1 = await api.gql(
+      USERS_LIST,
+      { pageIndex: 0, pageSize: 3, orderBy: [{ id: "asc" }] },
+      { as: admin }
+    );
+    const page2 = await api.gql(
+      USERS_LIST,
+      { pageIndex: 1, pageSize: 3, orderBy: [{ id: "asc" }] },
+      { as: admin }
+    );
+    const page3 = await api.gql(
+      USERS_LIST,
+      { pageIndex: 2, pageSize: 3, orderBy: [{ id: "asc" }] },
+      { as: admin }
+    );
     expect(page1.data.users.totalCount).toBe(7);
-    expect(page1.data.users.users.map((u: { id: number }) => u.id)).toEqual(ids.slice(0, 3));
-    expect(page2.data.users.users.map((u: { id: number }) => u.id)).toEqual(ids.slice(3, 6));
-    expect(page3.data.users.users.map((u: { id: number }) => u.id)).toEqual(ids.slice(6));
+    expect(page1.data.users.users.map((u: { id: number }) => u.id)).toEqual(
+      ids.slice(0, 3)
+    );
+    expect(page2.data.users.users.map((u: { id: number }) => u.id)).toEqual(
+      ids.slice(3, 6)
+    );
+    expect(page3.data.users.users.map((u: { id: number }) => u.id)).toEqual(
+      ids.slice(6)
+    );
 
-    const byName = await api.gql(USERS_LIST, { orderBy: [{ firstName: "desc" }], where: { role: "user", id: { gt: 4 } } }, { as: admin });
-    expect(byName.data.users.users.map((u: { firstName: string }) => u.firstName)).toEqual(["Cora", "Bert", "Anke"]);
+    const byName = await api.gql(
+      USERS_LIST,
+      {
+        orderBy: [{ firstName: "desc" }],
+        where: { role: "user", id: { gt: 4 } },
+      },
+      { as: admin }
+    );
+    expect(
+      byName.data.users.users.map((u: { firstName: string }) => u.firstName)
+    ).toEqual(["Cora", "Bert", "Anke"]);
     expect(byName.data.users.totalCount).toBe(3);
   });
 
   it("a page beyond the end is empty but keeps the total (U-B3)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
-    const res = await api.gql(USERS_LIST, { pageIndex: 5, pageSize: 10 }, { as: admin });
+    const res = await api.gql(
+      USERS_LIST,
+      { pageIndex: 5, pageSize: 10 },
+      { as: admin }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data.users).toEqual({ totalCount: 4, users: [] });
   });
@@ -88,12 +143,24 @@ describe("users (administrator list)", () => {
   it("where.fullText finds a user created through userCreate by first name, last name and e-mail (U-B3)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
-    const a = await createViaApi(admin, { firstName: "Hildegard", lastName: "Quandt", email: "hilde.quandt@example.test" });
-    const b = await createViaApi(admin, { firstName: "Ottokar", lastName: "Brandt", email: "otto.brandt@example.test" });
+    const a = await createViaApi(admin, {
+      firstName: "Hildegard",
+      lastName: "Quandt",
+      email: "hilde.quandt@example.test",
+    });
+    const b = await createViaApi(admin, {
+      firstName: "Ottokar",
+      lastName: "Brandt",
+      email: "otto.brandt@example.test",
+    });
     const search = async (word: string) =>
-      (await api.gql(USERS_LIST, { where: { fullText: { contains: word, mode: "insensitive" } } }, { as: admin })).data.users.users.map(
-        (u: { id: number }) => u.id
-      );
+      (
+        await api.gql(
+          USERS_LIST,
+          { where: { fullText: { contains: word, mode: "insensitive" } } },
+          { as: admin }
+        )
+      ).data.users.users.map((u: { id: number }) => u.id);
     expect(await search("hildegard")).toEqual([a.id]);
     expect(await search("QUANDT")).toEqual([a.id]);
     expect(await search("otto.brandt@")).toEqual([b.id]);
@@ -110,16 +177,24 @@ describe("users (administrator list)", () => {
     expect(raw).not.toContain("fullText");
     expect(raw).not.toContain("$2");
 
-    const userDao = await apiModule<typeof import("../../../src/dao/user")>("dao/user");
-    const rows = await userDao.daoUser.query(defineSystemAbility(), { orderBy: [{ id: "asc" }] });
+    const userDao =
+      await apiModule<typeof import("../../../src/dao/user")>("dao/user");
+    const rows = await userDao.daoUser.query(defineSystemAbility(), {
+      orderBy: [{ id: "asc" }],
+    });
     expect(rows).toHaveLength(4);
     for (const row of rows) {
       expect(Object.keys(row)).not.toContain("password");
       expect(Object.keys(row)).not.toContain("fullText");
-      expect(row).toMatchObject({ email: expect.any(String), role: expect.any(String) });
+      expect(row).toMatchObject({
+        email: expect.any(String),
+        role: expect.any(String),
+      });
     }
     // the stored rows do have both, so the filter is what removes them
-    const stored = await testDb().user.findUnique({ where: { id: getBaseline().users.editor.id } });
+    const stored = await testDb().user.findUnique({
+      where: { id: getBaseline().users.editor.id },
+    });
     expect(stored?.password).toMatch(/^\$2/);
     expect(stored?.fullText).toContain("editor@test.local");
   });
@@ -128,9 +203,17 @@ describe("users (administrator list)", () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const editor = getBaseline().users.editor;
-    const stored = await getFactories().token({ userId: editor.id, type: "refresh", token: "oracle-secret-0123456789abcdef" });
+    const stored = await getFactories().token({
+      userId: editor.id,
+      type: "refresh",
+      token: "oracle-secret-0123456789abcdef",
+    });
     const count = async (prefix: string) => {
-      const res = await api.gql(USERS_LIST, { where: { tokens: { some: { token: { startsWith: prefix } } } } }, { as: admin });
+      const res = await api.gql(
+        USERS_LIST,
+        { where: { tokens: { some: { token: { startsWith: prefix } } } } },
+        { as: admin }
+      );
       return res.errors?.length ? "rejected" : res.data.users.totalCount;
     };
     const matching = await count(stored.token.slice(0, 14));
@@ -142,7 +225,11 @@ describe("users (administrator list)", () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const count = async (prefix: string) => {
-      const res = await api.gql(USERS_LIST, { where: { password: { startsWith: prefix } } }, { as: admin });
+      const res = await api.gql(
+        USERS_LIST,
+        { where: { password: { startsWith: prefix } } },
+        { as: admin }
+      );
       return res.errors?.length ? "rejected" : res.data.users.totalCount;
     };
     const matching = await count("$2");
@@ -161,38 +248,90 @@ describe("adminUsers (list of staff names)", () => {
   it("an editor gets only id and names, ordered by first then last name; banned users are listed (U-B5)", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const zora = await f.user({ role: "editor", firstName: "Zora", lastName: "Alpha" });
-    const annaZ = await f.user({ role: "contributor", firstName: "Anna", lastName: "Zeta" });
-    const annaB = await f.user({ role: "editor", firstName: "Anna", lastName: "Beta", userBanned: true });
-    const plain = await f.user({ role: "user", firstName: "Anna", lastName: "Aaa" });
+    const zora = await f.user({
+      role: "editor",
+      firstName: "Zora",
+      lastName: "Alpha",
+    });
+    const annaZ = await f.user({
+      role: "contributor",
+      firstName: "Anna",
+      lastName: "Zeta",
+    });
+    const annaB = await f.user({
+      role: "editor",
+      firstName: "Anna",
+      lastName: "Beta",
+      userBanned: true,
+    });
+    const plain = await f.user({
+      role: "user",
+      firstName: "Anna",
+      lastName: "Aaa",
+    });
     const wanted = [annaB.id, annaZ.id, zora.id];
 
     for (const role of ["editor"] as const) {
       const s = await api.loginAs(role);
-      const res = await api.gql(ADMIN_USERS, { roles: ["editor", "contributor"] }, { as: s });
+      const res = await api.gql(
+        ADMIN_USERS,
+        { roles: ["editor", "contributor"] },
+        { as: s }
+      );
       expect(res.errors).toBeUndefined();
-      const rows = res.data.adminUsers as { id: number; firstName: string; lastName: string }[];
-      for (const row of rows) expect(Object.keys(row).sort()).toEqual(["firstName", "id", "lastName"]);
-      expect(rows.map((r) => r.id).filter((id) => wanted.includes(id))).toEqual(wanted);
+      const rows = res.data.adminUsers as {
+        id: number;
+        firstName: string;
+        lastName: string;
+      }[];
+      for (const row of rows)
+        expect(Object.keys(row).sort()).toEqual([
+          "firstName",
+          "id",
+          "lastName",
+        ]);
+      expect(rows.map((r) => r.id).filter((id) => wanted.includes(id))).toEqual(
+        wanted
+      );
       expect(rows.map((r) => r.id)).not.toContain(plain.id);
       const names = rows.map((r) => `${r.firstName} ${r.lastName}`);
-      expect(names).toEqual([...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+      expect(names).toEqual(
+        [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      );
     }
   });
 
   it("a contributor gets only their own row (id and names), whatever roles are asked for (U-B5)", async () => {
     const api = await startTestApi();
-    await getFactories().user({ role: "contributor", firstName: "Other", lastName: "Contributor" });
+    await getFactories().user({
+      role: "contributor",
+      firstName: "Other",
+      lastName: "Contributor",
+    });
     const s = await api.loginAs("contributor");
-    const res = await api.gql(ADMIN_USERS, { roles: ["administrator", "editor", "contributor"] }, { as: s });
+    const res = await api.gql(
+      ADMIN_USERS,
+      { roles: ["administrator", "editor", "contributor"] },
+      { as: s }
+    );
     expect(res.errors).toBeUndefined();
-    expect(res.data.adminUsers).toEqual([{ id: s.user.id, firstName: expect.any(String), lastName: expect.any(String) }]);
+    expect(res.data.adminUsers).toEqual([
+      {
+        id: s.user.id,
+        firstName: expect.any(String),
+        lastName: expect.any(String),
+      },
+    ]);
   });
 
   it("a user with the plain role user is refused (U-B6)", async () => {
     const api = await startTestApi();
     const s = await api.loginAs("user");
-    const res = await api.gql(ADMIN_USERS, { roles: ["administrator", "editor", "contributor"] }, { as: s });
+    const res = await api.gql(
+      ADMIN_USERS,
+      { roles: ["administrator", "editor", "contributor"] },
+      { as: s }
+    );
     expect(isRefused(res, "adminUsers")).toBe(true);
   });
 
@@ -211,7 +350,11 @@ describe("adminUsers (list of staff names)", () => {
     }));
     await prisma.user.createMany({ data: rows });
     const s = await api.loginAs("editor");
-    const res = await api.gql(ADMIN_USERS, { roles: ["administrator", "editor", "contributor"] }, { as: s });
+    const res = await api.gql(
+      ADMIN_USERS,
+      { roles: ["administrator", "editor", "contributor"] },
+      { as: s }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data.adminUsers).toHaveLength(501 + 3);
   });

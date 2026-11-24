@@ -67,10 +67,5 @@
     "i18next-cli": "1.95.0",
     "jsdom": "18.0.1",
     "vite": "8.3.8"
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged"
-    }
   }
 }

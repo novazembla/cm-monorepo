@@ -8,7 +8,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { GraphQLSchema } from "graphql";
 import * as core from "@culturemap/core";
-import { collectCoreDocuments, graphql, loadRuntimeSchema } from "./collect-documents";
+import {
+  collectCoreDocuments,
+  graphql,
+  loadRuntimeSchema,
+} from "./collect-documents";
 
 const { validate } = graphql;
 
@@ -47,9 +51,12 @@ describe("contract: @culturemap/core documents (C2)", () => {
     expect(all.length).toBeGreaterThanOrEqual(74);
   });
 
-  it.each(checked.map((d) => [d.name]))("C2 %s is valid against the schema", (name) => {
-    expect(messages(name)).toEqual([]);
-  });
+  it.each(checked.map((d) => [d.name]))(
+    "C2 %s is valid against the schema",
+    (name) => {
+      expect(messages(name)).toEqual([]);
+    }
+  );
 
   it("[BUG] IO-9 every core document is valid against the schema, including the stale dataExportUpdate, fileDelete, modules, tourStops and userProfileImageUpdate documents", () => {
     const invalid = KNOWN_INVALID.filter((n) => all.some((d) => d.name === n))

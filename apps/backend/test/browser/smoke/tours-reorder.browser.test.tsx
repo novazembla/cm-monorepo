@@ -11,11 +11,19 @@ import Update from "~/modules/Tours/Update";
 import { TourStopListing } from "~/modules/Tours/forms/TourStopListing";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { tourHandlers, tourStopItem, tourUpdateRoute } from "../../support/data";
+import {
+  tourHandlers,
+  tourStopItem,
+  tourUpdateRoute,
+} from "../../support/data";
 
-const handle = (stopId: number) => document.querySelector<HTMLElement>(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);
+const handle = (stopId: number) =>
+  document.querySelector<HTMLElement>(
+    `[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`
+  );
 /** @hello-pangea/dnd's screen-reader announcement (aria-live region). */
-const announcement = () => document.querySelector("[id^='rfd-announcement']")?.textContent ?? "";
+const announcement = () =>
+  document.querySelector("[id^='rfd-announcement']")?.textContent ?? "";
 
 /** Move the stop one place down with the keyboard: Space, ArrowDown, Space. */
 async function moveDownByKeyboard(stopId: number) {
@@ -34,7 +42,15 @@ describe("Tours harness smoke: tour stop reorder by keyboard", () => {
     const onSortUpdate = vi.fn();
     const onStopDelete = vi.fn();
     renderWithProviders(
-      <TourStopListing tourStops={[tourStopItem(51, 1), tourStopItem(52, 2), tourStopItem(53, 3)]} onSortUpdate={onSortUpdate} onStopDelete={onStopDelete} />,
+      <TourStopListing
+        tourStops={[
+          tourStopItem(51, 1),
+          tourStopItem(52, 2),
+          tourStopItem(53, 3),
+        ]}
+        onSortUpdate={onSortUpdate}
+        onStopDelete={onStopDelete}
+      />,
       tourUpdateRoute()
     );
     await expect.element(page.getByText("Stop 1")).toBeVisible();
@@ -42,20 +58,32 @@ describe("Tours harness smoke: tour stop reorder by keyboard", () => {
     await moveDownByKeyboard(51);
 
     await expect.poll(() => onSortUpdate.mock.calls.length).toBe(1);
-    expect(onSortUpdate.mock.calls[0][0].map((s: any) => s.tourStopId)).toEqual([52, 51, 53]);
+    expect(onSortUpdate.mock.calls[0][0].map((s: any) => s.tourStopId)).toEqual(
+      [52, 51, 53]
+    );
     expect(onStopDelete).not.toHaveBeenCalled();
   });
 
   it("inside the Update screen the keyboard reorder sends tourReorderTourStops with numbers 1..n", async () => {
     mockWindowFetch();
     const handlers = tourHandlers();
-    const r = renderWithProviders(<Update />, { ...tourUpdateRoute(), handlers });
+    const r = renderWithProviders(<Update />, {
+      ...tourUpdateRoute(),
+      handlers,
+    });
     await expect.element(page.getByText("Stop 3")).toBeVisible();
 
     await moveDownByKeyboard(51);
 
-    await expect.poll(() => r.apollo.callsOf("tourReorderTourStops").length).toBe(1);
-    expect(present(r.apollo.lastCall("tourReorderTourStops"), "the tourReorderTourStops call").variables).toEqual({
+    await expect
+      .poll(() => r.apollo.callsOf("tourReorderTourStops").length)
+      .toBe(1);
+    expect(
+      present(
+        r.apollo.lastCall("tourReorderTourStops"),
+        "the tourReorderTourStops call"
+      ).variables
+    ).toEqual({
       id: 31,
       data: [
         { id: 52, number: 1 },

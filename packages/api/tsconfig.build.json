@@ -8,7 +8,9 @@
     "outDir": "./dist",
     "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo",
     "paths": {
-      "is-plain-object": ["../../node_modules/is-plain-object/is-plain-object.d.ts"]
+      "is-plain-object": [
+        "../../node_modules/is-plain-object/is-plain-object.d.ts"
+      ]
     }
   },
   "include": ["src"],

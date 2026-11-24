@@ -58,18 +58,30 @@ import type { GqlHandler, GqlHandlerResult } from "./apollo";
 import type { Role } from "./data";
 import { mockWindowFetch, historyOf, type TestHistory } from "./render";
 import { createAppRoutes } from "~/app/appRoutes";
-import { fakeAuthTokens, type FakeAuthTokens, type FakeAuthTokensOptions } from "./tokens";
+import {
+  fakeAuthTokens,
+  type FakeAuthTokens,
+  type FakeAuthTokensOptions,
+} from "./tokens";
 
 /** The key redux-localstorage-simple saves the whole store under (default namespace, no `states`). */
 export const PERSISTED_STORE_KEY = "redux_localstorage_simple";
 
 /** The API's answer when only the refresh token is valid (measured; e2e/support/graphql-route.ts has the same). */
-export const UNAUTHENTICATED_ERROR = { message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } };
+export const UNAUTHENTICATED_ERROR = {
+  message: "Authentication failed (maybe refresh)",
+  extensions: { code: "UNAUTHENTICATED" },
+};
 /** The API's answer when the caller lacks the permission (also anonymous callers). */
-export const FORBIDDEN_ERROR = { message: "Access Denied", extensions: { code: "FORBIDDEN" } };
+export const FORBIDDEN_ERROR = {
+  message: "Access Denied",
+  extensions: { code: "FORBIDDEN" },
+};
 /** Whole answer bodies: `data` is `null` for non-null fields (`userProfileRead`) and `{ <field>: null }` for nullable ones (`users`). */
-export const unauthenticated = (data: unknown = null): GqlHandlerResult => ({ errors: [UNAUTHENTICATED_ERROR], data } as GqlHandlerResult);
-export const forbidden = (data: unknown = null): GqlHandlerResult => ({ errors: [FORBIDDEN_ERROR], data } as GqlHandlerResult);
+export const unauthenticated = (data: unknown = null): GqlHandlerResult =>
+  ({ errors: [UNAUTHENTICATED_ERROR], data }) as GqlHandlerResult;
+export const forbidden = (data: unknown = null): GqlHandlerResult =>
+  ({ errors: [FORBIDDEN_ERROR], data }) as GqlHandlerResult;
 
 const HTTP_ANSWER = Symbol("httpAnswer");
 export interface HttpAnswer {
@@ -79,15 +91,25 @@ export interface HttpAnswer {
   headers: Record<string, string>;
 }
 /** A plain HTTP answer instead of a GraphQL result (e.g. `httpAnswer(500)`); `headers` are added to the answer. */
-export const httpAnswer = (status: number, body: unknown = "", headers: Record<string, string> = {}): HttpAnswer => ({
+export const httpAnswer = (
+  status: number,
+  body: unknown = "",
+  headers: Record<string, string> = {}
+): HttpAnswer => ({
   [HTTP_ANSWER]: true,
   status,
   body: typeof body === "string" ? body : JSON.stringify(body),
   headers,
 });
 
-export type SessionHandler = GqlHandler | HttpAnswer | ((variables: Record<string, any>) => HttpAnswer);
-export type SessionHandlers = Record<string, SessionHandler | (SessionHandler | undefined)[]>;
+export type SessionHandler =
+  | GqlHandler
+  | HttpAnswer
+  | ((variables: Record<string, any>) => HttpAnswer);
+export type SessionHandlers = Record<
+  string,
+  SessionHandler | (SessionHandler | undefined)[]
+>;
 
 export interface SessionRequest {
   operationName: string;
@@ -132,9 +154,13 @@ export interface SessionMode {
   render(o?: SessionRenderOptions): SessionRenderResult;
 }
 
-const isHttpAnswer = (v: unknown): v is HttpAnswer => !!v && typeof v === "object" && (v as any)[HTTP_ANSWER] === true;
+const isHttpAnswer = (v: unknown): v is HttpAnswer =>
+  !!v && typeof v === "object" && (v as any)[HTTP_ANSWER] === true;
 
-const headerOf = (init: RequestInit | undefined, name: string): string | undefined => {
+const headerOf = (
+  init: RequestInit | undefined,
+  name: string
+): string | undefined => {
   const h = init?.headers;
   if (!h) return undefined;
   if (h instanceof Headers) return h.get(name) ?? undefined;
@@ -143,14 +169,23 @@ const headerOf = (init: RequestInit | undefined, name: string): string | undefin
   return entry?.[1] as string | undefined;
 };
 
-const json = (status: number, body: string, headers: Record<string, string> = {}) =>
-  new Response(body, { status, headers: { "content-type": "application/json", ...headers } });
+const json = (
+  status: number,
+  body: string,
+  headers: Record<string, string> = {}
+) =>
+  new Response(body, {
+    status,
+    headers: { "content-type": "application/json", ...headers },
+  });
 
 /**
  * Installs session mode for the current file (or describe block): a fresh fetch stub and empty handlers before every
  * test, the reset after every test. Returns the handle used inside the tests.
  */
-export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionMode {
+export function useSessionMode(
+  o: { fallback?: SessionHandlers } = {}
+): SessionMode {
   const config = getAppConfig();
   const graphqlUrl = config.apiGraphQLUrl as string;
   let handlers: SessionHandlers = {};
@@ -162,22 +197,41 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
 
   const pick = (name: string, n: number): SessionHandler | undefined => {
     const own = handlers[name];
-    const fromList = (h: SessionHandlers[string] | undefined) => (Array.isArray(h) ? h[n - 1] : h);
+    const fromList = (h: SessionHandlers[string] | undefined) =>
+      Array.isArray(h) ? h[n - 1] : h;
     return fromList(own) ?? fromList(fallback[name]);
   };
 
-  const answer = async (body: { operationName?: string; variables?: Record<string, any> }, init?: RequestInit) => {
+  const answer = async (
+    body: { operationName?: string; variables?: Record<string, any> },
+    init?: RequestInit
+  ) => {
     const operationName = body.operationName ?? "(anonymous)";
     const n = calls.filter((c) => c.operationName === operationName).length + 1;
     const variables = JSON.parse(JSON.stringify(body.variables ?? {}));
-    calls.push({ operationName, variables, authorization: headerOf(init, "authorization"), accept: headerOf(init, "accept"), n });
+    calls.push({
+      operationName,
+      variables,
+      authorization: headerOf(init, "authorization"),
+      accept: headerOf(init, "accept"),
+      n,
+    });
     const h = pick(operationName, n);
     if (!h) {
-      console.warn(`[session mode] no handler for operation "${operationName}"`);
-      return json(200, JSON.stringify({ errors: [{ message: `No test handler for ${operationName}` }], data: null }));
+      console.warn(
+        `[session mode] no handler for operation "${operationName}"`
+      );
+      return json(
+        200,
+        JSON.stringify({
+          errors: [{ message: `No test handler for ${operationName}` }],
+          data: null,
+        })
+      );
     }
     const result = typeof h === "function" ? await (h as any)(variables) : h;
-    if (isHttpAnswer(result)) return json(result.status, result.body, result.headers);
+    if (isHttpAnswer(result))
+      return json(result.status, result.body, result.headers);
     return json(200, JSON.stringify(result));
   };
 
@@ -188,7 +242,12 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
     otherRequests.length = 0;
     client = initializeClient(config);
     mockWindowFetch(async (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
       if (url !== graphqlUrl) {
         otherRequests.push(url);
         return new Response("", { status: 200 });
@@ -207,14 +266,19 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
     try {
       // useQuery unsubscribes one macrotask after unmount: wait until no query is active, or the logout's store
       // reset refetches the unmounted query and its retries reach the next test
-      await expect.poll(() => client?.getObservableQueries("active").size ?? 0).toBe(0);
+      await expect
+        .poll(() => client?.getObservableQueries("active").size ?? 0)
+        .toBe(0);
       // a refresh that waits for the lock of another tab (or a lock a test still holds) would run in the next test:
       // wait until the lock is free and nobody queues for it
       await expect
         .poll(
           async () => {
-            const { held = [], pending = [] } = (await navigator.locks?.query()) ?? {};
-            return [...held, ...pending].filter((lock) => lock.name === REFRESH_LOCK).length;
+            const { held = [], pending = [] } =
+              (await navigator.locks?.query()) ?? {};
+            return [...held, ...pending].filter(
+              (lock) => lock.name === REFRESH_LOCK
+            ).length;
           },
           { timeout: 5000 }
         )
@@ -225,7 +289,9 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
     await client?.clearStore();
     // the store saves itself 500 ms (debounced) after the last action: wait for that write, then remove it
     localStorage.removeItem(PERSISTED_STORE_KEY);
-    await expect.poll(() => localStorage.getItem(PERSISTED_STORE_KEY), { timeout: 3000 }).not.toBeNull();
+    await expect
+      .poll(() => localStorage.getItem(PERSISTED_STORE_KEY), { timeout: 3000 })
+      .not.toBeNull();
     localStorage.removeItem(PERSISTED_STORE_KEY);
     localStorage.removeItem(STORAGE_ITEM_NAME);
   });
@@ -233,13 +299,15 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
   return {
     store,
     get client() {
-      if (!client) throw new Error("session mode: the client exists only inside a test");
+      if (!client)
+        throw new Error("session mode: the client exists only inside a test");
       return client;
     },
     calls,
     otherRequests,
     callsOf: (name) => calls.filter((c) => c.operationName === name),
-    lastCall: (name) => [...calls].reverse().find((c) => c.operationName === name),
+    lastCall: (name) =>
+      [...calls].reverse().find((c) => c.operationName === name),
     setHandlers: (h) => {
       handlers = { ...handlers, ...h };
     },
@@ -249,7 +317,10 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
     loginAs: async (role, tokenOptions) => {
       const t = fakeAuthTokens(role, tokenOptions);
       const payload = authentication.getTokenPayload(t.access);
-      if (!payload) throw new Error("session mode: loginAs got tokens getTokenPayload refuses (expired?)");
+      if (!payload)
+        throw new Error(
+          "session mode: loginAs got tokens getTokenPayload refuses (expired?)"
+        );
       authentication.setAuthToken(t.access);
       authentication.setPreviewToken(t.preview);
       authentication.setRefreshCookie(t.refresh as any);
@@ -261,19 +332,22 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
       const router = createMemoryRouter(
         ro.ui
           ? [{ path: "*", element: ro.ui }]
-          : createAppRoutes({ sessionGate: ro.gate ?? false, scrollOnNavigate: false }),
+          : createAppRoutes({
+              sessionGate: ro.gate ?? false,
+              scrollOnNavigate: false,
+            }),
         { initialEntries: [ro.route ?? "/"] }
       );
       const history = historyOf(router);
       const result = render(
         <ConfigContextProvider>
           <ChakraProvider value={system}>
-              <Provider store={store}>
-                <ApolloProvider client={client}>
-                  <RouterProvider router={router} useTransitions={false} />
-                  {ro.besides}
-                </ApolloProvider>
-              </Provider>
+            <Provider store={store}>
+              <ApolloProvider client={client}>
+                <RouterProvider router={router} useTransitions={false} />
+                {ro.besides}
+              </ApolloProvider>
+            </Provider>
             <Toaster />
           </ChakraProvider>
         </ConfigContextProvider>,

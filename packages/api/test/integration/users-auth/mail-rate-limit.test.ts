@@ -14,7 +14,10 @@ import { getBaseline } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { setPublicRegistration } from "../../support/public-registration";
 import { makeToken } from "../../support/tokens";
-import { AUTH_PASSWORD_REQUEST, AUTH_REQUEST_VERIFICATION } from "../auth/documents";
+import {
+  AUTH_PASSWORD_REQUEST,
+  AUTH_REQUEST_VERIFICATION,
+} from "../auth/documents";
 
 const USER_SIGNUP = /* GraphQL */ `
   mutation userSignup($scope: String!, $data: UserSignupInput!) {
@@ -28,10 +31,16 @@ describe("mail-sending operations with a limit", () => {
     const email = getBaseline().users.editor.email;
     const started = Date.now();
     for (let i = 1; i <= 10; i += 1) {
-      const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email });
+      const res = await api.gql(AUTH_PASSWORD_REQUEST, {
+        scope: "backend",
+        email,
+      });
       expect(res.data?.authPasswordRequest?.result).toBe(true);
     }
-    const eleventh = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email });
+    const eleventh = await api.gql(AUTH_PASSWORD_REQUEST, {
+      scope: "backend",
+      email,
+    });
     expect(Date.now() - started).toBeLessThan(60_000);
     expect(eleventh.data?.authPasswordRequest ?? null).toBeNull();
   });
@@ -42,10 +51,18 @@ describe("mail-sending operations with a limit", () => {
     const token = await makeToken({ userId: editor.id, type: "access" });
     const started = Date.now();
     for (let i = 1; i <= 10; i += 1) {
-      const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: editor.id }, { token });
+      const res = await api.gql(
+        AUTH_REQUEST_VERIFICATION,
+        { scope: "backend", userId: editor.id },
+        { token }
+      );
       expect(res.data?.authRequestEmailVerificationEmail?.result).toBe(true);
     }
-    const eleventh = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: editor.id }, { token });
+    const eleventh = await api.gql(
+      AUTH_REQUEST_VERIFICATION,
+      { scope: "backend", userId: editor.id },
+      { token }
+    );
     expect(Date.now() - started).toBeLessThan(60_000);
     expect(eleventh.data?.authRequestEmailVerificationEmail ?? null).toBeNull();
   });
@@ -56,10 +73,17 @@ describe("mail-sending operations with a limit", () => {
     const signup = (i: number) =>
       api.gql(USER_SIGNUP, {
         scope: "backend",
-        data: { firstName: "Neu", lastName: `Nutzer${i}`, email: `flood-${i}@test.local`, password: "long-enough-pw-1", acceptedTerms: true },
+        data: {
+          firstName: "Neu",
+          lastName: `Nutzer${i}`,
+          email: `flood-${i}@test.local`,
+          password: "long-enough-pw-1",
+          acceptedTerms: true,
+        },
       });
     const started = Date.now();
-    for (let i = 1; i <= 10; i += 1) expect((await signup(i)).data?.userSignup?.user?.id).toBeTruthy();
+    for (let i = 1; i <= 10; i += 1)
+      expect((await signup(i)).data?.userSignup?.user?.id).toBeTruthy();
     const eleventh = await signup(11);
     expect(Date.now() - started).toBeLessThan(60_000);
     expect(eleventh.data?.userSignup ?? null).toBeNull();
@@ -69,10 +93,16 @@ describe("mail-sending operations with a limit", () => {
     const api = await startTestApi({ rateLimits: "production" });
     const email = getBaseline().users.contributor.email;
     for (let i = 1; i <= 10; i += 1) {
-      const res = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: i % 2 ? email : email.toUpperCase() });
+      const res = await api.gql(AUTH_PASSWORD_REQUEST, {
+        scope: "backend",
+        email: i % 2 ? email : email.toUpperCase(),
+      });
       expect(res.data?.authPasswordRequest?.result).toBe(true);
     }
-    const eleventh = await api.gql(AUTH_PASSWORD_REQUEST, { scope: "backend", email: email.toUpperCase() });
+    const eleventh = await api.gql(AUTH_PASSWORD_REQUEST, {
+      scope: "backend",
+      email: email.toUpperCase(),
+    });
     expect(eleventh.status).toBe(429);
     expect(eleventh.data ?? null).toBeNull();
   });

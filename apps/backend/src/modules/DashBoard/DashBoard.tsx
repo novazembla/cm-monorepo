@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 
@@ -474,7 +477,8 @@ const Update = () => {
                     </Box>
                   )}
 
-                  {(errors?.highlights?.root?.message ?? errors?.highlights?.message) && (
+                  {(errors?.highlights?.root?.message ??
+                    errors?.highlights?.message) && (
                     <Box>
                       <TextErrorMessage error="module.homepage.field.highlights.chooseAtLeastOne" />
                     </Box>

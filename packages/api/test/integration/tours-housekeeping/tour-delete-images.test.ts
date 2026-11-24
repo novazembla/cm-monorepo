@@ -4,14 +4,20 @@
  * test here keeps such images alive. Deletes are sent as the admin app sends them, as editor.
  */
 import { describe, expect, it } from "vitest";
-import { tourDeleteMutationGQL, tourStopDeleteMutationGQL } from "@culturemap/core";
+import {
+  tourDeleteMutationGQL,
+  tourStopDeleteMutationGQL,
+} from "@culturemap/core";
 import { startTestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
 import { ImageStatus } from "../../support/factories";
 
 /** Images of `ids` that are still there and not DELETED (removed rows count as gone). */
 async function imagesLeft(ids: number[]) {
-  const rows = await testDb().image.findMany({ where: { id: { in: ids } }, select: { id: true, status: true } });
+  const rows = await testDb().image.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, status: true },
+  });
   return rows.filter((r) => r.status !== ImageStatus.DELETED);
 }
 
@@ -21,9 +27,14 @@ describe("tour and tour stop delete: images", () => {
     const tour = await getFactories().tour({ heroImage: true });
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(tourDeleteMutationGQL, { id: tour.id }, { as: editor });
+    const res = await api.gql(
+      tourDeleteMutationGQL,
+      { id: tour.id },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
-    if (await testDb().tour.findUnique({ where: { id: tour.id } })) throw new Error("setup: the tour was not deleted");
+    if (await testDb().tour.findUnique({ where: { id: tour.id } }))
+      throw new Error("setup: the tour was not deleted");
 
     expect(await imagesLeft([tour.heroImage!.id])).toEqual([]);
   });
@@ -33,15 +44,33 @@ describe("tour and tour stop delete: images", () => {
     const f = getFactories();
     const tour = await f.tour();
     const loc = await f.location();
-    const other = await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, number: 1 });
-    const stop = await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, number: 2, heroImage: true, images: 2 });
+    const other = await f.tourStop({
+      tourId: tour.id,
+      locationId: loc.id,
+      ownerFromTour: true,
+      number: 1,
+    });
+    const stop = await f.tourStop({
+      tourId: tour.id,
+      locationId: loc.id,
+      ownerFromTour: true,
+      number: 2,
+      heroImage: true,
+      images: 2,
+    });
     const imageIds = [stop.heroImage!.id, ...stop.images.map((i) => i.id)];
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql(tourStopDeleteMutationGQL, { id: stop.id, scope: "backend" }, { as: editor });
+    const res = await api.gql(
+      tourStopDeleteMutationGQL,
+      { id: stop.id, scope: "backend" },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
-    if (await testDb().tourStop.findUnique({ where: { id: stop.id } })) throw new Error("setup: the stop was not deleted");
-    if (!(await testDb().tourStop.findUnique({ where: { id: other.id } }))) throw new Error("setup: the other stop is gone");
+    if (await testDb().tourStop.findUnique({ where: { id: stop.id } }))
+      throw new Error("setup: the stop was not deleted");
+    if (!(await testDb().tourStop.findUnique({ where: { id: other.id } })))
+      throw new Error("setup: the other stop is gone");
 
     expect(await imagesLeft(imageIds)).toEqual([]);
   });

@@ -12,23 +12,45 @@
 import { describe, expect, it } from "vitest";
 import { getFactories, testDb } from "../../../support/db";
 import { apiModule } from "../../../support/interleave";
-import { addDays, berlin, toBerlinDay, useClock, useTimeZone } from "../../../support/time";
+import {
+  addDays,
+  berlin,
+  toBerlinDay,
+  useClock,
+  useTimeZone,
+} from "../../../support/time";
 import { contentSetting } from "../../content/helpers";
 
 const clearItems = async () =>
-  (await apiModule<typeof import("../../../../src/cron-jobs/cronDbClearItems")>("cron-jobs/cronDbClearItems")).cronDbClearItems();
+  (
+    await apiModule<
+      typeof import("../../../../src/cron-jobs/cronDbClearItems")
+    >("cron-jobs/cronDbClearItems")
+  ).cronDbClearItems();
 
 async function keepsTomorrowsEventsInOrder() {
   const today = toBerlinDay(new Date());
   useClock(berlin(`${today} 12:00`));
   const f = getFactories();
-  const endsTomorrow = await f.event({ title: "Morgen", dates: [{ day: addDays(today, 1) }] });
+  const endsTomorrow = await f.event({
+    title: "Morgen",
+    dates: [{ day: addDays(today, 1) }],
+  });
   const location = await f.location({ title: "Galerie" });
-  const ended = await f.event({ title: "Vorbei", dates: [{ day: addDays(today, -3) }] });
-  const inThreeDays = await f.event({ title: "Bald", dates: [{ day: addDays(today, 3) }] });
+  const ended = await f.event({
+    title: "Vorbei",
+    dates: [{ day: addDays(today, -3) }],
+  });
+  const inThreeDays = await f.event({
+    title: "Bald",
+    dates: [{ day: addDays(today, 3) }],
+  });
 
-  const lastDate = (await testDb().event.findUnique({ where: { id: endsTomorrow.id } }))?.lastEventDate;
-  if (lastDate?.getTime() !== berlin(`${addDays(today, 1)} 00:00`).getTime()) throw new Error("setup: lastEventDate is not tomorrow");
+  const lastDate = (
+    await testDb().event.findUnique({ where: { id: endsTomorrow.id } })
+  )?.lastEventDate;
+  if (lastDate?.getTime() !== berlin(`${addDays(today, 1)} 00:00`).getTime())
+    throw new Error("setup: lastEventDate is not tomorrow");
 
   const highlights = [
     { type: "event", id: endsTomorrow.id, item: { id: endsTomorrow.id } },
@@ -40,16 +62,28 @@ async function keepsTomorrowsEventsInOrder() {
 
   await clearItems();
 
-  const row = await testDb().setting.findUnique({ where: { key: "highlights" } });
-  expect((row?.value as any)?.json).toEqual([highlights[0], highlights[1], highlights[3]]);
+  const row = await testDb().setting.findUnique({
+    where: { key: "highlights" },
+  });
+  expect((row?.value as any)?.json).toEqual([
+    highlights[0],
+    highlights[1],
+    highlights[3],
+  ]);
 }
 
 describe("cronDbClearItems: homepage highlights (process time zone Europe/Berlin)", () => {
   useTimeZone("Europe/Berlin");
-  it("keeps the highlights of events that end tomorrow or later, in their order", keepsTomorrowsEventsInOrder);
+  it(
+    "keeps the highlights of events that end tomorrow or later, in their order",
+    keepsTomorrowsEventsInOrder
+  );
 });
 
 describe("cronDbClearItems: homepage highlights (process time zone UTC)", () => {
   useTimeZone("UTC");
-  it("keeps the highlights of events that end tomorrow or later, in their order", keepsTomorrowsEventsInOrder);
+  it(
+    "keeps the highlights of events that end tomorrow or later, in their order",
+    keepsTomorrowsEventsInOrder
+  );
 });

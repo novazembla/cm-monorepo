@@ -27,12 +27,29 @@ import {
   tourUpdateRoute,
 } from "../../support/data";
 import { imageFile, stubUploads } from "../../support/uploads";
-import { eventFixture, updateQueryResult, updateRoute as eventUpdateRoute } from "../events/fixtures";
-import { BUG_ASSERT, NO_MAP, imageInput, imageStatusStillUploaded, leaveGuardArmed, reserveHeaderSpace, updateButton } from "./helpers";
+import {
+  eventFixture,
+  updateQueryResult,
+  updateRoute as eventUpdateRoute,
+} from "../events/fixtures";
+import {
+  BUG_ASSERT,
+  NO_MAP,
+  imageInput,
+  imageStatusStillUploaded,
+  leaveGuardArmed,
+  reserveHeaderSpace,
+  updateButton,
+} from "./helpers";
 
 beforeEach(reserveHeaderSpace);
 
-type Screen = { ui: ReactElement; route: { route: string; path: string }; handlers: GqlHandlers; config?: Record<string, unknown> };
+type Screen = {
+  ui: ReactElement;
+  route: { route: string; path: string };
+  handlers: GqlHandlers;
+  config?: Record<string, unknown>;
+};
 
 const renderScreen = (s: Screen) => {
   // Tours: the path editor's map style request; all: no network
@@ -52,7 +69,9 @@ const startHeldUpload = async () => {
   await userEvent.upload(imageInput(), imageFile());
   (await h.reached).progress(50, 100);
   await expect.element(page.getByText("50%")).toBeVisible();
-  await expect.element(page.getByRole("button", { name: "Cancel upload" })).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Cancel upload" }))
+    .toBeVisible();
   await expect.poll(leaveGuardArmed).toBe(true);
   expect(h.settled).toBe(false);
   return h;
@@ -63,10 +82,14 @@ describe("Update screens while an upload runs", () => {
     renderScreen({
       ui: <LocationUpdate />,
       route: locationUpdateRoute(),
-      handlers: locationHandlers({ location: locationFixture({ heroImage: null }) }),
+      handlers: locationHandlers({
+        location: locationFixture({ heroImage: null }),
+      }),
       config: NO_MAP,
     });
-    await expect.element(page.getByRole("textbox", { name: "Title (de)", exact: true })).toHaveValue("Haus am See");
+    await expect
+      .element(page.getByRole("textbox", { name: "Title (de)", exact: true }))
+      .toHaveValue("Haus am See");
     await expect.element(updateButton()).toBeEnabled();
 
     await startHeldUpload();
@@ -80,7 +103,9 @@ describe("Update screens while an upload runs", () => {
       route: eventUpdateRoute(),
       handlers: { event: updateQueryResult(eventFixture({ heroImage: null })) },
     });
-    await expect.element(page.getByRole("textbox", { name: "Title (de)", exact: true })).toHaveValue("Jazzabend");
+    await expect
+      .element(page.getByRole("textbox", { name: "Title (de)", exact: true }))
+      .toHaveValue("Jazzabend");
     await expect.element(updateButton()).toBeEnabled();
 
     await startHeldUpload();
@@ -94,7 +119,9 @@ describe("Update screens while an upload runs", () => {
       route: tourUpdateRoute(),
       handlers: tourHandlers({ tour: tourFixture({ heroImage: null }) }),
     });
-    await expect.element(page.getByRole("textbox", { name: "Title (de)", exact: true })).toHaveValue("Rundgang Mitte");
+    await expect
+      .element(page.getByRole("textbox", { name: "Title (de)", exact: true }))
+      .toHaveValue("Rundgang Mitte");
     await expect.element(updateButton()).toBeEnabled();
 
     await startHeldUpload();
@@ -106,9 +133,13 @@ describe("Update screens while an upload runs", () => {
     renderScreen({
       ui: <TourStopUpdate />,
       route: tourStopUpdateRoute(),
-      handlers: tourHandlers({ tourStop: tourStopFixture({ heroImage: null }) }),
+      handlers: tourHandlers({
+        tourStop: tourStopFixture({ heroImage: null }),
+      }),
     });
-    await expect.element(page.getByRole("textbox", { name: "Title (de)", exact: true })).toHaveValue("Halt 1");
+    await expect
+      .element(page.getByRole("textbox", { name: "Title (de)", exact: true }))
+      .toHaveValue("Halt 1");
     await expect.element(updateButton()).toBeEnabled();
 
     await startHeldUpload();
@@ -122,7 +153,9 @@ describe("Update screens while an upload runs", () => {
       route: pageUpdateRoute(),
       handlers: pageHandlers({ page: pageFixture({ heroImage: null }) }),
     });
-    await expect.element(page.getByRole("textbox", { name: "Title (de)", exact: true })).toHaveValue("Impressum");
+    await expect
+      .element(page.getByRole("textbox", { name: "Title (de)", exact: true }))
+      .toHaveValue("Impressum");
     await expect.element(updateButton()).toBeEnabled();
 
     await startHeldUpload();

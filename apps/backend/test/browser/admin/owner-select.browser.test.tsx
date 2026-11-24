@@ -13,9 +13,16 @@ import EventUpdate from "~/modules/Events/Update";
 import LocationUpdate from "~/modules/Locations/Update";
 import PageUpdate from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { ADMIN_USERS, BUG_ASSERT, eventFixture, updateQueryResult, updateRoute } from "../events/fixtures";
+import {
+  ADMIN_USERS,
+  BUG_ASSERT,
+  eventFixture,
+  updateQueryResult,
+  updateRoute,
+} from "../events/fixtures";
 
-const ownerSelect = () => page.getByRole("combobox", { name: /^(Tour author|Owner)$/ });
+const ownerSelect = () =>
+  page.getByRole("combobox", { name: /^(Tour author|Owner)$/ });
 const titleDe = () => page.getByRole("textbox", { name: "Title (de)" });
 
 const CONTRIBUTOR_ID = 3;
@@ -69,7 +76,11 @@ const renderEvent = (role: "editor" | "contributor", ownerId: number) => {
   return renderWithProviders(<EventUpdate />, {
     ...updateRoute(),
     user: role,
-    handlers: { event: updateQueryResult(eventFixture({ ownerId, status: PublishStatus.DRAFT })) },
+    handlers: {
+      event: updateQueryResult(
+        eventFixture({ ownerId, status: PublishStatus.DRAFT })
+      ),
+    },
   });
 };
 
@@ -78,7 +89,15 @@ const renderLocation = (role: "editor" | "contributor", ownerId: number) =>
     route: "/locations/update/7",
     path: "/locations/update/:id",
     user: role,
-    handlers: { location: { data: { location: locationFixture({ ownerId }), adminUsers: ADMIN_USERS, moduleTaxonomies: [] } } },
+    handlers: {
+      location: {
+        data: {
+          location: locationFixture({ ownerId }),
+          adminUsers: ADMIN_USERS,
+          moduleTaxonomies: [],
+        },
+      },
+    },
   });
 
 const renderPage = (role: "editor" | "contributor", ownerId: number) =>
@@ -86,7 +105,11 @@ const renderPage = (role: "editor" | "contributor", ownerId: number) =>
     route: "/pages/update/8",
     path: "/pages/update/:id",
     user: role,
-    handlers: { page: { data: { page: pageFixture({ ownerId }), adminUsers: ADMIN_USERS } } },
+    handlers: {
+      page: {
+        data: { page: pageFixture({ ownerId }), adminUsers: ADMIN_USERS },
+      },
+    },
   });
 
 describe("Owner select: events", () => {
@@ -103,7 +126,12 @@ describe("Owner select: events", () => {
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     await expect.element(ownerSelect()).toBeVisible();
 
-    await expect.element(page.getByRole("combobox", { name: "Owner", exact: true }), BUG_ASSERT).toBeVisible();
+    await expect
+      .element(
+        page.getByRole("combobox", { name: "Owner", exact: true }),
+        BUG_ASSERT
+      )
+      .toBeVisible();
   });
 });
 

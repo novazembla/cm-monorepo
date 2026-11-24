@@ -7,6 +7,5 @@ roleRights.set(roles[1], ["getUsers", "manageUsers"]);
 const combined = {
   roles,
   roleRights,
-}
+};
 export default combined;
-

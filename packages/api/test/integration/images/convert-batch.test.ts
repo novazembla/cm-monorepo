@@ -24,8 +24,14 @@ describe("conversion batch with a broken image", () => {
 
     await runScript("dbConvertImages");
 
-    const status = async (id: number) => (await testDb().image.findUnique({ where: { id } }))?.status;
-    expect([ImageStatus.ERROR, ImageStatus.FAILEDRETRY]).toContain(await status(broken.id));
-    expect({ good1: await status(good1.id), good2: await status(good2.id) }).toEqual({ good1: ImageStatus.READY, good2: ImageStatus.READY });
+    const status = async (id: number) =>
+      (await testDb().image.findUnique({ where: { id } }))?.status;
+    expect([ImageStatus.ERROR, ImageStatus.FAILEDRETRY]).toContain(
+      await status(broken.id)
+    );
+    expect({
+      good1: await status(good1.id),
+      good2: await status(good2.id),
+    }).toEqual({ good1: ImageStatus.READY, good2: ImageStatus.READY });
   }, 60_000);
 });

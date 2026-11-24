@@ -20,7 +20,8 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const RESULTS = join(REPO_ROOT, "test-results");
 
-const belongsTo = (name, prefix) => name === prefix || name.startsWith(`${prefix}-`);
+const belongsTo = (name, prefix) =>
+  name === prefix || name.startsWith(`${prefix}-`);
 
 /** The folder names of the given rounds (`<round>` itself or `<round>-…`), minus the excluded prefixes. */
 export function roundFolders(names, rounds, except = []) {
@@ -34,13 +35,17 @@ export function roundFolders(names, rounds, except = []) {
 function sizeOf(path) {
   const stat = statSync(path);
   if (!stat.isDirectory()) return stat.size;
-  return readdirSync(path).reduce((sum, entry) => sum + sizeOf(join(path, entry)), 0);
+  return readdirSync(path).reduce(
+    (sum, entry) => sum + sizeOf(join(path, entry)),
+    0
+  );
 }
 
 const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 function main(argv) {
-  const usage = "usage: node scripts/test/clean-results.mjs <round> [<round> …] [--except <prefix> …] [--yes]";
+  const usage =
+    "usage: node scripts/test/clean-results.mjs <round> [<round> …] [--except <prefix> …] [--yes]";
   let yes = false;
   const rounds = [];
   const except = [];
@@ -49,9 +54,12 @@ function main(argv) {
     else if (argv[i] === "--except") except.push(argv[++i] ?? "");
     else rounds.push(argv[i]);
   }
-  const invalid = [...rounds, ...except].filter((r) => !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r));
+  const invalid = [...rounds, ...except].filter(
+    (r) => !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)
+  );
   if (rounds.length === 0 || invalid.length > 0) {
-    if (invalid.length > 0) console.error(`invalid round name: ${invalid.join(", ")}`);
+    if (invalid.length > 0)
+      console.error(`invalid round name: ${invalid.join(", ")}`);
     console.error(usage);
     return 2;
   }
@@ -61,7 +69,9 @@ function main(argv) {
   }
 
   const folders = roundFolders(
-    readdirSync(RESULTS).filter((name) => statSync(join(RESULTS, name)).isDirectory()),
+    readdirSync(RESULTS).filter((name) =>
+      statSync(join(RESULTS, name)).isDirectory()
+    ),
     rounds,
     except
   ).sort();
@@ -77,14 +87,20 @@ function main(argv) {
     console.log(`  ${name}  ${mb(size)}`);
   }
   if (!yes) {
-    console.log(`${folders.length} folders, ${mb(total)} – dry run; add --yes to delete them`);
+    console.log(
+      `${folders.length} folders, ${mb(total)} – dry run; add --yes to delete them`
+    );
     return 0;
   }
-  for (const name of folders) rmSync(join(RESULTS, name), { recursive: true, force: true });
+  for (const name of folders)
+    rmSync(join(RESULTS, name), { recursive: true, force: true });
   console.log(`deleted ${folders.length} folders, ${mb(total)}`);
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   process.exitCode = main(process.argv.slice(2));
 }

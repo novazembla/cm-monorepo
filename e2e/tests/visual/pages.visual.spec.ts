@@ -23,7 +23,9 @@ async function openPagesList(page: Page) {
   await sidebarLink(page, "Pages").first().click();
   await expect(page).toHaveURL(/\/pages$/);
   await expect(page.getByText("Total count: 5", { exact: true })).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: "Impressum" })).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: "Impressum" })
+  ).toBeVisible();
 }
 
 test.describe("Pages screenshots @pages @visual", () => {
@@ -38,9 +40,15 @@ test.describe("Pages screenshots @pages @visual", () => {
     const { base, f } = await resetAndSeed();
     const { pages } = await pagesList(f, base);
     await openPagesList(page);
-    await page.getByRole("row").filter({ hasText: "Impressum" }).getByRole("link", { name: "Edit page" }).click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Impressum" })
+      .getByRole("link", { name: "Edit page" })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/pages/update/${pages[1].id}$`));
-    await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue("Impressum");
+    await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue(
+      "Impressum"
+    );
     await shoot(page, "pv2-pages-update.png");
   });
 });

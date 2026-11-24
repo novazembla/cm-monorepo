@@ -43,5 +43,15 @@ export const useAuthentication = () => {
       config.frontendPreviewSecret
     }&token=${authentication.getPreviewToken()?.token}&slug=${slug}`;
   };
-  return [appUser, { isLoggedIn, isSessionPending, login, logout, logoutAndRedirect, getPreviewUrl }] as const;
+  return [
+    appUser,
+    {
+      isLoggedIn,
+      isSessionPending,
+      login,
+      logout,
+      logoutAndRedirect,
+      getPreviewUrl,
+    },
+  ] as const;
 };

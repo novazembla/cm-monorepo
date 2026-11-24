@@ -50,12 +50,21 @@ export interface ListEvent {
  * - one "Veranstaltungsart" term: Konzert if n % 3 === 0, Theater if n % 3 === 1, Ausstellung if n % 3 === 2;
  * - updatedAt = 2025-06-01 08:00 Berlin + n hours, so the newest is n = 35.
  */
-export async function eventsList35(f: Factories, base: Baseline, o: { ownerId?: number } = {}) {
+export async function eventsList35(
+  f: Factories,
+  base: Baseline,
+  o: { ownerId?: number } = {}
+) {
   const [konzert, theater, ausstellung] = base.eventType.terms;
   const events: ListEvent[] = [];
   for (let n = 1; n <= 35; n++) {
     const title = n <= 3 ? `Jazzabend ${pad(n)}` : `Listevent ${pad(n)}`;
-    const status = n % 5 === 0 ? PublishStatus.DRAFT : n % 7 === 0 ? PublishStatus.FORREVIEW : PublishStatus.PUBLISHED;
+    const status =
+      n % 5 === 0
+        ? PublishStatus.DRAFT
+        : n % 7 === 0
+          ? PublishStatus.FORREVIEW
+          : PublishStatus.PUBLISHED;
     const term = n % 3 === 0 ? konzert : n % 3 === 1 ? theater : ausstellung;
     const updatedAt = new Date(SEED_UPDATED_AT + n * HOUR);
     const { id } = await f.event({
@@ -64,16 +73,21 @@ export async function eventsList35(f: Factories, base: Baseline, o: { ownerId?: 
       status,
       ownerId: o.ownerId ?? base.users.editor.id,
       termIds: [term.id],
-      dates: [{ day: `2030-05-${pad(1 + (n % 28))}`, begin: "10:00", end: "18:00" }],
+      dates: [
+        { day: `2030-05-${pad(1 + (n % 28))}`, begin: "10:00", end: "18:00" },
+      ],
       updatedAt,
     });
     events.push({ id, n, title, status, termName: term.name_de, updatedAt });
   }
-  const newestFirst = [...events].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((e) => e.title);
+  const newestFirst = [...events]
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+    .map((e) => e.title);
   return {
     events,
     newestFirst,
-    titles: (pred: (e: ListEvent) => boolean) => events.filter(pred).map((e) => e.title),
+    titles: (pred: (e: ListEvent) => boolean) =>
+      events.filter(pred).map((e) => e.title),
     byTitle: (title: string) => {
       const e = events.find((x) => x.title === title);
       if (!e) throw new Error(`eventsList35: no event "${title}"`);
@@ -93,20 +107,58 @@ export async function eventsMixedOwners(f: Factories, base: Baseline) {
   const { editor, contributor, administrator } = base.users;
   const at = (h: number) => new Date(SEED_UPDATED_AT + h * HOUR);
   const editorEvents = [
-    await f.event({ title: "Editor Konzert", ownerId: editor.id, status: PublishStatus.PUBLISHED, termIds: [konzert.id], updatedAt: at(1) }),
-    await f.event({ title: "Editor Entwurf", ownerId: editor.id, status: PublishStatus.DRAFT, updatedAt: at(2) }),
+    await f.event({
+      title: "Editor Konzert",
+      ownerId: editor.id,
+      status: PublishStatus.PUBLISHED,
+      termIds: [konzert.id],
+      updatedAt: at(1),
+    }),
+    await f.event({
+      title: "Editor Entwurf",
+      ownerId: editor.id,
+      status: PublishStatus.DRAFT,
+      updatedAt: at(2),
+    }),
   ];
   const contributorEvents = [
-    await f.event({ title: "Beitrag Eins", ownerId: contributor.id, status: PublishStatus.DRAFT, termIds: [konzert.id], updatedAt: at(3) }),
-    await f.event({ title: "Beitrag Zwei", ownerId: contributor.id, status: PublishStatus.FORREVIEW, termIds: [theater.id], updatedAt: at(4) }),
+    await f.event({
+      title: "Beitrag Eins",
+      ownerId: contributor.id,
+      status: PublishStatus.DRAFT,
+      termIds: [konzert.id],
+      updatedAt: at(3),
+    }),
+    await f.event({
+      title: "Beitrag Zwei",
+      ownerId: contributor.id,
+      status: PublishStatus.FORREVIEW,
+      termIds: [theater.id],
+      updatedAt: at(4),
+    }),
   ];
   const adminEvents = [
-    await f.event({ title: "Admin Ausstellung", ownerId: administrator.id, status: PublishStatus.PUBLISHED, termIds: [ausstellung.id], updatedAt: at(5) }),
+    await f.event({
+      title: "Admin Ausstellung",
+      ownerId: administrator.id,
+      status: PublishStatus.PUBLISHED,
+      termIds: [ausstellung.id],
+      updatedAt: at(5),
+    }),
   ];
   return {
-    editor: { ids: editorEvents.map((e) => e.id), titles: ["Editor Konzert", "Editor Entwurf"] },
-    contributor: { ids: contributorEvents.map((e) => e.id), titles: ["Beitrag Eins", "Beitrag Zwei"] },
-    administrator: { ids: adminEvents.map((e) => e.id), titles: ["Admin Ausstellung"] },
+    editor: {
+      ids: editorEvents.map((e) => e.id),
+      titles: ["Editor Konzert", "Editor Entwurf"],
+    },
+    contributor: {
+      ids: contributorEvents.map((e) => e.id),
+      titles: ["Beitrag Eins", "Beitrag Zwei"],
+    },
+    administrator: {
+      ids: adminEvents.map((e) => e.id),
+      titles: ["Admin Ausstellung"],
+    },
   };
 }
 
@@ -121,8 +173,22 @@ export interface CsvEventRow {
 }
 
 export const DEFAULT_CSV_ROWS: CsvEventRow[] = [
-  { eventId: "csv-e2e-1", titleDe: "CSV Konzert Eins", titleEn: "CSV Concert One", description: "Ein Konzert aus der CSV-Datei", eventType: "Konzert", dates: ["2030-06-01 19:00-22:00"] },
-  { eventId: "csv-e2e-2", titleDe: "CSV Theater Zwei", titleEn: "CSV Theatre Two", description: "Ein Theaterstück aus der CSV-Datei", eventType: "Theater", dates: ["2030-06-02 20:00-22:30", "2030-06-03 20:00-22:30"] },
+  {
+    eventId: "csv-e2e-1",
+    titleDe: "CSV Konzert Eins",
+    titleEn: "CSV Concert One",
+    description: "Ein Konzert aus der CSV-Datei",
+    eventType: "Konzert",
+    dates: ["2030-06-01 19:00-22:00"],
+  },
+  {
+    eventId: "csv-e2e-2",
+    titleDe: "CSV Theater Zwei",
+    titleEn: "CSV Theatre Two",
+    description: "Ein Theaterstück aus der CSV-Datei",
+    eventType: "Theater",
+    dates: ["2030-06-02 20:00-22:30", "2030-06-03 20:00-22:30"],
+  },
 ];
 
 /**
@@ -137,28 +203,69 @@ export function eventCsv(rows: CsvEventRow[] = DEFAULT_CSV_ROWS): string {
     const [b, e] = range.split("-");
     return `${iso(day, b)} - ${iso(day, e)}`;
   };
-  const header = ["Event ID", "Title (DE)", "Title (EN)", "Beschreibung", "Event type (1)", "Dates (ISO)"];
+  const header = [
+    "Event ID",
+    "Title (DE)",
+    "Title (EN)",
+    "Beschreibung",
+    "Event type (1)",
+    "Dates (ISO)",
+  ];
   const lines = rows.map((r) =>
-    [r.eventId, r.titleDe, r.titleEn ?? r.titleDe, r.description, r.eventType, r.dates.map(dateCell).join(",")].join(";")
+    [
+      r.eventId,
+      r.titleDe,
+      r.titleEn ?? r.titleDe,
+      r.description,
+      r.eventType,
+      r.dates.map(dateCell).join(","),
+    ].join(";")
   );
   return [header.join(";"), ...lines].join("\n") + "\n";
 }
 
 /** The mapping the server derives from eventCsv() headers (the unknown column comes back as "unkown-1"). */
-export function eventCsvMapping(o: { describe: "assigned" | "unassigned" } = { describe: "unassigned" }) {
+export function eventCsvMapping(
+  o: { describe: "assigned" | "unassigned" } = { describe: "unassigned" }
+) {
   const rows = DEFAULT_CSV_ROWS[0];
   return [
-    { header: "Event ID", headerKey: "eventId", row: rows.eventId, match: "eventId" },
-    { header: "Title (DE)", headerKey: "title-de", row: rows.titleDe, match: "title-de" },
-    { header: "Title (EN)", headerKey: "title-en", row: rows.titleEn, match: "title-en" },
+    {
+      header: "Event ID",
+      headerKey: "eventId",
+      row: rows.eventId,
+      match: "eventId",
+    },
+    {
+      header: "Title (DE)",
+      headerKey: "title-de",
+      row: rows.titleDe,
+      match: "title-de",
+    },
+    {
+      header: "Title (EN)",
+      headerKey: "title-en",
+      row: rows.titleEn,
+      match: "title-en",
+    },
     {
       header: "Beschreibung",
       headerKey: "unkown-1",
       row: rows.description,
       match: o.describe === "assigned" ? "description-de" : "unkown-1",
     },
-    { header: "Event type (1)", headerKey: "tax-event-type-1", row: rows.eventType, match: "tax-event-type-1" },
-    { header: "Dates (ISO)", headerKey: "dates", row: "2030-06-01T17:00:00.000Z - 2030-06-01T20:00:00.000Z", match: "dates" },
+    {
+      header: "Event type (1)",
+      headerKey: "tax-event-type-1",
+      row: rows.eventType,
+      match: "tax-event-type-1",
+    },
+    {
+      header: "Dates (ISO)",
+      headerKey: "dates",
+      row: "2030-06-01T17:00:00.000Z - 2030-06-01T20:00:00.000Z",
+      match: "dates",
+    },
   ];
 }
 
@@ -170,17 +277,29 @@ export function eventCsvMapping(o: { describe: "assigned" | "unassigned" } = { d
 export async function csvImportReady(
   f: Factories,
   base: Baseline,
-  o: { status?: number; title?: string; describe?: "assigned" | "unassigned" } = {}
+  o: {
+    status?: number;
+    title?: string;
+    describe?: "assigned" | "unassigned";
+  } = {}
 ) {
   const status = o.status ?? DataImportStatus.ASSIGN;
-  const file = await f.file({ path: "/tmp/cm-e2e-not-read/events.csv", ownerId: base.users.editor.id, status: FileStatus.UPLOADED });
+  const file = await f.file({
+    path: "/tmp/cm-e2e-not-read/events.csv",
+    ownerId: base.users.editor.id,
+    status: FileStatus.UPLOADED,
+  });
   const { id } = await f.dataImport({
     type: "event",
     status,
     title: o.title ?? "CSV Import Mai",
     fileId: file.id,
     ownerId: base.users.editor.id,
-    mapping: eventCsvMapping({ describe: o.describe ?? (status === DataImportStatus.ASSIGN ? "unassigned" : "assigned") }),
+    mapping: eventCsvMapping({
+      describe:
+        o.describe ??
+        (status === DataImportStatus.ASSIGN ? "unassigned" : "assigned"),
+    }),
   });
   return { id, fileId: file.id };
 }
@@ -200,7 +319,8 @@ export async function exportReady(
     path: `/tmp/cm-e2e-not-read/${fileName}`,
     ownerId: base.users.editor.id,
     status: FileStatus.UPLOADED,
-    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
   const { id } = await f.dataExport({
     type: "event",
@@ -211,7 +331,11 @@ export async function exportReady(
   });
   await prisma.dataExport.update({
     where: { id },
-    data: { file: { connect: { id: file.id } }, log: ["Exported 35 events"], updatedAt: VISUAL_NOW },
+    data: {
+      file: { connect: { id: file.id } },
+      log: ["Exported 35 events"],
+      updatedAt: VISUAL_NOW,
+    },
   });
   return { id, fileName };
 }
@@ -225,7 +349,14 @@ export async function exportReady(
  */
 export async function tourWithStops(
   f: Factories,
-  o: { title?: string; slug?: { de: string; en: string }; stops?: number; status?: number; ownerId?: number; locationStatus?: number } = {}
+  o: {
+    title?: string;
+    slug?: { de: string; en: string };
+    stops?: number;
+    status?: number;
+    ownerId?: number;
+    locationStatus?: number;
+  } = {}
 ) {
   const count = o.stops ?? 3;
   const locations: { id: number; title: string }[] = [];
@@ -236,7 +367,12 @@ export async function tourWithStops(
       status: o.locationStatus ?? PublishStatus.PUBLISHED,
       lat: 52.52 - (n - 1) * 0.005,
       lng: 13.405 + (n - 1) * 0.005,
-      address: { street1: "Unter den Linden", houseNumber: String(n), postCode: "10117", city: "Berlin" },
+      address: {
+        street1: "Unter den Linden",
+        houseNumber: String(n),
+        postCode: "10117",
+        city: "Berlin",
+      },
     });
     locations.push({ id, title });
   }
@@ -247,13 +383,21 @@ export async function tourWithStops(
     status: o.status ?? PublishStatus.PUBLISHED,
     ownerId: o.ownerId,
     path: TOUR_PATH,
-    heroImage: { alt: { de: "Titelbild", en: "Hero image" }, credits: { de: "Foto: Test", en: "Photo: Test" } },
+    heroImage: {
+      alt: { de: "Titelbild", en: "Hero image" },
+      credits: { de: "Foto: Test", en: "Photo: Test" },
+    },
     teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
     description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },
     duration: { de: "2 Stunden", en: "2 hours" },
     distance: { de: "3 km", en: "3 km" },
   });
-  const stops: { id: number; number: number; title: string; locationId: number }[] = [];
+  const stops: {
+    id: number;
+    number: number;
+    title: string;
+    locationId: number;
+  }[] = [];
   for (const [k, loc] of locations.entries()) {
     const stopTitle = `Halt ${k + 1}`;
     const stop = await f.tourStop({
@@ -265,7 +409,12 @@ export async function tourWithStops(
       ownerFromTour: true,
       numberByCount: true,
     });
-    stops.push({ id: stop.id, number: stop.number, title: stopTitle, locationId: loc.id });
+    stops.push({
+      id: stop.id,
+      number: stop.number,
+      title: stopTitle,
+      locationId: loc.id,
+    });
   }
   return { tour: { ...tour, title }, locations, stops };
 }
@@ -277,9 +426,18 @@ export async function tourWithStops(
  * n % 3 === 0 editor, n % 3 === 1 contributor, otherwise user; every 5th has an unverified e-mail, every 11th is banned.
  * Create them before opening the list; the list is ordered by the app, not by this scenario.
  */
-export async function usersSeveralPages(f: Factories, o: { extra?: number } = {}) {
+export async function usersSeveralPages(
+  f: Factories,
+  o: { extra?: number } = {}
+) {
   const extra = o.extra ?? 65;
-  const users: { id: number; n: number; email: string; firstName: string; lastName: string }[] = [];
+  const users: {
+    id: number;
+    n: number;
+    email: string;
+    firstName: string;
+    lastName: string;
+  }[] = [];
   // one second apart, newest last: the list sorts by updatedAt, and rows created in the same
   // millisecond would come back in any order
   const start = Date.now();
@@ -299,16 +457,47 @@ export async function usersSeveralPages(f: Factories, o: { extra?: number } = {}
     });
     users.push({ id, n, email, firstName, lastName });
   }
-  return { users, total: extra + 4, pageSize: 30, pages: Math.ceil((extra + 4) / 30) };
+  return {
+    users,
+    total: extra + 4,
+    pageSize: 30,
+    pages: Math.ceil((extra + 4) / 30),
+  };
 }
 
 /** The "Veranstaltungsart" taxonomy of the baseline is mapped already; these four complete the settings' taxonomy mapping. */
 async function mappedTaxonomies(f: Factories, base: Baseline) {
-  const institution = await f.taxonomy({ name: "Einrichtungsart", nameEn: "Type of institution", modules: ["location"], terms: ["Museum", "Galerie"] });
-  const organisation = await f.taxonomy({ name: "Trägerart", nameEn: "Type of organisation", modules: ["location"], terms: ["Verein", "Stiftung"] });
-  const audience = await f.taxonomy({ name: "Zielgruppe", nameEn: "Target audience", modules: ["event"], terms: ["Kinder", "Erwachsene"] });
-  const accessibility = await f.taxonomy({ name: "Barrierefreiheit", nameEn: "Accessibility", modules: ["location"], terms: ["Rollstuhlgerecht", "Induktionsschleife"] });
-  return { institution, organisation, audience, accessibility, eventType: { id: base.eventType.taxonomyId } };
+  const institution = await f.taxonomy({
+    name: "Einrichtungsart",
+    nameEn: "Type of institution",
+    modules: ["location"],
+    terms: ["Museum", "Galerie"],
+  });
+  const organisation = await f.taxonomy({
+    name: "Trägerart",
+    nameEn: "Type of organisation",
+    modules: ["location"],
+    terms: ["Verein", "Stiftung"],
+  });
+  const audience = await f.taxonomy({
+    name: "Zielgruppe",
+    nameEn: "Target audience",
+    modules: ["event"],
+    terms: ["Kinder", "Erwachsene"],
+  });
+  const accessibility = await f.taxonomy({
+    name: "Barrierefreiheit",
+    nameEn: "Accessibility",
+    modules: ["location"],
+    terms: ["Rollstuhlgerecht", "Induktionsschleife"],
+  });
+  return {
+    institution,
+    organisation,
+    audience,
+    accessibility,
+    eventType: { id: base.eventType.taxonomyId },
+  };
 }
 
 /**
@@ -323,18 +512,39 @@ async function mappedTaxonomies(f: Factories, base: Baseline) {
 export async function homepageSeeded(f: Factories, base: Baseline) {
   const at = (h: number) => new Date(SEED_UPDATED_AT + h * HOUR);
   const page = await f.page({ title: "Über das Projekt", updatedAt: at(1) });
-  const fest = await f.event({ title: "Sommerfest am See", ownerId: base.users.editor.id, termIds: [base.eventType.terms[0].id], updatedAt: at(2) });
-  const konzert = await f.event({ title: "Sommerkonzert im Park", ownerId: base.users.editor.id, termIds: [base.eventType.terms[0].id], updatedAt: at(3) });
-  const location = await f.location({ title: "Kulturhaus Mitte", updatedAt: at(4) });
+  const fest = await f.event({
+    title: "Sommerfest am See",
+    ownerId: base.users.editor.id,
+    termIds: [base.eventType.terms[0].id],
+    updatedAt: at(2),
+  });
+  const konzert = await f.event({
+    title: "Sommerkonzert im Park",
+    ownerId: base.users.editor.id,
+    termIds: [base.eventType.terms[0].id],
+    updatedAt: at(3),
+  });
+  const location = await f.location({
+    title: "Kulturhaus Mitte",
+    updatedAt: at(4),
+  });
   const tour = await f.tour({ title: "Stadtrundgang Mitte", updatedAt: at(5) });
   const item = (id: number, label: string) => ({ id, label });
-  await f.setting({ scope: "homepage", key: "missionStatementPage", json: item(page.id, "Über das Projekt") });
+  await f.setting({
+    scope: "homepage",
+    key: "missionStatementPage",
+    json: item(page.id, "Über das Projekt"),
+  });
   await f.setting({
     scope: "homepage",
     key: "highlights",
     json: [
       { type: "event", id: fest.id, item: item(fest.id, "Sommerfest am See") },
-      { type: "location", id: location.id, item: item(location.id, "Kulturhaus Mitte") },
+      {
+        type: "location",
+        id: location.id,
+        item: item(location.id, "Kulturhaus Mitte"),
+      },
       { type: "tour", id: tour.id, item: item(tour.id, "Stadtrundgang Mitte") },
     ],
   });
@@ -349,7 +559,10 @@ export async function homepageSeeded(f: Factories, base: Baseline) {
   await f.setting({
     scope: "homepage",
     key: "metaDesc",
-    json: { de: "Kultur in der Stadt: Orte, Veranstaltungen und Rundgänge.", en: "Culture in the city: places, events and tours." },
+    json: {
+      de: "Kultur in der Stadt: Orte, Veranstaltungen und Rundgänge.",
+      en: "Culture in the city: places, events and tours.",
+    },
   });
   return { page, events: { fest, konzert }, location, tour };
 }
@@ -360,17 +573,51 @@ export async function homepageSeeded(f: Factories, base: Baseline) {
  * With `{ mapping: false }` the mapping stays as the baseline has it (the event type only): saving the update form then
  * fails on the four missing taxonomies.
  */
-export async function settingsSeeded(f: Factories, base: Baseline, o: { mapping?: boolean } = {}) {
-  const html = (de: string, en: string) => ({ de: `<p>${de}</p>`, en: `<p>${en}</p>` });
+export async function settingsSeeded(
+  f: Factories,
+  base: Baseline,
+  o: { mapping?: boolean } = {}
+) {
+  const html = (de: string, en: string) => ({
+    de: `<p>${de}</p>`,
+    en: `<p>${en}</p>`,
+  });
   await f.setting({ key: "contactEmail", json: "kontakt@example.test" });
-  await f.setting({ key: "contactInfo", json: "<p>Kulturverwaltung, Beispielstraße 1, 10115 Berlin</p>" });
-  await f.setting({ key: "suggestionsIntro", json: html("Schlagen Sie einen Ort vor.", "Suggest a location.") });
-  await f.setting({ key: "suggestionsIntroEvent", json: html("Schlagen Sie eine Veranstaltung vor.", "Suggest an event.") });
-  await f.setting({ key: "suggestionsTandCInfo", json: html("Ich stimme den Bedingungen zu.", "I agree to the terms.") });
-  await f.setting({ key: "suggestionsMetaDesc", json: { de: "Orte vorschlagen", en: "Suggest locations" } });
-  await f.setting({ key: "quickSearchInfo", json: html("Suchen Sie nach Orten und Veranstaltungen.", "Search for places and events.") });
-  await f.setting({ key: "defaultMetaDesc", json: html("Kultur in der Stadt.", "Culture in the city.") });
-  await f.setting({ key: "centerOfGravity", json: { lat: 52.518415, lng: 13.407183 } });
+  await f.setting({
+    key: "contactInfo",
+    json: "<p>Kulturverwaltung, Beispielstraße 1, 10115 Berlin</p>",
+  });
+  await f.setting({
+    key: "suggestionsIntro",
+    json: html("Schlagen Sie einen Ort vor.", "Suggest a location."),
+  });
+  await f.setting({
+    key: "suggestionsIntroEvent",
+    json: html("Schlagen Sie eine Veranstaltung vor.", "Suggest an event."),
+  });
+  await f.setting({
+    key: "suggestionsTandCInfo",
+    json: html("Ich stimme den Bedingungen zu.", "I agree to the terms."),
+  });
+  await f.setting({
+    key: "suggestionsMetaDesc",
+    json: { de: "Orte vorschlagen", en: "Suggest locations" },
+  });
+  await f.setting({
+    key: "quickSearchInfo",
+    json: html(
+      "Suchen Sie nach Orten und Veranstaltungen.",
+      "Search for places and events."
+    ),
+  });
+  await f.setting({
+    key: "defaultMetaDesc",
+    json: html("Kultur in der Stadt.", "Culture in the city."),
+  });
+  await f.setting({
+    key: "centerOfGravity",
+    json: { lat: 52.518415, lng: 13.407183 },
+  });
   if (o.mapping === false) return { taxonomies: undefined };
   const taxonomies = await mappedTaxonomies(f, base);
   await f.setting({
@@ -391,14 +638,24 @@ export async function settingsSeeded(f: Factories, base: Baseline, o: { mapping?
  * the first three) with fixed updatedAt (June 2025, newest = last); "Kontakt" is a draft. Owner: the editor.
  */
 export async function pagesList(f: Factories, base: Baseline) {
-  const titles = ["Über das Projekt", "Impressum", "Datenschutz", "Barrierefreiheit", "Kontakt"];
+  const titles = [
+    "Über das Projekt",
+    "Impressum",
+    "Datenschutz",
+    "Barrierefreiheit",
+    "Kontakt",
+  ];
   const pages: { id: number; title: string }[] = [];
   for (const [k, title] of titles.entries()) {
-    const slug = title.toLowerCase().replace(/ü/g, "ue").replace(/[^a-z]+/g, "-");
+    const slug = title
+      .toLowerCase()
+      .replace(/ü/g, "ue")
+      .replace(/[^a-z]+/g, "-");
     const { id } = await f.page({
       title,
       slug: { de: slug, en: `${slug}-en` },
-      status: title === "Kontakt" ? PublishStatus.DRAFT : PublishStatus.PUBLISHED,
+      status:
+        title === "Kontakt" ? PublishStatus.DRAFT : PublishStatus.PUBLISHED,
       ownerId: base.users.editor.id,
       updatedAt: new Date(SEED_UPDATED_AT + (k + 1) * HOUR),
     });
@@ -418,7 +675,14 @@ export async function taxonomiesList(f: Factories, base: Baseline) {
     nameEn: "Keywords",
     modules: ["event", "location"],
     collectPrimaryTerm: true,
-    terms: ["Jazz", "Klassik", "Kinderprogramm", "Open Air", "Führung", "Workshop"],
+    terms: [
+      "Jazz",
+      "Klassik",
+      "Kinderprogramm",
+      "Open Air",
+      "Führung",
+      "Workshop",
+    ],
   });
   return { ...mapped, tags };
 }

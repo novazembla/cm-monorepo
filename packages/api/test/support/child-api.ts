@@ -55,13 +55,19 @@ export interface ChildApi {
 export type Deadline<T> = { timedOut: true } | { timedOut: false; value: T };
 
 /** Race a promise against a deadline; never rejects because of the deadline. */
-export async function withDeadline<T>(p: Promise<T>, ms: number): Promise<Deadline<T>> {
+export async function withDeadline<T>(
+  p: Promise<T>,
+  ms: number
+): Promise<Deadline<T>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<Deadline<T>>((ok) => {
     timer = setTimeout(() => ok({ timedOut: true }), ms);
   });
   try {
-    return await Promise.race([p.then((value) => ({ timedOut: false as const, value })), timeout]);
+    return await Promise.race([
+      p.then((value) => ({ timedOut: false as const, value })),
+      timeout,
+    ]);
   } finally {
     clearTimeout(timer);
   }
@@ -72,7 +78,12 @@ export async function fetchWithDeadline(
   url: string,
   init: RequestInit = {},
   ms = 5_000
-): Promise<{ timedOut: boolean; response?: Response; body?: string; error?: unknown }> {
+): Promise<{
+  timedOut: boolean;
+  response?: Response;
+  body?: string;
+  error?: unknown;
+}> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(new Error("deadline")), ms);
   try {
@@ -87,19 +98,41 @@ export async function fetchWithDeadline(
   }
 }
 
-const ENTRY = resolve(REPO_ROOT, "packages/api/test/support/child-api-entry.ts");
-const DIST_ENTRY = resolve(REPO_ROOT, "packages/api/test/support/child-api-dist-entry.mjs");
+const ENTRY = resolve(
+  REPO_ROOT,
+  "packages/api/test/support/child-api-entry.ts"
+);
+const DIST_ENTRY = resolve(
+  REPO_ROOT,
+  "packages/api/test/support/child-api-dist-entry.mjs"
+);
 // node + the tsx loader in ONE process (the tsx CLI would add a wrapper process that a
 // SIGKILL does not reach, leaving an orphan)
-const TSX_LOADER = pathToFileURL(resolve(REPO_ROOT, "node_modules/tsx/dist/loader.mjs")).href;
+const TSX_LOADER = pathToFileURL(
+  resolve(REPO_ROOT, "node_modules/tsx/dist/loader.mjs")
+).href;
 const live = new Set<ChildProcess>();
 let exitHookInstalled = false;
 
 export async function startChildApi(
-  opts: { config?: Record<string, unknown>; culturemapConfig?: boolean; processHandlers?: boolean; env?: Record<string, string>; readyTimeoutMs?: number; build?: "dist" } = {}
+  opts: {
+    config?: Record<string, unknown>;
+    culturemapConfig?: boolean;
+    processHandlers?: boolean;
+    env?: Record<string, string>;
+    readyTimeoutMs?: number;
+    build?: "dist";
+  } = {}
 ): Promise<ChildApi> {
   const cwd = mkdtempSync(join(sandboxDir(), "child-api-"));
-  for (const d of ["public", "csv", "logs", "packages/api/src/types", "packages/api/graphql"]) mkdirSync(join(cwd, d), { recursive: true });
+  for (const d of [
+    "public",
+    "csv",
+    "logs",
+    "packages/api/src/types",
+    "packages/api/graphql",
+  ])
+    mkdirSync(join(cwd, d), { recursive: true });
   const dist = opts.build === "dist";
   // @culturemap/core from src (the in-process tests use src too; dist may be stale or missing)
   const tsconfig = join(cwd, "tsconfig.child.json");
@@ -133,7 +166,11 @@ export async function startChildApi(
   };
 
   if (!dist) env.TSX_TSCONFIG_PATH = tsconfig;
-  const child = spawn(process.execPath, dist ? [DIST_ENTRY] : ["--import", TSX_LOADER, ENTRY], { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(
+    process.execPath,
+    dist ? [DIST_ENTRY] : ["--import", TSX_LOADER, ENTRY],
+    { cwd, env, stdio: ["ignore", "pipe", "pipe"] }
+  );
   live.add(child);
   if (!exitHookInstalled) {
     exitHookInstalled = true;
@@ -143,8 +180,12 @@ export async function startChildApi(
   }
   let out = "";
   let err = "";
-  let exited: { code: number | null; signal: NodeJS.Signals | null } | null = null;
-  const exitP = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((ok) =>
+  let exited: { code: number | null; signal: NodeJS.Signals | null } | null =
+    null;
+  const exitP = new Promise<{
+    code: number | null;
+    signal: NodeJS.Signals | null;
+  }>((ok) =>
     child.on("exit", (code, signal) => {
       exited = { code, signal };
       live.delete(child);
@@ -173,7 +214,13 @@ export async function startChildApi(
         if (m) ok(m[1]);
       };
       child.stdout!.on("data", check);
-      exitP.then((e) => fail(new Error(`child API exited before ready (code ${e.code}, signal ${e.signal}):\n${err.slice(-2000)}`)));
+      exitP.then((e) =>
+        fail(
+          new Error(
+            `child API exited before ready (code ${e.code}, signal ${e.signal}):\n${err.slice(-2000)}`
+          )
+        )
+      );
     }),
     opts.readyTimeoutMs ?? 60_000
   );

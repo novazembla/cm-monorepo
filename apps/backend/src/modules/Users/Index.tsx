@@ -257,11 +257,7 @@ const Index = () => {
   );
 
   const tablePageCount =
-    tableTotalCount > 0
-      ? Math.ceil(
-          tableTotalCount / tableState.pageSize
-        )
-      : 0;
+    tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;
 
   return (
     <>

@@ -8,7 +8,10 @@ import {
 } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
-import { ApiError, filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
+import {
+  ApiError,
+  filteredOutputByBlacklistOrNotFound,
+} from "../utils/index.js";
 import { authorizationRejected } from "../errors/index.js";
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";

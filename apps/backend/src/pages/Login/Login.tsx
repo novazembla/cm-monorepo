@@ -75,10 +75,7 @@ const Login = () => {
             {config.enableOpenRegistration && (
               <>
                 <br />
-                {t(
-                  "page.login.no_account_prompt",
-                  "Don't have an account?"
-                )}{" "}
+                {t("page.login.no_account_prompt", "Don't have an account?")}{" "}
                 <Link asChild>
                   <RouterLink to="/register">
                     {t("page.login.register_link", "Register as new user")}

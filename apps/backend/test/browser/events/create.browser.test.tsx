@@ -8,24 +8,36 @@ import { PublishStatus } from "@culturemap/core";
 import Create from "~/modules/Events/Create";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
-import { eventTypeTaxonomy, savedToasts, savedToastsAddedSince } from "./fixtures";
+import {
+  eventTypeTaxonomy,
+  savedToasts,
+  savedToastsAddedSince,
+} from "./fixtures";
 
-const renderCreate = (eventCreate: GqlHandler = { data: { eventCreate: { id: 77 } } }) =>
+const renderCreate = (
+  eventCreate: GqlHandler = { data: { eventCreate: { id: 77 } } }
+) =>
   renderWithProviders(<Create />, {
     route: "/events/create",
     path: "/events/create",
     user: "editor",
     // Create's taxonomy query is also named `event`
-    handlers: { event: { data: { moduleTaxonomies: [eventTypeTaxonomy()] } }, eventCreate },
+    handlers: {
+      event: { data: { moduleTaxonomies: [eventTypeTaxonomy()] } },
+      eventCreate,
+    },
   });
 
 const titleDe = () => page.getByRole("textbox", { name: "Title (de)" });
 const slugDe = () => page.getByRole("textbox", { name: "Slug (de)" });
-const descriptionDe = () => page.getByRole("textbox", { name: "Description (DE)", exact: true });
+const descriptionDe = () =>
+  page.getByRole("textbox", { name: "Description (DE)", exact: true });
 const saveDraft = () => page.getByRole("button", { name: "Save draft" });
 
 const fillRequired = async () => {
-  await expect.element(page.getByRole("checkbox", { name: "Concert" })).toBeVisible();
+  await expect
+    .element(page.getByRole("checkbox", { name: "Concert" }))
+    .toBeVisible();
   await userEvent.fill(titleDe(), "Neues Konzert");
   await userEvent.fill(slugDe(), "neues-konzert");
   await userEvent.click(descriptionDe());
@@ -36,7 +48,9 @@ const fillRequired = async () => {
 describe("Events Create", () => {
   it("UI-c1 submitting the empty form shows errors on Title (DE), Slug (DE) and Description", async () => {
     const r = renderCreate();
-    await expect.element(page.getByRole("checkbox", { name: "Concert" })).toBeVisible();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Concert" }))
+      .toBeVisible();
 
     await saveDraft().click();
 
@@ -45,7 +59,9 @@ describe("Events Create", () => {
     await expect.element(titleDe()).toHaveAccessibleDescription(/required/i);
     await expect.element(slugDe()).toHaveAccessibleDescription(/required/i);
     // the tiptap editor carries no aria-invalid; its message is the third "required" text on the page
-    await expect.poll(() => page.getByText(/This field is a required field/).all().length).toBe(3);
+    await expect
+      .poll(() => page.getByText(/This field is a required field/).all().length)
+      .toBe(3);
     expect(r.apollo.callsOf("eventCreate")).toHaveLength(0);
   });
 
@@ -77,13 +93,21 @@ describe("Events Create", () => {
     // default row: today 10:00–18:00 local time (Berlin)
     expect(dates.create).toHaveLength(1);
     const [row] = dates.create;
-    expect([new Date(row.begin).getHours(), new Date(row.begin).getMinutes()]).toEqual([10, 0]);
-    expect([new Date(row.end).getHours(), new Date(row.end).getMinutes()]).toEqual([18, 0]);
+    expect([
+      new Date(row.begin).getHours(),
+      new Date(row.begin).getMinutes(),
+    ]).toEqual([10, 0]);
+    expect([
+      new Date(row.end).getHours(),
+      new Date(row.end).getMinutes(),
+    ]).toEqual([18, 0]);
     expect(new Date(row.date).toDateString()).toBe(new Date().toDateString());
   });
 
   it("UI-c3 a 'Slug is not unique' error is shown at the slug field", async () => {
-    const r = renderCreate({ errors: [{ message: "Slug is not unique in [de]" }] });
+    const r = renderCreate({
+      errors: [{ message: "Slug is not unique in [de]" }],
+    });
     await fillRequired();
 
     await saveDraft().click();
@@ -91,7 +115,13 @@ describe("Events Create", () => {
 
     await expect.element(slugDe()).toBeInvalid();
     await expect.element(slugDe()).toHaveAccessibleDescription(/not unique/);
-    await expect.element(page.getByText(/Something went wrong and the needed information could not be processed/)).not.toBeInTheDocument();
+    await expect
+      .element(
+        page.getByText(
+          /Something went wrong and the needed information could not be processed/
+        )
+      )
+      .not.toBeInTheDocument();
     expect(r.history.location.pathname).toBe("/events/create");
   });
 
@@ -101,7 +131,11 @@ describe("Events Create", () => {
 
     await saveDraft().click();
     await expect
-      .element(page.getByText("Something went wrong and the needed information could not be processed. Please try again later"))
+      .element(
+        page.getByText(
+          "Something went wrong and the needed information could not be processed. Please try again later"
+        )
+      )
       .toBeVisible();
     await expect.element(slugDe()).not.toBeInvalid();
     expect(r.history.location.pathname).toBe("/events/create");
@@ -113,7 +147,9 @@ describe("Events Create", () => {
 
     const toastsBefore = savedToasts();
     await saveDraft().click();
-    await expect.poll(() => r.history.location.pathname).toBe("/events/update/77");
+    await expect
+      .poll(() => r.history.location.pathname)
+      .toBe("/events/update/77");
     await expect.poll(savedToastsAddedSince(toastsBefore)).toBe(1);
   });
 });

@@ -10,12 +10,19 @@
  * lock (row 1 is done), so the run is in progress for as long as the test keeps the lock.
  */
 import { describe, expect, it, vi } from "vitest";
-import { dataExportDeleteMutationGQL, dataImportDeleteMutationGQL } from "@culturemap/core";
+import {
+  dataExportDeleteMutationGQL,
+  dataImportDeleteMutationGQL,
+} from "@culturemap/core";
 import { startTestApi } from "../../support/api";
 import pg from "pg";
 import { getFactories, sql, testDb, testDbUrl } from "../../support/db";
 import { apiModule, holdCall } from "../../support/interleave";
-import { csvEventHash, importRow, runImportSettled } from "../csv-import/helpers";
+import {
+  csvEventHash,
+  importRow,
+  runImportSettled,
+} from "../csv-import/helpers";
 import {
   CSV_HEADER,
   csvRow,
@@ -27,22 +34,34 @@ import {
   settlesWithin,
 } from "./helpers";
 
-
 describe("deleting an import or export: the file delete", () => {
   it("[BUG] D12 dataImportDelete answers only after the import's file is marked DELETED", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const f = getFactories();
     const file = await f.file({ path: "csv/r2-d12-import.csv" });
-    const imp = await f.dataImport({ type: "event", status: DataImportStatus.PROCESSED, fileId: file.id });
-    const fileDao = await apiModule<typeof import("../../../src/dao/file")>("dao/file");
+    const imp = await f.dataImport({
+      type: "event",
+      status: DataImportStatus.PROCESSED,
+      fileId: file.id,
+    });
+    const fileDao =
+      await apiModule<typeof import("../../../src/dao/file")>("dao/file");
     const hold = holdCall(fileDao, "daoFileSetToDelete");
 
     let fileStatusWhenAnswered: number | undefined;
-    const res = api.gql(dataImportDeleteMutationGQL, { id: imp.id, type: "event" }, { as: editor }).then(async (r) => {
-      fileStatusWhenAnswered = (await testDb().file.findUnique({ where: { id: file.id } }))?.status;
-      return r;
-    });
+    const res = api
+      .gql(
+        dataImportDeleteMutationGQL,
+        { id: imp.id, type: "event" },
+        { as: editor }
+      )
+      .then(async (r) => {
+        fileStatusWhenAnswered = (
+          await testDb().file.findUnique({ where: { id: file.id } })
+        )?.status;
+        return r;
+      });
     const [, heldId] = await hold.reached; // (ability, file id)
     expect(heldId).toBe(file.id);
     // after a fix the mutation waits for the held delete: the bounded wait then ends and the hold is released
@@ -60,16 +79,31 @@ describe("deleting an import or export: the file delete", () => {
     const editor = await api.loginAs("editor");
     const f = getFactories();
     const file = await f.file({ path: "public/exports/r2-d12-export.xlsx" });
-    const exp = await f.dataExport({ type: "event", status: DataExportStatus.PROCESSED });
-    await testDb().dataExport.update({ where: { id: exp.id }, data: { fileId: file.id } });
-    const fileDao = await apiModule<typeof import("../../../src/dao/file")>("dao/file");
+    const exp = await f.dataExport({
+      type: "event",
+      status: DataExportStatus.PROCESSED,
+    });
+    await testDb().dataExport.update({
+      where: { id: exp.id },
+      data: { fileId: file.id },
+    });
+    const fileDao =
+      await apiModule<typeof import("../../../src/dao/file")>("dao/file");
     const hold = holdCall(fileDao, "daoFileSetToDelete");
 
     let fileStatusWhenAnswered: number | undefined;
-    const res = api.gql(dataExportDeleteMutationGQL, { id: exp.id, type: "event" }, { as: editor }).then(async (r) => {
-      fileStatusWhenAnswered = (await testDb().file.findUnique({ where: { id: file.id } }))?.status;
-      return r;
-    });
+    const res = api
+      .gql(
+        dataExportDeleteMutationGQL,
+        { id: exp.id, type: "event" },
+        { as: editor }
+      )
+      .then(async (r) => {
+        fileStatusWhenAnswered = (
+          await testDb().file.findUnique({ where: { id: file.id } })
+        )?.status;
+        return r;
+      });
     const [, heldId] = await hold.reached; // (ability, file id)
     expect(heldId).toBe(file.id);
     // after a fix the mutation waits for the held delete: the bounded wait then ends and the hold is released
@@ -87,9 +121,16 @@ describe("deleting an import while its run is in progress", () => {
   it("[BUG] D14 dataImportDelete is refused while the import script is between two rows; the import stays", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
-    const existing = await getFactories().event({ title: "Locked event", importedEventHash: csvEventHash("r2-d14-b") });
+    const existing = await getFactories().event({
+      title: "Locked event",
+      importedEventHash: csvEventHash("r2-d14-b"),
+    });
     const prepared = await prepareImportFromText({
-      csv: [CSV_HEADER, csvRow({ id: "r2-d14-a", de: "Erste Zeile", type: "Konzert" }), csvRow({ id: "r2-d14-b", de: "Zweite Zeile", type: "Konzert" })].join("\n"),
+      csv: [
+        CSV_HEADER,
+        csvRow({ id: "r2-d14-a", de: "Erste Zeile", type: "Konzert" }),
+        csvRow({ id: "r2-d14-b", de: "Zweite Zeile", type: "Konzert" }),
+      ].join("\n"),
       as: editor,
     });
 
@@ -97,7 +138,9 @@ describe("deleting an import while its run is in progress", () => {
     const locker = new pg.Client({ connectionString: testDbUrl() });
     await locker.connect();
     await locker.query("BEGIN");
-    await locker.query('SELECT id FROM "Event" WHERE id = $1 FOR UPDATE', [existing.id]);
+    await locker.query('SELECT id FROM "Event" WHERE id = $1 FOR UPDATE', [
+      existing.id,
+    ]);
     let unlocked = false;
     const unlock = async () => {
       if (unlocked) return;
@@ -114,14 +157,23 @@ describe("deleting an import while its run is in progress", () => {
           const [{ n }] = await sql<{ n: number }>(
             "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
           );
-          if (n < 1) throw new Error("import script not yet waiting on the locked event");
+          if (n < 1)
+            throw new Error(
+              "import script not yet waiting on the locked event"
+            );
         },
         { timeout: 15_000, interval: 50 }
       );
-      expect(await testDb().event.count({ where: { title_en: "Erste Zeile" } })).toBe(1);
+      expect(
+        await testDb().event.count({ where: { title_en: "Erste Zeile" } })
+      ).toBe(1);
       const statusMidRun = (await importRow(prepared.importId))?.status;
 
-      const delCall = api.gql(dataImportDeleteMutationGQL, { id: prepared.importId, type: "event" }, { as: editor });
+      const delCall = api.gql(
+        dataImportDeleteMutationGQL,
+        { id: prepared.importId, type: "event" },
+        { as: editor }
+      );
       // a fix that makes the delete wait for the run (instead of refusing it) would block on the held row: bounded wait, then end the run
       if (!(await settlesWithin(delCall, FALLBACK_MS))) await unlock();
       const del = await delCall;

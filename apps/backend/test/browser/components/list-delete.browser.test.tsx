@@ -29,15 +29,26 @@ import {
   tourHandlers,
   tourListItem,
 } from "../../support/data";
-import { BUG_ASSERT, READ_ERROR, WRITE_ERROR, gqlError, reserveHeaderSpace } from "./helpers";
+import {
+  BUG_ASSERT,
+  READ_ERROR,
+  WRITE_ERROR,
+  gqlError,
+  reserveHeaderSpace,
+} from "./helpers";
 
 const dialog = () => page.getByRole("alertdialog");
-const confirmationInput = () => dialog().getByRole("textbox", { name: "Written delete confirmation." });
-const dialogButton = (name: string) => dialog().getByRole("button", { name, exact: true });
+const confirmationInput = () =>
+  dialog().getByRole("textbox", { name: "Written delete confirmation." });
+const dialogButton = (name: string) =>
+  dialog().getByRole("button", { name, exact: true });
 
 /** Opens the row's delete dialog, types the confirmation and confirms. */
 const deleteRow = async (rowName: RegExp, buttonName: string) => {
-  await page.getByRole("row", { name: rowName }).getByRole("button", { name: buttonName }).click();
+  await page
+    .getByRole("row", { name: rowName })
+    .getByRole("button", { name: buttonName })
+    .click();
   await userEvent.type(confirmationInput(), "DELETE");
   await dialogButton("Delete").click();
 };
@@ -51,7 +62,10 @@ describe("Admin list: a failed delete", () => {
       render: () =>
         renderWithProviders(<LocationsIndex />, {
           ...LOCATION_INDEX_ROUTE,
-          handlers: { ...locationHandlers({ list: [locationListItem()] }), locationDelete: gqlError() },
+          handlers: {
+            ...locationHandlers({ list: [locationListItem()] }),
+            locationDelete: gqlError(),
+          },
         }),
       row: /House by the lake/,
       deleteButton: "Delete location",
@@ -63,7 +77,10 @@ describe("Admin list: a failed delete", () => {
         renderWithProviders(<ToursIndex />, {
           ...TOUR_INDEX_ROUTE,
           // a tour with stops offers no usable delete action
-          handlers: { ...tourHandlers({ list: [tourListItem({ tourStopCount: 0 })] }), tourDelete: gqlError() },
+          handlers: {
+            ...tourHandlers({ list: [tourListItem({ tourStopCount: 0 })] }),
+            tourDelete: gqlError(),
+          },
         }),
       row: /Walk Mitte/,
       deleteButton: "Delete tour",
@@ -74,7 +91,10 @@ describe("Admin list: a failed delete", () => {
       render: () =>
         renderWithProviders(<PagesIndex />, {
           ...PAGE_INDEX_ROUTE,
-          handlers: { ...pageHandlers({ list: [pageListItem()] }), pageDelete: gqlError() },
+          handlers: {
+            ...pageHandlers({ list: [pageListItem()] }),
+            pageDelete: gqlError(),
+          },
         }),
       row: /Imprint/,
       deleteButton: "Delete page",
@@ -85,14 +105,20 @@ describe("Admin list: a failed delete", () => {
   for (const c of cases) {
     it(`[BUG] KB-12101 a failed delete on the ${c.list} list keeps the list visible and shows a delete error (AG-CM3)`, async () => {
       const r = c.render();
-      await expect.element(page.getByRole("row", { name: c.row })).toBeVisible();
+      await expect
+        .element(page.getByRole("row", { name: c.row }))
+        .toBeVisible();
 
       await deleteRow(c.row, c.deleteButton);
       await expect.poll(() => r.apollo.callsOf(c.op).length).toBe(1);
       await expect.element(dialog()).not.toBeInTheDocument();
 
-      await expect.element(page.getByRole("row", { name: c.row }), BUG_ASSERT).toBeVisible();
-      await expect.element(page.getByText(WRITE_ERROR, { exact: false }), BUG_ASSERT).toBeVisible();
+      await expect
+        .element(page.getByRole("row", { name: c.row }), BUG_ASSERT)
+        .toBeVisible();
+      await expect
+        .element(page.getByText(WRITE_ERROR, { exact: false }), BUG_ASSERT)
+        .toBeVisible();
       expect(document.body.textContent).not.toContain(READ_ERROR);
     });
   }
@@ -105,15 +131,26 @@ describe("Admin list: the typed delete confirmation", () => {
     renderWithProviders(<LocationsIndex />, {
       ...LOCATION_INDEX_ROUTE,
       handlers: locationHandlers({
-        list: [locationListItem(), locationListItem({ id: 22, title: { de: "Zweiter Ort", en: "Second place" } })],
+        list: [
+          locationListItem(),
+          locationListItem({
+            id: 22,
+            title: { de: "Zweiter Ort", en: "Second place" },
+          }),
+        ],
       }),
     });
 
   it("after Cancel, the next row's delete sends that row's id (AG-CM4)", async () => {
     const r = renderTwoLocations();
-    await expect.element(page.getByRole("row", { name: /Second place/ })).toBeVisible();
+    await expect
+      .element(page.getByRole("row", { name: /Second place/ }))
+      .toBeVisible();
 
-    await page.getByRole("row", { name: /House by the lake/ }).getByRole("button", { name: "Delete location" }).click();
+    await page
+      .getByRole("row", { name: /House by the lake/ })
+      .getByRole("button", { name: "Delete location" })
+      .click();
     await userEvent.type(confirmationInput(), "DELETE");
     await dialogButton("Cancel").click();
     await expect.element(dialog()).not.toBeInTheDocument();
@@ -122,20 +159,31 @@ describe("Admin list: the typed delete confirmation", () => {
     await deleteRow(/Second place/, "Delete location");
 
     await expect.poll(() => r.apollo.callsOf("locationDelete").length).toBe(1);
-    expect(r.apollo.lastCall("locationDelete")?.variables).toEqual({ id: 22, scope: "backend" });
+    expect(r.apollo.lastCall("locationDelete")?.variables).toEqual({
+      id: 22,
+      scope: "backend",
+    });
   });
 
   it("[BUG] KB-12104 after Cancel, the next row's delete asks for the typed confirmation again (AG-CM4)", async () => {
     renderTwoLocations();
-    await expect.element(page.getByRole("row", { name: /Second place/ })).toBeVisible();
+    await expect
+      .element(page.getByRole("row", { name: /Second place/ }))
+      .toBeVisible();
 
-    await page.getByRole("row", { name: /House by the lake/ }).getByRole("button", { name: "Delete location" }).click();
+    await page
+      .getByRole("row", { name: /House by the lake/ })
+      .getByRole("button", { name: "Delete location" })
+      .click();
     await userEvent.type(confirmationInput(), "DELETE");
     await expect.element(dialogButton("Delete")).toBeEnabled();
     await dialogButton("Cancel").click();
     await expect.element(dialog()).not.toBeInTheDocument();
 
-    await page.getByRole("row", { name: /Second place/ }).getByRole("button", { name: "Delete location" }).click();
+    await page
+      .getByRole("row", { name: /Second place/ })
+      .getByRole("button", { name: "Delete location" })
+      .click();
     await expect.element(confirmationInput()).toHaveValue("");
 
     await expect.element(dialogButton("Delete"), BUG_ASSERT).toBeDisabled();

@@ -131,7 +131,9 @@ describe("formatClientError: errors of the request itself", () => {
     new GraphQLError(message, { extensions });
 
   it("names a parse error as SyntaxError, as the fallback always did", () => {
-    const console_ = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const console_ = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const parse = request("Syntax Error: Expected Name, found <EOF>.", {
       code: "GRAPHQL_PARSE_FAILED",
       http: { status: 400 },
@@ -143,7 +145,10 @@ describe("formatClientError: errors of the request itself", () => {
   });
 
   it("answers a variable that does not fit its type as BAD_USER_INPUT and keeps the locations", () => {
-    const err = request('Variable "$e" got invalid value "x"; Value is not a valid email address: x', { http: { status: 400 } });
+    const err = request(
+      'Variable "$e" got invalid value "x"; Value is not a valid email address: x',
+      { http: { status: 400 } }
+    );
     expect(formatClientError(err, { development: false })).toEqual({
       message: err.message,
       locations: true,
@@ -154,18 +159,32 @@ describe("formatClientError: errors of the request itself", () => {
   it("passes a refusal of the server (batching, GET mutation, rate limit) on with its code and HTTP details", () => {
     const http = { status: 429, headers: { "Retry-After": "60" } };
     expect(
-      formatClientError(request("Too many requests, please try again later", { code: "TOO_MANY_REQUESTS", http }), { development: false })
+      formatClientError(
+        request("Too many requests, please try again later", {
+          code: "TOO_MANY_REQUESTS",
+          http,
+        }),
+        { development: false }
+      )
     ).toEqual({
       message: "Too many requests, please try again later",
       extensions: { code: "TOO_MANY_REQUESTS", http },
     });
     expect(
-      formatClientError(request("Batching is not supported.", { code: "BAD_REQUEST", http: { status: 400 } }), { development: false })
+      formatClientError(
+        request("Batching is not supported.", {
+          code: "BAD_REQUEST",
+          http: { status: 400 },
+        }),
+        { development: false }
+      )
     ).toMatchObject({ extensions: { code: "BAD_REQUEST" } });
   });
 
   it("answers a validation error with its message and GRAPHQL_VALIDATION_FAILED", () => {
-    const err = request('Cannot query field "x" on type "Query".', { code: "GRAPHQL_VALIDATION_FAILED" });
+    const err = request('Cannot query field "x" on type "Query".', {
+      code: "GRAPHQL_VALIDATION_FAILED",
+    });
     expect(formatClientError(err, { development: false })).toMatchObject({
       message: 'Cannot query field "x" on type "Query".',
       extensions: { code: "GRAPHQL_VALIDATION_FAILED" },
@@ -173,7 +192,10 @@ describe("formatClientError: errors of the request itself", () => {
   });
 
   it("gives an ApiError raised by a resolver (no enrichment of the error) its code, and a stack trace only in development", () => {
-    const raised = new GraphQLError("Not found", { path: ["userRead"], originalError: new ApiError(404, "Not found") });
+    const raised = new GraphQLError("Not found", {
+      path: ["userRead"],
+      originalError: new ApiError(404, "Not found"),
+    });
     expect(formatClientError(raised, { development: false })).toEqual({
       message: "Not found",
       locations: true,
@@ -187,7 +209,7 @@ describe("formatClientError: errors of the request itself", () => {
 
 describe("authorizeRefusal", () => {
   const ctx = (access: boolean) =>
-    ({ tokenInfo: { validAccessTokenProvided: access } } as any);
+    ({ tokenInfo: { validAccessTokenProvided: access } }) as any;
 
   it("turns a false of a logged-in caller into Access Denied", () => {
     const err = authorizeRefusal({
@@ -234,11 +256,19 @@ describe("authorizeRefusal", () => {
 });
 
 describe("formatClientError, database driver pool timeouts", () => {
-  it.each(["timeout exceeded when trying to connect", "Connection terminated due to connection timeout"])(
+  it.each([
+    "timeout exceeded when trying to connect",
+    "Connection terminated due to connection timeout",
+  ])(
     "a connection-pool timeout of the database driver answers Bad request like other database errors (%s)",
     (text) => {
-      const err = new GraphQLError(text, { originalError: new Error(text), path: ["events"] });
-      expect(formatClientError(err, { development: false })).toEqual({ message: "Bad request" });
+      const err = new GraphQLError(text, {
+        originalError: new Error(text),
+        path: ["events"],
+      });
+      expect(formatClientError(err, { development: false })).toEqual({
+        message: "Bad request",
+      });
     }
   );
 });

@@ -6,7 +6,11 @@
 import { describe, expect, it } from "vitest";
 import { createServer, type Socket } from "node:net";
 import type { AddressInfo } from "node:net";
-import { fetchWithDeadline, startChildApi, withDeadline } from "../../support/child-api";
+import {
+  fetchWithDeadline,
+  startChildApi,
+  withDeadline,
+} from "../../support/child-api";
 import { getFactories } from "../../support/db";
 
 const alive = (pid: number) => {
@@ -25,7 +29,11 @@ describe("R2 WP0 smoke: child-process API", () => {
     expect(child.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     const res = await fetchWithDeadline(
       `${child.url}/graphql`,
-      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "{ events { totalCount } }" }) },
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ query: "{ events { totalCount } }" }),
+      },
       10_000
     );
     expect(res.timedOut).toBe(false);
@@ -47,8 +55,13 @@ describe("R2 WP0 smoke: child-process API", () => {
       const r = await fetchWithDeadline(url, {}, 300);
       expect(r.timedOut).toBe(true);
       expect(performance.now() - t0).toBeLessThan(5_000);
-      expect(await withDeadline(new Promise(() => undefined), 100)).toEqual({ timedOut: true });
-      expect(await withDeadline(Promise.resolve(7), 100)).toEqual({ timedOut: false, value: 7 });
+      expect(await withDeadline(new Promise(() => undefined), 100)).toEqual({
+        timedOut: true,
+      });
+      expect(await withDeadline(Promise.resolve(7), 100)).toEqual({
+        timedOut: false,
+        value: 7,
+      });
     } finally {
       for (const s of sockets) s.destroy();
       await new Promise<void>((ok) => stall.close(() => ok()));

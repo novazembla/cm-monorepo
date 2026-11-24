@@ -8,11 +8,16 @@ import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
 import { connectLocationTerms } from "./helpers";
 
-const featureIds = (body: { features?: { properties: { id: string } }[] }) => (body.features ?? []).map((f) => f.properties.id).sort();
+const featureIds = (body: { features?: { properties: { id: string } }[] }) =>
+  (body.features ?? []).map((f) => f.properties.id).sort();
 
 async function twoLocationsWithTerm() {
   const f = getFactories();
-  const tax = await f.taxonomy({ name: "Sparte", modules: ["location"], terms: ["Kunst", "Musik"] });
+  const tax = await f.taxonomy({
+    name: "Sparte",
+    modules: ["location"],
+    terms: ["Kunst", "Musik"],
+  });
   const alpha = await f.location({ title: "Alphagalerie" });
   const beta = await f.location({ title: "Betagalerie" });
   await connectLocationTerms(alpha.id, [tax.terms[0].id]);
@@ -44,7 +49,9 @@ describe("GET /geojson", () => {
     const api = await startTestApi();
     const { alpha, kunst } = await twoLocationsWithTerm();
 
-    const res = await fetch(`${api.url}/geojson?and=1&terms=${kunst}&s=alphagalerie`);
+    const res = await fetch(
+      `${api.url}/geojson?and=1&terms=${kunst}&s=alphagalerie`
+    );
     expect(res.status).toBe(200);
     expect(featureIds(await res.json())).toEqual([`loc-${alpha.id}`]);
   });

@@ -15,7 +15,8 @@ type TokenDao = typeof import("../../../src/dao/token");
 
 export const tokenDao = () => apiModule<TokenDao>("dao/token");
 
-export const payloadOf = (jwt: string) => JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"));
+export const payloadOf = (jwt: string) =>
+  JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"));
 
 export async function settleTokenDeletes<T>(run: () => Promise<T>): Promise<T> {
   const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
@@ -29,7 +30,11 @@ export async function settleTokenDeletes<T>(run: () => Promise<T>): Promise<T> {
   return out;
 }
 
-export async function orderedLogin(api: TestApi, email: string, password: string): Promise<Session> {
+export async function orderedLogin(
+  api: TestApi,
+  email: string,
+  password: string
+): Promise<Session> {
   const dao = await tokenDao();
   const del = holdCall(dao, "daoTokenDeleteMany");
   const create = holdCall(dao, "daoTokenCreate");
@@ -48,9 +53,13 @@ export async function orderedLogin(api: TestApi, email: string, password: string
 
 /** The part of an answer a caller can react to: error messages with their codes, and `data`. */
 export const bodyOf = (res: GqlResult) => ({
-  errors: (res.errors ?? []).map((e) => ({ message: e.message, code: e.extensions?.code })),
+  errors: (res.errors ?? []).map((e) => ({
+    message: e.message,
+    code: e.extensions?.code,
+  })),
   data: res.data ?? null,
 });
 
 /** The `Set-Cookie` header of the refresh cookie, or undefined. */
-export const refreshCookieHeader = (res: GqlResult) => res.setCookie.find((c) => c.startsWith("refreshToken="));
+export const refreshCookieHeader = (res: GqlResult) =>
+  res.setCookie.find((c) => c.startsWith("refreshToken="));

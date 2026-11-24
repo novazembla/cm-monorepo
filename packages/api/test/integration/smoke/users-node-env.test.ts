@@ -11,8 +11,14 @@ import { AUTH_PASSWORD_RESET } from "../auth/documents";
 
 const refusedReset = async () => {
   const api = await startTestApi();
-  const res = await api.gql(AUTH_PASSWORD_RESET, { password: "a-long-password-1", token: "garbage" });
-  return res.errors?.[0] as { message: string; extensions?: { code?: string; exception?: { stacktrace?: string[] } } };
+  const res = await api.gql(AUTH_PASSWORD_RESET, {
+    password: "a-long-password-1",
+    token: "garbage",
+  });
+  return res.errors?.[0] as {
+    message: string;
+    extensions?: { code?: string; exception?: { stacktrace?: string[] } };
+  };
 };
 
 afterEach(() => vi.unstubAllEnvs());

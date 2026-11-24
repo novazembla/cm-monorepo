@@ -9,19 +9,34 @@ import { startTestApi } from "../../support/api";
 import { testDb } from "../../support/db";
 import { setPublicRegistration } from "../../support/public-registration";
 
-const signupVars = (email: string) => ({ scope: "backend", firstName: "New", lastName: "Person", email, password: "a-long-password-1", acceptedTerms: true });
-const registrationFlag = async () => (await import("../../../src/config")).getApiConfig().enablePublicRegistration;
+const signupVars = (email: string) => ({
+  scope: "backend",
+  firstName: "New",
+  lastName: "Person",
+  email,
+  password: "a-long-password-1",
+  acceptedTerms: true,
+});
+const registrationFlag = async () =>
+  (await import("../../../src/config")).getApiConfig().enablePublicRegistration;
 
 describe("setPublicRegistration smoke", () => {
   it("the site config closes public registration: userSignup is refused and creates no user", async () => {
     const api = await startTestApi();
     expect(await registrationFlag()).toBe(false);
 
-    const res = await api.gql(userSignupMutationGQL, signupVars("closed@example.test"));
+    const res = await api.gql(
+      userSignupMutationGQL,
+      signupVars("closed@example.test")
+    );
     expect(res.data).toBeNull();
     // measured: a closed signup is answered through formatError's "Not authorized" branch, not as "Access Denied"
-    expect(res.errors?.map((e) => [e.message, e.extensions?.code])).toEqual([["Not authorized", "UNAUTHENTICATED"]]);
-    expect(await testDb().user.count({ where: { email: "closed@example.test" } })).toBe(0);
+    expect(res.errors?.map((e) => [e.message, e.extensions?.code])).toEqual([
+      ["Not authorized", "UNAUTHENTICATED"],
+    ]);
+    expect(
+      await testDb().user.count({ where: { email: "closed@example.test" } })
+    ).toBe(0);
   });
 
   it("switched on, userSignup creates a user with role user and answers with tokens and the refresh cookie", async () => {
@@ -29,18 +44,30 @@ describe("setPublicRegistration smoke", () => {
     await setPublicRegistration(true);
     expect(await registrationFlag()).toBe(true);
 
-    const res = await api.gql(userSignupMutationGQL, signupVars("open@example.test"));
+    const res = await api.gql(
+      userSignupMutationGQL,
+      signupVars("open@example.test")
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.userSignup?.tokens?.access?.token).toBeTruthy();
     expect(res.setCookie.some((c) => c.startsWith("refreshToken="))).toBe(true);
-    const row = await testDb().user.findUnique({ where: { email: "open@example.test" } });
-    expect(row).toMatchObject({ role: "user", emailVerified: false, acceptedTerms: true });
+    const row = await testDb().user.findUnique({
+      where: { email: "open@example.test" },
+    });
+    expect(row).toMatchObject({
+      role: "user",
+      emailVerified: false,
+      acceptedTerms: true,
+    });
   });
 
   it("the switch is undone after the previous test: the flag is false again and signup is refused", async () => {
     const api = await startTestApi();
     expect(await registrationFlag()).toBe(false);
-    const res = await api.gql(userSignupMutationGQL, signupVars("again@example.test"));
+    const res = await api.gql(
+      userSignupMutationGQL,
+      signupVars("again@example.test")
+    );
     expect(res.data).toBeNull();
     expect(res.errors).toBeTruthy();
   });
@@ -50,7 +77,10 @@ describe("setPublicRegistration smoke", () => {
     await setPublicRegistration(true);
     await setPublicRegistration(false);
     expect(await registrationFlag()).toBe(false);
-    const res = await api.gql(userSignupMutationGQL, signupVars("off@example.test"));
+    const res = await api.gql(
+      userSignupMutationGQL,
+      signupVars("off@example.test")
+    );
     expect(res.data).toBeNull();
   });
 });

@@ -19,7 +19,10 @@ import { anonymise } from "../../packages/api/test/fixtures/berlin-de/anonymise"
 import { AREA, CENTRE, distanceM, inArea } from "./area";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const OUT_FILE = join(REPO_ROOT, "packages/api/src/db/seed/dev/assets/berlin-de-events.json");
+const OUT_FILE = join(
+  REPO_ROOT,
+  "packages/api/src/db/seed/dev/assets/berlin-de-events.json"
+);
 const SOURCE = resolve(REPO_ROOT, process.argv[2] ?? "data/test.json");
 
 const EVENT_TARGET = 75;
@@ -28,17 +31,42 @@ const USER_AGENT = "culturemap-dev-seed-build/1.0 (open source dev tooling)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const clean = (s: unknown) => `${s ?? ""}`.replace(/\s+/g, " ").trim();
 
-type Venue = { id: number; name: string; strasse: string; hausnummer: string; plz: string; ort: string; lat?: number | null; lng?: number | null; [k: string]: unknown };
+type Venue = {
+  id: number;
+  name: string;
+  strasse: string;
+  hausnummer: string;
+  plz: string;
+  ort: string;
+  lat?: number | null;
+  lng?: number | null;
+  [k: string]: unknown;
+};
 
 async function geocode(v: Venue): Promise<{ lat: number; lng: number } | null> {
-  const street = clean(`${clean(v.hausnummer)} ${clean(v.strasse)}`.replace(/\//g, " "));
-  const params = new URLSearchParams({ format: "jsonv2", limit: "1", countrycodes: "de", street, postalcode: clean(v.plz), city: "Berlin" });
-  const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { "User-Agent": USER_AGENT } });
+  const street = clean(
+    `${clean(v.hausnummer)} ${clean(v.strasse)}`.replace(/\//g, " ")
+  );
+  const params = new URLSearchParams({
+    format: "jsonv2",
+    limit: "1",
+    countrycodes: "de",
+    street,
+    postalcode: clean(v.plz),
+    city: "Berlin",
+  });
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?${params}`,
+    { headers: { "User-Agent": USER_AGENT } }
+  );
   await sleep(1100); // Nominatim usage policy: at most 1 request per second
   if (!res.ok) throw new Error(`Nominatim ${res.status} for ${street}`);
   const hits = (await res.json()) as { lat: string; lon: string }[];
   if (!hits.length) return null;
-  return { lat: Number(Number(hits[0].lat).toFixed(6)), lng: Number(Number(hits[0].lon).toFixed(6)) };
+  return {
+    lat: Number(Number(hits[0].lat).toFixed(6)),
+    lng: Number(Number(hits[0].lon).toFixed(6)),
+  };
 }
 
 /**
@@ -53,11 +81,19 @@ const PHONE_RE = /(?:\+49[\s/-]*|\(?0)\d{2,4}\)?[\s/-]*\d[\d\s/-]{4,}\d/g;
 let scrubbed = 0;
 function scrubText<T>(v: T): T {
   if (typeof v === "string") {
-    const out = v.replace(EMAIL_RE, (m) => (m === EMAIL ? m : (scrubbed++, EMAIL))).replace(PHONE_RE, (m) => (m === PHONE ? m : (scrubbed++, PHONE)));
+    const out = v
+      .replace(EMAIL_RE, (m) => (m === EMAIL ? m : (scrubbed++, EMAIL)))
+      .replace(PHONE_RE, (m) => (m === PHONE ? m : (scrubbed++, PHONE)));
     return out as T;
   }
   if (Array.isArray(v)) return v.map(scrubText) as T;
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(event_homepage|event_datei|id)$/.test(k) ? x : scrubText(x)])) as T;
+  if (v && typeof v === "object")
+    return Object.fromEntries(
+      Object.entries(v).map(([k, x]) => [
+        k,
+        /^(event_homepage|event_datei|id)$/.test(k) ? x : scrubText(x),
+      ])
+    ) as T;
   return v;
 }
 
@@ -66,13 +102,21 @@ async function main() {
   const anon = anonymise(raw);
   const replacedKeys = anon.replacedKeys;
   const feed = scrubText(anon.feed);
-  const previous = existsSync(OUT_FILE) ? JSON.parse(readFileSync(OUT_FILE, "utf8")) : null;
+  const previous = existsSync(OUT_FILE)
+    ? JSON.parse(readFileSync(OUT_FILE, "utf8"))
+    : null;
   const knownCoords: Record<string, { lat: number; lng: number } | null> = {};
-  for (const v of Object.values<any>(previous?.veranstaltungsorte ?? {})) knownCoords[String(v.id)] = v.lat == null ? null : { lat: v.lat, lng: v.lng };
-  for (const v of previous?.outOfRange ?? []) knownCoords[String(v.id)] = v.lat == null ? null : { lat: v.lat, lng: v.lng };
+  for (const v of Object.values<any>(previous?.veranstaltungsorte ?? {}))
+    knownCoords[String(v.id)] =
+      v.lat == null ? null : { lat: v.lat, lng: v.lng };
+  for (const v of previous?.outOfRange ?? [])
+    knownCoords[String(v.id)] =
+      v.lat == null ? null : { lat: v.lat, lng: v.lng };
 
   const events: any[] = Object.values(feed.events);
-  const usedVenueIds = [...new Set(events.map((e) => String(e.event_veranstaltungsort_id)))];
+  const usedVenueIds = [
+    ...new Set(events.map((e) => String(e.event_veranstaltungsort_id))),
+  ];
 
   const inRange: Record<string, Venue> = {};
   const outOfRange: any[] = [];
@@ -82,17 +126,39 @@ async function main() {
     let point = id in knownCoords ? knownCoords[id] : undefined;
     if (point === undefined) {
       point = await geocode(v);
-      console.log(`geocoded ${v.name}: ${point ? `${point.lat},${point.lng}` : "not found"}`);
+      console.log(
+        `geocoded ${v.name}: ${point ? `${point.lat},${point.lng}` : "not found"}`
+      );
     }
     const dist = point ? Math.round(distanceM(CENTRE, point)) : null;
-    const entry = { ...v, name: clean(v.name), strasse: clean(v.strasse), hausnummer: clean(v.hausnummer), plz: clean(v.plz), lat: point?.lat ?? null, lng: point?.lng ?? null, distanceM: dist };
+    const entry = {
+      ...v,
+      name: clean(v.name),
+      strasse: clean(v.strasse),
+      hausnummer: clean(v.hausnummer),
+      plz: clean(v.plz),
+      lat: point?.lat ?? null,
+      lng: point?.lng ?? null,
+      distanceM: dist,
+    };
     if (point && inArea(point)) inRange[id] = entry;
-    else outOfRange.push({ id: v.id, name: entry.name, lat: entry.lat, lng: entry.lng, distanceM: dist });
+    else
+      outOfRange.push({
+        id: v.id,
+        name: entry.name,
+        lat: entry.lat,
+        lng: entry.lng,
+        distanceM: dist,
+      });
   }
 
   // round-robin over categories (first category of each event), deterministic order by event id
   const candidates = events
-    .filter((e) => String(e.event_veranstaltungsort_id) in inRange && Object.keys(e.termine ?? {}).length > 0)
+    .filter(
+      (e) =>
+        String(e.event_veranstaltungsort_id) in inRange &&
+        Object.keys(e.termine ?? {}).length > 0
+    )
     .sort((a, b) => a.event_id - b.event_id);
   const byCategory = new Map<string, any[]>();
   for (const e of candidates) {
@@ -100,9 +166,17 @@ async function main() {
     byCategory.set(key, [...(byCategory.get(key) ?? []), e]);
   }
   // multi-date events first in each bucket, so the recurring ones are kept
-  for (const list of byCategory.values()) list.sort((a, b) => Object.keys(b.termine).length - Object.keys(a.termine).length || a.event_id - b.event_id);
+  for (const list of byCategory.values())
+    list.sort(
+      (a, b) =>
+        Object.keys(b.termine).length - Object.keys(a.termine).length ||
+        a.event_id - b.event_id
+    );
   const picked: any[] = [];
-  while (picked.length < EVENT_TARGET && [...byCategory.values()].some((l) => l.length)) {
+  while (
+    picked.length < EVENT_TARGET &&
+    [...byCategory.values()].some((l) => l.length)
+  ) {
     for (const list of byCategory.values()) {
       const e = list.shift();
       if (e && picked.length < EVENT_TARGET) picked.push(e);
@@ -110,9 +184,17 @@ async function main() {
   }
   picked.sort((a, b) => a.event_id - b.event_id);
 
-  const usedCats = new Set(picked.flatMap((e) => Object.keys(e.kategorie_ids ?? {})));
-  const usedOrganisers = new Set(picked.map((e) => String(e.event_veranstalter_id)));
-  const allDates = Object.values<any>(raw.events).flatMap((e: any) => Object.values<any>(e.termine ?? {}).map((t) => t.tag_von)).sort();
+  const usedCats = new Set(
+    picked.flatMap((e) => Object.keys(e.kategorie_ids ?? {}))
+  );
+  const usedOrganisers = new Set(
+    picked.map((e) => String(e.event_veranstalter_id))
+  );
+  const allDates = Object.values<any>(raw.events)
+    .flatMap((e: any) =>
+      Object.values<any>(e.termine ?? {}).map((t) => t.tag_von)
+    )
+    .sort();
 
   const out = {
     _about:
@@ -121,17 +203,31 @@ async function main() {
     centre: CENTRE,
     area: AREA,
     anonymisedKeys: replacedKeys,
-    counts: { events: picked.length, venues: Object.keys(inRange).length, categories: usedCats.size },
-    kategorien: Object.fromEntries([...usedCats].sort((a, b) => Number(a) - Number(b)).map((k) => [k, feed.kategorien[k]])),
+    counts: {
+      events: picked.length,
+      venues: Object.keys(inRange).length,
+      categories: usedCats.size,
+    },
+    kategorien: Object.fromEntries(
+      [...usedCats]
+        .sort((a, b) => Number(a) - Number(b))
+        .map((k) => [k, feed.kategorien[k]])
+    ),
     barrierefreiheit: feed.barrierefreiheit,
-    veranstalter: Object.fromEntries([...usedOrganisers].filter((k) => feed.veranstalter[k]).map((k) => [k, feed.veranstalter[k]])),
+    veranstalter: Object.fromEntries(
+      [...usedOrganisers]
+        .filter((k) => feed.veranstalter[k])
+        .map((k) => [k, feed.veranstalter[k]])
+    ),
     veranstaltungsorte: inRange,
     outOfRange,
     events: picked,
   };
   writeFileSync(OUT_FILE, `${JSON.stringify(out, null, 2)}\n`);
   console.log(`scrubbed ${scrubbed} emails/phone numbers in free text`);
-  console.log(`${picked.length} events, ${Object.keys(inRange).length} venues in range, ${outOfRange.length} out of range, ${usedCats.size} categories -> ${OUT_FILE}`);
+  console.log(
+    `${picked.length} events, ${Object.keys(inRange).length} venues in range, ${outOfRange.length} out of range, ${usedCats.size} categories -> ${OUT_FILE}`
+  );
 }
 
 main().catch((e) => {

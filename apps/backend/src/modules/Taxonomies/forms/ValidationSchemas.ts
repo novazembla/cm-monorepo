@@ -47,20 +47,22 @@ export const ModuleTermSchema = object().shape(
       color: mixed().when("hasColor", {
         is: true,
         // t("validation.slug.notahexcolor", "Please provide a valid HEX color (like #a8f or #f9ad9f")
-        then: () => string()
-          .matches(
-            /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/,
-            "validation.slug.notahexcolor"
-          )
-          .required(),
+        then: () =>
+          string()
+            .matches(
+              /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/,
+              "validation.slug.notahexcolor"
+            )
+            .required(),
         otherwise: () => string().nullable(),
       }),
       colorDark: mixed().when("hasColor", {
         is: true,
-        then: () => string().matches(
-          /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/,
-          "validation.slug.notahexcolor"
-        ),
+        then: () =>
+          string().matches(
+            /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/,
+            "validation.slug.notahexcolor"
+          ),
         otherwise: () => string().nullable(),
       }),
     }

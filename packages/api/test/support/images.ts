@@ -38,7 +38,16 @@ export interface FixtureImages {
 let cached: Promise<FixtureImages> | undefined;
 
 const solid = (width: number, height: number, alpha = false) =>
-  sharp({ create: { width, height, channels: alpha ? 4 : 3, background: alpha ? { r: 200, g: 40, b: 40, alpha: 0.5 } : { r: 30, g: 90, b: 160 } } });
+  sharp({
+    create: {
+      width,
+      height,
+      channels: alpha ? 4 : 3,
+      background: alpha
+        ? { r: 200, g: 40, b: 40, alpha: 0.5 }
+        : { r: 30, g: 90, b: 160 },
+    },
+  });
 
 export function fixtureImages(): Promise<FixtureImages> {
   if (!cached || !existsSync(sandboxPath("fixture-images"))) {
@@ -50,9 +59,26 @@ export function fixtureImages(): Promise<FixtureImages> {
       await solid(300, 200, true).png().toFile(p("alpha.png"));
       await solid(4000, 3000).jpeg({ quality: 50 }).toFile(p("large.jpg"));
       await solid(3000, 200).jpeg().toFile(p("wide.jpg"));
-      writeFileSync(p("broken.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("this is not a jpeg body".repeat(20))]));
-      writeFileSync(p("fake.jpg"), "<html><body><script>alert(1)</script></body></html>");
-      return { dir, jpeg: p("photo.jpg"), png: p("alpha.png"), corrupt: p("broken.jpg"), large: p("large.jpg"), wide: p("wide.jpg"), html: p("fake.jpg") };
+      writeFileSync(
+        p("broken.jpg"),
+        Buffer.concat([
+          Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+          Buffer.from("this is not a jpeg body".repeat(20)),
+        ])
+      );
+      writeFileSync(
+        p("fake.jpg"),
+        "<html><body><script>alert(1)</script></body></html>"
+      );
+      return {
+        dir,
+        jpeg: p("photo.jpg"),
+        png: p("alpha.png"),
+        corrupt: p("broken.jpg"),
+        large: p("large.jpg"),
+        wide: p("wide.jpg"),
+        html: p("fake.jpg"),
+      };
     })();
   }
   return cached;

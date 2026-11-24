@@ -14,14 +14,17 @@ const errorsOf = (results: LintResult[]) =>
   results.flatMap((r) =>
     r.messages
       .filter((m) => m.severity === 2)
-      .map((m) => `${r.filePath.slice(REPO_ROOT.length + 1)}:${m.line ?? 0} ${m.ruleId ?? "fatal"} ${m.message.split("\n")[0]}`)
+      .map(
+        (m) =>
+          `${r.filePath.slice(REPO_ROOT.length + 1)}:${m.line ?? 0} ${m.ruleId ?? "fatal"} ${m.message.split("\n")[0]}`
+      )
   );
 
 describe("npm run lint", () => {
   it("still lints packages/api/src, packages/core/src, apps/api/src, apps/backend/, scripts/ and e2e/", () => {
     const scripts = readRepoJson("package.json").scripts;
     expect(scripts.lint).toBe(
-      "npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint && npm run scripts:lint && npm run e2e:lint"
+      "npm run format:check && npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint && npm run scripts:lint && npm run e2e:lint"
     );
     expect(scripts["scripts:lint"]).toBe("biome lint ./scripts");
     expect(scripts["e2e:lint"]).toBe("biome lint ./e2e");

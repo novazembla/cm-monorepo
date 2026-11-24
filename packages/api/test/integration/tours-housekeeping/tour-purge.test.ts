@@ -17,14 +17,24 @@ import { apiModule } from "../../support/interleave";
 import { ago, days } from "../../support/time";
 
 const clearItems = async () =>
-  (await apiModule<typeof import("../../../src/cron-jobs/cronDbClearItems")>("cron-jobs/cronDbClearItems")).cronDbClearItems();
+  (
+    await apiModule<typeof import("../../../src/cron-jobs/cronDbClearItems")>(
+      "cron-jobs/cronDbClearItems"
+    )
+  ).cronDbClearItems();
 
-const setTourAge = (id: number, age: number) => sql(`UPDATE "Tour" SET "updatedAt" = $1 WHERE id = $2`, [ago(age), id]);
+const setTourAge = (id: number, age: number) =>
+  sql(`UPDATE "Tour" SET "updatedAt" = $1 WHERE id = $2`, [ago(age), id]);
 
 /** A TRASHED tour with two stops (numbers 1, 2, owner = tour owner) at published locations. */
-async function trashedTourWithStops(o: { heroImage?: boolean; stopImages?: boolean } = {}) {
+async function trashedTourWithStops(
+  o: { heroImage?: boolean; stopImages?: boolean } = {}
+) {
   const f = getFactories();
-  const tour = await f.tour({ status: PublishStatus.TRASHED, heroImage: o.heroImage });
+  const tour = await f.tour({
+    status: PublishStatus.TRASHED,
+    heroImage: o.heroImage,
+  });
   const stops = [];
   for (const number of [1, 2]) {
     const loc = await f.location({ title: `Ort ${number}` });
@@ -35,7 +45,7 @@ async function trashedTourWithStops(o: { heroImage?: boolean; stopImages?: boole
         ownerFromTour: true,
         number,
         ...(o.stopImages ? { heroImage: true, images: 2 } : {}),
-      }),
+      })
     );
   }
   return { tour, stops };
@@ -43,12 +53,16 @@ async function trashedTourWithStops(o: { heroImage?: boolean; stopImages?: boole
 
 /** Images of `ids` that are still there and not DELETED (removed rows count as gone). */
 async function imagesLeft(ids: number[]) {
-  const rows = await testDb().image.findMany({ where: { id: { in: ids } }, select: { id: true, status: true } });
+  const rows = await testDb().image.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, status: true },
+  });
   return rows.filter((r) => r.status !== ImageStatus.DELETED);
 }
 
 async function assertTourPurged(id: number) {
-  if (await testDb().tour.findUnique({ where: { id } })) throw new Error("setup: the tour was not purged");
+  if (await testDb().tour.findUnique({ where: { id } }))
+    throw new Error("setup: the tour was not purged");
 }
 
 describe("tour purge: stops", () => {
@@ -59,8 +73,16 @@ describe("tour purge: stops", () => {
     await clearItems();
 
     await assertTourPurged(tour.id);
-    const left = await testDb().tourStop.findMany({ where: { id: { in: stops.map((s) => s.id) } }, select: { id: true, tourId: true } });
-    expect({ stopsLeft: left, stopsWithoutTour: await testDb().tourStop.count({ where: { tourId: null } }) }).toEqual({
+    const left = await testDb().tourStop.findMany({
+      where: { id: { in: stops.map((s) => s.id) } },
+      select: { id: true, tourId: true },
+    });
+    expect({
+      stopsLeft: left,
+      stopsWithoutTour: await testDb().tourStop.count({
+        where: { tourId: null },
+      }),
+    }).toEqual({
       stopsLeft: [],
       stopsWithoutTour: 0,
     });
@@ -72,9 +94,16 @@ describe("tour purge: stops", () => {
 
     await clearItems();
 
-    expect((await testDb().tour.findUnique({ where: { id: tour.id } }))?.status).toBe(PublishStatus.TRASHED);
-    const rows = await testDb().tourStop.findMany({ where: { id: { in: stops.map((s) => s.id) } }, orderBy: { id: "asc" } });
-    expect(rows.map((r) => ({ id: r.id, tourId: r.tourId, number: r.number }))).toEqual([
+    expect(
+      (await testDb().tour.findUnique({ where: { id: tour.id } }))?.status
+    ).toBe(PublishStatus.TRASHED);
+    const rows = await testDb().tourStop.findMany({
+      where: { id: { in: stops.map((s) => s.id) } },
+      orderBy: { id: "asc" },
+    });
+    expect(
+      rows.map((r) => ({ id: r.id, tourId: r.tourId, number: r.number }))
+    ).toEqual([
       { id: stops[0].id, tourId: tour.id, number: 1 },
       { id: stops[1].id, tourId: tour.id, number: 2 },
     ]);
@@ -83,7 +112,10 @@ describe("tour purge: stops", () => {
 
 describe("tour purge: images", () => {
   it("[BUG] KB-10301 after the purge of a tour its hero image is marked DELETED or removed, so housekeeping removes its files (T-H3)", async () => {
-    const tour = await getFactories().tour({ status: PublishStatus.TRASHED, heroImage: true });
+    const tour = await getFactories().tour({
+      status: PublishStatus.TRASHED,
+      heroImage: true,
+    });
     await setTourAge(tour.id, days(91));
 
     await clearItems();
@@ -95,7 +127,10 @@ describe("tour purge: images", () => {
   it("[BUG] KB-10301 after the purge of a tour with stops the stops' hero images and gallery images are marked DELETED or removed (T-H3)", async () => {
     const { tour, stops } = await trashedTourWithStops({ stopImages: true });
     await setTourAge(tour.id, days(91));
-    const imageIds = stops.flatMap((s) => [s.heroImage!.id, ...s.images.map((i) => i.id)]);
+    const imageIds = stops.flatMap((s) => [
+      s.heroImage!.id,
+      ...s.images.map((i) => i.id),
+    ]);
 
     await clearItems();
 

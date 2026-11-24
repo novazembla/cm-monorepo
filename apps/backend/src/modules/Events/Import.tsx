@@ -13,10 +13,7 @@ import {
   ModulePage,
 } from "~/components/modules";
 
-import {
-  moduleRootPath,
-  dataImportExportType,
-} from "./moduleConfig";
+import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 import {
   useDeleteByIdButton,
   useAuthentication,
@@ -78,18 +75,21 @@ const Import = () => {
       setIsTableStateReset(true);
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
-  const { loading, error, data, previousData, refetch } = useQuery<any>(importsQueryGQL, {
-    notifyOnNetworkStatusChange: true,
-    variables: adminTableCreateQueryVariables(
-      tableState,
-      [],
-      i18n.language,
-      config.activeLanguages,
-      {
-        type: dataImportExportType,
-      }
-    ),
-  });
+  const { loading, error, data, previousData, refetch } = useQuery<any>(
+    importsQueryGQL,
+    {
+      notifyOnNetworkStatusChange: true,
+      variables: adminTableCreateQueryVariables(
+        tableState,
+        [],
+        i18n.language,
+        config.activeLanguages,
+        {
+          type: dataImportExportType,
+        }
+      ),
+    }
+  );
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -253,12 +253,7 @@ const Import = () => {
   );
 
   const tablePageCount =
-    tableTotalCount > 0
-      ? Math.ceil(
-          tableTotalCount /
-            tableState.pageSize
-        )
-      : 0;
+    tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;
 
   return (
     <>

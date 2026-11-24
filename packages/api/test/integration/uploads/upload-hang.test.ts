@@ -15,7 +15,12 @@
 import { describe, expect, it } from "vitest";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fetchWithDeadline, startChildApi, withDeadline, type ChildApi } from "../../support/child-api";
+import {
+  fetchWithDeadline,
+  startChildApi,
+  withDeadline,
+  type ChildApi,
+} from "../../support/child-api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { DataImportStatus } from "../../support/factories";
 
@@ -31,23 +36,38 @@ async function editorToken(child: ChildApi): Promise<string> {
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: LOGIN, variables: { scope: "backend", email: editor.email, password: editor.password } }),
+      body: JSON.stringify({
+        query: LOGIN,
+        variables: {
+          scope: "backend",
+          email: editor.email,
+          password: editor.password,
+        },
+      }),
     },
     10_000
   );
-  const token = JSON.parse(res.body ?? "{}")?.data?.authLogin?.tokens?.access?.token;
+  const token = JSON.parse(res.body ?? "{}")?.data?.authLogin?.tokens?.access
+    ?.token;
   if (!token) throw new Error(`login in the child API failed: ${res.body}`);
   return token;
 }
 
-const uploadForm = (field: string, content: Buffer, filename: string, type: string, fields: Record<string, string>) => {
+const uploadForm = (
+  field: string,
+  content: Buffer,
+  filename: string,
+  type: string,
+  fields: Record<string, string>
+) => {
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
   form.append(field, new Blob([content as any], { type }), filename);
   return form;
 };
 
-const pause = (ms: number) => withDeadline(new Promise<never>(() => undefined), ms);
+const pause = (ms: number) =>
+  withDeadline(new Promise<never>(() => undefined), ms);
 
 describe("uploads that hang or block the API (child process)", () => {
   it("an /image upload whose upload folder cannot be created answers with an error within 5 s and leaves no unhandled rejection", async () => {
@@ -56,7 +76,10 @@ describe("uploads that hang or block the API (child process)", () => {
     // the upload folder is public/img/<UTC year>/<UTC month>: a plain file where the year folder belongs makes mkdir fail
     const now = new Date();
     mkdirSync(join(child.cwd, "public/img"), { recursive: true });
-    writeFileSync(join(child.cwd, "public/img", String(now.getUTCFullYear())), "not a folder");
+    writeFileSync(
+      join(child.cwd, "public/img", String(now.getUTCFullYear())),
+      "not a folder"
+    );
     const { editor } = getBaseline().users;
 
     const res = await fetchWithDeadline(
@@ -64,7 +87,13 @@ describe("uploads that hang or block the API (child process)", () => {
       {
         method: "POST",
         headers: { authorization: `Bearer ${token}` },
-        body: uploadForm("image", Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]), "a.jpg", "image/jpeg", { ownerId: String(editor.id) }),
+        body: uploadForm(
+          "image",
+          Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]),
+          "a.jpg",
+          "image/jpeg",
+          { ownerId: String(editor.id) }
+        ),
       },
       5_000
     );
@@ -80,7 +109,11 @@ describe("uploads that hang or block the API (child process)", () => {
     const child = await startChildApi();
     const token = await editorToken(child);
     const { editor } = getBaseline().users;
-    const imp = await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.id, lang: "en" });
+    const imp = await getFactories().dataImport({
+      status: DataImportStatus.CREATED,
+      ownerId: editor.id,
+      lang: "en",
+    });
 
     let uploadDone = false;
     const uploadRequest = fetchWithDeadline(
@@ -88,10 +121,18 @@ describe("uploads that hang or block the API (child process)", () => {
       {
         method: "POST",
         headers: { authorization: `Bearer ${token}` },
-        body: uploadForm("file", Buffer.alloc(FIFTY_MB), "huge.csv", "text/csv", {
-          ownerId: String(editor.id),
-          connectWith: JSON.stringify({ dataImports: { connect: { id: imp.id } } }),
-        }),
+        body: uploadForm(
+          "file",
+          Buffer.alloc(FIFTY_MB),
+          "huge.csv",
+          "text/csv",
+          {
+            ownerId: String(editor.id),
+            connectWith: JSON.stringify({
+              dataImports: { connect: { id: imp.id } },
+            }),
+          }
+        ),
       },
       15_000
     ).finally(() => {
@@ -104,7 +145,11 @@ describe("uploads that hang or block the API (child process)", () => {
       if (uploadDone) break;
       const probe = await fetchWithDeadline(
         `${child.url}/graphql`,
-        { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "{ events { totalCount } }" }) },
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ query: "{ events { totalCount } }" }),
+        },
         5_000
       );
       if (probe.timedOut) probeTimeouts.push(i);
@@ -122,17 +167,32 @@ describe("a CSV whose first row has no end (child process)", () => {
     const child = await startChildApi();
     const token = await editorToken(child);
     const { editor } = getBaseline().users;
-    const imp = await getFactories().dataImport({ status: DataImportStatus.CREATED, ownerId: editor.id, lang: "en" });
+    const imp = await getFactories().dataImport({
+      status: DataImportStatus.CREATED,
+      ownerId: editor.id,
+      lang: "en",
+    });
 
     const res = await fetchWithDeadline(
       `${child.url}/import`,
       {
         method: "POST",
         headers: { authorization: `Bearer ${token}` },
-        body: uploadForm("file", Buffer.from("Event ID;Title (EN);Description (EN);Dates (ISO);Organiser;Event type\n" + "a".repeat(2 * 1024 * 1024)), "long.csv", "text/csv", {
-          ownerId: String(editor.id),
-          connectWith: JSON.stringify({ dataImports: { connect: { id: imp.id } } }),
-        }),
+        body: uploadForm(
+          "file",
+          Buffer.from(
+            "Event ID;Title (EN);Description (EN);Dates (ISO);Organiser;Event type\n" +
+              "a".repeat(2 * 1024 * 1024)
+          ),
+          "long.csv",
+          "text/csv",
+          {
+            ownerId: String(editor.id),
+            connectWith: JSON.stringify({
+              dataImports: { connect: { id: imp.id } },
+            }),
+          }
+        ),
       },
       5_000
     );

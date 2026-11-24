@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { object, boolean, mixed, number } from "yup";
 import { Link as RouterLink } from "react-router";
@@ -150,11 +153,14 @@ const Update = () => {
     ModuleLocationUpdateSchema
   );
 
-  const { data, loading, error } = useQuery<any>(locationAndContentAuthorsQueryGQL, {
-    variables: {
-      id: parseInt(router.query.id, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<any>(
+    locationAndContentAuthorsQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.id, 10),
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useLocationUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
@@ -202,9 +208,8 @@ const Update = () => {
                 return !!args.find((a) => a);
               },
               then: () => boolean(),
-              otherwise: () => number()
-                .typeError("validation.array.minOneItem")
-                .required(),
+              otherwise: () =>
+                number().typeError("validation.array.minOneItem").required(),
             }),
           };
         },
@@ -232,59 +237,62 @@ const Update = () => {
       }, {});
     }
 
-    reset({
-      ...multiLangJsonToRHFormData(
-        filteredOutputByWhitelist(
-          data.location,
-          ["ownerId", "lat", "lng", "status"],
-          multiLangFields
+    reset(
+      {
+        ...multiLangJsonToRHFormData(
+          filteredOutputByWhitelist(
+            data.location,
+            ["ownerId", "lat", "lng", "status"],
+            multiLangFields
+          ),
+          multiLangFields,
+          config.activeLanguages
         ),
-        multiLangFields,
-        config.activeLanguages
-      ),
-      ...moduleTerms,
-      ...mapDataToPrimaryTerms(
-        data.location.primaryTerms,
-        data.moduleTaxonomies
-      ),
-      heroImage: data.location.heroImage?.id,
-      heroImage_cropPosition: data.location.heroImage?.cropPosition,
-      images: fieldImagesParseIncomingImages(data.location.images),
-      lat: data.location?.lat,
-      lng: data.location?.lng,
-      geoCodingInfo: data?.location?.geoCodingInfo,
-      eventLocationId: data.location?.eventLocationId
-        ? parseInt(data.location?.eventLocationId)
-        : undefined,
-      agency: data.location?.agency,
-      ...pick(data?.location?.address, [
-        "co",
-        "street1",
-        "street2",
-        "houseNumber",
-        "city",
-        "postCode",
-      ]),
-      ...pick(data?.location?.contactInfo, [
-        "email1",
-        "email2",
-        "phone1",
-        "phone2",
-      ]),
-      ...pick(data?.location?.socialMedia, [
-        "facebook",
-        "twitter",
-        "instagram",
-        "youtube",
-        "website",
-      ]),
-      ...multiLangTranslationsJsonRHFormData(
-        data?.location?.heroImage,
-        ["alt", "credits"],
-        config.activeLanguages,
-        "heroImage"
-      ),
-    }, resetOnLoadOptions);
+        ...moduleTerms,
+        ...mapDataToPrimaryTerms(
+          data.location.primaryTerms,
+          data.moduleTaxonomies
+        ),
+        heroImage: data.location.heroImage?.id,
+        heroImage_cropPosition: data.location.heroImage?.cropPosition,
+        images: fieldImagesParseIncomingImages(data.location.images),
+        lat: data.location?.lat,
+        lng: data.location?.lng,
+        geoCodingInfo: data?.location?.geoCodingInfo,
+        eventLocationId: data.location?.eventLocationId
+          ? parseInt(data.location?.eventLocationId)
+          : undefined,
+        agency: data.location?.agency,
+        ...pick(data?.location?.address, [
+          "co",
+          "street1",
+          "street2",
+          "houseNumber",
+          "city",
+          "postCode",
+        ]),
+        ...pick(data?.location?.contactInfo, [
+          "email1",
+          "email2",
+          "phone1",
+          "phone2",
+        ]),
+        ...pick(data?.location?.socialMedia, [
+          "facebook",
+          "twitter",
+          "instagram",
+          "youtube",
+          "website",
+        ]),
+        ...multiLangTranslationsJsonRHFormData(
+          data?.location?.heroImage,
+          ["alt", "credits"],
+          config.activeLanguages,
+          "heroImage"
+        ),
+      },
+      resetOnLoadOptions
+    );
   }, [reset, data, config.activeLanguages]);
 
   const onSubmit = async (

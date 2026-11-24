@@ -7,7 +7,11 @@
  */
 import pg from "pg";
 import type { TestProject } from "vitest/node";
-import { ensurePrismaClient, migrateDeploy, startTestPostgres } from "../support/container";
+import {
+  ensurePrismaClient,
+  migrateDeploy,
+  startTestPostgres,
+} from "../support/container";
 
 declare module "vitest" {
   export interface ProvidedContext {
@@ -30,7 +34,10 @@ export default async function setup(project: TestProject) {
     throw err;
   }
   project.provide("dbAdminUrl", db.url("postgres"));
-  if (process.env.CM_TEST_VERBOSE) console.log(`[db.global-setup] container + migrations in ${Date.now() - started} ms`);
+  if (process.env.CM_TEST_VERBOSE)
+    console.log(
+      `[db.global-setup] container + migrations in ${Date.now() - started} ms`
+    );
   return async () => {
     await db.stop();
   };

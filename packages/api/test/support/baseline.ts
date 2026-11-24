@@ -22,7 +22,13 @@ import { hashPassword } from "./passwords";
 export type Role = "administrator" | "editor" | "contributor" | "user";
 export const ROLES: Role[] = ["administrator", "editor", "contributor", "user"];
 
-export type ModuleKey = "location" | "event" | "tour" | "page" | "users" | "settings";
+export type ModuleKey =
+  | "location"
+  | "event"
+  | "tour"
+  | "page"
+  | "users"
+  | "settings";
 
 export interface BaselineUser {
   id: number;
@@ -36,16 +42,34 @@ export interface BaselineUser {
 export interface Baseline {
   users: Record<Role, BaselineUser>;
   modules: Record<ModuleKey, { id: number }>;
-  eventType: { taxonomyId: number; terms: { id: number; name_de: string; name_en: string }[] };
+  eventType: {
+    taxonomyId: number;
+    terms: { id: number; name_de: string; name_en: string }[];
+  };
 }
 
-const MODULES: { key: ModuleKey; de: string; en: string; withTaxonomies: boolean }[] = [
-  { key: "location", de: "Kartenpunkte", en: "Locations", withTaxonomies: true },
+const MODULES: {
+  key: ModuleKey;
+  de: string;
+  en: string;
+  withTaxonomies: boolean;
+}[] = [
+  {
+    key: "location",
+    de: "Kartenpunkte",
+    en: "Locations",
+    withTaxonomies: true,
+  },
   { key: "event", de: "Veranstaltungen", en: "Events", withTaxonomies: true },
   { key: "tour", de: "Touren", en: "Tours", withTaxonomies: false },
   { key: "page", de: "Seiten", en: "Pages", withTaxonomies: false },
   { key: "users", de: "Nutzer", en: "Users", withTaxonomies: false },
-  { key: "settings", de: "Einstellungen", en: "Settings", withTaxonomies: false },
+  {
+    key: "settings",
+    de: "Einstellungen",
+    en: "Settings",
+    withTaxonomies: false,
+  },
 ];
 
 export const EVENT_TYPE_TERMS = [
@@ -60,7 +84,11 @@ export async function seedBaseline(db: PrismaClient): Promise<Baseline> {
   const modules = {} as Baseline["modules"];
   for (const m of MODULES) {
     const row = await db.module.create({
-      data: { key: m.key, name: { de: m.de, en: m.en }, withTaxonomies: m.withTaxonomies },
+      data: {
+        key: m.key,
+        name: { de: m.de, en: m.en },
+        withTaxonomies: m.withTaxonomies,
+      },
     });
     modules[m.key] = { id: row.id };
   }
@@ -119,7 +147,11 @@ export async function seedBaseline(db: PrismaClient): Promise<Baseline> {
   }
 
   await db.setting.create({
-    data: { scope: "settings", key: "taxMapping", value: { json: { eventType: String(taxonomy.id) } } },
+    data: {
+      scope: "settings",
+      key: "taxMapping",
+      value: { json: { eventType: String(taxonomy.id) } },
+    },
   });
 
   return { users, modules, eventType: { taxonomyId: taxonomy.id, terms } };

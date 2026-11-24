@@ -21,7 +21,13 @@ describe("a contributor and another user's image", () => {
 
     const res = await api.gql(
       IMAGE_UPDATE,
-      { id, data: { ownerId: contributor.user.id, meta: { ...(before!.meta as object), originalFilePath: "/etc/hosts" } } },
+      {
+        id,
+        data: {
+          ownerId: contributor.user.id,
+          meta: { ...(before!.meta as object), originalFilePath: "/etc/hosts" },
+        },
+      },
       { as: contributor }
     );
 
@@ -34,15 +40,28 @@ describe("a contributor and another user's image", () => {
   it("imageDelete by a contributor on the hero image of an editor's event is rejected; the image stays READY and connected", async () => {
     const api = await startTestApi();
     const { editor } = getBaseline().users;
-    const ev = await getFactories().event({ ownerId: editor.id, heroImage: true });
-    const heroImageId = (await testDb().event.findUnique({ where: { id: ev.id } }))!.heroImageId!;
+    const ev = await getFactories().event({
+      ownerId: editor.id,
+      heroImage: true,
+    });
+    const heroImageId = (await testDb().event.findUnique({
+      where: { id: ev.id },
+    }))!.heroImageId!;
     const contributor = await api.loginAs("contributor");
 
-    const res = await api.gql(IMAGE_DELETE, { id: heroImageId }, { as: contributor });
+    const res = await api.gql(
+      IMAGE_DELETE,
+      { id: heroImageId },
+      { as: contributor }
+    );
 
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
-    expect((await testDb().image.findUnique({ where: { id: heroImageId } }))?.status).toBe(ImageStatus.READY);
-    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId).toBe(heroImageId);
+    expect(
+      (await testDb().image.findUnique({ where: { id: heroImageId } }))?.status
+    ).toBe(ImageStatus.READY);
+    expect(
+      (await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId
+    ).toBe(heroImageId);
   });
 });
 
@@ -72,6 +91,8 @@ describe("a contributor and their own image (correct today)", () => {
 
     expect(res.errors).toBeUndefined();
     expect(res.data?.imageDelete).toEqual({ result: true });
-    expect((await testDb().image.findUnique({ where: { id } }))?.status).toBe(ImageStatus.DELETED);
+    expect((await testDb().image.findUnique({ where: { id } }))?.status).toBe(
+      ImageStatus.DELETED
+    );
   });
 });

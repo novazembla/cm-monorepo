@@ -21,7 +21,11 @@ export const PROBES: Record<string, unknown> = {
 export type Outcome = "valid" | { path: string; message: unknown };
 
 /** Validates one field of `values` (all rules of that field, first failure) and returns the outcome. */
-export const outcomeAt = async (schema: AnyObjectSchema, path: string, values: Record<string, unknown>): Promise<Outcome> => {
+export const outcomeAt = async (
+  schema: AnyObjectSchema,
+  path: string,
+  values: Record<string, unknown>
+): Promise<Outcome> => {
   try {
     await schema.validateAt(path, values);
     return "valid";
@@ -32,9 +36,16 @@ export const outcomeAt = async (schema: AnyObjectSchema, path: string, values: R
 };
 
 /** The outcome of `path` for each probe value, the other fields coming from `base`. */
-export const matrixAt = async (schema: AnyObjectSchema, path: string, base: Record<string, unknown>, skip: readonly string[] = []) => {
+export const matrixAt = async (
+  schema: AnyObjectSchema,
+  path: string,
+  base: Record<string, unknown>,
+  skip: readonly string[] = []
+) => {
   const out: Record<string, Outcome> = {};
-  for (const [name, value] of Object.entries(PROBES)) if (!skip.includes(name)) out[name] = await outcomeAt(schema, path, { ...base, [path]: value });
+  for (const [name, value] of Object.entries(PROBES))
+    if (!skip.includes(name))
+      out[name] = await outcomeAt(schema, path, { ...base, [path]: value });
   return out;
 };
 
@@ -79,7 +90,10 @@ export const expectedOutcome = (code: Code, path: string): Outcome => {
     case "arrayMin":
       return failing({ key: "validation.array.min", values: { path, min: 1 } });
     default:
-      return failing({ key: "validation.mixed.notType", values: { path, type: code.slice("type:".length) } });
+      return failing({
+        key: "validation.mixed.notType",
+        values: { path, type: code.slice("type:".length) },
+      });
   }
 };
 
@@ -91,12 +105,21 @@ export type Row = readonly [Code, Code, Code, Code, Code];
  * "fails at `path`" (any message) or "valid" is expected: the exact message of a null is library behaviour and
  * the form inputs never send null.
  */
-export const expectedRow = (row: Row, path: string, skip: readonly string[] = []) =>
+export const expectedRow = (
+  row: Row,
+  path: string,
+  skip: readonly string[] = []
+) =>
   Object.fromEntries(
     Object.keys(PROBES)
       .map((name, i) => [name, i] as const)
       .filter(([name]) => !skip.includes(name))
-      .map(([name, i]) => [name, name === "null" && row[i] !== "ok" ? { path, message: expect.anything() } : expectedOutcome(row[i], path)])
+      .map(([name, i]) => [
+        name,
+        name === "null" && row[i] !== "ok"
+          ? { path, message: expect.anything() }
+          : expectedOutcome(row[i], path),
+      ])
   );
 
 /** Common rows. */
@@ -108,18 +131,44 @@ export const ROWS = {
   /** `string().nullable()` or `mixed()` */
   anything: ["ok", "ok", "ok", "ok", "ok"] as Row,
   /** `number()` */
-  optionalNumber: ["type:number", "type:number", "type:number", "ok", "ok"] as Row,
+  optionalNumber: [
+    "type:number",
+    "type:number",
+    "type:number",
+    "ok",
+    "ok",
+  ] as Row,
   /** `boolean()` */
-  optionalBoolean: ["type:boolean", "type:boolean", "type:boolean", "ok", "ok"] as Row,
+  optionalBoolean: [
+    "type:boolean",
+    "type:boolean",
+    "type:boolean",
+    "ok",
+    "ok",
+  ] as Row,
   /** `string().url()` */
   url: ["ok", "type:string", "url", "url", "ok"] as Row,
   /** `string().nonEmptyHtml().required()` */
-  requiredHtml: ["requiredKey", "type:string", "requiredKey", "ok", "requiredKey"] as Row,
+  requiredHtml: [
+    "requiredKey",
+    "type:string",
+    "requiredKey",
+    "ok",
+    "requiredKey",
+  ] as Row,
   /** `string().lowercase().matches(/^[a-z\-\d]+$/).required()` */
   requiredSlug: ["slug", "type:string", "slug", "ok", "required"] as Row,
 };
 
 /** Asserts the outcomes of one field for all probe values. */
-export const expectField = async (schema: AnyObjectSchema, path: string, base: Record<string, unknown>, row: Row, skip: readonly string[] = []) => {
-  expect(await matrixAt(schema, path, base, skip), path).toEqual(expectedRow(row, path, skip));
+export const expectField = async (
+  schema: AnyObjectSchema,
+  path: string,
+  base: Record<string, unknown>,
+  row: Row,
+  skip: readonly string[] = []
+) => {
+  expect(await matrixAt(schema, path, base, skip), path).toEqual(
+    expectedRow(row, path, skip)
+  );
 };

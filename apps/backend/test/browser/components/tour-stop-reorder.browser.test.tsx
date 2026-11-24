@@ -11,7 +11,13 @@ import { page } from "vitest/browser";
 import Update from "~/modules/Tours/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { tourHandlers, tourUpdateRoute } from "../../support/data";
-import { BUG_ASSERT, WRITE_ERROR, gqlError, keyboardDrag, shownStopOrder } from "./helpers";
+import {
+  BUG_ASSERT,
+  WRITE_ERROR,
+  gqlError,
+  keyboardDrag,
+  shownStopOrder,
+} from "./helpers";
 
 const renderUpdate = (handlers = tourHandlers()) => {
   mockWindowFetch();
@@ -29,7 +35,9 @@ describe("Tours Update: tour stop reorder", () => {
     expect(shownStopOrder()).toEqual([51, 52, 53]);
 
     await keyboardDrag(51, 1);
-    await expect.poll(() => r.apollo.callsOf("tourReorderTourStops").length).toBe(1);
+    await expect
+      .poll(() => r.apollo.callsOf("tourReorderTourStops").length)
+      .toBe(1);
     expect(r.apollo.lastCall("tourReorderTourStops")?.variables.data).toEqual([
       { id: 52, number: 1 },
       { id: 51, number: 2 },
@@ -38,14 +46,21 @@ describe("Tours Update: tour stop reorder", () => {
   });
 
   it("[BUG] KB-12102 a failed tour stop reorder shows an error and restores the previous order (AG-CM5)", async () => {
-    const r = renderUpdate({ ...tourHandlers(), tourReorderTourStops: gqlError() });
+    const r = renderUpdate({
+      ...tourHandlers(),
+      tourReorderTourStops: gqlError(),
+    });
     await expect.element(page.getByText("Stop 3")).toBeVisible();
     expect(shownStopOrder()).toEqual([51, 52, 53]);
 
     await keyboardDrag(51, 1);
-    await expect.poll(() => r.apollo.callsOf("tourReorderTourStops").length).toBe(1);
+    await expect
+      .poll(() => r.apollo.callsOf("tourReorderTourStops").length)
+      .toBe(1);
 
-    await expect.element(page.getByText(WRITE_ERROR, { exact: false }), BUG_ASSERT).toBeVisible();
+    await expect
+      .element(page.getByText(WRITE_ERROR, { exact: false }), BUG_ASSERT)
+      .toBeVisible();
     await expect.poll(shownStopOrder, BUG_ASSERT).toEqual([51, 52, 53]);
   });
 });

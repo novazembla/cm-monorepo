@@ -15,22 +15,52 @@ describe("event hero image alt text", () => {
     const ev = await getFactories().event({ heroImage: true });
     const form = await formStateOf(ev.id);
     const imageId = form.heroImage!.id;
-    await testDb().image.update({ where: { id: imageId }, data: { alt_de: "Bühne", alt_en: "Stage", credits_de: "Foto: A", credits_en: "Photo: A" } });
+    await testDb().image.update({
+      where: { id: imageId },
+      data: {
+        alt_de: "Bühne",
+        alt_en: "Stage",
+        credits_de: "Foto: A",
+        credits_en: "Photo: A",
+      },
+    });
 
     const editor = await api.loginAs("editor");
     const data = updatePayload({
       ...form,
-      heroImage: { id: imageId, cropPosition: 0, alt: { de: "Bühne", en: "" }, credits: { de: "Foto: A", en: "Photo: A" } },
+      heroImage: {
+        id: imageId,
+        cropPosition: 0,
+        alt: { de: "Bühne", en: "" },
+        credits: { de: "Foto: A", en: "Photo: A" },
+      },
     });
     expect(data.heroImage).toEqual({
       connect: { id: imageId },
-      update: { cropPosition: 0, alt_de: "Bühne", alt_en: "", credits_de: "Foto: A", credits_en: "Photo: A" },
+      update: {
+        cropPosition: 0,
+        alt_de: "Bühne",
+        alt_en: "",
+        credits_de: "Foto: A",
+        credits_en: "Photo: A",
+      },
     });
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
 
     const image = await testDb().image.findUnique({ where: { id: imageId } });
-    expect(image).toMatchObject({ alt_de: "Bühne", alt_en: "", credits_de: "Foto: A", credits_en: "Photo: A" });
-    expect((await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId).toBe(imageId);
+    expect(image).toMatchObject({
+      alt_de: "Bühne",
+      alt_en: "",
+      credits_de: "Foto: A",
+      credits_en: "Photo: A",
+    });
+    expect(
+      (await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId
+    ).toBe(imageId);
   });
 });

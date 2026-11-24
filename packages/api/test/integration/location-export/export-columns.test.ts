@@ -5,7 +5,16 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
-import { COL, COLUMN_COUNT, cell, clearExportsDir, exportRows, locationTaxonomies, text, texts } from "./helpers";
+import {
+  COL,
+  COLUMN_COUNT,
+  cell,
+  clearExportsDir,
+  exportRows,
+  locationTaxonomies,
+  text,
+  texts,
+} from "./helpers";
 
 // a configured install: `taxMapping` names the location taxonomies the export reads
 let tax: Awaited<ReturnType<typeof locationTaxonomies>>;
@@ -14,7 +23,11 @@ beforeEach(async () => {
 });
 
 const imageUrl = async (id: number) =>
-  ((await testDb().image.findUnique({ where: { id } }))?.meta as { originalFileUrl?: string } | undefined)?.originalFileUrl;
+  (
+    (await testDb().image.findUnique({ where: { id } }))?.meta as
+      | { originalFileUrl?: string }
+      | undefined
+  )?.originalFileUrl;
 
 describe("location XLSX export: publish state labels", () => {
   beforeEach(() => clearExportsDir());
@@ -22,42 +35,76 @@ describe("location XLSX export: publish state labels", () => {
 
   const CASES = [
     { status: PublishStatus.DRAFT, name: "DRAFT", en: "Draft", de: "Entwurf" },
-    { status: PublishStatus.FORREVIEW, name: "FORREVIEW", en: "For review", de: "Zur Kontrolle" },
-    { status: PublishStatus.PUBLISHED, name: "PUBLISHED", en: "Published", de: "Publiziert" },
-    { status: PublishStatus.REJECTED, name: "REJECTED", en: "Rejected", de: "Zurückgewiesen" },
-    { status: PublishStatus.TRASHED, name: "TRASHED", en: "Trashed", de: "Gelöscht" },
+    {
+      status: PublishStatus.FORREVIEW,
+      name: "FORREVIEW",
+      en: "For review",
+      de: "Zur Kontrolle",
+    },
+    {
+      status: PublishStatus.PUBLISHED,
+      name: "PUBLISHED",
+      en: "Published",
+      de: "Publiziert",
+    },
+    {
+      status: PublishStatus.REJECTED,
+      name: "REJECTED",
+      en: "Rejected",
+      de: "Zurückgewiesen",
+    },
+    {
+      status: PublishStatus.TRASHED,
+      name: "TRASHED",
+      en: "Trashed",
+      de: "Gelöscht",
+    },
   ];
 
-  it.each(["en", "de"] as const)("labels DRAFT, FORREVIEW, PUBLISHED, REJECTED and TRASHED in the export language (%s) (L-XLS8)", async (lang) => {
-    const f = getFactories();
-    const created = [];
-    for (const c of CASES) created.push({ ...c, id: (await f.location({ status: c.status })).id });
+  it.each(["en", "de"] as const)(
+    "labels DRAFT, FORREVIEW, PUBLISHED, REJECTED and TRASHED in the export language (%s) (L-XLS8)",
+    async (lang) => {
+      const f = getFactories();
+      const created = [];
+      for (const c of CASES)
+        created.push({ ...c, id: (await f.location({ status: c.status })).id });
 
-    const { byId } = await exportRows(lang);
+      const { byId } = await exportRows(lang);
 
-    expect(Object.fromEntries(created.map((c) => [c.name, text(byId.get(c.id), COL.status)]))).toEqual(
-      Object.fromEntries(CASES.map((c) => [c.name, c[lang]]))
-    );
-  });
+      expect(
+        Object.fromEntries(
+          created.map((c) => [c.name, text(byId.get(c.id), COL.status)])
+        )
+      ).toEqual(Object.fromEntries(CASES.map((c) => [c.name, c[lang]])));
+    }
+  );
 
-  it("[BUG] KB-808 IMPORTED and IMPORTEDWARNINGS are labelled \"Imported\" / \"Imported with warnings\" (DE \"Importiert\" / \"Importiert mit Warnung(en)\") (L-XLS9)", async () => {
+  it('[BUG] KB-808 IMPORTED and IMPORTEDWARNINGS are labelled "Imported" / "Imported with warnings" (DE "Importiert" / "Importiert mit Warnung(en)") (L-XLS9)', async () => {
     const f = getFactories();
     const imported = await f.location({ status: PublishStatus.IMPORTED });
-    const warnings = await f.location({ status: PublishStatus.IMPORTEDWARNINGS });
+    const warnings = await f.location({
+      status: PublishStatus.IMPORTEDWARNINGS,
+    });
 
     const en = await exportRows("en");
     const de = await exportRows("de");
 
     expect({
-      en: [text(en.byId.get(imported.id), COL.status), text(en.byId.get(warnings.id), COL.status)],
-      de: [text(de.byId.get(imported.id), COL.status), text(de.byId.get(warnings.id), COL.status)],
+      en: [
+        text(en.byId.get(imported.id), COL.status),
+        text(en.byId.get(warnings.id), COL.status),
+      ],
+      de: [
+        text(de.byId.get(imported.id), COL.status),
+        text(de.byId.get(warnings.id), COL.status),
+      ],
     }).toEqual({
       en: ["Imported", "Imported with warnings"],
       de: ["Importiert", "Importiert mit Warnung(en)"],
     });
   });
 
-  it("[BUG] KB-809 DELETED and SUGGESTION locations get their own publish-state labels, not \"Unknown\" (EN and DE) (L-XLS10)", async () => {
+  it('[BUG] KB-809 DELETED and SUGGESTION locations get their own publish-state labels, not "Unknown" (EN and DE) (L-XLS10)', async () => {
     const f = getFactories();
     const deleted = await f.location({ status: PublishStatus.DELETED });
     const suggestion = await f.location({ status: PublishStatus.SUGGESTION });
@@ -70,9 +117,16 @@ describe("location XLSX export: publish state labels", () => {
         suggestion: text(byId.get(suggestion.id), COL.status),
         published: text(byId.get(published.id), COL.status),
       };
-      expect(labels.deleted, `${lang} DELETED`).not.toMatch(/^(Unknown|Unbekannt|)$/);
-      expect(labels.suggestion, `${lang} SUGGESTION`).not.toMatch(/^(Unknown|Unbekannt|)$/);
-      expect(new Set(Object.values(labels)).size, `${lang} labels distinct`).toBe(3);
+      expect(labels.deleted, `${lang} DELETED`).not.toMatch(
+        /^(Unknown|Unbekannt|)$/
+      );
+      expect(labels.suggestion, `${lang} SUGGESTION`).not.toMatch(
+        /^(Unknown|Unbekannt|)$/
+      );
+      expect(
+        new Set(Object.values(labels)).size,
+        `${lang} labels distinct`
+      ).toBe(3);
     }
   });
 });
@@ -83,7 +137,10 @@ describe("location XLSX export: content columns", () => {
 
   it("[BUG] KB-810 description, offers and accessibility cells have no trailing newlines (L-XLS11)", async () => {
     const loc = await getFactories().location({
-      description: { de: "<p>Erster Absatz</p><p>Zweiter Absatz</p>", en: "<p>Only paragraph</p>" },
+      description: {
+        de: "<p>Erster Absatz</p><p>Zweiter Absatz</p>",
+        en: "<p>Only paragraph</p>",
+      },
     });
     await testDb().location.update({
       where: { id: loc.id },
@@ -120,10 +177,17 @@ describe("location XLSX export: content columns", () => {
     const t = type.terms.map((x) => x.id);
     const loc = await f.location({
       // primary term "Bühne" (second type term), stored in terms and primaryTerms as the admin form does
-      terms: [...t, ...audience.terms.map((x) => x.id), ...agency.terms.map((x) => x.id)],
+      terms: [
+        ...t,
+        ...audience.terms.map((x) => x.id),
+        ...agency.terms.map((x) => x.id),
+      ],
       primaryTerms: [t[1]],
     });
-    await testDb().location.update({ where: { id: loc.id }, data: { agency: "Bezirksamt Mitte" } });
+    await testDb().location.update({
+      where: { id: loc.id },
+      data: { agency: "Bezirksamt Mitte" },
+    });
     const bare = await f.location();
 
     const en = await exportRows("en");
@@ -133,12 +197,37 @@ describe("location XLSX export: content columns", () => {
 
     expect(text(rowEn, COL.agency)).toBe("Bezirksamt Mitte");
     expect(texts(rowEn, COL.agencyType1, 2)).toEqual(["Public", "Non-profit"]);
-    expect(texts(rowDe, COL.agencyType1, 2)).toEqual(["Öffentlich", "Gemeinnützig"]);
+    expect(texts(rowDe, COL.agencyType1, 2)).toEqual([
+      "Öffentlich",
+      "Gemeinnützig",
+    ]);
     // five type columns: primary first, then the first four other type terms (the sixth is not exported)
-    expect(texts(rowEn, COL.type1, 5)).toEqual(["Stage", "Museum", "Library", "Gallery", "Cinema"]);
-    expect(texts(rowDe, COL.type1, 5)).toEqual(["Bühne", "Museum", "Bibliothek", "Galerie", "Kino"]);
-    expect(texts(rowEn, COL.audience1, 4)).toEqual(["Children", "Teenagers", "Families", "Seniors"]);
-    expect(texts(rowDe, COL.audience1, 4)).toEqual(["Kinder", "Jugendliche", "Familien mit Kindern", "Senioren und Seniorinnen"]);
+    expect(texts(rowEn, COL.type1, 5)).toEqual([
+      "Stage",
+      "Museum",
+      "Library",
+      "Gallery",
+      "Cinema",
+    ]);
+    expect(texts(rowDe, COL.type1, 5)).toEqual([
+      "Bühne",
+      "Museum",
+      "Bibliothek",
+      "Galerie",
+      "Kino",
+    ]);
+    expect(texts(rowEn, COL.audience1, 4)).toEqual([
+      "Children",
+      "Teenagers",
+      "Families",
+      "Seniors",
+    ]);
+    expect(texts(rowDe, COL.audience1, 4)).toEqual([
+      "Kinder",
+      "Jugendliche",
+      "Familien mit Kindern",
+      "Senioren und Seniorinnen",
+    ]);
 
     const bareRow = en.byId.get(bare.id);
     expect(texts(bareRow, COL.agency, 12)).toEqual(Array(12).fill(""));
@@ -149,8 +238,20 @@ describe("location XLSX export: content columns", () => {
       lat: 52.5163,
       lng: 13.3777,
       eventLocationId: 36866,
-      address: { co: "Kulturverein e.V.", street1: "Unter den Linden", street2: "Hinterhaus", houseNumber: "4a", postCode: "10117", city: "Berlin" },
-      contactInfo: { phone1: "+49 30 1234", phone2: "+49 30 5678", email1: "info@example.org", email2: "presse@example.org" },
+      address: {
+        co: "Kulturverein e.V.",
+        street1: "Unter den Linden",
+        street2: "Hinterhaus",
+        houseNumber: "4a",
+        postCode: "10117",
+        city: "Berlin",
+      },
+      contactInfo: {
+        phone1: "+49 30 1234",
+        phone2: "+49 30 5678",
+        email1: "info@example.org",
+        email2: "presse@example.org",
+      },
       socialMedia: {
         website: "https://example.org",
         facebook: "https://facebook.com/example",
@@ -163,9 +264,23 @@ describe("location XLSX export: content columns", () => {
     const { byId } = await exportRows("en");
     const row = byId.get(loc.id);
 
-    expect([cell(row, COL.lng), cell(row, COL.lat)]).toEqual([13.3777, 52.5163]);
-    expect(texts(row, COL.co, 6)).toEqual(["Kulturverein e.V.", "Unter den Linden", "Hinterhaus", "4a", "10117", "Berlin"]);
-    expect(texts(row, COL.phone1, 4)).toEqual(["+49 30 1234", "+49 30 5678", "info@example.org", "presse@example.org"]);
+    expect([cell(row, COL.lng), cell(row, COL.lat)]).toEqual([
+      13.3777, 52.5163,
+    ]);
+    expect(texts(row, COL.co, 6)).toEqual([
+      "Kulturverein e.V.",
+      "Unter den Linden",
+      "Hinterhaus",
+      "4a",
+      "10117",
+      "Berlin",
+    ]);
+    expect(texts(row, COL.phone1, 4)).toEqual([
+      "+49 30 1234",
+      "+49 30 5678",
+      "info@example.org",
+      "presse@example.org",
+    ]);
     expect(texts(row, COL.website, 5)).toEqual([
       "https://example.org",
       "https://facebook.com/example",
@@ -191,6 +306,8 @@ describe("location XLSX export: content columns", () => {
     expect(text(row, COL.featuredImage)).toBe(heroUrl);
     expect(texts(row, COL.furtherImage1, 10)).toEqual(galleryUrls.slice(0, 10));
     expect(row?.length ?? 0).toBeLessThanOrEqual(COLUMN_COUNT);
-    expect(texts(byId.get(without.id), COL.featuredImage, 11)).toEqual(Array(11).fill(""));
+    expect(texts(byId.get(without.id), COL.featuredImage, 11)).toEqual(
+      Array(11).fill("")
+    );
   });
 });

@@ -68,18 +68,21 @@ const Terms = () => {
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(termsQueryGQL, {
-    notifyOnNetworkStatusChange: true,
-    variables: {
-      taxonomyId: parseInt(router.query.taxId, 10),
-      ...adminTableCreateQueryVariables(
-        tableState,
-        multiLangFields,
-        i18n.language,
-        config.activeLanguages
-      ),
-    },
-  });
+  const { loading, error, data, previousData, refetch } = useQuery<any>(
+    termsQueryGQL,
+    {
+      notifyOnNetworkStatusChange: true,
+      variables: {
+        taxonomyId: parseInt(router.query.taxId, 10),
+        ...adminTableCreateQueryVariables(
+          tableState,
+          multiLangFields,
+          i18n.language,
+          config.activeLanguages
+        ),
+      },
+    }
+  );
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -210,11 +213,7 @@ const Terms = () => {
   );
 
   const tablePageCount =
-    tableTotalCount > 0
-      ? Math.ceil(
-          tableTotalCount / tableState.pageSize
-        )
-      : 0;
+    tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;
 
   return (
     <>

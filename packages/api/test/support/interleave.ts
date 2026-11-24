@@ -77,7 +77,8 @@ export function holdCall<T extends object, K extends keyof T & string>(
 ): Hold<T[K] extends AnyFn ? Parameters<T[K]> : unknown[]> {
   const n = opts.call ?? 1;
   const original = (target as any)[method] as AnyFn;
-  if (typeof original !== "function") throw new Error(`holdCall: ${method} is not a function`);
+  if (typeof original !== "function")
+    throw new Error(`holdCall: ${method} is not a function`);
   let calls = 0;
   let reachedResolve!: (a: any) => void;
   let releaseResolve!: () => void;
@@ -85,17 +86,19 @@ export function holdCall<T extends object, K extends keyof T & string>(
   const reached = new Promise<any>((ok) => (reachedResolve = ok));
   const gate = new Promise<void>((ok) => (releaseResolve = ok));
   const settled = new Promise<void>((ok) => (settledResolve = ok));
-  const spy = vi.spyOn(target as any, method as any).mockImplementation(async function (this: unknown, ...args: any[]) {
-    calls += 1;
-    if (calls !== n) return original.apply(this, args);
-    reachedResolve(args);
-    await gate;
-    try {
-      return await original.apply(this, args);
-    } finally {
-      settledResolve();
-    }
-  } as any);
+  const spy = vi
+    .spyOn(target as any, method as any)
+    .mockImplementation(async function (this: unknown, ...args: any[]) {
+      calls += 1;
+      if (calls !== n) return original.apply(this, args);
+      reachedResolve(args);
+      await gate;
+      try {
+        return await original.apply(this, args);
+      } finally {
+        settledResolve();
+      }
+    } as any);
   const restore = () => spy.mockRestore();
   active.push({ release: releaseResolve, restore });
   return {
@@ -117,13 +120,20 @@ export function failCall<T extends object, K extends keyof T & string>(
 ): Fail {
   const n = opts.call ?? 1;
   const original = (target as any)[method] as AnyFn;
-  if (typeof original !== "function") throw new Error(`failCall: ${method} is not a function`);
+  if (typeof original !== "function")
+    throw new Error(`failCall: ${method} is not a function`);
   let calls = 0;
-  const spy = vi.spyOn(target as any, method as any).mockImplementation(async function (this: unknown, ...args: any[]) {
-    calls += 1;
-    if (calls === n) throw opts.error ?? new Error(`failCall: injected failure of ${method} call ${n}`);
-    return original.apply(this, args);
-  } as any);
+  const spy = vi
+    .spyOn(target as any, method as any)
+    .mockImplementation(async function (this: unknown, ...args: any[]) {
+      calls += 1;
+      if (calls === n)
+        throw (
+          opts.error ??
+          new Error(`failCall: injected failure of ${method} call ${n}`)
+        );
+      return original.apply(this, args);
+    } as any);
   const restore = () => spy.mockRestore();
   active.push({ restore });
   return {
@@ -134,7 +144,9 @@ export function failCall<T extends object, K extends keyof T & string>(
   };
 }
 
-const SRC_LOADERS: Record<string, () => Promise<any>> = import.meta.glob("../../src/**/*.ts") as any;
+const SRC_LOADERS: Record<string, () => Promise<any>> = import.meta.glob(
+  "../../src/**/*.ts"
+) as any;
 
 /**
  * Import a module of `packages/api/src` by its path below src (no extension), e.g.
@@ -144,12 +156,16 @@ const SRC_LOADERS: Record<string, () => Promise<any>> = import.meta.glob("../../
 export async function apiModule<M = any>(path: string): Promise<M> {
   const base = `../../src/${path.replace(/\.ts$/, "").replace(/\/$/, "")}`;
   const load = SRC_LOADERS[`${base}.ts`] ?? SRC_LOADERS[`${base}/index.ts`];
-  if (!load) throw new Error(`apiModule: no module packages/api/src/${path}.ts`);
+  if (!load)
+    throw new Error(`apiModule: no module packages/api/src/${path}.ts`);
   return load();
 }
 
 /** The API's Prisma client singleton (db/client getPrismaClient()) – used by DAOs and cron jobs. */
-export async function apiPrisma(): Promise<import("../../src/db/client").ApiPrismaClient> {
-  const client = await apiModule<typeof import("../../src/db/client")>("db/client");
+export async function apiPrisma(): Promise<
+  import("../../src/db/client").ApiPrismaClient
+> {
+  const client =
+    await apiModule<typeof import("../../src/db/client")>("db/client");
   return client.getPrismaClient();
 }

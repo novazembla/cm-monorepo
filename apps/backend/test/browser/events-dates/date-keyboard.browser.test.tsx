@@ -9,19 +9,29 @@ import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
 import Update from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { eventFixture, updateQueryResult, updateRoute } from "../events/fixtures";
+import {
+  eventFixture,
+  updateQueryResult,
+  updateRoute,
+} from "../events/fixtures";
 
 let dateLabel = "Date";
-const dateInput = () => page.getByRole("textbox", { name: dateLabel, exact: true });
-const beginInput = () => page.getByRole("textbox", { name: "Begin", exact: true });
-const dayButton = (name: string) => page.getByRole("button", { name, exact: true });
+const dateInput = () =>
+  page.getByRole("textbox", { name: dateLabel, exact: true });
+const beginInput = () =>
+  page.getByRole("textbox", { name: "Begin", exact: true });
+const dayButton = (name: string) =>
+  page.getByRole("button", { name, exact: true });
 
 const renderUpdate = async (shown = "01/05/30") => {
   mockWindowFetch();
   renderWithProviders(<Update />, {
     ...updateRoute(),
     user: "editor",
-    handlers: { event: updateQueryResult(eventFixture()), eventUpdate: (v) => ({ data: { eventUpdate: { id: v.id } } }) },
+    handlers: {
+      event: updateQueryResult(eventFixture()),
+      eventUpdate: (v) => ({ data: { eventUpdate: { id: v.id } } }),
+    },
   });
   await expect.element(dateInput()).toHaveValue(shown);
 };
@@ -33,11 +43,15 @@ afterEach(() => {
 describe("Event date row: the date field from the keyboard", () => {
   it("opens the calendar when the field gets the focus, and Escape closes it", async () => {
     await renderUpdate();
-    await expect.element(dayButton("Choose Friday, 3 May 2030")).not.toBeInTheDocument();
+    await expect
+      .element(dayButton("Choose Friday, 3 May 2030"))
+      .not.toBeInTheDocument();
     (dateInput().element() as HTMLElement).focus();
     await expect.element(dayButton("Choose Friday, 3 May 2030")).toBeVisible();
     await userEvent.keyboard("{Escape}");
-    await expect.element(dayButton("Choose Friday, 3 May 2030")).not.toBeInTheDocument();
+    await expect
+      .element(dayButton("Choose Friday, 3 May 2030"))
+      .not.toBeInTheDocument();
     await expect.element(dateInput()).toHaveFocus();
   });
 
@@ -45,10 +59,14 @@ describe("Event date row: the date field from the keyboard", () => {
     await renderUpdate();
     (dateInput().element() as HTMLElement).focus();
     await userEvent.keyboard("{ArrowDown}");
-    await expect.element(dayButton("Selected date. Wednesday, 1 May 2030")).toHaveFocus();
+    await expect
+      .element(dayButton("Selected date. Wednesday, 1 May 2030"))
+      .toHaveFocus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}{Enter}");
     await expect.element(dateInput()).toHaveValue("03/05/30");
-    await expect.element(dayButton("Choose Friday, 3 May 2030")).not.toBeInTheDocument();
+    await expect
+      .element(dayButton("Choose Friday, 3 May 2030"))
+      .not.toBeInTheDocument();
     await expect.element(dateInput()).toHaveFocus();
   });
 
@@ -79,8 +97,12 @@ describe("Event date row: the date field from the keyboard", () => {
     await userEvent.click(dateInput());
     await expect.element(page.getByText("Mai", { exact: true })).toBeVisible();
     await expect.element(page.getByText(/^Mo\.?$/)).toBeVisible();
-    await expect.element(dayButton("Ausgewähltes Datum: Sonntag, 5. Mai 2030")).toBeVisible();
-    await expect.element(dayButton("Freitag, 3. Mai 2030 auswählen")).toBeVisible();
+    await expect
+      .element(dayButton("Ausgewähltes Datum: Sonntag, 5. Mai 2030"))
+      .toBeVisible();
+    await expect
+      .element(dayButton("Freitag, 3. Mai 2030 auswählen"))
+      .toBeVisible();
     await expect.element(dayButton("Vorheriger Monat")).toBeVisible();
     await expect.element(dayButton("Nächster Monat")).toBeVisible();
   });

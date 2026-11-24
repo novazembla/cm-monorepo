@@ -33,11 +33,19 @@ async function openHomepage(page: Page, o: { loaded: boolean }) {
   await loginAs(page, "administrator");
   await sidebarLink(page, "Homepage").first().click();
   await expect(page).toHaveURL(/\/homepage$/);
-  await expect(page.getByRole("button", { name: "Add highlight" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Add highlight" })
+  ).toBeVisible();
   if (o.loaded) {
-    await expect(page.getByText("Kulturhaus Mitte", { exact: true })).toBeVisible();
-    await expect(page.getByText("Über das Projekt", { exact: true })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: /Mission statement/ }).first()).toContainText("Wir zeigen");
+    await expect(
+      page.getByText("Kulturhaus Mitte", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Über das Projekt", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: /Mission statement/ }).first()
+    ).toContainText("Wir zeigen");
     // a highlight that already has its item locks its type: the shot is taken after that lock
     const types = page.getByRole("combobox", { name: /^Type/ });
     expect(await types.count()).toBeGreaterThan(0);
@@ -53,36 +61,55 @@ test.describe("Homepage screenshots @homepage @visual", () => {
     await shoot(page, "hv1-homepage.png");
   });
 
-  test("homepage after a submit that fails validation, full page (H-V2)", async ({ page }) => {
+  test("homepage after a submit that fails validation, full page (H-V2)", async ({
+    page,
+  }) => {
     await resetAndSeed();
     await openHomepage(page, { loaded: false });
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("This field is a required field", { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByText("This field is a required field", { exact: true }).first()
+    ).toBeVisible();
     await shoot(page, "hv2-homepage-errors.png");
   });
 
-  test("homepage with the autocomplete open, full page (H-V3)", async ({ page }) => {
+  test("homepage with the autocomplete open, full page (H-V3)", async ({
+    page,
+  }) => {
     const { base, f } = await resetAndSeed();
     await homepageSeeded(f, base);
     await openHomepage(page, { loaded: true });
     await page.getByRole("button", { name: "Add highlight" }).click();
     // today the input is a textbox inside a combobox wrapper; as a combobox itself it is the input
-    const search = page.getByRole("textbox", { name: "Search item" }).or(page.getByRole("combobox", { name: "Search item" })).last();
+    const search = page
+      .getByRole("textbox", { name: "Search item" })
+      .or(page.getByRole("combobox", { name: "Search item" }))
+      .last();
     await search.fill("Sommer");
-    await expect(page.getByRole("option", { name: "Sommerfest am See" })).toBeVisible();
-    await expect(page.getByRole("option", { name: "Sommerkonzert im Park" })).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: "Sommerfest am See" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: "Sommerkonzert im Park" })
+    ).toBeVisible();
     await shootOpen(page, "hv3-homepage-autocomplete-open.png");
   });
 
-  test("homepage with the type select open, full page (H-V4)", async ({ page }) => {
+  test("homepage with the type select open, full page (H-V4)", async ({
+    page,
+  }) => {
     const { base, f } = await resetAndSeed();
     await homepageSeeded(f, base);
     await openHomepage(page, { loaded: true });
     // the Type of a row that links to an item is locked, so the shot opens the Type of a new row
     await page.getByRole("button", { name: "Add highlight" }).click();
     await page.getByRole("combobox", { name: "Type" }).last().click();
-    await expect(page.getByRole("option", { name: "Location", exact: true })).toBeVisible();
-    await expect(page.getByRole("option", { name: "Tour", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: "Location", exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: "Tour", exact: true })
+    ).toBeVisible();
     await shootOpen(page, "hv4-homepage-select-open.png");
   });
 
@@ -91,7 +118,9 @@ test.describe("Homepage screenshots @homepage @visual", () => {
     await homepageSeeded(f, base);
     await openHomepage(page, { loaded: true });
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    const toast = page.getByRole("status").filter({ hasText: "The data has been saved" });
+    const toast = page
+      .getByRole("status")
+      .filter({ hasText: "The data has been saved" });
     await expect(toast).toBeVisible();
     await shootElement(page, toast, "hv5-homepage-saved-toast.png");
   });

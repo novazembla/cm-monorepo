@@ -8,7 +8,12 @@ import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import Update from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { locationImage, pageFixture, pageHandlers, pageUpdateRoute } from "../../support/data";
+import {
+  locationImage,
+  pageFixture,
+  pageHandlers,
+  pageUpdateRoute,
+} from "../../support/data";
 import { hasStar, messageAt } from "../form-messages-content/helpers";
 import { BUG_ASSERT, button, heroGroup, textbox } from "./helpers";
 
@@ -20,16 +25,37 @@ describe("Pages Update: hero image alt text and credits", () => {
       ...pageUpdateRoute(),
       user: "editor",
       handlers: pageHandlers({
-        page: pageFixture({ status: PublishStatus.DRAFT, heroImage: locationImage(801, { alt: empty, credits: empty, cropPosition: 1 }) }),
+        page: pageFixture({
+          status: PublishStatus.DRAFT,
+          heroImage: locationImage(801, {
+            alt: empty,
+            credits: empty,
+            cropPosition: 1,
+          }),
+        }),
       }),
     });
     await expect.element(textbox("Title (de)")).toHaveValue("Impressum");
-    await expect.element(page.getByRole("img", { name: "Featured image" })).toBeVisible();
+    await expect
+      .element(page.getByRole("img", { name: "Featured image" }))
+      .toBeVisible();
     const fields = [
-      heroGroup().getByRole("textbox", { name: "Alternative text (de)", exact: true }),
-      heroGroup().getByRole("textbox", { name: "Alternative text (en)", exact: true }),
-      heroGroup().getByRole("textbox", { name: "Copyright information (de)", exact: true }),
-      heroGroup().getByRole("textbox", { name: "Copyright information (en)", exact: true }),
+      heroGroup().getByRole("textbox", {
+        name: "Alternative text (de)",
+        exact: true,
+      }),
+      heroGroup().getByRole("textbox", {
+        name: "Alternative text (en)",
+        exact: true,
+      }),
+      heroGroup().getByRole("textbox", {
+        name: "Copyright information (de)",
+        exact: true,
+      }),
+      heroGroup().getByRole("textbox", {
+        name: "Copyright information (en)",
+        exact: true,
+      }),
     ];
     const stars = fields.map((f) => hasStar(f));
     expect(stars.some(Boolean)).toBe(true);
@@ -38,6 +64,8 @@ describe("Pages Update: hero image alt text and credits", () => {
 
     await expect.poll(() => fields.some((f) => messageAt(f) !== "")).toBe(true);
     expect(r.apollo.callsOf("pageUpdate")).toHaveLength(0);
-    await expect.poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT).toEqual(stars);
+    await expect
+      .poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT)
+      .toEqual(stars);
   });
 });

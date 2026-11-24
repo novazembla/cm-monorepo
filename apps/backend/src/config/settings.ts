@@ -269,7 +269,8 @@ export const settingFields: AppSettingsFieldDefinitions = {
         targetAudience:
           value["targetAudience"] ?? fieldDefs.defaultValue.targetAudience,
         eventType: value["eventType"] ?? fieldDefs.defaultValue.eventType,
-        accessibility: value["accessibility"] ?? fieldDefs.defaultValue.accessibility,
+        accessibility:
+          value["accessibility"] ?? fieldDefs.defaultValue.accessibility,
       };
     },
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
@@ -305,7 +306,8 @@ export const getSettingsDefaultSettings = (): AppSettings => {
         [key]: {
           key,
           value: config?.settings
-            ? config?.settings[key as AppSettingsFieldKeys]?.defaultValue ?? ""
+            ? (config?.settings[key as AppSettingsFieldKeys]?.defaultValue ??
+              "")
             : "",
         },
       }),

@@ -1,6 +1,6 @@
 import { lazy } from "react";
-import type { RoutePrivateParams } from '~/types';
-import { moduleRootPath } from './moduleConfig';
+import type { RoutePrivateParams } from "~/types";
+import { moduleRootPath } from "./moduleConfig";
 
 const Create = lazy(() => import("./Create"));
 const CreateTerm = lazy(() => import("./CreateTerm"));
@@ -45,5 +45,5 @@ export const taxonomiesRoutes: RoutePrivateParams[] = [
     path: `${moduleRootPath}`,
     component: Index,
     userCan: "taxRead",
-  }
+  },
 ];

@@ -3,7 +3,11 @@ import { useMutation } from "@apollo/client/react";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 import { useAuthentication, useConfig } from "~/hooks";
 import { authentication } from "~/services";
-import { LOCK_WAIT_LIMIT_MS, publish, withRefreshLock } from "~/services/sessionShare";
+import {
+  LOCK_WAIT_LIMIT_MS,
+  publish,
+  withRefreshLock,
+} from "~/services/sessionShare";
 
 export const useAuthLoginMutation = () => {
   const config = useConfig();
@@ -38,14 +42,15 @@ export const useAuthLoginMutation = () => {
     await logout();
 
     // a refresh of another tab in flight would answer after the login and replace its refresh cookie
-    return withRefreshLock(() =>
-      mutation({
-        variables: {
-          scope: config.scope,
-          email,
-          password,
-        },
-      }),
+    return withRefreshLock(
+      () =>
+        mutation({
+          variables: {
+            scope: config.scope,
+            email,
+            password,
+          },
+        }),
       { maxWaitMs: LOCK_WAIT_LIMIT_MS }
     ).then(withGraphQLErrors);
   };

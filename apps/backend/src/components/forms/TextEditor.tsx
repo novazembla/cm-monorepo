@@ -195,9 +195,7 @@ const EditorMenuBar = ({
               id={linkFieldId}
               pl="1"
               ref={inputRef}
-              onChange={(event) =>
-                setLinkValue(event?.target?.value ?? "")
-              }
+              onChange={(event) => setLinkValue(event?.target?.value ?? "")}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -326,21 +324,17 @@ const EditorMenuBar = ({
 
           <EditorMenuBarButton
             icon={<RiLink />}
-            isDisabled={
-              state.selectionEmpty && !state.isLink
-            }
+            isDisabled={state.selectionEmpty && !state.isLink}
             label={t("editor.button.link", "Add link")}
-            onClick={
-              (/* event */) => {
-                setLinkValue(editor.getAttributes("link")?.href ?? "");
+            onClick={(/* event */) => {
+              setLinkValue(editor.getAttributes("link")?.href ?? "");
 
-                setNewTabActive(
-                  editor.getAttributes("link")?.target === "_blank"
-                );
+              setNewTabActive(
+                editor.getAttributes("link")?.target === "_blank"
+              );
 
-                setShowLinkEditScreen(true);
-              }
-            }
+              setShowLinkEditScreen(true);
+            }}
             isActive={state.isLink}
           />
 
@@ -458,9 +452,7 @@ export const TextEditor = ({
         <Box className="char-count">
           <Badge
             variant="subtle"
-            colorPalette={
-              characterCount > maxLength ? "red" : "green"
-            }
+            colorPalette={characterCount > maxLength ? "red" : "green"}
           >
             {t(
               "editor.count.characters",

@@ -1,6 +1,10 @@
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import { resources, activeLanguages, defaultLanguage } from './config/internationalization';
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import {
+  resources,
+  activeLanguages,
+  defaultLanguage,
+} from "./config/internationalization";
 
 const config = {
   resources,
@@ -19,9 +23,9 @@ const config = {
   interpolation: {
     escapeValue: false, // not needed for react as it escapes by default
   },
-}
+};
 
-const init = async () => 
+const init = async () =>
   await i18n
     // connect with React
     .use(initReactI18next)

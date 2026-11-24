@@ -21,16 +21,18 @@ describe("the WebGL2 check", () => {
   it("asks the browser for a WebGL2 context once per page load, however many maps are built", async () => {
     const original = HTMLCanvasElement.prototype.getContext;
     const asked: unknown[] = [];
-    spy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
-      this: HTMLCanvasElement,
-      ...args: Parameters<typeof original>
-    ) {
-      if (args[0] === "webgl2") {
-        asked.push(args[0]);
-        return null;
-      }
-      return original.apply(this, args);
-    });
+    spy = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockImplementation(function (
+        this: HTMLCanvasElement,
+        ...args: Parameters<typeof original>
+      ) {
+        if (args[0] === "webgl2") {
+          asked.push(args[0]);
+          return null;
+        }
+        return original.apply(this, args);
+      });
     const { addMaplibreBaseLayer } = await import("~/utils/maplibreBaseLayer");
 
     const results: boolean[] = [];
@@ -38,7 +40,9 @@ describe("the WebGL2 check", () => {
       const container = document.createElement("div");
       document.body.appendChild(container);
       const map = L.map(container);
-      results.push(addMaplibreBaseLayer(map, "https://example.invalid/style.json"));
+      results.push(
+        addMaplibreBaseLayer(map, "https://example.invalid/style.json")
+      );
       map.remove();
       container.remove();
     }

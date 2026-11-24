@@ -14,14 +14,24 @@ import { defineConfig, devices } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { TEST_ENV, TEST_VITE_ENV } from "../packages/api/test/support/env";
-import { API_ENV, API_URL, CWD_DIR, E2E_DIR, FRONTEND_URL, REPO_ROOT, SPA_URL } from "./paths";
+import {
+  API_ENV,
+  API_URL,
+  CWD_DIR,
+  E2E_DIR,
+  FRONTEND_URL,
+  REPO_ROOT,
+  SPA_URL,
+} from "./paths";
 
 mkdirSync(CWD_DIR, { recursive: true });
 
 const runId = (process.env.CM_TEST_RUN_ID ?? "e2e").replace(/[^\w.-]/g, "_");
 // The run id names directories under test-results/ that get cleaned: "." or ".." would point outside them.
 if (runId === "." || runId === "..") {
-  throw new Error(`refusing CM_TEST_RUN_ID ${JSON.stringify(runId)}: use a plain name`);
+  throw new Error(
+    `refusing CM_TEST_RUN_ID ${JSON.stringify(runId)}: use a plain name`
+  );
 }
 const tsxCli = resolve(REPO_ROOT, "node_modules/tsx/dist/cli.mjs");
 const viteCli = resolve(REPO_ROOT, "node_modules/vite/bin/vite.js");
@@ -67,7 +77,8 @@ export default defineConfig({
     {
       name: "visual",
       testMatch: /\.visual\.spec\.ts$/,
-      snapshotPathTemplate: "{testDir}/__screenshots__/{platform}/{testFilePath}/{arg}{ext}",
+      snapshotPathTemplate:
+        "{testDir}/__screenshots__/{platform}/{testFilePath}/{arg}{ext}",
       use: browserUse,
     },
   ],

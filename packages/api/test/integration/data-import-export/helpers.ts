@@ -31,8 +31,30 @@ export function csvFilesInSandbox(): string[] {
 export async function importState(id: number) {
   const row = await testDb().dataImport.findUnique({ where: { id } });
   if (!row) return null;
-  const { status, mapping, log, warnings, errors, fileId, ownerId, lang, type, title } = row;
-  return { status, mapping, log, warnings, errors, fileId, ownerId, lang, type, title };
+  const {
+    status,
+    mapping,
+    log,
+    warnings,
+    errors,
+    fileId,
+    ownerId,
+    lang,
+    type,
+    title,
+  } = row;
+  return {
+    status,
+    mapping,
+    log,
+    warnings,
+    errors,
+    fileId,
+    ownerId,
+    lang,
+    type,
+    title,
+  };
 }
 
 /** Event CSV with the German header labels, a `###` row-number column and every required group. */
@@ -46,12 +68,36 @@ export const CSV_DE_VALID = [
 /** Headers of CSV_DE_VALID without `###`, in file order, with the canonical key each maps to. */
 export const CSV_DE_VALID_MAPPING = [
   { header: "Veranstaltungs ID", headerKey: "eventId", row: "wp2-ev-1" },
-  { header: "Veranstaltungstitel (DE)", headerKey: "title-de", row: "Konzert im Park" },
-  { header: "Veranstaltungstitel (EN)", headerKey: "title-en", row: "Concert in the park" },
-  { header: "Kurzbeschreibung (DE)", headerKey: "description-de", row: "Ein Konzert" },
-  { header: "Kurzbeschreibung (EN)", headerKey: "description-en", row: "A concert" },
-  { header: "Veranstaltungsart (1)", headerKey: "tax-event-type-1", row: "Konzert" },
-  { header: "Termine (ISO)", headerKey: "dates", row: "2030-05-01T10:00:00+02:00 - 2030-05-01T12:00:00+02:00" },
+  {
+    header: "Veranstaltungstitel (DE)",
+    headerKey: "title-de",
+    row: "Konzert im Park",
+  },
+  {
+    header: "Veranstaltungstitel (EN)",
+    headerKey: "title-en",
+    row: "Concert in the park",
+  },
+  {
+    header: "Kurzbeschreibung (DE)",
+    headerKey: "description-de",
+    row: "Ein Konzert",
+  },
+  {
+    header: "Kurzbeschreibung (EN)",
+    headerKey: "description-en",
+    row: "A concert",
+  },
+  {
+    header: "Veranstaltungsart (1)",
+    headerKey: "tax-event-type-1",
+    row: "Konzert",
+  },
+  {
+    header: "Termine (ISO)",
+    headerKey: "dates",
+    row: "2030-05-01T10:00:00+02:00 - 2030-05-01T12:00:00+02:00",
+  },
 ];
 
 /** Enough columns, but the required groups "description" and "dates" are missing (English labels). */
@@ -62,7 +108,11 @@ export const CSV_EN_MISSING_REQUIRED = [
 ].join("\n");
 
 /** Fewer columns than required groups + 1. */
-export const CSV_TOO_FEW_COLUMNS = ["Event ID;Title (DE);Dates (ISO)", "wp2-ev-1;Konzert;2030-05-01T10:00:00+02:00", ""].join("\n");
+export const CSV_TOO_FEW_COLUMNS = [
+  "Event ID;Title (DE);Dates (ISO)",
+  "wp2-ev-1;Konzert;2030-05-01T10:00:00+02:00",
+  "",
+].join("\n");
 
 /** `meta` exactly as Events/Index.tsx sends it (adminTableCreateQueryVariables with keyword, status and term filter). */
 export const EXPORT_META = {

@@ -19,7 +19,10 @@ import {
 } from "./helpers";
 
 const eventSnapshot = async (id: number) => {
-  const e = await testDb().event.findUnique({ where: { id }, include: { dates: { orderBy: { date: "asc" } } } });
+  const e = await testDb().event.findUnique({
+    where: { id },
+    include: { dates: { orderBy: { date: "asc" } } },
+  });
   if (!e) throw new Error(`setup: event ${id} vanished`);
   return {
     title_de: e.title_de,
@@ -34,7 +37,9 @@ const eventSnapshot = async (id: number) => {
 
 describe("CSV import: re-import of an existing Event ID", () => {
   it("CSV-c19 re-import of the same Event ID updates the same event and replaces its terms", async () => {
-    const [konzert, theater, ausstellung] = getBaseline().eventType.terms.map((t) => t.id);
+    const [konzert, theater, ausstellung] = getBaseline().eventType.terms.map(
+      (t) => t.id
+    );
     const editor = await (await api()).loginAs("editor");
 
     const first = await importCsv({ csv: "events-reimport-1.csv", as: editor });
@@ -42,7 +47,10 @@ describe("CSV import: re-import of an existing Event ID", () => {
     const original = await eventByTitle("Original Title");
     expect(original!.terms.map((t) => t.id)).toEqual([konzert, ausstellung]);
 
-    const second = await importCsv({ csv: "events-reimport-2.csv", as: editor });
+    const second = await importCsv({
+      csv: "events-reimport-2.csv",
+      as: editor,
+    });
     expect(second.status).toBe(DataImportStatus.PROCESSED);
 
     const events = await eventsInDb();
@@ -51,7 +59,9 @@ describe("CSV import: re-import of an existing Event ID", () => {
     expect(events[0].title_de).toBe("Geänderter Titel");
     expect(events[0].title_en).toBe("Changed Title");
     expect(events[0].terms.map((t) => t.id)).toEqual([theater]);
-    expect(events[0].dates.map((d) => iso(d.begin))).toEqual(["2030-07-08T08:00:00.000Z"]);
+    expect(events[0].dates.map((d) => iso(d.begin))).toEqual([
+      "2030-07-08T08:00:00.000Z",
+    ]);
   });
 
   it("[BUG] CSV-6 re-import of an Event ID whose event an editor PUBLISHED updates the title but keeps slugs and status", async () => {
@@ -59,14 +69,25 @@ describe("CSV import: re-import of an existing Event ID", () => {
     await importCsv({ csv: "events-reimport-1.csv", as: editor });
     const ev = await eventByTitle("Original Title");
     // an editor publishes the imported event (DB write: eventUpdate without dates would drop them, Q17)
-    await testDb().event.update({ where: { id: ev!.id }, data: { status: PublishStatus.PUBLISHED } });
+    await testDb().event.update({
+      where: { id: ev!.id },
+      data: { status: PublishStatus.PUBLISHED },
+    });
     const before = await eventSnapshot(ev!.id);
 
-    const second = await importCsv({ csv: "events-reimport-2.csv", as: editor });
+    const second = await importCsv({
+      csv: "events-reimport-2.csv",
+      as: editor,
+    });
     expect(second.status).toBe(DataImportStatus.PROCESSED);
 
     const after = await eventSnapshot(ev!.id);
-    expect({ title_en: after.title_en, slug_de: after.slug_de, slug_en: after.slug_en, status: after.status }).toEqual({
+    expect({
+      title_en: after.title_en,
+      slug_de: after.slug_de,
+      slug_en: after.slug_en,
+      status: after.status,
+    }).toEqual({
       title_en: "Changed Title",
       slug_de: before.slug_de,
       slug_en: before.slug_en,
@@ -85,7 +106,10 @@ describe("CSV import: re-import of an existing Event ID", () => {
     });
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "events-existing-id.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-existing-id.csv",
+      as: editor,
+    });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     const events = await eventsInDb();
@@ -105,7 +129,10 @@ describe("CSV import: re-import of an existing Event ID", () => {
       meta: { eventId: "csv-shared-1", eventLocationId: "" },
     });
     const before = await eventSnapshot(foreign.id);
-    const { importId } = await seedImport({ csv: "events-existing-id.csv", ownerId: base.users.contributor.id });
+    const { importId } = await seedImport({
+      csv: "events-existing-id.csv",
+      ownerId: base.users.contributor.id,
+    });
 
     await runImportSettled(importId);
 
@@ -132,7 +159,10 @@ describe("CSV import: re-import of an existing Event ID", () => {
       meta: { eventId: "csv-shared-1", eventLocationId: "" },
     });
     const before = await eventSnapshot(own.id);
-    const { importId } = await seedImport({ csv: "events-existing-id.csv", ownerId: base.users.contributor.id });
+    const { importId } = await seedImport({
+      csv: "events-existing-id.csv",
+      ownerId: base.users.contributor.id,
+    });
 
     await runImportSettled(importId);
 
@@ -140,12 +170,19 @@ describe("CSV import: re-import of an existing Event ID", () => {
       event: await eventSnapshot(own.id),
       eventCount: await testDb().event.count(),
       importStatus: (await importRow(importId))?.status,
-    }).toEqual({ event: before, eventCount: 1, importStatus: DataImportStatus.ERROR });
+    }).toEqual({
+      event: before,
+      eventCount: 1,
+      importStatus: DataImportStatus.ERROR,
+    });
   });
 
   it("a contributor's import of a new Event ID creates no event and ends in ERROR (imports are for editors)", async () => {
     const base = getBaseline();
-    const { importId } = await seedImport({ csv: "events-en-basic.csv", ownerId: base.users.contributor.id });
+    const { importId } = await seedImport({
+      csv: "events-en-basic.csv",
+      ownerId: base.users.contributor.id,
+    });
 
     await runImportSettled(importId);
 
@@ -183,7 +220,10 @@ describe("CSV import: rows that must not create events", () => {
   it("rows with an empty Event ID are rejected with one warning each; valid rows are imported", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "events-empty-event-id.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-empty-event-id.csv",
+      as: editor,
+    });
 
     expect({
       titles: (await eventsInDb()).map((e) => e.title_en),
@@ -228,10 +268,16 @@ describe("CSV import: rows that must not create events", () => {
   it("[BUG] CSV-5 a row with an empty title in both languages is skipped with a warning", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({ csv: "events-empty-title.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-empty-title.csv",
+      as: editor,
+    });
 
     expect({
-      events: (await eventsInDb()).map((e) => ({ de: e.title_de, en: e.title_en })),
+      events: (await eventsInDb()).map((e) => ({
+        de: e.title_de,
+        en: e.title_en,
+      })),
       warnings: result.warnings.length,
     }).toEqual({
       events: [{ de: "Mit Titel", en: "With Title" }],

@@ -36,8 +36,8 @@ for (const verdict of ["reject", null, "approve"]) {
       verdict === "reject"
         ? "Rejected"
         : verdict === "approve"
-        ? "Approved"
-        : "Undecided"
+          ? "Approved"
+          : "Undecided"
     }`,
     ""
   );

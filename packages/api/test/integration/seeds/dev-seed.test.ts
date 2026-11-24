@@ -7,14 +7,19 @@
  * makes all checks (expect.soft: every failing check is reported).
  */
 import { describe, expect, it, vi } from "vitest";
-import { ImageStatus, PublishStatus, locationsQueryGQL } from "@culturemap/core";
+import {
+  ImageStatus,
+  PublishStatus,
+  locationsQueryGQL,
+} from "@culturemap/core";
 import { testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { runScript } from "../../support/scripts";
 
 type Counts = Record<string, number>;
 
-const runSeed = (argv: string[]) => runScript("dev-seed", argv) as Promise<Counts>;
+const runSeed = (argv: string[]) =>
+  runScript("dev-seed", argv) as Promise<Counts>;
 
 const loadData = async () => {
   vi.resetModules();
@@ -36,87 +41,207 @@ describe("dev seed", () => {
     const { FEATURES, inArea } = await loadData();
 
     // volume: locations and events fill 4 admin pages of 30 (last one partial), users 2 pages (< 40)
-    expect.soft({
-      locationPages: Math.ceil(counts.locations / 30),
-      locationsLastPagePartial: counts.locations % 30 !== 0,
-      eventPages: Math.ceil(counts.events / 30),
-      userPages: Math.ceil(counts.users / 30),
-      usersBelow40: counts.users < 40,
-      tours: counts.tours,
-      pages: counts.pages,
-      taxonomies: counts.taxonomies,
-    }).toEqual({ locationPages: 4, locationsLastPagePartial: true, eventPages: 4, userPages: 2, usersBelow40: true, tours: 15, pages: 35, taxonomies: 5 });
+    expect
+      .soft({
+        locationPages: Math.ceil(counts.locations / 30),
+        locationsLastPagePartial: counts.locations % 30 !== 0,
+        eventPages: Math.ceil(counts.events / 30),
+        userPages: Math.ceil(counts.users / 30),
+        usersBelow40: counts.users < 40,
+        tours: counts.tours,
+        pages: counts.pages,
+        taxonomies: counts.taxonomies,
+      })
+      .toEqual({
+        locationPages: 4,
+        locationsLastPagePartial: true,
+        eventPages: 4,
+        userPages: 2,
+        usersBelow40: true,
+        tours: 15,
+        pages: 35,
+        taxonomies: 5,
+      });
 
     // every feature location exists with its self-describing title
-    const titles = new Set((await db.location.findMany({ select: { title_de: true, title_en: true } })).flatMap((r) => [r.title_de, r.title_en]));
-    const missing = FEATURES.filter((f) => f.key !== "longTitle" && !titles.has(`Location: ${f.title} (DE)`) && !titles.has(`Location: ${f.title} (EN)`));
-    expect.soft(missing.map((f) => f.title), "missing feature locations").toEqual([]);
+    const titles = new Set(
+      (
+        await db.location.findMany({
+          select: { title_de: true, title_en: true },
+        })
+      ).flatMap((r) => [r.title_de, r.title_en])
+    );
+    const missing = FEATURES.filter(
+      (f) =>
+        f.key !== "longTitle" &&
+        !titles.has(`Location: ${f.title} (DE)`) &&
+        !titles.has(`Location: ${f.title} (EN)`)
+    );
+    expect
+      .soft(
+        missing.map((f) => f.title),
+        "missing feature locations"
+      )
+      .toEqual([]);
 
     // map: inside the area ellipse; every Einrichtungsart term is the primary term of >= 3 locations and has colours
-    const outside = (await db.location.findMany({ where: { lat: { not: null } }, select: { title_de: true, lat: true, lng: true } })).filter((l) => !inArea({ lat: l.lat!, lng: l.lng! }));
-    const tax = await db.taxonomy.findFirstOrThrow({ where: { slug_de: "einrichtungsart" }, include: { terms: { include: { _count: { select: { primaryTermsLocations: true } } } } } });
-    expect.soft({
-      outside: outside.map((l) => l.title_de),
-      thinGroups: tax.terms.filter((t) => t._count.primaryTermsLocations < 3).map((t) => t.name_de),
-      colours: tax.terms.every((t) => t.color && t.colorDark),
-    }).toEqual({ outside: [], thinGroups: [], colours: true });
+    const outside = (
+      await db.location.findMany({
+        where: { lat: { not: null } },
+        select: { title_de: true, lat: true, lng: true },
+      })
+    ).filter((l) => !inArea({ lat: l.lat!, lng: l.lng! }));
+    const tax = await db.taxonomy.findFirstOrThrow({
+      where: { slug_de: "einrichtungsart" },
+      include: {
+        terms: {
+          include: { _count: { select: { primaryTermsLocations: true } } },
+        },
+      },
+    });
+    expect
+      .soft({
+        outside: outside.map((l) => l.title_de),
+        thinGroups: tax.terms
+          .filter((t) => t._count.primaryTermsLocations < 3)
+          .map((t) => t.name_de),
+        colours: tax.terms.every((t) => t.color && t.colorDark),
+      })
+      .toEqual({ outside: [], thinGroups: [], colours: true });
 
     // Location: complete carries every term of every location taxonomy, a primary term, hero + 4 gallery images
-    const complete = await db.location.findFirstOrThrow({ where: { title_de: "Location: complete (DE)" }, include: { terms: true, primaryTerms: true, images: true } });
-    const locationTerms = await db.term.count({ where: { taxonomy: { modules: { some: { key: "location" } } } } });
-    expect.soft({ terms: complete.terms.length, primary: complete.primaryTerms.length, gallery: complete.images.length, hero: !!complete.heroImageId }).toEqual({ terms: locationTerms, primary: 1, gallery: 4, hero: true });
+    const complete = await db.location.findFirstOrThrow({
+      where: { title_de: "Location: complete (DE)" },
+      include: { terms: true, primaryTerms: true, images: true },
+    });
+    const locationTerms = await db.term.count({
+      where: { taxonomy: { modules: { some: { key: "location" } } } },
+    });
+    expect
+      .soft({
+        terms: complete.terms.length,
+        primary: complete.primaryTerms.length,
+        gallery: complete.images.length,
+        hero: !!complete.heroImageId,
+      })
+      .toEqual({ terms: locationTerms, primary: 1, gallery: 4, hero: true });
 
     // firstEventDate / lastEventDate follow the dates of every event
     const events = await db.event.findMany({ include: { dates: true } });
     const wrongDates = events.filter((e) => {
       if (!e.dates.length) return e.firstEventDate !== null;
       const t = e.dates.map((d) => d.date.getTime());
-      return e.firstEventDate?.getTime() !== Math.min(...t) || e.lastEventDate?.getTime() !== Math.max(...t);
+      return (
+        e.firstEventDate?.getTime() !== Math.min(...t) ||
+        e.lastEventDate?.getTime() !== Math.max(...t)
+      );
     });
-    expect.soft(wrongDates.map((e) => e.title_de), "events with wrong first/last date").toEqual([]);
+    expect
+      .soft(
+        wrongDates.map((e) => e.title_de),
+        "events with wrong first/last date"
+      )
+      .toEqual([]);
 
     // imported events link to their berlin.de venue and carry event types
-    const imported = await db.event.findMany({ where: { isImported: true, importedEventHash: { not: null } }, include: { locations: true, terms: true } });
-    expect.soft({
-      many: imported.length > 60,
-      linked: imported.filter((e) => e.locations.length === 1).length / imported.length > 0.95,
-      withTerms: imported.every((e) => e.terms.length > 0),
-    }).toEqual({ many: true, linked: true, withTerms: true });
+    const imported = await db.event.findMany({
+      where: { isImported: true, importedEventHash: { not: null } },
+      include: { locations: true, terms: true },
+    });
+    expect
+      .soft({
+        many: imported.length > 60,
+        linked:
+          imported.filter((e) => e.locations.length === 1).length /
+            imported.length >
+          0.95,
+        withTerms: imported.every((e) => e.terms.length > 0),
+      })
+      .toEqual({ many: true, linked: true, withTerms: true });
 
     // images: converted by the app's converter; the failed one stays in ERROR
-    const ready = await db.image.findFirstOrThrow({ where: { status: ImageStatus.READY } });
+    const ready = await db.image.findFirstOrThrow({
+      where: { status: ImageStatus.READY },
+    });
     const sizes = Object.keys((ready.meta as any).availableSizes ?? {});
-    expect.soft({
-      uploaded: await db.image.count({ where: { status: ImageStatus.UPLOADED } }),
-      hasOriginal: sizes.includes("original"),
-      hasResized: sizes.length > 1,
-      failed: await db.image.count({ where: { status: ImageStatus.ERROR } }),
-    }).toEqual({ uploaded: 0, hasOriginal: true, hasResized: true, failed: 1 });
+    expect
+      .soft({
+        uploaded: await db.image.count({
+          where: { status: ImageStatus.UPLOADED },
+        }),
+        hasOriginal: sizes.includes("original"),
+        hasResized: sizes.length > 1,
+        failed: await db.image.count({ where: { status: ImageStatus.ERROR } }),
+      })
+      .toEqual({ uploaded: 0, hasOriginal: true, hasResized: true, failed: 1 });
 
     // settings and homepage settings
-    const taxMapping = (await db.setting.findUniqueOrThrow({ where: { key: "taxMapping" } })).value as any;
-    const highlights = (await db.setting.findUniqueOrThrow({ where: { key: "highlights" } })).value as any;
-    expect.soft({
-      taxMapping: Object.keys(taxMapping.json).sort(),
-      highlights: highlights.json.length,
-      keys: (await db.setting.findMany({ select: { key: true }, orderBy: { key: "asc" } })).map((s) => s.key),
-    }).toEqual({
-      taxMapping: ["accessibility", "eventType", "targetAudience", "typeOfInstitution", "typeOfOrganisation"],
-      highlights: 5,
-      keys: [
-        "centerOfGravity", "contactEmail", "contactInfo", "defaultMetaDesc", "highlights", "metaDesc", "missionStatement",
-        "missionStatementPage", "quickSearchInfo", "suggestionsIntro", "suggestionsIntroEvent", "suggestionsMetaDesc",
-        "suggestionsTandCInfo", "taxMapping",
-      ],
-    });
+    const taxMapping = (
+      await db.setting.findUniqueOrThrow({ where: { key: "taxMapping" } })
+    ).value as any;
+    const highlights = (
+      await db.setting.findUniqueOrThrow({ where: { key: "highlights" } })
+    ).value as any;
+    expect
+      .soft({
+        taxMapping: Object.keys(taxMapping.json).sort(),
+        highlights: highlights.json.length,
+        keys: (
+          await db.setting.findMany({
+            select: { key: true },
+            orderBy: { key: "asc" },
+          })
+        ).map((s) => s.key),
+      })
+      .toEqual({
+        taxMapping: [
+          "accessibility",
+          "eventType",
+          "targetAudience",
+          "typeOfInstitution",
+          "typeOfOrganisation",
+        ],
+        highlights: 5,
+        keys: [
+          "centerOfGravity",
+          "contactEmail",
+          "contactInfo",
+          "defaultMetaDesc",
+          "highlights",
+          "metaDesc",
+          "missionStatement",
+          "missionStatementPage",
+          "quickSearchInfo",
+          "suggestionsIntro",
+          "suggestionsIntroEvent",
+          "suggestionsMetaDesc",
+          "suggestionsTandCInfo",
+          "taxMapping",
+        ],
+      });
 
     // setting value shapes as the admin's Settings form saves and loads them (strings, { de, en }, { lat, lng })
-    const json = async (key: string) => ((await db.setting.findUniqueOrThrow({ where: { key } })).value as any).json;
-    const multilang = ["suggestionsIntro", "suggestionsIntroEvent", "suggestionsTandCInfo", "suggestionsMetaDesc", "quickSearchInfo", "defaultMetaDesc"];
+    const json = async (key: string) =>
+      ((await db.setting.findUniqueOrThrow({ where: { key } })).value as any)
+        .json;
+    const multilang = [
+      "suggestionsIntro",
+      "suggestionsIntroEvent",
+      "suggestionsTandCInfo",
+      "suggestionsMetaDesc",
+      "quickSearchInfo",
+      "defaultMetaDesc",
+    ];
     const shapes: Record<string, string> = {};
-    for (const key of ["contactEmail", "contactInfo"]) shapes[key] = typeof (await json(key));
-    for (const key of multilang) shapes[key] = Object.keys(await json(key)).sort().join(",");
-    shapes.centerOfGravity = Object.keys(await json("centerOfGravity")).sort().join(",");
+    for (const key of ["contactEmail", "contactInfo"])
+      shapes[key] = typeof (await json(key));
+    for (const key of multilang)
+      shapes[key] = Object.keys(await json(key))
+        .sort()
+        .join(",");
+    shapes.centerOfGravity = Object.keys(await json("centerOfGravity"))
+      .sort()
+      .join(",");
     expect.soft(shapes).toEqual({
       contactEmail: "string",
       contactInfo: "string",
@@ -126,36 +251,80 @@ describe("dev seed", () => {
 
     // homepage items in the shape the admin's autocomplete saves and shows: { id, label } with a string label
     const isLabelled = (item: any, id?: number) =>
-      typeof item?.id === "number" && (id === undefined || item.id === id) && typeof item?.label === "string" && item.label !== "";
+      typeof item?.id === "number" &&
+      (id === undefined || item.id === id) &&
+      typeof item?.label === "string" &&
+      item.label !== "";
     const missionPage = await json("missionStatementPage");
-    expect.soft({
-      highlightItems: highlights.json.map((h: any) => isLabelled(h.item, h.id)),
-      missionStatementPage: isLabelled(missionPage),
-    }).toEqual({ highlightItems: [true, true, true, true, true], missionStatementPage: true });
+    expect
+      .soft({
+        highlightItems: highlights.json.map((h: any) =>
+          isLabelled(h.item, h.id)
+        ),
+        missionStatementPage: isLabelled(missionPage),
+      })
+      .toEqual({
+        highlightItems: [true, true, true, true, true],
+        missionStatementPage: true,
+      });
 
     // imports/exports: the processed ones have files
-    expect.soft({
-      importProcessed: await db.dataImport.count({ where: { title: "Import: events, processed", status: 4 } }),
-      exportsWithFile: await db.dataExport.count({ where: { fileId: { not: null } } }),
-    }).toEqual({ importProcessed: 1, exportsWithFile: 2 });
+    expect
+      .soft({
+        importProcessed: await db.dataImport.count({
+          where: { title: "Import: events, processed", status: 4 },
+        }),
+        exportsWithFile: await db.dataExport.count({
+          where: { fileId: { not: null } },
+        }),
+      })
+      .toEqual({ importProcessed: 1, exportsWithFile: 2 });
 
     // through the API: the editor logs in with the seed password, page 4 of the location list is partial, the search finds a seeded location
     const api = await startTestApi();
     const editor = await api.login("editor@user.com", "editor");
-    const page4 = await api.gql(locationsQueryGQL, { where: {}, orderBy: { id: "asc" }, pageIndex: 3, pageSize: 30 }, { as: editor });
-    const search = await api.gql(locationsQueryGQL, { where: { fullText: { contains: "Weitling" } }, pageIndex: 0, pageSize: 30 }, { as: editor });
+    const page4 = await api.gql(
+      locationsQueryGQL,
+      { where: {}, orderBy: { id: "asc" }, pageIndex: 3, pageSize: 30 },
+      { as: editor }
+    );
+    const search = await api.gql(
+      locationsQueryGQL,
+      {
+        where: { fullText: { contains: "Weitling" } },
+        pageIndex: 0,
+        pageSize: 30,
+      },
+      { as: editor }
+    );
     const total = page4.data?.locations?.totalCount ?? 0;
-    expect.soft({
-      errors: [page4.errors, search.errors],
-      page4: page4.data?.locations?.locations?.length,
-      found: (search.data?.locations?.locations ?? []).some((l: any) => /Weitling/.test(l.title?.de ?? "")),
-    }).toEqual({ errors: [undefined, undefined], page4: total - 90, found: true });
+    expect
+      .soft({
+        errors: [page4.errors, search.errors],
+        page4: page4.data?.locations?.locations?.length,
+        found: (search.data?.locations?.locations ?? []).some((l: any) =>
+          /Weitling/.test(l.title?.de ?? "")
+        ),
+      })
+      .toEqual({
+        errors: [undefined, undefined],
+        page4: total - 90,
+        found: true,
+      });
 
     // a second run gives the same data set
     const snapshot = async () => ({
-      locations: await db.location.findMany({ orderBy: { id: "asc" }, select: { title_de: true, lat: true, status: true } }),
-      events: await db.event.findMany({ orderBy: { id: "asc" }, select: { title_de: true, status: true, firstEventDate: true } }),
-      published: await db.location.count({ where: { status: PublishStatus.PUBLISHED } }),
+      locations: await db.location.findMany({
+        orderBy: { id: "asc" },
+        select: { title_de: true, lat: true, status: true },
+      }),
+      events: await db.event.findMany({
+        orderBy: { id: "asc" },
+        select: { title_de: true, status: true, firstEventDate: true },
+      }),
+      published: await db.location.count({
+        where: { status: PublishStatus.PUBLISHED },
+      }),
     });
     const before = await snapshot();
     await runSeed(["--reset", "--skip-image-conversion"]);

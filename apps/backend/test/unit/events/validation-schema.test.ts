@@ -14,10 +14,18 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
 import type { AnyObjectSchema } from "yup";
-import { ROWS, expectField, outcomeAt, expectedOutcome, type Row } from "../../support/schema-matrix";
+import {
+  ROWS,
+  expectField,
+  outcomeAt,
+  expectedOutcome,
+  type Row,
+} from "../../support/schema-matrix";
 
 vi.mock("~/config", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("~/config/internationalization")),
+  ...(await vi.importActual<Record<string, unknown>>(
+    "~/config/internationalization"
+  )),
   ...(await vi.importActual<Record<string, unknown>>("~/config/validation")),
 }));
 
@@ -43,7 +51,11 @@ beforeAll(async () => {
   } = await import("~/modules/Events/forms/ModuleEventValidationSchema"));
 });
 
-const base = { title_de: "Titel", slug_de: "titel", description_de: "<p>Text</p>" };
+const base = {
+  title_de: "Titel",
+  slug_de: "titel",
+  description_de: "<p>Text</p>",
+};
 
 const CREATE_ROWS: Record<string, Row> = {
   title_de: ROWS.requiredString,
@@ -64,7 +76,9 @@ const CREATE_ROWS: Record<string, Row> = {
 
 describe("Events validation schema: create", () => {
   it("has exactly these fields", () => {
-    expect(Object.keys(Create.fields).sort()).toEqual(Object.keys(CREATE_ROWS).sort());
+    expect(Object.keys(Create.fields).sort()).toEqual(
+      Object.keys(CREATE_ROWS).sort()
+    );
   });
 
   for (const [path, row] of Object.entries(CREATE_ROWS)) {
@@ -74,20 +88,42 @@ describe("Events validation schema: create", () => {
   }
 
   it("a complete event is valid and the whole form reports every required field at once", async () => {
-    await expect(Create.validate({ ...base, website: "https://example.org" }, { abortEarly: false })).resolves.toBeTruthy();
-    const err: any = await Create.validate({}, { abortEarly: false }).catch((e) => e);
-    expect([...new Set<string>(err.inner.map((e: any) => e.path))].sort()).toEqual(["description_de", "slug_de", "title_de"]);
+    await expect(
+      Create.validate(
+        { ...base, website: "https://example.org" },
+        { abortEarly: false }
+      )
+    ).resolves.toBeTruthy();
+    const err: any = await Create.validate({}, { abortEarly: false }).catch(
+      (e) => e
+    );
+    expect(
+      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
+    ).toEqual(["description_de", "slug_de", "title_de"]);
   });
 
   it("a description with only an empty paragraph is refused (no text)", async () => {
-    expect(await outcomeAt(Create, "description_de", { ...base, description_de: "<p></p>" })).toEqual(
-      expectedOutcome("requiredKey", "description_de")
-    );
+    expect(
+      await outcomeAt(Create, "description_de", {
+        ...base,
+        description_de: "<p></p>",
+      })
+    ).toEqual(expectedOutcome("requiredKey", "description_de"));
   });
 
   it("the description may hold 2000 characters of text but not 2001", async () => {
-    expect(await outcomeAt(Create, "description_de", { ...base, description_de: `<p>${"x".repeat(2000)}</p>` })).toBe("valid");
-    expect(await outcomeAt(Create, "description_de", { ...base, description_de: `<p>${"x".repeat(2001)}</p>` })).toEqual({
+    expect(
+      await outcomeAt(Create, "description_de", {
+        ...base,
+        description_de: `<p>${"x".repeat(2000)}</p>`,
+      })
+    ).toBe("valid");
+    expect(
+      await outcomeAt(Create, "description_de", {
+        ...base,
+        description_de: `<p>${"x".repeat(2001)}</p>`,
+      })
+    ).toEqual({
       path: "description_de",
       message: "validation.string.max",
     });
@@ -117,7 +153,9 @@ describe("Events validation schema: update", () => {
   }
 
   it("a null in an optional text field says which type the field must have (null is not a string)", async () => {
-    expect(await outcomeAt(Update, "website", { ...heroOff, website: null })).toEqual(expectedOutcome("type:string", "website"));
+    expect(
+      await outcomeAt(Update, "website", { ...heroOff, website: null })
+    ).toEqual(expectedOutcome("type:string", "website"));
   });
 
   for (const kind of ["alt", "credits"]) {
@@ -126,8 +164,18 @@ describe("Events validation schema: update", () => {
       await expectField(Update, path, heroOn, ROWS.requiredString);
       await expectField(Update, path, heroOff, ROWS.optionalString);
       await expectField(Update, path, { ...base }, ROWS.optionalString); // no heroImage at all
-      await expectField(Update, path, { ...base, heroImage: null }, ROWS.optionalString);
-      await expectField(Update, path, { ...base, heroImage: -3 }, ROWS.optionalString);
+      await expectField(
+        Update,
+        path,
+        { ...base, heroImage: null },
+        ROWS.optionalString
+      );
+      await expectField(
+        Update,
+        path,
+        { ...base, heroImage: -3 },
+        ROWS.optionalString
+      );
     });
 
     it(`hero image ${kind} text of the other language: never required`, async () => {
@@ -148,7 +196,18 @@ describe("Events validation schema: data export and import", () => {
   });
 
   it("the import update adds a required numeric status", async () => {
-    await expectField(ImportUpdate, "title", { status: 1 }, ROWS.requiredString);
-    await expectField(ImportUpdate, "status", { title: "x" }, ["type:number", "type:number", "type:number", "ok", "required"]);
+    await expectField(
+      ImportUpdate,
+      "title",
+      { status: 1 },
+      ROWS.requiredString
+    );
+    await expectField(ImportUpdate, "status", { title: "x" }, [
+      "type:number",
+      "type:number",
+      "type:number",
+      "ok",
+      "required",
+    ]);
   });
 });

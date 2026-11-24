@@ -23,12 +23,19 @@ const SNAPSHOT = resolve(HERE, "__snapshots__/schema.graphql");
 describe("contract: GraphQL schema (C1)", () => {
   it("C1 the printed, lexicographically sorted runtime schema matches __snapshots__/schema.graphql", async () => {
     const schema = await loadRuntimeSchema();
-    await expect(printSchema(lexicographicSortSchema(schema))).toMatchFileSnapshot(SNAPSHOT);
+    await expect(
+      printSchema(lexicographicSortSchema(schema))
+    ).toMatchFileSnapshot(SNAPSHOT);
   });
 
   it("C1 the committed packages/api/graphql/schema.graphql describes the same schema as the runtime schema", async () => {
-    const committed = readFileSync(resolve(REPO_ROOT, "packages/api/graphql/schema.graphql"), "utf8");
+    const committed = readFileSync(
+      resolve(REPO_ROOT, "packages/api/graphql/schema.graphql"),
+      "utf8"
+    );
     const schema = await loadRuntimeSchema();
-    expect(printSchema(lexicographicSortSchema(buildSchema(committed)))).toBe(printSchema(lexicographicSortSchema(schema)));
+    expect(printSchema(lexicographicSortSchema(buildSchema(committed)))).toBe(
+      printSchema(lexicographicSortSchema(schema))
+    );
   });
 });

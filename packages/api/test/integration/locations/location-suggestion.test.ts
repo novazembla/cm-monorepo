@@ -14,7 +14,13 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApi, type TestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
 import { ImageStatus, PublishStatus } from "../../support/factories";
-import { featureCollection, geocoderConfig, hereItems, startGeocoderStub, type GeocoderStub } from "../../support/geocoder";
+import {
+  featureCollection,
+  geocoderConfig,
+  hereItems,
+  startGeocoderStub,
+  type GeocoderStub,
+} from "../../support/geocoder";
 import { hashPassword } from "../../support/passwords";
 import { GEOCODE_QUERY, LOCATION_SUGGESTION } from "./documents";
 
@@ -26,45 +32,85 @@ beforeAll(async () => {
   here = await startGeocoderStub("here");
   nominatim = await startGeocoderStub("nominatim");
   api = await startTestApi({
-    config: { ...geocoderConfig(here, nominatim), geoCodingProvider: { autocomplete: "here", import: "here" } },
+    config: {
+      ...geocoderConfig(here, nominatim),
+      geoCodingProvider: { autocomplete: "here", import: "here" },
+    },
   });
 });
 
 beforeEach(() => {
-  here.respondWith({ body: hereItems([{ lat: 52.5163, lng: 13.3777, title: "Pariser Platz 1, 10117 Berlin" }]) });
-  nominatim.respondWith({ body: featureCollection([{ lat: 52.5163, lng: 13.3777, title: "Pariser Platz" }]) });
+  here.respondWith({
+    body: hereItems([
+      { lat: 52.5163, lng: 13.3777, title: "Pariser Platz 1, 10117 Berlin" },
+    ]),
+  });
+  nominatim.respondWith({
+    body: featureCollection([
+      { lat: 52.5163, lng: 13.3777, title: "Pariser Platz" },
+    ]),
+  });
 });
 
 const suggestion = (extra: Record<string, unknown> = {}) => ({
   title: { de: "Hofgalerie", en: "Courtyard gallery" },
   slug: { de: "hofgalerie", en: "courtyard-gallery" },
   description: { de: "<p>Vorschlag</p>", en: "<p>Suggestion</p>" },
-  meta: { suggestionSubmittersName: "Anna", suggestionSubmittersEmail: "anna@example.org" },
-  address: { co: "", street1: "Pariser Platz", street2: "", houseNumber: "1", postCode: "10117", city: "Berlin" },
+  meta: {
+    suggestionSubmittersName: "Anna",
+    suggestionSubmittersEmail: "anna@example.org",
+  },
+  address: {
+    co: "",
+    street1: "Pariser Platz",
+    street2: "",
+    houseNumber: "1",
+    postCode: "10117",
+    city: "Berlin",
+  },
   ...extra,
 });
 
 describe("suggestion", () => {
   it("an anonymous suggestion is stored as SUGGESTION, owned by the suggestions owner, with the geocoded lat/lng and geoCodingInfo; meta is hidden from the anonymous caller (L-A40)", async () => {
-    const owner = await getFactories().user({ role: "editor", ownsSubmittedSuggestions: true });
+    const owner = await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
     const sent = here.requests.length;
 
     const res = await api.gql(LOCATION_SUGGESTION, { data: suggestion() });
     expect(res.errors).toBeUndefined();
-    expect(res.data?.suggestion).toMatchObject({ status: PublishStatus.SUGGESTION, ownerId: owner.id, lat: 52.5163, lng: 13.3777, meta: null });
+    expect(res.data?.suggestion).toMatchObject({
+      status: PublishStatus.SUGGESTION,
+      ownerId: owner.id,
+      lat: 52.5163,
+      lng: 13.3777,
+      meta: null,
+    });
 
     expect(here.requests.length).toBe(sent + 1);
     expect(here.requests[sent].path).toContain("geocode?");
-    const row = await testDb().location.findUnique({ where: { id: res.data?.suggestion?.id } });
+    const row = await testDb().location.findUnique({
+      where: { id: res.data?.suggestion?.id },
+    });
     expect(row).toMatchObject({
       status: PublishStatus.SUGGESTION,
       ownerId: owner.id,
       lat: 52.5163,
       lng: 13.3777,
       title_de: "Hofgalerie",
-      meta: { suggestionSubmittersName: "Anna", suggestionSubmittersEmail: "anna@example.org" },
+      meta: {
+        suggestionSubmittersName: "Anna",
+        suggestionSubmittersEmail: "anna@example.org",
+      },
     });
-    expect(row?.geoCodingInfo).toMatchObject({ count: 1, geojson: { features: [{ geometry: { coordinates: [13.3777, 52.5163] } }] } });
+    expect(row?.geoCodingInfo).toMatchObject({
+      count: 1,
+      geojson: {
+        features: [{ geometry: { coordinates: [13.3777, 52.5163] } }],
+      },
+    });
   });
 
   it("without a suggestions owner the suggestion returns an error and writes nothing (L-A41)", async () => {
@@ -75,21 +121,37 @@ describe("suggestion", () => {
   });
 
   it("when the geocoder finds nothing the suggestion is stored with lat/lng null (L-A42)", async () => {
-    await getFactories().user({ role: "editor", ownsSubmittedSuggestions: true });
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
     here.respondWith({ body: hereItems([]) });
 
     const res = await api.gql(LOCATION_SUGGESTION, { data: suggestion() });
     expect(res.errors).toBeUndefined();
-    const row = await testDb().location.findUnique({ where: { id: res.data?.suggestion?.id } });
-    expect(row).toMatchObject({ status: PublishStatus.SUGGESTION, lat: null, lng: null });
+    const row = await testDb().location.findUnique({
+      where: { id: res.data?.suggestion?.id },
+    });
+    expect(row).toMatchObject({
+      status: PublishStatus.SUGGESTION,
+      lat: null,
+      lng: null,
+    });
   });
 });
 
 describe("suggestion nested writes to users", () => {
   it("an anonymous location suggestion cannot create an administrator through terms.create[].primaryTermsLocations.create[].owner.create (L-A44)", async () => {
     const f = getFactories();
-    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
-    const tax = await f.taxonomy({ name: "Sparte", modules: ["location"], terms: ["Kunst"] });
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const tax = await f.taxonomy({
+      name: "Sparte",
+      modules: ["location"],
+      terms: ["Kunst"],
+    });
     const email = "suggested-admin@test.local";
     const usersBefore = await testDb().user.count();
 
@@ -127,57 +189,104 @@ describe("suggestion nested writes to users", () => {
 
     expect(await testDb().user.findFirst({ where: { email } })).toBeNull();
     expect(await testDb().user.count()).toBe(usersBefore);
-    expect((await testDb().user.findUnique({ where: { id: owner.id } }))?.role).toBe("editor");
+    expect(
+      (await testDb().user.findUnique({ where: { id: owner.id } }))?.role
+    ).toBe("editor");
   });
 
   it("an anonymous location suggestion cannot change password and role of the suggestions owner through heroImage.update.owner.update (L-A45)", async () => {
     const f = getFactories();
-    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
-    const { id: imageId } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const { id: imageId } = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
     const before = await testDb().user.findUnique({ where: { id: owner.id } });
 
     await api.gql(LOCATION_SUGGESTION, {
       data: suggestion({
         heroImage: {
           connect: { id: imageId },
-          update: { owner: { update: { password: await hashPassword("pw-taken-over"), role: "administrator" } } },
+          update: {
+            owner: {
+              update: {
+                password: await hashPassword("pw-taken-over"),
+                role: "administrator",
+              },
+            },
+          },
         },
       }),
     });
 
     const after = await testDb().user.findUnique({ where: { id: owner.id } });
-    expect({ role: after?.role, password: after?.password }).toEqual({ role: before?.role, password: before?.password });
+    expect({ role: after?.role, password: after?.password }).toEqual({
+      role: before?.role,
+      password: before?.password,
+    });
   });
 });
 
 describe("suggestion nested writes through the other relations of the hero image", () => {
   it("an anonymous location suggestion cannot change password and role of a staff account through heroImage.update.profileImageUsers.update: rejected, nothing created", async () => {
     const f = getFactories();
-    const owner = await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
     const staff = await f.user({ role: "editor" });
-    const { id: imageId } = await f.image({ ownerId: owner.id, type: "suggestion", status: ImageStatus.UPLOADED });
-    await testDb().user.update({ where: { id: staff.id }, data: { profileImageId: imageId } });
+    const { id: imageId } = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
+    await testDb().user.update({
+      where: { id: staff.id },
+      data: { profileImageId: imageId },
+    });
     const before = await testDb().user.findUnique({ where: { id: staff.id } });
 
     const res = await api.gql(LOCATION_SUGGESTION, {
       data: suggestion({
         heroImage: {
           connect: { id: imageId },
-          update: { profileImageUsers: { update: { where: { id: staff.id }, data: { password: await hashPassword("pw-taken-over"), role: "administrator" } } } },
+          update: {
+            profileImageUsers: {
+              update: {
+                where: { id: staff.id },
+                data: {
+                  password: await hashPassword("pw-taken-over"),
+                  role: "administrator",
+                },
+              },
+            },
+          },
         },
       }),
     });
 
     expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
     const after = await testDb().user.findUnique({ where: { id: staff.id } });
-    expect({ role: after?.role, password: after?.password }).toEqual({ role: before?.role, password: before?.password });
+    expect({ role: after?.role, password: after?.password }).toEqual({
+      role: before?.role,
+      password: before?.password,
+    });
     expect(await testDb().location.count()).toBe(0);
   });
 });
 
 describe("geocode", () => {
   it("anonymous geocode(q) answers { geojson, count } from Nominatim, which received the query text (L-A46)", async () => {
-    nominatim.respondWith({ body: featureCollection([{ lat: 52.52, lng: 13.41, title: "Alexanderplatz" }, { lat: 52.51, lng: 13.38, title: "Gendarmenmarkt" }]) });
+    nominatim.respondWith({
+      body: featureCollection([
+        { lat: 52.52, lng: 13.41, title: "Alexanderplatz" },
+        { lat: 52.51, lng: 13.38, title: "Gendarmenmarkt" },
+      ]),
+    });
     const sent = nominatim.requests.length;
     const hereSent = here.requests.length;
 
@@ -186,10 +295,15 @@ describe("geocode", () => {
     expect(res.data?.geocode?.count).toBe(2);
     expect(res.data?.geocode?.geojson).toMatchObject({
       type: "FeatureCollection",
-      features: [{ geometry: { coordinates: [13.41, 52.52] } }, { geometry: { coordinates: [13.38, 52.51] } }],
+      features: [
+        { geometry: { coordinates: [13.41, 52.52] } },
+        { geometry: { coordinates: [13.38, 52.51] } },
+      ],
     });
     expect(nominatim.requests.length).toBe(sent + 1);
-    expect(nominatim.requests[sent].query.get("q")).toBe("Alexanderplatz berlin germany");
+    expect(nominatim.requests[sent].query.get("q")).toBe(
+      "Alexanderplatz berlin germany"
+    );
     expect(here.requests.length).toBe(hereSent);
   });
 });

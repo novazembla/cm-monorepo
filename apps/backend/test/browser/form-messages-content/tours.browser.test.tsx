@@ -25,12 +25,23 @@ import {
   tourUpdateRoute,
   tourWithoutStopsFixture,
 } from "../../support/data";
-import { BUG_ASSERT, button, hasStar, longText, messageAt, textbox } from "./helpers";
+import {
+  BUG_ASSERT,
+  button,
+  hasStar,
+  longText,
+  messageAt,
+  textbox,
+} from "./helpers";
 
 const LANG = defaultLanguage.toUpperCase();
 
 const renderCreate = (extra: GqlHandlers = {}) =>
-  renderWithProviders(<Create />, { ...TOUR_CREATE_ROUTE, user: "editor", handlers: { ...tourHandlers(), ...extra } });
+  renderWithProviders(<Create />, {
+    ...TOUR_CREATE_ROUTE,
+    user: "editor",
+    handlers: { ...tourHandlers(), ...extra },
+  });
 
 const renderUpdate = () => {
   // saving a published tour fires cache-warming fetches; keep them off the network
@@ -43,10 +54,19 @@ const renderUpdate = () => {
   });
 };
 
-const renderCreateStop = () => renderWithProviders(<CreateTourStop />, { ...tourStopCreateRoute(), user: "editor", handlers: tourHandlers() });
+const renderCreateStop = () =>
+  renderWithProviders(<CreateTourStop />, {
+    ...tourStopCreateRoute(),
+    user: "editor",
+    handlers: tourHandlers(),
+  });
 
 const renderUpdateStop = (tourStop: Record<string, unknown>) =>
-  renderWithProviders(<UpdateTourStop />, { ...tourStopUpdateRoute(), user: "editor", handlers: tourHandlers({ tourStop }) });
+  renderWithProviders(<UpdateTourStop />, {
+    ...tourStopUpdateRoute(),
+    user: "editor",
+    handlers: tourHandlers({ tourStop }),
+  });
 
 const RICH_TEXT = [
   ["Intro (DE)", "Anriss"],
@@ -61,7 +81,8 @@ const fillTour = async (skip: string[] = []) => {
   await userEvent.fill(textbox("Slug (de)"), "neue-tour");
   await userEvent.fill(textbox("Slug (en)"), "new-tour");
   await userEvent.fill(textbox("Order number"), "4");
-  for (const [name, text] of RICH_TEXT) if (!skip.includes(name)) await userEvent.type(textbox(name), text);
+  for (const [name, text] of RICH_TEXT)
+    if (!skip.includes(name)) await userEvent.type(textbox(name), text);
 };
 
 /*
@@ -80,8 +101,12 @@ describe("Form markup the message helpers rely on", () => {
     await button("Save").click();
 
     await expect.element(textbox("Title (de)")).toBeInvalid();
-    await expect.element(textbox("Title (de)")).toHaveAccessibleDescription("This field is a required field");
-    expect(messageAt(textbox("Title (de)"))).toBe("This field is a required field");
+    await expect
+      .element(textbox("Title (de)"))
+      .toHaveAccessibleDescription("This field is a required field");
+    expect(messageAt(textbox("Title (de)"))).toBe(
+      "This field is a required field"
+    );
     expect(hasStar(textbox("Title (de)"))).toBe(true);
 
     // a rich-text editor carries no aria-describedby: its message is found through the live region of its form control
@@ -99,7 +124,9 @@ describe("Tours: slugs", () => {
     await button("Save").click();
 
     await expect.element(textbox("Slug (en)")).toBeInvalid();
-    await expect.element(textbox("Slug (en)"), BUG_ASSERT).toHaveAccessibleDescription("This field is a required field");
+    await expect
+      .element(textbox("Slug (en)"), BUG_ASSERT)
+      .toHaveAccessibleDescription("This field is a required field");
   });
 
   it("[BUG] KB-10410 an emptied slug on the tour update form says that the field is required", async () => {
@@ -110,18 +137,26 @@ describe("Tours: slugs", () => {
     await button("Update").click();
 
     await expect.element(textbox("Slug (de)")).toBeInvalid();
-    await expect.element(textbox("Slug (de)"), BUG_ASSERT).toHaveAccessibleDescription("This field is a required field");
+    await expect
+      .element(textbox("Slug (de)"), BUG_ASSERT)
+      .toHaveAccessibleDescription("This field is a required field");
   });
 
   it("[BUG] KB-10417 a tour slug that is taken says 'This value is not unique'", async () => {
-    const r = renderCreate({ tourCreate: () => ({ errors: [{ message: "Slug is not unique in [en]" }] }) });
+    const r = renderCreate({
+      tourCreate: () => ({
+        errors: [{ message: "Slug is not unique in [en]" }],
+      }),
+    });
     await fillTour();
 
     await button("Save").click();
     await expect.poll(() => r.apollo.callsOf("tourCreate").length).toBe(1);
 
     await expect.element(textbox("Slug (en)")).toBeInvalid();
-    await expect.element(textbox("Slug (en)"), BUG_ASSERT).toHaveAccessibleDescription("This value is not unique");
+    await expect
+      .element(textbox("Slug (en)"), BUG_ASSERT)
+      .toHaveAccessibleDescription("This value is not unique");
   });
 });
 
@@ -133,7 +168,9 @@ describe("Tours: order number", () => {
     await button("Save").click();
 
     await expect.element(textbox("Order number")).toBeInvalid();
-    await expect.element(textbox("Order number"), BUG_ASSERT).toHaveAccessibleDescription("This field is a required field");
+    await expect
+      .element(textbox("Order number"), BUG_ASSERT)
+      .toHaveAccessibleDescription("This field is a required field");
   });
 
   it("[BUG] KB-10411 an order number that is not a number does not show yup's type name", async () => {
@@ -145,7 +182,9 @@ describe("Tours: order number", () => {
 
     await expect.element(textbox("Order number")).toBeInvalid();
     await expect.poll(() => messageAt(textbox("Order number"))).not.toBe("");
-    await expect.poll(() => messageAt(textbox("Order number")), BUG_ASSERT).not.toMatch(/of the type/);
+    await expect
+      .poll(() => messageAt(textbox("Order number")), BUG_ASSERT)
+      .not.toMatch(/of the type/);
   });
 });
 
@@ -158,7 +197,9 @@ describe("Tours: intro and description", () => {
     await button("Save").click();
 
     await expect.poll(() => messageAt(textbox("Intro (DE)"))).not.toBe("");
-    await expect.poll(() => messageAt(textbox("Intro (DE)")), BUG_ASSERT).toBe("This field must be at most 200 characters long");
+    await expect
+      .poll(() => messageAt(textbox("Intro (DE)")), BUG_ASSERT)
+      .toBe("This field must be at most 200 characters long");
   });
 
   it("[BUG] KB-10414 a tour stop intro over 200 characters says 'This field must be at most 200 characters long'", async () => {
@@ -169,7 +210,9 @@ describe("Tours: intro and description", () => {
     await button("Save").click();
 
     await expect.poll(() => messageAt(textbox(`Intro (${LANG})`))).not.toBe("");
-    await expect.poll(() => messageAt(textbox(`Intro (${LANG})`)), BUG_ASSERT).toBe("This field must be at most 200 characters long");
+    await expect
+      .poll(() => messageAt(textbox(`Intro (${LANG})`)), BUG_ASSERT)
+      .toBe("This field must be at most 200 characters long");
   });
 
   it("[BUG] KB-10420 on the tour create form the intro and description fields with the required star are the ones that show the required message", async () => {
@@ -182,7 +225,9 @@ describe("Tours: intro and description", () => {
     await button("Save").click();
 
     await expect.poll(() => fields.some((f) => messageAt(f) !== "")).toBe(true);
-    await expect.poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT).toEqual(stars);
+    await expect
+      .poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT)
+      .toEqual(stars);
   });
 
   it("[BUG] KB-10420 on the tour stop create form the intro and description fields with the required star are the ones that show the required message", async () => {
@@ -195,7 +240,9 @@ describe("Tours: intro and description", () => {
     await button("Save").click();
 
     await expect.poll(() => fields.some((f) => messageAt(f) !== "")).toBe(true);
-    await expect.poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT).toEqual(stars);
+    await expect
+      .poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT)
+      .toEqual(stars);
   });
 
   it("[BUG] KB-10428 a required description that holds only a space says that the field is required and nothing is sent", async () => {
@@ -208,9 +255,19 @@ describe("Tours: intro and description", () => {
     await button("Save").click();
 
     // either the form stops with a message or it sends tourCreate; wait for one of them
-    await expect.poll(() => r.apollo.callsOf("tourCreate").length > 0 || messageAt(textbox(name)) !== "").toBe(true);
-    expect(r.apollo.callsOf("tourCreate").map((c) => c.variables.data.description)).toEqual([]);
-    await expect.poll(() => messageAt(textbox(name)), BUG_ASSERT).toBe("This field is a required field");
+    await expect
+      .poll(
+        () =>
+          r.apollo.callsOf("tourCreate").length > 0 ||
+          messageAt(textbox(name)) !== ""
+      )
+      .toBe(true);
+    expect(
+      r.apollo.callsOf("tourCreate").map((c) => c.variables.data.description)
+    ).toEqual([]);
+    await expect
+      .poll(() => messageAt(textbox(name)), BUG_ASSERT)
+      .toBe("This field is a required field");
   });
 });
 
@@ -221,14 +278,26 @@ describe("Tour stops: location and gallery images", () => {
 
     await button("Save").click();
 
-    const location = page.getByRole("combobox", { name: "Location", exact: true });
+    const location = page.getByRole("combobox", {
+      name: "Location",
+      exact: true,
+    });
     await expect.poll(() => messageAt(location)).not.toBe("");
-    await expect.poll(() => messageAt(location), BUG_ASSERT).toBe("Please choose a location");
+    await expect
+      .poll(() => messageAt(location), BUG_ASSERT)
+      .toBe("Please choose a location");
   });
 
   it("[BUG] KB-10425 a starred, empty gallery alt text or credit on a tour stop blocks the save with a message", async () => {
     const r = renderUpdateStop(
-      tourStopFixture({ images: [locationImage(322, { alt: { de: "", en: "" }, credits: { de: "", en: "" } })] })
+      tourStopFixture({
+        images: [
+          locationImage(322, {
+            alt: { de: "", en: "" },
+            credits: { de: "", en: "" },
+          }),
+        ],
+      })
     );
     await expect.element(textbox("Title (de)")).toHaveValue("Halt 1");
     // index 0: the hero image, index 1: the gallery image
@@ -244,7 +313,13 @@ describe("Tour stops: location and gallery images", () => {
     await button("Update").click();
 
     // either the form stops with a message or it sends the save; wait for one of them
-    await expect.poll(() => r.apollo.callsOf("tourStopUpdate").length > 0 || fields.some((f) => messageAt(f) !== "")).toBe(true);
+    await expect
+      .poll(
+        () =>
+          r.apollo.callsOf("tourStopUpdate").length > 0 ||
+          fields.some((f) => messageAt(f) !== "")
+      )
+      .toBe(true);
     expect(fields.map((f) => messageAt(f) !== "")).toEqual(stars);
   });
 });

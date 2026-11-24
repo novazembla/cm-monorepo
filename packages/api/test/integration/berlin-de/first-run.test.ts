@@ -6,10 +6,27 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getBaseline } from "../../support/db";
 import { DataImportStatus, PublishStatus } from "../../support/factories";
 import { berlin } from "../../support/time";
-import { addEvent, deleteEventField, dropSection, patchEvent, pick, termin, variant } from "../../fixtures/berlin-de/variants";
+import {
+  addEvent,
+  deleteEventField,
+  dropSection,
+  patchEvent,
+  pick,
+  termin,
+  variant,
+} from "../../fixtures/berlin-de/variants";
 import { addDays } from "../../support/time";
 import {
-  DAY, asStrings, base, eventFor, events, freezeAt, importOwner, importRows, role, sync,
+  DAY,
+  asStrings,
+  base,
+  eventFor,
+  events,
+  freezeAt,
+  importOwner,
+  importRows,
+  role,
+  sync,
 } from "./sync-helpers";
 
 describe("berlin.de sync – first run", () => {
@@ -23,7 +40,9 @@ describe("berlin.de sync – first run", () => {
   it("BD-c1 base feed: one PUBLISHED event per future-dated feed event, owner, slugs, HTML description, first/last date, DataImport PROCESSED", async () => {
     const feed = base();
     const futureIds = Object.values<any>(feed.events)
-      .filter((e) => Object.values<any>(e.termine).some((t) => t.tag_von >= DAY))
+      .filter((e) =>
+        Object.values<any>(e.termine).some((t) => t.tag_von >= DAY)
+      )
       .map((e) => String(e.event_id));
     expect(futureIds.length).toBeGreaterThan(0);
 
@@ -34,7 +53,9 @@ describe("berlin.de sync – first run", () => {
 
     const all = await events();
     expect(all).toHaveLength(futureIds.length);
-    expect(all.map((e) => String((e.meta as any).event.event_id)).sort()).toEqual([...futureIds].sort());
+    expect(
+      all.map((e) => String((e.meta as any).event.event_id)).sort()
+    ).toEqual([...futureIds].sort());
     for (const e of all) {
       expect(e.status).toBe(PublishStatus.PUBLISHED);
       expect(e.ownerId).toBe(owner.id);
@@ -48,7 +69,9 @@ describe("berlin.de sync – first run", () => {
     // slug of a recorded title with an umlaut
     const umlaut = await eventFor(role("umlautTitle"));
     expect(umlaut).toBeDefined();
-    expect(umlaut!.title_de).toBe(feed.events[role("umlautTitle")].event_titel_de);
+    expect(umlaut!.title_de).toBe(
+      feed.events[role("umlautTitle")].event_titel_de
+    );
     expect(umlaut!.slug_de).not.toMatch(/[äöüß]/);
 
     // description: paragraphs as HTML
@@ -58,20 +81,34 @@ describe("berlin.de sync – first run", () => {
     expect(para!.description_de.endsWith("</p>")).toBe(true);
     expect(para!.description_de).toContain("</p><p>");
     expect(para!.description_de).not.toMatch(/[\r\n]/);
-    const firstParagraph = String(feed.events[role("paragraphDescription")].event_beschreibung_de).split(/\r?\n\r?\n/)[0];
-    expect(para!.description_de.startsWith(`<p>${firstParagraph}</p>`)).toBe(true);
+    const firstParagraph = String(
+      feed.events[role("paragraphDescription")].event_beschreibung_de
+    ).split(/\r?\n\r?\n/)[0];
+    expect(para!.description_de.startsWith(`<p>${firstParagraph}</p>`)).toBe(
+      true
+    );
 
     // dates of the multi-date event: one EventDate per future termin, first/last date = Berlin midnight
     const multiId = role("multiDate");
-    const termine = Object.values<any>(feed.events[multiId].termine).filter((t) => t.tag_von >= DAY);
+    const termine = Object.values<any>(feed.events[multiId].termine).filter(
+      (t) => t.tag_von >= DAY
+    );
     const days = termine.map((t) => t.tag_von).sort();
     const multi = await eventFor(multiId);
     expect(multi).toBeDefined();
     expect(multi!.dates).toHaveLength(termine.length);
-    expect(multi!.firstEventDate?.toISOString()).toBe(berlin(days[0]).toISOString());
-    expect(multi!.lastEventDate?.toISOString()).toBe(berlin(days[days.length - 1]).toISOString());
+    expect(multi!.firstEventDate?.toISOString()).toBe(
+      berlin(days[0]).toISOString()
+    );
+    expect(multi!.lastEventDate?.toISOString()).toBe(
+      berlin(days[days.length - 1]).toISOString()
+    );
     expect(multi!.dates.map((d) => d.begin.toISOString()).sort()).toEqual(
-      termine.map((t) => berlin(`${t.tag_von} ${t.uhrzeit_von.slice(0, 5)}`).toISOString()).sort()
+      termine
+        .map((t) =>
+          berlin(`${t.tag_von} ${t.uhrzeit_von.slice(0, 5)}`).toISOString()
+        )
+        .sort()
     );
 
     const rows = await importRows();
@@ -98,9 +135,11 @@ describe("berlin.de sync – first run", () => {
     expect(e!.fullText).toContain("freier eintritt");
   });
 
-  it("BD-c16 isFree is true when event_ist_gratis is the string \"1\"", async () => {
+  it('BD-c16 isFree is true when event_ist_gratis is the string "1"', async () => {
     const id = role("free");
-    await sync(variant(base(), pick([id]), patchEvent(id, { event_ist_gratis: "1" })));
+    await sync(
+      variant(base(), pick([id]), patchEvent(id, { event_ist_gratis: "1" }))
+    );
 
     const e = await eventFor(id);
     expect(e).toBeDefined();
@@ -111,7 +150,12 @@ describe("berlin.de sync – first run", () => {
   it("BD-c17 empty event_titel_en falls back to the German title; a given EN title is used", async () => {
     const noEn = role("noEnglishTitle");
     const withEn = role("paid");
-    const feed = variant(base(), pick([noEn, withEn]), patchEvent(noEn, { event_titel_en: "" }), patchEvent(withEn, { event_titel_en: "The Small Theatre" }));
+    const feed = variant(
+      base(),
+      pick([noEn, withEn]),
+      patchEvent(noEn, { event_titel_en: "" }),
+      patchEvent(withEn, { event_titel_en: "The Small Theatre" })
+    );
 
     await sync(feed);
 
@@ -128,7 +172,13 @@ describe("berlin.de sync – first run", () => {
   it("[BUG] BD-9 an event without event_beschreibung_en is imported with an empty EN description; the others are unaffected", async () => {
     const missing = role("free");
     const other = role("paid");
-    await sync(variant(base(), pick([missing, other]), deleteEventField(missing, "event_beschreibung_en")));
+    await sync(
+      variant(
+        base(),
+        pick([missing, other]),
+        deleteEventField(missing, "event_beschreibung_en")
+      )
+    );
 
     expect(await eventFor(other)).toBeDefined();
     const e = await eventFor(missing);
@@ -144,14 +194,26 @@ describe("berlin.de sync – first run", () => {
       variant(
         base(),
         pick([keep]),
-        addEvent({ id: past, termine: [termin({ day: addDays(DAY, -10) }), termin({ day: addDays(DAY, -1) })] })
+        addEvent({
+          id: past,
+          termine: [
+            termin({ day: addDays(DAY, -10) }),
+            termin({ day: addDays(DAY, -1) }),
+          ],
+        })
       )
     );
 
     expect(await eventFor(past)).toBeUndefined();
     expect(await eventFor(keep)).toBeDefined();
     const row = (await importRows())[0];
-    expect(asStrings(row.log).some((l) => l.includes(`berlin.de ID: ${past}`) && /keine zukünftigen Termine/.test(l))).toBe(true);
+    expect(
+      asStrings(row.log).some(
+        (l) =>
+          l.includes(`berlin.de ID: ${past}`) &&
+          /keine zukünftigen Termine/.test(l)
+      )
+    ).toBe(true);
     expect(row.status).toBe(DataImportStatus.PROCESSED);
   });
 
@@ -186,7 +248,9 @@ describe("berlin.de sync – first run", () => {
     await sync(variant(base(), pick(ids), dropSection("veranstaltungsorte")));
 
     const all = await events();
-    expect(all.map((e) => String((e.meta as any).event.event_id)).sort()).toEqual(ids.map(String).sort());
+    expect(
+      all.map((e) => String((e.meta as any).event.event_id)).sort()
+    ).toEqual(ids.map(String).sort());
     for (const e of all) expect(e.locations).toEqual([]);
   });
 

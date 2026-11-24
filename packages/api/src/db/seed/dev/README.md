@@ -17,35 +17,35 @@ npm run package:api:db:seed:dev:init
 
 Password = role name, unless noted.
 
-| Email | Password | Shows |
-|---|---|---|
-| `administrator@user.com` | `administrator` | full access |
-| `editor@user.com` | `editor` | editor |
-| `contributor@user.com` | `contributor` | contributor: owns `Location: for review`, `Event: owned by contributor`, … |
-| `user@user.com` | `user` | basic role |
-| `banned@user.com` | `contributor` | banned: login must fail |
-| `unverified@user.com` | `contributor` | email not verified |
-| `no-terms@user.com` | `user` | terms not accepted |
-| `owns-imports@user.com` | `editor` | owns event imports (owner of the berlin.de events) |
-| `owns-content@user.com` | `editor` | owns content on delete |
-| `owns-suggestions@user.com` | `editor` | owns submitted suggestions (owner of the `suggestion` records) |
-| `with-avatar@user.com` | `editor` | profile image |
-| `administrator2@user.com` | `administrator` | a second administrator |
+| Email                       | Password        | Shows                                                                      |
+| --------------------------- | --------------- | -------------------------------------------------------------------------- |
+| `administrator@user.com`    | `administrator` | full access                                                                |
+| `editor@user.com`           | `editor`        | editor                                                                     |
+| `contributor@user.com`      | `contributor`   | contributor: owns `Location: for review`, `Event: owned by contributor`, … |
+| `user@user.com`             | `user`          | basic role                                                                 |
+| `banned@user.com`           | `contributor`   | banned: login must fail                                                    |
+| `unverified@user.com`       | `contributor`   | email not verified                                                         |
+| `no-terms@user.com`         | `user`          | terms not accepted                                                         |
+| `owns-imports@user.com`     | `editor`        | owns event imports (owner of the berlin.de events)                         |
+| `owns-content@user.com`     | `editor`        | owns content on delete                                                     |
+| `owns-suggestions@user.com` | `editor`        | owns submitted suggestions (owner of the `suggestion` records)             |
+| `with-avatar@user.com`      | `editor`        | profile image                                                              |
+| `administrator2@user.com`   | `administrator` | a second administrator                                                     |
 
 Feature users have the first name `User:` and the feature as last name. 23 more users with realistic names (mixed roles, password = role name) fill the user list to 35 (2 pages of 30).
 
 ## What is in it
 
-| | Count | Notes |
-|---|---|---|
-| Locations | 109 | 28 real Lichtenberg venues from the berlin.de calendar, 53 realistic locations, 29 feature locations. 4 admin pages of 30. |
-| Events | 101 | ~70 events from the berlin.de calendar (anonymised), 33 feature events, 3 from the processed CSV import. ~690 dates. |
-| Tours | 15 | 9 feature tours, 6 realistic tours; ~60 stops |
-| Pages | 35 | site pages (Impressum, Datenschutz, …), 7 feature pages, neighbourhood portraits, content pages |
-| Taxonomies | 5 | Einrichtungsart (11 terms, coloured), Angebote für (5), Trägerart (3), Veranstaltungsart (berlin.de categories), Barrierefreiheit (9, icons + berlin.de keys) |
-| Images | ~170 | 35 photos from Wikimedia Commons, one image row (and file copy) per use |
-| Data imports / exports | 5 / 4 | one per state; the processed ones have real files |
-| Settings | all | every admin setting, `taxMapping` with all five keys, homepage: 5 highlights (one expired), mission statement, meta description, mission-statement page |
+|                        | Count | Notes                                                                                                                                                         |
+| ---------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Locations              | 109   | 28 real Lichtenberg venues from the berlin.de calendar, 53 realistic locations, 29 feature locations. 4 admin pages of 30.                                    |
+| Events                 | 101   | ~70 events from the berlin.de calendar (anonymised), 33 feature events, 3 from the processed CSV import. ~690 dates.                                          |
+| Tours                  | 15    | 9 feature tours, 6 realistic tours; ~60 stops                                                                                                                 |
+| Pages                  | 35    | site pages (Impressum, Datenschutz, …), 7 feature pages, neighbourhood portraits, content pages                                                               |
+| Taxonomies             | 5     | Einrichtungsart (11 terms, coloured), Angebote für (5), Trägerart (3), Veranstaltungsart (berlin.de categories), Barrierefreiheit (9, icons + berlin.de keys) |
+| Images                 | ~170  | 35 photos from Wikimedia Commons, one image row (and file copy) per use                                                                                       |
+| Data imports / exports | 5 / 4 | one per state; the processed ones have real files                                                                                                             |
+| Settings               | all   | every admin setting, `taxMapping` with all five keys, homepage: 5 highlights (one expired), mission statement, meta description, mission-statement page       |
 
 Highlight items and the mission-statement page are stored as `{ id, label }` (`label` = German title), the shape the admin saves.
 
@@ -80,11 +80,11 @@ Pages: `published` · `draft` · `for review` · `trashed` · `HTML content` · 
 
 ## Assets and how to rebuild them
 
-| File | Made by | Network |
-|---|---|---|
-| `assets/images/*.jpg`, `manifest.json`, `CREDITS.md` | `node scripts/seed/fetch-images.mjs` | Wikimedia Commons |
-| `assets/berlin-de-events.json` | `node node_modules/tsx/dist/cli.mjs scripts/seed/build-event-data.ts` (reads `data/test.json`, anonymises it) | Nominatim, only for venues not yet in the file |
-| `assets/coordinates.json` | `node node_modules/tsx/dist/cli.mjs scripts/seed/geocode-locations.ts` (addresses from `data/locations.ts`) | Nominatim, only for new addresses |
+| File                                                 | Made by                                                                                                       | Network                                        |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `assets/images/*.jpg`, `manifest.json`, `CREDITS.md` | `node scripts/seed/fetch-images.mjs`                                                                          | Wikimedia Commons                              |
+| `assets/berlin-de-events.json`                       | `node node_modules/tsx/dist/cli.mjs scripts/seed/build-event-data.ts` (reads `data/test.json`, anonymises it) | Nominatim, only for venues not yet in the file |
+| `assets/coordinates.json`                            | `node node_modules/tsx/dist/cli.mjs scripts/seed/geocode-locations.ts` (addresses from `data/locations.ts`)   | Nominatim, only for new addresses              |
 
 The seed itself makes no network calls.
 

@@ -9,19 +9,37 @@ import { PublishStatus } from "@culturemap/core";
 import Update from "~/modules/Events/Update";
 import type { GqlHandler } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { BUG_ASSERT, eventFixture, getSwitch, savedToasts, savedToastsAddedSince, toggleSwitch, updateQueryResult, updateRoute } from "./fixtures";
+import {
+  BUG_ASSERT,
+  eventFixture,
+  getSwitch,
+  savedToasts,
+  savedToastsAddedSince,
+  toggleSwitch,
+  updateQueryResult,
+  updateRoute,
+} from "./fixtures";
 
-const okUpdate = (vars: Record<string, any>) => ({ data: { eventUpdate: { id: vars.id } } });
+const okUpdate = (vars: Record<string, any>) => ({
+  data: { eventUpdate: { id: vars.id } },
+});
 
 // saving a published event fires 8 cache-warming fetches; keep them off the network
 const renderUpdate = (
-  opts: { user?: "editor" | "contributor" | "administrator"; event?: Record<string, unknown>; eventUpdate?: GqlHandler } = {}
+  opts: {
+    user?: "editor" | "contributor" | "administrator";
+    event?: Record<string, unknown>;
+    eventUpdate?: GqlHandler;
+  } = {}
 ) => {
   mockWindowFetch();
   return renderWithProviders(<Update />, {
     ...updateRoute(),
     user: opts.user ?? "editor",
-    handlers: { event: updateQueryResult(opts.event ?? eventFixture()), eventUpdate: opts.eventUpdate ?? okUpdate },
+    handlers: {
+      event: updateQueryResult(opts.event ?? eventFixture()),
+      eventUpdate: opts.eventUpdate ?? okUpdate,
+    },
   });
 };
 
@@ -34,24 +52,56 @@ describe("Events Update: load and submit", () => {
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     expect(r.apollo.lastCall("event")?.variables).toEqual({ id: 12 });
 
-    await expect.element(page.getByRole("textbox", { name: "Slug (de)" })).toHaveValue("jazzabend");
-    await expect.element(page.getByRole("textbox", { name: "Admission Fee" })).toHaveValue("10 Euro");
-    await expect.element(page.getByRole("textbox", { name: "Website" })).toHaveValue("https://example.org");
-    await expect.element(page.getByRole("textbox", { name: "Meta Description (de)" })).toHaveValue("Meta");
-    await expect.element(page.getByRole("textbox", { name: "Description (DE)", exact: true })).toHaveTextContent("Beschreibung");
-    await expect.element(page.getByRole("textbox", { name: "Address", exact: true })).toHaveTextContent("Adresse 1");
-    await expect.element(page.getByRole("checkbox", { name: "Concert" })).toBeChecked();
-    await expect.element(page.getByRole("checkbox", { name: "Theatre" })).not.toBeChecked();
+    await expect
+      .element(page.getByRole("textbox", { name: "Slug (de)" }))
+      .toHaveValue("jazzabend");
+    await expect
+      .element(page.getByRole("textbox", { name: "Admission Fee" }))
+      .toHaveValue("10 Euro");
+    await expect
+      .element(page.getByRole("textbox", { name: "Website" }))
+      .toHaveValue("https://example.org");
+    await expect
+      .element(page.getByRole("textbox", { name: "Meta Description (de)" }))
+      .toHaveValue("Meta");
+    await expect
+      .element(
+        page.getByRole("textbox", { name: "Description (DE)", exact: true })
+      )
+      .toHaveTextContent("Beschreibung");
+    await expect
+      .element(page.getByRole("textbox", { name: "Address", exact: true }))
+      .toHaveTextContent("Adresse 1");
+    await expect
+      .element(page.getByRole("checkbox", { name: "Concert" }))
+      .toBeChecked();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Theatre" }))
+      .not.toBeChecked();
     await expect.element(getSwitch("This event is free")).not.toBeChecked();
 
     // select values: the combobox shows the chosen option's label
-    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("Published");
-    await expect.element(page.getByRole("combobox", { name: "Tour author" })).toHaveValue("Editor Test");
+    await expect
+      .poll(
+        () =>
+          page.getByRole("combobox", { name: "Publish status" }).element()
+            .textContent
+      )
+      .toBe("Published");
+    await expect
+      .element(page.getByRole("combobox", { name: "Tour author" }))
+      .toHaveValue("Editor Test");
 
     // dates table: one row, 2030-05-01 10:00–18:00 Berlin
-    await expect.element(page.getByRole("textbox", { name: "Date", exact: true })).toHaveValue("01/05/30");
-    await expect.element(page.getByRole("textbox", { name: "Begin", exact: true })).toHaveValue("10:00");
-    await expect.element(page.getByRole("textbox", { name: "End", exact: true })).toHaveValue("18:00");
+    await expect
+      .element(page.getByRole("textbox", { name: "Date", exact: true }))
+      .toHaveValue("01/05/30");
+    await expect
+      .element(page.getByRole("textbox", { name: "Begin", exact: true }))
+      .toHaveValue("10:00");
+    await expect
+      .element(page.getByRole("textbox", { name: "End", exact: true }))
+      .toHaveValue("18:00");
   });
 
   it("UI-c7 submits eventUpdate with locations.set, dates with ids, terms.set and no heroImage", async () => {
@@ -73,10 +123,19 @@ describe("Events Update: load and submit", () => {
         ticketFee: "10 Euro",
         isImported: false,
         dates: [
-          { id: 101, date: "2030-04-30T22:00:00.000Z", begin: "2030-05-01T08:00:00.000Z", end: "2030-05-01T16:00:00.000Z" },
+          {
+            id: 101,
+            date: "2030-04-30T22:00:00.000Z",
+            begin: "2030-05-01T08:00:00.000Z",
+            end: "2030-05-01T16:00:00.000Z",
+          },
         ],
         status: PublishStatus.PUBLISHED,
-        socialMedia: { website: "https://example.org", facebook: "", instagram: "" },
+        socialMedia: {
+          website: "https://example.org",
+          facebook: "",
+          instagram: "",
+        },
         terms: { set: [{ id: 1 }] },
         title: { de: "Jazzabend", en: "Jazz night" },
         slug: { de: "jazzabend", en: "jazz-night" },
@@ -103,22 +162,40 @@ describe("Events Update: fields by state and role", () => {
   });
 });
 
-const statusSelect = () => page.getByRole("combobox", { name: "Publish status" });
-const option = (name: string) => page.getByRole("option", { name, exact: true });
-const ALL_STATUS_OPTIONS = ["Suggestion", "Imported", "Imported with warning(s)", "Draft", "For review", "Rejected", "Published", "Trashed"];
+const statusSelect = () =>
+  page.getByRole("combobox", { name: "Publish status" });
+const option = (name: string) =>
+  page.getByRole("option", { name, exact: true });
+const ALL_STATUS_OPTIONS = [
+  "Suggestion",
+  "Imported",
+  "Imported with warning(s)",
+  "Draft",
+  "For review",
+  "Rejected",
+  "Published",
+  "Trashed",
+];
 
 describe("Events Update: status options and owner by role", () => {
   it("UI-c9 (control) an editor can choose every publish status", async () => {
-    renderUpdate({ user: "editor", event: eventFixture({ status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "editor",
+      event: eventFixture({ status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
     await statusSelect().click();
-    for (const name of ALL_STATUS_OPTIONS) await expect.element(option(name)).toBeEnabled();
+    for (const name of ALL_STATUS_OPTIONS)
+      await expect.element(option(name)).toBeEnabled();
   });
 
   // UI-c9: the options Published and Rejected are disabled items of the status combobox for a contributor.
   it("a contributor cannot choose Published or Rejected", async () => {
-    renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "contributor",
+      event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
     await statusSelect().click();
@@ -128,11 +205,15 @@ describe("Events Update: status options and owner by role", () => {
   });
 
   it("a contributor on their own event can choose only Draft, For review and Trashed", async () => {
-    renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "contributor",
+      event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
     await statusSelect().click();
-    for (const name of ["Draft", "For review", "Trashed"]) await expect.element(option(name)).toBeEnabled();
+    for (const name of ["Draft", "For review", "Trashed"])
+      await expect.element(option(name)).toBeEnabled();
     for (const name of ["Suggestion", "Imported", "Imported with warning(s)"])
       await expect.element(option(name), BUG_ASSERT).toBeDisabled();
   });
@@ -141,32 +222,48 @@ describe("Events Update: status options and owner by role", () => {
   it("the owner select is disabled for a contributor on another user's event", async () => {
     renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 2 }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
-    await expect.element(page.getByRole("combobox", { name: "Tour author" })).toBeVisible();
+    await expect
+      .element(page.getByRole("combobox", { name: "Tour author" }))
+      .toBeVisible();
 
-    await expect.element(page.getByRole("combobox", { name: "Tour author" }), BUG_ASSERT).toBeDisabled();
+    await expect
+      .element(page.getByRole("combobox", { name: "Tour author" }), BUG_ASSERT)
+      .toBeDisabled();
   });
 
   it("UI-c10 (control) the owner select is enabled for an editor", async () => {
     renderUpdate({ user: "editor", event: eventFixture({ ownerId: 3 }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
-    await expect.element(page.getByRole("combobox", { name: "Tour author" })).toBeEnabled();
+    await expect
+      .element(page.getByRole("combobox", { name: "Tour author" }))
+      .toBeEnabled();
   });
 });
 
 describe("Events Update: contributor", () => {
   it("a contributor sees the Update button on their own event", async () => {
-    renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "contributor",
+      event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
-    await expect.element(page.getByRole("button", { name: "Update" }), BUG_ASSERT).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Update" }), BUG_ASSERT)
+      .toBeVisible();
   });
 
   it("an editor can change the 'automatically imported' switch (control)", async () => {
-    renderUpdate({ user: "editor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "editor",
+      event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
-    await expect.element(getSwitch("This event is automatically imported and updated")).toBeEnabled();
+    await expect
+      .element(getSwitch("This event is automatically imported and updated"))
+      .toBeEnabled();
   });
 
   it("a contributor opening an event they may not read sees no Update button", async () => {
@@ -174,18 +271,32 @@ describe("Events Update: contributor", () => {
     renderWithProviders(<Update />, {
       ...updateRoute(),
       user: "contributor",
-      handlers: { event: { errors: [{ message: "Access Denied" }], data: { event: null, adminUsers: [], moduleTaxonomies: [] } } },
+      handlers: {
+        event: {
+          errors: [{ message: "Access Denied" }],
+          data: { event: null, adminUsers: [], moduleTaxonomies: [] },
+        },
+      },
     });
-    await expect.element(page.getByRole("link", { name: "Cancel" })).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: "Cancel" }))
+      .toBeVisible();
 
-    await expect.element(page.getByRole("button", { name: "Update" })).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Update" }))
+      .not.toBeInTheDocument();
   });
 
   it("a contributor cannot change the 'automatically imported' switch on their own event", async () => {
-    renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }) });
+    renderUpdate({
+      user: "contributor",
+      event: eventFixture({ ownerId: 3, status: PublishStatus.DRAFT }),
+    });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
-    const isImported = getSwitch("This event is automatically imported and updated");
+    const isImported = getSwitch(
+      "This event is automatically imported and updated"
+    );
     await expect
       .poll(() => {
         const el = isImported.query() as HTMLInputElement | null;
@@ -211,26 +322,44 @@ describe("Events Update: the status after a save", () => {
   });
 
   it("the next save sends the status the API answered to the first one, not the one that was sent (a save of a published event can go back to review)", async () => {
-    const r = renderUpdate({ event: eventFixture({ status: PublishStatus.PUBLISHED }), eventUpdate: answerFORREVIEW });
+    const r = renderUpdate({
+      event: eventFixture({ status: PublishStatus.PUBLISHED }),
+      eventUpdate: answerFORREVIEW,
+    });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.callsOf("eventUpdate")).toHaveLength(1);
-    expect(r.apollo.lastCall("eventUpdate")?.variables.data.status).toBe(PublishStatus.PUBLISHED);
+    expect(r.apollo.lastCall("eventUpdate")?.variables.data.status).toBe(
+      PublishStatus.PUBLISHED
+    );
 
-    await expect.element(page.getByRole("button", { name: "Update" })).toBeEnabled();
+    await expect
+      .element(page.getByRole("button", { name: "Update" }))
+      .toBeEnabled();
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.callsOf("eventUpdate")).toHaveLength(2);
-    expect(r.apollo.lastCall("eventUpdate")?.variables.data.status).toBe(PublishStatus.FORREVIEW);
+    expect(r.apollo.lastCall("eventUpdate")?.variables.data.status).toBe(
+      PublishStatus.FORREVIEW
+    );
   });
 
   it("the Publish status select shows the status the API answered after a save", async () => {
-    const r = renderUpdate({ event: eventFixture({ status: PublishStatus.PUBLISHED }), eventUpdate: answerFORREVIEW });
+    const r = renderUpdate({
+      event: eventFixture({ status: PublishStatus.PUBLISHED }),
+      eventUpdate: answerFORREVIEW,
+    });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
 
-    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
+    await expect
+      .poll(
+        () =>
+          page.getByRole("combobox", { name: "Publish status" }).element()
+            .textContent
+      )
+      .toBe("For review");
   });
 });

@@ -4,7 +4,10 @@
  * depend on these exact strings. Snapshot: __snapshots__/import-headers.test.ts.snap.
  */
 import { describe, expect, it } from "vitest";
-import { dataImportHeadersEvent, dataImportRequiredHeadersEvent } from "@culturemap/core";
+import {
+  dataImportHeadersEvent,
+  dataImportRequiredHeadersEvent,
+} from "@culturemap/core";
 
 describe("contract: event import headers (C6)", () => {
   it("C6 dataImportHeadersEvent matches the snapshot", () => {

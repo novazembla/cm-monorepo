@@ -37,12 +37,19 @@ const renderUpdate = (pageData: Record<string, unknown> = pageFixture()) => {
 };
 
 const titleDe = () => textbox("Title (de)");
-const lastUpdate = (r: ReturnType<typeof renderUpdate>) => r.apollo.lastCall("pageUpdate")?.variables;
+const lastUpdate = (r: ReturnType<typeof renderUpdate>) =>
+  r.apollo.lastCall("pageUpdate")?.variables;
 /** The cache-warming requests among the window.fetch calls. */
 const warmingCalls = (r: ReturnType<typeof renderUpdate>, urls: string[]) =>
-  r.fetchSpy.mock.calls.map((c) => String(c[0])).filter((url) => urls.includes(url));
+  r.fetchSpy.mock.calls
+    .map((c) => String(c[0]))
+    .filter((url) => urls.includes(url));
 
-const replaceText = async (name: string, text: string, scope: Pick<Locator, "getByRole"> = page) => {
+const replaceText = async (
+  name: string,
+  text: string,
+  scope: Pick<Locator, "getByRole"> = page
+) => {
   const box = scope.getByRole("textbox", { name, exact: true });
   await userEvent.clear(box);
   await userEvent.type(box, text);
@@ -52,7 +59,9 @@ describe("Pages Update: save payload", () => {
   it("the save sends the status, both languages of the fields, the owner and the hero image with crop position, alt text and credits AG-PG1", async () => {
     const r = renderUpdate(pageFixture({ status: PublishStatus.DRAFT }));
     await expect.element(titleDe()).toHaveValue("Impressum");
-    await expect.element(page.getByRole("img", { name: "Featured image" })).toBeVisible();
+    await expect
+      .element(page.getByRole("img", { name: "Featured image" }))
+      .toBeVisible();
 
     await chooseStatus("For review");
     await replaceText("Title (en)", "Legal notice");
@@ -67,7 +76,16 @@ describe("Pages Update: save payload", () => {
     await expect.poll(() => r.apollo.callsOf("pageUpdate").length).toBe(1);
     const { id, data } = lastUpdate(r) ?? {};
     expect(id).toBe(8);
-    expect(Object.keys(data).sort()).toEqual(["content", "heroImage", "intro", "metaDesc", "owner", "slug", "status", "title"]);
+    expect(Object.keys(data).sort()).toEqual([
+      "content",
+      "heroImage",
+      "intro",
+      "metaDesc",
+      "owner",
+      "slug",
+      "status",
+      "title",
+    ]);
     expect(data.status).toBe(PublishStatus.FORREVIEW);
     expect(data.title).toEqual({ de: "Impressum", en: "Legal notice" });
     expect(data.slug).toEqual({ de: "impressum", en: "legal-notice" });
@@ -87,7 +105,9 @@ describe("Pages Update: save payload", () => {
     });
     await expect.poll(savedToastsAddedSince(before)).toBeGreaterThan(0);
     // a page that is not published (before or after) requests no frontend URL
-    expect(warmingCalls(r, pageCacheWarmingUrls("impressum", "legal-notice"))).toEqual([]);
+    expect(
+      warmingCalls(r, pageCacheWarmingUrls("impressum", "legal-notice"))
+    ).toEqual([]);
   });
 });
 
@@ -101,7 +121,9 @@ describe("Pages Update: cache warming after saving", () => {
     await chooseStatus("Published");
     await button("Update").click();
 
-    await expect.poll(() => lastUpdate(r)?.data.status).toBe(PublishStatus.PUBLISHED);
+    await expect
+      .poll(() => lastUpdate(r)?.data.status)
+      .toBe(PublishStatus.PUBLISHED);
     await expect.poll(() => warmingCalls(r, urls).length).toBe(4);
     expect(warmingCalls(r, urls)).toEqual(urls);
   });
@@ -112,7 +134,9 @@ describe("Pages Update: cache warming after saving", () => {
 
     await chooseStatus("Draft");
     await button("Update").click();
-    await expect.poll(() => lastUpdate(r)?.data.status).toBe(PublishStatus.DRAFT);
+    await expect
+      .poll(() => lastUpdate(r)?.data.status)
+      .toBe(PublishStatus.DRAFT);
 
     await expect.poll(() => warmingCalls(r, urls).length, BUG_ASSERT).toBe(4);
   });
@@ -122,14 +146,28 @@ describe("Pages Update: hero image alt text", () => {
   it("a hero image without default-language alt text shows the required message and the page is not saved AG-PG5", async () => {
     const r = renderUpdate(pageFixture({ status: PublishStatus.DRAFT }));
     await expect.element(titleDe()).toHaveValue("Impressum");
-    await expect.element(page.getByRole("img", { name: "Featured image" })).toBeVisible();
+    await expect
+      .element(page.getByRole("img", { name: "Featured image" }))
+      .toBeVisible();
 
     // both languages are emptied, so the test does not depend on which language the rule treats as default
-    await userEvent.clear(heroGroup().getByRole("textbox", { name: "Alternative text (de)", exact: true }));
-    await userEvent.clear(heroGroup().getByRole("textbox", { name: "Alternative text (en)", exact: true }));
+    await userEvent.clear(
+      heroGroup().getByRole("textbox", {
+        name: "Alternative text (de)",
+        exact: true,
+      })
+    );
+    await userEvent.clear(
+      heroGroup().getByRole("textbox", {
+        name: "Alternative text (en)",
+        exact: true,
+      })
+    );
     await button("Update").click();
 
-    await expect.poll(() => (heroGroup().element().textContent ?? "").includes(REQUIRED)).toBe(true);
+    await expect
+      .poll(() => (heroGroup().element().textContent ?? "").includes(REQUIRED))
+      .toBe(true);
     expect(r.apollo.callsOf("pageUpdate")).toHaveLength(0);
   });
 });

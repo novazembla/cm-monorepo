@@ -20,20 +20,25 @@ assertTestDatabaseUrl(process.env.DATABASE_URL, process.env.CM_CHILD_ADMIN_URL);
 
 if (process.env.CM_CHILD_PROCESS_HANDLERS !== "0") {
   // the production process handlers (uncaught errors are written to stderr, the process keeps running)
-  const { installProcessHandlers } = await import("../../../../apps/api/src/processHandlers");
+  const { installProcessHandlers } = await import(
+    "../../../../apps/api/src/processHandlers"
+  );
   installProcessHandlers(process);
 }
 
 const config: any = await import("../../src/config");
 if (process.env.CM_CHILD_CULTUREMAP !== "0") {
-  const cm: any = await import(resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js"));
+  const cm: any = await import(
+    resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js")
+  );
   config.updateApiConfig(cm.default);
 }
 // the GraphQL rate limits are far above what a test sends (a child config may set its own)
 config.updateApiConfig({
   graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT,
 });
-if (process.env.CM_CHILD_CONFIG) config.updateApiConfig(JSON.parse(process.env.CM_CHILD_CONFIG));
+if (process.env.CM_CHILD_CONFIG)
+  config.updateApiConfig(JSON.parse(process.env.CM_CHILD_CONFIG));
 
 const appMod: any = await import("../../src/app");
 const serverMod: any = await import("../../src/server");

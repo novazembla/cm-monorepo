@@ -31,7 +31,8 @@ beforeEach(async () => {
   tax = await locationTaxonomies();
 });
 
-const n = (count: number, label: (i: number) => string) => Array.from({ length: count }, (_, i) => label(i + 1));
+const n = (count: number, label: (i: number) => string) =>
+  Array.from({ length: count }, (_, i) => label(i + 1));
 
 const EN_HEADER = [
   "ID",
@@ -119,7 +120,11 @@ describe("location XLSX export: lifecycle and filters", () => {
 
   it("exports 3 locations in English: sheet Export, the English header row, 3 rows, PROCESSED with a File whose URL ends with the file name (L-XLS1)", async () => {
     const f = getFactories();
-    const locations = [await f.location({ title: "Alpha" }), await f.location({ title: "Bravo" }), await f.location({ title: "Charlie" })];
+    const locations = [
+      await f.location({ title: "Alpha" }),
+      await f.location({ title: "Bravo" }),
+      await f.location({ title: "Charlie" }),
+    ];
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const id = await createLocationExport({ as: editor, lang: "en" });
@@ -131,7 +136,9 @@ describe("location XLSX export: lifecycle and filters", () => {
     expect(EN_HEADER).toHaveLength(COLUMN_COUNT);
     expect(sheet.header).toEqual(EN_HEADER);
     expect(sheet.data).toHaveLength(3);
-    expect(ids(sheet.data).sort((a, b) => a - b)).toEqual(locations.map((l) => l.id));
+    expect(ids(sheet.data).sort((a, b) => a - b)).toEqual(
+      locations.map((l) => l.id)
+    );
 
     expect(fileName).toMatch(/^export-[0-9a-zA-Z]{24}\.xlsx$/);
     expect(basename(path)).toBe(fileName);
@@ -142,11 +149,19 @@ describe("location XLSX export: lifecycle and filters", () => {
     expect(row?.status).toBe(DataExportStatus.PROCESSED);
     expect(row?.file?.ownerId).toBe(editor.user.id);
 
-    const read = await api.gql(dataExportReadQueryGQL, { id, type: "location" }, { as: editor });
+    const read = await api.gql(
+      dataExportReadQueryGQL,
+      { id, type: "location" },
+      { as: editor }
+    );
     expect(read.errors).toBeUndefined();
     expect(read.data.dataExportRead.status).toBe(DataExportStatus.PROCESSED);
     expect(read.data.dataExportRead.file.meta.originalFileName).toBe(fileName);
-    expect(new URL(read.data.dataExportRead.file.meta.originalFileUrl).pathname.endsWith(`/exports/${fileName}`)).toBe(true);
+    expect(
+      new URL(
+        read.data.dataExportRead.file.meta.originalFileUrl
+      ).pathname.endsWith(`/exports/${fileName}`)
+    ).toBe(true);
   });
 
   it("exports in German: the German header row and German status labels (L-XLS2)", async () => {
@@ -161,18 +176,40 @@ describe("location XLSX export: lifecycle and filters", () => {
     const { sheet } = await readExportSheet(id);
     expect(sheet.header).toEqual(DE_HEADER);
     const byId = rowsById(sheet);
-    expect([published, draft, review].map((l) => text(byId.get(l.id), COL.status))).toEqual(["Publiziert", "Entwurf", "Zur Kontrolle"]);
+    expect(
+      [published, draft, review].map((l) => text(byId.get(l.id), COL.status))
+    ).toEqual(["Publiziert", "Entwurf", "Zur Kontrolle"]);
   });
 
   it("meta.where (keyword + status + term, Locations list shape) exports only the matching locations (L-XLS3)", async () => {
     const f = getFactories();
     const { type } = tax;
     const [museum, stage] = type.terms;
-    const a = await f.location({ title: "Haus am See", status: PublishStatus.PUBLISHED, terms: [museum.id] });
-    const b = await f.location({ title: "HAUS der Kultur", status: PublishStatus.PUBLISHED, terms: [museum.id, stage.id] });
-    await f.location({ title: "Haus im Entwurf", status: PublishStatus.DRAFT, terms: [museum.id] }); // wrong status
-    await f.location({ title: "Haus der Bühne", status: PublishStatus.PUBLISHED, terms: [stage.id] }); // wrong term
-    await f.location({ title: "Galerie West", status: PublishStatus.PUBLISHED, terms: [museum.id] }); // wrong keyword
+    const a = await f.location({
+      title: "Haus am See",
+      status: PublishStatus.PUBLISHED,
+      terms: [museum.id],
+    });
+    const b = await f.location({
+      title: "HAUS der Kultur",
+      status: PublishStatus.PUBLISHED,
+      terms: [museum.id, stage.id],
+    });
+    await f.location({
+      title: "Haus im Entwurf",
+      status: PublishStatus.DRAFT,
+      terms: [museum.id],
+    }); // wrong status
+    await f.location({
+      title: "Haus der Bühne",
+      status: PublishStatus.PUBLISHED,
+      terms: [stage.id],
+    }); // wrong term
+    await f.location({
+      title: "Galerie West",
+      status: PublishStatus.PUBLISHED,
+      terms: [museum.id],
+    }); // wrong keyword
 
     const id = await createLocationExport({
       as: "editor",
@@ -200,7 +237,10 @@ describe("location XLSX export: lifecycle and filters", () => {
     const charlie = await f.location({ title: "Charlie" });
     const alpha = await f.location({ title: "Alpha" });
     const bravo = await f.location({ title: "Bravo" });
-    const id = await createLocationExport({ as: "editor", meta: { pageIndex: 0, pageSize: 50, orderBy: { title_en: "asc" } } });
+    const id = await createLocationExport({
+      as: "editor",
+      meta: { pageIndex: 0, pageSize: 50, orderBy: { title_en: "asc" } },
+    });
 
     expect(await runLocationExport(id)).toBeNull();
 
@@ -211,7 +251,10 @@ describe("location XLSX export: lifecycle and filters", () => {
   it("meta.pageSize 2 with 5 matches exports all 5 locations (L-XLS5)", async () => {
     const f = getFactories();
     for (let i = 0; i < 5; i += 1) await f.location();
-    const id = await createLocationExport({ as: "editor", meta: { pageIndex: 1, pageSize: 2 } });
+    const id = await createLocationExport({
+      as: "editor",
+      meta: { pageIndex: 1, pageSize: 2 },
+    });
 
     expect(await runLocationExport(id)).toBeNull();
 
@@ -223,7 +266,10 @@ describe("location XLSX export: lifecycle and filters", () => {
     const f = getFactories();
     const { users } = getBaseline();
     const own1 = await f.location({ ownerId: users.contributor.id });
-    const own2 = await f.location({ ownerId: users.contributor.id, status: PublishStatus.DRAFT });
+    const own2 = await f.location({
+      ownerId: users.contributor.id,
+      status: PublishStatus.DRAFT,
+    });
     await f.location({ ownerId: users.editor.id });
     await f.location({ ownerId: users.administrator.id });
     const id = await createLocationExport({ as: "contributor" });
@@ -238,7 +284,11 @@ describe("location XLSX export: lifecycle and filters", () => {
     const f = getFactories();
     await f.location();
     // `user` lacks locationCreate, so dataExportCreate is refused over GraphQL: create the row directly.
-    const exp = await f.dataExport({ type: "location", status: DataExportStatus.PROCESS, ownerId: getBaseline().users.user.id });
+    const exp = await f.dataExport({
+      type: "location",
+      status: DataExportStatus.PROCESS,
+      ownerId: getBaseline().users.user.id,
+    });
 
     const err = await runLocationExport(exp.id);
 
@@ -255,7 +305,13 @@ describe("location XLSX export: lifecycle and filters", () => {
     await f.location({ title: "Haus am See" });
     const id = await createLocationExport({
       as: "editor",
-      meta: { pageIndex: 0, pageSize: 50, where: { fullText: { contains: "no-such-location", mode: "insensitive" } } },
+      meta: {
+        pageIndex: 0,
+        pageSize: 50,
+        where: {
+          fullText: { contains: "no-such-location", mode: "insensitive" },
+        },
+      },
     });
 
     expect(await runLocationExport(id)).toBeNull();
@@ -272,14 +328,21 @@ describe("location XLSX export: a refused run", () => {
   it("a run refused because the export is not in PROCESS leaves its log and errors untouched (L-XLS16)", async () => {
     const f = getFactories();
     await f.location();
-    const exp = await f.dataExport({ type: "location", status: DataExportStatus.PROCESSED });
+    const exp = await f.dataExport({
+      type: "location",
+      status: DataExportStatus.PROCESSED,
+    });
     await testDb().dataExport.update({
       where: { id: exp.id },
-      data: { log: ["Starting to process export.", "Export finished"], errors: [] },
+      data: {
+        log: ["Starting to process export.", "Export finished"],
+        errors: [],
+      },
     });
 
     const err = await runLocationExport(exp.id);
-    if (err === null) throw new Error("setup: the run on a PROCESSED export was not refused");
+    if (err === null)
+      throw new Error("setup: the run on a PROCESSED export was not refused");
 
     const after = await exportRow(exp.id);
     expect({ log: after?.log, errors: after?.errors }).toEqual({
@@ -294,7 +357,14 @@ describe("location XLSX export: the filter stored with an export", () => {
     const f = getFactories();
     await f.location({ ownerId: getBaseline().users.administrator.id });
     await expect(
-      createLocationExport({ as: "editor", meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: "$2" } } } } })
+      createLocationExport({
+        as: "editor",
+        meta: {
+          pageIndex: 0,
+          pageSize: 50,
+          where: { owner: { password: { startsWith: "$2" } } },
+        },
+      })
     ).rejects.toThrow("Invalid where input");
     expect(await testDb().dataExport.count()).toBe(0);
 
@@ -302,7 +372,11 @@ describe("location XLSX export: the filter stored with an export", () => {
       type: "location",
       status: DataExportStatus.PROCESS,
       ownerId: getBaseline().users.editor.id,
-      meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: "$2" } } } },
+      meta: {
+        pageIndex: 0,
+        pageSize: 50,
+        where: { owner: { password: { startsWith: "$2" } } },
+      },
     });
 
     expect(await runLocationExport(exp.id)).not.toBeNull();

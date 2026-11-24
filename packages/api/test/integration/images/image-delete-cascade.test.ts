@@ -19,8 +19,14 @@ const fakeSpawn = () => {
   child.pid = 0;
   return child;
 };
-vi.mock("child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
-vi.mock("node:child_process", async (orig) => ({ ...(await orig<any>()), spawn: vi.fn(fakeSpawn) }));
+vi.mock("child_process", async (orig) => ({
+  ...(await orig<any>()),
+  spawn: vi.fn(fakeSpawn),
+}));
+vi.mock("node:child_process", async (orig) => ({
+  ...(await orig<any>()),
+  spawn: vi.fn(fakeSpawn),
+}));
 
 /** One row of every content type, each with its own hero image. */
 async function contentWithHeroImages() {
@@ -30,41 +36,75 @@ async function contentWithHeroImages() {
   const hero = async () => (await f.image({ ownerId: editor.id })).id;
 
   const event = await f.event({ ownerId: editor.id, heroImage: true });
-  const eventImage = (await db.event.findUnique({ where: { id: event.id } }))!.heroImageId!;
+  const eventImage = (await db.event.findUnique({ where: { id: event.id } }))!
+    .heroImageId!;
 
   const location = await f.location({ ownerId: editor.id });
   const locationImage = await hero();
-  await db.location.update({ where: { id: location.id }, data: { heroImage: { connect: { id: locationImage } } } });
+  await db.location.update({
+    where: { id: location.id },
+    data: { heroImage: { connect: { id: locationImage } } },
+  });
 
   const pageImage = await hero();
   const page = await db.page.create({
-    data: { title_de: "Seite", slug_de: "seite", status: PublishStatus.PUBLISHED, ownerId: editor.id, heroImageId: pageImage },
+    data: {
+      title_de: "Seite",
+      slug_de: "seite",
+      status: PublishStatus.PUBLISHED,
+      ownerId: editor.id,
+      heroImageId: pageImage,
+    },
   });
 
   const tourImage = await hero();
   const tour = await db.tour.create({
-    data: { title_de: "Tour", slug_de: "tour", path: [], status: PublishStatus.PUBLISHED, ownerId: editor.id, heroImageId: tourImage },
+    data: {
+      title_de: "Tour",
+      slug_de: "tour",
+      path: [],
+      status: PublishStatus.PUBLISHED,
+      ownerId: editor.id,
+      heroImageId: tourImage,
+    },
   });
 
   const tourStopImage = await hero();
   const tourStop = await db.tourStop.create({
-    data: { title_de: "Halt", loactionId: location.id, tourId: tour.id, ownerId: editor.id, heroImageId: tourStopImage },
+    data: {
+      title_de: "Halt",
+      loactionId: location.id,
+      tourId: tour.id,
+      ownerId: editor.id,
+      heroImageId: tourStopImage,
+    },
   });
 
   return {
     images: [eventImage, locationImage, pageImage, tourImage, tourStopImage],
-    rows: { event: event.id, location: location.id, page: page.id, tour: tour.id, tourStop: tourStop.id },
+    rows: {
+      event: event.id,
+      location: location.id,
+      page: page.id,
+      tour: tour.id,
+      tourStop: tourStop.id,
+    },
   };
 }
 
-async function heroImageIds(rows: Awaited<ReturnType<typeof contentWithHeroImages>>["rows"]) {
+async function heroImageIds(
+  rows: Awaited<ReturnType<typeof contentWithHeroImages>>["rows"]
+) {
   const db = testDb();
   return {
-    event: (await db.event.findUnique({ where: { id: rows.event } }))?.heroImageId,
-    location: (await db.location.findUnique({ where: { id: rows.location } }))?.heroImageId,
+    event: (await db.event.findUnique({ where: { id: rows.event } }))
+      ?.heroImageId,
+    location: (await db.location.findUnique({ where: { id: rows.location } }))
+      ?.heroImageId,
     page: (await db.page.findUnique({ where: { id: rows.page } }))?.heroImageId,
     tour: (await db.tour.findUnique({ where: { id: rows.tour } }))?.heroImageId,
-    tourStop: (await db.tourStop.findUnique({ where: { id: rows.tourStop } }))?.heroImageId,
+    tourStop: (await db.tourStop.findUnique({ where: { id: rows.tourStop } }))
+      ?.heroImageId,
   };
 }
 
@@ -75,14 +115,26 @@ describe("deleting a connected Image row", () => {
     for (const id of images) await testDb().image.delete({ where: { id } });
 
     // undefined = the row itself is gone, null = it survived without a hero image
-    expect(await heroImageIds(rows)).toEqual({ event: null, location: null, page: null, tour: null, tourStop: null });
+    expect(await heroImageIds(rows)).toEqual({
+      event: null,
+      location: null,
+      page: null,
+      tour: null,
+      tourStop: null,
+    });
   });
 
   it("deleting a user's profile image row keeps the user and the user's content; profileImageId becomes null", async () => {
     const f = getFactories();
     const user = await f.user({ role: "contributor" });
-    const { id: imageId } = await f.image({ ownerId: getBaseline().users.editor.id, type: "profile" });
-    await testDb().user.update({ where: { id: user.id }, data: { profileImage: { connect: { id: imageId } } } });
+    const { id: imageId } = await f.image({
+      ownerId: getBaseline().users.editor.id,
+      type: "profile",
+    });
+    await testDb().user.update({
+      where: { id: user.id },
+      data: { profileImage: { connect: { id: imageId } } },
+    });
     const ownEvent = await f.event({ ownerId: user.id });
 
     await testDb().image.delete({ where: { id: imageId } });
@@ -90,20 +142,34 @@ describe("deleting a connected Image row", () => {
     const row = await testDb().user.findUnique({ where: { id: user.id } });
     expect(row).not.toBeNull();
     expect(row?.profileImageId).toBeNull();
-    expect(await testDb().event.findUnique({ where: { id: ownEvent.id } })).not.toBeNull();
+    expect(
+      await testDb().event.findUnique({ where: { id: ownEvent.id } })
+    ).not.toBeNull();
   });
 
   it("a housekeeping run that removes a DELETED image still connected as hero image keeps the event", async () => {
     const { editor } = getBaseline().users;
-    const ev = await getFactories().event({ ownerId: editor.id, heroImage: true });
-    const heroImageId = (await testDb().event.findUnique({ where: { id: ev.id } }))!.heroImageId!;
+    const ev = await getFactories().event({
+      ownerId: editor.id,
+      heroImage: true,
+    });
+    const heroImageId = (await testDb().event.findUnique({
+      where: { id: ev.id },
+    }))!.heroImageId!;
     // DELETED without disconnecting, as a direct status write (e.g. through a suggestion's heroImage.update) leaves it
-    await testDb().image.update({ where: { id: heroImageId }, data: { status: ImageStatus.DELETED } });
-    const cron = await apiModule<typeof import("../../../src/cron-jobs/cronDbHouseKeeping")>("cron-jobs/cronDbHouseKeeping");
+    await testDb().image.update({
+      where: { id: heroImageId },
+      data: { status: ImageStatus.DELETED },
+    });
+    const cron = await apiModule<
+      typeof import("../../../src/cron-jobs/cronDbHouseKeeping")
+    >("cron-jobs/cronDbHouseKeeping");
 
     await cron.cronDbHouseKeepingRun();
 
-    expect(await testDb().image.findUnique({ where: { id: heroImageId } })).toBeNull();
+    expect(
+      await testDb().image.findUnique({ where: { id: heroImageId } })
+    ).toBeNull();
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(row).not.toBeNull();
     expect(row?.heroImageId).toBeNull();

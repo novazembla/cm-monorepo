@@ -11,9 +11,16 @@ import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
 import Update from "~/modules/Events/Update";
 import { ModuleEventCreateSchema, ModuleForm } from "~/modules/Events/forms";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { BUG_ASSERT, eventFixture, updateQueryResult, updateRoute } from "../events/fixtures";
+import {
+  BUG_ASSERT,
+  eventFixture,
+  updateQueryResult,
+  updateRoute,
+} from "../events/fixtures";
 
-const okUpdate = (vars: Record<string, any>) => ({ data: { eventUpdate: { id: vars.id } } });
+const okUpdate = (vars: Record<string, any>) => ({
+  data: { eventUpdate: { id: vars.id } },
+});
 
 const renderUpdate = (event = eventFixture()) => {
   mockWindowFetch();
@@ -24,8 +31,10 @@ const renderUpdate = (event = eventFixture()) => {
   });
 };
 
-const dateInputs = () => page.getByRole("textbox", { name: "Date", exact: true });
-const beginInputs = () => page.getByRole("textbox", { name: "Begin", exact: true });
+const dateInputs = () =>
+  page.getByRole("textbox", { name: "Date", exact: true });
+const beginInputs = () =>
+  page.getByRole("textbox", { name: "Begin", exact: true });
 const endInputs = () => page.getByRole("textbox", { name: "End", exact: true });
 const titleDe = () => page.getByRole("textbox", { name: "Title (de)" });
 
@@ -36,11 +45,17 @@ const titleDe = () => page.getByRole("textbox", { name: "Title (de)" });
 const renderFormWithRow = (row: { date: Date; begin: Date; end: Date }) => {
   const form: { current?: UseFormReturn<any> } = {};
   const Harness = () => {
-    const methods = useForm<any>({ defaultValues: { dates: [{ id: 1, ...row }] } });
+    const methods = useForm<any>({
+      defaultValues: { dates: [{ id: 1, ...row }] },
+    });
     form.current = methods;
     return (
       <FormProvider {...methods}>
-        <ModuleForm action="create" data={{}} validationSchema={ModuleEventCreateSchema} />
+        <ModuleForm
+          action="create"
+          data={{}}
+          validationSchema={ModuleEventCreateSchema}
+        />
       </FormProvider>
     );
   };
@@ -57,35 +72,54 @@ describe("Event date rows", () => {
       end: new Date("2030-05-01T16:00:00.000Z"),
     });
     await expect.element(beginInputs()).toHaveValue("10:00");
-    expect(form.current?.getValues("dates.0.date").toISOString()).toBe("2030-04-30T22:00:00.000Z");
+    expect(form.current?.getValues("dates.0.date").toISOString()).toBe(
+      "2030-04-30T22:00:00.000Z"
+    );
 
     await userEvent.fill(beginInputs(), "11:30");
     await expect.element(beginInputs()).toHaveValue("11:30");
-    expect(form.current?.getValues("dates.0.begin").toISOString()).toBe("2030-05-01T09:30:00.000Z");
+    expect(form.current?.getValues("dates.0.begin").toISOString()).toBe(
+      "2030-05-01T09:30:00.000Z"
+    );
 
     // the begin change must produce a new begin value, not move the row's day value to 11:30
-    expect(form.current?.getValues("dates.0.date").toISOString()).toBe("2030-04-30T22:00:00.000Z");
+    expect(form.current?.getValues("dates.0.date").toISOString()).toBe(
+      "2030-04-30T22:00:00.000Z"
+    );
   });
 
   it("[BUG] A5 an event without dates offers an action to add a date", async () => {
     renderUpdate(eventFixture({ dates: [] }));
     await expect.element(titleDe()).toHaveValue("Jazzabend");
-    await expect.element(page.getByRole("heading", { name: "Event date(s)" })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Event date(s)" }))
+      .toBeVisible();
     await expect.element(dateInputs()).not.toBeInTheDocument();
 
-    await expect.element(page.getByRole("button", { name: /add.*date/i }), BUG_ASSERT).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: /add.*date/i }), BUG_ASSERT)
+      .toBeVisible();
   });
 
   it("[BUG] KB-606 cloning a row across the spring clock change keeps the begin and end times", async () => {
     // Saturday 2030-03-30, 10:00–18:00 CET; clocks go forward on Sunday 2030-03-31
     const r = renderUpdate(
       eventFixture({
-        dates: [{ id: 101, date: "2030-03-29T23:00:00.000Z", begin: "2030-03-30T09:00:00.000Z", end: "2030-03-30T17:00:00.000Z" }],
+        dates: [
+          {
+            id: 101,
+            date: "2030-03-29T23:00:00.000Z",
+            begin: "2030-03-30T09:00:00.000Z",
+            end: "2030-03-30T17:00:00.000Z",
+          },
+        ],
       })
     );
     await expect.element(beginInputs()).toHaveValue("10:00");
 
-    await page.getByRole("button", { name: "Clone current line", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Clone current line", exact: true })
+      .click();
     await expect.element(dateInputs().nth(1)).toHaveValue("31/03/30");
 
     await expect.element(beginInputs().nth(1), BUG_ASSERT).toHaveValue("10:00");
@@ -105,12 +139,21 @@ describe("Event date rows", () => {
     // Saturday 2030-10-26, 10:00–18:00 CEST; clocks go back on Sunday 2030-10-27
     const r = renderUpdate(
       eventFixture({
-        dates: [{ id: 101, date: "2030-10-25T22:00:00.000Z", begin: "2030-10-26T08:00:00.000Z", end: "2030-10-26T16:00:00.000Z" }],
+        dates: [
+          {
+            id: 101,
+            date: "2030-10-25T22:00:00.000Z",
+            begin: "2030-10-26T08:00:00.000Z",
+            end: "2030-10-26T16:00:00.000Z",
+          },
+        ],
       })
     );
     await expect.element(beginInputs()).toHaveValue("10:00");
 
-    await page.getByRole("button", { name: "Clone current line", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Clone current line", exact: true })
+      .click();
     await expect.element(dateInputs().nth(1)).toHaveValue("27/10/30");
 
     await expect.element(beginInputs().nth(1), BUG_ASSERT).toHaveValue("10:00");
@@ -130,7 +173,9 @@ describe("Event date rows", () => {
     renderUpdate();
     await expect.element(beginInputs()).toHaveValue("10:00");
 
-    await page.getByRole("button", { name: "Clone current line", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Clone current line", exact: true })
+      .click();
     await expect.element(dateInputs().nth(1)).toHaveValue("02/05/30");
     await expect.element(beginInputs().nth(1)).toHaveValue("10:00");
     await expect.element(endInputs().nth(1)).toHaveValue("18:00");

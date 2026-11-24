@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { refusedUrl } from "../../support/fixture-server";
 import { runScript, type ScriptName } from "../../support/scripts";
 
-const deadDbUrl = async () => `postgresql://cm:cm@${new URL(await refusedUrl()).host}/cm_test_dead`;
+const deadDbUrl = async () =>
+  `postgresql://cm:cm@${new URL(await refusedUrl()).host}/cm_test_dead`;
 
 const outcome = async (name: ScriptName) =>
   runScript(name, [], { config: { db: { url: await deadDbUrl() } } }).then(

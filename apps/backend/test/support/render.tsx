@@ -39,7 +39,11 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { ApolloProvider } from "@apollo/client/react";
-import { createMemoryRouter, type Location, type RouteObject } from "react-router";
+import {
+  createMemoryRouter,
+  type Location,
+  type RouteObject,
+} from "react-router";
 import { RouterProvider } from "react-router/dom";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 
@@ -60,7 +64,15 @@ export interface RenderOptions {
   /** Role name, a full user object, or null for logged out. Default "editor". */
   user?: Role | AuthenticatedAppUserData | null;
   handlers?: GqlHandlers;
-  modules?: Record<string, { id: number; key: string; name: Record<string, string>; withTaxonomies: boolean }>;
+  modules?: Record<
+    string,
+    {
+      id: number;
+      key: string;
+      name: Record<string, string>;
+      withTaxonomies: boolean;
+    }
+  >;
   settings?: Record<string, { key: string; value: unknown }>;
   language?: "en" | "de";
   /**
@@ -111,7 +123,10 @@ export function historyOf(router: DataRouter): TestHistory {
     } else if (state.historyAction === "REPLACE") {
       entries[index] = state.location;
     } else {
-      index = Math.max(0, entries.findIndex((e) => e.key === state.location.key));
+      index = Math.max(
+        0,
+        entries.findIndex((e) => e.key === state.location.key)
+      );
     }
     listeners.forEach((fn) => fn(state.location));
   });
@@ -163,7 +178,12 @@ export function createTestStore(preloaded: {
   emailVerified?: EmailVerifiedState;
 }) {
   return configureStore({
-    reducer: { modules: slices.modules, router: slices.router, settings: slices.settings, user: slices.user },
+    reducer: {
+      modules: slices.modules,
+      router: slices.router,
+      settings: slices.settings,
+      user: slices.user,
+    },
     preloadedState: {
       modules: { modules: preloaded.modules },
       settings: { settings: preloaded.settings },
@@ -171,7 +191,8 @@ export function createTestStore(preloaded: {
       user: {
         authenticated: !!preloaded.user,
         appUserData: preloaded.user,
-        emailVerified: preloaded.emailVerified ?? (preloaded.user ? "yes" : "unknown"),
+        emailVerified:
+          preloaded.emailVerified ?? (preloaded.user ? "yes" : "unknown"),
         refreshing: false,
         allowRefresh: true,
         expires: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
@@ -180,13 +201,24 @@ export function createTestStore(preloaded: {
   });
 }
 
-export function renderWithProviders(ui: React.ReactElement, opts: RenderOptions = {}): RenderWithProvidersResult {
+export function renderWithProviders(
+  ui: React.ReactElement,
+  opts: RenderOptions = {}
+): RenderWithProvidersResult {
   return renderRoutes(routesAround(ui, opts.path), opts);
 }
 
 /** The same render with a route tree instead of one screen (the app's real routes, see routes.tsx). */
-export function renderRoutes(routes: RouteObject[], opts: RenderOptions = {}): RenderWithProvidersResult {
-  const user = opts.user === undefined ? appUser("editor") : typeof opts.user === "string" ? appUser(opts.user) : opts.user;
+export function renderRoutes(
+  routes: RouteObject[],
+  opts: RenderOptions = {}
+): RenderWithProvidersResult {
+  const user =
+    opts.user === undefined
+      ? appUser("editor")
+      : typeof opts.user === "string"
+        ? appUser(opts.user)
+        : opts.user;
   const store = createTestStore({
     user,
     modules: opts.modules ?? defaultModules,
@@ -194,14 +226,19 @@ export function renderRoutes(routes: RouteObject[], opts: RenderOptions = {}): R
     emailVerified: opts.emailVerified,
   });
   const apollo = createTestApollo(opts.handlers ?? {});
-  if (opts.language && i18n.language !== opts.language) void i18n.changeLanguage(opts.language);
+  if (opts.language && i18n.language !== opts.language)
+    void i18n.changeLanguage(opts.language);
 
-  const router = createMemoryRouter(routes, { initialEntries: [opts.route ?? "/"] });
+  const router = createMemoryRouter(routes, {
+    initialEntries: [opts.route ?? "/"],
+  });
   const history = historyOf(router);
 
   const withConfig = (children: React.ReactElement) =>
     opts.config ? (
-      <ConfigContext.Provider value={{ ...appConfig, ...opts.config }}>{children}</ConfigContext.Provider>
+      <ConfigContext.Provider value={{ ...appConfig, ...opts.config }}>
+        {children}
+      </ConfigContext.Provider>
     ) : (
       <ConfigContextProvider>{children}</ConfigContextProvider>
     );
@@ -209,12 +246,12 @@ export function renderRoutes(routes: RouteObject[], opts: RenderOptions = {}): R
   const result = render(
     withConfig(
       <ChakraProvider value={system}>
-          <Provider store={store}>
-            <ApolloProvider client={apollo.client}>
-              <RouterProvider router={router} useTransitions={false} />
-              {opts.besides}
-            </ApolloProvider>
-          </Provider>
+        <Provider store={store}>
+          <ApolloProvider client={apollo.client}>
+            <RouterProvider router={router} useTransitions={false} />
+            {opts.besides}
+          </ApolloProvider>
+        </Provider>
         <Toaster />
       </ChakraProvider>
     ),
@@ -231,7 +268,9 @@ export function renderRoutes(routes: RouteObject[], opts: RenderOptions = {}): R
 let originalFetch: typeof window.fetch | undefined;
 
 /** Replace window.fetch with a spy that answers 200 "" (e.g. cache-warming requests to VITE_FRONTEND_URL). */
-export function mockWindowFetch(impl?: (...args: Parameters<typeof fetch>) => Promise<Response>) {
+export function mockWindowFetch(
+  impl?: (...args: Parameters<typeof fetch>) => Promise<Response>
+) {
   if (!originalFetch) originalFetch = window.fetch;
   const spy = vi.fn(impl ?? (async () => new Response("", { status: 200 })));
   window.fetch = spy as any;
@@ -246,5 +285,6 @@ export function restoreWindowFetch(): void {
 
 /** Called by setup/browser.ts after each test: back to "en". */
 export async function i18nReset(): Promise<void> {
-  if (i18n.isInitialized && i18n.language !== "en") await i18n.changeLanguage("en");
+  if (i18n.isInitialized && i18n.language !== "en")
+    await i18n.changeLanguage("en");
 }

@@ -28,7 +28,9 @@ describe("defaultPageSize from the site config", () => {
     const f = getFactories();
     for (let i = 0; i < 3; i += 1) await f.event();
 
-    const res = await api.gql("query { events(pageSize: 3) { totalCount events { id } } }");
+    const res = await api.gql(
+      "query { events(pageSize: 3) { totalCount events { id } } }"
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.events?.events).toHaveLength(3);
   });
@@ -38,7 +40,10 @@ describe("defaultPageSize from the site config", () => {
     const f = getFactories();
     for (let i = 0; i < 3; i += 1) await f.event();
 
-    const res = await api.gql("query ($pageSize: Int) { events(pageSize: $pageSize) { totalCount events { id } } }", {});
+    const res = await api.gql(
+      "query ($pageSize: Int) { events(pageSize: $pageSize) { totalCount events { id } } }",
+      {}
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.events?.totalCount).toBe(3);
     expect(res.data?.events?.events).toHaveLength(2);
@@ -50,7 +55,11 @@ describe("defaultPageSize from the site config", () => {
     for (let i = 0; i < 3; i += 1) await f.location();
     const editor = await api.loginAs("editor");
 
-    const res = await api.gql("query { locations { totalCount locations { id } } }", undefined, { as: editor });
+    const res = await api.gql(
+      "query { locations { totalCount locations { id } } }",
+      undefined,
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data?.locations?.totalCount).toBe(3);
     expect(res.data?.locations?.locations).toHaveLength(2);

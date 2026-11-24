@@ -3,26 +3,29 @@ import { useFormContext } from "react-hook-form";
 import { useIsomorphicLayoutEffect } from "~/hooks";
 
 export const FormScrollInvalidIntoView = ({
-  hasFormError = false
+  hasFormError = false,
 }: {
-  hasFormError?: boolean
+  hasFormError?: boolean;
 }) => {
-  
   const {
     formState: { errors },
   } = useFormContext();
 
-  const errorString = JSON.stringify(typeof errors === "object" ? Object.keys(errors) : {});
+  const errorString = JSON.stringify(
+    typeof errors === "object" ? Object.keys(errors) : {}
+  );
 
   useIsomorphicLayoutEffect(() => {
     if (!window) return;
 
     if (errors || hasFormError) {
-      const firstError = document.querySelector("[aria-invalid=\"true\"],input[required=\"true\"],.editor.is-error,.form-error");
+      const firstError = document.querySelector(
+        '[aria-invalid="true"],input[required="true"],.editor.is-error,.form-error'
+      );
       if (firstError) {
         firstError.scrollIntoView({
-          block: 'center',
-          behavior: "smooth"
+          block: "center",
+          behavior: "smooth",
         });
       }
     }

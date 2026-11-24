@@ -4,7 +4,11 @@
  */
 import { page } from "vitest/browser";
 
-export { BUG_ASSERT, savedToasts, savedToastsAddedSince } from "../events/fixtures";
+export {
+  BUG_ASSERT,
+  savedToasts,
+  savedToastsAddedSince,
+} from "../events/fixtures";
 
 // VITE_FRONTEND_URL in the browser project (packages/api/test/support/env.ts, TEST_VITE_ENV)
 export const FRONTEND = "http://127.0.0.1:9";
@@ -20,11 +24,14 @@ export const pageCacheWarmingUrls = (slugDe: string, slugEn: string) => [
 export const REQUIRED = "This field is a required field";
 
 /** Buttons, links and text boxes by their exact accessible name ("Update" alone would also match longer names). */
-export const button = (name: string) => page.getByRole("button", { name, exact: true });
-export const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
+export const button = (name: string) =>
+  page.getByRole("button", { name, exact: true });
+export const textbox = (name: string) =>
+  page.getByRole("textbox", { name, exact: true });
 
 /** The sub navigation's Cancel/back entry: a Chakra Button rendered as a router NavLink (role link). */
-export const cancelEntry = () => page.getByRole("link", { name: "Cancel", exact: true });
+export const cancelEntry = () =>
+  page.getByRole("link", { name: "Cancel", exact: true });
 
 export const chooseStatus = async (label: string) => {
   await page.getByRole("combobox", { name: "Publish status" }).click();
@@ -32,4 +39,5 @@ export const chooseStatus = async (label: string) => {
 };
 
 /** The hero image's fieldset ("Featured image") on the Update screen. */
-export const heroGroup = () => page.getByRole("group", { name: "Featured image" });
+export const heroGroup = () =>
+  page.getByRole("group", { name: "Featured image" });

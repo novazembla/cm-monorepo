@@ -100,23 +100,36 @@ export const TEST_DB_NAME = /^cm_(test_\d+|e2e)$/;
  * port as `containerUrl`) and the database name matches `^cm_(test_\d+|e2e)$`.
  * Call it before any API module is imported.
  */
-export function assertTestDatabaseUrl(url: string | undefined, containerUrl: string | undefined): void {
-  if (!url) throw new Error("[test-env] DATABASE_URL is missing – refusing to run");
-  if (!containerUrl) throw new Error("[test-env] no test container URL known – refusing to use DATABASE_URL");
+export function assertTestDatabaseUrl(
+  url: string | undefined,
+  containerUrl: string | undefined
+): void {
+  if (!url)
+    throw new Error("[test-env] DATABASE_URL is missing – refusing to run");
+  if (!containerUrl)
+    throw new Error(
+      "[test-env] no test container URL known – refusing to use DATABASE_URL"
+    );
   let u: URL;
   let c: URL;
   try {
     u = new URL(url);
     c = new URL(containerUrl);
   } catch {
-    throw new Error("[test-env] DATABASE_URL is not a valid URL – refusing to run");
+    throw new Error(
+      "[test-env] DATABASE_URL is not a valid URL – refusing to run"
+    );
   }
   const dbName = decodeURIComponent(u.pathname.replace(/^\//, ""));
   if (u.hostname !== c.hostname || u.port !== c.port) {
     // never echo the offending URL: it might come from a developer .env
-    throw new Error("[test-env] DATABASE_URL does not point at the test container – refusing to run");
+    throw new Error(
+      "[test-env] DATABASE_URL does not point at the test container – refusing to run"
+    );
   }
   if (!TEST_DB_NAME.test(dbName)) {
-    throw new Error(`[test-env] database name does not match ${TEST_DB_NAME} – refusing to run`);
+    throw new Error(
+      `[test-env] database name does not match ${TEST_DB_NAME} – refusing to run`
+    );
   }
 }

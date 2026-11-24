@@ -24,14 +24,18 @@ async function openSettings(page: Page) {
   await loginAs(page, "administrator");
   await sidebarLink(page, "Settings").first().click();
   await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByRole("link", { name: "Update settings" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Update settings" })
+  ).toBeVisible();
 }
 
 async function openSettingsUpdate(page: Page) {
   await openSettings(page);
   await page.getByRole("link", { name: "Update settings" }).click();
   await expect(page).toHaveURL(/\/settings\/update$/);
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save", exact: true })
+  ).toBeVisible();
 }
 
 test.describe("Settings screenshots @settings @visual", () => {
@@ -39,7 +43,9 @@ test.describe("Settings screenshots @settings @visual", () => {
     const { base, f } = await resetAndSeed();
     await settingsSeeded(f, base);
     await openSettings(page);
-    await expect(page.getByText("kontakt@example.test", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("kontakt@example.test", { exact: true })
+    ).toBeVisible();
     await shoot(page, "sv1-settings-index.png", { mask: [mapCanvas(page)] });
   });
 
@@ -47,17 +53,31 @@ test.describe("Settings screenshots @settings @visual", () => {
     const { base, f } = await resetAndSeed();
     await settingsSeeded(f, base);
     await openSettingsUpdate(page);
-    await expect(page.getByLabel("Contact email address (receives location suggestion notifications)")).toHaveValue("kontakt@example.test");
+    await expect(
+      page.getByLabel(
+        "Contact email address (receives location suggestion notifications)"
+      )
+    ).toHaveValue("kontakt@example.test");
     await shoot(page, "sv2-settings-update.png", { mask: [mapCanvas(page)] });
   });
 
-  test("settings update form with field errors, full page (S-V3)", async ({ page }) => {
+  test("settings update form with field errors, full page (S-V3)", async ({
+    page,
+  }) => {
     const { base, f } = await resetAndSeed();
     await settingsSeeded(f, base, { mapping: false });
     await openSettingsUpdate(page);
-    await expect(page.getByLabel("Contact email address (receives location suggestion notifications)")).toHaveValue("kontakt@example.test");
+    await expect(
+      page.getByLabel(
+        "Contact email address (receives location suggestion notifications)"
+      )
+    ).toHaveValue("kontakt@example.test");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("This field is a required field", { exact: true }).first()).toBeVisible();
-    await shoot(page, "sv3-settings-update-errors.png", { mask: [mapCanvas(page)] });
+    await expect(
+      page.getByText("This field is a required field", { exact: true }).first()
+    ).toBeVisible();
+    await shoot(page, "sv3-settings-update-errors.png", {
+      mask: [mapCanvas(page)],
+    });
   });
 });

@@ -9,7 +9,10 @@
 import { test, expect } from "../../support/network";
 import { resetAndSeed, e2eDb } from "../../support/db";
 import { loginAs } from "../../support/auth";
-import { PublishStatus, type Factories } from "../../../packages/api/test/support/factories";
+import {
+  PublishStatus,
+  type Factories,
+} from "../../../packages/api/test/support/factories";
 import type { Baseline } from "../../../packages/api/test/support/baseline";
 import { berlin } from "../../../packages/api/test/support/berlin-time";
 import {
@@ -32,49 +35,89 @@ test.describe("Events create and edit @events", () => {
     await loginAs(page, "editor");
   });
 
-  test("P2 create event: lands on the update page; list shows it as Draft", async ({ page }) => {
-    await f.event({ title: "Bestehendes Event", status: PublishStatus.PUBLISHED });
+  test("P2 create event: lands on the update page; list shows it as Draft", async ({
+    page,
+  }) => {
+    await f.event({
+      title: "Bestehendes Event",
+      status: PublishStatus.PUBLISHED,
+    });
     await openEventsList(page, 1);
     await page.getByRole("link", { name: "Add new event" }).click();
     await expect(page).toHaveURL(/\/events\/create$/);
 
-    await page.getByRole("textbox", { name: "Title (de)" }).fill("Neues Sommerfest");
-    await page.getByRole("textbox", { name: "Slug (de)" }).fill("neues-sommerfest");
-    await page.getByRole("textbox", { name: "Description (DE)", exact: true }).click();
+    await page
+      .getByRole("textbox", { name: "Title (de)" })
+      .fill("Neues Sommerfest");
+    await page
+      .getByRole("textbox", { name: "Slug (de)" })
+      .fill("neues-sommerfest");
+    await page
+      .getByRole("textbox", { name: "Description (DE)", exact: true })
+      .click();
     await page.keyboard.type("Ein Fest im Park.");
     await page.getByRole("button", { name: "Save draft" }).click();
 
     await expect(savedToast(page)).toBeVisible();
     await expect(page).toHaveURL(/\/events\/update\/\d+$/);
     const id = Number(page.url().split("/").pop());
-    await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue("Neues Sommerfest");
+    await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue(
+      "Neues Sommerfest"
+    );
 
     await openEventsList(page, 2);
     // the row is found by its Id cell: in the English UI its title cell is empty (UI-21, separate test)
-    const newRow = page.getByRole("row").filter({ has: page.getByRole("cell", { name: String(id), exact: true }) });
+    const newRow = page.getByRole("row").filter({
+      has: page.getByRole("cell", { name: String(id), exact: true }),
+    });
     await expect(newRow.getByText("Draft", { exact: true })).toBeVisible();
     await expect(page.getByRole("row").nth(1)).toContainText(String(id)); // newest update first
     const row = await e2eDb().event.findUnique({ where: { id } });
-    expect(row).toMatchObject({ title_de: "Neues Sommerfest", slug_de: "neues-sommerfest", status: PublishStatus.DRAFT, ownerId: base.users.editor.id });
+    expect(row).toMatchObject({
+      title_de: "Neues Sommerfest",
+      slug_de: "neues-sommerfest",
+      status: PublishStatus.DRAFT,
+      ownerId: base.users.editor.id,
+    });
   });
 
-  test("[BUG] UI-21 the English list shows a title, not an empty cell, for an event without an English title", async ({ page }) => {
+  test("[BUG] UI-21 the English list shows a title, not an empty cell, for an event without an English title", async ({
+    page,
+  }) => {
     // as the SPA saves it: the Events form has German fields only, so title_en stays empty
-    const ev = await f.event({ title: { de: "Nur Deutsch", en: "" }, status: PublishStatus.DRAFT });
+    const ev = await f.event({
+      title: { de: "Nur Deutsch", en: "" },
+      status: PublishStatus.DRAFT,
+    });
     await openEventsList(page, 1);
-    const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: String(ev.id), exact: true }) });
+    const row = page.getByRole("row").filter({
+      has: page.getByRole("cell", { name: String(ev.id), exact: true }),
+    });
     await expect(row.getByText("Draft", { exact: true })).toBeVisible();
     // which text (German title or a "not translated" marker) is an owner question; it must not be blank
     const titleCell = row.getByRole("cell").nth(3); // columns: Id, Last update, status, Title, Actions
     await expect(titleCell).toHaveText(/\S/, { timeout: 2_000 });
   });
 
-  test("P3 edit: change title, clone a date, publish, save; values persist; 8 cache-warming requests", async ({ page, network }) => {
-    const ev = await f.event({ title: "Sommerkonzert", description: DESC, status: PublishStatus.DRAFT, dates: [{ day: "2030-05-01", begin: "10:00", end: "18:00" }] });
+  test("P3 edit: change title, clone a date, publish, save; values persist; 8 cache-warming requests", async ({
+    page,
+    network,
+  }) => {
+    const ev = await f.event({
+      title: "Sommerkonzert",
+      description: DESC,
+      status: PublishStatus.DRAFT,
+      dates: [{ day: "2030-05-01", begin: "10:00", end: "18:00" }],
+    });
     await openEventForEdit(page, "Sommerkonzert", ev.id);
 
-    await page.getByRole("textbox", { name: "Title (de)" }).fill("Sommerkonzert Neu");
-    await page.getByRole("button", { name: "Clone current line" }).first().click();
+    await page
+      .getByRole("textbox", { name: "Title (de)" })
+      .fill("Sommerkonzert Neu");
+    await page
+      .getByRole("button", { name: "Clone current line" })
+      .first()
+      .click();
     const dates = page.getByRole("textbox", { name: "Date", exact: true });
     await expect(dates).toHaveCount(2);
     await expect(dates.nth(1)).toHaveValue("02/05/30");
@@ -85,54 +128,104 @@ test.describe("Events create and edit @events", () => {
     // cache warming fires after the toast: 8 GETs to VITE_FRONTEND_URL, aborted by the network guard
     await expect.poll(() => network.frontendRequests.length).toBe(8);
     expect(network.frontendRequests).toEqual(
-      expect.arrayContaining([expect.stringContaining("/veranstaltung/event-1"), expect.stringContaining("/en/event/event-1-en")])
+      expect.arrayContaining([
+        expect.stringContaining("/veranstaltung/event-1"),
+        expect.stringContaining("/en/event/event-1-en"),
+      ])
     );
 
     // leave and reopen (instead of a reload, see header)
     await openEventForEdit(page, "Sommerkonzert Neu", ev.id);
-    await expect(page.getByRole("combobox", { name: "Publish status" })).toHaveText("Published");
+    await expect(
+      page.getByRole("combobox", { name: "Publish status" })
+    ).toHaveText("Published");
     await expect(dates).toHaveCount(2);
     await expect(dates.nth(0)).toHaveValue("01/05/30");
     await expect(dates.nth(1)).toHaveValue("02/05/30");
-    await expect(page.getByRole("textbox", { name: "Begin", exact: true }).nth(1)).toHaveValue("10:00");
-    await expect(page.getByRole("textbox", { name: "End", exact: true }).nth(1)).toHaveValue("18:00");
+    await expect(
+      page.getByRole("textbox", { name: "Begin", exact: true }).nth(1)
+    ).toHaveValue("10:00");
+    await expect(
+      page.getByRole("textbox", { name: "End", exact: true }).nth(1)
+    ).toHaveValue("18:00");
 
-    const row = await e2eDb().event.findUnique({ where: { id: ev.id }, include: { dates: { orderBy: { date: "asc" } } } });
+    const row = await e2eDb().event.findUnique({
+      where: { id: ev.id },
+      include: { dates: { orderBy: { date: "asc" } } },
+    });
     expect(row?.title_de).toBe("Sommerkonzert Neu");
     expect(row?.status).toBe(PublishStatus.PUBLISHED);
-    expect(row?.dates.map((d) => [d.begin.toISOString(), d.end.toISOString()])).toEqual([
-      [berlin("2030-05-01 10:00").toISOString(), berlin("2030-05-01 18:00").toISOString()],
-      [berlin("2030-05-02 10:00").toISOString(), berlin("2030-05-02 18:00").toISOString()],
+    expect(
+      row?.dates.map((d) => [d.begin.toISOString(), d.end.toISOString()])
+    ).toEqual([
+      [
+        berlin("2030-05-01 10:00").toISOString(),
+        berlin("2030-05-01 18:00").toISOString(),
+      ],
+      [
+        berlin("2030-05-02 10:00").toISOString(),
+        berlin("2030-05-02 18:00").toISOString(),
+      ],
     ]);
     expect(network.blocked).toEqual([]);
   });
 
-  test("P8 location autocomplete: location saved and shown when the form is opened again", async ({ page }) => {
+  test("P8 location autocomplete: location saved and shown when the form is opened again", async ({
+    page,
+  }) => {
     const loc = await f.location({ title: "Kulturhaus Mitte" });
     await f.location({ title: "Stadtbibliothek" });
-    const ev = await f.event({ title: "Lesung", description: DESC, status: PublishStatus.DRAFT });
+    const ev = await f.event({
+      title: "Lesung",
+      description: DESC,
+      status: PublishStatus.DRAFT,
+    });
     await openEventForEdit(page, "Lesung", ev.id);
 
-    await page.getByRole("combobox", { name: "Location", exact: true }).fill("Kultur");
+    await page
+      .getByRole("combobox", { name: "Location", exact: true })
+      .fill("Kultur");
     await page.getByRole("option", { name: "Kulturhaus Mitte" }).click();
-    await expect(page.getByRole("button", { name: "Clear selected element" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Clear selected element" })
+    ).toBeVisible();
     await page.getByRole("button", { name: "Update", exact: true }).click();
     await expect(savedToast(page)).toBeVisible();
 
     await openEventForEdit(page, "Lesung", ev.id);
-    await expect(page.getByText("Kulturhaus Mitte", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Clear selected element" })).toBeVisible();
-    const row = await e2eDb().event.findUnique({ where: { id: ev.id }, include: { locations: true } });
+    await expect(
+      page.getByText("Kulturhaus Mitte", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Clear selected element" })
+    ).toBeVisible();
+    const row = await e2eDb().event.findUnique({
+      where: { id: ev.id },
+      include: { locations: true },
+    });
     expect(row?.locations.map((l) => l.id)).toEqual([loc.id]);
   });
 
-  test("P9 required taxonomy: error until a term is checked", async ({ page }) => {
-    const tax = await f.taxonomy({ name: "Zielgruppe", modules: ["event"], isRequired: true, terms: ["Kinder", "Erwachsene"] });
-    const ev = await f.event({ title: "Puppentheater", description: DESC, status: PublishStatus.DRAFT });
+  test("P9 required taxonomy: error until a term is checked", async ({
+    page,
+  }) => {
+    const tax = await f.taxonomy({
+      name: "Zielgruppe",
+      modules: ["event"],
+      isRequired: true,
+      terms: ["Kinder", "Erwachsene"],
+    });
+    const ev = await f.event({
+      title: "Puppentheater",
+      description: DESC,
+      status: PublishStatus.DRAFT,
+    });
     await openEventForEdit(page, "Puppentheater", ev.id);
 
     await page.getByRole("button", { name: "Update", exact: true }).click();
-    const error = page.getByRole("group", { name: "Zielgruppe" }).getByText("This field is a required field");
+    const error = page
+      .getByRole("group", { name: "Zielgruppe" })
+      .getByText("This field is a required field");
     await expect(error).toBeVisible();
     await expect(savedToast(page)).toBeHidden();
 
@@ -144,14 +237,25 @@ test.describe("Events create and edit @events", () => {
     await expect(savedToast(page)).toBeVisible();
     await expect(error).toBeHidden();
 
-    const row = await e2eDb().event.findUnique({ where: { id: ev.id }, include: { terms: true } });
+    const row = await e2eDb().event.findUnique({
+      where: { id: ev.id },
+      include: { terms: true },
+    });
     expect(row?.terms.map((t) => t.id)).toEqual([tax.terms[0].id]);
   });
 
-  test("P10 dirty form, click a sidebar link: confirm dialog; dismissing keeps the page", async ({ page }) => {
-    const ev = await f.event({ title: "Ungespeichert", description: DESC, status: PublishStatus.DRAFT });
+  test("P10 dirty form, click a sidebar link: confirm dialog; dismissing keeps the page", async ({
+    page,
+  }) => {
+    const ev = await f.event({
+      title: "Ungespeichert",
+      description: DESC,
+      status: PublishStatus.DRAFT,
+    });
     await openEventForEdit(page, "Ungespeichert", ev.id);
-    await page.getByRole("textbox", { name: "Title (de)" }).fill("Ungespeichert geändert");
+    await page
+      .getByRole("textbox", { name: "Title (de)" })
+      .fill("Ungespeichert geändert");
 
     const dialogs: { type: string; message: string }[] = [];
     page.once("dialog", async (d) => {
@@ -161,8 +265,13 @@ test.describe("Events create and edit @events", () => {
     await sidebarLink(page, "Locations").click();
 
     await expect.poll(() => dialogs.length).toBe(1);
-    expect(dialogs[0]).toEqual({ type: "confirm", message: "It looks like you've unsaved changes. Leave without saving?" });
+    expect(dialogs[0]).toEqual({
+      type: "confirm",
+      message: "It looks like you've unsaved changes. Leave without saving?",
+    });
     await expect(page).toHaveURL(new RegExp(`/events/update/${ev.id}$`));
-    await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue("Ungespeichert geändert");
+    await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue(
+      "Ungespeichert geändert"
+    );
   });
 });

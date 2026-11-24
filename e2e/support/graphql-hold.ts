@@ -21,7 +21,10 @@ export interface GraphqlHold {
   release(): void;
 }
 
-export async function holdGraphql(page: Page, operation: string): Promise<GraphqlHold> {
+export async function holdGraphql(
+  page: Page,
+  operation: string
+): Promise<GraphqlHold> {
   let released = false;
   let markReached!: () => void;
   const reached = new Promise<void>((resolve) => (markReached = resolve));
@@ -30,7 +33,10 @@ export async function holdGraphql(page: Page, operation: string): Promise<Graphq
     const request = route.request();
     let name: string | undefined;
     try {
-      name = request.method() === "POST" ? request.postDataJSON()?.operationName : undefined;
+      name =
+        request.method() === "POST"
+          ? request.postDataJSON()?.operationName
+          : undefined;
     } catch {
       name = undefined;
     }

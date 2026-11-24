@@ -21,15 +21,24 @@ export function importSpecifiers(file: string): string[] {
   return [...text.matchAll(IMPORT_RE)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4]);
 }
 
-export const isRelative = (spec: string) => spec.startsWith("./") || spec.startsWith("../") || spec === "." || spec === "..";
-export const isBuiltin = (spec: string) => spec.startsWith("node:") || builtinModules.includes(spec.split("/")[0]);
-export const packageName = (spec: string) => (spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]);
+export const isRelative = (spec: string) =>
+  spec.startsWith("./") ||
+  spec.startsWith("../") ||
+  spec === "." ||
+  spec === "..";
+export const isBuiltin = (spec: string) =>
+  spec.startsWith("node:") || builtinModules.includes(spec.split("/")[0]);
+export const packageName = (spec: string) =>
+  spec.startsWith("@")
+    ? spec.split("/").slice(0, 2).join("/")
+    : spec.split("/")[0];
 
 /** Whether a package directory with that name is found in a node_modules folder above `fromFile`. */
 function packageInstalled(name: string, fromFile: string): boolean {
   let dir = dirname(repoPath(fromFile));
   for (;;) {
-    if (existsSync(join(dir, "node_modules", name, "package.json"))) return true;
+    if (existsSync(join(dir, "node_modules", name, "package.json")))
+      return true;
     const up = dirname(dir);
     if (up === dir) return false;
     dir = up;
@@ -53,7 +62,10 @@ export function specifierResolves(spec: string, fromFile: string): boolean {
     ];
     return candidates.some((p) => existsSync(p) && statSync(p).isFile());
   }
-  return resolvesFrom(spec, fromFile) || packageInstalled(packageName(spec), fromFile);
+  return (
+    resolvesFrom(spec, fromFile) ||
+    packageInstalled(packageName(spec), fromFile)
+  );
 }
 
 /** Repo-relative source files (.ts, .tsx, .js, .jsx, .mjs; no .d.ts) below a repo directory. */
@@ -64,7 +76,8 @@ export function sourceFiles(dir: string): string[] {
       if (name === "node_modules") continue;
       const p = join(abs, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (/\.(m?[jt]sx?)$/.test(name) && !name.endsWith(".d.ts")) out.push(relative(REPO_ROOT, p));
+      else if (/\.(m?[jt]sx?)$/.test(name) && !name.endsWith(".d.ts"))
+        out.push(relative(REPO_ROOT, p));
     }
   };
   walk(repoPath(dir));

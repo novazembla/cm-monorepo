@@ -69,9 +69,8 @@ const Create = () => {
   const [firstMutation, firstMutationResults] = useEventCreateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
-  const [extendedValidationSchema, setExtendedValidationSchema] = useState<AnyObjectSchema>(
-    ModuleEventCreateSchema
-  );
+  const [extendedValidationSchema, setExtendedValidationSchema] =
+    useState<AnyObjectSchema>(ModuleEventCreateSchema);
 
   const disableForm = firstMutationResults.loading;
 
@@ -104,9 +103,8 @@ const Create = () => {
             return !!args.find((a) => a);
           },
           then: () => boolean(),
-          otherwise: () => number()
-            .typeError("validation.array.minOneItem")
-            .required(),
+          otherwise: () =>
+            number().typeError("validation.array.minOneItem").required(),
         }),
       };
     }, {});

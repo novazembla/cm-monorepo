@@ -13,7 +13,8 @@ describe("internal failures", () => {
   it("[BUG] KB-12902 a failing resolver answers a generic message, not the text of the internal error", async () => {
     const api = await startTestApi();
     failCall(
-      (await apiModule<typeof import("../../../src/dao/term")>("dao/term")).daoTerm,
+      (await apiModule<typeof import("../../../src/dao/term")>("dao/term"))
+        .daoTerm,
       "getFirst",
       { error: new Error(INTERNAL) }
     );

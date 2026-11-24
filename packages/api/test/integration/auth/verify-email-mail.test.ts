@@ -13,7 +13,11 @@ import { getFactories, testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { startMailCapture, type MailCapture } from "../../support/mail";
 import { apiModule, holdCall } from "../../support/interleave";
-import { AUTH_REQUEST_VERIFICATION, AUTH_VERIFY_EMAIL, settlesWithin } from "./documents";
+import {
+  AUTH_REQUEST_VERIFICATION,
+  AUTH_VERIFY_EMAIL,
+  settlesWithin,
+} from "./documents";
 
 let mail: MailCapture;
 const FALLBACK_MS = 5_000; // only reached once the code waits for the held delete (after a fix); bcrypt in login needs headroom under load
@@ -24,11 +28,19 @@ beforeAll(async () => {
 }, 120_000);
 
 /** A user with an unverified address who has requested a verification mail; returns the token from the mail. */
-async function pendingVerification(): Promise<{ id: number; email: string; token: string }> {
+async function pendingVerification(): Promise<{
+  id: number;
+  email: string;
+  token: string;
+}> {
   const api = await startTestApi();
   const u = await getFactories().user({ role: "user", emailVerified: false });
   const s = await api.login(u.email, u.password);
-  const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: u.id }, { as: s });
+  const res = await api.gql(
+    AUTH_REQUEST_VERIFICATION,
+    { scope: "backend", userId: u.id },
+    { as: s }
+  );
   expect(res.data?.authRequestEmailVerificationEmail?.result).toBe(true);
   const [msg] = await mail.waitFor(u.email);
   const token = /token=([\w.-]+)/.exec(msg.text)?.[1];
@@ -39,7 +51,10 @@ async function pendingVerification(): Promise<{ id: number; email: string; token
 /** Verifies with `token` and waits until the verify mutation's token delete has finished. */
 async function verifyAndSettle(token: string) {
   const api = await startTestApi();
-  const hold = holdCall(await apiModule<typeof import("../../../src/dao/token")>("dao/token"), "daoTokenDeleteMany");
+  const hold = holdCall(
+    await apiModule<typeof import("../../../src/dao/token")>("dao/token"),
+    "daoTokenDeleteMany"
+  );
   const res = api.gql(AUTH_VERIFY_EMAIL, { token });
   const settledDelete = hold.reached.then(async () => {
     hold.release();
@@ -57,7 +72,9 @@ describe("email verification", () => {
     const a = await pendingVerification();
     const res = await verifyAndSettle(a.token);
     expect(res.data?.authVerifyEmail?.result).toBe(true);
-    expect((await testDb().user.findUnique({ where: { id: a.id } }))?.emailVerified).toBe(true);
+    expect(
+      (await testDb().user.findUnique({ where: { id: a.id } }))?.emailVerified
+    ).toBe(true);
   });
 
   it("when one user verifies, another user's pending verification token still works", async () => {
@@ -70,14 +87,19 @@ describe("email verification", () => {
 
     const second = await verifyAndSettle(b.token);
     expect(second.data?.authVerifyEmail?.result ?? null).toBe(true);
-    expect((await testDb().user.findUnique({ where: { id: b.id } }))?.emailVerified).toBe(true);
+    expect(
+      (await testDb().user.findUnique({ where: { id: b.id } }))?.emailVerified
+    ).toBe(true);
   });
 
   it("the verification token is deleted by the time the verification answers (it cannot be used twice)", async () => {
     await mail.clear();
     const api = await startTestApi();
     const a = await pendingVerification();
-    const hold = holdCall(await apiModule<typeof import("../../../src/dao/token")>("dao/token"), "daoTokenDeleteMany");
+    const hold = holdCall(
+      await apiModule<typeof import("../../../src/dao/token")>("dao/token"),
+      "daoTokenDeleteMany"
+    );
     const first = api.gql(AUTH_VERIFY_EMAIL, { token: a.token });
     await hold.reached;
     // after a fix the verification waits for the held delete; release it after a bounded wait instead of timing out

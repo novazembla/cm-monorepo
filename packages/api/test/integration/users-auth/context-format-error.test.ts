@@ -17,12 +17,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getBaseline } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { makeToken } from "../../support/tokens";
-import { AUTH_LOGIN, AUTH_PASSWORD_RESET, PROFILE_READ, USERS_EMAILS } from "../auth/documents";
+import {
+  AUTH_LOGIN,
+  AUTH_PASSWORD_RESET,
+  PROFILE_READ,
+  USERS_EMAILS,
+} from "../auth/documents";
 import { bodyOf } from "./helpers";
 
 /** The exact bodies the admin app reacts to (HTTP 200). */
-const UNAUTHENTICATED_ERRORS = [{ message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } }];
-const FORBIDDEN_ERRORS = [{ message: "Access Denied", extensions: { code: "FORBIDDEN" } }];
+const UNAUTHENTICATED_ERRORS = [
+  {
+    message: "Authentication failed (maybe refresh)",
+    extensions: { code: "UNAUTHENTICATED" },
+  },
+];
+const FORBIDDEN_ERRORS = [
+  { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+];
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -35,7 +47,11 @@ describe("context: Authorization header forms", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const token = await makeToken({ userId: editor.id, type: "access" });
-    const res = await api.gql(PROFILE_READ, { scope: "backend", id: editor.id }, { headers: { authorization: header(token) } });
+    const res = await api.gql(
+      PROFILE_READ,
+      { scope: "backend", id: editor.id },
+      { headers: { authorization: header(token) } }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data.userProfileRead.id).toBe(editor.id);
   });
@@ -44,14 +60,22 @@ describe("context: Authorization header forms", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const cookie = `refreshToken=${await makeToken({ userId: editor.id, type: "refresh", row: true })}`;
-    const res = await api.gql(PROFILE_READ, { scope: "backend", id: editor.id }, { token: "not-a-token", cookie });
+    const res = await api.gql(
+      PROFILE_READ,
+      { scope: "backend", id: editor.id },
+      { token: "not-a-token", cookie }
+    );
     expect(res.errors).toEqual(UNAUTHENTICATED_ERRORS);
     expect(res.data).toBeNull();
   });
 
   it("an invalid Bearer token without a cookie gets the refresh hint before execution, as with a cookie (U-A48)", async () => {
     const api = await startTestApi();
-    const res = await api.gql(PROFILE_READ, { scope: "backend", id: getBaseline().users.editor.id }, { token: "not-a-token" });
+    const res = await api.gql(
+      PROFILE_READ,
+      { scope: "backend", id: getBaseline().users.editor.id },
+      { token: "not-a-token" }
+    );
     expect(res.errors).toEqual(UNAUTHENTICATED_ERRORS);
     expect(res.data).toBeNull();
   });
@@ -60,7 +84,10 @@ describe("context: Authorization header forms", () => {
 describe("formatError branch (b): the field authorization rejection", () => {
   it("an editor on users gets Access Denied / FORBIDDEN, exactly (U-A49)", async () => {
     const api = await startTestApi();
-    const token = await makeToken({ userId: getBaseline().users.editor.id, type: "access" });
+    const token = await makeToken({
+      userId: getBaseline().users.editor.id,
+      type: "access",
+    });
     const res = await api.gql(USERS_EMAILS, {}, { token });
     expect(res.status).toBe(200);
     expect(res.errors).toEqual(FORBIDDEN_ERRORS);
@@ -81,8 +108,15 @@ describe("formatError branch (b): the field authorization rejection", () => {
 describe("formatError branch (a): Prisma errors", () => {
   it("a where filter with an invalid date is answered with Bad request and no Prisma text (U-A50)", async () => {
     const api = await startTestApi();
-    const token = await makeToken({ userId: getBaseline().users.administrator.id, type: "access" });
-    const res = await api.gql(`query { users(where: { createdAt: "not a date" }) { totalCount } }`, {}, { token });
+    const token = await makeToken({
+      userId: getBaseline().users.administrator.id,
+      type: "access",
+    });
+    const res = await api.gql(
+      `query { users(where: { createdAt: "not a date" }) { totalCount } }`,
+      {},
+      { token }
+    );
     expect(res.errors).toHaveLength(1);
     expect(res.errors![0].message).toBe("Bad request");
     expect(JSON.stringify(res)).not.toMatch(/prisma/i);
@@ -94,21 +128,49 @@ describe("formatError branches (c), (d) and (e): errors that keep their message"
   it("an ApiError keeps its message and gets the code of its status: 400 BAD_REQUEST, 401 UNAUTHORIZED, 403 FORBIDDEN (U-A51)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
-    const reset = await api.gql(AUTH_PASSWORD_RESET, { password: "a-long-password-1", token: "garbage" });
-    expect(bodyOf(reset).errors).toEqual([{ message: "[auth.authResetPassword] Password reset failed", code: "BAD_REQUEST" }]);
+    const reset = await api.gql(AUTH_PASSWORD_RESET, {
+      password: "a-long-password-1",
+      token: "garbage",
+    });
+    expect(bodyOf(reset).errors).toEqual([
+      {
+        message: "[auth.authResetPassword] Password reset failed",
+        code: "BAD_REQUEST",
+      },
+    ]);
 
-    const verify = await api.gql(`mutation { authVerifyEmail(token: "garbage") { result } }`);
-    expect(bodyOf(verify).errors).toEqual([{ message: "Email verification failed", code: "UNAUTHORIZED" }]);
+    const verify = await api.gql(
+      `mutation { authVerifyEmail(token: "garbage") { result } }`
+    );
+    expect(bodyOf(verify).errors).toEqual([
+      { message: "Email verification failed", code: "UNAUTHORIZED" },
+    ]);
 
     const cookie = `refreshToken=${await makeToken({ userId: editor.id, type: "refresh" })}`; // signed, but no database row
-    const refresh = await api.gql(`mutation { authRefresh(scope: "backend") { tokens { access { expires } } } }`, {}, { cookie });
-    expect(bodyOf(refresh).errors).toEqual([{ message: "[auth.authRefresh] Please authenticate (2)", code: "FORBIDDEN" }]);
+    const refresh = await api.gql(
+      `mutation { authRefresh(scope: "backend") { tokens { access { expires } } } }`,
+      {},
+      { cookie }
+    );
+    expect(bodyOf(refresh).errors).toEqual([
+      {
+        message: "[auth.authRefresh] Please authenticate (2)",
+        code: "FORBIDDEN",
+      },
+    ]);
   });
 
   it("an ApiError of another status keeps its message (U-A51)", async () => {
     const api = await startTestApi();
-    const token = await makeToken({ userId: getBaseline().users.administrator.id, type: "access" });
-    const res = await api.gql(`query { userRead(scope: "backend", id: 99999) { id } }`, {}, { token });
+    const token = await makeToken({
+      userId: getBaseline().users.administrator.id,
+      type: "access",
+    });
+    const res = await api.gql(
+      `query { userRead(scope: "backend", id: 99999) { id } }`,
+      {},
+      { token }
+    );
     expect(res.errors).toHaveLength(1);
     expect(res.errors![0].message).toBe("Not found");
     expect(res.data).toBeNull();
@@ -117,8 +179,14 @@ describe("formatError branches (c), (d) and (e): errors that keep their message"
   it("an AuthenticationError of a resolver passes unchanged (U-A51)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
-    const res = await api.gql(AUTH_LOGIN, { scope: "backend", email: editor.email, password: "wrong-password" });
-    expect(res.errors).toEqual([{ message: "Login Failed", extensions: { code: "UNAUTHENTICATED" } }]);
+    const res = await api.gql(AUTH_LOGIN, {
+      scope: "backend",
+      email: editor.email,
+      password: "wrong-password",
+    });
+    expect(res.errors).toEqual([
+      { message: "Login Failed", extensions: { code: "UNAUTHENTICATED" } },
+    ]);
   });
 
   it("an unknown field is a validation error with its message and GRAPHQL_VALIDATION_FAILED, and HTTP 400 (U-A51)", async () => {
@@ -126,41 +194,59 @@ describe("formatError branches (c), (d) and (e): errors that keep their message"
     const res = await api.gql(`query { noSuchField }`);
     expect(res.status).toBe(400);
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe('Cannot query field "noSuchField" on type "Query".');
+    expect(res.errors![0].message).toBe(
+      'Cannot query field "noSuchField" on type "Query".'
+    );
     expect(res.errors![0].extensions?.code).toBe("GRAPHQL_VALIDATION_FAILED");
   });
 
   it("an invalid variable value is a user-input error that keeps its message and BAD_USER_INPUT (U-A51)", async () => {
     const api = await startTestApi();
-    const res = await api.gql(AUTH_LOGIN, { scope: "backend", email: "not-an-email", password: "x" });
+    const res = await api.gql(AUTH_LOGIN, {
+      scope: "backend",
+      email: "not-an-email",
+      password: "x",
+    });
     expect(res.status).toBe(400);
     expect(res.errors).toHaveLength(1);
     expect(res.errors![0].extensions?.code).toBe("BAD_USER_INPUT");
-    expect(res.errors![0].message).toContain("Value is not a valid email address: not-an-email");
+    expect(res.errors![0].message).toContain(
+      "Value is not a valid email address: not-an-email"
+    );
   });
 });
 
 describe("formatError branch (f): the fallback", () => {
   it("a query that does not parse is answered as '<name> <message>' and logged as untracked (U-A52)", async () => {
     const api = await startTestApi();
-    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const logged = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const res = await api.gql(`query { users( `);
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe("SyntaxError Syntax Error: Expected Name, found <EOF>.");
+    expect(res.errors![0].message).toBe(
+      "SyntaxError Syntax Error: Expected Name, found <EOF>."
+    );
     expect(logged).toHaveBeenCalledTimes(1);
-    expect(String(logged.mock.calls[0][0])).toContain("Untracked GraphQL Error SyntaxError");
+    expect(String(logged.mock.calls[0][0])).toContain(
+      "Untracked GraphQL Error SyntaxError"
+    );
     expect(JSON.stringify(res.errors)).not.toContain("stacktrace");
   });
 
   it("a selected refresh token is refused by the JWT scalar and answered through the fallback, without the token (U-A52)", async () => {
     const api = await startTestApi();
-    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const logged = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const editor = getBaseline().users.editor;
     const res = await api.gql(
       `mutation { authLogin(scope: "backend", email: "${editor.email}", password: "${editor.password}") { tokens { refresh { token } } } }`
     );
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe("GraphQLError Value is not a valid JWT: content is hidden ;-P");
+    expect(res.errors![0].message).toBe(
+      "GraphQLError Value is not a valid JWT: content is hidden ;-P"
+    );
     expect(logged).toHaveBeenCalledTimes(1);
   });
 });
@@ -168,8 +254,13 @@ describe("formatError branch (f): the fallback", () => {
 describe("formatError without NODE_ENV development", () => {
   it("the ApiError of a refused reset carries no stack trace in the default environment (U-A53)", async () => {
     const api = await startTestApi();
-    const res = await api.gql(AUTH_PASSWORD_RESET, { password: "a-long-password-1", token: "garbage" });
+    const res = await api.gql(AUTH_PASSWORD_RESET, {
+      password: "a-long-password-1",
+      token: "garbage",
+    });
     expect(res.errors?.[0].extensions?.code).toBe("BAD_REQUEST");
-    expect((res.errors![0].extensions as any)?.exception?.stacktrace).toBeUndefined();
+    expect(
+      (res.errors![0].extensions as any)?.exception?.stacktrace
+    ).toBeUndefined();
   });
 });

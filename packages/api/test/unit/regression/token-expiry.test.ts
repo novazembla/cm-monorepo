@@ -9,7 +9,14 @@ import { FIXED_NOW, freezeDate } from "../../support/time";
 const ONE_SECOND = 1000;
 const ONE_MINUTE = 60 * ONE_SECOND;
 
-const tokenExpiringAt = (expires: Date) => generateToken("backend", { id: 7, scope: "backend" }, "editor", expires, "access");
+const tokenExpiringAt = (expires: Date) =>
+  generateToken(
+    "backend",
+    { id: 7, scope: "backend" },
+    "editor",
+    expires,
+    "access"
+  );
 
 describe("token expiry", () => {
   it("a token whose expiry was one second ago is rejected with 401", () => {

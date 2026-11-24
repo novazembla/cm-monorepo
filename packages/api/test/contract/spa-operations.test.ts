@@ -10,10 +10,19 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { GraphQLObjectType, GraphQLSchema } from "graphql";
 import * as core from "@culturemap/core";
-import { collectInlineGql, collectSpaCoreImports, isDocumentNode, loadRuntimeSchema, parseInline, rootFieldsOf } from "./collect-documents";
+import {
+  collectInlineGql,
+  collectSpaCoreImports,
+  isDocumentNode,
+  loadRuntimeSchema,
+  parseInline,
+  rootFieldsOf,
+} from "./collect-documents";
 
 const coreExports = core as Record<string, unknown>;
-const imported = [...collectSpaCoreImports().entries()].sort(([a], [b]) => a.localeCompare(b));
+const imported = [...collectSpaCoreImports().entries()].sort(([a], [b]) =>
+  a.localeCompare(b)
+);
 const inline = collectInlineGql();
 
 let schema: GraphQLSchema;
@@ -27,24 +36,40 @@ const missingRootFields = (fields: ReturnType<typeof rootFieldsOf>) => {
     mutation: schema.getMutationType(),
     subscription: schema.getSubscriptionType(),
   };
-  return fields.filter(({ operation, field }) => !roots[operation]?.getFields()[field]).map(({ operation, field }) => `${operation}.${field}`);
+  return fields
+    .filter(({ operation, field }) => !roots[operation]?.getFields()[field])
+    .map(({ operation, field }) => `${operation}.${field}`);
 };
 
 describe("contract: operations used by the admin SPA exist in the schema (C7)", () => {
   it("C7 the collector finds the core documents the SPA imports", () => {
     expect(imported.length).toBeGreaterThanOrEqual(40);
-    expect(imported.map(([n]) => n)).toEqual(expect.arrayContaining(["dataImportCreateMutationGQL", "dataExportCreateMutationGQL", "eventUpdateMutationGQL"]));
+    expect(imported.map(([n]) => n)).toEqual(
+      expect.arrayContaining([
+        "dataImportCreateMutationGQL",
+        "dataExportCreateMutationGQL",
+        "eventUpdateMutationGQL",
+      ])
+    );
   });
 
-  it.each(imported.map(([name, files]) => [name, files]))("C7 core %s (imported by the SPA) exists and its root fields are in the schema", (name, files) => {
-    const doc = coreExports[name];
-    expect(isDocumentNode(doc), `${name} imported by ${files.join(", ")} is not a DocumentNode exported by @culturemap/core`).toBe(true);
-    const fields = rootFieldsOf(doc as any);
-    expect(fields.length).toBeGreaterThan(0);
-    expect(missingRootFields(fields)).toEqual([]);
-  });
+  it.each(imported.map(([name, files]) => [name, files]))(
+    "C7 core %s (imported by the SPA) exists and its root fields are in the schema",
+    (name, files) => {
+      const doc = coreExports[name];
+      expect(
+        isDocumentNode(doc),
+        `${name} imported by ${files.join(", ")} is not a DocumentNode exported by @culturemap/core`
+      ).toBe(true);
+      const fields = rootFieldsOf(doc as any);
+      expect(fields.length).toBeGreaterThan(0);
+      expect(missingRootFields(fields)).toEqual([]);
+    }
+  );
 
-  it.each(inline.map((d) => [`${d.id}${d.variable ? ` (${d.variable})` : ""}`, d]))("C7 inline %s root fields are in the schema", (_label, d) => {
+  it.each(
+    inline.map((d) => [`${d.id}${d.variable ? ` (${d.variable})` : ""}`, d])
+  )("C7 inline %s root fields are in the schema", (_label, d) => {
     const fields = rootFieldsOf(parseInline(d));
     expect(fields.length).toBeGreaterThan(0);
     expect(missingRootFields(fields)).toEqual([]);

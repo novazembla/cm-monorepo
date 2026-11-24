@@ -1,6 +1,6 @@
 import { lazy } from "react";
-import type { RoutePrivateParams } from '~/types';
-import { moduleRootPath } from './moduleConfig';
+import type { RoutePrivateParams } from "~/types";
+import { moduleRootPath } from "./moduleConfig";
 
 const Create = lazy(() => import("./Create"));
 const CreateTourStop = lazy(() => import("./CreateTourStop"));
@@ -38,5 +38,5 @@ export const toursRoutes: RoutePrivateParams[] = [
     path: `${moduleRootPath}`,
     component: Index,
     userCan: "tourReadOwn",
-  }
+  },
 ];

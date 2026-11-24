@@ -36,7 +36,9 @@ async function expectBasicThreeEvents(ownerId: number) {
   expect(jazz.meta).toMatchObject({ eventId: "csv-e1" });
   expect(jazz.isFree).toBe(true);
   expect(jazz.terms.map((t) => t.id)).toEqual([konzert]);
-  expect(jazz.description_de).toBe("<p>Ein Abend mit Jazz.<br>Zweite Zeile</p>");
+  expect(jazz.description_de).toBe(
+    "<p>Ein Abend mit Jazz.<br>Zweite Zeile</p>"
+  );
   expect(jazz.description_en).toBe("<p>An evening of jazz.</p>");
   expect(jazz.address).toBe("<p>Teststraße 1<br>10115 Berlin</p>");
   expect(jazz.organiser).toBe("<p>Kulturverein Test</p>");
@@ -56,7 +58,9 @@ async function expectBasicThreeEvents(ownerId: number) {
   expect(licht.title_en).toBe("Lichtausstellung");
   expect(licht.isFree).toBe(false);
   expect(licht.terms.map((t) => t.id)).toEqual([ausstellung]);
-  expect(licht.dates.map((d) => iso(d.begin))).toEqual(["2030-06-03T08:00:00.000Z"]);
+  expect(licht.dates.map((d) => iso(d.begin))).toEqual([
+    "2030-06-03T08:00:00.000Z",
+  ]);
 
   // no new terms were created
   expect(await testDb().term.count()).toBe(3);
@@ -76,7 +80,11 @@ describe("CSV import: headers and format", () => {
     await expectBasicThreeEvents(editor.user.id);
 
     // the events are visible through the API as well
-    const res = await a.gql(eventsQueryGQL, { where: {}, orderBy: { id: "asc" }, pageIndex: 0, pageSize: 10 }, { as: editor });
+    const res = await a.gql(
+      eventsQueryGQL,
+      { where: {}, orderBy: { id: "asc" }, pageIndex: 0, pageSize: 10 },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(res.data.events.totalCount).toBe(3);
     expect(res.data.events.events.map((e: any) => e.status)).toEqual([7, 7, 7]);
@@ -86,7 +94,10 @@ describe("CSV import: headers and format", () => {
     const a = await api();
     const editor = await a.loginAs("editor");
 
-    const result = await importCsv({ csv: "events-de-bom-mixed-case.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-de-bom-mixed-case.csv",
+      as: editor,
+    });
 
     expect(result.mapping.map((m) => m.headerKey)).toEqual([
       "eventId",
@@ -111,11 +122,26 @@ describe("CSV import: headers and format", () => {
     const a = await api();
     const editor = await a.loginAs("editor");
 
-    const result = await importCsv({ csv: "events-unknown-headers.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-unknown-headers.csv",
+      as: editor,
+    });
 
-    expect(result.mapping.filter((m) => m.headerKey.startsWith("unkown-"))).toEqual([
-      { header: "Internal Note", headerKey: "unkown-1", row: "SECRET-NOTE-VALUE", match: "unkown-1" },
-      { header: "", headerKey: "unkown-2", row: "EMPTY-HEADER-VALUE", match: "unkown-2" },
+    expect(
+      result.mapping.filter((m) => m.headerKey.startsWith("unkown-"))
+    ).toEqual([
+      {
+        header: "Internal Note",
+        headerKey: "unkown-1",
+        row: "SECRET-NOTE-VALUE",
+        match: "unkown-1",
+      },
+      {
+        header: "",
+        headerKey: "unkown-2",
+        row: "EMPTY-HEADER-VALUE",
+        match: "unkown-2",
+      },
     ]);
     expect(result.status).toBe(DataImportStatus.PROCESSED);
 
@@ -138,7 +164,8 @@ describe("CSV import: headers and format", () => {
         mapping.map((m) => {
           if (m.headerKey === "address") return { ...m, match: "organiser" };
           if (m.headerKey === "organiser") return { ...m, match: "address" };
-          if (m.header === "Kurztext Englisch") return { ...m, match: "description-en" };
+          if (m.header === "Kurztext Englisch")
+            return { ...m, match: "description-en" };
           return m;
         }),
     });
@@ -156,13 +183,18 @@ describe("CSV import: headers and format", () => {
     const base = getBaseline();
     const a = await api();
     const editor = await a.loginAs("editor");
-    const { importId } = await seedImport({ csv: "events-too-few-columns.csv", ownerId: base.users.editor.id });
+    const { importId } = await seedImport({
+      csv: "events-too-few-columns.csv",
+      ownerId: base.users.editor.id,
+    });
 
     await runImport(importId).catch(() => undefined);
 
     const read = await readImport(importId, editor);
     expect(read.status).toBe(DataImportStatus.ERROR);
-    expect(read.errors.join("\n")).toMatch(/did not contain the minimum number of columns/);
+    expect(read.errors.join("\n")).toMatch(
+      /did not contain the minimum number of columns/
+    );
   });
 
   it("CSV-c6 a row with a wrong column count is skipped with a warning; the other rows are imported", async () => {
@@ -170,10 +202,21 @@ describe("CSV import: headers and format", () => {
     const editor = await a.loginAs("editor");
 
     // the broken row is row 7, behind the 5 rows the upload's initial parse reads
-    const result = await importCsv({ csv: "events-invalid-row.csv", as: editor });
+    const result = await importCsv({
+      csv: "events-invalid-row.csv",
+      as: editor,
+    });
 
     const titles = (await eventsInDb()).map((e) => e.title_en);
-    expect(titles).toEqual(["Row 1", "Row 2", "Row 3", "Row 4", "Row 5", "Row 6", "Row 8"]);
+    expect(titles).toEqual([
+      "Row 1",
+      "Row 2",
+      "Row 3",
+      "Row 4",
+      "Row 5",
+      "Row 6",
+      "Row 8",
+    ]);
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toMatch(/^Invalid row .*Row 7 broken/);
     expect(result.status).toBe(DataImportStatus.PROCESSED);
@@ -183,17 +226,25 @@ describe("CSV import: headers and format", () => {
     const a = await api();
     const editor = await a.loginAs("editor");
 
-    const prepared = await prepareImport({ csv: "events-de-messages.csv", as: editor, lang: "de" });
+    const prepared = await prepareImport({
+      csv: "events-de-messages.csv",
+      as: editor,
+      lang: "de",
+    });
     await runImport(prepared.importId);
     const read = await readImport(prepared.importId, editor);
 
     expect(read.status).toBe(DataImportStatus.PROCESSED);
     expect(read.log[0]).toBe("Beginne DataImport ...");
     expect(read.log).toContain("Importierung beendet: 2 Zeilen bearbeitet");
-    expect(read.log.filter((l) => /Veranstaltung mit der ID \d+ erstellt$/.test(l))).toHaveLength(2);
+    expect(
+      read.log.filter((l) => /Veranstaltung mit der ID \d+ erstellt$/.test(l))
+    ).toHaveLength(2);
     expect(read.warnings).toEqual([
       "Konnte Kartenpunkt nicht mittels Veranstaltungsort ID 9999 identifizieren",
     ]);
-    expect(read.log.join("\n")).not.toMatch(/Starting to process|Import done|Created new event/);
+    expect(read.log.join("\n")).not.toMatch(
+      /Starting to process|Import done|Created new event/
+    );
   });
 });

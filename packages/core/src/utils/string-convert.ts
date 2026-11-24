@@ -11,7 +11,7 @@ export class StringConvert {
   static toFloat = (value: string | unknown): number | null => {
     if (
       !isParsableNumeric(
-        typeof value === "number" ? value.toString(10) : value ?? ""
+        typeof value === "number" ? value.toString(10) : (value ?? "")
       )
     ) {
       return null;

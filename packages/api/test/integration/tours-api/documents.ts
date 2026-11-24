@@ -13,7 +13,13 @@
  * - `formStateOf(id)` reads what Update.tsx would load for a tour from the test DB.
  */
 import { print } from "graphql";
-import { tourCreateMutationGQL, tourDeleteMutationGQL, tourQueryGQL, toursQueryGQL, tourUpdateMutationGQL } from "@culturemap/core";
+import {
+  tourCreateMutationGQL,
+  tourDeleteMutationGQL,
+  tourQueryGQL,
+  toursQueryGQL,
+  tourUpdateMutationGQL,
+} from "@culturemap/core";
 import { testDb } from "../../support/db";
 
 export const TOUR_CREATE = print(tourCreateMutationGQL);
@@ -100,7 +106,15 @@ export const TOUR_FIELDS_QUERY = /* GraphQL */ `
 `;
 
 export type ML = { de?: string; en?: string };
-const MULTI_LANG = ["title", "slug", "duration", "distance", "teaser", "description", "metaDesc"] as const;
+const MULTI_LANG = [
+  "title",
+  "slug",
+  "duration",
+  "distance",
+  "teaser",
+  "description",
+  "metaDesc",
+] as const;
 type MultiLangField = (typeof MULTI_LANG)[number];
 
 export interface HeroImageForm {
@@ -130,12 +144,21 @@ const multiLang = (o: Partial<Record<MultiLangField, ML>>) =>
   Object.fromEntries(
     MULTI_LANG.map((field) => {
       const v = o[field] ?? {};
-      return [field, Object.fromEntries((["de", "en"] as const).filter((l) => v[l]).map((l) => [l, v[l]]))];
+      return [
+        field,
+        Object.fromEntries(
+          (["de", "en"] as const).filter((l) => v[l]).map((l) => [l, v[l]])
+        ),
+      ];
     })
   );
 
 /** Variables (`data`) of `tourCreate` as Create.tsx sends them (always DRAFT, owner = the logged-in user, path {}). */
-export const createPayload = (o: Omit<TourForm, "status" | "orderNumber" | "path" | "heroImage"> & { orderNumber?: number }) => ({
+export const createPayload = (
+  o: Omit<TourForm, "status" | "orderNumber" | "path" | "heroImage"> & {
+    orderNumber?: number;
+  }
+) => ({
   owner: { connect: { id: o.ownerId } },
   status: 1,
   orderNumber: o.orderNumber ?? 1,
@@ -168,9 +191,15 @@ export const updatePayload = (o: TourForm) => ({
 
 /** The form state Update.tsx would load for tour `id`, read from the test DB. */
 export const formStateOf = async (id: number): Promise<TourForm> => {
-  const t = await testDb().tour.findUnique({ where: { id }, include: { heroImage: true } });
+  const t = await testDb().tour.findUnique({
+    where: { id },
+    include: { heroImage: true },
+  });
   if (!t) throw new Error(`tour ${id} not found in test DB`);
-  const ml = (de: string | null, en: string | null): ML => ({ de: de ?? "", en: en ?? "" });
+  const ml = (de: string | null, en: string | null): ML => ({
+    de: de ?? "",
+    en: en ?? "",
+  });
   return {
     ownerId: t.ownerId,
     status: t.status,
@@ -197,4 +226,5 @@ export const formStateOf = async (id: number): Promise<TourForm> => {
 };
 
 /** Ids of a GraphQL list result, sorted. */
-export const idsOf = (items: { id: number }[] | null | undefined): number[] => (items ?? []).map((i) => i.id).sort((a, b) => a - b);
+export const idsOf = (items: { id: number }[] | null | undefined): number[] =>
+  (items ?? []).map((i) => i.id).sort((a, b) => a - b);

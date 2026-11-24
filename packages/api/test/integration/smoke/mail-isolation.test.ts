@@ -21,7 +21,10 @@ let a: MailCapture;
 let b: MailCapture;
 let noAuthId: string | undefined;
 
-async function send(smtp: { host: string; port: number; user?: string }, subject: string) {
+async function send(
+  smtp: { host: string; port: number; user?: string },
+  subject: string
+) {
   const transport = nodemailer.createTransport({
     host: smtp.host,
     port: smtp.port,
@@ -29,7 +32,12 @@ async function send(smtp: { host: string; port: number; user?: string }, subject
     ...(smtp.user ? { auth: { user: smtp.user, pass: "x" } } : {}),
   });
   try {
-    await transport.sendMail({ from: "noreply@test.local", to: TO, subject, text: subject });
+    await transport.sendMail({
+      from: "noreply@test.local",
+      to: TO,
+      subject,
+      text: subject,
+    });
   } finally {
     transport.close();
   }
@@ -41,7 +49,9 @@ async function findAnyTag(httpUrl: string, subject: string): Promise<string[]> {
   const res = await fetch(`${httpUrl}/api/v1/search?query=${query}&limit=50`);
   if (!res.ok) throw new Error(`mailpit search: HTTP ${res.status}`);
   const body: any = await res.json();
-  return (body.messages ?? []).filter((m: any) => m.Subject === subject).map((m: any) => m.ID);
+  return (body.messages ?? [])
+    .filter((m: any) => m.Subject === subject)
+    .map((m: any) => m.ID);
 }
 
 describe("smoke: mail capture isolation in the shared Mailpit", () => {
@@ -75,14 +85,21 @@ describe("smoke: mail capture isolation in the shared Mailpit", () => {
     const ids = await vi.waitFor(
       async () => {
         const found = await findAnyTag(a.httpUrl, subjectNoAuth);
-        if (found.length !== 1) throw new Error(`untagged message not in Mailpit yet (${found.length})`);
+        if (found.length !== 1)
+          throw new Error(
+            `untagged message not in Mailpit yet (${found.length})`
+          );
         return found;
       },
       { timeout: 5_000, interval: 100 }
     );
     noAuthId = ids[0];
-    expect((await a.messages(TO)).map((m) => m.subject)).not.toContain(subjectNoAuth);
-    expect((await b.messages(TO)).map((m) => m.subject)).not.toContain(subjectNoAuth);
+    expect((await a.messages(TO)).map((m) => m.subject)).not.toContain(
+      subjectNoAuth
+    );
+    expect((await b.messages(TO)).map((m) => m.subject)).not.toContain(
+      subjectNoAuth
+    );
     expect((await a.messages()).map((m) => m.subject)).toEqual([subjectA]);
     expect((await b.messages()).map((m) => m.subject)).toEqual([subjectB]);
   }, 30_000);

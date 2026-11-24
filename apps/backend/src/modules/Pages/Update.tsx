@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import {
   backButtonAccessRules,
   updateButtonAccessRules,
@@ -88,11 +91,14 @@ const Update = () => {
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
 
-  const { data, loading, error } = useQuery<any>(pageAndContentAuthorsQueryGQL, {
-    variables: {
-      id: parseInt(router.query.id, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<any>(
+    pageAndContentAuthorsQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.id, 10),
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = usePageUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
@@ -116,25 +122,28 @@ const Update = () => {
   useEffect(() => {
     if (!data || !data.page) return;
 
-    reset({
-      ...multiLangJsonToRHFormData(
-        filteredOutputByWhitelist(
-          data.page,
-          ["ownerId", "status"],
-          multiLangFields
+    reset(
+      {
+        ...multiLangJsonToRHFormData(
+          filteredOutputByWhitelist(
+            data.page,
+            ["ownerId", "status"],
+            multiLangFields
+          ),
+          multiLangFields,
+          config.activeLanguages
         ),
-        multiLangFields,
-        config.activeLanguages
-      ),
-      heroImage: data.page.heroImage?.id,
-      heroImage_cropPosition: data.page.heroImage?.cropPosition,
-      ...multiLangTranslationsJsonRHFormData(
-        data?.page?.heroImage,
-        ["alt", "credits"],
-        config.activeLanguages,
-        "heroImage"
-      ),
-    }, resetOnLoadOptions);
+        heroImage: data.page.heroImage?.id,
+        heroImage_cropPosition: data.page.heroImage?.cropPosition,
+        ...multiLangTranslationsJsonRHFormData(
+          data?.page?.heroImage,
+          ["alt", "credits"],
+          config.activeLanguages,
+          "heroImage"
+        ),
+      },
+      resetOnLoadOptions
+    );
   }, [reset, data, config.activeLanguages]);
 
   const onSubmit = async (

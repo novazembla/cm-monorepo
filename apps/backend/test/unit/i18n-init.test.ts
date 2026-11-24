@@ -29,26 +29,42 @@ describe("the real i18n init (AD-I)", () => {
   it("an unknown key gives its default with the interpolation values filled in, unescaped (AD-I1)", async () => {
     await i18n.changeLanguage("en");
 
-    expect(i18n.t("unit.test.unknown.key", "Hello {{name}}, you have {{count}} <b>items</b> & more", { name: "Ada", count: 3 })).toBe(
-      "Hello Ada, you have 3 <b>items</b> & more"
-    );
+    expect(
+      i18n.t(
+        "unit.test.unknown.key",
+        "Hello {{name}}, you have {{count}} <b>items</b> & more",
+        { name: "Ada", count: 3 }
+      )
+    ).toBe("Hello Ada, you have 3 <b>items</b> & more");
   });
 
   it("the same unknown key gives the same default in German (AD-I1)", async () => {
     await i18n.changeLanguage("de");
 
-    expect(i18n.t("unit.test.unknown.key", "Hello {{name}}", { name: "Ada" })).toBe("Hello Ada");
+    expect(
+      i18n.t("unit.test.unknown.key", "Hello {{name}}", { name: "Ada" })
+    ).toBe("Hello Ada");
   });
 
   it("a missing interpolation value leaves an empty string in its place (AD-I2)", async () => {
     await i18n.changeLanguage("en");
 
     expect(i18n.t("unit.test.unknown.key", "Hello {{name}}!")).toBe("Hello !");
-    expect(i18n.t("unit.test.unknown.key", "{{first}} and {{second}}", { first: "one" })).toBe("one and ");
+    expect(
+      i18n.t("unit.test.unknown.key", "{{first}} and {{second}}", {
+        first: "one",
+      })
+    ).toBe("one and ");
   });
 
   it("a key whose resource value is null gives the default string, not null (AD-I3)", async () => {
-    i18n.addResourceBundle("en", "translation", { unitTestNull: { value: null } }, true, true);
+    i18n.addResourceBundle(
+      "en",
+      "translation",
+      { unitTestNull: { value: null } },
+      true,
+      true
+    );
     await i18n.changeLanguage("en");
 
     expect(i18n.t("unitTestNull.value", "the default")).toBe("the default");
@@ -57,38 +73,63 @@ describe("the real i18n init (AD-I)", () => {
   it("a key that is in neither language and has no default is returned as the key, never null (AD-I3)", async () => {
     await i18n.changeLanguage("en");
 
-    expect(i18n.t("unit.test.missing.and.without.default")).toBe("unit.test.missing.and.without.default");
+    expect(i18n.t("unit.test.missing.and.without.default")).toBe(
+      "unit.test.missing.and.without.default"
+    );
   });
 
   for (const lng of ["en", "de"]) {
     it(`editor.count.characters (${lng}): one uses the characters_one string and any other count the characters_other string (AD-I4)`, async () => {
       await i18n.changeLanguage(lng);
-      const one = String(i18n.getResource(lng, "translation", "editor.count.characters_one"));
-      const other = String(i18n.getResource(lng, "translation", "editor.count.characters_other"));
-      const fill = (text: string, count: number) => text.replace("{{count}}", String(count)).replace("{{maxLength}}", "750");
+      const one = String(
+        i18n.getResource(lng, "translation", "editor.count.characters_one")
+      );
+      const other = String(
+        i18n.getResource(lng, "translation", "editor.count.characters_other")
+      );
+      const fill = (text: string, count: number) =>
+        text
+          .replace("{{count}}", String(count))
+          .replace("{{maxLength}}", "750");
 
-      expect(i18n.t("editor.count.characters", "x", { count: 1, maxLength: 750 })).toBe(fill(one, 1));
-      expect(i18n.t("editor.count.characters", "x", { count: 2, maxLength: 750 })).toBe(fill(other, 2));
+      expect(
+        i18n.t("editor.count.characters", "x", { count: 1, maxLength: 750 })
+      ).toBe(fill(one, 1));
+      expect(
+        i18n.t("editor.count.characters", "x", { count: 2, maxLength: 750 })
+      ).toBe(fill(other, 2));
     });
   }
 
   it("[BUG] KB-18201 the English count says '1/750 character' for one character", async () => {
     await i18n.changeLanguage("en");
 
-    expect(i18n.t("editor.count.characters", "x", { count: 1, maxLength: 750 })).toBe("1/750 character");
+    expect(
+      i18n.t("editor.count.characters", "x", { count: 1, maxLength: 750 })
+    ).toBe("1/750 character");
   });
 
   it("[BUG] KB-18201 the German count uses the German word, not 'character'", async () => {
     await i18n.changeLanguage("de");
 
-    expect(i18n.t("editor.count.characters", "x", { count: 1, maxLength: 750 })).not.toMatch(/character/);
-    expect(i18n.t("editor.count.characters", "x", { count: 2, maxLength: 750 })).not.toMatch(/character/);
+    expect(
+      i18n.t("editor.count.characters", "x", { count: 1, maxLength: 750 })
+    ).not.toMatch(/character/);
+    expect(
+      i18n.t("editor.count.characters", "x", { count: 2, maxLength: 750 })
+    ).not.toMatch(/character/);
   });
 
   it("an empty string in the German file is returned as empty text, not as the key or another language (AD-I7)", async () => {
     await i18n.changeLanguage("de");
 
-    expect(i18n.getResource("de", "translation", "validation.page.passwordreset.passwordDoNotMatch")).toBe("");
+    expect(
+      i18n.getResource(
+        "de",
+        "translation",
+        "validation.page.passwordreset.passwordDoNotMatch"
+      )
+    ).toBe("");
     expect(i18n.t("validation.page.passwordreset.passwordDoNotMatch")).toBe("");
   });
 
@@ -102,7 +143,11 @@ describe("the real i18n init (AD-I)", () => {
 
     expect(i18n.language).toBe("en");
     expect(i18n.resolvedLanguage).toBe("en");
-    expect(i18n.t("editor.count.characters", "x", { count: 2, maxLength: 750 })).toBe("2/750 characters");
-    expect(i18n.t("unit.test.unknown.key", "Bonjour {{name}}", { name: "Ada" })).toBe("Bonjour Ada");
+    expect(
+      i18n.t("editor.count.characters", "x", { count: 2, maxLength: 750 })
+    ).toBe("2/750 characters");
+    expect(
+      i18n.t("unit.test.unknown.key", "Bonjour {{name}}", { name: "Ada" })
+    ).toBe("Bonjour Ada");
   });
 });

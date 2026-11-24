@@ -14,7 +14,9 @@ export const ModuleTourSchemaCreate = object().shape(
         .required(),
       [`teaser_${lang}`]:
         lang === defaultLanguage
-          ? string().nonEmptyHtml({ max: 200 }).required("validation.mixed.required")
+          ? string()
+              .nonEmptyHtml({ max: 200 })
+              .required("validation.mixed.required")
           : string().html({ max: 200 }),
 
       [`description_${lang}`]:
@@ -66,9 +68,11 @@ export const ModuleTourStopCreateSchema = object().shape(
       ...acc,
       [`title_${lang}`]: string().required(),
       [`teaser_${lang}`]:
-      lang === defaultLanguage
-        ? string().nonEmptyHtml({ max: 200 }).required("validation.mixed.required")
-        : string().html({ max: 200 }),
+        lang === defaultLanguage
+          ? string()
+              .nonEmptyHtml({ max: 200 })
+              .required("validation.mixed.required")
+          : string().html({ max: 200 }),
       [`description_${lang}`]:
         lang === defaultLanguage
           ? string().nonEmptyHtml().required("validation.mixed.required")

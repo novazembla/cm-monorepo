@@ -21,7 +21,12 @@ import {
 import { startTestApi, type Session, type TestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { DataImportStatus } from "../../support/factories";
-import { geocoderConfig, hereItems, startGeocoderStub, type GeocoderStub } from "../../support/geocoder";
+import {
+  geocoderConfig,
+  hereItems,
+  startGeocoderStub,
+  type GeocoderStub,
+} from "../../support/geocoder";
 import { runScript } from "../../support/scripts";
 import { sandboxPath } from "../../support/sandbox";
 
@@ -73,14 +78,20 @@ const scriptConfig = (stub: GeocoderStub) => ({
 /** Runs the import script in-process; resolves/rejects like the CLI exits 0/1. */
 export async function runImport(importId: number) {
   const stub = here ?? (await hereStub());
-  return runScript("processLocationDataImportFile", [`--importId=${importId}`], {
-    config: scriptConfig(stub),
-    env: { HERE_API_KEY: "stub-key" },
-  });
+  return runScript(
+    "processLocationDataImportFile",
+    [`--importId=${importId}`],
+    {
+      config: scriptConfig(stub),
+      env: { HERE_API_KEY: "stub-key" },
+    }
+  );
 }
 
 /** Runs the script and swallows a rejection (for cases that assert only DB state). */
-export const runImportSettled = async (importId: number): Promise<{ ok: boolean; error?: unknown }> => {
+export const runImportSettled = async (
+  importId: number
+): Promise<{ ok: boolean; error?: unknown }> => {
   try {
     await runImport(importId);
     return { ok: true };
@@ -135,8 +146,15 @@ export async function seedLocationTaxonomies() {
     },
   });
   const byName = (t: { terms: { id: number; name_de: string }[] }) =>
-    Object.fromEntries(t.terms.map((x) => [x.name_de, x.id])) as Record<string, number>;
-  return { type: byName(type), audience: byName(audience), agency: byName(agency) };
+    Object.fromEntries(t.terms.map((x) => [x.name_de, x.id])) as Record<
+      string,
+      number
+    >;
+  return {
+    type: byName(type),
+    audience: byName(audience),
+    agency: byName(agency),
+  };
 }
 
 /**
@@ -152,47 +170,94 @@ export async function prepareImport(o: {
   const a = await api();
   const created = await a.gql(
     dataImportCreateMutationGQL,
-    { data: { title: `CSV ${o.csv}`, type: "location", status: DataImportStatus.CREATED, lang: o.lang ?? "en" } },
+    {
+      data: {
+        title: `CSV ${o.csv}`,
+        type: "location",
+        status: DataImportStatus.CREATED,
+        lang: o.lang ?? "en",
+      },
+    },
     { as: o.as }
   );
   const importId = created.data?.dataImportCreate?.id;
-  if (created.errors || !importId) throw new Error(`setup: dataImportCreate failed: ${JSON.stringify(created.errors)}`);
+  if (created.errors || !importId)
+    throw new Error(
+      `setup: dataImportCreate failed: ${JSON.stringify(created.errors)}`
+    );
 
-  const up = await a.rest.importCsv({ importId, csvPath: csvFixture(o.csv), as: o.as });
-  if (up.status !== 200) throw new Error(`setup: POST /import returned ${up.status}: ${up.text().slice(0, 300)}`);
+  const up = await a.rest.importCsv({
+    importId,
+    csvPath: csvFixture(o.csv),
+    as: o.as,
+  });
+  if (up.status !== 200)
+    throw new Error(
+      `setup: POST /import returned ${up.status}: ${up.text().slice(0, 300)}`
+    );
   const body = up.json();
   if (!body.file)
-    throw new Error(`setup: POST /import rejected ${o.csv}: ${JSON.stringify(body.initialParseResult?.errors)}`);
+    throw new Error(
+      `setup: POST /import rejected ${o.csv}: ${JSON.stringify(body.initialParseResult?.errors)}`
+    );
 
   const read = await readImport(importId, o.as);
-  if (read.status !== DataImportStatus.ASSIGN) throw new Error(`setup: import ${importId} is ${read.status}, not ASSIGN`);
-  const mapping = o.remap ? o.remap(read.mapping.map((m) => ({ ...m }))) : read.mapping;
+  if (read.status !== DataImportStatus.ASSIGN)
+    throw new Error(`setup: import ${importId} is ${read.status}, not ASSIGN`);
+  const mapping = o.remap
+    ? o.remap(read.mapping.map((m) => ({ ...m })))
+    : read.mapping;
 
   const updated = await a.gql(
     dataImportUpdateMutationGQL,
-    { id: importId, data: { title: `CSV ${o.csv}`, type: "location", status: DataImportStatus.PROCESS, mapping } },
+    {
+      id: importId,
+      data: {
+        title: `CSV ${o.csv}`,
+        type: "location",
+        status: DataImportStatus.PROCESS,
+        mapping,
+      },
+    },
     { as: o.as }
   );
-  if (updated.errors) throw new Error(`setup: dataImportUpdate failed: ${JSON.stringify(updated.errors)}`);
+  if (updated.errors)
+    throw new Error(
+      `setup: dataImportUpdate failed: ${JSON.stringify(updated.errors)}`
+    );
   if (updated.data?.dataImportUpdate?.status !== DataImportStatus.PROCESS)
     throw new Error(`setup: import ${importId} not set to PROCESS`);
   return { importId, mapping };
 }
 
 /** dataImportRead over GraphQL. */
-export async function readImport(importId: number, as: Session): Promise<ImportRead> {
+export async function readImport(
+  importId: number,
+  as: Session
+): Promise<ImportRead> {
   const a = await api();
-  const res = await a.gql(dataImportReadQueryGQL, { id: importId, type: "location" }, { as });
+  const res = await a.gql(
+    dataImportReadQueryGQL,
+    { id: importId, type: "location" },
+    { as }
+  );
   if (res.errors || !res.data?.dataImportRead)
-    throw new Error(`setup: dataImportRead ${importId} failed: ${JSON.stringify(res.errors)}`);
+    throw new Error(
+      `setup: dataImportRead ${importId} failed: ${JSON.stringify(res.errors)}`
+    );
   return res.data.dataImportRead;
 }
 
 /** Full flow: prepare + run (rejections propagate) + read back. */
-export async function importCsv(o: Parameters<typeof prepareImport>[0]): Promise<ImportRead & { importId: number }> {
+export async function importCsv(
+  o: Parameters<typeof prepareImport>[0]
+): Promise<ImportRead & { importId: number }> {
   const prepared = await prepareImport(o);
   await runImport(prepared.importId);
-  return { ...(await readImport(prepared.importId, o.as)), importId: prepared.importId };
+  return {
+    ...(await readImport(prepared.importId, o.as)),
+    importId: prepared.importId,
+  };
 }
 
 export const locationInclude = {
@@ -201,15 +266,24 @@ export const locationInclude = {
 };
 
 /** All locations with terms and primary terms, ordered by id. */
-export const locationsInDb = () => testDb().location.findMany({ orderBy: { id: "asc" }, include: locationInclude });
+export const locationsInDb = () =>
+  testDb().location.findMany({
+    orderBy: { id: "asc" },
+    include: locationInclude,
+  });
 
 export const locationByTitle = async (titleDe: string) => {
-  const rows = await testDb().location.findMany({ where: { title_de: titleDe }, include: locationInclude });
-  if (rows.length > 1) throw new Error(`setup: ${rows.length} locations titled "${titleDe}"`);
+  const rows = await testDb().location.findMany({
+    where: { title_de: titleDe },
+    include: locationInclude,
+  });
+  if (rows.length > 1)
+    throw new Error(`setup: ${rows.length} locations titled "${titleDe}"`);
   return rows[0] ?? null;
 };
 
-export const importRow = (importId: number) => testDb().dataImport.findUnique({ where: { id: importId } });
+export const importRow = (importId: number) =>
+  testDb().dataImport.findUnique({ where: { id: importId } });
 
 /**
  * Mapping as the upload's initial parse builds it: one entry per header (`###`
@@ -229,7 +303,9 @@ export function mappingForCsv(csvText: string): MappingEntry[] {
       t === ""
         ? undefined
         : Object.keys(dataImportHeadersLocation).find((k) =>
-            Object.values(dataImportHeadersLocation[k]).some((label) => label.toLowerCase() === t.toLowerCase())
+            Object.values(dataImportHeadersLocation[k]).some(
+              (label) => label.toLowerCase() === t.toLowerCase()
+            )
           );
     const headerKey = key ?? `unkown-${(unknown += 1)}`;
     acc.push({ header: t, headerKey, row: values[i] ?? "", match: headerKey });
@@ -242,7 +318,12 @@ export function mappingForCsv(csvText: string): MappingEntry[] {
  * sandbox, creates the File row and a DataImport in `status`. For cases whose owner the
  * upload must not decide (contributor imports) or whose status is not PROCESS.
  */
-export async function seedImport(o: { csv: string; ownerId: number; status?: number; lang?: "en" | "de" }) {
+export async function seedImport(o: {
+  csv: string;
+  ownerId: number;
+  status?: number;
+  lang?: "en" | "de";
+}) {
   const f = getFactories();
   const dir = sandboxPath("csv", "seeded-locations");
   mkdirSync(dir, { recursive: true });
@@ -263,7 +344,12 @@ export async function seedImport(o: { csv: string; ownerId: number; status?: num
 /** The `qq` query of a HERE import request, split into its parts. */
 export const hereQuery = (path: string): Record<string, string> => {
   const qq = new URL(path, "http://stub").searchParams.get("qq") ?? "";
-  return Object.fromEntries(qq.split(";").filter(Boolean).map((p) => p.split("=").map(decodeURIComponent) as [string, string]));
+  return Object.fromEntries(
+    qq
+      .split(";")
+      .filter(Boolean)
+      .map((p) => p.split("=").map(decodeURIComponent) as [string, string])
+  );
 };
 
 export { hereItems };

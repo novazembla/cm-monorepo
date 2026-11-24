@@ -20,21 +20,35 @@ const fmt = new Intl.DateTimeFormat("en-GB", {
 
 const parts = (d: Date) => {
   const o: Record<string, number> = {};
-  for (const p of fmt.formatToParts(d)) if (p.type !== "literal") o[p.type] = parseInt(p.value, 10);
+  for (const p of fmt.formatToParts(d))
+    if (p.type !== "literal") o[p.type] = parseInt(p.value, 10);
   return o;
 };
 
 /** Minutes Berlin is ahead of UTC at instant `d` (60 in winter, 120 in summer). */
 export function berlinOffsetMinutes(d: Date): number {
   const p = parts(d);
-  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  const asUtc = Date.UTC(
+    p.year,
+    p.month - 1,
+    p.day,
+    p.hour,
+    p.minute,
+    p.second
+  );
   return Math.round((asUtc - Math.floor(d.getTime() / 1000) * 1000) / 60000);
 }
 
 /** "YYYY-MM-DD[ HH:MM[:SS]]" as Berlin wall time. */
 export function berlin(wall: string): Date {
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(wall.trim());
-  if (!m) throw new Error(`berlin(): cannot parse "${wall}" (expected "YYYY-MM-DD HH:MM")`);
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(
+      wall.trim()
+    );
+  if (!m)
+    throw new Error(
+      `berlin(): cannot parse "${wall}" (expected "YYYY-MM-DD HH:MM")`
+    );
   const [, y, mo, d, h = "0", mi = "0", s = "0"] = m;
   const guess = Date.UTC(+y, +mo - 1, +d, +h, +mi, +s);
   let t = guess - berlinOffsetMinutes(new Date(guess)) * 60000;
@@ -50,6 +64,8 @@ export function toBerlinDay(d: Date): string {
 
 /** "YYYY-MM-DD" + n days. */
 export function addDays(day: string, n: number): string {
-  const t = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) + n * 86400000;
+  const t =
+    Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) +
+    n * 86400000;
   return new Date(t).toISOString().slice(0, 10);
 }

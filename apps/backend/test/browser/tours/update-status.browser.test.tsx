@@ -26,11 +26,15 @@ const renderUpdate = (answered: number = PublishStatus.FORREVIEW) => {
   return renderWithProviders(<Update />, {
     ...tourUpdateRoute(tour.id),
     user: "editor",
-    handlers: { ...tourHandlers({ tour }), tourUpdate: (v: Record<string, any>) => answerWith(answered, v) },
+    handlers: {
+      ...tourHandlers({ tour }),
+      tourUpdate: (v: Record<string, any>) => answerWith(answered, v),
+    },
   });
 };
 
-const titleDe = () => page.getByRole("textbox", { name: "Title (de)", exact: true });
+const titleDe = () =>
+  page.getByRole("textbox", { name: "Title (de)", exact: true });
 const updateButton = () => page.getByRole("button", { name: "Update" });
 
 describe("Tours Update: the status after a save", () => {
@@ -40,12 +44,16 @@ describe("Tours Update: the status after a save", () => {
 
     await updateButton().click();
     await expect.poll(() => r.apollo.callsOf("tourUpdate")).toHaveLength(1);
-    expect(r.apollo.lastCall("tourUpdate")?.variables.data.status).toBe(PublishStatus.PUBLISHED);
+    expect(r.apollo.lastCall("tourUpdate")?.variables.data.status).toBe(
+      PublishStatus.PUBLISHED
+    );
 
     await expect.element(updateButton()).toBeEnabled();
     await updateButton().click();
     await expect.poll(() => r.apollo.callsOf("tourUpdate")).toHaveLength(2);
-    expect(r.apollo.lastCall("tourUpdate")?.variables.data.status).toBe(PublishStatus.FORREVIEW);
+    expect(r.apollo.lastCall("tourUpdate")?.variables.data.status).toBe(
+      PublishStatus.FORREVIEW
+    );
   });
 
   it("the Publish status select shows the status the API answered after a save", async () => {
@@ -55,7 +63,13 @@ describe("Tours Update: the status after a save", () => {
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("tourUpdate")).toBeDefined();
 
-    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
+    await expect
+      .poll(
+        () =>
+          page.getByRole("combobox", { name: "Publish status" }).element()
+            .textContent
+      )
+      .toBe("For review");
   });
 });
 
@@ -66,7 +80,13 @@ describe("Tours Update: the leave guard after a save", () => {
 
     await updateButton().click();
     await expect.poll(() => r.apollo.lastCall("tourUpdate")).toBeDefined();
-    await expect.poll(() => page.getByRole("combobox", { name: "Publish status" }).element().textContent).toBe("For review");
+    await expect
+      .poll(
+        () =>
+          page.getByRole("combobox", { name: "Publish status" }).element()
+            .textContent
+      )
+      .toBe("For review");
 
     await expect.poll(() => window.onbeforeunload).toBeNull();
   });

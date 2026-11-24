@@ -4,7 +4,11 @@ import httpStatus from "http-status";
 import type { Location as LocationRow } from "../generated/prisma/client.js";
 
 import { ApiError } from "../utils/index.js";
-import { apiUserCan, requestedPageSize, singleRecordWhere } from "./helpers/index.js";
+import {
+  apiUserCan,
+  requestedPageSize,
+  singleRecordWhere,
+} from "./helpers/index.js";
 import { getApiConfig } from "../config/index.js";
 import { daoLocation } from "../dao/index.js";
 import { locationSuggestionCreate } from "../services/serviceLocation.js";

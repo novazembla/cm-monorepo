@@ -23,8 +23,14 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import type { PrismaClient } from "../../packages/api/src/generated/prisma/client";
 import pg from "pg";
 import { assertTestDatabaseUrl } from "../../packages/api/test/support/env";
-import { seedBaseline, type Baseline } from "../../packages/api/test/support/baseline";
-import { createFactories, type Factories } from "../../packages/api/test/support/factories";
+import {
+  seedBaseline,
+  type Baseline,
+} from "../../packages/api/test/support/baseline";
+import {
+  createFactories,
+  type Factories,
+} from "../../packages/api/test/support/factories";
 import { API_ENV, CWD_DIR, STATE_FILE, type E2eState } from "../paths";
 
 let prisma: PrismaClient | undefined;
@@ -40,7 +46,9 @@ export function readState(): E2eState {
 export function e2eDb(): PrismaClient {
   if (!prisma) {
     const { databaseUrl } = readState();
-    prisma = new Prisma.PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl, max: 3 }) });
+    prisma = new Prisma.PrismaClient({
+      adapter: new PrismaPg({ connectionString: databaseUrl, max: 3 }),
+    });
   }
   return prisma;
 }
@@ -59,31 +67,65 @@ async function pgClient(): Promise<pg.Client> {
 
 export async function resetDb(): Promise<void> {
   const c = await pgClient();
-  if (truncateSql === undefined) throw new Error("resetDb: the TRUNCATE statement was not prepared");
+  if (truncateSql === undefined)
+    throw new Error("resetDb: the TRUNCATE statement was not prepared");
   await c.query(truncateSql);
 }
 
-export async function resetAndSeed(): Promise<{ base: Baseline; f: Factories; prisma: PrismaClient }> {
+export async function resetAndSeed(): Promise<{
+  base: Baseline;
+  f: Factories;
+  prisma: PrismaClient;
+}> {
   await resetDb();
   const db = e2eDb();
   const base = await seedBaseline(db);
   // factory images with real files land in the API's public dir (e2e/.cwd/public) with URLs on the e2e API
-  return { base, f: createFactories(db, base, { filesRoot: CWD_DIR, baseUrl: API_ENV.BASE_URL_API }), prisma: db };
+  return {
+    base,
+    f: createFactories(db, base, {
+      filesRoot: CWD_DIR,
+      baseUrl: API_ENV.BASE_URL_API,
+    }),
+    prisma: db,
+  };
 }
 
-export type TokenType = "access" | "refresh" | "preview" | "resetPassword" | "verifyEmail";
+export type TokenType =
+  | "access"
+  | "refresh"
+  | "preview"
+  | "resetPassword"
+  | "verifyEmail";
 
 /** The newest `Token` row of the user with this type, or undefined. Reset and verify tokens are read here (the stack has no mail server). */
-export async function tokenFor(userId: number, type: TokenType): Promise<string | undefined> {
-  const row = await e2eDb().token.findFirst({ where: { userId, type }, orderBy: { id: "desc" }, select: { token: true } });
+export async function tokenFor(
+  userId: number,
+  type: TokenType
+): Promise<string | undefined> {
+  const row = await e2eDb().token.findFirst({
+    where: { userId, type },
+    orderBy: { id: "desc" },
+    select: { token: true },
+  });
   return row?.token;
 }
 
 /** Waits (polls the database, no sleep) until the user has a token row of this type and returns the newest one. */
-export async function waitForToken(userId: number, type: TokenType, timeout = 10_000): Promise<string> {
+export async function waitForToken(
+  userId: number,
+  type: TokenType,
+  timeout = 10_000
+): Promise<string> {
   let found: string | undefined;
-  await expect.poll(async () => (found = await tokenFor(userId, type)), { timeout, message: `token row ${type} of user ${userId}` }).toBeTruthy();
-  if (found === undefined) throw new Error(`waitForToken: no token row ${type} for user ${userId}`);
+  await expect
+    .poll(async () => (found = await tokenFor(userId, type)), {
+      timeout,
+      message: `token row ${type} of user ${userId}`,
+    })
+    .toBeTruthy();
+  if (found === undefined)
+    throw new Error(`waitForToken: no token row ${type} for user ${userId}`);
   return found;
 }
 

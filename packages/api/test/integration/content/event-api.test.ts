@@ -12,7 +12,14 @@ import { eventUpdateMutationGQL, updatePayload } from "../events/documents";
 import { formStateOf } from "../events/helpers";
 
 const sortedDateIds = async (eventId: number) =>
-  (await testDb().eventDate.findMany({ where: { eventId }, select: { id: true } })).map((d) => d.id).sort((a, b) => a - b);
+  (
+    await testDb().eventDate.findMany({
+      where: { eventId },
+      select: { id: true },
+    })
+  )
+    .map((d) => d.id)
+    .sort((a, b) => a - b);
 
 describe("eventUpdate: matching sent dates with stored dates", () => {
   it("dates sent back unchanged with numeric ids keep their rows", async () => {
@@ -21,7 +28,11 @@ describe("eventUpdate: matching sent dates with stored dates", () => {
     const editor = await api.loginAs("editor");
     const before = await sortedDateIds(ev.id);
 
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload(await formStateOf(ev.id)) }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data: updatePayload(await formStateOf(ev.id)) },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(await sortedDateIds(ev.id)).toEqual(before);
   });
@@ -35,7 +46,11 @@ describe("eventUpdate: matching sent dates with stored dates", () => {
     const data = updatePayload(form);
     data.dates = form.dates!.map((d) => ({ ...d, id: String(d.id) }));
 
-    const res = await api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
+    const res = await api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     expect(await sortedDateIds(ev.id)).toEqual(before);
   });
@@ -47,8 +62,14 @@ describe("eventUpdate: matching sent dates with stored dates", () => {
     const prisma = await apiPrisma();
     const hold = holdCall(prisma.event, "update");
 
-    const pending = api.gql(eventUpdateMutationGQL, { id: ev.id, data: updatePayload(await formStateOf(ev.id)) }, { as: editor });
-    const [args] = (await hold.reached) as [{ data: { dates?: { update?: unknown[] } } }];
+    const pending = api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data: updatePayload(await formStateOf(ev.id)) },
+      { as: editor }
+    );
+    const [args] = (await hold.reached) as [
+      { data: { dates?: { update?: unknown[] } } },
+    ];
     hold.release();
     const res = await pending;
     await hold.settled;
@@ -86,14 +107,28 @@ describe("multilingual JSON inputs", () => {
         }
       }
     `;
-    const res = await api.gql(doc, { id: ev.id, slug: vars.slug, owner: vars.owner, dates: vars.dates, status: vars.status }, { as: editor });
+    const res = await api.gql(
+      doc,
+      {
+        id: ev.id,
+        slug: vars.slug,
+        owner: vars.owner,
+        dates: vars.dates,
+        status: vars.status,
+      },
+      { as: editor }
+    );
     expect(res.errors).toBeUndefined();
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
-    expect({ de: row?.title_de, en: row?.title_en }).toEqual({ de: "Inline Titel", en: "Inline title" });
+    expect({ de: row?.title_de, en: row?.title_en }).toEqual({
+      de: "Inline Titel",
+      en: "Inline title",
+    });
   });
 
   it("the multilingual mapping leaves a complete input object untouched", async () => {
-    const { mapJsonToTranslatedColumns: daoSharedMapJsonToTranslatedColumns } = await import("../../../src/translations");
+    const { mapJsonToTranslatedColumns: daoSharedMapJsonToTranslatedColumns } =
+      await import("../../../src/translations");
     const input = { title: { de: "Titel", en: "Title" }, isFree: true };
     const copy = structuredClone(input);
 
@@ -103,7 +138,8 @@ describe("multilingual JSON inputs", () => {
   });
 
   it("the multilingual mapping leaves the caller's input object untouched", async () => {
-    const { mapJsonToTranslatedColumns: daoSharedMapJsonToTranslatedColumns } = await import("../../../src/translations");
+    const { mapJsonToTranslatedColumns: daoSharedMapJsonToTranslatedColumns } =
+      await import("../../../src/translations");
     const input = { title: { de: "", en: "Title" }, isFree: true };
     const copy = structuredClone(input);
 
@@ -119,7 +155,10 @@ describe("event queries: declared types and nested fields", () => {
       `query ($name: String!) { __type(name: $name) { fields { name type { name kind ofType { name kind } } } } }`,
       { name: typeName }
     );
-    return (res.data?.__type?.fields ?? []) as { name: string; type: { name: string | null; ofType: { name: string | null } | null } }[];
+    return (res.data?.__type?.fields ?? []) as {
+      name: string;
+      type: { name: string | null; ofType: { name: string | null } | null };
+    }[];
   };
 
   it("[BUG] F28 eventSuggestion is declared to return Event", async () => {
@@ -132,11 +171,17 @@ describe("event queries: declared types and nested fields", () => {
   it("[BUG] F28 events returns the heroImage of a listed event", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ heroImage: true });
-    const { heroImageId } = (await testDb().event.findUnique({ where: { id: ev.id } }))!;
+    const { heroImageId } = (await testDb().event.findUnique({
+      where: { id: ev.id },
+    }))!;
 
-    const res = await api.gql("query { events { events { id heroImage { id } } } }");
+    const res = await api.gql(
+      "query { events { events { id heroImage { id } } } }"
+    );
     expect(res.errors).toBeUndefined();
-    expect(res.data?.events?.events).toEqual([{ id: ev.id, heroImage: { id: heroImageId } }]);
+    expect(res.data?.events?.events).toEqual([
+      { id: ev.id, heroImage: { id: heroImageId } },
+    ]);
   });
 
   it("[BUG] F28 events returns the slug of an event's locations", async () => {
@@ -144,21 +189,38 @@ describe("event queries: declared types and nested fields", () => {
     const f = getFactories();
     const loc = await f.location({ title: "Galerie" });
     const ev = await f.event({ locationIds: [loc.id] });
-    const { slug_de, slug_en } = (await testDb().location.findUnique({ where: { id: loc.id } }))!;
+    const { slug_de, slug_en } = (await testDb().location.findUnique({
+      where: { id: loc.id },
+    }))!;
 
-    const res = await api.gql("query { events { events { id locations { id slug } } } }");
+    const res = await api.gql(
+      "query { events { events { id locations { id slug } } } }"
+    );
     expect(res.errors).toBeUndefined();
-    expect(res.data?.events?.events).toEqual([{ id: ev.id, locations: [{ id: loc.id, slug: { de: slug_de, en: slug_en } }] }]);
+    expect(res.data?.events?.events).toEqual([
+      {
+        id: ev.id,
+        locations: [{ id: loc.id, slug: { de: slug_de, en: slug_en } }],
+      },
+    ]);
   });
 
   it("[BUG] F28 EventDate timestamp fields, where the type declares them, carry a value", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ dates: 1 });
-    const declared = (await typeOf("EventDate")).map((f) => f.name).filter((n) => n === "createdAt" || n === "updatedAt");
+    const declared = (await typeOf("EventDate"))
+      .map((f) => f.name)
+      .filter((n) => n === "createdAt" || n === "updatedAt");
     // a type that no longer declares them is fine; a declared field must not be always null
-    const res = await api.gql(`query ($id: Int!) { event(id: $id) { dates { id ${declared.join(" ")} } } }`, { id: ev.id });
+    const res = await api.gql(
+      `query ($id: Int!) { event(id: $id) { dates { id ${declared.join(" ")} } } }`,
+      { id: ev.id }
+    );
     expect(res.errors).toBeUndefined();
     const date = res.data?.event?.dates?.[0] ?? {};
-    for (const name of declared) expect({ [name]: date[name] ?? null }).toEqual({ [name]: expect.any(String) });
+    for (const name of declared)
+      expect({ [name]: date[name] ?? null }).toEqual({
+        [name]: expect.any(String),
+      });
   });
 });

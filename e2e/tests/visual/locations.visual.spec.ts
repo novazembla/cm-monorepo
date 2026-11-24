@@ -37,7 +37,12 @@ import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
 import { settle } from "../../support/visual";
-import { DataImportStatus, FileStatus, PublishStatus, type Factories } from "../../../packages/api/test/support/factories";
+import {
+  DataImportStatus,
+  FileStatus,
+  PublishStatus,
+  type Factories,
+} from "../../../packages/api/test/support/factories";
 import {
   ADDRESS,
   checkFilter,
@@ -51,7 +56,11 @@ import {
   seededAt,
 } from "../locations/helpers";
 
-const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.001 } as const;
+const SHOT = {
+  animations: "disabled",
+  caret: "hide",
+  maxDiffPixelRatio: 0.001,
+} as const;
 
 /** Wait until the window does not scroll any more (the forms scroll to the first error smoothly). */
 async function scrollAtRest(page: Page) {
@@ -66,9 +75,13 @@ async function scrollAtRest(page: Page) {
 
 /** Blur the focused element, let any scroll end, back to the top of the page. */
 async function blurAtTop(page: Page) {
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur()
+  );
   await scrollAtRest(page);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }));
+  await page.evaluate(() =>
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })
+  );
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 }
 
@@ -88,14 +101,21 @@ async function olderLocations(f: Factories) {
   }
 }
 
-const requiredError = (page: Page) => page.getByText("This field is a required field", { exact: true });
+const requiredError = (page: Page) =>
+  page.getByText("This field is a required field", { exact: true });
 /** The map canvas of the location picker (Leaflet builds into it); not the search or coordinate fields. */
-const mapCanvas = (page: Page) => page.getByRole("group", { name: "Location on map" }).locator(".leaflet-container");
-const textbox = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
-const spin = (page: Page, name: "Latitude" | "Longitude") => page.getByRole("spinbutton", { name, exact: true });
+const mapCanvas = (page: Page) =>
+  page
+    .getByRole("group", { name: "Location on map" })
+    .locator(".leaflet-container");
+const textbox = (page: Page, name: string) =>
+  page.getByRole("textbox", { name, exact: true });
+const spin = (page: Page, name: "Latitude" | "Longitude") =>
+  page.getByRole("spinbutton", { name, exact: true });
 
 /** Text of exactly n characters (words, so it wraps), for the length rules. */
-const textOfLength = (n: number) => "Wort ".repeat(Math.ceil(n / 5)).slice(0, n - 1) + "x";
+const textOfLength = (n: number) =>
+  "Wort ".repeat(Math.ceil(n / 5)).slice(0, n - 1) + "x";
 
 /** Put text into a rich-text editor of the form (one input event, not one per key). */
 async function insertRichText(page: Page, name: string, text: string) {
@@ -111,7 +131,9 @@ async function openLocationCreate(page: Page, total: number) {
 }
 
 test.describe("Locations screenshots @locations @visual", () => {
-  test("list, full page: filter panel open, pagination and export form, then the export form's field error (L-V1 + L-V6)", async ({ page }) => {
+  test("list, full page: filter panel open, pagination and export form, then the export form's field error (L-V1 + L-V6)", async ({
+    page,
+  }) => {
     const { f } = await resetAndSeed();
     await locationsList35(f);
     await olderLocations(f);
@@ -121,7 +143,9 @@ test.describe("Locations screenshots @locations @visual", () => {
     await filterToggle(page).click();
     await checkFilter(page, "Suggestion");
     await expect(filterReset(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("button", { name: "goto page number 5" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "goto page number 5" })
+    ).toBeVisible();
     await blurAtTop(page);
     await settle(page);
     await expect(page).toHaveScreenshot("lv1-locations-list-filter.png", FULL);
@@ -130,7 +154,10 @@ test.describe("Locations screenshots @locations @visual", () => {
     await expect(requiredError(page)).toBeVisible();
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("lv6-locations-export-form-error.png", FULL);
+    await expect(page).toHaveScreenshot(
+      "lv6-locations-export-form-error.png",
+      FULL
+    );
   });
 
   test("update form, full page, map area masked (L-V2)", async ({ page }) => {
@@ -139,7 +166,10 @@ test.describe("Locations screenshots @locations @visual", () => {
     const loc = await f.location({
       title: "Kulturhaus Mitte",
       slug: { de: "kulturhaus-mitte", en: "culture-house-mitte" },
-      description: { de: "<p>Ein Haus für Kultur.</p>", en: "<p>A house of culture.</p>" },
+      description: {
+        de: "<p>Ein Haus für Kultur.</p>",
+        en: "<p>A house of culture.</p>",
+      },
       status: PublishStatus.PUBLISHED,
       address: { ...ADDRESS, street2: "Hinterhaus" },
       contactInfo: { email1: "info@kulturhaus.test", phone1: "030 1234567" },
@@ -150,10 +180,15 @@ test.describe("Locations screenshots @locations @visual", () => {
     await loginAs(page, "editor");
     await openLocationsList(page, 1);
     await openLocationFromList(page, "Kulturhaus Mitte", loc.id);
-    await expect(page.getByRole("checkbox", { name: "Museum", exact: true })).toBeChecked();
+    await expect(
+      page.getByRole("checkbox", { name: "Museum", exact: true })
+    ).toBeChecked();
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("lv2-location-update.png", { ...FULL, mask: [mapCanvas(page)] });
+    await expect(page).toHaveScreenshot("lv2-location-update.png", {
+      ...FULL,
+      mask: [mapCanvas(page)],
+    });
   });
 
   test("delete dialog (L-V3)", async ({ page }) => {
@@ -161,17 +196,30 @@ test.describe("Locations screenshots @locations @visual", () => {
     await locationsList35(f);
     await loginAs(page, "editor");
     await openLocationsList(page, 35);
-    await locationRow(page, "Listort 35").getByRole("button", { name: "Delete location" }).click();
+    await locationRow(page, "Listort 35")
+      .getByRole("button", { name: "Delete location" })
+      .click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Delete", exact: true })).toBeDisabled();
+    await expect(
+      dialog.getByRole("button", { name: "Delete", exact: true })
+    ).toBeDisabled();
     await settle(page);
     await expect(dialog).toHaveScreenshot("lv3-delete-dialog.png", SHOT);
   });
 
   test("CSV import mapping screen (L-V4)", async ({ page }) => {
     const { base, f } = await resetAndSeed();
-    const keys = ["title-de", "title-en", "tax-type-1", "street1", "houseNumber", "postCode", "city", "description-de"];
+    const keys = [
+      "title-de",
+      "title-en",
+      "tax-type-1",
+      "street1",
+      "houseNumber",
+      "postCode",
+      "city",
+      "description-de",
+    ];
     const sample: Record<string, string> = {
       "title-de": "CSV Museum Eins",
       "title-en": "CSV Museum One",
@@ -183,44 +231,75 @@ test.describe("Locations screenshots @locations @visual", () => {
       "description-de": "Ein Museum aus der CSV-Datei",
     };
     // the file row points at a path that is never read (the import is not processed)
-    const file = await f.file({ path: "/tmp/cm-e2e-not-read/locations.csv", ownerId: base.users.editor.id, status: FileStatus.UPLOADED });
+    const file = await f.file({
+      path: "/tmp/cm-e2e-not-read/locations.csv",
+      ownerId: base.users.editor.id,
+      status: FileStatus.UPLOADED,
+    });
     const imp = await f.dataImport({
       type: "location",
       status: DataImportStatus.ASSIGN,
       title: "Orte CSV Mai",
       fileId: file.id,
       ownerId: base.users.editor.id,
-      mapping: keys.map((k) => ({ header: dataImportHeadersLocation[k].en, headerKey: k, row: sample[k], match: k })),
+      mapping: keys.map((k) => ({
+        header: dataImportHeadersLocation[k].en,
+        headerKey: k,
+        row: sample[k],
+        match: k,
+      })),
     });
     await loginAs(page, "editor");
     await openLocationsList(page, 0);
     await page.getByRole("link", { name: "Imports", exact: true }).click();
-    await page.getByRole("row").filter({ hasText: "Orte CSV Mai" }).getByRole("link", { name: "Edit import" }).click();
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Orte CSV Mai" })
+      .getByRole("link", { name: "Edit import" })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/locations/import/${imp.id}$`));
-    await expect(page.getByText("CSV column(s) to database columns mapping")).toBeVisible();
-    await expect(page.getByRole("combobox", { name: `CSV ${keys.length}` })).toBeVisible();
+    await expect(
+      page.getByText("CSV column(s) to database columns mapping")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: `CSV ${keys.length}` })
+    ).toBeVisible();
     await settle(page);
-    await expect(page).toHaveScreenshot("lv4-location-import-mapping.png", FULL);
+    await expect(page).toHaveScreenshot(
+      "lv4-location-import-mapping.png",
+      FULL
+    );
   });
 
-  test("create form with field errors, full page, map area masked (L-V7)", async ({ page }) => {
+  test("create form with field errors, full page, map area masked (L-V7)", async ({
+    page,
+  }) => {
     const { f } = await resetAndSeed();
     await locationTypeTaxonomy(f, { isRequired: true });
     await loginAs(page, "editor");
     await openLocationsList(page, 0);
     await page.getByRole("link", { name: "Add new location" }).click();
     await expect(page).toHaveURL(/\/locations\/create$/);
-    await expect(page.getByRole("checkbox", { name: "Museum", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("checkbox", { name: "Museum", exact: true })
+    ).toBeVisible();
     await page.getByRole("button", { name: "Save draft" }).click();
     // required text fields, the type checkbox group and latitude; the empty slugs get the slug pattern message
     await expect(requiredError(page)).toHaveCount(7);
-    await expect(page.getByText("You can only use A-Z, -, and numbers", { exact: true })).toHaveCount(2);
+    await expect(
+      page.getByText("You can only use A-Z, -, and numbers", { exact: true })
+    ).toHaveCount(2);
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("lv7-location-create-errors.png", { ...FULL, mask: [mapCanvas(page)] });
+    await expect(page).toHaveScreenshot("lv7-location-create-errors.png", {
+      ...FULL,
+      mask: [mapCanvas(page)],
+    });
   });
 
-  test("create form with invalid values, full page, map area masked (L-V8)", async ({ page }) => {
+  test("create form with invalid values, full page, map area masked (L-V8)", async ({
+    page,
+  }) => {
     await resetAndSeed();
     await loginAs(page, "editor");
     await openLocationCreate(page, 0);
@@ -237,20 +316,48 @@ test.describe("Locations screenshots @locations @visual", () => {
     await textbox(page, "Email address (2)").fill("auch-keine-mail");
     await insertRichText(page, "Description (DE)", textOfLength(2001));
     await insertRichText(page, "Offers (DE)", textOfLength(700));
-    await insertRichText(page, "Accessibility Information (DE)", textOfLength(700));
-    for (const name of ["Website", "Facebook page", "Instagram", "Twitter", "YouTube"]) await textbox(page, name).fill("keine-url");
+    await insertRichText(
+      page,
+      "Accessibility Information (DE)",
+      textOfLength(700)
+    );
+    for (const name of [
+      "Website",
+      "Facebook page",
+      "Instagram",
+      "Twitter",
+      "YouTube",
+    ])
+      await textbox(page, name).fill("keine-url");
     await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByText("You can only use A-Z, -, and numbers", { exact: true })).toHaveCount(2);
-    await expect(page.getByText("This field must be a valid email address", { exact: true })).toHaveCount(2);
+    await expect(
+      page.getByText("You can only use A-Z, -, and numbers", { exact: true })
+    ).toHaveCount(2);
+    await expect(
+      page.getByText("This field must be a valid email address", {
+        exact: true,
+      })
+    ).toHaveCount(2);
     // the length message renders without its maximum: "at most characters"
-    await expect(page.getByText("This field must be at most characters long", { exact: true })).toHaveCount(3);
-    await expect(page.getByText("This field must be a valid URL", { exact: true })).toHaveCount(5);
+    await expect(
+      page.getByText("This field must be at most characters long", {
+        exact: true,
+      })
+    ).toHaveCount(3);
+    await expect(
+      page.getByText("This field must be a valid URL", { exact: true })
+    ).toHaveCount(5);
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("lv8-location-create-invalid.png", { ...FULL, mask: [mapCanvas(page)] });
+    await expect(page).toHaveScreenshot("lv8-location-create-invalid.png", {
+      ...FULL,
+      mask: [mapCanvas(page)],
+    });
   });
 
-  test("create form with slugs that are taken, full page, map area masked (L-V9)", async ({ page }) => {
+  test("create form with slugs that are taken, full page, map area masked (L-V9)", async ({
+    page,
+  }) => {
     const { f } = await resetAndSeed();
     await f.location({
       title: "Kulturhaus Mitte",
@@ -270,9 +377,14 @@ test.describe("Locations screenshots @locations @visual", () => {
     await spin(page, "Latitude").fill("52.52");
     await spin(page, "Longitude").fill("13.405");
     await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByText("This valaue is not unique", { exact: true })).toHaveCount(2);
+    await expect(
+      page.getByText("This valaue is not unique", { exact: true })
+    ).toHaveCount(2);
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("lv9-location-create-slug-not-unique.png", { ...FULL, mask: [mapCanvas(page)] });
+    await expect(page).toHaveScreenshot(
+      "lv9-location-create-slug-not-unique.png",
+      { ...FULL, mask: [mapCanvas(page)] }
+    );
   });
 });

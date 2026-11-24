@@ -6,17 +6,20 @@ import { useConfig } from "~/hooks";
 
 export const useUserProfileUpdateMutation = () => {
   const config = useConfig();
-  const [mutation, mutationResults] = useMutation<any>(userProfileUpdateMutationGQL, {
-    // onCompleted: (data) => {},
-  });
+  const [mutation, mutationResults] = useMutation<any>(
+    userProfileUpdateMutationGQL,
+    {
+      // onCompleted: (data) => {},
+    }
+  );
 
   const execute = (id: number, data: any) => {
     return mutation({
       variables: {
-        id, 
+        id,
         scope: config.scope,
         data,
-      }
+      },
     }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;

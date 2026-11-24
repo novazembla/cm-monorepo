@@ -14,7 +14,8 @@ import { useSessionMode } from "../../support/session";
 import { locationHandlers, userHandlers } from "../../support/data";
 import { present } from "../../support/narrow";
 
-const byId = (id: string) => page.elementLocator(present(document.getElementById(id), `#${id}`));
+const byId = (id: string) =>
+  page.elementLocator(present(document.getElementById(id), `#${id}`));
 
 /**
  * Records every time an element of the page was hidden by React's Suspense (`display: none` on it, seen as the old value of a
@@ -24,12 +25,22 @@ const watchHiding = () => {
   const hidden: string[] = [];
   const observer = new MutationObserver((records) => {
     for (const record of records) {
-      if (record.oldValue?.includes("display: none") && record.target instanceof HTMLElement) {
-        hidden.push(record.target.getAttribute("role") ?? record.target.tagName);
+      if (
+        record.oldValue?.includes("display: none") &&
+        record.target instanceof HTMLElement
+      ) {
+        hidden.push(
+          record.target.getAttribute("role") ?? record.target.tagName
+        );
       }
     }
   });
-  observer.observe(document.body, { attributes: true, attributeFilter: ["style"], attributeOldValue: true, subtree: true });
+  observer.observe(document.body, {
+    attributes: true,
+    attributeFilter: ["style"],
+    attributeOldValue: true,
+    subtree: true,
+  });
   return { hidden, stop: () => observer.disconnect() };
 };
 
@@ -37,18 +48,30 @@ describe("the lazy private layout has its own loading boundary", () => {
   const session = useSessionMode();
 
   it("the first load of the layout does not hide the route announcer", async () => {
-    session.setHandlers({ ...locationHandlers(), ...userHandlers({ role: "editor" }) });
+    session.setHandlers({
+      ...locationHandlers(),
+      ...userHandlers({ role: "editor" }),
+    });
     const r = session.render({ route: "/login", gate: true });
-    await expect.element(page.getByRole("status")).toHaveTextContent("Navigated to /login");
+    await expect
+      .element(page.getByRole("status"))
+      .toHaveTextContent("Navigated to /login");
     const watch = watchHiding();
     try {
-      await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "someone@test.local");
+      await userEvent.type(
+        page.getByRole("textbox", { name: "Email Address" }),
+        "someone@test.local"
+      );
       await userEvent.type(byId("password"), "a-password");
       await page.getByRole("button", { name: "Login", exact: true }).click();
 
       await expect.poll(() => r.history.location.pathname).toBe("/locations");
-      await expect.element(page.getByRole("heading", { name: "Locations", level: 2 })).toBeVisible();
-      await expect.element(page.getByRole("status")).toHaveTextContent("Navigated to /locations");
+      await expect
+        .element(page.getByRole("heading", { name: "Locations", level: 2 }))
+        .toBeVisible();
+      await expect
+        .element(page.getByRole("status"))
+        .toHaveTextContent("Navigated to /locations");
       expect(watch.hidden).toEqual([]);
     } finally {
       watch.stop();

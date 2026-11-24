@@ -8,9 +8,9 @@ type TypeErrorMessage = {
 };
 
 export const TextErrorMessage = ({
-  error
+  error,
 }: {
-  error: TypeErrorMessage | string;  
+  error: TypeErrorMessage | string;
 }): React.JSX.Element | null => {
   const { t } = useTranslation();
 
@@ -27,7 +27,11 @@ export const TextErrorMessage = ({
   // make sure first character is uppder case
   message = message.charAt(0).toUpperCase() + message.slice(1);
 
-  return <Text pb="4" color="red.400" className="form-error">{message}</Text>;
+  return (
+    <Text pb="4" color="red.400" className="form-error">
+      {message}
+    </Text>
+  );
 };
 
 export default TextErrorMessage;

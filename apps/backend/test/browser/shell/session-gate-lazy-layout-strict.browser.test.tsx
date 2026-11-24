@@ -14,23 +14,34 @@ import { useSessionMode } from "../../support/session";
 import { locationHandlers, userHandlers } from "../../support/data";
 import { present } from "../../support/narrow";
 
-const byId = (id: string) => page.elementLocator(present(document.getElementById(id), `#${id}`));
+const byId = (id: string) =>
+  page.elementLocator(present(document.getElementById(id), `#${id}`));
 
 describe("AuthenticationSessionActiveGate with the lazy private layout", () => {
   const session = useSessionMode();
 
   it("a login that loads the private layout for the first time sends no authRefresh under StrictMode", async () => {
-    session.setHandlers({ ...locationHandlers(), ...userHandlers({ role: "editor" }) });
+    session.setHandlers({
+      ...locationHandlers(),
+      ...userHandlers({ role: "editor" }),
+    });
     const r = session.render({ route: "/login", gate: true, strict: true });
 
-    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "someone@test.local");
+    await userEvent.type(
+      page.getByRole("textbox", { name: "Email Address" }),
+      "someone@test.local"
+    );
     await userEvent.type(byId("password"), "a-password");
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
     await expect.poll(() => r.history.location.pathname).toBe("/locations");
-    await expect.element(page.getByRole("heading", { name: "Locations", level: 2 })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Locations", level: 2 }))
+      .toBeVisible();
     // The extra refresh would start with the first mount of the layout, together with its list query.
-    await expect.poll(() => session.callsOf("locations").length).toBeGreaterThan(0);
+    await expect
+      .poll(() => session.callsOf("locations").length)
+      .toBeGreaterThan(0);
     expect(session.callsOf("authRefresh")).toHaveLength(0);
   });
 });

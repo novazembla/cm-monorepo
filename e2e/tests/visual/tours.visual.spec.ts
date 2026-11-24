@@ -36,7 +36,10 @@ import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
 import { settle } from "../../support/visual";
-import { PublishStatus, type Factories } from "../../../packages/api/test/support/factories";
+import {
+  PublishStatus,
+  type Factories,
+} from "../../../packages/api/test/support/factories";
 import { checkFilter, filterReset, filterToggle } from "../locations/helpers";
 import {
   chooseLocation,
@@ -51,14 +54,22 @@ import {
   tourRowById,
 } from "../tours/helpers";
 
-const SHOT = { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.001 } as const;
+const SHOT = {
+  animations: "disabled",
+  caret: "hide",
+  maxDiffPixelRatio: 0.001,
+} as const;
 
 /** Five tours: order numbers 1..5, mixed status, 0–3 stops. */
 async function fiveTours(f: Factories) {
   const specs = [
     { title: "Rundgang Mitte", status: PublishStatus.PUBLISHED, stops: 3 },
     { title: "Rundgang Kreuzberg", status: PublishStatus.PUBLISHED, stops: 2 },
-    { title: "Rundgang Prenzlauer Berg", status: PublishStatus.DRAFT, stops: 1 },
+    {
+      title: "Rundgang Prenzlauer Berg",
+      status: PublishStatus.DRAFT,
+      stops: 1,
+    },
     { title: "Rundgang Wedding", status: PublishStatus.FORREVIEW, stops: 0 },
     { title: "Rundgang Neukölln", status: PublishStatus.DRAFT, stops: 0 },
   ];
@@ -91,9 +102,13 @@ async function scrollAtRest(page: Page) {
 
 /** Blur the focused element, let any scroll end, back to the top of the page. */
 async function blurAtTop(page: Page) {
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur()
+  );
   await scrollAtRest(page);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }));
+  await page.evaluate(() =>
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })
+  );
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 }
 
@@ -114,7 +129,8 @@ async function manyTours(f: Factories) {
 }
 
 /** Text of exactly n characters (words, so it wraps), for the length rules. */
-const textOfLength = (n: number) => "Wort ".repeat(Math.ceil(n / 5)).slice(0, n - 1) + "x";
+const textOfLength = (n: number) =>
+  "Wort ".repeat(Math.ceil(n / 5)).slice(0, n - 1) + "x";
 
 /** Put text into a rich-text editor of the form (one input event, not one per key). */
 async function insertRichText(page: Page, name: string, text: string) {
@@ -129,25 +145,34 @@ async function openTourCreate(page: Page, total: number) {
   await expect(textbox(page, "Title (de)")).toBeVisible();
 }
 
-const requiredError = (page: Page) => page.getByText("This field is a required field", { exact: true });
+const requiredError = (page: Page) =>
+  page.getByText("This field is a required field", { exact: true });
 
 test.describe("Tours screenshots @tours @visual", () => {
-  test("list, full page: filter panel open and pagination (T-V1)", async ({ page }) => {
+  test("list, full page: filter panel open and pagination (T-V1)", async ({
+    page,
+  }) => {
     const { f } = await resetAndSeed();
     await manyTours(f);
     await loginAs(page, "editor");
     await openToursList(page, 125);
-    await expect(page.getByRole("cell", { name: "Rundgang 030", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: "Rundgang 030", exact: true })
+    ).toBeVisible();
     await filterToggle(page).click();
     await checkFilter(page, "Draft");
     await expect(filterReset(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("button", { name: "goto page number 5" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "goto page number 5" })
+    ).toBeVisible();
     await blurAtTop(page);
     await settle(page);
     await expect(page).toHaveScreenshot("tv1-tours-list-filter.png", FULL);
   });
 
-  test("update form, full page, path editor masked (T-V2)", async ({ page }) => {
+  test("update form, full page, path editor masked (T-V2)", async ({
+    page,
+  }) => {
     const { f } = await resetAndSeed();
     const t = await editableTour(f, {
       title: "Kulturspaziergang Mitte",
@@ -159,11 +184,16 @@ test.describe("Tours screenshots @tours @visual", () => {
     await loginAs(page, "editor");
     await openToursList(page, 1);
     await openTourFromList(page, "Kulturspaziergang Mitte", t.tour.id);
-    await expect(page.getByRole("img", { name: "Featured image" })).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Featured image" })
+    ).toBeVisible();
     await expect(mapContainer(page)).toBeVisible();
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("tv2-tour-update.png", { ...FULL, mask: [mapContainer(page)] });
+    await expect(page).toHaveScreenshot("tv2-tour-update.png", {
+      ...FULL,
+      mask: [mapContainer(page)],
+    });
   });
 
   test("tour stop form, full page (T-V3)", async ({ page }) => {
@@ -177,13 +207,22 @@ test.describe("Tours screenshots @tours @visual", () => {
     await loginAs(page, "editor");
     await openToursList(page, 1);
     await openTourFromList(page, "Kulturspaziergang Mitte", t.tour.id);
-    await stopRow(page, "Halt 1").getByRole("button", { name: "Update tour stop" }).click();
-    await expect(page).toHaveURL(new RegExp(`/tours/${t.tour.id}/update/${t.stops[0].id}/?$`));
+    await stopRow(page, "Halt 1")
+      .getByRole("button", { name: "Update tour stop" })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`/tours/${t.tour.id}/update/${t.stops[0].id}/?$`)
+    );
     await expect(textbox(page, "Title (de)")).toHaveValue("Halt 1");
-    await expect(page.getByText("Kulturspaziergang Mitte Ort 1", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Kulturspaziergang Mitte Ort 1", { exact: true })
+    ).toBeVisible();
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("tv3-tour-stop-form.png", { ...FULL, mask: [mapContainer(page)] });
+    await expect(page).toHaveScreenshot("tv3-tour-stop-form.png", {
+      ...FULL,
+      mask: [mapContainer(page)],
+    });
   });
 
   test("delete dialog (T-V4)", async ({ page }) => {
@@ -192,10 +231,14 @@ test.describe("Tours screenshots @tours @visual", () => {
     const empty = tours[4];
     await loginAs(page, "editor");
     await openToursList(page, 5);
-    await tourRowById(page, empty.tour.id).getByRole("button", { name: "Delete tour" }).click();
+    await tourRowById(page, empty.tour.id)
+      .getByRole("button", { name: "Delete tour" })
+      .click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Delete", exact: true })).toBeDisabled();
+    await expect(
+      dialog.getByRole("button", { name: "Delete", exact: true })
+    ).toBeDisabled();
     await settle(page);
     await expect(dialog).toHaveScreenshot("tv4-delete-dialog.png", SHOT);
   });
@@ -214,7 +257,9 @@ test.describe("Tours screenshots @tours @visual", () => {
     await expect(page).toHaveScreenshot("tv6-tour-create-errors.png", FULL);
   });
 
-  test("tour stop create form with field errors, full page (T-V7)", async ({ page }) => {
+  test("tour stop create form with field errors, full page (T-V7)", async ({
+    page,
+  }) => {
     const { f } = await resetAndSeed();
     const t = await editableTour(f, {
       title: "Kulturspaziergang Mitte",
@@ -232,10 +277,15 @@ test.describe("Tours screenshots @tours @visual", () => {
     await expect(requiredError(page)).toHaveCount(5);
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("tv7-tour-stop-create-errors.png", FULL);
+    await expect(page).toHaveScreenshot(
+      "tv7-tour-stop-create-errors.png",
+      FULL
+    );
   });
 
-  test("tour create form with invalid values, full page (T-V8)", async ({ page }) => {
+  test("tour create form with invalid values, full page (T-V8)", async ({
+    page,
+  }) => {
     await resetAndSeed();
     await loginAs(page, "editor");
     await openTourCreate(page, 0);
@@ -249,18 +299,33 @@ test.describe("Tours screenshots @tours @visual", () => {
     await insertRichText(page, "Description (DE)", "Beschreibung");
     await insertRichText(page, "Description (EN)", "Description");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("You can only use A-Z, -, and numbers", { exact: true })).toHaveCount(2);
-    await expect(page.getByText("This field must be of the type: number", { exact: true })).toHaveCount(1);
+    await expect(
+      page.getByText("You can only use A-Z, -, and numbers", { exact: true })
+    ).toHaveCount(2);
+    await expect(
+      page.getByText("This field must be of the type: number", { exact: true })
+    ).toHaveCount(1);
     // the length message renders without its maximum: "at most characters"
-    await expect(page.getByText("This field must be at most characters long", { exact: true })).toHaveCount(2);
+    await expect(
+      page.getByText("This field must be at most characters long", {
+        exact: true,
+      })
+    ).toHaveCount(2);
     await blurAtTop(page);
     await settle(page);
     await expect(page).toHaveScreenshot("tv8-tour-create-invalid.png", FULL);
   });
 
-  test("tour create form with slugs that are taken, full page (T-V9)", async ({ page }) => {
+  test("tour create form with slugs that are taken, full page (T-V9)", async ({
+    page,
+  }) => {
     const { f } = await resetAndSeed();
-    await f.tour({ title: "Rundgang Mitte", slug: { de: "rundgang-mitte", en: "walk-mitte" }, orderNumber: 1, updatedAt: seededAt(1) });
+    await f.tour({
+      title: "Rundgang Mitte",
+      slug: { de: "rundgang-mitte", en: "walk-mitte" },
+      orderNumber: 1,
+      updatedAt: seededAt(1),
+    });
     await loginAs(page, "editor");
     await openTourCreate(page, 1);
     await textbox(page, "Title (de)").fill("Rundgang Mitte");
@@ -268,15 +333,27 @@ test.describe("Tours screenshots @tours @visual", () => {
     await textbox(page, "Slug (de)").fill("rundgang-mitte");
     await textbox(page, "Slug (en)").fill("walk-mitte");
     await textbox(page, "Order number").fill("2");
-    await fillIntroAndDescription(page, { introDe: "Anriss", introEn: "Teaser", descDe: "Beschreibung", descEn: "Description" });
+    await fillIntroAndDescription(page, {
+      introDe: "Anriss",
+      introEn: "Teaser",
+      descDe: "Beschreibung",
+      descEn: "Description",
+    });
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("This valaue is not unique", { exact: true })).toHaveCount(2);
+    await expect(
+      page.getByText("This valaue is not unique", { exact: true })
+    ).toHaveCount(2);
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("tv9-tour-create-slug-not-unique.png", FULL);
+    await expect(page).toHaveScreenshot(
+      "tv9-tour-create-slug-not-unique.png",
+      FULL
+    );
   });
 
-  test("tour stop create form with invalid values, full page (T-V10)", async ({ page }) => {
+  test("tour stop create form with invalid values, full page (T-V10)", async ({
+    page,
+  }) => {
     const { f } = await resetAndSeed();
     const t = await editableTour(f, {
       title: "Kulturspaziergang Mitte",
@@ -286,7 +363,12 @@ test.describe("Tours screenshots @tours @visual", () => {
     await f.location({
       title: "Berliner Dom",
       status: PublishStatus.PUBLISHED,
-      address: { street1: "Am Lustgarten", houseNumber: "1", postCode: "10178", city: "Berlin" },
+      address: {
+        street1: "Am Lustgarten",
+        houseNumber: "1",
+        postCode: "10178",
+        city: "Berlin",
+      },
     });
     await loginAs(page, "editor");
     await openToursList(page, 1);
@@ -302,9 +384,16 @@ test.describe("Tours screenshots @tours @visual", () => {
     await insertRichText(page, "Description (EN)", "Description");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     // the length message renders without its maximum: "at most characters"
-    await expect(page.getByText("This field must be at most characters long", { exact: true })).toHaveCount(2);
+    await expect(
+      page.getByText("This field must be at most characters long", {
+        exact: true,
+      })
+    ).toHaveCount(2);
     await blurAtTop(page);
     await settle(page);
-    await expect(page).toHaveScreenshot("tv10-tour-stop-create-invalid.png", FULL);
+    await expect(page).toHaveScreenshot(
+      "tv10-tour-stop-create-invalid.png",
+      FULL
+    );
   });
 });

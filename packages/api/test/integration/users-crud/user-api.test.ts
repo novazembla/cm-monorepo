@@ -29,9 +29,18 @@ import {
 const startApi = () => startTestApi({ config: { defaultPageSize: 2 } });
 
 const SCOPE = "backend";
-const FORBIDDEN = [{ message: "Access Denied", extensions: { code: "FORBIDDEN" } }];
-const REFRESH = [{ message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } }];
-const NOT_AUTHORIZED = [{ message: "Not authorized", extensions: { code: "UNAUTHENTICATED" } }];
+const FORBIDDEN = [
+  { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+];
+const REFRESH = [
+  {
+    message: "Authentication failed (maybe refresh)",
+    extensions: { code: "UNAUTHENTICATED" },
+  },
+];
+const NOT_AUTHORIZED = [
+  { message: "Not authorized", extensions: { code: "UNAUTHENTICATED" } },
+];
 
 const USER_FIELDS = `__typename id profileImageId firstName lastName email emailVerified role userBanned
   ownsEventImports ownsContentOnDelete ownsSubmittedSuggestions createdAt updatedAt`;
@@ -61,7 +70,9 @@ const snapshot = async () => {
     images: await db.image.findMany({ orderBy: { id: "asc" } }),
   };
   for (const { table_name } of joins)
-    out[table_name] = await db.$queryRawUnsafe(`select to_jsonb(t) as r from "${table_name}" t order by 1`);
+    out[table_name] = await db.$queryRawUnsafe(
+      `select to_jsonb(t) as r from "${table_name}" t order by 1`
+    );
   return out;
 };
 
@@ -84,7 +95,8 @@ const userAnswer = (row: Awaited<ReturnType<typeof rowOf>>) => ({
   createdAt: iso(row.createdAt),
   updatedAt: iso(row.updatedAt),
 });
-const rowOf = async (id: number) => (await testDb().user.findUniqueOrThrow({ where: { id } }));
+const rowOf = async (id: number) =>
+  await testDb().user.findUniqueOrThrow({ where: { id } });
 
 describe("reading users", () => {
   it("users answers the page with every User field and uses the configured page size", async () => {
@@ -96,7 +108,10 @@ describe("reading users", () => {
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({
-      users: { totalCount: rows.length, users: await Promise.all(rows.slice(0, 2).map((r) => userAnswer(r))) },
+      users: {
+        totalCount: rows.length,
+        users: await Promise.all(rows.slice(0, 2).map((r) => userAnswer(r))),
+      },
     });
   });
 
@@ -104,7 +119,11 @@ describe("reading users", () => {
     const api = await startApi();
     const admin = await api.loginAs("administrator");
 
-    const res = await api.gql("query { users { totalCount } }", {}, { as: admin });
+    const res = await api.gql(
+      "query { users { totalCount } }",
+      {},
+      { as: admin }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({ users: { totalCount: 4 } });
@@ -115,21 +134,44 @@ describe("reading users", () => {
     const admin = await api.loginAs("administrator");
     const { contributor } = getBaseline().users;
 
-    const res = await api.gql(USER_READ_ALL, { scope: SCOPE, id: contributor.id }, { as: admin });
+    const res = await api.gql(
+      USER_READ_ALL,
+      { scope: SCOPE, id: contributor.id },
+      { as: admin }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ userRead: userAnswer(await rowOf(contributor.id)) });
+    expect(res.data).toEqual({
+      userRead: userAnswer(await rowOf(contributor.id)),
+    });
   });
 
   it("userProfileRead answers as ProfileUser with the profile image and every Image field", async () => {
     const api = await startApi();
     const { contributor } = getBaseline().users;
-    const image = await getFactories().image({ ownerId: contributor.id, type: "profile", withFiles: true, alt: { de: "Foto", en: "Photo" }, credits: { de: "Quelle", en: "Source" }, cropPosition: 3, orderNumber: 7 });
-    await testDb().user.update({ where: { id: contributor.id }, data: { profileImageId: image.id } });
+    const image = await getFactories().image({
+      ownerId: contributor.id,
+      type: "profile",
+      withFiles: true,
+      alt: { de: "Foto", en: "Photo" },
+      credits: { de: "Quelle", en: "Source" },
+      cropPosition: 3,
+      orderNumber: 7,
+    });
+    await testDb().user.update({
+      where: { id: contributor.id },
+      data: { profileImageId: image.id },
+    });
     const session = await api.loginAs("contributor");
-    const row = await testDb().image.findUniqueOrThrow({ where: { id: image.id } });
+    const row = await testDb().image.findUniqueOrThrow({
+      where: { id: image.id },
+    });
 
-    const res = await api.gql(PROFILE_READ_ALL, { scope: SCOPE, id: contributor.id }, { as: session });
+    const res = await api.gql(
+      PROFILE_READ_ALL,
+      { scope: SCOPE, id: contributor.id },
+      { as: session }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({
@@ -148,7 +190,12 @@ describe("reading users", () => {
           status: row.status,
           cropPosition: 3,
           // only the public keys of the stored meta: no file paths, no upload folder
-          meta: { availableSizes: (row.meta as any).availableSizes, imageType: "normal", mimeType: "image/jpeg", size: (row.meta as any).size },
+          meta: {
+            availableSizes: (row.meta as any).availableSizes,
+            imageType: "normal",
+            mimeType: "image/jpeg",
+            size: (row.meta as any).size,
+          },
           orderNumber: 7,
           alt: { de: "Foto", en: "Photo" },
           credits: { de: "Quelle", en: "Source" },
@@ -162,12 +209,25 @@ describe("reading users", () => {
   it("adminUsers answers exactly id and names for an editor", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
-    const rows = await testDb().user.findMany({ where: { role: { in: ["editor", "administrator"] } }, orderBy: [{ firstName: "asc" }, { lastName: "asc" }] });
+    const rows = await testDb().user.findMany({
+      where: { role: { in: ["editor", "administrator"] } },
+      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+    });
 
-    const res = await api.gql(ADMIN_USERS, { roles: ["editor", "administrator"] }, { as: editor });
+    const res = await api.gql(
+      ADMIN_USERS,
+      { roles: ["editor", "administrator"] },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ adminUsers: rows.map((r) => ({ id: r.id, firstName: r.firstName, lastName: r.lastName })) });
+    expect(res.data).toEqual({
+      adminUsers: rows.map((r) => ({
+        id: r.id,
+        firstName: r.firstName,
+        lastName: r.lastName,
+      })),
+    });
   });
 
   it("a caller with only a refresh cookie is told to refresh on users, adminUsers, userRead and userProfileRead", async () => {
@@ -177,15 +237,23 @@ describe("reading users", () => {
     const docs = [
       ["users", "query { users { totalCount } }"],
       ["adminUsers", 'query { adminUsers(roles: ["editor"]) { id } }'],
-      ["userRead", `query { userRead(scope: "${SCOPE}", id: ${administrator.id}) { id } }`],
-      ["userProfileRead", `query { userProfileRead(scope: "${SCOPE}", id: ${administrator.id}) { id } }`],
+      [
+        "userRead",
+        `query { userRead(scope: "${SCOPE}", id: ${administrator.id}) { id } }`,
+      ],
+      [
+        "userProfileRead",
+        `query { userProfileRead(scope: "${SCOPE}", id: ${administrator.id}) { id } }`,
+      ],
     ];
 
     for (const [name, doc] of docs) {
       const res = await api.gql(doc, {}, { cookie: admin.refreshCookie });
       expect(res.errors, name).toEqual(REFRESH);
       // the nullable fields answer null, the non-null ones null the whole data
-      expect(res.data, name).toEqual(name === "users" || name === "adminUsers" ? { [name]: null } : null);
+      expect(res.data, name).toEqual(
+        name === "users" || name === "adminUsers" ? { [name]: null } : null
+      );
     }
   });
 });
@@ -195,12 +263,29 @@ describe("writing users", () => {
     const api = await startApi();
     const admin = await api.loginAs("administrator");
 
-    const res = await api.gql(CREATE_ALL, { scope: SCOPE, data: createInput({ email: "char.create@example.test", role: "editor", ownsEventImports: true }) }, { as: admin });
+    const res = await api.gql(
+      CREATE_ALL,
+      {
+        scope: SCOPE,
+        data: createInput({
+          email: "char.create@example.test",
+          role: "editor",
+          ownsEventImports: true,
+        }),
+      },
+      { as: admin }
+    );
 
     expect(res.errors).toBeUndefined();
     const id = res.data.userCreate.id;
     expect(res.data).toEqual({ userCreate: userAnswer(await rowOf(id)) });
-    expect(res.data.userCreate).toMatchObject({ __typename: "User", email: "char.create@example.test", role: "editor", ownsEventImports: true, emailVerified: false });
+    expect(res.data.userCreate).toMatchObject({
+      __typename: "User",
+      email: "char.create@example.test",
+      role: "editor",
+      ownsEventImports: true,
+      emailVerified: false,
+    });
   });
 
   it("userUpdate answers result true and stores the change", async () => {
@@ -208,11 +293,30 @@ describe("writing users", () => {
     const admin = await api.loginAs("administrator");
     const { contributor } = getBaseline().users;
 
-    const res = await api.gql(USER_UPDATE, { scope: SCOPE, id: contributor.id, data: updateInput({ email: contributor.email, firstName: "Geaendert", lastName: "Name", role: "editor", userBanned: true }) }, { as: admin });
+    const res = await api.gql(
+      USER_UPDATE,
+      {
+        scope: SCOPE,
+        id: contributor.id,
+        data: updateInput({
+          email: contributor.email,
+          firstName: "Geaendert",
+          lastName: "Name",
+          role: "editor",
+          userBanned: true,
+        }),
+      },
+      { as: admin }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({ userUpdate: { result: true } });
-    expect(await rowOf(contributor.id)).toMatchObject({ firstName: "Geaendert", lastName: "Name", role: "editor", userBanned: true });
+    expect(await rowOf(contributor.id)).toMatchObject({
+      firstName: "Geaendert",
+      lastName: "Name",
+      role: "editor",
+      userBanned: true,
+    });
   });
 
   it("userProfileUpdate answers the user with every field and stores the change", async () => {
@@ -220,11 +324,28 @@ describe("writing users", () => {
     const { contributor } = getBaseline().users;
     const session = await api.loginAs("contributor");
 
-    const res = await api.gql(PROFILE_UPDATE_ALL, { scope: SCOPE, id: contributor.id, data: { firstName: "Neuer", lastName: "Profilname", email: contributor.email } }, { as: session });
+    const res = await api.gql(
+      PROFILE_UPDATE_ALL,
+      {
+        scope: SCOPE,
+        id: contributor.id,
+        data: {
+          firstName: "Neuer",
+          lastName: "Profilname",
+          email: contributor.email,
+        },
+      },
+      { as: session }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ userProfileUpdate: userAnswer(await rowOf(contributor.id)) });
-    expect(res.data.userProfileUpdate).toMatchObject({ firstName: "Neuer", lastName: "Profilname" });
+    expect(res.data).toEqual({
+      userProfileUpdate: userAnswer(await rowOf(contributor.id)),
+    });
+    expect(res.data.userProfileUpdate).toMatchObject({
+      firstName: "Neuer",
+      lastName: "Profilname",
+    });
   });
 
   it("userDelete answers result true and removes the user", async () => {
@@ -232,11 +353,17 @@ describe("writing users", () => {
     const admin = await api.loginAs("administrator");
     const victim = await getFactories().user({ role: "user" });
 
-    const res = await api.gql(USER_DELETE, { scope: SCOPE, id: victim.id }, { as: admin });
+    const res = await api.gql(
+      USER_DELETE,
+      { scope: SCOPE, id: victim.id },
+      { as: admin }
+    );
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({ userDelete: { result: true } });
-    expect(await testDb().user.findUnique({ where: { id: victim.id } })).toBeNull();
+    expect(
+      await testDb().user.findUnique({ where: { id: victim.id } })
+    ).toBeNull();
   });
 
   it("a caller with only a refresh cookie is told to refresh on every write and nothing is written", async () => {
@@ -247,10 +374,41 @@ describe("writing users", () => {
     const victim = await getFactories().user({ role: "user" });
     const before = await snapshot();
     const cases: [string, string, Record<string, unknown>, string][] = [
-      ["userCreate", CREATE_ALL, { scope: SCOPE, data: createInput({ email: "refresh.only@example.test" }) }, admin.refreshCookie],
-      ["userUpdate", USER_UPDATE, { scope: SCOPE, id: victim.id, data: updateInput({ email: victim.email, firstName: "X" }) }, admin.refreshCookie],
-      ["userDelete", USER_DELETE, { scope: SCOPE, id: victim.id }, admin.refreshCookie],
-      ["userProfileUpdate", PROFILE_UPDATE_ALL, { scope: SCOPE, id: c.id, data: { firstName: "X", lastName: "Y", email: c.email } }, contributor.refreshCookie],
+      [
+        "userCreate",
+        CREATE_ALL,
+        {
+          scope: SCOPE,
+          data: createInput({ email: "refresh.only@example.test" }),
+        },
+        admin.refreshCookie,
+      ],
+      [
+        "userUpdate",
+        USER_UPDATE,
+        {
+          scope: SCOPE,
+          id: victim.id,
+          data: updateInput({ email: victim.email, firstName: "X" }),
+        },
+        admin.refreshCookie,
+      ],
+      [
+        "userDelete",
+        USER_DELETE,
+        { scope: SCOPE, id: victim.id },
+        admin.refreshCookie,
+      ],
+      [
+        "userProfileUpdate",
+        PROFILE_UPDATE_ALL,
+        {
+          scope: SCOPE,
+          id: c.id,
+          data: { firstName: "X", lastName: "Y", email: c.email },
+        },
+        contributor.refreshCookie,
+      ],
     ];
 
     for (const [name, doc, vars, cookie] of cases) {
@@ -267,15 +425,33 @@ describe("userSignup", () => {
     const api = await startApi();
     await setPublicRegistration(true);
 
-    const res = await api.gql(SIGNUP_ALL, { scope: SCOPE, data: { firstName: "Sign", lastName: "Up", email: "char.signup@example.test", password: "a-long-password-1", acceptedTerms: true } });
+    const res = await api.gql(SIGNUP_ALL, {
+      scope: SCOPE,
+      data: {
+        firstName: "Sign",
+        lastName: "Up",
+        email: "char.signup@example.test",
+        password: "a-long-password-1",
+        acceptedTerms: true,
+      },
+    });
 
     expect(res.errors).toBeUndefined();
-    const stored = await testDb().user.findUniqueOrThrow({ where: { email: "char.signup@example.test" } });
+    const stored = await testDb().user.findUniqueOrThrow({
+      where: { email: "char.signup@example.test" },
+    });
     expect(res.data).toEqual({
       userSignup: {
         __typename: "AuthPayload",
         user: { __typename: "AuthUser", id: stored.id },
-        tokens: { __typename: "AuthPayloadTokens", access: { __typename: "AuthPayloadToken", expires: expect.any(String) }, preview: { expires: expect.any(String) } },
+        tokens: {
+          __typename: "AuthPayloadTokens",
+          access: {
+            __typename: "AuthPayloadToken",
+            expires: expect.any(String),
+          },
+          preview: { expires: expect.any(String) },
+        },
       },
     });
   });
@@ -285,7 +461,16 @@ describe("userSignup", () => {
     await setPublicRegistration(false);
     const editor = await api.loginAs("editor");
     const before = await snapshot();
-    const vars = { scope: SCOPE, data: { firstName: "No", lastName: "Signup", email: "no.signup@example.test", password: "a-long-password-1", acceptedTerms: true } };
+    const vars = {
+      scope: SCOPE,
+      data: {
+        firstName: "No",
+        lastName: "Signup",
+        email: "no.signup@example.test",
+        password: "a-long-password-1",
+        acceptedTerms: true,
+      },
+    };
 
     const loggedIn = await api.gql(USER_SIGNUP, vars, { as: editor });
     const anonymous = await api.gql(USER_SIGNUP, vars);
@@ -314,9 +499,19 @@ describe("the type of the read fields", () => {
     );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ userRead: { id: administrator.id, role: "administrator" }, userProfileRead: { id: administrator.id, profileImage: null } });
+    expect(res.data).toEqual({
+      userRead: { id: administrator.id, role: "administrator" },
+      userProfileRead: { id: administrator.id, profileImage: null },
+    });
     // a user's read of the type behind the shared fields
-    const base = await api.gql(`query { __type(name: "UserBaseNode") { kind possibleTypes { name } } }`);
-    expect({ kind: base.data.__type.kind, types: base.data.__type.possibleTypes.map((t: { name: string }) => t.name).sort() }).toEqual({ kind: "INTERFACE", types: ["ProfileUser", "User"] });
+    const base = await api.gql(
+      `query { __type(name: "UserBaseNode") { kind possibleTypes { name } } }`
+    );
+    expect({
+      kind: base.data.__type.kind,
+      types: base.data.__type.possibleTypes
+        .map((t: { name: string }) => t.name)
+        .sort(),
+    }).toEqual({ kind: "INTERFACE", types: ["ProfileUser", "User"] });
   });
 });

@@ -9,7 +9,13 @@ export const NoBaseMapNotice = () => {
   const { t } = useTranslation();
 
   return (
-    <Alert.Root role="status" status="warning" variant="subtle" borderRadius="md" mb="2">
+    <Alert.Root
+      role="status"
+      status="warning"
+      variant="subtle"
+      borderRadius="md"
+      mb="2"
+    >
       <Alert.Indicator />
       <Alert.Description fontSize="sm">
         {t(

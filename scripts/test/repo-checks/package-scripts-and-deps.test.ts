@@ -7,26 +7,59 @@ import { execFileSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { importSpecifiers, isBuiltin, isRelative, packageName, sourceFiles, specifierResolves } from "./imports";
+import {
+  importSpecifiers,
+  isBuiltin,
+  isRelative,
+  packageName,
+  sourceFiles,
+  specifierResolves,
+} from "./imports";
 import { readRepoJson, repoPath } from "./support";
 
-const WORKSPACES = ["apps/api", "apps/backend", "packages/api", "packages/core"];
-const PACKAGE_JSONS = ["package.json", ...WORKSPACES.map((w) => `${w}/package.json`)];
+const WORKSPACES = [
+  "apps/api",
+  "apps/backend",
+  "packages/api",
+  "packages/core",
+];
+const PACKAGE_JSONS = [
+  "package.json",
+  ...WORKSPACES.map((w) => `${w}/package.json`),
+];
 
-type Pkg = { name: string; scripts?: Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string>; peerDependencies?: Record<string, string> };
+type Pkg = {
+  name: string;
+  scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+};
 const pkg = (p: string): Pkg => readRepoJson(p);
 const scriptsOf = (p: string) => Object.entries(pkg(p).scripts ?? {});
-const declared = (p: Pkg) => new Set(Object.keys({ ...p.dependencies, ...p.devDependencies, ...p.peerDependencies }));
+const declared = (p: Pkg) =>
+  new Set(
+    Object.keys({
+      ...p.dependencies,
+      ...p.devDependencies,
+      ...p.peerDependencies,
+    })
+  );
 
 /** Build output (`dist/`, `build/`) does not exist in a fresh clone; check the source it is built from. */
-const sourceOf = (path: string) => path.replace(/(^|\/)(dist|build)(\/|$)/, "$1src$3").replace(/\.js$/, ".ts");
+const sourceOf = (path: string) =>
+  path.replace(/(^|\/)(dist|build)(\/|$)/, "$1src$3").replace(/\.js$/, ".ts");
 
 /** Tokens of a script that name a repo path: `./x`, `../x`, or a path below a top-level repo folder. */
 const pathTokens = (cmd: string) =>
   cmd
     .split(/[\s"'`;&|()]+/)
     .map((t) => t.replace(/\\+$/, ""))
-    .filter((t) => /^\.{1,2}\/[\w@./-]*$/.test(t) || /^(apps|packages|scripts|e2e|docs)\/[\w@./-]+$/.test(t))
+    .filter(
+      (t) =>
+        /^\.{1,2}\/[\w@./-]*$/.test(t) ||
+        /^(apps|packages|scripts|e2e|docs)\/[\w@./-]+$/.test(t)
+    )
     .filter((t) => !/^\.\/\.env/.test(t)); // local env files are machine config, not repo files
 
 describe("package.json scripts", () => {
@@ -37,7 +70,8 @@ describe("package.json scripts", () => {
       for (const [name, cmd] of scriptsOf(p)) {
         for (const t of pathTokens(cmd)) {
           const candidates = [join(base, t), join(base, sourceOf(t))];
-          if (!candidates.some((c) => existsSync(c))) missing.push(`${p} › ${name}: ${t}`);
+          if (!candidates.some((c) => existsSync(c)))
+            missing.push(`${p} › ${name}: ${t}`);
         }
       }
     }
@@ -49,10 +83,15 @@ describe("package.json scripts", () => {
     const missing: string[] = [];
     for (const p of PACKAGE_JSONS) {
       for (const [name, cmd] of scriptsOf(p)) {
-        for (const m of cmd.matchAll(/npm run ([\w:.-]+)((?:\s+(?:-w|--workspace)[ =][\w@/.-]+)?)/g)) {
+        for (const m of cmd.matchAll(
+          /npm run ([\w:.-]+)((?:\s+(?:-w|--workspace)[ =][\w@/.-]+)?)/g
+        )) {
           const ws = /(?:-w|--workspace)[ =]([\w@/.-]+)/.exec(m[2])?.[1];
           const target = ws ? byWorkspace.get(ws) : p;
-          if (!target || !(m[1] in (pkg(target).scripts ?? {}))) missing.push(`${p} › ${name}: npm run ${m[1]}${ws ? ` -w ${ws}` : ""}`);
+          if (!target || !(m[1] in (pkg(target).scripts ?? {})))
+            missing.push(
+              `${p} › ${name}: npm run ${m[1]}${ws ? ` -w ${ws}` : ""}`
+            );
         }
       }
     }
@@ -60,8 +99,12 @@ describe("package.json scripts", () => {
   });
 
   it("every option passed to node in a package.json script is an option of the current Node", () => {
-    const help = execFileSync(process.execPath, ["--help"], { encoding: "utf8" });
-    const known = new Set([...help.matchAll(/--[a-z0-9][a-z0-9-]*/g)].map((m) => m[0]));
+    const help = execFileSync(process.execPath, ["--help"], {
+      encoding: "utf8",
+    });
+    const known = new Set(
+      [...help.matchAll(/--[a-z0-9][a-z0-9-]*/g)].map((m) => m[0])
+    );
     const unknown: string[] = [];
     for (const p of PACKAGE_JSONS) {
       for (const [name, cmd] of scriptsOf(p)) {
@@ -86,10 +129,14 @@ describe("package.json dependencies", () => {
     const dangling: string[] = [];
     for (const p of PACKAGE_JSONS) {
       const json = pkg(p);
-      for (const [dep, spec] of Object.entries({ ...json.dependencies, ...json.devDependencies })) {
+      for (const [dep, spec] of Object.entries({
+        ...json.dependencies,
+        ...json.devDependencies,
+      })) {
         if (!spec.startsWith("file:")) continue;
         const target = join(dirname(repoPath(p)), spec.slice("file:".length));
-        if (!(existsSync(target) && statSync(target).isDirectory())) dangling.push(`${p} › ${dep}: ${spec}`);
+        if (!(existsSync(target) && statSync(target).isDirectory()))
+          dangling.push(`${p} › ${dep}: ${spec}`);
       }
     }
     expect(dangling).toEqual([]);
@@ -102,11 +149,18 @@ describe("package.json dependencies", () => {
       const own = declared(pkg(`${ws}/package.json`));
       for (const file of sourceFiles(`${ws}/src`)) {
         for (const spec of importSpecifiers(file)) {
-          if (isRelative(spec) || isBuiltin(spec) || spec.startsWith("~/") || spec.includes(":")) continue;
+          if (
+            isRelative(spec) ||
+            isBuiltin(spec) ||
+            spec.startsWith("~/") ||
+            spec.includes(":")
+          )
+            continue;
           // A specifier that resolves nowhere is a broken import, not an undeclared dependency.
           if (!specifierResolves(spec, file)) continue;
           const name = packageName(spec);
-          if (!own.has(name) && !rootDeclared.has(name)) undeclared.add(`${ws}: ${name}`);
+          if (!own.has(name) && !rootDeclared.has(name))
+            undeclared.add(`${ws}: ${name}`);
         }
       }
     }

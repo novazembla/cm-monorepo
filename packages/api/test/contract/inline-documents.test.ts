@@ -5,7 +5,13 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import type { GraphQLSchema } from "graphql";
-import { collectInlineGql, extractGqlTemplates, graphql, loadRuntimeSchema, parseInline } from "./collect-documents";
+import {
+  collectInlineGql,
+  extractGqlTemplates,
+  graphql,
+  loadRuntimeSchema,
+  parseInline,
+} from "./collect-documents";
 
 const { validate } = graphql;
 
@@ -19,16 +25,24 @@ beforeAll(async () => {
 describe("contract: inline gql documents of the admin SPA (C3)", () => {
   it("C3 the collector finds the inline documents (10 on 2026-11-18)", () => {
     expect(inline.length).toBeGreaterThanOrEqual(10);
-    expect(inline.map((d) => d.file)).toContain("apps/backend/src/modules/Events/Index.tsx");
-    expect(inline.map((d) => d.file)).toContain("apps/backend/src/modules/Events/Update.tsx");
+    expect(inline.map((d) => d.file)).toContain(
+      "apps/backend/src/modules/Events/Index.tsx"
+    );
+    expect(inline.map((d) => d.file)).toContain(
+      "apps/backend/src/modules/Events/Update.tsx"
+    );
   });
 
   it("C3 the collector fails loudly on a ${…} interpolation", () => {
     const src = "const q = gql`\n  query x { ...F }\n  ${FRAGMENT}\n`;";
-    expect(() => extractGqlTemplates(src, "synthetic.tsx")).toThrow(/synthetic\.tsx gql template #1 \(q\) contains a \$\{…\} interpolation/);
+    expect(() => extractGqlTemplates(src, "synthetic.tsx")).toThrow(
+      /synthetic\.tsx gql template #1 \(q\) contains a \$\{…\} interpolation/
+    );
   });
 
-  it.each(inline.map((d) => [`${d.id}${d.variable ? ` (${d.variable})` : ""}`, d]))("C3 %s is valid against the schema", (_label, d) => {
+  it.each(
+    inline.map((d) => [`${d.id}${d.variable ? ` (${d.variable})` : ""}`, d])
+  )("C3 %s is valid against the schema", (_label, d) => {
     expect(validate(schema, parseInline(d)).map((e) => e.message)).toEqual([]);
   });
 });

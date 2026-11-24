@@ -24,11 +24,22 @@
  */
 import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { RequestOptions, RestResult, TestApi, UploadFile, UploadOrder } from "./api";
+import type {
+  RequestOptions,
+  RestResult,
+  TestApi,
+  UploadFile,
+  UploadOrder,
+} from "./api";
 import { testDb } from "./db";
 import { sandboxDir } from "./sandbox";
 
-export type UploadRoute = "/image" | "/profileImage" | "/suggestionImage" | "/file" | "/import";
+export type UploadRoute =
+  | "/image"
+  | "/profileImage"
+  | "/suggestionImage"
+  | "/file"
+  | "/import";
 
 export const UPLOAD_FIELD: Record<UploadRoute, string> = {
   "/image": "image",
@@ -41,9 +52,17 @@ export const UPLOAD_FIELD: Record<UploadRoute, string> = {
 export function upload(
   api: TestApi,
   route: UploadRoute,
-  o: { file: UploadFile; fields?: Record<string, unknown>; field?: string; order?: UploadOrder } & RequestOptions
+  o: {
+    file: UploadFile;
+    fields?: Record<string, unknown>;
+    field?: string;
+    order?: UploadOrder;
+  } & RequestOptions
 ): Promise<RestResult> {
-  return api.rest.upload(route, { ...o, field: o.field ?? UPLOAD_FIELD[route] });
+  return api.rest.upload(route, {
+    ...o,
+    field: o.field ?? UPLOAD_FIELD[route],
+  });
 }
 
 /** Every file below the sandbox's public/ and csv/ (relative to the sandbox, sorted). */

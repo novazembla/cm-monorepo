@@ -13,10 +13,18 @@ import { FileStatus, ImageStatus } from "../../support/factories";
 // the first call of a file decides the site config: a page size of 2 for every test of this file
 const startApi = () => startTestApi({ config: { defaultPageSize: 2 } });
 
-const FORBIDDEN = [{ message: "Access Denied", extensions: { code: "FORBIDDEN" } }];
-const REFRESH = [{ message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } }];
+const FORBIDDEN = [
+  { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+];
+const REFRESH = [
+  {
+    message: "Authentication failed (maybe refresh)",
+    extensions: { code: "UNAUTHENTICATED" },
+  },
+];
 
-const IMAGE_FIELDS = "id ownerId nanoid status cropPosition meta orderNumber alt credits createdAt updatedAt";
+const IMAGE_FIELDS =
+  "id ownerId nanoid status cropPosition meta orderNumber alt credits createdAt updatedAt";
 const IMAGES = `query ($pageIndex: Int, $pageSize: Int, $where: JSON, $orderBy: JSON, $taxonomyId: Int) {
   images(taxonomyId: $taxonomyId, pageIndex: $pageIndex, pageSize: $pageSize, where: $where, orderBy: $orderBy) { __typename totalCount images { __typename ${IMAGE_FIELDS} } }
 }`;
@@ -35,7 +43,9 @@ const snapshot = async () => {
     files: await db.file.findMany({ orderBy: { id: "asc" } }),
   };
   for (const { table_name } of joins)
-    out[table_name] = await db.$queryRawUnsafe(`select to_jsonb(t) as r from "${table_name}" t order by 1`);
+    out[table_name] = await db.$queryRawUnsafe(
+      `select to_jsonb(t) as r from "${table_name}" t order by 1`
+    );
   return out;
 };
 
@@ -43,12 +53,24 @@ const iso = (d: Date) => d.toISOString();
 
 /** A stored image with real files and every field set. */
 async function storedImage(ownerId?: number) {
-  const made = await getFactories().image({ ownerId, withFiles: true, alt: { de: "Alt de", en: "Alt en" }, credits: { de: "Foto de", en: "Photo en" }, cropPosition: 2, orderNumber: 5 });
+  const made = await getFactories().image({
+    ownerId,
+    withFiles: true,
+    alt: { de: "Alt de", en: "Alt en" },
+    credits: { de: "Foto de", en: "Photo en" },
+    cropPosition: 2,
+    orderNumber: 5,
+  });
   return testDb().image.findUniqueOrThrow({ where: { id: made.id } });
 }
 
 /** The public part of the stored meta. */
-const publicMeta = (meta: any) => ({ availableSizes: meta.availableSizes, imageType: meta.imageType, mimeType: meta.mimeType, size: meta.size });
+const publicMeta = (meta: any) => ({
+  availableSizes: meta.availableSizes,
+  imageType: meta.imageType,
+  mimeType: meta.mimeType,
+  size: meta.size,
+});
 
 /** The answer of every `Image` field for a stored row. */
 const imageAnswer = (row: Awaited<ReturnType<typeof storedImage>>) => ({
@@ -74,15 +96,27 @@ describe("images", () => {
     const res = await api.gql(IMAGES, { where: { id: row.id } });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ images: { __typename: "ImageQueryResult", totalCount: 1, images: [imageAnswer(row)] } });
+    expect(res.data).toEqual({
+      images: {
+        __typename: "ImageQueryResult",
+        totalCount: 1,
+        images: [imageAnswer(row)],
+      },
+    });
   });
 
   it("answers only what is selected: the total alone, the images alone", async () => {
     const api = await startApi();
     const row = await storedImage();
 
-    const total = await api.gql("query ($where: JSON) { images(where: $where) { totalCount } }", { where: { id: row.id } });
-    const list = await api.gql("query ($where: JSON) { images(where: $where) { images { id } } }", { where: { id: row.id } });
+    const total = await api.gql(
+      "query ($where: JSON) { images(where: $where) { totalCount } }",
+      { where: { id: row.id } }
+    );
+    const list = await api.gql(
+      "query ($where: JSON) { images(where: $where) { images { id } } }",
+      { where: { id: row.id } }
+    );
 
     expect(total.data).toEqual({ images: { totalCount: 1 } });
     expect(list.data).toEqual({ images: { images: [{ id: row.id }] } });
@@ -95,14 +129,26 @@ describe("images", () => {
     const c = await storedImage();
     const all = [a, b, c].map((r) => r.id);
 
-    const page = await api.gql("query { images(orderBy: { id: \"asc\" }) { totalCount images { id } } }");
-    const second = await api.gql("query { images(pageIndex: 1, orderBy: { id: \"asc\" }) { images { id } } }");
+    const page = await api.gql(
+      'query { images(orderBy: { id: "asc" }) { totalCount images { id } } }'
+    );
+    const second = await api.gql(
+      'query { images(pageIndex: 1, orderBy: { id: "asc" }) { images { id } } }'
+    );
     const none = await api.gql(IMAGES, { where: { id: 999999 } });
-    const withTaxonomy = await api.gql("query { images(taxonomyId: 1, orderBy: { id: \"asc\" }) { totalCount } }");
+    const withTaxonomy = await api.gql(
+      'query { images(taxonomyId: 1, orderBy: { id: "asc" }) { totalCount } }'
+    );
 
-    expect(page.data).toEqual({ images: { totalCount: 3, images: all.slice(0, 2).map((id) => ({ id })) } });
-    expect(second.data).toEqual({ images: { images: all.slice(2).map((id) => ({ id })) } });
-    expect(none.data).toEqual({ images: { __typename: "ImageQueryResult", totalCount: 0, images: [] } });
+    expect(page.data).toEqual({
+      images: { totalCount: 3, images: all.slice(0, 2).map((id) => ({ id })) },
+    });
+    expect(second.data).toEqual({
+      images: { images: all.slice(2).map((id) => ({ id })) },
+    });
+    expect(none.data).toEqual({
+      images: { __typename: "ImageQueryResult", totalCount: 0, images: [] },
+    });
     expect(withTaxonomy.errors).toBeUndefined();
     expect(withTaxonomy.data).toEqual({ images: { totalCount: 3 } });
   });
@@ -112,10 +158,20 @@ describe("images", () => {
     const editor = await api.loginAs("editor");
     const row = await storedImage();
 
-    const res = await api.gql(IMAGES, { where: { id: row.id } }, { cookie: editor.refreshCookie });
+    const res = await api.gql(
+      IMAGES,
+      { where: { id: row.id } },
+      { cookie: editor.refreshCookie }
+    );
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ images: { __typename: "ImageQueryResult", totalCount: 1, images: [imageAnswer(row)] } });
+    expect(res.data).toEqual({
+      images: {
+        __typename: "ImageQueryResult",
+        totalCount: 1,
+        images: [imageAnswer(row)],
+      },
+    });
   });
 });
 
@@ -139,7 +195,11 @@ describe("imageRead and imageStatus", () => {
 
     const anonymous = await api.gql(IMAGE_READ, { id: row.id });
     const asUser = await api.gql(IMAGE_READ, { id: row.id }, { as: user });
-    const refreshOnly = await api.gql(IMAGE_READ, { id: row.id }, { cookie: editor.refreshCookie });
+    const refreshOnly = await api.gql(
+      IMAGE_READ,
+      { id: row.id },
+      { cookie: editor.refreshCookie }
+    );
 
     expect(anonymous.errors).toEqual(FORBIDDEN);
     expect(anonymous.data).toBeNull();
@@ -155,7 +215,9 @@ describe("imageRead and imageStatus", () => {
 
     const res = await api.gql(IMAGE_READ, { id: 999999 }, { as: editor });
 
-    expect(res.errors?.map((e) => ({ message: e.message, code: e.extensions?.code }))).toEqual([{ message: "Not found", code: "NOT_FOUND" }]);
+    expect(
+      res.errors?.map((e) => ({ message: e.message, code: e.extensions?.code }))
+    ).toEqual([{ message: "Not found", code: "NOT_FOUND" }]);
     expect(res.data).toBeNull();
   });
 
@@ -166,7 +228,14 @@ describe("imageRead and imageStatus", () => {
     const res = await api.gql(IMAGE_STATUS, { id: row.id });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data).toEqual({ imageStatus: { __typename: "ImageStatus", id: row.id, status: row.status, meta: imageAnswer(row).meta } });
+    expect(res.data).toEqual({
+      imageStatus: {
+        __typename: "ImageStatus",
+        id: row.id,
+        status: row.status,
+        meta: imageAnswer(row).meta,
+      },
+    });
   });
 
   it("imageStatus of an unknown id answers an error and no data", async () => {
@@ -174,7 +243,9 @@ describe("imageRead and imageStatus", () => {
 
     const res = await api.gql(IMAGE_STATUS, { id: 999999 });
 
-    expect(res.errors?.map((e) => ({ message: e.message, code: e.extensions?.code }))).toEqual([{ message: "Not found", code: "NOT_FOUND" }]);
+    expect(
+      res.errors?.map((e) => ({ message: e.message, code: e.extensions?.code }))
+    ).toEqual([{ message: "Not found", code: "NOT_FOUND" }]);
     expect(res.data).toBeNull();
   });
 });
@@ -185,10 +256,16 @@ describe("imageUpdate and imageDelete", () => {
     const editor = await api.loginAs("editor");
     const row = await storedImage(getBaseline().users.contributor.id);
 
-    const res = await api.gql(IMAGE_UPDATE, { id: row.id, data: { ownerId: editor.user.id, meta: row.meta } }, { as: editor });
+    const res = await api.gql(
+      IMAGE_UPDATE,
+      { id: row.id, data: { ownerId: editor.user.id, meta: row.meta } },
+      { as: editor }
+    );
 
     expect(res.errors).toBeUndefined();
-    const after = await testDb().image.findUniqueOrThrow({ where: { id: row.id } });
+    const after = await testDb().image.findUniqueOrThrow({
+      where: { id: row.id },
+    });
     expect(res.data).toEqual({ imageUpdate: imageAnswer(after) });
     expect(res.data.imageUpdate.ownerId).toBe(editor.user.id);
   });
@@ -202,7 +279,9 @@ describe("imageUpdate and imageDelete", () => {
 
     expect(res.errors).toBeUndefined();
     expect(res.data).toEqual({ imageDelete: { result: true } });
-    expect((await testDb().image.findUniqueOrThrow({ where: { id: row.id } })).status).toBe(ImageStatus.DELETED);
+    expect(
+      (await testDb().image.findUniqueOrThrow({ where: { id: row.id } })).status
+    ).toBe(ImageStatus.DELETED);
   });
 
   it("anonymous, refresh-only and role user callers are refused on both writes and nothing is written", async () => {
@@ -211,7 +290,10 @@ describe("imageUpdate and imageDelete", () => {
     const user = await api.loginAs("user");
     const row = await storedImage();
     const before = await snapshot();
-    const update = { id: row.id, data: { ownerId: user.user.id, meta: row.meta } };
+    const update = {
+      id: row.id,
+      data: { ownerId: user.user.id, meta: row.meta },
+    };
 
     for (const [who, opts, errors] of [
       ["anonymous", {}, FORBIDDEN],
@@ -230,17 +312,32 @@ describe("imageUpdate and imageDelete", () => {
 });
 
 describe("File", () => {
-  const FILE_FIELDS = "__typename id ownerId nanoid status meta orderNumber title credits createdAt updatedAt";
+  const FILE_FIELDS =
+    "__typename id ownerId nanoid status meta orderNumber title credits createdAt updatedAt";
 
   it("dataImportRead and dataExportRead answer every File field with the pruned meta", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
     const f = getFactories();
-    const file = await f.file({ path: "/srv/culturemap/public/csv/char.csv", ownerId: editor.user.id, status: FileStatus.OK, mimeType: "text/csv" });
-    const imp = await f.dataImport({ status: 0, ownerId: editor.user.id, fileId: file.id });
+    const file = await f.file({
+      path: "/srv/culturemap/public/csv/char.csv",
+      ownerId: editor.user.id,
+      status: FileStatus.OK,
+      mimeType: "text/csv",
+    });
+    const imp = await f.dataImport({
+      status: 0,
+      ownerId: editor.user.id,
+      fileId: file.id,
+    });
     const exp = await f.dataExport({ status: 3, ownerId: editor.user.id });
-    await testDb().dataExport.update({ where: { id: exp.id }, data: { file: { connect: { id: file.id } } } });
-    const row = await testDb().file.findUniqueOrThrow({ where: { id: file.id } });
+    await testDb().dataExport.update({
+      where: { id: exp.id },
+      data: { file: { connect: { id: file.id } } },
+    });
+    const row = await testDb().file.findUniqueOrThrow({
+      where: { id: file.id },
+    });
     const expected = {
       __typename: "File",
       id: row.id,
@@ -248,7 +345,12 @@ describe("File", () => {
       nanoid: row.nanoid,
       status: FileStatus.OK,
       // only the public keys of the stored meta: no file path, no upload folder
-      meta: { originalFileUrl: "http://localhost/char.csv", originalFileName: "char.csv", mimeType: "text/csv", size: 0 },
+      meta: {
+        originalFileUrl: "http://localhost/char.csv",
+        originalFileName: "char.csv",
+        mimeType: "text/csv",
+        size: 0,
+      },
       orderNumber: null, // the file has no order number column
       title: { de: row.title_de, en: row.title_en },
       credits: { de: row.credits_de, en: row.credits_en },
@@ -256,8 +358,16 @@ describe("File", () => {
       updatedAt: iso(row.updatedAt),
     };
 
-    const viaImport = await api.gql(`query ($id: Int!) { dataImportRead(id: $id, type: "event") { file { ${FILE_FIELDS} } } }`, { id: imp.id }, { as: editor });
-    const viaExport = await api.gql(`query ($id: Int!) { dataExportRead(id: $id, type: "event") { file { ${FILE_FIELDS} } } }`, { id: exp.id }, { as: editor });
+    const viaImport = await api.gql(
+      `query ($id: Int!) { dataImportRead(id: $id, type: "event") { file { ${FILE_FIELDS} } } }`,
+      { id: imp.id },
+      { as: editor }
+    );
+    const viaExport = await api.gql(
+      `query ($id: Int!) { dataExportRead(id: $id, type: "event") { file { ${FILE_FIELDS} } } }`,
+      { id: exp.id },
+      { as: editor }
+    );
 
     expect(viaImport.errors).toBeUndefined();
     expect(viaImport.data).toEqual({ dataImportRead: { file: expected } });
@@ -268,11 +378,17 @@ describe("File", () => {
   it("an import without a file answers file null", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
-    const imp = await getFactories().dataImport({ status: 0, ownerId: editor.user.id });
+    const imp = await getFactories().dataImport({
+      status: 0,
+      ownerId: editor.user.id,
+    });
 
-    const res = await api.gql(`query ($id: Int!) { dataImportRead(id: $id, type: "event") { id file { id } } }`, { id: imp.id }, { as: editor });
+    const res = await api.gql(
+      `query ($id: Int!) { dataImportRead(id: $id, type: "event") { id file { id } } }`,
+      { id: imp.id },
+      { as: editor }
+    );
 
     expect(res.data).toEqual({ dataImportRead: { id: imp.id, file: null } });
   });
 });
-

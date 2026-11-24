@@ -9,16 +9,27 @@ import LocationsUpdate from "~/modules/Locations/Update";
 import EventsUpdate from "~/modules/Events/Update";
 import ToursUpdate from "~/modules/Tours/Update";
 import { renderWithProviders } from "../../support/render";
-import { locationHandlers, locationUpdateRoute, tourHandlers, tourUpdateRoute } from "../../support/data";
+import {
+  locationHandlers,
+  locationUpdateRoute,
+  tourHandlers,
+  tourUpdateRoute,
+} from "../../support/data";
 import { updateRoute as eventUpdateRoute } from "../events/fixtures";
 import { READ_ERROR, button, gqlError } from "./helpers";
 
 const NO_MAP = { mapStyleUrl: "" };
 
 const expectReadErrorState = async () => {
-  await expect.element(page.getByText("We are sorry", { exact: true })).toBeVisible();
-  await expect.element(page.getByText(READ_ERROR, { exact: false })).toBeVisible();
-  expect(page.getByRole("textbox", { name: "Title (de)" }).elements()).toHaveLength(0);
+  await expect
+    .element(page.getByText("We are sorry", { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(page.getByText(READ_ERROR, { exact: false }))
+    .toBeVisible();
+  expect(
+    page.getByRole("textbox", { name: "Title (de)" }).elements()
+  ).toHaveLength(0);
   await expect.element(button("Update")).toBeDisabled();
 };
 
@@ -35,7 +46,10 @@ describe("Update screens: a failed read query", () => {
   });
 
   it("an Events Update whose read query answers with errors shows 'We are sorry', no form and a disabled Update (AG-CM2)", async () => {
-    const r = renderWithProviders(<EventsUpdate />, { ...eventUpdateRoute(), handlers: { event: gqlError() } });
+    const r = renderWithProviders(<EventsUpdate />, {
+      ...eventUpdateRoute(),
+      handlers: { event: gqlError() },
+    });
     await expect.poll(() => r.apollo.callsOf("event").length).toBe(1);
 
     await expectReadErrorState();

@@ -13,16 +13,30 @@ import { useSessionMode } from "../../support/session";
 import { userHandlers, userListItem } from "../../support/data";
 import { fakeAuthTokens } from "../../support/tokens";
 
-const storageEvent = (key: string, newValue: string) => window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+const storageEvent = (key: string, newValue: string) =>
+  window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
 
 describe("tab-wide login status under StrictMode", () => {
-  const session = useSessionMode({ fallback: userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }) });
+  const session = useSessionMode({
+    fallback: userHandlers({
+      list: [userListItem({ id: 7, email: "seven@test.local" })],
+    }),
+  });
   const channel = new BroadcastChannel("cm-admin-session");
   afterAll(() => channel.close());
 
   const login = (role: "editor" | "user", id?: number) => {
-    const { access, preview } = fakeAuthTokens(role, { accessExpiresInMs: 40 * 60_000, user: id ? { id } : undefined });
-    channel.postMessage({ kind: "cm-session", v: 1, reason: "login", access, preview });
+    const { access, preview } = fakeAuthTokens(role, {
+      accessExpiresInMs: 40 * 60_000,
+      user: id ? { id } : undefined,
+    });
+    channel.postMessage({
+      kind: "cm-session",
+      v: 1,
+      reason: "login",
+      access,
+      preview,
+    });
   };
 
   it("a login of another user in another tab pushes /locations once; storage events of other keys are ignored (U-UI28)", async () => {
@@ -37,7 +51,10 @@ describe("tab-wide login status under StrictMode", () => {
     login("editor");
 
     await expect.poll(() => r.history.location.pathname).toBe("/locations");
-    expect(r.history.entries.map((e) => e.pathname)).toEqual(["/users", "/locations"]);
+    expect(r.history.entries.map((e) => e.pathname)).toEqual([
+      "/users",
+      "/locations",
+    ]);
   });
 
   it("a login of another user with the role user in another tab pushes /profile once (U-UI28)", async () => {
@@ -46,11 +63,17 @@ describe("tab-wide login status under StrictMode", () => {
     // another screen of the private layout, where the layout's listener is mounted
     r.history.push("/users");
     await expect.poll(() => r.history.location.pathname).toBe("/users");
-    await expect.element(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Access denied" }))
+      .toBeVisible();
 
     login("user", 4711);
 
     await expect.poll(() => r.history.location.pathname).toBe("/profile");
-    expect(r.history.entries.map((e) => e.pathname)).toEqual(["/profile", "/users", "/profile"]);
+    expect(r.history.entries.map((e) => e.pathname)).toEqual([
+      "/profile",
+      "/users",
+      "/profile",
+    ]);
   });
 });

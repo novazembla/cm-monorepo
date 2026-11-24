@@ -8,7 +8,10 @@ import { importSpecifiers, specifierResolves } from "./imports";
 import { repoPath } from "./support";
 
 const seedFiles = [
-  ...readdirSync(repoPath("packages/api/src/db/seed"), { recursive: true, encoding: "utf8" })
+  ...readdirSync(repoPath("packages/api/src/db/seed"), {
+    recursive: true,
+    encoding: "utf8",
+  })
     .filter((f) => f.endsWith(".ts"))
     .map((f) => `packages/api/src/db/seed/${f}`),
   ...readdirSync(repoPath("packages/api/prisma"))

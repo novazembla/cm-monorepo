@@ -55,7 +55,9 @@ const Index = () => {
 
   const [isRefetching, setIsRefetching] = useState(false);
 
-  const previousRoute = useTypedSelector(({router}) => router.router.previous);
+  const previousRoute = useTypedSelector(
+    ({ router }) => router.router.previous
+  );
 
   const [isTableStateReset, setIsTableStateReset] = useState(false);
   useEffect(() => {
@@ -65,15 +67,18 @@ const Index = () => {
     }
   }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(taxonomiesQueryGQL, {
-    notifyOnNetworkStatusChange: true,
-    variables: adminTableCreateQueryVariables(
-      tableState,
-      multiLangFields,
-      i18n.language,
-      config.activeLanguages
-    ),
-  });
+  const { loading, error, data, previousData, refetch } = useQuery<any>(
+    taxonomiesQueryGQL,
+    {
+      notifyOnNetworkStatusChange: true,
+      variables: adminTableCreateQueryVariables(
+        tableState,
+        multiLangFields,
+        i18n.language,
+        config.activeLanguages
+      ),
+    }
+  );
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -220,12 +225,7 @@ const Index = () => {
   );
 
   const tablePageCount =
-    tableTotalCount > 0
-      ? Math.ceil(
-          tableTotalCount /
-            tableState.pageSize
-        )
-      : 0;
+    tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;
 
   return (
     <>

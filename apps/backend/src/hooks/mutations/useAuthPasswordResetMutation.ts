@@ -3,13 +3,15 @@ import { useMutation } from "@apollo/client/react";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useAuthPasswordResetMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(authPasswordResetMutationGQL);
+  const [mutation, mutationResults] = useMutation<any>(
+    authPasswordResetMutationGQL
+  );
 
   const execute = (password: string, token: string) => {
     return mutation({
       variables: {
         password,
-        token
+        token,
       },
     }).then(withGraphQLErrors);
   };

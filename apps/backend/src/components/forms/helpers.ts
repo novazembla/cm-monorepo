@@ -10,7 +10,6 @@ export const flattenErrors = (errors: any) =>
         return {
           ...acc,
           ...Object.keys(errors[key]).reduce((accErr: any, idx: any) => {
-            
             if (!errors[key][idx]) return accErr;
 
             return {
@@ -40,6 +39,13 @@ export const resetOnLoadOptions = { keepFieldsRef: true };
  * saved state and the form counts as unchanged.
  */
 export const keepSavedValuesAsDefaults = (formMethods: {
-  reset: (values: any, options: { keepDirty: boolean; keepValues: boolean }) => void;
+  reset: (
+    values: any,
+    options: { keepDirty: boolean; keepValues: boolean }
+  ) => void;
   getValues: () => any;
-}) => formMethods.reset(formMethods.getValues(), { keepDirty: false, keepValues: true });
+}) =>
+  formMethods.reset(formMethods.getValues(), {
+    keepDirty: false,
+    keepValues: true,
+  });

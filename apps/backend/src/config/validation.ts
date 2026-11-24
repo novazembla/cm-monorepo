@@ -8,7 +8,7 @@ declare module "yup" {
     TType extends Maybe<string> = string | undefined,
     TContext = AnyObject,
     TDefault = undefined,
-    TFlags extends Flags = ""
+    TFlags extends Flags = "",
   > extends Schema<TType, TContext, TDefault, TFlags> {
     html(options?: {
       errorMessage?: string;
@@ -28,10 +28,14 @@ declare module "yup" {
     TType extends Maybe<number> = number | undefined,
     TContext = AnyObject,
     TDefault = undefined,
-    TFlags extends Flags = ""
+    TFlags extends Flags = "",
   > extends Schema<TType, TContext, TDefault, TFlags> {
-    latitude(options?: { errorMessage?: string }): NumberSchema<TType, TContext, TDefault, TFlags>;
-    longitude(options?: { errorMessage?: string }): NumberSchema<TType, TContext, TDefault, TFlags>;
+    latitude(options?: {
+      errorMessage?: string;
+    }): NumberSchema<TType, TContext, TDefault, TFlags>;
+    longitude(options?: {
+      errorMessage?: string;
+    }): NumberSchema<TType, TContext, TDefault, TFlags>;
   }
 }
 
@@ -94,7 +98,10 @@ addMethod(
 
         const length = (dom?.body?.textContent ?? "").length;
 
-        if (typeof min !== "undefined" && ((min === 0 && length === 0) || (min > 0 && length < 0)))
+        if (
+          typeof min !== "undefined" &&
+          ((min === 0 && length === 0) || (min > 0 && length < 0))
+        )
           return createError({
             path,
             message: "validation.string.min",
@@ -102,7 +109,7 @@ addMethod(
               min,
             },
           });
-      
+
         if (typeof max !== "undefined" && max < length)
           return createError({
             path,
@@ -119,7 +126,6 @@ addMethod(
     });
   }
 );
-
 
 addMethod(
   string,
@@ -141,7 +147,10 @@ addMethod(
 
         const length = (dom?.body?.textContent ?? "").length;
 
-        if (typeof min !== "undefined" && ((min === 0 && length === 0) || (min > 0 && length < 0)))
+        if (
+          typeof min !== "undefined" &&
+          ((min === 0 && length === 0) || (min > 0 && length < 0))
+        )
           return createError({
             path,
             message: "validation.string.min",
@@ -149,7 +158,7 @@ addMethod(
               min,
             },
           });
-        
+
         if (typeof max !== "undefined" && max < length)
           return createError({
             path,
@@ -175,22 +184,33 @@ const strictEmailPattern =
   // biome-ignore lint/complexity/noUselessEscapeInRegex: the escaped characters are kept as written for readability
   /^((([a-z]|\d|[!#\$%&'\*\+\-\/=\?\^_`{\|}~]|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])+(\.([a-z]|\d|[!#\$%&'\*\+\-\/=\?\^_`{\|}~]|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])+)*)|((\x22)((((\x20|\x09)*(\x0d\x0a))?(\x20|\x09)+)?(([\x01-\x08\x0b\x0c\x0e-\x1f\x7f]|\x21|[\x23-\x5b]|[\x5d-\x7e]|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])|(\\([\x01-\x09\x0b\x0c\x0d-\x7f]|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF]))))*(((\x20|\x09)*(\x0d\x0a))?(\x20|\x09)+)?(\x22)))@((([a-z]|\d|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])|(([a-z]|\d|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])([a-z]|\d|-|\.|_|~|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])*([a-z]|\d|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])))\.)+(([a-z]|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])|(([a-z]|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])([a-z]|\d|-|\.|_|~|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])*([a-z]|[\u00A0-\uD7FF\uF900-\uFDCF\uFDF0-\uFFEF])))$/i;
 
-addMethod(string, "email", function (message?: Parameters<ReturnType<typeof string>["email"]>[0]) {
-  return this.matches(strictEmailPattern, {
-    name: "email",
-    message: message ?? defaultLocale.string?.email,
-    excludeEmptyString: true,
-  });
-});
+addMethod(
+  string,
+  "email",
+  function (message?: Parameters<ReturnType<typeof string>["email"]>[0]) {
+    return this.matches(strictEmailPattern, {
+      name: "email",
+      message: message ?? defaultLocale.string?.email,
+      excludeEmptyString: true,
+    });
+  }
+);
 
 // yup 1 gives a null in a non-nullable field its own message without the name of the type, but the form
 // message names the type the field must have, so the type is added to the message parameters.
 // (`nullability` is protected in the typings, hence the cast)
 const nullabilityOfSchema = (Schema.prototype as any).nullability;
 
-addMethod(Schema, "nullability", function (this: any, nullable: boolean, message?: any) {
-  const isDefaultMessage = typeof message === "function" && message === defaultLocale.mixed?.notNull;
-  const withType = isDefaultMessage ? (params: any) => message({ ...params, type: this.type }) : message;
+addMethod(
+  Schema,
+  "nullability",
+  function (this: any, nullable: boolean, message?: any) {
+    const isDefaultMessage =
+      typeof message === "function" && message === defaultLocale.mixed?.notNull;
+    const withType = isDefaultMessage
+      ? (params: any) => message({ ...params, type: this.type })
+      : message;
 
-  return nullabilityOfSchema.call(this, nullable, withType);
-});
+    return nullabilityOfSchema.call(this, nullable, withType);
+  }
+);

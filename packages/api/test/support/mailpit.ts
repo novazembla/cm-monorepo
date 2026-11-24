@@ -40,11 +40,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import nodemailer from "nodemailer";
-import { GenericContainer, Wait, type StartedTestContainer } from "testcontainers";
-import { STARTUP_LABEL, attemptId, firstLine, removeContainersByLabel, startWithRetry } from "./startup";
+import {
+  GenericContainer,
+  Wait,
+  type StartedTestContainer,
+} from "testcontainers";
+import {
+  STARTUP_LABEL,
+  attemptId,
+  firstLine,
+  removeContainersByLabel,
+  startWithRetry,
+} from "./startup";
 
 /** What global/mail.global-setup.ts provides to the workers: the run's Mailpit, or its start-up error. */
-export type ProvidedMailpit = { host: string; smtpPort: number; httpUrl: string } | { error: string };
+export type ProvidedMailpit =
+  | { host: string; smtpPort: number; httpUrl: string }
+  | { error: string };
 
 declare module "vitest" {
   export interface ProvidedContext {
@@ -58,9 +70,17 @@ declare module "vitest" {
  * Mailpit, or throws – so only files that capture mail fail when the global setup could not
  * start the container. Exported for the rig test of that path.
  */
-export function providedMailpitOrThrow(mp: ProvidedMailpit | undefined): Exclude<ProvidedMailpit, { error: string }> {
-  if (!mp) throw new Error("[mail] no Mailpit provided – is globalSetup global/mail.global-setup.ts configured for this project?");
-  if ("error" in mp) throw new Error(`[mail] Mailpit failed to start in global setup: ${mp.error}`);
+export function providedMailpitOrThrow(
+  mp: ProvidedMailpit | undefined
+): Exclude<ProvidedMailpit, { error: string }> {
+  if (!mp)
+    throw new Error(
+      "[mail] no Mailpit provided – is globalSetup global/mail.global-setup.ts configured for this project?"
+    );
+  if ("error" in mp)
+    throw new Error(
+      `[mail] Mailpit failed to start in global setup: ${mp.error}`
+    );
   return mp;
 }
 
@@ -108,7 +128,10 @@ const pidState = (pid: number): string => {
  * Runs `fn` while holding the tag lock of this Mailpit: no delete (and so no tag prune) of any
  * client runs while a keeper opens a fresh tag. `mkdir` is the atomic step across processes.
  */
-export async function withTagLock<T>(httpUrl: string, fn: () => Promise<T>): Promise<T> {
+export async function withTagLock<T>(
+  httpUrl: string,
+  fn: () => Promise<T>
+): Promise<T> {
   const dir = tagLockPath(httpUrl);
   const deadline = performance.now() + TAG_LOCK_WAIT_MS;
   for (;;) {
@@ -119,9 +142,14 @@ export async function withTagLock<T>(httpUrl: string, fn: () => Promise<T>): Pro
       if (err?.code !== "EEXIST") throw err;
     }
     if (performance.now() > deadline) {
-      const holder = Number(await readFile(join(dir, "pid"), "utf8").catch(() => "")) || 0;
-      const who = holder ? `pid ${holder} (${pidState(holder)})` : "an unknown holder";
-      throw new Error(`mail tag lock ${dir} still held by ${who} after ${TAG_LOCK_WAIT_MS} ms`);
+      const holder =
+        Number(await readFile(join(dir, "pid"), "utf8").catch(() => "")) || 0;
+      const who = holder
+        ? `pid ${holder} (${pidState(holder)})`
+        : "an unknown holder";
+      throw new Error(
+        `mail tag lock ${dir} still held by ${who} after ${TAG_LOCK_WAIT_MS} ms`
+      );
     }
     await sleep(5);
   }
@@ -134,7 +162,10 @@ export async function withTagLock<T>(httpUrl: string, fn: () => Promise<T>): Pro
 }
 
 /** Deletes the given Mailpit messages under the tag lock (the only way a test may delete mail directly). */
-export async function deleteMessagesById(httpUrl: string, ids: string[]): Promise<void> {
+export async function deleteMessagesById(
+  httpUrl: string,
+  ids: string[]
+): Promise<void> {
   if (ids.length === 0) return;
   await withTagLock(httpUrl, async () => {
     const res = await fetch(`${httpUrl}/api/v1/messages`, {
@@ -142,7 +173,8 @@ export async function deleteMessagesById(httpUrl: string, ids: string[]): Promis
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ IDs: ids }),
     });
-    if (!res.ok) throw new Error(`mailpit DELETE /api/v1/messages: HTTP ${res.status}`);
+    if (!res.ok)
+      throw new Error(`mailpit DELETE /api/v1/messages: HTTP ${res.status}`);
   });
 }
 
@@ -168,7 +200,8 @@ export async function startMailpit(): Promise<RunningMailpit> {
     },
     { cleanup: () => removeContainersByLabel(attempt) }
   );
-  const host = container.getHost() === "localhost" ? "127.0.0.1" : container.getHost();
+  const host =
+    container.getHost() === "localhost" ? "127.0.0.1" : container.getHost();
   const httpUrl = `http://${host}:${container.getMappedPort(8025)}`;
   // a lock left behind by a crashed earlier run on the same port (no worker runs yet)
   await rm(tagLockPath(httpUrl), { recursive: true, force: true });
@@ -189,7 +222,10 @@ export const KEEPER_TO = "mail-keeper@keeper.test.local";
 export interface MailClient {
   /** Messages of this client's tag, oldest first, without the keeper; `to` filters by recipient (case-insensitive). */
   messages(to?: string): Promise<CapturedMail[]>;
-  waitFor(to: string, opts?: { count?: number; timeoutMs?: number }): Promise<CapturedMail[]>;
+  waitFor(
+    to: string,
+    opts?: { count?: number; timeoutMs?: number }
+  ): Promise<CapturedMail[]>;
   /** Deletes this client's messages except the keeper. */
   clear(): Promise<void>;
   /** Deletes all of this client's messages, the keeper too (only when the client is done). */
@@ -199,31 +235,47 @@ export interface MailClient {
    * is visible under the tag; throws if it is not within `timeoutMs`, saying where the keeper
    * ended up (the caller retries once, logged).
    */
-  startKeeper(smtp: { host: string; port: number }, timeoutMs?: number): Promise<void>;
+  startKeeper(
+    smtp: { host: string; port: number },
+    timeoutMs?: number
+  ): Promise<void>;
 }
 
 /** Mail client limited to the messages tagged `tag` (= the SMTP username they were sent with). */
 export function mailClient(httpUrl: string, tag: string): MailClient {
-  if (!/^[a-z0-9-]+$/.test(tag)) throw new Error(`mail tag must be [a-z0-9-]: ${tag}`);
+  if (!/^[a-z0-9-]+$/.test(tag))
+    throw new Error(`mail tag must be [a-z0-9-]: ${tag}`);
   const query = encodeURIComponent(`tag:"${tag}"`);
 
   const api = async (path: string, init?: RequestInit) => {
     const res = await fetch(`${httpUrl}${path}`, init);
-    if (!res.ok) throw new Error(`mailpit ${init?.method ?? "GET"} ${path}: HTTP ${res.status}`);
+    if (!res.ok)
+      throw new Error(
+        `mailpit ${init?.method ?? "GET"} ${path}: HTTP ${res.status}`
+      );
     return res;
   };
 
-  const sentTo = (m: any, to: string) => (m.To ?? []).some((r: any) => String(r.Address).toLowerCase() === to.toLowerCase());
+  const sentTo = (m: any, to: string) =>
+    (m.To ?? []).some(
+      (r: any) => String(r.Address).toLowerCase() === to.toLowerCase()
+    );
   const isKeeper = (m: any) => sentTo(m, KEEPER_TO);
 
   /** Summary rows of this tag, newest first, keeper included. */
   const tagRows = async (): Promise<any[]> => {
-    const list: any = await (await api(`/api/v1/search?query=${query}&limit=500`)).json();
-    return (list.messages ?? []).filter((m: any) => (m.Tags ?? []).includes(tag));
+    const list: any = await (
+      await api(`/api/v1/search?query=${query}&limit=500`)
+    ).json();
+    return (list.messages ?? []).filter((m: any) =>
+      (m.Tags ?? []).includes(tag)
+    );
   };
 
   const messages = async (to?: string): Promise<CapturedMail[]> => {
-    const rows = (await tagRows()).filter((m: any) => !isKeeper(m) && (!to || sentTo(m, to)));
+    const rows = (await tagRows()).filter(
+      (m: any) => !isKeeper(m) && (!to || sentTo(m, to))
+    );
     const out: CapturedMail[] = [];
     for (const m of rows.reverse()) {
       const full: any = await (await api(`/api/v1/message/${m.ID}`)).json();
@@ -246,39 +298,69 @@ export function mailClient(httpUrl: string, tag: string): MailClient {
       for (;;) {
         const got = await messages(to);
         if (got.length >= count) return got;
-        if (performance.now() > deadline) throw new Error(`mail: expected ${count} message(s) to ${to}, got ${got.length}`);
+        if (performance.now() > deadline)
+          throw new Error(
+            `mail: expected ${count} message(s) to ${to}, got ${got.length}`
+          );
         await new Promise((ok) => setTimeout(ok, 100));
       }
     },
     clear: async () => {
       // by ID, keeper spared: the tag keeps a message and is never pruned
-      const ids = (await tagRows()).filter((m: any) => !isKeeper(m)).map((m: any) => m.ID);
+      const ids = (await tagRows())
+        .filter((m: any) => !isKeeper(m))
+        .map((m: any) => m.ID);
       await deleteMessagesById(httpUrl, ids);
     },
     clearAll: async () => {
-      await withTagLock(httpUrl, () => api(`/api/v1/search?query=${query}`, { method: "DELETE" }));
+      await withTagLock(httpUrl, () =>
+        api(`/api/v1/search?query=${query}`, { method: "DELETE" })
+      );
     },
     startKeeper: async (smtp, timeoutMs = 5_000) => {
       const subject = `keeper ${tag}`; // unique: the keeper can be found even when it lost its tag
       /** Where the keeper ended up, for the error message. */
       const whereIsKeeper = async (): Promise<string> => {
-        const found: any = await (await api(`/api/v1/search?query=${encodeURIComponent(`subject:"${subject}"`)}&limit=50`)).json();
-        const rows = (found.messages ?? []).filter((m: any) => m.Subject === subject);
+        const found: any = await (
+          await api(
+            `/api/v1/search?query=${encodeURIComponent(`subject:"${subject}"`)}&limit=50`
+          )
+        ).json();
+        const rows = (found.messages ?? []).filter(
+          (m: any) => m.Subject === subject
+        );
         if (rows.length === 0) return "not in Mailpit";
         return `${rows.length} stored, tags ${rows.map((m: any) => JSON.stringify(m.Tags ?? [])).join(" ")}`;
       };
-      const transport = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: false, auth: { user: tag, pass: "x" } });
+      const transport = nodemailer.createTransport({
+        host: smtp.host,
+        port: smtp.port,
+        secure: false,
+        auth: { user: tag, pass: "x" },
+      });
       try {
         // the send settles only after Mailpit stored the message and linked its tag
-        await withTagLock(httpUrl, () => transport.sendMail({ from: "noreply@test.local", to: KEEPER_TO, subject, text: `keeps the tag ${tag} from running empty` }));
+        await withTagLock(httpUrl, () =>
+          transport.sendMail({
+            from: "noreply@test.local",
+            to: KEEPER_TO,
+            subject,
+            text: `keeps the tag ${tag} from running empty`,
+          })
+        );
       } catch (err) {
-        throw new Error(`mail keeper send under tag ${tag} failed (${firstLine(err)}); keeper: ${await whereIsKeeper()}`);
+        throw new Error(
+          `mail keeper send under tag ${tag} failed (${firstLine(err)}); keeper: ${await whereIsKeeper()}`
+        );
       } finally {
         transport.close();
       }
       const deadline = performance.now() + timeoutMs;
       while (!(await tagRows()).some(isKeeper)) {
-        if (performance.now() > deadline) throw new Error(`mail keeper not visible under tag ${tag} after ${timeoutMs} ms; keeper: ${await whereIsKeeper()}`);
+        if (performance.now() > deadline)
+          throw new Error(
+            `mail keeper not visible under tag ${tag} after ${timeoutMs} ms; keeper: ${await whereIsKeeper()}`
+          );
         await new Promise((ok) => setTimeout(ok, 100));
       }
     },

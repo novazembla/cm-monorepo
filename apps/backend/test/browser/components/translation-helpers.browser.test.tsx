@@ -13,7 +13,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import i18n from "i18next";
 import { present } from "../../support/narrow";
 import { activeLanguages, defaultLanguage } from "~/config";
-import { getMultilangSortedList, getMultilangValue } from "~/utils/translationHelper";
+import {
+  getMultilangSortedList,
+  getMultilangValue,
+} from "~/utils/translationHelper";
 import { isEmptyHtml } from "~/utils/htmlHelpers";
 
 const otherLanguage = present(
@@ -29,9 +32,16 @@ describe("translationHelper", () => {
   it("getMultilangValue falls back from the current language to the default language, then to 'Trans. not found' (AG-CM16)", async () => {
     await i18n.changeLanguage(otherLanguage);
 
-    expect(getMultilangValue({ [otherLanguage]: "current", [defaultLanguage]: "default" })).toBe("current");
+    expect(
+      getMultilangValue({
+        [otherLanguage]: "current",
+        [defaultLanguage]: "default",
+      })
+    ).toBe("current");
     expect(getMultilangValue({ [defaultLanguage]: "default" })).toBe("default");
-    expect(getMultilangValue({ xx: "other" })).toBe(i18n.t("translationnotfound"));
+    expect(getMultilangValue({ xx: "other" })).toBe(
+      i18n.t("translationnotfound")
+    );
 
     await i18n.changeLanguage("en");
     expect(getMultilangValue({ xx: "other" })).toBe("Trans. not found");
@@ -45,10 +55,14 @@ describe("translationHelper", () => {
     ];
 
     await i18n.changeLanguage("de");
-    expect(getMultilangSortedList(rows, "title").map((r) => r.id)).toEqual([2, 1, 3]);
+    expect(getMultilangSortedList(rows, "title").map((r) => r.id)).toEqual([
+      2, 1, 3,
+    ]);
 
     await i18n.changeLanguage("en");
-    expect(getMultilangSortedList(rows, "title").map((r) => r.id)).toEqual([3, 2, 1]);
+    expect(getMultilangSortedList(rows, "title").map((r) => r.id)).toEqual([
+      3, 2, 1,
+    ]);
     // the input is not reordered
     expect(rows.map((r) => r.id)).toEqual([1, 2, 3]);
   });

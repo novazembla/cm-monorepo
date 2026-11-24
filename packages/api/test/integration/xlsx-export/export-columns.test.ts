@@ -16,7 +16,16 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { dataImportHeadersEvent } from "@culturemap/core";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
-import { COL, cell, clearExportsDir, createExport, readExportSheet, rowsById, runExport, text } from "./helpers";
+import {
+  COL,
+  cell,
+  clearExportsDir,
+  createExport,
+  readExportSheet,
+  rowsById,
+  runExport,
+  text,
+} from "./helpers";
 
 /** Runs one export for the editor (sees all events) and returns its rows keyed by event id. */
 async function exportRows(lang: "en" | "de" = "en") {
@@ -27,7 +36,8 @@ async function exportRows(lang: "en" | "de" = "en") {
   return { sheet, byId: rowsById(sheet) };
 }
 
-const eventTypeCols = (row: unknown[] | undefined) => Array.from({ length: 10 }, (_, i) => text(row, COL.eventType1 + i));
+const eventTypeCols = (row: unknown[] | undefined) =>
+  Array.from({ length: 10 }, (_, i) => text(row, COL.eventType1 + i));
 
 describe("XLSX event export: columns", () => {
   beforeEach(() => clearExportsDir());
@@ -39,7 +49,11 @@ describe("XLSX event export: columns", () => {
     const cases = [
       { status: PublishStatus.AUTODRAFT, en: "Draft", de: "Entwurf" },
       { status: PublishStatus.DRAFT, en: "Draft", de: "Entwurf" },
-      { status: PublishStatus.FORREVIEW, en: "For review", de: "Zur Kontrolle" },
+      {
+        status: PublishStatus.FORREVIEW,
+        en: "For review",
+        de: "Zur Kontrolle",
+      },
       { status: PublishStatus.REJECTED, en: "Rejected", de: "Zurückgewiesen" },
       { status: PublishStatus.PUBLISHED, en: "Published", de: "Publiziert" },
       { status: PublishStatus.TRASHED, en: "Trashed", de: "Gelöscht" },
@@ -47,26 +61,31 @@ describe("XLSX event export: columns", () => {
       { status: PublishStatus.SUGGESTION, en: "Unknown", de: "Unbekannt" },
     ];
     const created = [];
-    for (const c of cases) created.push({ ...c, id: (await f.event({ status: c.status })).id });
+    for (const c of cases)
+      created.push({ ...c, id: (await f.event({ status: c.status })).id });
 
     const en = await exportRows("en");
     const de = await exportRows("de");
 
-    expect(created.map((c) => text(en.byId.get(c.id), COL.status))).toEqual(cases.map((c) => c.en));
-    expect(created.map((c) => text(de.byId.get(c.id), COL.status))).toEqual(cases.map((c) => c.de));
+    expect(created.map((c) => text(en.byId.get(c.id), COL.status))).toEqual(
+      cases.map((c) => c.en)
+    );
+    expect(created.map((c) => text(de.byId.get(c.id), COL.status))).toEqual(
+      cases.map((c) => c.de)
+    );
   });
 
-  it("[BUG] XLS-3 IMPORTED and IMPORTEDWARNINGS are labelled \"Imported\" and \"Imported with warnings\"", async () => {
+  it('[BUG] XLS-3 IMPORTED and IMPORTEDWARNINGS are labelled "Imported" and "Imported with warnings"', async () => {
     const f = getFactories();
     const imported = await f.event({ status: PublishStatus.IMPORTED });
     const warnings = await f.event({ status: PublishStatus.IMPORTEDWARNINGS });
 
     const { byId } = await exportRows("en");
 
-    expect([text(byId.get(imported.id), COL.status), text(byId.get(warnings.id), COL.status)]).toEqual([
-      "Imported",
-      "Imported with warnings",
-    ]);
+    expect([
+      text(byId.get(imported.id), COL.status),
+      text(byId.get(warnings.id), COL.status),
+    ]).toEqual(["Imported", "Imported with warnings"]);
   });
 
   it("XLS-c10 Event Type 1–10 hold only terms of the eventType taxonomy (taxMapping), in term order", async () => {
@@ -75,9 +94,16 @@ describe("XLSX event export: columns", () => {
     const kategorie = await f.taxonomy({
       name: "Kategorie",
       nameEn: "Category",
-      terms: Array.from({ length: 11 }, (_, i) => ({ name: `Kat ${i + 1}`, nameEn: `Cat ${i + 1}` })),
+      terms: Array.from({ length: 11 }, (_, i) => ({
+        name: `Kat ${i + 1}`,
+        nameEn: `Cat ${i + 1}`,
+      })),
     });
-    const other = await f.taxonomy({ name: "Zielgruppe", nameEn: "Audience", terms: [{ name: "Kinder", nameEn: "Children" }] });
+    const other = await f.taxonomy({
+      name: "Zielgruppe",
+      nameEn: "Audience",
+      terms: [{ name: "Kinder", nameEn: "Children" }],
+    });
     await testDb().setting.updateMany({
       where: { scope: "settings", key: "taxMapping" },
       data: { value: { json: { eventType: String(kategorie.id) } } },
@@ -85,16 +111,28 @@ describe("XLSX event export: columns", () => {
     const baselineTerm = getBaseline().eventType.terms[0];
 
     const mixed = await f.event({
-      termIds: [baselineTerm.id, ...kategorie.terms.map((t) => t.id), other.terms[0].id],
+      termIds: [
+        baselineTerm.id,
+        ...kategorie.terms.map((t) => t.id),
+        other.terms[0].id,
+      ],
     });
-    const noEventType = await f.event({ termIds: [baselineTerm.id, other.terms[0].id] });
+    const noEventType = await f.event({
+      termIds: [baselineTerm.id, other.terms[0].id],
+    });
 
     const en = await exportRows("en");
     const de = await exportRows("de");
 
-    expect(eventTypeCols(en.byId.get(mixed.id))).toEqual(Array.from({ length: 10 }, (_, i) => `Cat ${i + 1}`));
-    expect(eventTypeCols(de.byId.get(mixed.id))).toEqual(Array.from({ length: 10 }, (_, i) => `Kat ${i + 1}`));
-    expect(eventTypeCols(en.byId.get(noEventType.id))).toEqual(Array(10).fill(""));
+    expect(eventTypeCols(en.byId.get(mixed.id))).toEqual(
+      Array.from({ length: 10 }, (_, i) => `Cat ${i + 1}`)
+    );
+    expect(eventTypeCols(de.byId.get(mixed.id))).toEqual(
+      Array.from({ length: 10 }, (_, i) => `Kat ${i + 1}`)
+    );
+    expect(eventTypeCols(en.byId.get(noEventType.id))).toEqual(
+      Array(10).fill("")
+    );
     // nothing beyond column 27
     expect(en.sheet.data.every((r) => r.length <= 27)).toBe(true);
   });
@@ -123,8 +161,10 @@ describe("XLSX event export: columns", () => {
 
       // ICU-tolerant: optional comma after the date, any space incl. U+202F before AM/PM, optional leading zeros.
       const S = "[\\s\\u202f]";
-      const enDate = (m: number, d: number, t: string, ap: string) => `0?${m}/0?${d}/2030,?${S}0?${t}${S}${ap}`;
-      const deDate = (d: number, m: number, t: string) => `0?${d}\\.0?${m}\\.2030,?${S}${t}`;
+      const enDate = (m: number, d: number, t: string, ap: string) =>
+        `0?${m}/0?${d}/2030,?${S}0?${t}${S}${ap}`;
+      const deDate = (d: number, m: number, t: string) =>
+        `0?${d}\\.0?${m}\\.2030,?${S}${t}`;
       const enRe = new RegExp(
         `^${enDate(1, 15, "10:00:00", "AM")} - ${enDate(1, 15, "12:00:00", "PM")},\\n` +
           `${enDate(7, 1, "7:30:00", "PM")} - ${enDate(7, 1, "10:00:00", "PM")}$`
@@ -152,7 +192,9 @@ describe("XLSX event export: columns", () => {
 
     // Trailing separators after the last paragraph are not part of the contract (compared trimmed at the end).
     const val = (col: number) => text(row, col).trimEnd();
-    expect(val(COL.descriptionDe)).toBe("Erste Zeile\nZweite Zeile\n\nZweiter Absatz");
+    expect(val(COL.descriptionDe)).toBe(
+      "Erste Zeile\nZweite Zeile\n\nZweiter Absatz"
+    );
     expect(val(COL.descriptionEn)).toBe("First\n\nSecond & more");
     expect(val(COL.organiser)).toBe("Kulturverein e.V.\nMusterstraße 1");
     expect(val(COL.address)).toBe("Haus der Kultur\n\n10115 Berlin");
@@ -160,7 +202,10 @@ describe("XLSX event export: columns", () => {
 
   it("XLS-c14 berlin.de event: Event Location ID = meta.event.event_veranstaltungsort_id; first location in columns 7–9", async () => {
     const f = getFactories();
-    const loc = await f.location({ title: "Philharmonie", eventLocationId: 36866 });
+    const loc = await f.location({
+      title: "Philharmonie",
+      eventLocationId: 36866,
+    });
     const ev = await f.event({
       isImported: true,
       importedEventHash: "berlin-de-hash",
@@ -172,19 +217,24 @@ describe("XLSX event export: columns", () => {
     const row = byId.get(ev.id);
 
     expect(text(row, COL.eventLocationId)).toBe("36866");
-    expect([cell(row, COL.locationId), text(row, COL.locationTitleDe), text(row, COL.locationTitleEn)]).toEqual([
-      loc.id,
-      "Philharmonie",
-      "Philharmonie",
-    ]);
+    expect([
+      cell(row, COL.locationId),
+      text(row, COL.locationTitleDe),
+      text(row, COL.locationTitleEn),
+    ]).toEqual([loc.id, "Philharmonie", "Philharmonie"]);
   });
 
   it("XLS-c15 Featured image = heroImage.meta.originalFileUrl (empty without hero image)", async () => {
     const f = getFactories();
     const withHero = await f.event({ heroImage: true });
     const without = await f.event();
-    const ev = await testDb().event.findUnique({ where: { id: withHero.id }, include: { heroImage: true } });
-    const url = (ev?.heroImage?.meta as { originalFileUrl?: string } | undefined)?.originalFileUrl;
+    const ev = await testDb().event.findUnique({
+      where: { id: withHero.id },
+      include: { heroImage: true },
+    });
+    const url = (
+      ev?.heroImage?.meta as { originalFileUrl?: string } | undefined
+    )?.originalFileUrl;
     expect(url).toMatch(/^http/);
 
     const { byId } = await exportRows("en");
@@ -193,23 +243,34 @@ describe("XLSX event export: columns", () => {
     expect(text(byId.get(without.id), COL.featuredImage)).toBe("");
   });
 
-  it("[BUG] XLS-4 column 6 header equals the CSV import label (EN \"Event Location ID\", DE \"Veranstaltungsort ID\")", async () => {
+  it('[BUG] XLS-4 column 6 header equals the CSV import label (EN "Event Location ID", DE "Veranstaltungsort ID")', async () => {
     await getFactories().event();
 
     const en = await exportRows("en");
     const de = await exportRows("de");
 
-    expect({ en: en.sheet.header[COL.eventLocationId - 1], de: de.sheet.header[COL.eventLocationId - 1] }).toEqual({
+    expect({
+      en: en.sheet.header[COL.eventLocationId - 1],
+      de: de.sheet.header[COL.eventLocationId - 1],
+    }).toEqual({
       en: dataImportHeadersEvent.eventLocationId.en, // "Event Location ID"
       de: dataImportHeadersEvent.eventLocationId.de, // "Veranstaltungsort ID"
     });
   });
 
-  it("[BUG] XLS-5 CSV-imported event: Event Location ID = meta.eventLocationId (\"123\"), empty when unset", async () => {
+  it('[BUG] XLS-5 CSV-imported event: Event Location ID = meta.eventLocationId ("123"), empty when unset', async () => {
     const f = getFactories();
     // meta shape written by processEventDataImportFile.ts (meta: { eventId, eventLocationId })
-    const without = await f.event({ isImported: true, importedEventHash: "csv-hash-2", meta: { eventId: "E-2", eventLocationId: "" } });
-    const withId = await f.event({ isImported: true, importedEventHash: "csv-hash-1", meta: { eventId: "E-1", eventLocationId: "123" } });
+    const without = await f.event({
+      isImported: true,
+      importedEventHash: "csv-hash-2",
+      meta: { eventId: "E-2", eventLocationId: "" },
+    });
+    const withId = await f.event({
+      isImported: true,
+      importedEventHash: "csv-hash-1",
+      meta: { eventId: "E-1", eventLocationId: "123" },
+    });
 
     const { byId } = await exportRows("en");
 

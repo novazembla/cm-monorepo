@@ -10,9 +10,9 @@ export const useTermUpdateMutation = () => {
   const execute = (id: number, data: any) => {
     return mutation({
       variables: {
-        id, 
+        id,
         data,
-      }
+      },
     }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;

@@ -14,7 +14,11 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import SettingsIndex from "~/modules/Settings/Index";
 import { renderWithProviders } from "../../support/render";
-import { SETTINGS_INDEX_ROUTE, settingsFixture, settingsHandlers } from "../../support/data";
+import {
+  SETTINGS_INDEX_ROUTE,
+  settingsFixture,
+  settingsHandlers,
+} from "../../support/data";
 import { BUG_ASSERT } from "../events/fixtures";
 
 const NO_MAP = { mapStyleUrl: "" };
@@ -29,44 +33,77 @@ const renderIndex = (overrides: Record<string, unknown> = {}) =>
 
 /** The value (`dd`) of the setting whose label (`dt`) is exactly `label`. */
 const settingValue = (label: string) => {
-  const dt = [...document.querySelectorAll("dt")].find((el) => el.textContent === label);
+  const dt = [...document.querySelectorAll("dt")].find(
+    (el) => el.textContent === label
+  );
   return dt?.nextElementSibling as HTMLElement | null | undefined;
 };
-const settingValueLocator = (label: string) => page.elementLocator(settingValue(label) as HTMLElement);
+const settingValueLocator = (label: string) =>
+  page.elementLocator(settingValue(label) as HTMLElement);
 
 /** The value cell of a mapped-taxonomy row whose bold label is exactly `label`. */
 const mappedTaxonomy = (label: string) => {
-  const b = [...document.querySelectorAll("b")].find((el) => el.textContent === label);
+  const b = [...document.querySelectorAll("b")].find(
+    (el) => el.textContent === label
+  );
   return b?.parentElement?.parentElement?.lastElementChild?.textContent;
 };
 
 const overviewLoaded = async () => {
-  await expect.element(page.getByText("Contact email address (receives location suggestion notifications)")).toBeVisible();
-  await expect.poll(() => mappedTaxonomy("Type of Institution")).toBe("Type of institution");
+  await expect
+    .element(
+      page.getByText(
+        "Contact email address (receives location suggestion notifications)"
+      )
+    )
+    .toBeVisible();
+  await expect
+    .poll(() => mappedTaxonomy("Type of Institution"))
+    .toBe("Type of institution");
 };
 
 describe("Settings overview", () => {
   it("shows the contact email, the contact info HTML, the English intro, lat/lng to 8 decimals and the mapped taxonomy names AG-ST7", async () => {
-    const r = renderIndex({ centerOfGravity: { lat: 52.5, lng: 13.123456789 } });
+    const r = renderIndex({
+      centerOfGravity: { lat: 52.5, lng: 13.123456789 },
+    });
     await overviewLoaded();
 
-    expect(settingValue("Contact email address (receives location suggestion notifications)")?.textContent).toBe("info@test.local");
+    expect(
+      settingValue(
+        "Contact email address (receives location suggestion notifications)"
+      )?.textContent
+    ).toBe("info@test.local");
 
-    const contactInfo = settingValueLocator("Contact information at bottom of admin tool");
-    await expect.element(contactInfo).toHaveTextContent("Kulturamt Mitte, info@test.local");
-    await expect.element(contactInfo.getByRole("link", { name: "info@test.local" })).toHaveAttribute("href", "mailto:info@test.local");
+    const contactInfo = settingValueLocator(
+      "Contact information at bottom of admin tool"
+    );
+    await expect
+      .element(contactInfo)
+      .toHaveTextContent("Kulturamt Mitte, info@test.local");
+    await expect
+      .element(contactInfo.getByRole("link", { name: "info@test.local" }))
+      .toHaveAttribute("href", "mailto:info@test.local");
 
-    await expect.element(settingValueLocator("Location suggestion page: Intro")).toHaveTextContent("Suggest a location.");
+    await expect
+      .element(settingValueLocator("Location suggestion page: Intro"))
+      .toHaveTextContent("Suggest a location.");
 
     const centre = settingValueLocator("Center of map (geo referencing)");
-    await expect.element(centre.getByText("52.50000000", { exact: true })).toBeVisible();
-    await expect.element(centre.getByText("13.12345679", { exact: true })).toBeVisible();
+    await expect
+      .element(centre.getByText("52.50000000", { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(centre.getByText("13.12345679", { exact: true }))
+      .toBeVisible();
 
     expect(mappedTaxonomy("Type of Institution")).toBe("Type of institution");
     expect(mappedTaxonomy("Type of Organisation")).toBe("Type of organisation");
     expect(mappedTaxonomy("Target Audience")).toBe("Audience");
     expect(mappedTaxonomy("Event type")).toBe("Event type");
-    expect(r.apollo.callsOf("settings")[0]?.variables).toEqual({ scope: "settings" });
+    expect(r.apollo.callsOf("settings")[0]?.variables).toEqual({
+      scope: "settings",
+    });
   });
 
   it("in the English UI a German-only intro shows the German text AG-ST8", async () => {
@@ -81,8 +118,12 @@ describe("Settings overview", () => {
   it("[BUG] KB-11503 an unmapped taxonomy shows 'Empty! Please update the settings', not 'Trans. not found' AG-ST9", async () => {
     renderIndex();
     await overviewLoaded();
-    await expect.poll(() => mappedTaxonomy("Accessibility Information Type")).toBeDefined();
+    await expect
+      .poll(() => mappedTaxonomy("Accessibility Information Type"))
+      .toBeDefined();
 
-    await expect.poll(() => mappedTaxonomy("Accessibility Information Type"), BUG_ASSERT).toBe("Empty! Please update the settings");
+    await expect
+      .poll(() => mappedTaxonomy("Accessibility Information Type"), BUG_ASSERT)
+      .toBe("Empty! Please update the settings");
   });
 });

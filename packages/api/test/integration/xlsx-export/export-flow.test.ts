@@ -6,12 +6,24 @@
 import { existsSync, mkdtempSync } from "node:fs";
 import { basename, join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { dataExportCreateMutationGQL, dataExportReadQueryGQL } from "@culturemap/core";
+import {
+  dataExportCreateMutationGQL,
+  dataExportReadQueryGQL,
+} from "@culturemap/core";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { DataExportStatus, PublishStatus } from "../../support/factories";
 import { listSandboxFiles, sandboxDir } from "../../support/sandbox";
-import { COL, cell, clearExportsDir, createExport, exportRow, readExportSheet, runExport, text } from "./helpers";
+import {
+  COL,
+  cell,
+  clearExportsDir,
+  createExport,
+  exportRow,
+  readExportSheet,
+  runExport,
+  text,
+} from "./helpers";
 
 const ids = (rows: unknown[][]) => rows.map((r) => Number(cell(r, COL.id)));
 
@@ -64,10 +76,18 @@ describe("XLSX event export: lifecycle and filters", () => {
 
   it("XLS-c1 exports 3 events in English: sheet Export, 27-column header, 3 rows, PROCESSED with File", async () => {
     const f = getFactories();
-    const events = [await f.event({ title: "Alpha" }), await f.event({ title: "Bravo" }), await f.event({ title: "Charlie" })];
+    const events = [
+      await f.event({ title: "Alpha" }),
+      await f.event({ title: "Bravo" }),
+      await f.event({ title: "Charlie" }),
+    ];
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
-    const id = await createExport({ as: editor, lang: "en", meta: { pageIndex: 0, pageSize: 50 } });
+    const id = await createExport({
+      as: editor,
+      lang: "en",
+      meta: { pageIndex: 0, pageSize: 50 },
+    });
 
     expect(await runExport(id)).toBeNull();
 
@@ -76,7 +96,9 @@ describe("XLSX event export: lifecycle and filters", () => {
     expect(sheet.header).toHaveLength(27);
     expect(sheet.header).toEqual(EN_HEADER);
     expect(sheet.data).toHaveLength(3);
-    expect(ids(sheet.data).sort((a, b) => a - b)).toEqual(events.map((e) => e.id));
+    expect(ids(sheet.data).sort((a, b) => a - b)).toEqual(
+      events.map((e) => e.id)
+    );
 
     // file on disk = the File row's name, in <cwd>/public/exports
     expect(fileName).toMatch(/^export-[0-9a-zA-Z]{24}\.xlsx$/);
@@ -89,16 +111,27 @@ describe("XLSX event export: lifecycle and filters", () => {
     expect(row?.fileId).toBeTruthy();
     expect(row?.file?.ownerId).toBe(editor.user.id);
 
-    const read = await api.gql(dataExportReadQueryGQL, { id, type: "event" }, { as: editor });
+    const read = await api.gql(
+      dataExportReadQueryGQL,
+      { id, type: "event" },
+      { as: editor }
+    );
     expect(read.errors).toBeUndefined();
     expect(read.data.dataExportRead.status).toBe(DataExportStatus.PROCESSED);
     expect(read.data.dataExportRead.file.meta.originalFileName).toBe(fileName);
-    expect(new URL(read.data.dataExportRead.file.meta.originalFileUrl).pathname.endsWith(`/${fileName}`)).toBe(true);
+    expect(
+      new URL(
+        read.data.dataExportRead.file.meta.originalFileUrl
+      ).pathname.endsWith(`/${fileName}`)
+    ).toBe(true);
   });
 
   it("XLS-c2 exports in German: DE header row, Ja/Nein, German status labels", async () => {
     const f = getFactories();
-    const free = await f.event({ isFree: true, status: PublishStatus.PUBLISHED });
+    const free = await f.event({
+      isFree: true,
+      status: PublishStatus.PUBLISHED,
+    });
     const paid = await f.event({ isFree: false, status: PublishStatus.DRAFT });
     const review = await f.event({ status: PublishStatus.FORREVIEW });
     const id = await createExport({ as: "editor", lang: "de" });
@@ -118,11 +151,31 @@ describe("XLSX event export: lifecycle and filters", () => {
   it("XLS-c3 meta.where (keyword + status + term, SPA shape) exports only matching events", async () => {
     const f = getFactories();
     const [konzert, theater] = getBaseline().eventType.terms;
-    const a = await f.event({ title: "Jazz Night", status: PublishStatus.PUBLISHED, termIds: [konzert.id] });
-    const b = await f.event({ title: "JAZZ Brunch", status: PublishStatus.PUBLISHED, termIds: [konzert.id, theater.id] });
-    await f.event({ title: "Jazz Draft", status: PublishStatus.DRAFT, termIds: [konzert.id] }); // wrong status
-    await f.event({ title: "Jazz Play", status: PublishStatus.PUBLISHED, termIds: [theater.id] }); // wrong term
-    await f.event({ title: "Rock Night", status: PublishStatus.PUBLISHED, termIds: [konzert.id] }); // wrong keyword
+    const a = await f.event({
+      title: "Jazz Night",
+      status: PublishStatus.PUBLISHED,
+      termIds: [konzert.id],
+    });
+    const b = await f.event({
+      title: "JAZZ Brunch",
+      status: PublishStatus.PUBLISHED,
+      termIds: [konzert.id, theater.id],
+    });
+    await f.event({
+      title: "Jazz Draft",
+      status: PublishStatus.DRAFT,
+      termIds: [konzert.id],
+    }); // wrong status
+    await f.event({
+      title: "Jazz Play",
+      status: PublishStatus.PUBLISHED,
+      termIds: [theater.id],
+    }); // wrong term
+    await f.event({
+      title: "Rock Night",
+      status: PublishStatus.PUBLISHED,
+      termIds: [konzert.id],
+    }); // wrong keyword
 
     const id = await createExport({
       as: "editor",
@@ -150,7 +203,11 @@ describe("XLSX event export: lifecycle and filters", () => {
     const charlie = await f.event({ title: "Charlie" });
     const alpha = await f.event({ title: "Alpha" });
     const bravo = await f.event({ title: "Bravo" });
-    const id = await createExport({ as: "editor", lang: "en", meta: { pageIndex: 0, pageSize: 50, orderBy: { title_en: "asc" } } });
+    const id = await createExport({
+      as: "editor",
+      lang: "en",
+      meta: { pageIndex: 0, pageSize: 50, orderBy: { title_en: "asc" } },
+    });
 
     expect(await runExport(id)).toBeNull();
 
@@ -161,7 +218,10 @@ describe("XLSX event export: lifecycle and filters", () => {
   it("XLS-c5 meta.pageSize 2 with 5 matches exports all 5 events", async () => {
     const f = getFactories();
     for (let i = 0; i < 5; i += 1) await f.event();
-    const id = await createExport({ as: "editor", meta: { pageIndex: 0, pageSize: 2 } });
+    const id = await createExport({
+      as: "editor",
+      meta: { pageIndex: 0, pageSize: 2 },
+    });
 
     expect(await runExport(id)).toBeNull();
 
@@ -173,7 +233,10 @@ describe("XLSX event export: lifecycle and filters", () => {
     const f = getFactories();
     const { users } = getBaseline();
     const own1 = await f.event({ ownerId: users.contributor.id });
-    const own2 = await f.event({ ownerId: users.contributor.id, status: PublishStatus.DRAFT });
+    const own2 = await f.event({
+      ownerId: users.contributor.id,
+      status: PublishStatus.DRAFT,
+    });
     await f.event({ ownerId: users.editor.id });
     await f.event({ ownerId: users.administrator.id });
     const id = await createExport({ as: "contributor" });
@@ -188,7 +251,10 @@ describe("XLSX event export: lifecycle and filters", () => {
     const f = getFactories();
     await f.event();
     // `user` lacks eventCreate, so dataExportCreate is not possible over GraphQL: create the row directly.
-    const exp = await f.dataExport({ status: DataExportStatus.PROCESS, ownerId: getBaseline().users.user.id });
+    const exp = await f.dataExport({
+      status: DataExportStatus.PROCESS,
+      ownerId: getBaseline().users.user.id,
+    });
 
     const err = await runExport(exp.id);
 
@@ -205,7 +271,11 @@ describe("XLSX event export: lifecycle and filters", () => {
     await f.event({ title: "Jazz" });
     const id = await createExport({
       as: "editor",
-      meta: { pageIndex: 0, pageSize: 50, where: { fullText: { contains: "no-such-event", mode: "insensitive" } } },
+      meta: {
+        pageIndex: 0,
+        pageSize: 50,
+        where: { fullText: { contains: "no-such-event", mode: "insensitive" } },
+      },
     });
 
     expect(await runExport(id)).toBeNull();
@@ -227,7 +297,10 @@ describe("XLSX event export: lifecycle and filters", () => {
     const err = await runExport(id, { config: { baseDir } });
     const row = await exportRow(id);
 
-    expect({ err, status: row?.status }).toEqual({ err: null, status: DataExportStatus.PROCESSED });
+    expect({ err, status: row?.status }).toEqual({
+      err: null,
+      status: DataExportStatus.PROCESSED,
+    });
     const { path } = await readExportSheet(id);
     expect(path.startsWith(join(baseDir, "public/exports/"))).toBe(true);
     expect(existsSync(path)).toBe(true);
@@ -249,8 +322,12 @@ describe("XLSX event export: lifecycle and filters", () => {
     const f = getFactories();
     await f.event();
     // PROCESSING = another script run is working on it (housekeeping race, 03 §1.2); PROCESSED = already done.
-    const processing = await f.dataExport({ status: DataExportStatus.PROCESSING });
-    const processed = await f.dataExport({ status: DataExportStatus.PROCESSED });
+    const processing = await f.dataExport({
+      status: DataExportStatus.PROCESSING,
+    });
+    const processed = await f.dataExport({
+      status: DataExportStatus.PROCESSED,
+    });
 
     await runExport(processing.id);
     await runExport(processed.id);
@@ -258,18 +335,33 @@ describe("XLSX event export: lifecycle and filters", () => {
     expect({
       processing: (await exportRow(processing.id))?.status,
       processed: (await exportRow(processed.id))?.status,
-    }).toEqual({ processing: DataExportStatus.PROCESSING, processed: DataExportStatus.PROCESSED });
+    }).toEqual({
+      processing: DataExportStatus.PROCESSING,
+      processed: DataExportStatus.PROCESSED,
+    });
   });
 });
 
 describe("the filter stored with an export", () => {
   it("an editor's export filtered on the owner's password hash prefix gives the same result for a matching and a non-matching prefix", async () => {
-    await getFactories().event({ status: PublishStatus.PUBLISHED, ownerId: getBaseline().users.administrator.id });
+    await getFactories().event({
+      status: PublishStatus.PUBLISHED,
+      ownerId: getBaseline().users.administrator.id,
+    });
     const observe = async (prefix: string) => {
       try {
-        const id = await createExport({ as: "editor", meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: prefix } } } } });
+        const id = await createExport({
+          as: "editor",
+          meta: {
+            pageIndex: 0,
+            pageSize: 50,
+            where: { owner: { password: { startsWith: prefix } } },
+          },
+        });
         await runExport(id);
-        return ids((await readExportSheet(id)).sheet.data).sort((a, b) => a - b);
+        return ids((await readExportSheet(id)).sheet.data).sort(
+          (a, b) => a - b
+        );
       } catch {
         return [];
       }
@@ -282,17 +374,32 @@ describe("the filter stored with an export", () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const create = (meta: Record<string, unknown>) =>
-      api.gql(dataExportCreateMutationGQL, { data: { title: "x", lang: "en", type: "event", meta } }, { as: editor });
+      api.gql(
+        dataExportCreateMutationGQL,
+        { data: { title: "x", lang: "en", type: "event", meta } },
+        { as: editor }
+      );
 
     const refused = [
       await create({ where: { owner: { password: { startsWith: "$2" } } } }),
-      await create({ where: { locations: { some: { owner: { password: { startsWith: "$2" } } } } } }),
+      await create({
+        where: {
+          locations: { some: { owner: { password: { startsWith: "$2" } } } },
+        },
+      }),
       await create({ orderBy: { owner: { password: "asc" } } }),
     ];
-    expect(refused.map((r) => r.errors?.[0]?.message)).toEqual(["Invalid where input", "Invalid where input", "Invalid orderBy input"]);
+    expect(refused.map((r) => r.errors?.[0]?.message)).toEqual([
+      "Invalid where input",
+      "Invalid where input",
+      "Invalid orderBy input",
+    ]);
     expect(await testDb().dataExport.count()).toBe(0);
 
-    const allowed = await create({ where: { status: PublishStatus.PUBLISHED }, orderBy: { updatedAt: "desc" } });
+    const allowed = await create({
+      where: { status: PublishStatus.PUBLISHED },
+      orderBy: { updatedAt: "desc" },
+    });
     expect(allowed.errors).toBeUndefined();
   });
 
@@ -300,19 +407,39 @@ describe("the filter stored with an export", () => {
     const api = await startTestApi();
     const res = await api.gql(
       dataExportCreateMutationGQL,
-      { data: { title: "x", lang: "en", type: "event", meta: { where: { locations: { some: { owner: { password: { startsWith: "$2" } } } } } } } },
+      {
+        data: {
+          title: "x",
+          lang: "en",
+          type: "event",
+          meta: {
+            where: {
+              locations: {
+                some: { owner: { password: { startsWith: "$2" } } },
+              },
+            },
+          },
+        },
+      },
       { as: await api.loginAs("contributor") }
     );
     expect(res.errors?.[0]?.message).toBe("Invalid where input");
   });
 
   it("a run of an export stored with a refused filter ends in ERROR, writes no file and runs no query on it", async () => {
-    await getFactories().event({ status: PublishStatus.PUBLISHED, ownerId: getBaseline().users.administrator.id });
+    await getFactories().event({
+      status: PublishStatus.PUBLISHED,
+      ownerId: getBaseline().users.administrator.id,
+    });
     const exp = await getFactories().dataExport({
       type: "event",
       status: DataExportStatus.PROCESS,
       ownerId: getBaseline().users.editor.id,
-      meta: { pageIndex: 0, pageSize: 50, where: { owner: { password: { startsWith: "$2" } } } },
+      meta: {
+        pageIndex: 0,
+        pageSize: 50,
+        where: { owner: { password: { startsWith: "$2" } } },
+      },
     });
 
     const err = await runExport(exp.id);
@@ -321,7 +448,9 @@ describe("the filter stored with an export", () => {
     const row = await exportRow(exp.id);
     expect(row?.status).toBe(DataExportStatus.ERROR);
     expect(JSON.stringify(row?.errors)).toContain("Invalid where input");
-    expect(JSON.stringify(row?.log ?? [])).not.toContain("Attempting to export");
+    expect(JSON.stringify(row?.log ?? [])).not.toContain(
+      "Attempting to export"
+    );
     expect(row?.fileId).toBeNull();
     expect(listSandboxFiles("public/exports")).toEqual([]);
   });

@@ -25,14 +25,33 @@ const AUTHORS = [
   { value: 3, label: "Carla Conrad" },
 ];
 
-const Harness = ({ status = PublishStatus.DRAFT }: { status?: PublishStatus }) => {
-  const methods = useForm({ defaultValues: { status, role: "user", author: 1 } });
+const Harness = ({
+  status = PublishStatus.DRAFT,
+}: {
+  status?: PublishStatus;
+}) => {
+  const methods = useForm({
+    defaultValues: { status, role: "user", author: 1 },
+  });
   return (
     <FormProvider {...methods}>
       <form>
         <FieldPublishStatusSelect status={status} module="page" ownerId={3} />
-        <FieldSelect id="role" name="role" label="User role" variant="select" options={ROLE_OPTIONS} settings={{ defaultValue: "user" }} />
-        <FieldSelect id="author" name="author" label="Author" options={AUTHORS} settings={{ defaultValue: 1 }} />
+        <FieldSelect
+          id="role"
+          name="role"
+          label="User role"
+          variant="select"
+          options={ROLE_OPTIONS}
+          settings={{ defaultValue: "user" }}
+        />
+        <FieldSelect
+          id="author"
+          name="author"
+          label="Author"
+          options={AUTHORS}
+          settings={{ defaultValue: 1 }}
+        />
         <output data-testid="state">
           {JSON.stringify({
             dirty: methods.formState.isDirty,
@@ -46,11 +65,14 @@ const Harness = ({ status = PublishStatus.DRAFT }: { status?: PublishStatus }) =
   );
 };
 
-const statusSelect = () => page.getByRole("combobox", { name: "Publish status" });
+const statusSelect = () =>
+  page.getByRole("combobox", { name: "Publish status" });
 const roleSelect = () => page.getByRole("combobox", { name: "User role" });
 const authorSelect = () => page.getByRole("combobox", { name: "Author" });
-const expectListClosed = () => expect.poll(() => page.getByRole("option").elements().length).toBe(0);
-const formState = () => JSON.parse(page.getByTestId("state").element().textContent ?? "{}");
+const expectListClosed = () =>
+  expect.poll(() => page.getByRole("option").elements().length).toBe(0);
+const formState = () =>
+  JSON.parse(page.getByTestId("state").element().textContent ?? "{}");
 
 const render = (user: "editor" | "contributor", status?: PublishStatus) =>
   renderWithProviders(<Harness status={status} />, { user });
@@ -60,13 +82,17 @@ describe("SelectList: a select, not a text field", () => {
     render("editor");
     await expect.element(roleSelect()).toHaveTextContent("User");
     await expect.element(statusSelect()).toHaveTextContent("Draft");
-    expect(page.getByRole("combobox", { name: "User role" }).elements()).toHaveLength(1);
+    expect(
+      page.getByRole("combobox", { name: "User role" }).elements()
+    ).toHaveLength(1);
     expect(roleSelect().element().tagName).toBe("BUTTON");
     expect(roleSelect().element().id).toBe("role");
     // the trigger is the only element with the field id and there is no second (hidden) select
     expect(document.querySelectorAll("#role")).toHaveLength(1);
     expect(document.querySelectorAll("select")).toHaveLength(0);
-    expect(page.getByRole("textbox", { name: "User role" }).elements()).toHaveLength(0);
+    expect(
+      page.getByRole("textbox", { name: "User role" }).elements()
+    ).toHaveLength(0);
   });
 
   it("a letter jumps to the option that starts with it with the list closed, and marks the form dirty", async () => {
@@ -83,10 +109,14 @@ describe("SelectList: a select, not a text field", () => {
   it("a letter moves the highlight with the list open, Enter picks it, the list closes", async () => {
     render("editor");
     await roleSelect().click();
-    await expect.element(page.getByRole("option", { name: "Administrator" })).toBeVisible();
+    await expect
+      .element(page.getByRole("option", { name: "Administrator" }))
+      .toBeVisible();
 
     await userEvent.keyboard("a");
-    await expect.element(page.getByRole("option", { name: "Administrator" })).toHaveAttribute("data-highlighted");
+    await expect
+      .element(page.getByRole("option", { name: "Administrator" }))
+      .toHaveAttribute("data-highlighted");
     await userEvent.keyboard("{Enter}");
 
     await expect.element(roleSelect()).toHaveTextContent("Administrator");
@@ -99,7 +129,9 @@ describe("SelectList: a select, not a text field", () => {
     render("editor");
     roleSelect().element().focus();
     await userEvent.keyboard("{ArrowDown}");
-    await expect.element(page.getByRole("option", { name: "Editor" })).toBeVisible();
+    await expect
+      .element(page.getByRole("option", { name: "Editor" }))
+      .toBeVisible();
 
     await userEvent.keyboard("{Escape}");
     await expectListClosed();
@@ -107,7 +139,9 @@ describe("SelectList: a select, not a text field", () => {
     expect(formState().dirty).toBe(false);
 
     await userEvent.keyboard("{Enter}");
-    await expect.element(page.getByRole("option", { name: "Editor" })).toBeVisible();
+    await expect
+      .element(page.getByRole("option", { name: "Editor" }))
+      .toBeVisible();
     await userEvent.keyboard("{Escape}");
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement).not.toBe(roleSelect().element());
@@ -116,7 +150,9 @@ describe("SelectList: a select, not a text field", () => {
   it("a click on an option chooses it", async () => {
     render("editor");
     await roleSelect().click();
-    await page.getByRole("option", { name: "Contributor", exact: true }).click();
+    await page
+      .getByRole("option", { name: "Contributor", exact: true })
+      .click();
     await expect.element(roleSelect()).toHaveTextContent("Contributor");
     expect(formState().role).toBe("contributor");
   });
@@ -139,10 +175,14 @@ describe("SelectList: options that can not be chosen", () => {
   it("a contributor can not reach Published or Rejected by typing, with the list open", async () => {
     render("contributor");
     await statusSelect().click();
-    await expect.element(page.getByRole("option", { name: "Published" })).toBeVisible();
+    await expect
+      .element(page.getByRole("option", { name: "Published" }))
+      .toBeVisible();
 
     await userEvent.keyboard("p");
-    await expect.element(page.getByRole("option", { name: "Published" })).not.toHaveAttribute("data-highlighted");
+    await expect
+      .element(page.getByRole("option", { name: "Published" }))
+      .not.toHaveAttribute("data-highlighted");
     await userEvent.keyboard("{Enter}");
     await userEvent.keyboard("r");
     await userEvent.keyboard("{Enter}");
@@ -155,7 +195,9 @@ describe("SelectList: options that can not be chosen", () => {
   it("a click on a disabled option does nothing, and the arrow and end keys skip the disabled options", async () => {
     render("contributor");
     await statusSelect().click();
-    await page.getByRole("option", { name: "Published" }).click({ force: true });
+    await page
+      .getByRole("option", { name: "Published" })
+      .click({ force: true });
     await expect.element(statusSelect()).toHaveTextContent("Draft");
     expect(formState().status).not.toBe(PublishStatus.PUBLISHED);
     await userEvent.keyboard("{Escape}");
@@ -186,8 +228,14 @@ describe("SelectCombobox stays a combobox where the list is long", () => {
 
     await authorSelect().click();
     await userEvent.fill(authorSelect(), "ber");
-    await expect.element(page.getByRole("option", { name: "Berta Bauer" })).toBeVisible();
-    await expect.poll(() => page.getByRole("option", { name: "Anna Adler" }).elements().length).toBe(0);
+    await expect
+      .element(page.getByRole("option", { name: "Berta Bauer" }))
+      .toBeVisible();
+    await expect
+      .poll(
+        () => page.getByRole("option", { name: "Anna Adler" }).elements().length
+      )
+      .toBe(0);
     await userEvent.keyboard("{Enter}");
     expect(formState().author).toBe(2);
   });

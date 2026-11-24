@@ -33,14 +33,14 @@ export const useTourUpdateMutation = () => {
     return mutation({
       variables: {
         id,
-        data
+        data,
       },
     }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;
 };
 
-export const useTourReorderTourStopsMutation =() => {
+export const useTourReorderTourStopsMutation = () => {
   const [mutation, mutationResults] = useMutation<any>(
     tourReorderTourStopsMutationGQL,
     {
@@ -52,7 +52,7 @@ export const useTourReorderTourStopsMutation =() => {
     return mutation({
       variables: {
         id,
-        data
+        data,
       },
     }).then(withGraphQLErrors);
   };
@@ -60,9 +60,12 @@ export const useTourReorderTourStopsMutation =() => {
 };
 
 export const useTourStopCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(tourStopCreateMutationGQL, {
-    // onCompleted: (data) => {},
-  });
+  const [mutation, mutationResults] = useMutation<any>(
+    tourStopCreateMutationGQL,
+    {
+      // onCompleted: (data) => {},
+    }
+  );
 
   const execute = (data: any) => {
     return mutation({
@@ -75,9 +78,12 @@ export const useTourStopCreateMutation = () => {
 };
 
 export const useTourStopUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(tourStopUpdateMutationGQL, {
-    // onCompleted: (data) => {},
-  });
+  const [mutation, mutationResults] = useMutation<any>(
+    tourStopUpdateMutationGQL,
+    {
+      // onCompleted: (data) => {},
+    }
+  );
 
   const execute = (id: number, data: any) => {
     return mutation({
@@ -90,15 +96,16 @@ export const useTourStopUpdateMutation = () => {
   return [execute, mutationResults] as const;
 };
 
-
 /** @public */
 export const useTourStopDeleteMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(tourStopDeleteMutationGQL);
+  const [mutation, mutationResults] = useMutation<any>(
+    tourStopDeleteMutationGQL
+  );
 
   const execute = (id: number) => {
     return mutation({
       variables: {
-        id
+        id,
       },
     }).then(withGraphQLErrors);
   };

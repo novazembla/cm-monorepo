@@ -12,16 +12,16 @@ Status: implemented in this folder; usage and feature list in `README.md` · Sco
 
 ## Decisions taken
 
-| Topic | Decision |
-|---|---|
-| Frontend e2e | Not part of this work. Admin e2e keeps its isolated per-test `resetAndSeed()` + factories; the dev data set is never used by tests. |
-| Images | Wikimedia Commons, Public Domain / CC0 / CC BY / CC BY-SA, with credits. |
-| Dates | Relative to the day of the run. |
-| Titles | Feature records named after the feature; filler records realistic. |
-| Event content | Based on the berlin.de calendar dump `data/test.json` (207 Lichtenberg events, 2023; gitignored), anonymised with `test/fixtures/berlin-de/anonymise.ts`, about 75 kept and committed as a seed asset. |
-| Event types | Veranstaltungsart holds the berlin.de categories the seeded events use (as a real import leaves it), `Ausstellungen` and `Lesung` included. |
-| Venues | The dump's venues (`veranstaltungsorte`) become real Lichtenberg locations; their events are linked to them. |
-| Accessibility keys | Barrierefreiheit gets `hasIcons` and `berlinDeKey` on the matching terms, as the import expects. |
+| Topic              | Decision                                                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frontend e2e       | Not part of this work. Admin e2e keeps its isolated per-test `resetAndSeed()` + factories; the dev data set is never used by tests.                                                                    |
+| Images             | Wikimedia Commons, Public Domain / CC0 / CC BY / CC BY-SA, with credits.                                                                                                                               |
+| Dates              | Relative to the day of the run.                                                                                                                                                                        |
+| Titles             | Feature records named after the feature; filler records realistic.                                                                                                                                     |
+| Event content      | Based on the berlin.de calendar dump `data/test.json` (207 Lichtenberg events, 2023; gitignored), anonymised with `test/fixtures/berlin-de/anonymise.ts`, about 75 kept and committed as a seed asset. |
+| Event types        | Veranstaltungsart holds the berlin.de categories the seeded events use (as a real import leaves it), `Ausstellungen` and `Lesung` included.                                                            |
+| Venues             | The dump's venues (`veranstaltungsorte`) become real Lichtenberg locations; their events are linked to them.                                                                                           |
+| Accessibility keys | Barrierefreiheit gets `hasIcons` and `berlinDeKey` on the matching terms, as the import expects.                                                                                                       |
 
 ## Naming convention
 
@@ -34,49 +34,50 @@ Status: implemented in this folder; usage and feature list in `README.md` · Sco
 
 ## Volume (admin page size is 30: `tmpappconfig.ts` overrides the 50 in `config.ts`)
 
-| Entity | Feature records | Filler | Total | Admin pages |
-|---|---|---|---|---|
-| Locations | ~25 | ~75 | 100 | 4 (last one partial) |
-| Events | ~25 | ~75 | 100 (~300 dates) | 4 |
-| Tours | ~8 | ~7 | 15 | 1 |
-| Tour stops | – | – | ~60 | – |
-| Pages | ~10 | ~25 | 35 | 2 |
-| Users | ~12 | ~23 | 35 | 2 |
-| Taxonomies | 5 (existing) | – | 5 | 1 |
-| Terms | 30 (existing) | – | 30 | 1 |
-| Images | ~40 source photos, one row per use | | ~120 rows | – |
-| Data imports / exports | ~8 / ~6 | – | – | 1 |
+| Entity                 | Feature records                    | Filler | Total            | Admin pages          |
+| ---------------------- | ---------------------------------- | ------ | ---------------- | -------------------- |
+| Locations              | ~25                                | ~75    | 100              | 4 (last one partial) |
+| Events                 | ~25                                | ~75    | 100 (~300 dates) | 4                    |
+| Tours                  | ~8                                 | ~7     | 15               | 1                    |
+| Tour stops             | –                                  | –      | ~60              | –                    |
+| Pages                  | ~10                                | ~25    | 35               | 2                    |
+| Users                  | ~12                                | ~23    | 35               | 2                    |
+| Taxonomies             | 5 (existing)                       | –      | 5                | 1                    |
+| Terms                  | 30 (existing)                      | –      | 30               | 1                    |
+| Images                 | ~40 source photos, one row per use |        | ~120 rows        | –                    |
+| Data imports / exports | ~8 / ~6                            | –      | –                | 1                    |
 
 Tours, taxonomies and terms stay at realistic numbers (owner decision: too many terms spoil the admin screens), so their lists do not paginate. Pagination is tested on locations, events, pages and users.
 
 ## Logins (existing convention kept: password = role name)
 
-| Email | Password | What it shows |
-|---|---|---|
-| `administrator@user.com` | `administrator` | full access |
-| `editor@user.com` | `editor` | editor permissions |
-| `contributor@user.com` | `contributor` | owns some drafts / for-review items; sees only own content |
-| `user@user.com` | `user` | basic role |
-| `banned@user.com` | `user` | `User: banned`; login must fail |
-| `unverified@user.com` | `contributor` | `User: email not verified` |
-| `owns-imports@user.com` | `editor` | `User: owns event imports` (and the other `owns*` flags, one user each) |
-| `with-avatar@user.com` | `editor` | `User: profile image` |
-| `no-terms@user.com` | `user` | `User: terms not accepted` |
-| + ~23 filler users | `user` | realistic names, mixed roles (total ~35, 2 pages) |
+| Email                    | Password        | What it shows                                                           |
+| ------------------------ | --------------- | ----------------------------------------------------------------------- |
+| `administrator@user.com` | `administrator` | full access                                                             |
+| `editor@user.com`        | `editor`        | editor permissions                                                      |
+| `contributor@user.com`   | `contributor`   | owns some drafts / for-review items; sees only own content              |
+| `user@user.com`          | `user`          | basic role                                                              |
+| `banned@user.com`        | `user`          | `User: banned`; login must fail                                         |
+| `unverified@user.com`    | `contributor`   | `User: email not verified`                                              |
+| `owns-imports@user.com`  | `editor`        | `User: owns event imports` (and the other `owns*` flags, one user each) |
+| `with-avatar@user.com`   | `editor`        | `User: profile image`                                                   |
+| `no-terms@user.com`      | `user`          | `User: terms not accepted`                                              |
+| + ~23 filler users       | `user`          | realistic names, mixed roles (total ~35, 2 pages)                       |
 
 ## Taxonomies (the ones seeded today; all mapped in the `taxMapping` setting)
 
 Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/accessibility.ts`, with two changes (owner decision):
+
 - the Einrichtungsart terms get distinct `color` / `colorDark` values (the taxonomy has `hasColor`, but today's seed leaves the colours empty, so the map shows no colour groups);
 - the typo `Austellungen` is fixed to `Ausstellungen` (slug `ausstellungen`).
 
-| Taxonomy (slug_de) | Module | Flags | Terms |
-|---|---|---|---|
-| Einrichtungsart (`einrichtungsart`) | location | hasColor, collectPrimaryTerm, multiTerm | 11 (Begegnungsstätten … Unternehmen der Kreativwirtschaft) |
-| Angebote für (`angebote-fuer`) | location | multiTerm | 5 |
-| Trägerart (`traegerart`) | location | multiTerm | 3 |
-| Veranstaltungsart (`veranstaltungsart`) | event | multiTerm | Ausstellungen, Lesung + the berlin.de categories the seeded events use (~12–15, slugs `ecat-…` as the import creates them) |
-| Barrierefreiheit (`barrierefreiheit`) | event + location | multiTerm, **hasIcons** | 9; the ones matching berlin.de keys get `berlinDeKey` (Rollstuhlgerecht = 1, …) |
+| Taxonomy (slug_de)                      | Module           | Flags                                   | Terms                                                                                                                      |
+| --------------------------------------- | ---------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Einrichtungsart (`einrichtungsart`)     | location         | hasColor, collectPrimaryTerm, multiTerm | 11 (Begegnungsstätten … Unternehmen der Kreativwirtschaft)                                                                 |
+| Angebote für (`angebote-fuer`)          | location         | multiTerm                               | 5                                                                                                                          |
+| Trägerart (`traegerart`)                | location         | multiTerm                               | 3                                                                                                                          |
+| Veranstaltungsart (`veranstaltungsart`) | event            | multiTerm                               | Ausstellungen, Lesung + the berlin.de categories the seeded events use (~12–15, slugs `ecat-…` as the import creates them) |
+| Barrierefreiheit (`barrierefreiheit`)   | event + location | multiTerm, **hasIcons**                 | 9; the ones matching berlin.de keys get `berlinDeKey` (Rollstuhlgerecht = 1, …)                                            |
 
 `taxMapping` maps all five keys: `typeOfInstitution`, `typeOfOrganisation`, `targetAudience`, `eventType` and `accessibility` (today's `init.dev.ts` leaves out `accessibility`, which the admin settings form requires).
 
@@ -90,6 +91,7 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 ## Location grouping and geography
 
 **Grouping (as in `seed/locations.ts`).** Every location (except `Location: minimal`) gets 1–3 Einrichtungsart terms, 1–2 Angebote-für terms and 1 Trägerart term. The first Einrichtungsart term is its **primary term**. The map colours and groups markers by the primary term (`primaryTermId` in the GeoJSON). Unlike the old seed, the assignment is planned rather than random:
+
 - every Einrichtungsart term is the primary term of at least 3 locations (each colour group exists);
 - one dominant group (Kultureinrichtungen, ~20 locations) and one rare group (Stiftungen, exactly 3);
 - a few locations carry 3 Einrichtungsart terms (primary term ≠ the other two);
@@ -97,17 +99,19 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 - **accessibility information**: `accessibilityInformation_de` / `_en` is filled with realistic text (entrance, steps, lift, WC, parking, induction loop, …) on most locations and matches their Barrierefreiheit terms; some locations deliberately have none.
 
 **Geography.** All locations lie in Berlin-Lichtenberg inside an **ellipse around 52.511721, 13.497919: 9 km north–south, 7 km east–west** (the district is long and narrow; owner decision). Coordinates are real (Lichtenberg addresses looked up once while authoring, committed with the seed data); the seed itself makes no geocoding calls. The layout is designed for the map code:
+
 - 3–4 **dense clusters** (≈10–15 points within ~150 m, e.g. around Frankfurter Allee / Möllendorffstraße, Weitlingkiez, Rathaus Lichtenberg, Tierpark), which cluster at the default zoom and split when you zoom in;
 - **mixed-colour clusters** (several primary terms in one cluster) and one **single-colour cluster**;
 - **same address**: two locations at exactly the same coordinates (spiderfy), plus `Location: next to another` (≈5 m apart);
 - **spread-out singles** towards the edge of the area, e.g. Hohenschönhausen in the north and Karlshorst in the south (never clustered at the default zoom);
 - `Location: no coordinates` (absent from the map, still in lists);
 - one point on the **edge of the area** (`Location: edge of the area`).
-The seed test checks that every coordinate lies inside the area ellipse.
+  The seed test checks that every coordinate lies inside the area ellipse.
 
 ## Feature catalogue
 
 ### Locations
+
 `Location: complete` (as many options as possible: every field and every JSON sub-field filled in both languages: address with c/o and street2, all contact fields, all social media fields, offers, accessibility information, meta description, agency, visibility window; hero + 4 gallery images with alt texts and credits; **every term of every location taxonomy** (all 11 Einrichtungsart, 5 Angebote für, 3 Trägerart, 9 Barrierefreiheit) and a primary term; linked events; used in a tour) ·
 `Event: complete` (likewise: every field, every Veranstaltungsart and Barrierefreiheit term, several dates, 3 locations, hero + gallery, ticket fee, organiser, social media) ·
 `Tour: complete` (every field, hero image, stops with images) ·
@@ -125,6 +129,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 `Location: many images` (12 gallery images; ordering).
 
 ### Events
+
 `Event: 1 date` · `Event: 12 dates` · `Event: today` · `Event: this weekend` · `Event: multi-day` (one date spanning 3 days) ·
 `Event: past` (all dates past) · `Event: past and upcoming` · `Event: next year` ·
 `Event: free` · `Event: ticket fee` · `Event: price range text` ·
@@ -135,19 +140,23 @@ one per status (as for locations, incl. `Event: suggestion`) ·
 `Event: homepage highlight` · `Event: expired homepage highlight` (removed by `cronDbClearItems`).
 
 ### Tours
+
 `Tour: no stops` · `Tour: 3 stops` · `Tour: 12 stops` (stop ordering) · `Tour: stops share a location` ·
 `Tour: draft` · `Tour: trashed` · `Tour: long path` (≈200-point path) · `Tour: DE only` ·
 stops with hero image, without image, with gallery.
 
 ### Pages
+
 `Page: published` · `Page: draft` · `Page: HTML content` (all supported tags) · `Page: DE only` · `Page: long` ·
 plus real site pages (Impressum, Datenschutz, Über uns, Nutzungshinweise, Kultur in Lichtenberg) with realistic text, and filler pages for pagination.
 
 ### Settings
+
 Every key in `apps/backend/src/config/settings.ts`, filled realistically: `contactEmail`, `contactInfo`, `suggestionsIntro`, `suggestionsIntroEvent`, `suggestionsTandCInfo`, `suggestionsMetaDesc`, `quickSearchInfo`, `defaultMetaDesc`, `centerOfGravity`, `taxMapping` (all five keys).
 Homepage settings: highlights (a location, a tour, an upcoming event, an expired event), mission statement, mission-statement page.
 
 ### Imports and exports
+
 One `DataImport` per status (CREATED, ASSIGN with a mapping, PROCESSED with log, ERROR with errors, …) for events and for locations, each with a real CSV file. `DataExport` rows: PROCESSED with a real XLSX file to download, PROCESSING, ERROR.
 
 ## Images

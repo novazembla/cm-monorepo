@@ -4,9 +4,9 @@ import { AppModule } from "~/types";
 const modulesSlice = createSlice({
   name: "modules",
   initialState: {
-    modules: {}
+    modules: {},
   } as {
-    modules: Record<string, AppModule>,
+    modules: Record<string, AppModule>;
   },
   reducers: {
     modulesSet(state, action: PayloadAction<Record<string, AppModule>>) {

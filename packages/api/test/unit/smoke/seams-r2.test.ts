@@ -18,12 +18,20 @@ import { sandboxDir, sandboxPath } from "../../support/sandbox";
 const TSX = resolve(REPO_ROOT, "node_modules/.bin/tsx");
 
 const runDirect = (script: string, args: string[] = []) => {
-  const r = spawnSync(TSX, [resolve(REPO_ROOT, "packages/api/src/scripts", `${script}.ts`), ...args], {
-    cwd: sandboxDir(),
-    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...TEST_ENV },
-    encoding: "utf8",
-    timeout: 60_000,
-  });
+  const r = spawnSync(
+    TSX,
+    [resolve(REPO_ROOT, "packages/api/src/scripts", `${script}.ts`), ...args],
+    {
+      cwd: sandboxDir(),
+      env: {
+        PATH: process.env.PATH ?? "",
+        HOME: process.env.HOME ?? "",
+        ...TEST_ENV,
+      },
+      encoding: "utf8",
+      timeout: 60_000,
+    }
+  );
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 };
 
@@ -55,12 +63,18 @@ describe("R2 WP0 smoke: script seams keep their direct-run path", () => {
   }, 60_000);
 
   it("importing the guarded scripts runs nothing and exits nothing (N1, N3, N5, location export)", async () => {
-    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as any);
+    const exit = vi
+      .spyOn(process, "exit")
+      .mockImplementation((() => undefined) as any);
     try {
       const sitemaps = await import("../../../src/scripts/generateSitemaps");
       const convert = await import("../../../src/scripts/dbConvertImages");
-      const locations = await import("../../../src/scripts/processLocationDataImportFile");
-      const locationExport = await import("../../../src/scripts/processLocationDataExportFile");
+      const locations = await import(
+        "../../../src/scripts/processLocationDataImportFile"
+      );
+      const locationExport = await import(
+        "../../../src/scripts/processLocationDataExportFile"
+      );
       expect(typeof locationExport.run).toBe("function");
       expect(typeof sitemaps.generateSitemaps).toBe("function");
       expect(typeof sitemaps.removeOldSitemaps).toBe("function");
@@ -80,7 +94,9 @@ describe("R2 WP0 smoke: script seams keep their direct-run path", () => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(resolve(dir, "sitemap_pages_1.xml"), "<x/>");
     writeFileSync(resolve(dir, "index.html"), "keep");
-    const { removeOldSitemaps } = await import("../../../src/scripts/generateSitemaps");
+    const { removeOldSitemaps } = await import(
+      "../../../src/scripts/generateSitemaps"
+    );
     removeOldSitemaps(dir);
     expect(readdirSync(dir)).toEqual(["index.html"]);
   });
@@ -96,21 +112,51 @@ describe("R2 WP0 smoke: process handlers (N6)", () => {
   };
 
   it("installProcessHandlers installs the five handlers on a fake process only", async () => {
-    const real = ["uncaughtException", "unhandledRejection", "exit", "SIGTERM", "SIGINT"].map((e) => process.listenerCount(e));
-    const { installProcessHandlers } = await import("../../../../../apps/api/src/processHandlers");
+    const real = [
+      "uncaughtException",
+      "unhandledRejection",
+      "exit",
+      "SIGTERM",
+      "SIGINT",
+    ].map((e) => process.listenerCount(e));
+    const { installProcessHandlers } = await import(
+      "../../../../../apps/api/src/processHandlers"
+    );
     const p = fakeProcess();
     installProcessHandlers(p);
-    for (const e of ["uncaughtException", "unhandledRejection", "exit", "SIGTERM", "SIGINT"]) expect(p.listenerCount(e)).toBe(1);
-    expect(["uncaughtException", "unhandledRejection", "exit", "SIGTERM", "SIGINT"].map((e) => process.listenerCount(e))).toEqual(real);
+    for (const e of [
+      "uncaughtException",
+      "unhandledRejection",
+      "exit",
+      "SIGTERM",
+      "SIGINT",
+    ])
+      expect(p.listenerCount(e)).toBe(1);
+    expect(
+      [
+        "uncaughtException",
+        "unhandledRejection",
+        "exit",
+        "SIGTERM",
+        "SIGINT",
+      ].map((e) => process.listenerCount(e))
+    ).toEqual(real);
     p.emit("unhandledRejection", new Error("smoke"), Promise.resolve());
     expect(p.stderr.write).toHaveBeenCalledTimes(1);
   });
 
   it("apps/api/src/index.ts installs them on the real process before start() (direct path)", () => {
-    const src = readFileSync(resolve(REPO_ROOT, "apps/api/src/index.ts"), "utf8");
-    expect(src).toContain('import { installProcessHandlers } from "./processHandlers";');
+    const src = readFileSync(
+      resolve(REPO_ROOT, "apps/api/src/index.ts"),
+      "utf8"
+    );
+    expect(src).toContain(
+      'import { installProcessHandlers } from "./processHandlers";'
+    );
     expect(src.indexOf("installProcessHandlers(process);")).toBeGreaterThan(-1);
-    expect(src.indexOf("installProcessHandlers(process);")).toBeLessThan(src.lastIndexOf("start();"));
+    expect(src.indexOf("installProcessHandlers(process);")).toBeLessThan(
+      src.lastIndexOf("start();")
+    );
     expect(src).not.toMatch(/process\.on\(/);
   });
 });

@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { keepSavedValuesAsDefaults, resetOnLoadOptions } from "~/components/forms/helpers";
+import {
+  keepSavedValuesAsDefaults,
+  resetOnLoadOptions,
+} from "~/components/forms/helpers";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -75,25 +78,30 @@ const UpdateTerm = () => {
   useEffect(() => {
     if (!data || !data.term) return;
 
-    reset({
-      ...multiLangJsonToRHFormData(
-        filteredOutputByWhitelist(data.term, [], multiLangFields),
-        multiLangFields,
-        config.activeLanguages
-      ),
-      iconKey: data?.term?.iconKey,
-      berlinDeKey: data?.term?.berlinDeKey,
-      hasReducedVisibility: !!data?.term?.hasReducedVisibility,
-      color: data?.term?.color ?? "",
-      colorDark: data?.term?.colorDark ?? "",
-      hasIcons: !!data?.term?.taxonomy.hasIcons,
-      hasColor: !!data?.term?.taxonomy?.hasColor,
-      hasReducedVisibilityField: !!data?.term?.taxonomy.hasReducedVisibility,
-      collectPrimaryTerm: !!data?.term?.taxonomy?.collectPrimaryTerm,
-    }, resetOnLoadOptions);
+    reset(
+      {
+        ...multiLangJsonToRHFormData(
+          filteredOutputByWhitelist(data.term, [], multiLangFields),
+          multiLangFields,
+          config.activeLanguages
+        ),
+        iconKey: data?.term?.iconKey,
+        berlinDeKey: data?.term?.berlinDeKey,
+        hasReducedVisibility: !!data?.term?.hasReducedVisibility,
+        color: data?.term?.color ?? "",
+        colorDark: data?.term?.colorDark ?? "",
+        hasIcons: !!data?.term?.taxonomy.hasIcons,
+        hasColor: !!data?.term?.taxonomy?.hasColor,
+        hasReducedVisibilityField: !!data?.term?.taxonomy.hasReducedVisibility,
+        collectPrimaryTerm: !!data?.term?.taxonomy?.collectPrimaryTerm,
+      },
+      resetOnLoadOptions
+    );
   }, [reset, data, config.activeLanguages]);
 
-  const onSubmit = async (newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>) => {
+  const onSubmit = async (
+    newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>
+  ) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {

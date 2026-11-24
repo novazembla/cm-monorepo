@@ -14,7 +14,9 @@ import { expect, it } from "vitest";
 import { fakeAuthTokens } from "../../support/tokens";
 
 it("services/user.ts cannot be imported in the node unit project (leaflet needs window at load)", async () => {
-  await expect(import("~/services/user")).rejects.toThrow(/window is not defined/);
+  await expect(import("~/services/user")).rejects.toThrow(
+    /window is not defined/
+  );
   // a cold transform of the whole import chain can take about 5 s (FLAKE-5, owner approval)
 }, 20_000);
 
@@ -22,6 +24,11 @@ it("services/authentication.ts loads in node and getTokenPayload accepts the fak
   const { getTokenPayload } = await import("~/services/authentication");
   const t = fakeAuthTokens("contributor");
 
-  expect(getTokenPayload(t.access)?.user).toMatchObject({ id: 3, role: "contributor" });
-  expect(getTokenPayload(fakeAuthTokens("contributor", { expired: true }).access)).toBeNull();
+  expect(getTokenPayload(t.access)?.user).toMatchObject({
+    id: 3,
+    role: "contributor",
+  });
+  expect(
+    getTokenPayload(fakeAuthTokens("contributor", { expired: true }).access)
+  ).toBeNull();
 });

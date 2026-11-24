@@ -32,7 +32,11 @@
  * hang the test: "timeout" mode is a delay, never an endless hang; close() ends open
  * sockets. HERE needs HERE_API_KEY (TEST_ENV sets it empty; pass env to runScript).
  */
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import { onFileTeardown } from "./db";
 
@@ -52,7 +56,12 @@ export interface GeocoderStub {
   url: string;
   /** For updateApiConfig / runScript({ config }) / startTestApi({ config }). */
   apiConfig: { geoCodingBaseUrls: Partial<Record<GeocoderProvider, string>> };
-  requests: { method: string; path: string; query: URLSearchParams; headers: IncomingMessage["headers"] }[];
+  requests: {
+    method: string;
+    path: string;
+    query: URLSearchParams;
+    headers: IncomingMessage["headers"];
+  }[];
   respondWith(r: StubResponse): void;
   respondSequence(rs: StubResponse[]): void;
   /** Hold the next request that has no hold yet until `release()`; `reached` resolves when it arrives. */
@@ -70,7 +79,9 @@ export interface GeocoderHold {
 }
 
 /** GeoJSON FeatureCollection (Nominatim `format=geojson`, Photon). */
-export const featureCollection = (points: { lat: number; lng: number; title?: string }[]) => ({
+export const featureCollection = (
+  points: { lat: number; lng: number; title?: string }[]
+) => ({
   type: "FeatureCollection",
   features: points.map((p) => ({
     type: "Feature",
@@ -80,27 +91,50 @@ export const featureCollection = (points: { lat: number; lng: number; title?: st
 });
 
 /** HERE geocode response shape. */
-export const hereItems = (points: { lat: number; lng: number; title?: string }[]) => ({
-  items: points.map((p) => ({ title: p.title ?? "Stub", position: { lat: p.lat, lng: p.lng }, address: { label: p.title ?? "Stub" } })),
+export const hereItems = (
+  points: { lat: number; lng: number; title?: string }[]
+) => ({
+  items: points.map((p) => ({
+    title: p.title ?? "Stub",
+    position: { lat: p.lat, lng: p.lng },
+    address: { label: p.title ?? "Stub" },
+  })),
 });
 
 const BERLIN = [{ lat: 52.52, lng: 13.405, title: "Stub Berlin" }];
 
-export const defaultGeocoderBody = (provider: GeocoderProvider) => (provider === "here" ? hereItems(BERLIN) : featureCollection(BERLIN));
+export const defaultGeocoderBody = (provider: GeocoderProvider) =>
+  provider === "here" ? hereItems(BERLIN) : featureCollection(BERLIN);
 
-export async function startGeocoderStub(provider: GeocoderProvider, initial: StubResponse = {}): Promise<GeocoderStub> {
+export async function startGeocoderStub(
+  provider: GeocoderProvider,
+  initial: StubResponse = {}
+): Promise<GeocoderStub> {
   let queue: StubResponse[] = [];
-  let fallback: StubResponse = { body: defaultGeocoderBody(provider), ...initial };
+  let fallback: StubResponse = {
+    body: defaultGeocoderBody(provider),
+    ...initial,
+  };
   const requests: GeocoderStub["requests"] = [];
   const sockets = new Set<Socket>();
-  type HoldState = { reached: () => void; released: Promise<void>; release: () => void; settled: boolean };
+  type HoldState = {
+    reached: () => void;
+    released: Promise<void>;
+    release: () => void;
+    settled: boolean;
+  };
   const pendingHolds: HoldState[] = [];
   const allHolds: HoldState[] = [];
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const u = new URL(req.url ?? "/", "http://stub");
-    requests.push({ method: req.method ?? "GET", path: req.url ?? "/", query: u.searchParams, headers: req.headers });
-    const r = queue.length > 1 ? queue.shift()! : queue[0] ?? fallback;
+    requests.push({
+      method: req.method ?? "GET",
+      path: req.url ?? "/",
+      query: u.searchParams,
+      headers: req.headers,
+    });
+    const r = queue.length > 1 ? queue.shift()! : (queue[0] ?? fallback);
     const held = pendingHolds.shift();
     const answer = () => {
       if (held) held.settled = true;
@@ -108,7 +142,8 @@ export async function startGeocoderStub(provider: GeocoderProvider, initial: Stu
         req.socket.destroy();
         return;
       }
-      const body = r.raw ?? JSON.stringify(r.body ?? defaultGeocoderBody(provider));
+      const body =
+        r.raw ?? JSON.stringify(r.body ?? defaultGeocoderBody(provider));
       res.writeHead(r.status ?? 200, { "content-type": "application/json" });
       res.end(body);
     };
@@ -179,5 +214,8 @@ export async function startGeocoderStub(provider: GeocoderProvider, initial: Stu
 
 /** One config overwrite pointing every given provider at its stub. */
 export const geocoderConfig = (...stubs: GeocoderStub[]) => ({
-  geoCodingBaseUrls: Object.assign({}, ...stubs.map((s) => s.apiConfig.geoCodingBaseUrls)) as Partial<Record<GeocoderProvider, string>>,
+  geoCodingBaseUrls: Object.assign(
+    {},
+    ...stubs.map((s) => s.apiConfig.geoCodingBaseUrls)
+  ) as Partial<Record<GeocoderProvider, string>>,
 });

@@ -21,8 +21,14 @@ afterAll(() => vi.unstubAllEnvs());
 
 const refusedReset = async () => {
   const api = await startTestApi();
-  const res = await api.gql(AUTH_PASSWORD_RESET, { password: "a-long-password-1", token: "garbage" });
-  return res.errors![0] as { message: string; extensions?: { code?: string; exception?: { stacktrace?: string[] } } };
+  const res = await api.gql(AUTH_PASSWORD_RESET, {
+    password: "a-long-password-1",
+    token: "garbage",
+  });
+  return res.errors![0] as {
+    message: string;
+    extensions?: { code?: string; exception?: { stacktrace?: string[] } };
+  };
 };
 
 describe("NODE_ENV development", () => {
@@ -36,26 +42,45 @@ describe("NODE_ENV development", () => {
   it("formatError reads NODE_ENV per call: with another value stubbed afterwards the stack trace is gone, and it returns with development (U-A53)", async () => {
     await refusedReset();
     vi.stubEnv("NODE_ENV", "production");
-    expect((await refusedReset()).extensions?.exception?.stacktrace).toBeUndefined();
+    expect(
+      (await refusedReset()).extensions?.exception?.stacktrace
+    ).toBeUndefined();
     vi.stubEnv("NODE_ENV", "development");
-    expect(((await refusedReset()).extensions?.exception?.stacktrace ?? []).length).toBeGreaterThan(0);
+    expect(
+      ((await refusedReset()).extensions?.exception?.stacktrace ?? []).length
+    ).toBeGreaterThan(0);
   });
 
   it("an authorization rejection, a validation error and the fallback give the same answers as in the default environment (U-A53)", async () => {
     const api = await startTestApi();
-    const token = await makeToken({ userId: getBaseline().users.editor.id, type: "access" });
+    const token = await makeToken({
+      userId: getBaseline().users.editor.id,
+      type: "access",
+    });
     const denied = await api.gql(USERS_EMAILS, {}, { token });
-    expect(denied.errors).toEqual([{ message: "Access Denied", extensions: { code: "FORBIDDEN" } }]);
+    expect(denied.errors).toEqual([
+      { message: "Access Denied", extensions: { code: "FORBIDDEN" } },
+    ]);
 
     const invalid = await api.gql(`query { noSuchField }`);
-    expect(invalid.errors?.[0].message).toBe('Cannot query field "noSuchField" on type "Query".');
-    expect(invalid.errors?.[0].extensions?.code).toBe("GRAPHQL_VALIDATION_FAILED");
+    expect(invalid.errors?.[0].message).toBe(
+      'Cannot query field "noSuchField" on type "Query".'
+    );
+    expect(invalid.errors?.[0].extensions?.code).toBe(
+      "GRAPHQL_VALIDATION_FAILED"
+    );
 
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const broken = await api.gql(`query { users( `);
-    expect(broken.errors?.[0].message).toBe("SyntaxError Syntax Error: Expected Name, found <EOF>.");
+    expect(broken.errors?.[0].message).toBe(
+      "SyntaxError Syntax Error: Expected Name, found <EOF>."
+    );
 
-    const login = await api.gql(`mutation { authLogin(scope: "backend", email: "editor@test.local", password: "wrong") { tokens { access { token } } } }`);
-    expect(login.errors).toEqual([{ message: "Login Failed", extensions: { code: "UNAUTHENTICATED" } }]);
+    const login = await api.gql(
+      `mutation { authLogin(scope: "backend", email: "editor@test.local", password: "wrong") { tokens { access { token } } } }`
+    );
+    expect(login.errors).toEqual([
+      { message: "Login Failed", extensions: { code: "UNAUTHENTICATED" } },
+    ]);
   });
 });

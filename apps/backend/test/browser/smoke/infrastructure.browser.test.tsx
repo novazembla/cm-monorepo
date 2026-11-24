@@ -14,7 +14,14 @@ describe("WP0 smoke: browser", () => {
     const onYes = vi.fn();
     const onNo = vi.fn();
     renderWithProviders(
-      <DangerZoneAlertDialog title="Delete event" message="Really?" requireTextualConfirmation isOpen onYes={onYes} onNo={onNo} />
+      <DangerZoneAlertDialog
+        title="Delete event"
+        message="Really?"
+        requireTextualConfirmation
+        isOpen
+        onYes={onYes}
+        onNo={onNo}
+      />
     );
 
     const dialog = page.getByRole("alertdialog");
@@ -22,7 +29,10 @@ describe("WP0 smoke: browser", () => {
     const del = dialog.getByRole("button", { name: "Delete" });
     await expect.element(del).toBeDisabled();
 
-    await userEvent.type(dialog.getByRole("textbox", { name: /delete confirmation/i }), "DELETE");
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: /delete confirmation/i }),
+      "DELETE"
+    );
     await expect.element(del).toBeEnabled();
     await del.click();
     expect(onYes).toHaveBeenCalledTimes(1);
@@ -38,16 +48,24 @@ describe("WP0 smoke: browser", () => {
       }
     `;
     const Comp = () => {
-      const { data } = useQuery<any>(Q, { variables: { where: { status: 4 } } });
+      const { data } = useQuery<any>(Q, {
+        variables: { where: { status: 4 } },
+      });
       return <p>Total: {data?.events?.totalCount ?? "…"}</p>;
     };
-    const r = renderWithProviders(<Comp />, { handlers: { smokeEvents: { data: { events: { totalCount: 7 } } } } });
+    const r = renderWithProviders(<Comp />, {
+      handlers: { smokeEvents: { data: { events: { totalCount: 7 } } } },
+    });
     await expect.element(page.getByText("Total: 7")).toBeVisible();
-    expect(r.apollo.lastCall("smokeEvents")?.variables).toEqual({ where: { status: 4 } });
+    expect(r.apollo.lastCall("smokeEvents")?.variables).toEqual({
+      where: { status: 4 },
+    });
   });
 
   it("runs with Europe/Berlin and en-GB", () => {
-    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe("Europe/Berlin");
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(
+      "Europe/Berlin"
+    );
     expect(new Date("2030-07-01T09:00:00Z").getHours()).toBe(11);
     expect(navigator.language).toBe("en-GB");
   });

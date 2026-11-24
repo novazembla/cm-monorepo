@@ -21,7 +21,9 @@ describe("router harness", () => {
   it("logged out on /users the app redirects to /login", async () => {
     const r = renderAppRoutes({ route: "/users", user: null });
 
-    await expect.element(page.getByRole("heading", { name: "Login" })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Login" }))
+      .toBeVisible();
     expect(r.history.location.pathname).toBe("/login");
     expect((r.history.location as any).state?.from?.pathname).toBe("/users");
   });
@@ -29,7 +31,9 @@ describe("router harness", () => {
   it("an editor on /users sees Access denied", async () => {
     const r = renderAppRoutes({ route: "/users", user: "editor" });
 
-    await expect.element(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Access denied" }))
+      .toBeVisible();
     expect(r.history.location.pathname).toBe("/users");
   });
 
@@ -37,7 +41,9 @@ describe("router harness", () => {
     const r = renderAppRoutes({
       route: "/users",
       user: "administrator",
-      handlers: userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }),
+      handlers: userHandlers({
+        list: [userListItem({ id: 7, email: "seven@test.local" })],
+      }),
     });
 
     await expect.element(page.getByText("seven@test.local")).toBeVisible();
@@ -47,8 +53,12 @@ describe("router harness", () => {
   it("an unknown path shows the NotFound page", async () => {
     renderAppRoutes({ route: "/no-such-page", user: null });
 
-    await expect.element(page.getByRole("heading", { name: "Not found" })).toBeVisible();
-    await expect.element(page.getByRole("heading", { name: "CultureMap", level: 1 })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Not found" }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "CultureMap", level: 1 }))
+      .toBeVisible();
   });
 });
 
@@ -58,7 +68,13 @@ describe("fake tokens and store options", () => {
     const payload = authentication.getTokenPayload(t.access);
     const preview = authentication.getTokenPayload(t.preview);
 
-    expect(payload?.user).toMatchObject({ id: 2, firstName: "Editor", lastName: "Test", role: "editor", scope: "backend" });
+    expect(payload?.user).toMatchObject({
+      id: 2,
+      firstName: "Editor",
+      lastName: "Test",
+      role: "editor",
+      scope: "backend",
+    });
     expect(payload?.user.permissions).toContain("locationReadOwn");
     expect(payload?.user.permissions).not.toContain("userRead");
     expect(preview?.user.roles).toEqual(["preview"]);
@@ -68,13 +84,30 @@ describe("fake tokens and store options", () => {
   });
 
   it("expired fake tokens are refused by getTokenPayload", () => {
-    expect(authentication.getTokenPayload(fakeAuthTokens("editor", { expired: true }).access)).toBeNull();
+    expect(
+      authentication.getTokenPayload(
+        fakeAuthTokens("editor", { expired: true }).access
+      )
+    ).toBeNull();
   });
 
   it("createTestStore keeps its emailVerified default and takes the option", () => {
     const user = fakeTokenPayload(fakeAuthTokens("editor").access.token).user;
-    expect(createTestStore({ user, modules: {}, settings: {} }).getState().user.emailVerified).toBe("yes");
-    expect(createTestStore({ user: null, modules: {}, settings: {} }).getState().user.emailVerified).toBe("unknown");
-    expect(createTestStore({ user, modules: {}, settings: {}, emailVerified: "no" }).getState().user.emailVerified).toBe("no");
+    expect(
+      createTestStore({ user, modules: {}, settings: {} }).getState().user
+        .emailVerified
+    ).toBe("yes");
+    expect(
+      createTestStore({ user: null, modules: {}, settings: {} }).getState().user
+        .emailVerified
+    ).toBe("unknown");
+    expect(
+      createTestStore({
+        user,
+        modules: {},
+        settings: {},
+        emailVerified: "no",
+      }).getState().user.emailVerified
+    ).toBe("no");
   });
 });

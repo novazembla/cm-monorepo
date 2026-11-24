@@ -11,7 +11,11 @@ import { userHandlers, userListItem } from "../../support/data";
 import { useSessionMode } from "../../support/session";
 
 describe("GraphQL request headers", () => {
-  const session = useSessionMode({ fallback: userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }) });
+  const session = useSessionMode({
+    fallback: userHandlers({
+      list: [userListItem({ id: 7, email: "seven@test.local" })],
+    }),
+  });
 
   it("every GraphQL request carries accept: */* (a query)", async () => {
     await session.loginAs("administrator");
@@ -19,18 +23,29 @@ describe("GraphQL request headers", () => {
     await expect.element(page.getByText("seven@test.local")).toBeVisible();
 
     expect(session.callsOf("users").length).toBeGreaterThan(0);
-    for (const call of session.calls) expect(call.accept, call.operationName).toBe("*/*");
+    for (const call of session.calls)
+      expect(call.accept, call.operationName).toBe("*/*");
   });
 
   it("every GraphQL request carries accept: */* (a mutation)", async () => {
-    session.setHandlers({ authPasswordRequest: { data: { authPasswordRequest: true } } });
+    session.setHandlers({
+      authPasswordRequest: { data: { authPasswordRequest: true } },
+    });
     session.render({ route: "/forgot-password" });
-    await userEvent.type(page.getByRole("textbox", { name: "Email Address" }), "editor@test.local");
-    await page.getByRole("button", { name: "Request reset link", exact: true }).click();
-    await expect.element(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+    await userEvent.type(
+      page.getByRole("textbox", { name: "Email Address" }),
+      "editor@test.local"
+    );
+    await page
+      .getByRole("button", { name: "Request reset link", exact: true })
+      .click();
+    await expect
+      .element(page.getByRole("heading", { name: "Thank you!" }))
+      .toBeVisible();
 
     expect(session.callsOf("authPasswordRequest")).toHaveLength(1);
     expect(session.calls.length).toBeGreaterThan(0);
-    for (const call of session.calls) expect(call.accept, call.operationName).toBe("*/*");
+    for (const call of session.calls)
+      expect(call.accept, call.operationName).toBe("*/*");
   });
 });

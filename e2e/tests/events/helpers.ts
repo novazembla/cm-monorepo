@@ -15,39 +15,56 @@ import { expect, type Page } from "@playwright/test";
 import { readXlsx } from "../../../packages/api/test/support/xlsx";
 
 /** Sidebar link of a module ("Events", "Locations", …). The breadcrumb repeats "Events", the sidebar comes first. */
-export const sidebarLink = (page: Page, name: string) => page.getByRole("link", { name, exact: true }).first();
+export const sidebarLink = (page: Page, name: string) =>
+  page.getByRole("link", { name, exact: true }).first();
 
-export const totalCount = (page: Page, n: number) => page.getByText(`Total count: ${n}`, { exact: true });
+export const totalCount = (page: Page, n: number) =>
+  page.getByText(`Total count: ${n}`, { exact: true });
 
 /** Data rows of the Events list (every data row has an "Edit event" action). */
 export const eventRows = (page: Page) =>
-  page.getByRole("row").filter({ has: page.getByRole("link", { name: "Edit event" }) });
+  page
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: "Edit event" }) });
 
-export const eventRow = (page: Page, title: string) => eventRows(page).filter({ hasText: title });
+export const eventRow = (page: Page, title: string) =>
+  eventRows(page).filter({ hasText: title });
 
 /** Title cells of the list, in table order, matching the given pattern. */
-export const titleCells = (page: Page, pattern: RegExp) => page.getByRole("cell", { name: pattern });
+export const titleCells = (page: Page, pattern: RegExp) =>
+  page.getByRole("cell", { name: pattern });
 
 export async function openEventsList(page: Page, expectedTotal?: number) {
   await sidebarLink(page, "Events").click();
   await expect(page).toHaveURL(/\/events$/);
-  if (expectedTotal !== undefined) await expect(totalCount(page, expectedTotal)).toBeVisible();
+  if (expectedTotal !== undefined)
+    await expect(totalCount(page, expectedTotal)).toBeVisible();
   else await expect(page.getByText(/^Total count: \d+$/)).toBeVisible();
 }
 
 /** Events list → row → "Edit event"; waits for the update form. */
 export const eventRowById = (page: Page, id: number) =>
-  eventRows(page).filter({ has: page.getByRole("cell", { name: String(id), exact: true }) });
+  eventRows(page).filter({
+    has: page.getByRole("cell", { name: String(id), exact: true }),
+  });
 
 /**
  * Events list → row → "Edit event". With an id the row is found by its Id cell (the
  * list shows the English title, which may differ from or lack the German one).
  */
-export async function openEventFromList(page: Page, title: string, id?: number) {
+export async function openEventFromList(
+  page: Page,
+  title: string,
+  id?: number
+) {
   const row = id ? eventRowById(page, id) : eventRow(page, title);
   await row.getByRole("link", { name: "Edit event" }).click();
-  await expect(page).toHaveURL(id ? new RegExp(`/events/update/${id}$`) : /\/events\/update\/\d+$/);
-  await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue(title);
+  await expect(page).toHaveURL(
+    id ? new RegExp(`/events/update/${id}$`) : /\/events\/update\/\d+$/
+  );
+  await expect(page.getByRole("textbox", { name: "Title (de)" })).toHaveValue(
+    title
+  );
 }
 
 /** Sidebar → Events → row → update form. */
@@ -57,12 +74,17 @@ export async function openEventForEdit(page: Page, title: string, id?: number) {
 }
 
 /** Select field: open the list and click the option (works for the selects and for the comboboxes). */
-export async function chooseInSelect(page: Page, comboboxName: string, optionLabel: string) {
+export async function chooseInSelect(
+  page: Page,
+  comboboxName: string,
+  optionLabel: string
+) {
   await page.getByRole("combobox", { name: comboboxName }).click();
   await page.getByRole("option", { name: optionLabel, exact: true }).click();
 }
 
-export const savedToast = (page: Page) => page.getByText("The data has been saved").first();
+export const savedToast = (page: Page) =>
+  page.getByText("The data has been saved").first();
 
 /**
  * Filter panel of the list. The toggle is the button "Filter"; the apply button in
@@ -70,9 +92,12 @@ export const savedToast = (page: Page) => page.getByText("The data has been save
  * matched by either spelling and picked as the second such button (the toggle comes
  * first in the DOM).
  */
-export const filterToggle = (page: Page) => page.getByRole("button", { name: /^Filtern?$/ }).first();
-export const filterApply = (page: Page) => page.getByRole("button", { name: /^Filtern?$/ }).nth(1);
-export const filterReset = (page: Page) => page.getByRole("button", { name: "Reset", exact: true });
+export const filterToggle = (page: Page) =>
+  page.getByRole("button", { name: /^Filtern?$/ }).first();
+export const filterApply = (page: Page) =>
+  page.getByRole("button", { name: /^Filtern?$/ }).nth(1);
+export const filterReset = (page: Page) =>
+  page.getByRole("button", { name: "Reset", exact: true });
 
 /**
  * Tick a checkbox in the (already toggled) filter panel. Waits until the panel has
@@ -95,7 +120,11 @@ export async function enterSpaUrl(page: Page, path: string) {
   await page.evaluate((p) => {
     // a state of the router's own shape (with an `idx`), so a later push and a blocked Back keep working
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    const state = { usr: null, key: Math.random().toString(36).slice(2, 10), idx: idx + 1 };
+    const state = {
+      usr: null,
+      key: Math.random().toString(36).slice(2, 10),
+      idx: idx + 1,
+    };
     window.history.pushState(state, "", p);
     window.dispatchEvent(new PopStateEvent("popstate", { state }));
   }, path);
@@ -110,18 +139,25 @@ export async function enterSpaUrl(page: Page, path: string) {
 export async function downloadExportTitles(page: Page): Promise<string[]> {
   const link = page.getByRole("link", { name: "download" });
   await expect(link).toBeVisible();
-  const downloadP = new Promise<import("@playwright/test").Download>((resolve) => {
-    page.once("download", resolve);
-    page.context().once("page", (tab) => tab.once("download", resolve));
-  });
+  const downloadP = new Promise<import("@playwright/test").Download>(
+    (resolve) => {
+      page.once("download", resolve);
+      page.context().once("page", (tab) => tab.once("download", resolve));
+    }
+  );
   await link.click();
   const download = await downloadP;
   expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
-  const file = join(mkdtempSync(join(tmpdir(), "cm-e2e-export-")), download.suggestedFilename());
+  const file = join(
+    mkdtempSync(join(tmpdir(), "cm-e2e-export-")),
+    download.suggestedFilename()
+  );
   await download.saveAs(file);
   const sheet = (await readXlsx(file)).sheets[0];
   const col = sheet.header.findIndex((h) => String(h).trim() === "Title (DE)");
-  expect(col, `header ${JSON.stringify(sheet.header)}`).toBeGreaterThanOrEqual(0);
+  expect(col, `header ${JSON.stringify(sheet.header)}`).toBeGreaterThanOrEqual(
+    0
+  );
   return sheet.data.map((r) => String(r[col]));
 }
 
@@ -138,12 +174,17 @@ export async function downloadExportTitles(page: Page): Promise<string[]> {
  *     (the order that used to show the old filter's result).
  * A held response is released after 3 s anyway, so a fixed app (no stale query) is not blocked.
  */
-export async function withUnfilterResponseOrder(page: Page, order: "stale-first" | "stale-last", run: () => Promise<void>) {
+export async function withUnfilterResponseOrder(
+  page: Page,
+  order: "stale-first" | "stale-last",
+  run: () => Promise<void>
+) {
   let markStale!: () => void;
   let markFresh!: () => void;
   const staleDelivered = new Promise<void>((r) => (markStale = r));
   const freshDelivered = new Promise<void>((r) => (markFresh = r));
-  const released = (p: Promise<void>) => Promise.race([p, new Promise<void>((r) => setTimeout(r, 3_000))]);
+  const released = (p: Promise<void>) =>
+    Promise.race([p, new Promise<void>((r) => setTimeout(r, 3_000))]);
 
   const handler = async (route: import("@playwright/test").Route) => {
     let body: any;

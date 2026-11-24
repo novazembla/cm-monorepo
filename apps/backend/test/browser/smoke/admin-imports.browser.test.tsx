@@ -36,37 +36,76 @@ beforeEach(() => {
 });
 
 const SCREENS = [
-  ["event", { Update: EventImportUpdate, Create: EventImportCreate, Export: EventExport }],
-  ["location", { Update: LocationImportUpdate, Create: LocationImportCreate, Export: LocationExport }],
+  [
+    "event",
+    {
+      Update: EventImportUpdate,
+      Create: EventImportCreate,
+      Export: EventExport,
+    },
+  ],
+  [
+    "location",
+    {
+      Update: LocationImportUpdate,
+      Create: LocationImportCreate,
+      Export: LocationExport,
+    },
+  ],
 ] as const;
 
 describe.each(SCREENS)("admin smoke: %s imports and exports", (type, S) => {
   it("an import in ERROR shows its errors, warnings and log and no mapping table", async () => {
     const imp = importFixture(type, DataImportStatus.ERROR);
-    const r = renderWithProviders(<S.Update />, { ...importUpdateRoute(type), handlers: importHandlers({ type, import: imp }) });
+    const r = renderWithProviders(<S.Update />, {
+      ...importUpdateRoute(type),
+      handlers: importHandlers({ type, import: imp }),
+    });
 
-    for (const text of [...imp.errors, ...imp.warnings, ...imp.log]) await expect.element(page.getByText(text)).toBeVisible();
+    for (const text of [...imp.errors, ...imp.warnings, ...imp.log])
+      await expect.element(page.getByText(text)).toBeVisible();
     await expect.element(page.getByText(MAPPING_TITLE)).not.toBeInTheDocument();
-    expect(r.apollo.lastCall("dataImportRead")?.variables).toEqual({ id: 7, type });
+    expect(r.apollo.lastCall("dataImportRead")?.variables).toEqual({
+      id: 7,
+      type,
+    });
   });
 
   it("ImportCreate saves the new import and navigates to it", async () => {
-    const r = renderWithProviders(<S.Create />, { ...importCreateRoute(type), handlers: importHandlers({ type }) });
+    const r = renderWithProviders(<S.Create />, {
+      ...importCreateRoute(type),
+      handlers: importHandlers({ type }),
+    });
     await userEvent.type(page.getByRole("textbox", { name: "Title" }), "Mai");
 
     await page.getByRole("button", { name: "Save draft" }).click();
 
-    await expect.poll(() => r.history.location.pathname).toBe(`/${type}s/import/99`);
+    await expect
+      .poll(() => r.history.location.pathname)
+      .toBe(`/${type}s/import/99`);
     expect(r.apollo.lastCall("dataImportCreate")?.variables).toEqual({
-      data: { status: DataImportStatus.CREATED, type, title: "Mai", lang: "en" },
+      data: {
+        status: DataImportStatus.CREATED,
+        type,
+        title: "Mai",
+        lang: "en",
+      },
     });
   });
 
   it("an export in ERROR renders from the handlers", async () => {
     const exp = exportFixture(type, DataExportStatus.ERROR);
-    const r = renderWithProviders(<S.Export />, { ...exportRoute(type), handlers: importHandlers({ type, export: exp }) });
+    const r = renderWithProviders(<S.Export />, {
+      ...exportRoute(type),
+      handlers: importHandlers({ type, export: exp }),
+    });
 
-    await expect.element(page.getByText(new RegExp(`Export Name\\s*:\\s*${exp.title}`))).toBeVisible();
-    expect(r.apollo.lastCall("dataExportRead")?.variables).toEqual({ id: 9, type });
+    await expect
+      .element(page.getByText(new RegExp(`Export Name\\s*:\\s*${exp.title}`)))
+      .toBeVisible();
+    expect(r.apollo.lastCall("dataExportRead")?.variables).toEqual({
+      id: 9,
+      type,
+    });
   });
 });

@@ -16,15 +16,33 @@ import { describe, expect, it } from "vitest";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { makeToken } from "../../support/tokens";
-import { AUTH_PASSWORD_RESET, AUTH_REQUEST_VERIFICATION, AUTH_VERIFY_EMAIL, refreshWithCookie } from "../auth/documents";
+import {
+  AUTH_PASSWORD_RESET,
+  AUTH_REQUEST_VERIFICATION,
+  AUTH_VERIFY_EMAIL,
+  refreshWithCookie,
+} from "../auth/documents";
 import { bodyOf, refreshCookieHeader, settleTokenDeletes } from "./helpers";
 
-const RESET_FAILED = { errors: [{ message: "[auth.authResetPassword] Password reset failed", code: "BAD_REQUEST" }], data: null };
-const VERIFY_FAILED = { errors: [{ message: "Email verification failed", code: "UNAUTHORIZED" }], data: null };
+const RESET_FAILED = {
+  errors: [
+    {
+      message: "[auth.authResetPassword] Password reset failed",
+      code: "BAD_REQUEST",
+    },
+  ],
+  data: null,
+};
+const VERIFY_FAILED = {
+  errors: [{ message: "Email verification failed", code: "UNAUTHORIZED" }],
+  data: null,
+};
 const NEW_PASSWORD = "a-new-password-1";
 
-const reset = async (token: string, password = NEW_PASSWORD) => (await startTestApi()).gql(AUTH_PASSWORD_RESET, { password, token });
-const verify = async (token: string) => (await startTestApi()).gql(AUTH_VERIFY_EMAIL, { token });
+const reset = async (token: string, password = NEW_PASSWORD) =>
+  (await startTestApi()).gql(AUTH_PASSWORD_RESET, { password, token });
+const verify = async (token: string) =>
+  (await startTestApi()).gql(AUTH_VERIFY_EMAIL, { token });
 const canLogin = async (email: string, password: string) => {
   try {
     await (await startTestApi()).login(email, password);
@@ -37,7 +55,11 @@ const canLogin = async (email: string, password: string) => {
 describe("authPasswordReset", () => {
   it("a valid token sets the new password, the old one stops working, and the response clears the cookie (U-A25)", async () => {
     const editor = getBaseline().users.editor;
-    const token = await makeToken({ userId: editor.id, type: "resetPassword", row: true });
+    const token = await makeToken({
+      userId: editor.id,
+      type: "resetPassword",
+      row: true,
+    });
     const res = await settleTokenDeletes(() => reset(token));
     expect(res.errors).toBeUndefined();
     expect(res.data.authPasswordReset.result).toBe(true);
@@ -48,7 +70,11 @@ describe("authPasswordReset", () => {
 
   it("the used token cannot be used a second time (U-A26)", async () => {
     const editor = getBaseline().users.editor;
-    const token = await makeToken({ userId: editor.id, type: "resetPassword", row: true });
+    const token = await makeToken({
+      userId: editor.id,
+      type: "resetPassword",
+      row: true,
+    });
     await settleTokenDeletes(() => reset(token));
     const again = await reset(token, "another-password-2");
     expect(bodyOf(again)).toEqual(RESET_FAILED);
@@ -60,14 +86,23 @@ describe("authPasswordReset", () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
     const cookie = `refreshToken=${await makeToken({ userId: editor.id, type: "refresh", row: true })}`;
-    const token = await makeToken({ userId: editor.id, type: "resetPassword", row: true });
+    const token = await makeToken({
+      userId: editor.id,
+      type: "resetPassword",
+      row: true,
+    });
     await settleTokenDeletes(() => reset(token));
     expect(await refreshWithCookie(api, cookie)).toBeUndefined();
   });
 
   it("an expired reset token is refused and the password stays (U-A28)", async () => {
     const editor = getBaseline().users.editor;
-    const token = await makeToken({ userId: editor.id, type: "resetPassword", row: true, expired: true });
+    const token = await makeToken({
+      userId: editor.id,
+      type: "resetPassword",
+      row: true,
+      expired: true,
+    });
     expect(bodyOf(await reset(token))).toEqual(RESET_FAILED);
     expect(await canLogin(editor.email, editor.password)).toBe(true);
     expect(await canLogin(editor.email, NEW_PASSWORD)).toBe(false);
@@ -80,8 +115,11 @@ describe("authPasswordReset", () => {
       await makeToken({ userId: editor.id, type: "access", row: true }),
       await makeToken({ userId: editor.id, type: "refresh", row: true }),
     ];
-    for (const token of wrongTypes) expect(bodyOf(await reset(token))).toEqual(RESET_FAILED);
-    expect(await testDb().token.count({ where: { userId: editor.id } })).toBe(3); // before the login below clears sessions
+    for (const token of wrongTypes)
+      expect(bodyOf(await reset(token))).toEqual(RESET_FAILED);
+    expect(await testDb().token.count({ where: { userId: editor.id } })).toBe(
+      3
+    ); // before the login below clears sessions
     expect(await canLogin(editor.email, editor.password)).toBe(true);
   });
 
@@ -94,8 +132,15 @@ describe("authPasswordReset", () => {
   });
 
   it("a banned user can reset the password and still cannot log in (U-A31)", async () => {
-    const banned = await getFactories().user({ role: "editor", userBanned: true });
-    const token = await makeToken({ userId: banned.id, type: "resetPassword", row: true });
+    const banned = await getFactories().user({
+      role: "editor",
+      userBanned: true,
+    });
+    const token = await makeToken({
+      userId: banned.id,
+      type: "resetPassword",
+      row: true,
+    });
     const res = await settleTokenDeletes(() => reset(token));
     expect(res.data.authPasswordReset.result).toBe(true);
     expect(await canLogin(banned.email, NEW_PASSWORD)).toBe(false);
@@ -106,9 +151,19 @@ describe("authPasswordReset", () => {
     const f = getFactories();
     const nine = await f.user({ role: "editor" });
     const empty = await f.user({ role: "editor" });
-    const nineToken = await makeToken({ userId: nine.id, type: "resetPassword", row: true });
-    const emptyToken = await makeToken({ userId: empty.id, type: "resetPassword", row: true });
-    const nineRes = await settleTokenDeletes(() => reset(nineToken, "abcdefghi"));
+    const nineToken = await makeToken({
+      userId: nine.id,
+      type: "resetPassword",
+      row: true,
+    });
+    const emptyToken = await makeToken({
+      userId: empty.id,
+      type: "resetPassword",
+      row: true,
+    });
+    const nineRes = await settleTokenDeletes(() =>
+      reset(nineToken, "abcdefghi")
+    );
     const emptyRes = await settleTokenDeletes(() => reset(emptyToken, ""));
     expect(nineRes.data?.authPasswordReset ?? null).toBeNull();
     expect(emptyRes.data?.authPasswordReset ?? null).toBeNull();
@@ -136,33 +191,68 @@ describe("authPasswordReset", () => {
 });
 
 describe("authRequestEmailVerificationEmail refusals", () => {
-  it.each(["administrator", "editor", "contributor", "user"] as const)("a %s cannot request a verification mail for another user (U-A34)", async (role) => {
-    const api = await startTestApi();
-    const { users } = getBaseline();
-    const other = role === "editor" ? users.contributor : users.editor;
-    const token = await makeToken({ userId: users[role].id, type: "access" });
-    const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: other.id }, { token });
-    expect(bodyOf(res)).toEqual({ errors: [{ message: "Access Denied", code: "FORBIDDEN" }], data: null });
-    expect(await testDb().token.count({ where: { type: "verifyEmail" } })).toBe(0);
-  });
+  it.each(["administrator", "editor", "contributor", "user"] as const)(
+    "a %s cannot request a verification mail for another user (U-A34)",
+    async (role) => {
+      const api = await startTestApi();
+      const { users } = getBaseline();
+      const other = role === "editor" ? users.contributor : users.editor;
+      const token = await makeToken({ userId: users[role].id, type: "access" });
+      const res = await api.gql(
+        AUTH_REQUEST_VERIFICATION,
+        { scope: "backend", userId: other.id },
+        { token }
+      );
+      expect(bodyOf(res)).toEqual({
+        errors: [{ message: "Access Denied", code: "FORBIDDEN" }],
+        data: null,
+      });
+      expect(
+        await testDb().token.count({ where: { type: "verifyEmail" } })
+      ).toBe(0);
+    }
+  );
 
   it("an anonymous caller is refused (U-A34)", async () => {
     const api = await startTestApi();
-    const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: getBaseline().users.editor.id });
-    expect(bodyOf(res)).toEqual({ errors: [{ message: "Access Denied", code: "FORBIDDEN" }], data: null });
-    expect(await testDb().token.count({ where: { type: "verifyEmail" } })).toBe(0);
+    const res = await api.gql(AUTH_REQUEST_VERIFICATION, {
+      scope: "backend",
+      userId: getBaseline().users.editor.id,
+    });
+    expect(bodyOf(res)).toEqual({
+      errors: [{ message: "Access Denied", code: "FORBIDDEN" }],
+      data: null,
+    });
+    expect(await testDb().token.count({ where: { type: "verifyEmail" } })).toBe(
+      0
+    );
   });
 
   it("an expired access token with a valid refresh cookie gets the exact refresh hint (U-A35)", async () => {
     const api = await startTestApi();
     const editor = getBaseline().users.editor;
-    const token = await makeToken({ userId: editor.id, type: "access", expired: true });
+    const token = await makeToken({
+      userId: editor.id,
+      type: "access",
+      expired: true,
+    });
     const cookie = `refreshToken=${await makeToken({ userId: editor.id, type: "refresh", row: true })}`;
-    const res = await api.gql(AUTH_REQUEST_VERIFICATION, { scope: "backend", userId: editor.id }, { token, cookie });
+    const res = await api.gql(
+      AUTH_REQUEST_VERIFICATION,
+      { scope: "backend", userId: editor.id },
+      { token, cookie }
+    );
     expect(res.status).toBe(200);
-    expect(res.errors).toEqual([{ message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } }]);
+    expect(res.errors).toEqual([
+      {
+        message: "Authentication failed (maybe refresh)",
+        extensions: { code: "UNAUTHENTICATED" },
+      },
+    ]);
     expect(res.data).toBeNull();
-    expect(await testDb().token.count({ where: { type: "verifyEmail" } })).toBe(0);
+    expect(await testDb().token.count({ where: { type: "verifyEmail" } })).toBe(
+      0
+    );
   });
 });
 
@@ -175,20 +265,37 @@ describe("authVerifyEmail", () => {
 
   it("an expired verify token and a reset token are refused and nothing changes (U-A37)", async () => {
     const u = await getFactories().user({ role: "user", emailVerified: false });
-    const expired = await makeToken({ userId: u.id, type: "verifyEmail", row: true, expired: true });
-    const resetToken = await makeToken({ userId: u.id, type: "resetPassword", row: true });
+    const expired = await makeToken({
+      userId: u.id,
+      type: "verifyEmail",
+      row: true,
+      expired: true,
+    });
+    const resetToken = await makeToken({
+      userId: u.id,
+      type: "resetPassword",
+      row: true,
+    });
     expect(bodyOf(await verify(expired))).toEqual(VERIFY_FAILED);
     expect(bodyOf(await verify(resetToken))).toEqual(VERIFY_FAILED);
-    expect((await testDb().user.findUnique({ where: { id: u.id } }))?.emailVerified).toBe(false);
+    expect(
+      (await testDb().user.findUnique({ where: { id: u.id } }))?.emailVerified
+    ).toBe(false);
     expect(await testDb().token.count({ where: { userId: u.id } })).toBe(2);
   });
 
   it("verification works for an anonymous caller (U-A38)", async () => {
     const u = await getFactories().user({ role: "user", emailVerified: false });
-    const token = await makeToken({ userId: u.id, type: "verifyEmail", row: true });
+    const token = await makeToken({
+      userId: u.id,
+      type: "verifyEmail",
+      row: true,
+    });
     const res = await settleTokenDeletes(() => verify(token));
     expect(res.errors).toBeUndefined();
     expect(res.data.authVerifyEmail.result).toBe(true);
-    expect((await testDb().user.findUnique({ where: { id: u.id } }))?.emailVerified).toBe(true);
+    expect(
+      (await testDb().user.findUnique({ where: { id: u.id } }))?.emailVerified
+    ).toBe(true);
   });
 });

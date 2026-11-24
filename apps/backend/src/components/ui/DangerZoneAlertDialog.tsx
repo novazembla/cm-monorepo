@@ -97,7 +97,9 @@ export const DangerZoneAlertDialog = ({
                 >
                   <AiOutlineAlert />
                 </Icon>
-                <Dialog.Title transform="translateY(0.2em)">{title}</Dialog.Title>
+                <Dialog.Title transform="translateY(0.2em)">
+                  {title}
+                </Dialog.Title>
               </Flex>
             </Dialog.Header>
 

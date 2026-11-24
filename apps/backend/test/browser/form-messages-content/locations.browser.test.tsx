@@ -21,19 +21,36 @@ import {
   locationTaxonomies,
   locationUpdateRoute,
 } from "../../support/data";
-import { BUG_ASSERT, NO_MAP, button, fieldOf, hasStar, longText, messageAt, spin, taxonomyField, textbox } from "./helpers";
+import {
+  BUG_ASSERT,
+  NO_MAP,
+  button,
+  fieldOf,
+  hasStar,
+  longText,
+  messageAt,
+  spin,
+  taxonomyField,
+  textbox,
+} from "./helpers";
 
-const renderCreate = (o: { taxonomies?: unknown[]; locationCreate?: GqlHandler } = {}) => {
+const renderCreate = (
+  o: { taxonomies?: unknown[]; locationCreate?: GqlHandler } = {}
+) => {
   const handlers = locationHandlers({ taxonomies: o.taxonomies });
   return renderWithProviders(<Create />, {
     ...LOCATION_CREATE_ROUTE,
     user: "editor",
-    handlers: o.locationCreate ? { ...handlers, locationCreate: o.locationCreate } : handlers,
+    handlers: o.locationCreate
+      ? { ...handlers, locationCreate: o.locationCreate }
+      : handlers,
     config: NO_MAP,
   });
 };
 
-const renderUpdate = (location: Record<string, unknown> = locationFixture()) => {
+const renderUpdate = (
+  location: Record<string, unknown> = locationFixture()
+) => {
   // saving a published location fires cache-warming fetches; keep them off the network
   if (!vi.isMockFunction(window.fetch)) mockWindowFetch();
   return renderWithProviders(<Update />, {
@@ -45,9 +62,14 @@ const renderUpdate = (location: Record<string, unknown> = locationFixture()) => 
 };
 
 const saveDraft = () => page.getByRole("button", { name: "Save draft" });
-const updateButton = () => page.getByRole("button", { name: "Update", exact: true });
-const createLoaded = () => expect.element(page.getByRole("checkbox", { name: "Children" })).toBeVisible();
-const updateLoaded = () => expect.element(textbox("Title (de)")).toHaveValue("Haus am See");
+const updateButton = () =>
+  page.getByRole("button", { name: "Update", exact: true });
+const createLoaded = () =>
+  expect
+    .element(page.getByRole("checkbox", { name: "Children" }))
+    .toBeVisible();
+const updateLoaded = () =>
+  expect.element(textbox("Title (de)")).toHaveValue("Haus am See");
 
 const fillRequired = async (slugs = { de: "neuer-ort", en: "new-place" }) => {
   await createLoaded();
@@ -65,33 +87,65 @@ const fillRequired = async (slugs = { de: "neuer-ort", en: "new-place" }) => {
 
 describe("Locations: required taxonomy and gallery image", () => {
   it("[BUG] KB-10409 a required taxonomy without a choice says 'Please select at least one item'", async () => {
-    renderCreate({ taxonomies: locationTaxonomies({ type: { isRequired: true } }) });
+    renderCreate({
+      taxonomies: locationTaxonomies({ type: { isRequired: true } }),
+    });
     await createLoaded();
 
     await saveDraft().click();
 
     const field = taxonomyField("Type of institution");
     await expect.element(textbox("Title (de)")).toBeInvalid();
-    await expect.poll(() => messageAt(page.getByRole("checkbox", { name: "Museum" }))).not.toBe("");
-    await expect.element(field.getByText("Please select at least one item"), BUG_ASSERT).toBeVisible();
+    await expect
+      .poll(() => messageAt(page.getByRole("checkbox", { name: "Museum" })))
+      .not.toBe("");
+    await expect
+      .element(field.getByText("Please select at least one item"), BUG_ASSERT)
+      .toBeVisible();
   });
 
   it("[BUG] KB-10427 a new gallery row without an uploaded image says 'Please upload an image' and nothing is saved", async () => {
     const r = renderUpdate();
     await updateLoaded();
-    await expect.element(page.getByRole("textbox", { name: "Alternative text (de)" }).nth(2)).toHaveValue("Bild 303");
+    await expect
+      .element(
+        page.getByRole("textbox", { name: "Alternative text (de)" }).nth(2)
+      )
+      .toHaveValue("Bild 303");
 
     // a new, empty row below the first gallery image (302), above 303
-    await page.getByRole("button", { name: "Add a new image below the current one" }).first().click();
-    await expect.poll(() => page.getByRole("button", { name: "Add a new image below the current one" }).all().length).toBe(3);
+    await page
+      .getByRole("button", { name: "Add a new image below the current one" })
+      .first()
+      .click();
+    await expect
+      .poll(
+        () =>
+          page
+            .getByRole("button", {
+              name: "Add a new image below the current one",
+            })
+            .all().length
+      )
+      .toBe(3);
     await updateButton().click();
 
     // either the form stops with a message or it sends the save; wait for one of them
     await expect
-      .poll(() => r.apollo.callsOf("locationUpdate").length > 0 || page.getByText("Please upload an image").all().length > 0)
+      .poll(
+        () =>
+          r.apollo.callsOf("locationUpdate").length > 0 ||
+          page.getByText("Please upload an image").all().length > 0
+      )
       .toBe(true);
-    expect(r.apollo.callsOf("locationUpdate").map((c) => c.variables.data.images?.set)).toEqual([]);
-    await expect.element(page.getByText("Please upload an image"), BUG_ASSERT).toBeVisible();
+    expect(
+      r.apollo
+        .callsOf("locationUpdate")
+        .map((c) => c.variables.data.images?.set)
+    ).toEqual([]);
+    await expect
+      .element(page.getByText("Please upload an image"), BUG_ASSERT)
+      .toBeVisible();
   });
 });
 
@@ -103,7 +157,9 @@ describe("Locations: slugs", () => {
     await saveDraft().click();
 
     await expect.element(textbox("Slug (de)")).toBeInvalid();
-    await expect.element(textbox("Slug (de)"), BUG_ASSERT).toHaveAccessibleDescription("This field is a required field");
+    await expect
+      .element(textbox("Slug (de)"), BUG_ASSERT)
+      .toHaveAccessibleDescription("This field is a required field");
   });
 
   it("[BUG] KB-10410 an emptied slug on the update form says that the field is required", async () => {
@@ -114,31 +170,48 @@ describe("Locations: slugs", () => {
     await updateButton().click();
 
     await expect.element(textbox("Slug (en)")).toBeInvalid();
-    await expect.element(textbox("Slug (en)"), BUG_ASSERT).toHaveAccessibleDescription("This field is a required field");
+    await expect
+      .element(textbox("Slug (en)"), BUG_ASSERT)
+      .toHaveAccessibleDescription("This field is a required field");
   });
 
   it("[BUG] KB-10417 a slug that is taken says 'This value is not unique'", async () => {
-    const r = renderCreate({ locationCreate: { errors: [{ message: "Slug is not unique in [de]" }] } });
+    const r = renderCreate({
+      locationCreate: { errors: [{ message: "Slug is not unique in [de]" }] },
+    });
     await fillRequired();
 
     await saveDraft().click();
     await expect.poll(() => r.apollo.callsOf("locationCreate").length).toBe(1);
 
     await expect.element(textbox("Slug (de)")).toBeInvalid();
-    await expect.element(textbox("Slug (de)"), BUG_ASSERT).toHaveAccessibleDescription("This value is not unique");
+    await expect
+      .element(textbox("Slug (de)"), BUG_ASSERT)
+      .toHaveAccessibleDescription("This value is not unique");
   });
 
   it("the same slug in German and English says that the slugs must differ, not that the slug is taken", async () => {
     // The API answers equal slugs of one record with this text (packages/api/src/dao/shared.ts ›
     // daoSharedCheckSlugUnique flags both languages, the location DAO throws the joined list).
-    const r = renderCreate({ locationCreate: { errors: [{ message: "Slug is not unique in [de,en] (the slugs of one record must differ between languages)" }] } });
+    const r = renderCreate({
+      locationCreate: {
+        errors: [
+          {
+            message:
+              "Slug is not unique in [de,en] (the slugs of one record must differ between languages)",
+          },
+        ],
+      },
+    });
     await fillRequired({ de: "haus", en: "haus" });
 
     await saveDraft().click();
     await expect.poll(() => r.apollo.callsOf("locationCreate").length).toBe(1);
 
     await expect.element(textbox("Slug (de)")).toBeInvalid();
-    await expect.poll(() => messageAt(textbox("Slug (de)")), BUG_ASSERT).toMatch(/differ|same slug/i);
+    await expect
+      .poll(() => messageAt(textbox("Slug (de)")), BUG_ASSERT)
+      .toMatch(/differ|same slug/i);
   });
 });
 
@@ -149,9 +222,13 @@ describe("Locations: latitude and longitude", () => {
 
     await saveDraft().click();
 
-    await expect.element(spin("Latitude")).toHaveAccessibleDescription("This field is a required field");
+    await expect
+      .element(spin("Latitude"))
+      .toHaveAccessibleDescription("This field is a required field");
     await expect.element(spin("Longitude")).toBeInvalid();
-    await expect.element(spin("Longitude"), BUG_ASSERT).toHaveAccessibleDescription("This field is a required field");
+    await expect
+      .element(spin("Longitude"), BUG_ASSERT)
+      .toHaveAccessibleDescription("This field is a required field");
   });
 
   it("[BUG] KB-10412 a latitude of 0 is accepted", async () => {
@@ -187,7 +264,11 @@ describe("Locations: latitude and longitude", () => {
     await saveDraft().click();
 
     await expect.element(spin("Latitude")).toBeInvalid();
-    await expect.element(spin("Latitude"), BUG_ASSERT).toHaveAccessibleDescription("Latitudes are numbers between -90.00 and 90.00");
+    await expect
+      .element(spin("Latitude"), BUG_ASSERT)
+      .toHaveAccessibleDescription(
+        "Latitudes are numbers between -90.00 and 90.00"
+      );
   });
 });
 
@@ -201,14 +282,19 @@ describe("Locations: rich-text limits", () => {
 
     const editor = textbox("Description (DE)");
     await expect.poll(() => messageAt(editor)).not.toBe("");
-    await expect.poll(() => messageAt(editor), BUG_ASSERT).toBe("This field must be at most 2000 characters long");
+    await expect
+      .poll(() => messageAt(editor), BUG_ASSERT)
+      .toBe("This field must be at most 2000 characters long");
   });
 
   it("[BUG] KB-10424 an offers text as long as the counter allows is accepted", async () => {
     renderCreate();
     await createLoaded();
     const editor = textbox("Offers (DE)");
-    const counter = () => fieldOf(editor).element().textContent?.match(/(\d+)\/(\d+) characters/);
+    const counter = () =>
+      fieldOf(editor)
+        .element()
+        .textContent?.match(/(\d+)\/(\d+) characters/);
     await expect.poll(() => counter()?.[2]).toMatch(/^\d+$/);
     const limit = Number(counter()?.[2]);
 
@@ -224,7 +310,10 @@ describe("Locations: rich-text limits", () => {
     renderCreate();
     await createLoaded();
     const editor = textbox("Accessibility Information (DE)");
-    const counter = () => fieldOf(editor).element().textContent?.match(/(\d+)\/(\d+) characters/);
+    const counter = () =>
+      fieldOf(editor)
+        .element()
+        .textContent?.match(/(\d+)\/(\d+) characters/);
     await expect.poll(() => counter()?.[2]).toMatch(/^\d+$/);
     const limit = Number(counter()?.[2]);
 
@@ -239,7 +328,12 @@ describe("Locations: rich-text limits", () => {
   it("a location whose offers and accessibility columns are NULL can be saved", async () => {
     // the API maps a NULL column to null inside the translated object (dao/shared.ts ›
     // daoSharedMapTranslatedColumnsInRowToJson); offers_* and accessibilityInformation_* are nullable
-    const r = renderUpdate(locationFixture({ offers: { de: null, en: null }, accessibilityInformation: { de: null, en: null } }));
+    const r = renderUpdate(
+      locationFixture({
+        offers: { de: null, en: null },
+        accessibilityInformation: { de: null, en: null },
+      })
+    );
     await updateLoaded();
 
     await updateButton().click();
@@ -251,7 +345,14 @@ describe("Locations: rich-text limits", () => {
 describe("Locations: gallery image alt text and credits", () => {
   it("[BUG] KB-10420 the gallery alt text and credits with the required star are the fields that show the required message", async () => {
     renderUpdate(
-      locationFixture({ images: [locationImage(302, { alt: { de: "", en: "" }, credits: { de: "", en: "" } })] })
+      locationFixture({
+        images: [
+          locationImage(302, {
+            alt: { de: "", en: "" },
+            credits: { de: "", en: "" },
+          }),
+        ],
+      })
     );
     await updateLoaded();
     // index 0: the hero image, index 1: the gallery image
@@ -267,14 +368,22 @@ describe("Locations: gallery image alt text and credits", () => {
     await updateButton().click();
 
     await expect.poll(() => fields.some((f) => messageAt(f) !== "")).toBe(true);
-    await expect.poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT).toEqual(stars);
+    await expect
+      .poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT)
+      .toEqual(stars);
   });
 });
 
 describe("Locations: hero image alt text and credits", () => {
   it("[BUG] KB-10420 the hero image alt text and credits with the required star are the fields that show the required message", async () => {
     renderUpdate(
-      locationFixture({ heroImage: locationImage(301, { alt: { de: "", en: "" }, credits: { de: "", en: "" }, cropPosition: 0 }) })
+      locationFixture({
+        heroImage: locationImage(301, {
+          alt: { de: "", en: "" },
+          credits: { de: "", en: "" },
+          cropPosition: 0,
+        }),
+      })
     );
     await updateLoaded();
     // index 0: the hero image
@@ -290,7 +399,9 @@ describe("Locations: hero image alt text and credits", () => {
     await updateButton().click();
 
     await expect.poll(() => fields.some((f) => messageAt(f) !== "")).toBe(true);
-    await expect.poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT).toEqual(stars);
+    await expect
+      .poll(() => fields.map((f) => messageAt(f) !== ""), BUG_ASSERT)
+      .toEqual(stars);
   });
 });
 
@@ -317,7 +428,18 @@ describe("Locations: CSV import", () => {
             },
           },
         },
-        dataImportUpdate: (v) => ({ data: { dataImportUpdate: { id: v.id, title: v.data.title, log: [], errors: [], mapping: [], status: v.data.status } } }),
+        dataImportUpdate: (v) => ({
+          data: {
+            dataImportUpdate: {
+              id: v.id,
+              title: v.data.title,
+              log: [],
+              errors: [],
+              mapping: [],
+              status: v.data.status,
+            },
+          },
+        }),
       },
     });
     const label = page.getByText(/^CSV File\*?$/);
@@ -328,21 +450,32 @@ describe("Locations: CSV import", () => {
     await button("Update").click();
 
     // either the form stops with a message or it sends the update; wait for one of them
-    await expect.poll(() => r.apollo.callsOf("dataImportUpdate").length > 0 || messageAt(label) !== "").toBe(true);
+    await expect
+      .poll(
+        () =>
+          r.apollo.callsOf("dataImportUpdate").length > 0 ||
+          messageAt(label) !== ""
+      )
+      .toBe(true);
     expect(messageAt(label) !== "").toBe(starred);
   });
 });
 
 describe("Locations: clearing a translation", () => {
   it("[BUG] KB-13601 emptying the English meta description sends an empty English text, so the stored one is cleared", async () => {
-    const r = renderUpdate(locationFixture({ metaDesc: { de: "Beschreibung", en: "Description" } }));
+    const r = renderUpdate(
+      locationFixture({ metaDesc: { de: "Beschreibung", en: "Description" } })
+    );
     await updateLoaded();
 
-    await userEvent.clear(page.getByRole("textbox", { name: "Meta Description (en)" }));
+    await userEvent.clear(
+      page.getByRole("textbox", { name: "Meta Description (en)" })
+    );
     await updateButton().click();
     await expect.poll(() => r.apollo.callsOf("locationUpdate").length).toBe(1);
 
-    expect(r.apollo.callsOf("locationUpdate")[0].variables.data.metaDesc).toEqual({ de: "Beschreibung", en: "" });
+    expect(
+      r.apollo.callsOf("locationUpdate")[0].variables.data.metaDesc
+    ).toEqual({ de: "Beschreibung", en: "" });
   });
 });
-

@@ -11,7 +11,12 @@ import { isObject } from "../../../src/utils";
 
 describe("mapJsonToTranslatedColumns", () => {
   it("copies every string a language carries, an empty string too", () => {
-    expect(mapJsonToTranslatedColumns({ title: { de: "", en: "Title" }, isFree: true }, ["title"])).toEqual({
+    expect(
+      mapJsonToTranslatedColumns(
+        { title: { de: "", en: "Title" }, isFree: true },
+        ["title"]
+      )
+    ).toEqual({
       title_de: "",
       title_en: "Title",
       isFree: true,
@@ -19,15 +24,23 @@ describe("mapJsonToTranslatedColumns", () => {
   });
 
   it("leaves out a language that is missing, null or not a string", () => {
-    expect(mapJsonToTranslatedColumns({ title: { de: "Titel" } }, ["title"])).toEqual({ title_de: "Titel" });
-    expect(mapJsonToTranslatedColumns({ title: { de: null, en: 3 } }, ["title"])).toEqual({});
+    expect(
+      mapJsonToTranslatedColumns({ title: { de: "Titel" } }, ["title"])
+    ).toEqual({ title_de: "Titel" });
+    expect(
+      mapJsonToTranslatedColumns({ title: { de: null, en: 3 } }, ["title"])
+    ).toEqual({});
   });
 
   it("works on objects without a prototype (inline GraphQL literals)", () => {
     const title = Object.assign(Object.create(null), { de: "Inline", en: "" });
     const data = Object.assign(Object.create(null), { title, isFree: false });
 
-    expect(mapJsonToTranslatedColumns(data, ["title"])).toEqual({ title_de: "Inline", title_en: "", isFree: false });
+    expect(mapJsonToTranslatedColumns(data, ["title"])).toEqual({
+      title_de: "Inline",
+      title_en: "",
+      isFree: false,
+    });
   });
 
   it("never changes the caller's object", () => {
@@ -42,7 +55,11 @@ describe("mapJsonToTranslatedColumns", () => {
   });
 
   it("drops a translated column that is not an object and leaves other columns alone", () => {
-    expect(mapJsonToTranslatedColumns({ title: "plain", other: { de: "x" } }, ["title"])).toEqual({ other: { de: "x" } });
+    expect(
+      mapJsonToTranslatedColumns({ title: "plain", other: { de: "x" } }, [
+        "title",
+      ])
+    ).toEqual({ other: { de: "x" } });
   });
 });
 

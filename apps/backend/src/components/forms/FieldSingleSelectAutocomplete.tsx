@@ -60,9 +60,12 @@ export const FieldSingleSelectAutocomplete = ({
   const lastSearch = useRef("");
   const [currentItem, setCurrentItem] = useState<any>();
 
-  const [findItems, { loading, data, error }] = useLazyQuery<any>(searchQueryGQL, {
-    fetchPolicy: "no-cache",
-  });
+  const [findItems, { loading, data, error }] = useLazyQuery<any>(
+    searchQueryGQL,
+    {
+      fetchPolicy: "no-cache",
+    }
+  );
 
   const {
     formState: { errors },
@@ -147,7 +150,6 @@ export const FieldSingleSelectAutocomplete = ({
     setValue(name, item, {
       shouldDirty: false,
     });
-
   }, []);
 
   const currentValue = watch(name);

@@ -24,7 +24,8 @@ function sitemapPaths(file: RegExp): Set<string> {
   if (!existsSync(dir)) return paths;
   for (const name of readdirSync(dir).filter((n) => file.test(n))) {
     const xml = readFileSync(join(dir, name), "utf8");
-    for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>|href="([^"]+)"/g)) paths.add(new URL(m[1] ?? m[2]).pathname);
+    for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>|href="([^"]+)"/g))
+      paths.add(new URL(m[1] ?? m[2]).pathname);
   }
   return paths;
 }
@@ -35,19 +36,45 @@ const STOPS = /^sitemap_tours_stops_\d+\.xml$/;
 
 /** Stop paths of one tour (German and English) in the stop sitemaps. */
 const stopPaths = (slug: { de: string; en: string }) =>
-  new Set([...sitemapPaths(STOPS)].filter((p) => p.startsWith(`/tour/${slug.de}/`) || p.startsWith(`/en/tour/${slug.en}/`)));
+  new Set(
+    [...sitemapPaths(STOPS)].filter(
+      (p) =>
+        p.startsWith(`/tour/${slug.de}/`) ||
+        p.startsWith(`/en/tour/${slug.en}/`)
+    )
+  );
 
-const expectedStopPaths = (slug: { de: string; en: string }, numbers: number[]) =>
-  new Set(numbers.flatMap((n) => [`/tour/${slug.de}/${n}`, `/en/tour/${slug.en}/${n}`]));
+const expectedStopPaths = (
+  slug: { de: string; en: string },
+  numbers: number[]
+) =>
+  new Set(
+    numbers.flatMap((n) => [
+      `/tour/${slug.de}/${n}`,
+      `/en/tour/${slug.en}/${n}`,
+    ])
+  );
 
 /** A tour with stops numbered 1..n, one location per stop with the given status. */
-async function tourWithStops(locationStatus: number[], status: number = PublishStatus.PUBLISHED) {
+async function tourWithStops(
+  locationStatus: number[],
+  status: number = PublishStatus.PUBLISHED
+) {
   const f = getFactories();
   const tour = await f.tour({ status });
   const stops: number[] = [];
   for (const [k, s] of locationStatus.entries()) {
     const loc = await f.location({ status: s });
-    stops.push((await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, number: k + 1 })).id);
+    stops.push(
+      (
+        await f.tourStop({
+          tourId: tour.id,
+          locationId: loc.id,
+          ownerFromTour: true,
+          number: k + 1,
+        })
+      ).id
+    );
   }
   return { tour, stops };
 }
@@ -56,32 +83,57 @@ describe("sitemap: tours", () => {
   it("a published tour is listed with its German and English URL and its intro page; a draft tour is absent (T-H10)", async () => {
     const f = getFactories();
     const published = await f.tour({ title: "Rundgang" });
-    const draft = await f.tour({ title: "Entwurf", status: PublishStatus.DRAFT });
+    const draft = await f.tour({
+      title: "Entwurf",
+      status: PublishStatus.DRAFT,
+    });
 
     await runScript("generateSitemaps");
 
     const tours = sitemapPaths(TOURS);
     const intros = sitemapPaths(INTROS);
-    expect(tours).toEqual(new Set([`/tour/${published.slug.de}`, `/en/tour/${published.slug.en}`]));
-    expect(intros).toEqual(new Set([`/tour/${published.slug.de}/0`, `/en/tour/${published.slug.en}/0`]));
+    expect(tours).toEqual(
+      new Set([`/tour/${published.slug.de}`, `/en/tour/${published.slug.en}`])
+    );
+    expect(intros).toEqual(
+      new Set([
+        `/tour/${published.slug.de}/0`,
+        `/en/tour/${published.slug.en}/0`,
+      ])
+    );
     const all = [...tours, ...intros, ...sitemapPaths(STOPS)];
-    expect(all.filter((p) => p.includes(draft.slug.de) || p.includes(draft.slug.en))).toEqual([]);
+    expect(
+      all.filter((p) => p.includes(draft.slug.de) || p.includes(draft.slug.en))
+    ).toEqual([]);
   });
 
   it("the stops of a published tour are listed as /tour/<slug>/1..n; stops of a draft tour are absent (T-H11)", async () => {
-    const { tour } = await tourWithStops([PublishStatus.PUBLISHED, PublishStatus.PUBLISHED, PublishStatus.PUBLISHED]);
-    const draft = await tourWithStops([PublishStatus.PUBLISHED], PublishStatus.DRAFT);
+    const { tour } = await tourWithStops([
+      PublishStatus.PUBLISHED,
+      PublishStatus.PUBLISHED,
+      PublishStatus.PUBLISHED,
+    ]);
+    const draft = await tourWithStops(
+      [PublishStatus.PUBLISHED],
+      PublishStatus.DRAFT
+    );
 
     await runScript("generateSitemaps");
 
-    expect(stopPaths(tour.slug)).toEqual(expectedStopPaths(tour.slug, [1, 2, 3]));
+    expect(stopPaths(tour.slug)).toEqual(
+      expectedStopPaths(tour.slug, [1, 2, 3])
+    );
     expect(stopPaths(draft.tour.slug)).toEqual(new Set());
   });
 });
 
 describe("sitemap: tour stop numbering", () => {
   it("[BUG] KB-10304 a stop whose location is unpublished is not listed and the other stop URLs use the public numbering 1..n (T-H12)", async () => {
-    const { tour } = await tourWithStops([PublishStatus.PUBLISHED, PublishStatus.DRAFT, PublishStatus.PUBLISHED]);
+    const { tour } = await tourWithStops([
+      PublishStatus.PUBLISHED,
+      PublishStatus.DRAFT,
+      PublishStatus.PUBLISHED,
+    ]);
 
     await runScript("generateSitemaps");
 
@@ -93,7 +145,12 @@ describe("sitemap: tour stop numbering", () => {
     const tour = await f.tour();
     for (const number of [1, 3]) {
       const loc = await f.location({ status: PublishStatus.PUBLISHED });
-      await f.tourStop({ tourId: tour.id, locationId: loc.id, ownerFromTour: true, number });
+      await f.tourStop({
+        tourId: tour.id,
+        locationId: loc.id,
+        ownerFromTour: true,
+        number,
+      });
     }
 
     await runScript("generateSitemaps");

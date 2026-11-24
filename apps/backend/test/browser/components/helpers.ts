@@ -7,22 +7,34 @@ import { expect } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { present } from "../../support/narrow";
 
-export { BUG_ASSERT, savedToasts, savedToastsAddedSince } from "../events/fixtures";
+export {
+  BUG_ASSERT,
+  savedToasts,
+  savedToastsAddedSince,
+} from "../events/fixtures";
 
 /** The general write error (`general.writeerror.desc`) the admin screens show for a failed save. */
-export const WRITE_ERROR = "Something went wrong and the needed information could not be processed";
+export const WRITE_ERROR =
+  "Something went wrong and the needed information could not be processed";
 /** The general read error (`general.readerror.desc`) of `ModulePage`. */
-export const READ_ERROR = "Something went wrong and the needed information could not be loaded";
+export const READ_ERROR =
+  "Something went wrong and the needed information could not be loaded";
 
 /** A GraphQL answer with an error and no data, as the API sends it for a failed operation. */
-export const gqlError = (message = "Internal server error") => ({ errors: [{ message }], data: null });
+export const gqlError = (message = "Internal server error") => ({
+  errors: [{ message }],
+  data: null,
+});
 
 /** FormNavigationBlock arms `window.onbeforeunload` from the same flag as the in-app prompt. */
-export const leaveGuardArmed = () => typeof window.onbeforeunload === "function";
+export const leaveGuardArmed = () =>
+  typeof window.onbeforeunload === "function";
 
 /** Buttons and text boxes by their exact accessible name. */
-export const button = (name: string) => page.getByRole("button", { name, exact: true });
-export const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
+export const button = (name: string) =>
+  page.getByRole("button", { name, exact: true });
+export const textbox = (name: string) =>
+  page.getByRole("textbox", { name, exact: true });
 
 /**
  * The sticky sub-navigation expects the app header above it; reserving that space keeps it from
@@ -39,14 +51,18 @@ export const reserveHeaderSpace = () => {
 /* ------------------------------------------------------------ tour stop reorder ---- */
 
 const dragHandle = (stopId: number) =>
-  document.querySelector<HTMLElement>(`[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`);
+  document.querySelector<HTMLElement>(
+    `[data-rfd-drag-handle-draggable-id="stop-${stopId}"]`
+  );
 /** @hello-pangea/dnd's screen-reader announcement (aria-live region). */
-const announcement = () => document.querySelector("[id^='rfd-announcement']")?.textContent ?? "";
+const announcement = () =>
+  document.querySelector("[id^='rfd-announcement']")?.textContent ?? "";
 
 /** The tour stop ids in the order the listing shows them. */
 export const shownStopOrder = () =>
-  [...document.querySelectorAll<HTMLElement>("[data-rfd-draggable-id]")].map((el) =>
-    Number(el.getAttribute("data-rfd-draggable-id")?.replace("stop-", ""))
+  [...document.querySelectorAll<HTMLElement>("[data-rfd-draggable-id]")].map(
+    (el) =>
+      Number(el.getAttribute("data-rfd-draggable-id")?.replace("stop-", ""))
   );
 
 /**

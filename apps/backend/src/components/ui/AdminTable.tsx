@@ -955,8 +955,8 @@ export const AdminTable = ({
                           meta.isCentered
                             ? "center"
                             : meta.isNumeric
-                            ? "flex-end"
-                            : "flex-start"
+                              ? "flex-end"
+                              : "flex-start"
                         }
                       >
                         {flexRender(

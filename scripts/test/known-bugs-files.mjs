@@ -39,10 +39,21 @@ export function loadKnownBugs(path = KNOWN_BUGS_DIR) {
         .map((f) => resolve(abs, f))
     : [abs];
   const files = paths
-    .map((p) => ({ path: p, rel: relative(REPO_ROOT, p).split("\\").join("/"), name: basename(p, ".md"), text: readFileSync(p, "utf8") }))
-    .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+    .map((p) => ({
+      path: p,
+      rel: relative(REPO_ROOT, p).split("\\").join("/"),
+      name: basename(p, ".md"),
+      text: readFileSync(p, "utf8"),
+    }))
+    .sort(
+      (a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name)
+    );
   const text = files.map((f) => f.text.replace(/\n*$/, "\n")).join("\n");
-  return { files, text, isFolder: paths.length !== 1 || statSync(abs).isDirectory() };
+  return {
+    files,
+    text,
+    isFolder: paths.length !== 1 || statSync(abs).isDirectory(),
+  };
 }
 
 /**
@@ -54,11 +65,15 @@ export function placementProblems(entries) {
   for (const e of entries) {
     const where = `${e.id} is in ${e.file}.md`;
     if (e.file === README) {
-      problems.push(`${where}: README.md holds no entries – move it to its module file or cross-cutting.md`);
+      problems.push(
+        `${where}: README.md holds no entries – move it to its module file or cross-cutting.md`
+      );
       continue;
     }
     if (e.file !== CROSS_CUTTING && !MODULES.includes(e.file)) {
-      problems.push(`${where}: unknown file – entries live in <module>.md (${MODULES.join(", ")}) or cross-cutting.md`);
+      problems.push(
+        `${where}: unknown file – entries live in <module>.md (${MODULES.join(", ")}) or cross-cutting.md`
+      );
       continue;
     }
     if (!e.hasModule || !e.modules.length) {
@@ -66,11 +81,18 @@ export function placementProblems(entries) {
       continue;
     }
     const unknown = e.modules.filter((m) => !MODULES.includes(m));
-    if (unknown.length) problems.push(`${e.id}: unknown module name(s) in **Module:** ${unknown.join(", ")}`);
+    if (unknown.length)
+      problems.push(
+        `${e.id}: unknown module name(s) in **Module:** ${unknown.join(", ")}`
+      );
     if (e.modules.length > 1 && e.file !== CROSS_CUTTING) {
-      problems.push(`${where} but names ${e.modules.length} modules (${e.modules.join(", ")}) – move it to cross-cutting.md`);
+      problems.push(
+        `${where} but names ${e.modules.length} modules (${e.modules.join(", ")}) – move it to cross-cutting.md`
+      );
     } else if (e.modules.length === 1 && e.file !== e.modules[0]) {
-      problems.push(`${where} but its only module is ${e.modules[0]} – move it to ${e.modules[0]}.md`);
+      problems.push(
+        `${where} but its only module is ${e.modules[0]} – move it to ${e.modules[0]}.md`
+      );
     }
   }
   return problems;

@@ -28,16 +28,25 @@ describe("R2 WP0 smoke: N1 sitemaps", () => {
   it("a failing build can be injected without another seam (refused db.url), and the run still resolves", async () => {
     const url = await refusedUrl();
     const dead = `postgresql://cm:cm@${new URL(url).host}/cm_test_dead`;
-    await expect(runScript("generateSitemaps", [], { config: { db: { url: dead } } })).resolves.toBeUndefined();
-    expect(existsSync(sandboxPath("public/sitemap/sitemap_index.xml"))).toBe(false);
+    await expect(
+      runScript("generateSitemaps", [], { config: { db: { url: dead } } })
+    ).resolves.toBeUndefined();
+    expect(existsSync(sandboxPath("public/sitemap/sitemap_index.xml"))).toBe(
+      false
+    );
   }, 30_000);
 });
 
 describe("R2 WP0 smoke: N2 trash purge / clear items", () => {
   it("cronDbClearItems can be called for one run", async () => {
     // last date two days ago (no clock frozen here; see the clock smoke for @updatedAt)
-    const ev = await getFactories().event({ title: "Past event", dates: [{ day: toBerlinDay(ago(days(2))) }] } as any);
-    const { cronDbClearItems } = await apiModule<typeof import("../../../src/cron-jobs/cronDbClearItems")>("cron-jobs/cronDbClearItems");
+    const ev = await getFactories().event({
+      title: "Past event",
+      dates: [{ day: toBerlinDay(ago(days(2))) }],
+    } as any);
+    const { cronDbClearItems } = await apiModule<
+      typeof import("../../../src/cron-jobs/cronDbClearItems")
+    >("cron-jobs/cronDbClearItems");
     await cronDbClearItems();
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(row?.status).toBe(PublishStatus.TRASHED);
@@ -45,9 +54,14 @@ describe("R2 WP0 smoke: N2 trash purge / clear items", () => {
 
   it("explicit updatedAt values reach the purge query (purge ages are set, not waited for)", async () => {
     useClock(new Date("2031-01-01T12:00:00Z"));
-    const ev = await getFactories().event({ status: PublishStatus.TRASHED, updatedAt: ago(days(400)) } as any);
+    const ev = await getFactories().event({
+      status: PublishStatus.TRASHED,
+      updatedAt: ago(days(400)),
+    } as any);
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
-    expect(row!.updatedAt.getTime()).toBeLessThan(new Date("2030-01-01").getTime());
+    expect(row!.updatedAt.getTime()).toBeLessThan(
+      new Date("2030-01-01").getTime()
+    );
   });
 });
 
@@ -66,17 +80,33 @@ describe("R2 WP0 smoke: N3 image conversion with real sharp", () => {
     const sharp = (await import("sharp")).default;
     const img = await fixtureImages();
     await expect(sharp(img.corrupt).metadata()).rejects.toThrow();
-    expect(await sharp(img.large).metadata()).toMatchObject({ width: 4000, height: 3000, format: "jpeg" });
-    expect(await sharp(img.wide).metadata()).toMatchObject({ width: 3000, height: 200 });
-    expect(await sharp(img.png).metadata()).toMatchObject({ format: "png", hasAlpha: true });
+    expect(await sharp(img.large).metadata()).toMatchObject({
+      width: 4000,
+      height: 3000,
+      format: "jpeg",
+    });
+    expect(await sharp(img.wide).metadata()).toMatchObject({
+      width: 3000,
+      height: 200,
+    });
+    expect(await sharp(img.png).metadata()).toMatchObject({
+      format: "png",
+      hasAlpha: true,
+    });
   });
 });
 
 describe("R2 WP0 smoke: N4 geocoder base URLs", () => {
   it("each provider client sends its request to the loopback stub configured in apiConfig.geoCodingBaseUrls", async () => {
-    const config = await apiModule<typeof import("../../../src/config")>("config");
-    const geo = await apiModule<typeof import("../../../src/utils/geocoding")>("utils/geocoding");
-    const prisma = (await apiModule<typeof import("../../../src/db/client")>("db/client")).getPrismaClient();
+    const config =
+      await apiModule<typeof import("../../../src/config")>("config");
+    const geo =
+      await apiModule<typeof import("../../../src/utils/geocoding")>(
+        "utils/geocoding"
+      );
+    const prisma = (
+      await apiModule<typeof import("../../../src/db/client")>("db/client")
+    ).getPrismaClient();
     const defaults = { ...config.getApiConfig().geoCodingBaseUrls };
     expect(defaults).toEqual({
       here: "https://geocode.search.hereapi.com/v1/",
@@ -89,11 +119,22 @@ describe("R2 WP0 smoke: N4 geocoder base URLs", () => {
       komoot: await startGeocoderStub("komoot"),
     };
     try {
-      config.updateApiConfig(geocoderConfig(stubs.here, stubs.nominatim, stubs.komoot) as any);
-      const address = { street1: "Alexanderplatz", houseNumber: "1", postCode: "10178", city: "Berlin" } as any;
+      config.updateApiConfig(
+        geocoderConfig(stubs.here, stubs.nominatim, stubs.komoot) as any
+      );
+      const address = {
+        street1: "Alexanderplatz",
+        houseNumber: "1",
+        postCode: "10178",
+        city: "Berlin",
+      } as any;
       const n = await new geo.GeoCoderNominatim().query(address, "import");
       const h = await new geo.GeoCoderHere().query(address, "import");
-      const k = await new geo.GeoCoderKomoot().query(address, prisma as any, { lat: 52.5, lng: 13.4 } as any);
+      const k = await new geo.GeoCoderKomoot().query(
+        address,
+        prisma as any,
+        { lat: 52.5, lng: 13.4 } as any
+      );
       expect(stubs.nominatim.requests[0].path).toMatch(/^\/search\?/);
       expect(stubs.here.requests[0].path).toMatch(/^\/geocode\?/);
       expect(stubs.komoot.requests).toHaveLength(1);
@@ -112,19 +153,32 @@ describe("R2 WP0 smoke: N4 geocoder base URLs", () => {
 
 describe("R2 WP0 smoke: N5 location CSV import", () => {
   it("runScript('processLocationDataImportFile') reads argv", async () => {
-    await expect(runScript("processLocationDataImportFile", [])).rejects.toThrow(/importId/);
-    const imp = await getFactories().dataImport({ type: "location", status: DataImportStatus.CREATED });
+    await expect(
+      runScript("processLocationDataImportFile", [])
+    ).rejects.toThrow(/importId/);
+    const imp = await getFactories().dataImport({
+      type: "location",
+      status: DataImportStatus.CREATED,
+    });
     // not in PROCESS: the script refuses; the behaviour itself is WP5's business
-    await runScript("processLocationDataImportFile", [`--importId=${imp.id}`]).catch(() => undefined);
+    await runScript("processLocationDataImportFile", [
+      `--importId=${imp.id}`,
+    ]).catch(() => undefined);
   });
 });
 
 describe("R2 WP0 smoke: location CSV export seam", () => {
   it("processLocationDataExportFile imports without running and runScript can call run()", async () => {
-    const mod = await import("../../../src/scripts/processLocationDataExportFile");
+    const mod = await import(
+      "../../../src/scripts/processLocationDataExportFile"
+    );
     expect(typeof mod.run).toBe("function");
-    await expect(runScript("processLocationDataExportFile", [])).rejects.toThrow(/exportId/);
+    await expect(
+      runScript("processLocationDataExportFile", [])
+    ).rejects.toThrow(/exportId/);
     // a missing export: the script refuses; the behaviour itself is the export work package's business
-    await runScript("processLocationDataExportFile", ["--exportId=999"]).catch(() => undefined);
+    await runScript("processLocationDataExportFile", ["--exportId=999"]).catch(
+      () => undefined
+    );
   });
 });

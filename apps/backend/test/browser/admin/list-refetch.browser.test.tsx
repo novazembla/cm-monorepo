@@ -20,7 +20,14 @@ import LocationsIndex from "~/modules/Locations/Index";
 import ToursIndex from "~/modules/Tours/Index";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandlerResult } from "../../support/apollo";
-import { LOCATION_INDEX_ROUTE, TOUR_INDEX_ROUTE, locationHandlers, locationListItem, tourHandlers, tourListItem } from "../../support/data";
+import {
+  LOCATION_INDEX_ROUTE,
+  TOUR_INDEX_ROUTE,
+  locationHandlers,
+  locationListItem,
+  tourHandlers,
+  tourListItem,
+} from "../../support/data";
 import { eventTypeTaxonomy } from "../events/fixtures";
 
 const eventRow = (id: number, title: string) => ({
@@ -45,8 +52,14 @@ interface Variant {
   operation: string;
   first: RegExp;
   second: RegExp;
-  render(totalCount: number, listHandler: (variables: Record<string, any>) => Promise<GqlHandlerResult>): void;
-  answer(firstOrSecond: "first" | "second", totalCount: number): GqlHandlerResult;
+  render(
+    totalCount: number,
+    listHandler: (variables: Record<string, any>) => Promise<GqlHandlerResult>
+  ): void;
+  answer(
+    firstOrSecond: "first" | "second",
+    totalCount: number
+  ): GqlHandlerResult;
 }
 
 const VARIANTS: Variant[] = [
@@ -58,12 +71,25 @@ const VARIANTS: Variant[] = [
     second: /Opera evening/,
     answer: (which, totalCount) => ({
       data: {
-        events: { events: [eventRow(which === "first" ? 1 : 2, which === "first" ? "Jazz night" : "Opera evening")], totalCount },
+        events: {
+          events: [
+            eventRow(
+              which === "first" ? 1 : 2,
+              which === "first" ? "Jazz night" : "Opera evening"
+            ),
+          ],
+          totalCount,
+        },
         moduleTaxonomies: [eventTypeTaxonomy()],
       },
     }),
     render: (_total, events) => {
-      renderWithProviders(<EventsIndex />, { route: "/events", path: "/events", user: "editor", handlers: { events } });
+      renderWithProviders(<EventsIndex />, {
+        route: "/events",
+        path: "/events",
+        user: "editor",
+        handlers: { events },
+      });
     },
   },
   {
@@ -77,8 +103,14 @@ const VARIANTS: Variant[] = [
         locations: {
           locations: [
             which === "first"
-              ? locationListItem({ id: 21, title: { de: "Haus am See", en: "House by the lake" } })
-              : locationListItem({ id: 22, title: { de: "Galerie Nord", en: "North gallery" } }),
+              ? locationListItem({
+                  id: 21,
+                  title: { de: "Haus am See", en: "House by the lake" },
+                })
+              : locationListItem({
+                  id: 22,
+                  title: { de: "Galerie Nord", en: "North gallery" },
+                }),
           ],
           totalCount,
         },
@@ -104,24 +136,40 @@ const VARIANTS: Variant[] = [
         tours: {
           tours: [
             which === "first"
-              ? tourListItem({ id: 31, title: { de: "Rundgang Mitte", en: "Walk Mitte" } })
-              : tourListItem({ id: 33, title: { de: "Prüftour", en: "Review tour" } }),
+              ? tourListItem({
+                  id: 31,
+                  title: { de: "Rundgang Mitte", en: "Walk Mitte" },
+                })
+              : tourListItem({
+                  id: 33,
+                  title: { de: "Prüftour", en: "Review tour" },
+                }),
           ],
           totalCount,
         },
       },
     }),
     render: (total, tours) => {
-      renderWithProviders(<ToursIndex />, { ...TOUR_INDEX_ROUTE, user: "editor", handlers: { ...tourHandlers({ totalCount: total }), tours } });
+      renderWithProviders(<ToursIndex />, {
+        ...TOUR_INDEX_ROUTE,
+        user: "editor",
+        handlers: { ...tourHandlers({ totalCount: total }), tours },
+      });
     },
   },
 ];
 
 /** The table ignores the pointer (and is dimmed) while the list loads. */
-const tableIsLoading = () => getComputedStyle(page.getByRole("table").first().element()).pointerEvents === "none";
+const tableIsLoading = () =>
+  getComputedStyle(page.getByRole("table").first().element()).pointerEvents ===
+  "none";
 
 /** The first answer comes at once, the second is held until `release()`, and `second` decides what it says. */
-const heldSecondAnswer = (variant: Variant, totalCount: number, second: () => GqlHandlerResult) => {
+const heldSecondAnswer = (
+  variant: Variant,
+  totalCount: number,
+  second: () => GqlHandlerResult
+) => {
   let calls = 0;
   let release!: () => void;
   const gate = new Promise<void>((ok) => {
@@ -148,26 +196,41 @@ describe("List refetch indicator (AD-R)", () => {
   VARIANTS.forEach((variant, index) => {
     it(`the ${variant.name} list is dimmed while a refetch is awaited and live again with the new rows after it (AD-R${index * 2 + 1})`, async () => {
       const totalCount = 7010 + index;
-      const held = heldSecondAnswer(variant, totalCount, () => variant.answer("second", totalCount));
+      const held = heldSecondAnswer(variant, totalCount, () =>
+        variant.answer("second", totalCount)
+      );
       variant.render(totalCount, held.handler);
-      await expect.element(page.getByRole("row", { name: variant.first })).toBeVisible();
+      await expect
+        .element(page.getByRole("row", { name: variant.first }))
+        .toBeVisible();
       await expect.poll(tableIsLoading).toBe(false);
 
       await page.getByRole("columnheader", { name: "Title" }).click();
 
       await expect.poll(tableIsLoading).toBe(true);
-      expect(page.getByRole("row", { name: variant.first }).elements()).toHaveLength(1);
+      expect(
+        page.getByRole("row", { name: variant.first }).elements()
+      ).toHaveLength(1);
       held.release();
-      await expect.element(page.getByRole("row", { name: variant.second })).toBeVisible();
+      await expect
+        .element(page.getByRole("row", { name: variant.second }))
+        .toBeVisible();
       await expect.poll(tableIsLoading).toBe(false);
-      expect(page.getByRole("row", { name: variant.first }).elements()).toHaveLength(0);
+      expect(
+        page.getByRole("row", { name: variant.first }).elements()
+      ).toHaveLength(0);
     });
 
     it(`the ${variant.name} list shows its read error and no dimmed table after a refetch answered with a GraphQL error (AD-R${index * 2 + 2})`, async () => {
       const totalCount = 7020 + index;
-      const held = heldSecondAnswer(variant, totalCount, () => ({ errors: [{ message: "Something broke on the server" }], data: null }));
+      const held = heldSecondAnswer(variant, totalCount, () => ({
+        errors: [{ message: "Something broke on the server" }],
+        data: null,
+      }));
       variant.render(totalCount, held.handler);
-      await expect.element(page.getByRole("row", { name: variant.first })).toBeVisible();
+      await expect
+        .element(page.getByRole("row", { name: variant.first }))
+        .toBeVisible();
       await expect.poll(tableIsLoading).toBe(false);
 
       await page.getByRole("columnheader", { name: "Title" }).click();
@@ -175,9 +238,18 @@ describe("List refetch indicator (AD-R)", () => {
       await expect.poll(tableIsLoading).toBe(true);
       held.release();
       // the list screen replaces the table with its read error; the rest of the screen stays
-      await expect.element(page.getByText("Something went wrong and the needed information could not be loaded.", { exact: false })).toBeVisible();
+      await expect
+        .element(
+          page.getByText(
+            "Something went wrong and the needed information could not be loaded.",
+            { exact: false }
+          )
+        )
+        .toBeVisible();
       expect(page.getByRole("table").elements()).toHaveLength(0);
-      await expect.element(page.getByRole("link", { name: variant.addLink })).toBeVisible();
+      await expect
+        .element(page.getByRole("link", { name: variant.addLink }))
+        .toBeVisible();
     });
   });
 });

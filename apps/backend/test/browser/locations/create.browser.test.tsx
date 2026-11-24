@@ -22,13 +22,18 @@ const renderCreate = (locationCreate?: GqlHandler) => {
   });
 };
 
-const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
-const spin = (name: "Latitude" | "Longitude") => page.getByRole("spinbutton", { name });
+const textbox = (name: string) =>
+  page.getByRole("textbox", { name, exact: true });
+const spin = (name: "Latitude" | "Longitude") =>
+  page.getByRole("spinbutton", { name });
 const saveDraft = () => page.getByRole("button", { name: "Save draft" });
-const WRITE_ERROR = "Something went wrong and the needed information could not be processed. Please try again later";
+const WRITE_ERROR =
+  "Something went wrong and the needed information could not be processed. Please try again later";
 
 const fillRequired = async () => {
-  await expect.element(page.getByRole("checkbox", { name: "Children" })).toBeVisible();
+  await expect
+    .element(page.getByRole("checkbox", { name: "Children" }))
+    .toBeVisible();
   await userEvent.fill(textbox("Title (de)"), "Neuer Ort");
   await userEvent.fill(textbox("Title (en)"), "New place");
   await userEvent.fill(textbox("Slug (de)"), "neuer-ort");
@@ -44,11 +49,21 @@ const fillRequired = async () => {
 describe("Locations Create", () => {
   it("submitting the empty form shows errors on titles, slugs, address and lat/lng and sends nothing (L-UI1)", async () => {
     const r = renderCreate();
-    await expect.element(page.getByRole("checkbox", { name: "Children" })).toBeVisible();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Children" }))
+      .toBeVisible();
 
     await saveDraft().click();
 
-    for (const name of ["Title (de)", "Title (en)", "Slug (de)", "Slug (en)", "Street (1)", "House Number", "Post Code"]) {
+    for (const name of [
+      "Title (de)",
+      "Title (en)",
+      "Slug (de)",
+      "Slug (en)",
+      "Street (1)",
+      "House Number",
+      "Post Code",
+    ]) {
       await expect.element(textbox(name), { timeout: 3000 }).toBeInvalid();
     }
     await expect.element(spin("Latitude")).toBeInvalid();
@@ -65,13 +80,18 @@ describe("Locations Create", () => {
     await userEvent.fill(textbox("Phone number (1)"), "+49 30 1");
     await userEvent.fill(textbox("Website"), "https://example.org");
     await page.getByText("Children", { exact: true }).click();
-    await page.getByRole("combobox", { name: "Type of institution (primary term)" }).click();
+    await page
+      .getByRole("combobox", { name: "Type of institution (primary term)" })
+      .click();
     await page.getByRole("option", { name: "Gallery", exact: true }).click();
 
     await saveDraft().click();
     await expect.poll(() => r.apollo.callsOf("locationCreate").length).toBe(1);
 
-    const data = present(r.apollo.lastCall("locationCreate"), "the locationCreate call").variables.data;
+    const data = present(
+      r.apollo.lastCall("locationCreate"),
+      "the locationCreate call"
+    ).variables.data;
     expect(data.owner).toEqual({ connect: { id: 2 } });
     expect(data.status).toBe(PublishStatus.DRAFT);
     expect(data.lat).toBeCloseTo(52.51, 6);
@@ -87,21 +107,36 @@ describe("Locations Create", () => {
       postCode: "10117",
       city: "Berlin",
     });
-    expect(data.contactInfo).toEqual({ email1: "info@example.org", email2: "", phone1: "+49 30 1", phone2: "" });
-    expect(data.socialMedia).toEqual({ facebook: "", twitter: "", instagram: "", youtube: "", website: "https://example.org" });
+    expect(data.contactInfo).toEqual({
+      email1: "info@example.org",
+      email2: "",
+      phone1: "+49 30 1",
+      phone2: "",
+    });
+    expect(data.socialMedia).toEqual({
+      facebook: "",
+      twitter: "",
+      instagram: "",
+      youtube: "",
+      website: "https://example.org",
+    });
     expect(data.title).toEqual({ de: "Neuer Ort", en: "New place" });
     expect(data.slug).toEqual({ de: "neuer-ort", en: "new-place" });
   });
 
   it("a 'Slug is not unique' error is shown at the slug field (L-UI3)", async () => {
-    const r = renderCreate({ errors: [{ message: "Slug is not unique in [de]" }] });
+    const r = renderCreate({
+      errors: [{ message: "Slug is not unique in [de]" }],
+    });
     await fillRequired();
 
     await saveDraft().click();
     await expect.poll(() => r.apollo.callsOf("locationCreate").length).toBe(1);
 
     await expect.element(textbox("Slug (de)")).toBeInvalid();
-    await expect.element(textbox("Slug (de)")).toHaveAccessibleDescription(/not unique/);
+    await expect
+      .element(textbox("Slug (de)"))
+      .toHaveAccessibleDescription(/not unique/);
     await expect.element(page.getByText(WRITE_ERROR)).not.toBeInTheDocument();
     expect(r.history.location.pathname).toBe("/locations/create");
   });
@@ -122,7 +157,9 @@ describe("Locations Create", () => {
 
     const toastsBefore = savedToasts();
     await saveDraft().click();
-    await expect.poll(() => r.history.location.pathname).toBe("/locations/update/99");
+    await expect
+      .poll(() => r.history.location.pathname)
+      .toBe("/locations/update/99");
     await expect.poll(savedToastsAddedSince(toastsBefore)).toBe(1);
   });
 });

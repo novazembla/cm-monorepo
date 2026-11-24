@@ -14,11 +14,21 @@ const EVIL = "https://evil.example";
 const CONFIGURED = TEST_ENV.BASE_URL_BACKEND;
 const CONFIGURED_ORIGINS = TEST_ENV.CORS_ALLOWED_ORIGINS.split(",");
 
-const httpRequest = (url: string, method: string, headers: Record<string, string>, body?: string) =>
-  new Promise<{ status: number; headers: Record<string, string | string[] | undefined> }>((ok, fail) => {
+const httpRequest = (
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  body?: string
+) =>
+  new Promise<{
+    status: number;
+    headers: Record<string, string | string[] | undefined>;
+  }>((ok, fail) => {
     const req = request(url, { method, headers }, (res) => {
       res.resume();
-      res.on("end", () => ok({ status: res.statusCode ?? 0, headers: res.headers }));
+      res.on("end", () =>
+        ok({ status: res.statusCode ?? 0, headers: res.headers })
+      );
     });
     req.on("error", fail);
     if (body) req.write(body);
@@ -28,7 +38,16 @@ const httpRequest = (url: string, method: string, headers: Record<string, string
 const graphqlPost = async (origin: string) => {
   const api = await startTestApi();
   const body = JSON.stringify({ query: "query { events { totalCount } }" });
-  return httpRequest(`${api.url}/graphql`, "POST", { origin, "content-type": "application/json", "content-length": String(Buffer.byteLength(body)) }, body);
+  return httpRequest(
+    `${api.url}/graphql`,
+    "POST",
+    {
+      origin,
+      "content-type": "application/json",
+      "content-length": String(Buffer.byteLength(body)),
+    },
+    body
+  );
 };
 
 const graphqlPreflight = async (origin: string) => {
@@ -40,8 +59,12 @@ const graphqlPreflight = async (origin: string) => {
   });
 };
 
-const reflectsWithCredentials = (h: Record<string, string | string[] | undefined>, origin: string) =>
-  h["access-control-allow-origin"] === origin && h["access-control-allow-credentials"] === "true";
+const reflectsWithCredentials = (
+  h: Record<string, string | string[] | undefined>,
+  origin: string
+) =>
+  h["access-control-allow-origin"] === origin &&
+  h["access-control-allow-credentials"] === "true";
 
 describe("CORS", () => {
   it("a request from the configured admin origin gets that origin back with credentials", async () => {
@@ -66,14 +89,20 @@ describe("CORS", () => {
 
   it("a POST from a foreign origin does not get that origin back together with Allow-Credentials", async () => {
     const res = await graphqlPost(EVIL);
-    expect({ allowOrigin: res.headers["access-control-allow-origin"], reflectedWithCredentials: reflectsWithCredentials(res.headers, EVIL) }).toMatchObject({
+    expect({
+      allowOrigin: res.headers["access-control-allow-origin"],
+      reflectedWithCredentials: reflectsWithCredentials(res.headers, EVIL),
+    }).toMatchObject({
       reflectedWithCredentials: false,
     });
   });
 
   it("a preflight from a foreign origin does not get that origin back together with Allow-Credentials", async () => {
     const res = await graphqlPreflight(EVIL);
-    expect({ allowOrigin: res.headers["access-control-allow-origin"], reflectedWithCredentials: reflectsWithCredentials(res.headers, EVIL) }).toMatchObject({
+    expect({
+      allowOrigin: res.headers["access-control-allow-origin"],
+      reflectedWithCredentials: reflectsWithCredentials(res.headers, EVIL),
+    }).toMatchObject({
       reflectedWithCredentials: false,
     });
   });
@@ -105,11 +134,16 @@ describe("CORS", () => {
     const api = await startTestApi();
     const post = (origin: string) => {
       const body = "--x--\r\n";
-      return httpRequest(`${api.url}/suggestionImage`, "POST", {
-        origin,
-        "content-type": "multipart/form-data; boundary=x",
-        "content-length": String(Buffer.byteLength(body)),
-      }, body);
+      return httpRequest(
+        `${api.url}/suggestionImage`,
+        "POST",
+        {
+          origin,
+          "content-type": "multipart/form-data; boundary=x",
+          "content-length": String(Buffer.byteLength(body)),
+        },
+        body
+      );
     };
     const ok = await post(CONFIGURED);
     expect(reflectsWithCredentials(ok.headers, CONFIGURED)).toBe(true);
@@ -120,9 +154,13 @@ describe("CORS", () => {
 
   it("GET /geojson reflects a configured origin with credentials and not a foreign one", async () => {
     const api = await startTestApi();
-    const ok = await httpRequest(`${api.url}/geojson`, "GET", { origin: CONFIGURED });
+    const ok = await httpRequest(`${api.url}/geojson`, "GET", {
+      origin: CONFIGURED,
+    });
     expect(reflectsWithCredentials(ok.headers, CONFIGURED)).toBe(true);
-    const foreign = await httpRequest(`${api.url}/geojson`, "GET", { origin: EVIL });
+    const foreign = await httpRequest(`${api.url}/geojson`, "GET", {
+      origin: EVIL,
+    });
     expect(foreign.headers["access-control-allow-origin"]).toBeUndefined();
     expect(reflectsWithCredentials(foreign.headers, EVIL)).toBe(false);
   });

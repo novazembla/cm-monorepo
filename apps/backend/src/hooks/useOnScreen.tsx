@@ -1,7 +1,10 @@
 // fallow-ignore-file unused-file
 import { useState, useEffect } from "react";
 
-export const useOnScreen = (ref: React.MutableRefObject<any>, rootMargin = "0px") => {
+export const useOnScreen = (
+  ref: React.MutableRefObject<any>,
+  rootMargin = "0px"
+) => {
   // State and setter for storing whether element is visible
   const [isIntersecting, setIntersecting] = useState(false);
   const current = ref.current;

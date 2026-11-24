@@ -17,23 +17,44 @@ import SettingsUpdate from "~/modules/Settings/Update";
 import { SettingsLoader } from "~/components/app/SettingsLoader";
 import { Footer } from "~/components/app/Footer";
 import { renderWithProviders } from "../../support/render";
-import { SETTINGS_TAX_MAPPING, SETTINGS_UPDATE_ROUTE, settingsFixture, settingsHandlers } from "../../support/data";
-import { BUG_ASSERT, savedToasts, savedToastsAddedSince } from "../events/fixtures";
+import {
+  SETTINGS_TAX_MAPPING,
+  SETTINGS_UPDATE_ROUTE,
+  settingsFixture,
+  settingsHandlers,
+} from "../../support/data";
+import {
+  BUG_ASSERT,
+  savedToasts,
+  savedToastsAddedSince,
+} from "../events/fixtures";
 
 const NO_MAP = { mapStyleUrl: "" };
 const MAPPED = { ...SETTINGS_TAX_MAPPING, accessibility: "13" };
 
 const contactEmail = () =>
-  page.getByRole("textbox", { name: "Contact email address (receives location suggestion notifications)", exact: true });
+  page.getByRole("textbox", {
+    name: "Contact email address (receives location suggestion notifications)",
+    exact: true,
+  });
 const latitude = () => page.getByRole("spinbutton", { name: "Latitude" });
 const save = () => page.getByRole("button", { name: "Save", exact: true });
-const taxonomySelects = () => page.getByRole("combobox", { name: "Taxonomies" });
+const taxonomySelects = () =>
+  page.getByRole("combobox", { name: "Taxonomies" });
 
-const renderUpdate = (overrides: Record<string, unknown> = {}, handlers: Record<string, unknown> = {}) =>
+const renderUpdate = (
+  overrides: Record<string, unknown> = {},
+  handlers: Record<string, unknown> = {}
+) =>
   renderWithProviders(<SettingsUpdate />, {
     ...SETTINGS_UPDATE_ROUTE,
     user: "administrator",
-    handlers: { ...settingsHandlers({ settings: settingsFixture({ taxMapping: MAPPED, ...overrides }) }), ...(handlers as any) },
+    handlers: {
+      ...settingsHandlers({
+        settings: settingsFixture({ taxMapping: MAPPED, ...overrides }),
+      }),
+      ...(handlers as any),
+    },
     config: NO_MAP,
   });
 
@@ -43,19 +64,62 @@ const formLoaded = async () => {
 };
 
 type SentSetting = { key: string; scope: string; value: unknown };
-const sentSettings = (r: ReturnType<typeof renderUpdate>) => r.apollo.lastCall("settingsUpdate")?.variables.data as SentSetting[];
+const sentSettings = (r: ReturnType<typeof renderUpdate>) =>
+  r.apollo.lastCall("settingsUpdate")?.variables.data as SentSetting[];
 
 /** What an unchanged save of the fully mapped fixture sends, in the order of the field definitions. */
 const UNCHANGED: SentSetting[] = [
   { key: "contactEmail", scope: "settings", value: "info@test.local" },
-  { key: "contactInfo", scope: "settings", value: '<p>Kulturamt Mitte, <a href="mailto:info@test.local">info@test.local</a></p>' },
-  { key: "suggestionsIntro", scope: "settings", value: { de: "<p>Schlagen Sie einen Ort vor.</p>", en: "<p>Suggest a location.</p>" } },
-  { key: "suggestionsIntroEvent", scope: "settings", value: { de: "<p>Schlagen Sie eine Veranstaltung vor.</p>", en: "" } },
-  { key: "suggestionsTandCInfo", scope: "settings", value: { de: "<p>Ich stimme den Bedingungen zu.</p>", en: "<p>I accept the terms.</p>" } },
-  { key: "suggestionsMetaDesc", scope: "settings", value: { de: "Orte und Veranstaltungen vorschlagen", en: "Suggest locations and events" } },
-  { key: "quickSearchInfo", scope: "settings", value: { de: "<p>Schnellsuche</p>", en: "<p>Quick search</p>" } },
-  { key: "defaultMetaDesc", scope: "settings", value: { de: "<p>Kulturkarte Berlin</p>", en: "<p>Culture map Berlin</p>" } },
-  { key: "centerOfGravity", scope: "settings", value: { lat: 52.51234567, lng: 13.41234567 } },
+  {
+    key: "contactInfo",
+    scope: "settings",
+    value:
+      '<p>Kulturamt Mitte, <a href="mailto:info@test.local">info@test.local</a></p>',
+  },
+  {
+    key: "suggestionsIntro",
+    scope: "settings",
+    value: {
+      de: "<p>Schlagen Sie einen Ort vor.</p>",
+      en: "<p>Suggest a location.</p>",
+    },
+  },
+  {
+    key: "suggestionsIntroEvent",
+    scope: "settings",
+    value: { de: "<p>Schlagen Sie eine Veranstaltung vor.</p>", en: "" },
+  },
+  {
+    key: "suggestionsTandCInfo",
+    scope: "settings",
+    value: {
+      de: "<p>Ich stimme den Bedingungen zu.</p>",
+      en: "<p>I accept the terms.</p>",
+    },
+  },
+  {
+    key: "suggestionsMetaDesc",
+    scope: "settings",
+    value: {
+      de: "Orte und Veranstaltungen vorschlagen",
+      en: "Suggest locations and events",
+    },
+  },
+  {
+    key: "quickSearchInfo",
+    scope: "settings",
+    value: { de: "<p>Schnellsuche</p>", en: "<p>Quick search</p>" },
+  },
+  {
+    key: "defaultMetaDesc",
+    scope: "settings",
+    value: { de: "<p>Kulturkarte Berlin</p>", en: "<p>Culture map Berlin</p>" },
+  },
+  {
+    key: "centerOfGravity",
+    scope: "settings",
+    value: { lat: 52.51234567, lng: 13.41234567 },
+  },
   { key: "taxMapping", scope: "settings", value: MAPPED },
 ];
 
@@ -97,12 +161,17 @@ describe("Settings Update: what a save sends", () => {
   it("changing only the English intro sends the old German and the new English text AG-ST2", async () => {
     const r = renderUpdate();
     await formLoaded();
-    const introEn = page.getByRole("textbox", { name: "Location suggestion page: Intro (EN)", exact: true });
+    const introEn = page.getByRole("textbox", {
+      name: "Location suggestion page: Intro (EN)",
+      exact: true,
+    });
     await expect.element(introEn).toMatchTextContent("Suggest a location.");
 
     await userEvent.click(introEn);
     await userEvent.keyboard(" Today");
-    await expect.element(introEn).toMatchTextContent("Suggest a location. Today");
+    await expect
+      .element(introEn)
+      .toMatchTextContent("Suggest a location. Today");
     await save().click();
 
     await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
@@ -111,11 +180,20 @@ describe("Settings Update: what a save sends", () => {
       de: "<p>Schlagen Sie einen Ort vor.</p>",
       en: expect.stringContaining("Suggest a location. Today"),
     });
-    expect(sent.filter((s) => s.key !== "suggestionsIntro")).toEqual(UNCHANGED.filter((s) => s.key !== "suggestionsIntro"));
+    expect(sent.filter((s) => s.key !== "suggestionsIntro")).toEqual(
+      UNCHANGED.filter((s) => s.key !== "suggestionsIntro")
+    );
   });
 
   it("a save answered with errors shows the general write error and keeps the input AG-ST4", async () => {
-    const r = renderUpdate({}, { settingsUpdate: { errors: [{ message: "settings could not be written" }] } });
+    const r = renderUpdate(
+      {},
+      {
+        settingsUpdate: {
+          errors: [{ message: "settings could not be written" }],
+        },
+      }
+    );
     await formLoaded();
     const before = savedToasts();
 
@@ -123,10 +201,16 @@ describe("Settings Update: what a save sends", () => {
     await save().click();
 
     await expect
-      .element(page.getByText("Something went wrong and the needed information could not be processed. Please try again later"))
+      .element(
+        page.getByText(
+          "Something went wrong and the needed information could not be processed. Please try again later"
+        )
+      )
       .toBeVisible();
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(1);
-    expect(sentSettings(r).find((s) => s.key === "contactEmail")?.value).toBe("office@test.local");
+    expect(sentSettings(r).find((s) => s.key === "contactEmail")?.value).toBe(
+      "office@test.local"
+    );
     await expect.element(contactEmail()).toHaveValue("office@test.local");
     expect(savedToastsAddedSince(before)()).toBe(0);
   });
@@ -138,7 +222,9 @@ describe("Settings Update: what a save sends", () => {
 
     await save().click();
 
-    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length, BUG_ASSERT).toBe(1);
+    await expect
+      .poll(() => r.apollo.callsOf("settingsUpdate").length, BUG_ASSERT)
+      .toBe(1);
   });
 });
 
@@ -155,12 +241,16 @@ describe("Settings Update: the store after a successful save", () => {
       {
         ...SETTINGS_UPDATE_ROUTE,
         user: "administrator",
-        handlers: settingsHandlers({ settings: settingsFixture({ taxMapping: MAPPED }) }),
+        handlers: settingsHandlers({
+          settings: settingsFixture({ taxMapping: MAPPED }),
+        }),
         config: NO_MAP,
       }
     );
     const footer = page.getByRole("contentinfo");
-    await expect.element(footer.getByText("Kulturamt Mitte", { exact: false })).toBeVisible();
+    await expect
+      .element(footer.getByText("Kulturamt Mitte", { exact: false }))
+      .toBeVisible();
     await formLoaded();
     const before = savedToasts();
 
@@ -168,12 +258,24 @@ describe("Settings Update: the store after a successful save", () => {
 
     await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
     await expect.poll(savedToastsAddedSince(before)).toBeGreaterThan(0);
-    await expect.poll(() => r.container.querySelector("footer")?.textContent ?? "", BUG_ASSERT).toContain("Kulturamt Mitte");
-    const settings = r.store.getState().settings.settings as Record<string, unknown>;
+    await expect
+      .poll(
+        () => r.container.querySelector("footer")?.textContent ?? "",
+        BUG_ASSERT
+      )
+      .toContain("Kulturamt Mitte");
+    const settings = r.store.getState().settings.settings as Record<
+      string,
+      unknown
+    >;
     expect(settings.contactInfo).toEqual({
       key: "contactInfo",
-      value: '<p>Kulturamt Mitte, <a href="mailto:info@test.local">info@test.local</a></p>',
+      value:
+        '<p>Kulturamt Mitte, <a href="mailto:info@test.local">info@test.local</a></p>',
     });
-    expect(settings.centerOfGravity).toEqual({ key: "centerOfGravity", value: { lat: 52.51234567, lng: 13.41234567 } });
+    expect(settings.centerOfGravity).toEqual({
+      key: "centerOfGravity",
+      value: { lat: 52.51234567, lng: 13.41234567 },
+    });
   });
 });

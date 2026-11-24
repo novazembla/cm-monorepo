@@ -8,4 +8,3 @@ export * from "./useAuthVerifyEmailMutation";
 export * from "./useUserSignupMutation";
 
 export * from "./useSettingsUpdateMutation";
-

@@ -14,13 +14,28 @@ import { apiModule } from "../../support/interleave";
 type Dao = typeof import("../../../src/dao");
 const dao = () => apiModule<Dao>("dao");
 
-const abilityOfRole = async (role: "administrator" | "editor" | "contributor" | "user") => {
-  const { createApiUserFromUser } = await apiModule<typeof import("../../../src/utils/apiUser")>("utils/apiUser");
-  const user = await testDb().user.findUniqueOrThrow({ where: { id: getBaseline().users[role].id } });
+const abilityOfRole = async (
+  role: "administrator" | "editor" | "contributor" | "user"
+) => {
+  const { createApiUserFromUser } =
+    await apiModule<typeof import("../../../src/utils/apiUser")>(
+      "utils/apiUser"
+    );
+  const user = await testDb().user.findUniqueOrThrow({
+    where: { id: getBaseline().users[role].id },
+  });
   return defineAbilityFor(createApiUserFromUser(user));
 };
 
-const meta = { uploadFolder: "/img/x", originalFileName: "a.jpg", originalFileUrl: "http://x/a.jpg", originalFilePath: "/tmp/a.jpg", mimeType: "image/jpeg", imageType: "normal", size: 1 };
+const meta = {
+  uploadFolder: "/img/x",
+  originalFileName: "a.jpg",
+  originalFileUrl: "http://x/a.jpg",
+  originalFilePath: "/tmp/a.jpg",
+  mimeType: "image/jpeg",
+  imageType: "normal",
+  size: 1,
+};
 
 describe("create with server-supplied values", () => {
   it("a contributor's image create takes the server-supplied meta", async () => {
@@ -29,9 +44,15 @@ describe("create with server-supplied values", () => {
     const { contributor } = getBaseline().users;
     const ability = await abilityOfRole("contributor");
 
-    const image = await daoImage.create(ability, { owner: { connect: { id: contributor.id } }, type: "image", status: 0 }, { server: { nanoid: "srv1", meta } });
+    const image = await daoImage.create(
+      ability,
+      { owner: { connect: { id: contributor.id } }, type: "image", status: 0 },
+      { server: { nanoid: "srv1", meta } }
+    );
 
-    expect((await testDb().image.findUniqueOrThrow({ where: { id: image.id } })).meta).toMatchObject({ originalFilePath: "/tmp/a.jpg" });
+    expect(
+      (await testDb().image.findUniqueOrThrow({ where: { id: image.id } })).meta
+    ).toMatchObject({ originalFilePath: "/tmp/a.jpg" });
   });
 
   it("meta inside the client data is still refused with 422", async () => {
@@ -40,7 +61,14 @@ describe("create with server-supplied values", () => {
     const { contributor } = getBaseline().users;
     const ability = await abilityOfRole("contributor");
 
-    await expect(daoImage.create(ability, { owner: { connect: { id: contributor.id } }, nanoid: "cli1", meta, status: 0 })).rejects.toMatchObject({ statusCode: 422 });
+    await expect(
+      daoImage.create(ability, {
+        owner: { connect: { id: contributor.id } },
+        nanoid: "cli1",
+        meta,
+        status: 0,
+      })
+    ).rejects.toMatchObject({ statusCode: 422 });
     expect(await testDb().image.count()).toBe(0);
   });
 
@@ -50,9 +78,16 @@ describe("create with server-supplied values", () => {
     const { contributor } = getBaseline().users;
     const ability = await abilityOfRole("contributor");
 
-    const image = await daoImage.create(ability, { owner: { connect: { id: contributor.id } }, nanoid: "cli2", status: 0 }, { server: { nanoid: "srv2", meta } });
+    const image = await daoImage.create(
+      ability,
+      { owner: { connect: { id: contributor.id } }, nanoid: "cli2", status: 0 },
+      { server: { nanoid: "srv2", meta } }
+    );
 
-    expect((await testDb().image.findUniqueOrThrow({ where: { id: image.id } })).nanoid).toBe("srv2");
+    expect(
+      (await testDb().image.findUniqueOrThrow({ where: { id: image.id } }))
+        .nanoid
+    ).toBe("srv2");
   });
 
   it("the caller's rights still decide: a caller without create on images is refused with server-supplied meta", async () => {
@@ -61,7 +96,13 @@ describe("create with server-supplied values", () => {
     const { user } = getBaseline().users;
     const ability = await abilityOfRole("user");
 
-    await expect(daoImage.create(ability, { owner: { connect: { id: user.id } }, status: 0 }, { server: { nanoid: "srv3", meta } })).rejects.toBeTruthy();
+    await expect(
+      daoImage.create(
+        ability,
+        { owner: { connect: { id: user.id } }, status: 0 },
+        { server: { nanoid: "srv3", meta } }
+      )
+    ).rejects.toBeTruthy();
     expect(await testDb().image.count()).toBe(0);
   });
 });

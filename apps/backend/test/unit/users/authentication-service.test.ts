@@ -31,7 +31,15 @@ import {
 
 const HOUR = 3_600_000;
 const iso = (ms: number) => new Date(Date.now() + ms).toISOString();
-const user = { id: 3, role: "editor", roles: ["editor"], permissions: ["userRead"], scope: "backend", firstName: "A", lastName: "B" };
+const user = {
+  id: 3,
+  role: "editor",
+  roles: ["editor"],
+  permissions: ["userRead"],
+  scope: "backend",
+  firstName: "A",
+  lastName: "B",
+};
 const claims = (overrides: Record<string, unknown> = {}) => ({
   user,
   iat: Math.floor(Date.now() / 1000),
@@ -39,12 +47,18 @@ const claims = (overrides: Record<string, unknown> = {}) => ({
   type: "access",
   ...overrides,
 });
-const tokenOf = (payload: Record<string, unknown>, expires = iso(HOUR)) => ({ token: fakeJwt(payload), expires });
+const tokenOf = (payload: Record<string, unknown>, expires = iso(HOUR)) => ({
+  token: fakeJwt(payload),
+  expires,
+});
 
 describe("getTokenPayload", () => {
   it("returns the payload of a valid token (U-UN11)", () => {
     const token = tokenOf(claims());
-    expect(getTokenPayload(token)?.user).toMatchObject({ id: 3, role: "editor" });
+    expect(getTokenPayload(token)?.user).toMatchObject({
+      id: 3,
+      role: "editor",
+    });
   });
 
   it("returns null for no token (U-UN11)", () => {
@@ -56,20 +70,33 @@ describe("getTokenPayload", () => {
   });
 
   it("returns null when the JWT's `exp` is in the past (U-UN11)", () => {
-    expect(getTokenPayload(tokenOf(claims({ exp: Math.floor((Date.now() - 5000) / 1000) })))).toBeNull();
+    expect(
+      getTokenPayload(
+        tokenOf(claims({ exp: Math.floor((Date.now() - 5000) / 1000) }))
+      )
+    ).toBeNull();
   });
 
   it("returns null without `roles`, without `permissions` and without `user.id` (U-UN11)", () => {
     for (const missing of ["roles", "permissions", "id"]) {
       const u: Record<string, unknown> = { ...user };
       delete u[missing];
-      expect(getTokenPayload(tokenOf(claims({ user: u }))), `without ${missing}`).toBeNull();
+      expect(
+        getTokenPayload(tokenOf(claims({ user: u }))),
+        `without ${missing}`
+      ).toBeNull();
     }
   });
 
   it("returns null when `roles` or `permissions` is not a list (U-UN11)", () => {
-    expect(getTokenPayload(tokenOf(claims({ user: { ...user, roles: "editor" } })))).toBeNull();
-    expect(getTokenPayload(tokenOf(claims({ user: { ...user, permissions: "userRead" } })))).toBeNull();
+    expect(
+      getTokenPayload(tokenOf(claims({ user: { ...user, roles: "editor" } })))
+    ).toBeNull();
+    expect(
+      getTokenPayload(
+        tokenOf(claims({ user: { ...user, permissions: "userRead" } }))
+      )
+    ).toBeNull();
   });
 
   it("returns null without a `user` claim (U-UN11)", () => {
@@ -77,18 +104,27 @@ describe("getTokenPayload", () => {
   });
 
   it("returns null for a string that is not a JWT (U-UN11)", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    expect(getTokenPayload({ token: "not-a-jwt", expires: iso(HOUR) })).toBeNull();
+    expect(
+      getTokenPayload({ token: "not-a-jwt", expires: iso(HOUR) })
+    ).toBeNull();
     error.mockRestore();
     warn.mockRestore();
   });
 
   it("[BUG] KB-11303 a string that is not a JWT is logged once as a warning, not as an error (U-UN11)", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     getTokenPayload({ token: "not-a-jwt", expires: iso(HOUR) });
-    const calls = { warn: warn.mock.calls.length, error: error.mock.calls.length };
+    const calls = {
+      warn: warn.mock.calls.length,
+      error: error.mock.calls.length,
+    };
     error.mockRestore();
     warn.mockRestore();
     expect(calls).toEqual({ warn: 1, error: 0 });

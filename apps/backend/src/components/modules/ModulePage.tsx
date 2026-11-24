@@ -2,8 +2,6 @@ import { Box, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LoadingIcon } from "~/components/ui";
 
-
-
 export const ModulePage = ({
   isLoading = false,
   isError = false,
@@ -15,11 +13,17 @@ export const ModulePage = ({
   errorInfo?: React.ReactNode | string;
   children: React.ReactNode;
 }) => {
-  const {t} = useTranslation();
-  const err = <Text>
-    <b>{t("general.error.title", "We are sorry")}</b><br/>
-    {t("general.readerror.desc", "Something went wrong and the needed information could not be loaded. Please try again later")}
-  </Text>;
+  const { t } = useTranslation();
+  const err = (
+    <Text>
+      <b>{t("general.error.title", "We are sorry")}</b>
+      <br />
+      {t(
+        "general.readerror.desc",
+        "Something went wrong and the needed information could not be loaded. Please try again later"
+      )}
+    </Text>
+  );
 
   // t("general.writeerror.desc", "Something went wrong and the needed information could not be processed. Please try again later")
   return (
@@ -30,10 +34,9 @@ export const ModulePage = ({
         h="auto"
         position="relative"
       >
-        {(isLoading) && <LoadingIcon type="inline" />}
-        {(isError) && ((errorInfo)? errorInfo : <>{err}</>)}
-        {(!isLoading && !isError) && <>{children}</>}
-        
+        {isLoading && <LoadingIcon type="inline" />}
+        {isError && (errorInfo ? errorInfo : <>{err}</>)}
+        {!isLoading && !isError && <>{children}</>}
       </Box>
     </>
   );

@@ -46,9 +46,22 @@ export const eventFixture = (overrides: Record<string, unknown> = {}) => ({
   ownerId: 2,
   createdAt: "2030-01-01T00:00:00.000Z",
   updatedAt: "2030-01-01T00:00:00.000Z",
-  terms: [{ id: 1, name: { de: "Konzert", en: "Concert" }, slug: { de: "konzert", en: "concert" } }],
+  terms: [
+    {
+      id: 1,
+      name: { de: "Konzert", en: "Concert" },
+      slug: { de: "konzert", en: "concert" },
+    },
+  ],
   primaryTerms: [],
-  dates: [{ id: 101, date: "2030-04-30T22:00:00.000Z", begin: "2030-05-01T08:00:00.000Z", end: "2030-05-01T16:00:00.000Z" }],
+  dates: [
+    {
+      id: 101,
+      date: "2030-04-30T22:00:00.000Z",
+      begin: "2030-05-01T08:00:00.000Z",
+      end: "2030-05-01T16:00:00.000Z",
+    },
+  ],
   locations: [],
   heroImage: null,
   ...overrides,
@@ -61,7 +74,10 @@ export const updateQueryResult = (
 ) => ({ data: { event, adminUsers: ADMIN_USERS, moduleTaxonomies } });
 
 /** Options for rendering the Update screen at /events/update/:id. */
-export const updateRoute = (id = 12) => ({ route: `/events/update/${id}`, path: "/events/update/:id" });
+export const updateRoute = (id = 12) => ({
+  route: `/events/update/${id}`,
+  path: "/events/update/:id",
+});
 
 /**
  * A switch is found by its accessible name, whether the Chakra version in use exposes it as
@@ -75,7 +91,8 @@ export const getSwitch = (name: string | RegExp) =>
  * switch input is visually hidden, so Playwright's actionability check refuses a
  * direct click on the role="checkbox" element.)
  */
-export const toggleSwitch = (name: string) => page.getByText(name, { exact: true }).click();
+export const toggleSwitch = (name: string) =>
+  page.getByText(name, { exact: true }).click();
 
 /**
  * Timeout for the final, failing assertion of a `[BUG]` test. Each `[BUG]` test first
@@ -92,6 +109,9 @@ export const BUG_ASSERT = { timeout: 2000 };
  */
 export const savedToasts = (): Element[] =>
   [...document.querySelectorAll('[role="status"], [role="alert"]')].filter(
-    (el) => el.textContent?.includes("The data has been saved") && !el.parentElement?.closest('[role="status"], [role="alert"]')
+    (el) =>
+      el.textContent?.includes("The data has been saved") &&
+      !el.parentElement?.closest('[role="status"], [role="alert"]')
   );
-export const savedToastsAddedSince = (before: Element[]) => () => savedToasts().filter((el) => !before.includes(el)).length;
+export const savedToastsAddedSince = (before: Element[]) => () =>
+  savedToasts().filter((el) => !before.includes(el)).length;

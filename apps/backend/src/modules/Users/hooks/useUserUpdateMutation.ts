@@ -13,10 +13,10 @@ export const useUserUpdateMutation = () => {
   const execute = (id: number, data: any) => {
     return mutation({
       variables: {
-        id, 
+        id,
         scope: config.scope,
         data,
-      }
+      },
     }).then(withGraphQLErrors);
   };
   return [execute, mutationResults] as const;

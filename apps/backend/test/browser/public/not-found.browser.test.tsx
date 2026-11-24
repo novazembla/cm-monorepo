@@ -13,12 +13,20 @@ describe("NotFound", () => {
   it("an unknown path shows the NotFound page with its text and no app navigation (U-UI13)", async () => {
     const r = renderAppRoutes({ route: "/no-such-page", user: "editor" });
 
-    await expect.element(page.getByRole("heading", { name: "Not found" })).toBeVisible();
-    await expect.element(page.getByText("The requested URL could not be found.")).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Not found" }))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("The requested URL could not be found."))
+      .toBeVisible();
     expect(r.history.location.pathname).toBe("/no-such-page");
     // LayoutBlank: neither the sidebar nor the header menu of the full layout
-    expect(page.getByRole("link", { name: "Locations" }).elements()).toHaveLength(0);
-    expect(page.getByRole("button", { name: "Open menu" }).elements()).toHaveLength(0);
+    expect(
+      page.getByRole("link", { name: "Locations" }).elements()
+    ).toHaveLength(0);
+    expect(
+      page.getByRole("button", { name: "Open menu" }).elements()
+    ).toHaveLength(0);
   });
 
   it("'Go back to home screen' leads a logged-out visitor on to /login (U-UI13)", async () => {

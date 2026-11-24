@@ -31,7 +31,11 @@ import {
   saveExportProgress,
 } from "../utils/dataExportRun.js";
 import { signExportUrlForNewFile } from "../uploads/exportDownload.js";
-import { createApiUserFromUser, htmlToString, parseSettings } from "../utils/index.js";
+import {
+  createApiUserFromUser,
+  htmlToString,
+  parseSettings,
+} from "../utils/index.js";
 
 let settings: any = {};
 const customNanoId = customAlphabet(
@@ -156,8 +160,8 @@ const eventToArray = (event: any, lang: string) => {
         ? "Ja"
         : "Nein"
       : event.isFree
-      ? "Yes"
-      : "No",
+        ? "Yes"
+        : "No",
 
     getTermName("eventType", event.terms, 0, lang),
     getTermName("eventType", event.terms, 1, lang),

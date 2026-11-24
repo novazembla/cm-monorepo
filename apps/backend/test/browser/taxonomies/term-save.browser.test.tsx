@@ -13,11 +13,23 @@ import i18n from "i18next";
 import CreateTerm from "~/modules/Taxonomies/CreateTerm";
 import UpdateTerm from "~/modules/Taxonomies/UpdateTerm";
 import { renderWithProviders } from "../../support/render";
-import { taxonomyFixture, taxonomyHandlers, termCreateRoute, termFixture, termUpdateRoute } from "../../support/data";
-import { BUG_ASSERT, savedToasts, savedToastsAddedSince } from "../events/fixtures";
+import {
+  taxonomyFixture,
+  taxonomyHandlers,
+  termCreateRoute,
+  termFixture,
+  termUpdateRoute,
+} from "../../support/data";
+import {
+  BUG_ASSERT,
+  savedToasts,
+  savedToastsAddedSince,
+} from "../events/fixtures";
 
-const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
-const button = (name: string) => page.getByRole("button", { name, exact: true });
+const textbox = (name: string) =>
+  page.getByRole("textbox", { name, exact: true });
+const button = (name: string) =>
+  page.getByRole("button", { name, exact: true });
 const leaveGuardArmed = () => typeof window.onbeforeunload === "function";
 
 // the sticky sub navigation (top: 70px) expects the app header above it
@@ -34,18 +46,29 @@ const renderCreateTerm = (language: "en" | "de" = "en") =>
     ...termCreateRoute(11),
     user: "administrator",
     language,
-    handlers: { ...taxonomyHandlers(), taxonomy: { data: { taxonomy: taxonomyFixture(11, { hasReducedVisibility: true }) } } },
+    handlers: {
+      ...taxonomyHandlers(),
+      taxonomy: {
+        data: { taxonomy: taxonomyFixture(11, { hasReducedVisibility: true }) },
+      },
+    },
   });
 
 describe("Term Create save", () => {
   it("a valid term sends the route's taxonomyId, name, slug and the visibility flag, then opens the taxonomy's terms AG-TX3", async () => {
     const r = renderCreateTerm();
-    await expect.element(page.getByRole("checkbox", { name: "Term has reduced Visibility" })).not.toBeChecked();
+    await expect
+      .element(
+        page.getByRole("checkbox", { name: "Term has reduced Visibility" })
+      )
+      .not.toBeChecked();
     await userEvent.type(textbox("Name (de)"), "Senioren");
     await userEvent.type(textbox("Name (en)"), "Seniors");
     await userEvent.type(textbox("Slug (de)"), "senioren");
     await userEvent.type(textbox("Slug (en)"), "seniors");
-    await page.getByText("Term has reduced Visibility", { exact: true }).click();
+    await page
+      .getByText("Term has reduced Visibility", { exact: true })
+      .click();
 
     await button("Save").click();
 
@@ -58,7 +81,9 @@ describe("Term Create save", () => {
         hasReducedVisibility: true,
       },
     });
-    await expect.poll(() => r.history.location.pathname).toBe("/taxonomies/11/terms");
+    await expect
+      .poll(() => r.history.location.pathname)
+      .toBe("/taxonomies/11/terms");
   });
 
   it("[BUG] KB-11702 German UI: the term visibility switch is labelled in German AG-TX3", async () => {
@@ -68,13 +93,19 @@ describe("Term Create save", () => {
     await expect.element(textbox("Name (de)")).toBeVisible();
     await expect.element(visibility).toHaveAccessibleName(/\S/);
 
-    await expect.element(visibility, BUG_ASSERT).not.toHaveAccessibleName(/term has reduced visibility/i);
+    await expect
+      .element(visibility, BUG_ASSERT)
+      .not.toHaveAccessibleName(/term has reduced visibility/i);
   });
 });
 
 describe("Term Update save", () => {
   it("a save sends the route's term id and the term fields, shows the toast and releases the leave guard AG-TX4", async () => {
-    const term = termFixture(111, { iconKey: "icon-children", berlinDeKey: "7" }, { hasIcons: true, hasReducedVisibility: true, hasColor: true });
+    const term = termFixture(
+      111,
+      { iconKey: "icon-children", berlinDeKey: "7" },
+      { hasIcons: true, hasReducedVisibility: true, hasColor: true }
+    );
     const r = renderWithProviders(<UpdateTerm />, {
       ...termUpdateRoute(11, 111),
       user: "administrator",
@@ -87,7 +118,9 @@ describe("Term Update save", () => {
     await userEvent.fill(textbox("Name (en)"), "Kids");
     await userEvent.fill(textbox("Icon key"), "icon-kids");
     await userEvent.fill(textbox("Color (light)"), "#123abc");
-    await page.getByText("Term has reduced Visibility", { exact: true }).click();
+    await page
+      .getByText("Term has reduced Visibility", { exact: true })
+      .click();
     await expect.poll(leaveGuardArmed).toBe(true);
 
     const before = savedToasts();

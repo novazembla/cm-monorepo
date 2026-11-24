@@ -16,17 +16,29 @@ describe("concurrent partial updates of one event", () => {
     const editor = await api.loginAs("editor");
     const prisma = await apiPrisma();
     const form = await formStateOf(ev.id);
-    const withoutMetaDesc = (({ metaDesc: _m, ...rest }) => rest)(updatePayload({ ...form, description: { de: "Alphawort", en: "" } }));
-    const withoutDescription = (({ description: _d, ...rest }) => rest)(updatePayload({ ...form, metaDesc: { de: "Betawort", en: "" } }));
+    const withoutMetaDesc = (({ metaDesc: _m, ...rest }) => rest)(
+      updatePayload({ ...form, description: { de: "Alphawort", en: "" } })
+    );
+    const withoutDescription = (({ description: _d, ...rest }) => rest)(
+      updatePayload({ ...form, metaDesc: { de: "Betawort", en: "" } })
+    );
 
     // The first update is held when it asks for the slug check, after it has read the row. The second
     // one runs up to its write and waits there; then the first one is let go and writes first.
     const first = holdCall(prisma.event, "findMany");
     const secondWrite = holdCall(prisma.event, "update");
 
-    const a = api.gql(eventUpdateMutationGQL, { id: ev.id, data: withoutMetaDesc }, { as: editor });
+    const a = api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data: withoutMetaDesc },
+      { as: editor }
+    );
     await first.reached;
-    const b = api.gql(eventUpdateMutationGQL, { id: ev.id, data: withoutDescription }, { as: editor });
+    const b = api.gql(
+      eventUpdateMutationGQL,
+      { id: ev.id, data: withoutDescription },
+      { as: editor }
+    );
     await secondWrite.reached;
 
     first.release();

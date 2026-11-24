@@ -51,23 +51,44 @@ export interface GraphqlRoute {
 }
 
 /** The answer of the API when only the refresh token is valid: the admin app refreshes on exactly this message. */
-export const UNAUTHENTICATED_ERROR = { message: "Authentication failed (maybe refresh)", extensions: { code: "UNAUTHENTICATED" } };
+export const UNAUTHENTICATED_ERROR = {
+  message: "Authentication failed (maybe refresh)",
+  extensions: { code: "UNAUTHENTICATED" },
+};
 /** The answer of the API when the caller lacks the permission (also anonymous callers). */
-export const FORBIDDEN_ERROR = { message: "Access Denied", extensions: { code: "FORBIDDEN" } };
+export const FORBIDDEN_ERROR = {
+  message: "Access Denied",
+  extensions: { code: "FORBIDDEN" },
+};
 
-export const unauthenticated = (data: unknown = null) => ({ errors: [UNAUTHENTICATED_ERROR], data });
-export const forbidden = (data: unknown = null) => ({ errors: [FORBIDDEN_ERROR], data });
+export const unauthenticated = (data: unknown = null) => ({
+  errors: [UNAUTHENTICATED_ERROR],
+  data,
+});
+export const forbidden = (data: unknown = null) => ({
+  errors: [FORBIDDEN_ERROR],
+  data,
+});
 
-const operationNameOf = (post: { operationName?: string; query?: string }): string =>
-  post.operationName ?? /\b(?:query|mutation)\s+(\w+)/.exec(post.query ?? "")?.[1] ?? "(anonymous)";
+const operationNameOf = (post: {
+  operationName?: string;
+  query?: string;
+}): string =>
+  post.operationName ??
+  /\b(?:query|mutation)\s+(\w+)/.exec(post.query ?? "")?.[1] ??
+  "(anonymous)";
 
-export async function routeGraphql(page: Page, rules: GraphqlRule[]): Promise<GraphqlRoute> {
+export async function routeGraphql(
+  page: Page,
+  rules: GraphqlRule[]
+): Promise<GraphqlRoute> {
   const seen = new Map<string, GraphqlRequestLog[]>();
   let firstToken: string | undefined;
   await page.route(`${API_URL}/graphql`, async (route: Route) => {
     const request = route.request();
     if (request.method() !== "POST") return route.continue();
-    let post: { operationName?: string; query?: string; variables?: unknown } = {};
+    let post: { operationName?: string; query?: string; variables?: unknown } =
+      {};
     try {
       post = request.postDataJSON() ?? {};
     } catch {
@@ -83,7 +104,7 @@ export async function routeGraphql(page: Page, rules: GraphqlRule[]): Promise<Gr
       (r) =>
         r.operation === operation &&
         (r.on === "all" || (r.on ?? [1]).includes(n)) &&
-        (!r.onlyFirstToken || (authorization ?? "") === firstToken),
+        (!r.onlyFirstToken || (authorization ?? "") === firstToken)
     );
     log.push({ n, variables: post.variables, forced: Boolean(rule) });
     if (!rule) return route.continue();
@@ -91,7 +112,12 @@ export async function routeGraphql(page: Page, rules: GraphqlRule[]): Promise<Gr
     return route.fulfill({
       status: rule.status ?? 200,
       contentType: "application/json",
-      headers: origin ? { "access-control-allow-origin": origin, "access-control-allow-credentials": "true" } : {},
+      headers: origin
+        ? {
+            "access-control-allow-origin": origin,
+            "access-control-allow-credentials": "true",
+          }
+        : {},
       body: JSON.stringify(rule.body),
     });
   });

@@ -15,8 +15,16 @@ describe("GET /geojson: two overlapping unfiltered requests", () => {
   it("return the same feature list", async () => {
     const api = await startTestApi();
     const f = getFactories();
-    const alpha = await f.location({ title: "Alphagalerie", lat: 52.5, lng: 13.4 });
-    const beta = await f.location({ title: "Betagalerie", lat: 52.55, lng: 13.35 });
+    const alpha = await f.location({
+      title: "Alphagalerie",
+      lat: 52.5,
+      lng: 13.4,
+    });
+    const beta = await f.location({
+      title: "Betagalerie",
+      lat: 52.55,
+      lng: 13.35,
+    });
     const prisma = await apiPrisma();
     const hold = holdCall(prisma.location, "findMany");
 
@@ -31,7 +39,10 @@ describe("GET /geojson: two overlapping unfiltered requests", () => {
     expect(second.status).toBe(200);
     const firstBody = await firstRes.json();
     const secondBody = await second.json();
-    expect(firstBody.features.map((x: any) => x.properties.id)).toEqual([`loc-${alpha.id}`, `loc-${beta.id}`]);
+    expect(firstBody.features.map((x: any) => x.properties.id)).toEqual([
+      `loc-${alpha.id}`,
+      `loc-${beta.id}`,
+    ]);
     expect(secondBody.features).toEqual(firstBody.features);
   });
 });

@@ -17,7 +17,10 @@ import { loadRuntimeSchema } from "./collect-documents";
 
 describe("graphql/schema.graphql", () => {
   it("is byte for byte what printSchemaFile prints for the schema the API serves", async () => {
-    const committed = readFileSync(`${REPO_ROOT}/packages/api/graphql/schema.graphql`, "utf8");
+    const committed = readFileSync(
+      `${REPO_ROOT}/packages/api/graphql/schema.graphql`,
+      "utf8"
+    );
     expect(printSchemaFile(await loadRuntimeSchema())).toBe(committed);
   });
 });

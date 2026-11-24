@@ -1,4 +1,3 @@
-
 import { AppConfigSettings } from "./config";
 
 // this is the full list of the keys that are used for custom settings.
@@ -12,7 +11,7 @@ export const appConfig: AppConfigSettings = {
   enableOpenRegistration: true, // If true new users can register via the website
   defaultPageSize: 50,
   defaultLanguage: "de",
-  activeLanguages: ["en","de"],
+  activeLanguages: ["en", "de"],
   // settings: {
   //   phonenumber: {
   //     // ^-- key will be used as field name in the database, should be unique
@@ -35,7 +34,6 @@ export const appConfig: AppConfigSettings = {
       lng: 13.813182965630787,
     },
   ],
-  mapStyleUrl:
-    "https://example.com/lichtenberg/osm_liberty_culturemap.json",
+  mapStyleUrl: "https://example.com/lichtenberg/osm_liberty_culturemap.json",
 };
 export default appConfig;

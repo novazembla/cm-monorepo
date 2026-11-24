@@ -38,16 +38,24 @@ describe("API process handlers on a fake process", () => {
 
     p.emit("uncaughtException", new Error("boom"));
 
-    const codes = [...p.exit.mock.calls.map((c: unknown[]) => c[0]), p.exitCode];
+    const codes = [
+      ...p.exit.mock.calls.map((c: unknown[]) => c[0]),
+      p.exitCode,
+    ];
     const exitedNonZero = codes.some((c) => typeof c === "number" && c !== 0);
-    expect(exitedNonZero, `exit calls ${JSON.stringify(p.exit.mock.calls)}, exitCode ${p.exitCode}`).toBe(true);
+    expect(
+      exitedNonZero,
+      `exit calls ${JSON.stringify(p.exit.mock.calls)}, exitCode ${p.exitCode}`
+    ).toBe(true);
   });
 
   it("an uncaught exception is still written to stderr", () => {
     const p = fakeProcess();
     installProcessHandlers(p);
     p.emit("uncaughtException", new Error("boom"));
-    expect(p.stderr.write).toHaveBeenCalledWith(expect.stringContaining("boom"));
+    expect(p.stderr.write).toHaveBeenCalledWith(
+      expect.stringContaining("boom")
+    );
   });
 
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
@@ -59,7 +67,10 @@ describe("API process handlers on a fake process", () => {
 
       p.emit(signal);
 
-      expect(p.exit, "the process exited before the graceful shutdown finished").not.toHaveBeenCalled();
+      expect(
+        p.exit,
+        "the process exited before the graceful shutdown finished"
+      ).not.toHaveBeenCalled();
       graceful.finish();
       await vi.waitFor(() => expect(p.exit).toHaveBeenCalledWith(0));
     });

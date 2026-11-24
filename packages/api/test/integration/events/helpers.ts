@@ -10,7 +10,12 @@ import type { DateRow, UpdateOptions } from "./documents";
 export const formStateOf = async (id: number): Promise<UpdateOptions> => {
   const e = await testDb().event.findUnique({
     where: { id },
-    include: { dates: { orderBy: { date: "asc" } }, terms: true, locations: true, heroImage: true },
+    include: {
+      dates: { orderBy: { date: "asc" } },
+      terms: true,
+      locations: true,
+      heroImage: true,
+    },
   });
   if (!e) throw new Error(`event ${id} not found in test DB`);
   const dates: DateRow[] = e.dates.map((d) => ({
@@ -35,7 +40,11 @@ export const formStateOf = async (id: number): Promise<UpdateOptions> => {
     organiser: e.organiser,
     isFree: e.isFree,
     ticketFee: e.ticketFee,
-    socialMedia: { facebook: sm.facebook, instagram: sm.instagram, website: sm.website },
+    socialMedia: {
+      facebook: sm.facebook,
+      instagram: sm.instagram,
+      website: sm.website,
+    },
     ...(e.heroImage
       ? {
           heroImage: {
@@ -50,4 +59,5 @@ export const formStateOf = async (id: number): Promise<UpdateOptions> => {
 };
 
 /** Ids of a GraphQL list result, sorted. */
-export const idsOf = (items: { id: number }[] | null | undefined): number[] => (items ?? []).map((i) => i.id).sort((a, b) => a - b);
+export const idsOf = (items: { id: number }[] | null | undefined): number[] =>
+  (items ?? []).map((i) => i.id).sort((a, b) => a - b);

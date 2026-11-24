@@ -15,7 +15,13 @@ export const RouteHome = () => {
   return (
     <Navigate
       replace
-      to={!isLoggedIn() ? "/login" : appUser?.is("user") ? "/profile" : "/locations"}
+      to={
+        !isLoggedIn()
+          ? "/login"
+          : appUser?.is("user")
+            ? "/profile"
+            : "/locations"
+      }
       state={state}
     />
   );

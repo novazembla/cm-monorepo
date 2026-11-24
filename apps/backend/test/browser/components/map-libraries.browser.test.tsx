@@ -31,35 +31,72 @@ import { textbox } from "./helpers";
 /** The current value of an input found by a locator. */
 const inputValue = (locator: { element(): Element }) => {
   const el = locator.element();
-  if (!(el instanceof HTMLInputElement)) throw new Error("expected an input element");
+  if (!(el instanceof HTMLInputElement))
+    throw new Error("expected an input element");
   return el.value;
 };
 
 describe("map attribution", () => {
   it("the location map shows the OpenStreetMap attribution and a plain Leaflet link without a flag", async () => {
     mockWindowFetch();
-    renderWithProviders(<LocationsUpdate />, { ...locationUpdateRoute(), handlers: locationHandlers() });
+    renderWithProviders(<LocationsUpdate />, {
+      ...locationUpdateRoute(),
+      handlers: locationHandlers(),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Haus am See");
-    await expect.poll(() => !!document.querySelector(".leaflet-container canvas"), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container canvas"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
 
-    await expect.element(page.getByRole("link", { name: "Openstreet Map Contributors" })).toBeInTheDocument();
+    await expect
+      .element(page.getByRole("link", { name: "Openstreet Map Contributors" }))
+      .toBeInTheDocument();
     const leafletLink = page.getByRole("link", { name: "Leaflet" });
-    await expect.element(leafletLink).toHaveAttribute("href", "https://leafletjs.com");
-    expect(present(leafletLink.element(), "the Leaflet link").querySelector("svg, img")).toBeNull();
+    await expect
+      .element(leafletLink)
+      .toHaveAttribute("href", "https://leafletjs.com");
+    expect(
+      present(leafletLink.element(), "the Leaflet link").querySelector(
+        "svg, img"
+      )
+    ).toBeNull();
   });
 });
 
 describe("tour path toolbar", () => {
   it("the tour path toolbar offers exactly today's tools", async () => {
     mockWindowFetch();
-    renderWithProviders(<ToursUpdate />, { ...tourUpdateRoute(), handlers: tourHandlers() });
+    renderWithProviders(<ToursUpdate />, {
+      ...tourUpdateRoute(),
+      handlers: tourHandlers(),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Rundgang Mitte");
-    await expect.poll(() => !!document.querySelector(".leaflet-container"), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
 
-    for (const title of ["Draw Polyline", "Edit Layers", "Drag Layers", "Cut Layers", "Remove Layers", "Rotate Layers"]) {
+    for (const title of [
+      "Draw Polyline",
+      "Edit Layers",
+      "Drag Layers",
+      "Cut Layers",
+      "Remove Layers",
+      "Rotate Layers",
+    ]) {
       await expect.element(page.getByTitle(title)).toBeInTheDocument();
     }
-    for (const title of ["Draw Text", "Draw Marker", "Draw Polygons", "Draw Circle", "Draw Rectangle", "Draw Circle Marker"]) {
+    for (const title of [
+      "Draw Text",
+      "Draw Marker",
+      "Draw Polygons",
+      "Draw Circle",
+      "Draw Rectangle",
+      "Draw Circle Marker",
+    ]) {
       expect(page.getByTitle(title).elements(), title).toHaveLength(0);
     }
   });
@@ -81,10 +118,25 @@ describe("the base map's worker file", () => {
 describe("a browser with WebGL2", () => {
   it("with WebGL2 there is no notice", async () => {
     mockWindowFetch();
-    renderWithProviders(<LocationsUpdate />, { ...locationUpdateRoute(), handlers: locationHandlers() });
+    renderWithProviders(<LocationsUpdate />, {
+      ...locationUpdateRoute(),
+      handlers: locationHandlers(),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Haus am See");
-    await expect.poll(() => !!document.querySelector(".leaflet-container canvas"), { timeout: 5_000 }).toBe(true);
-    expect(page.getByRole("status").filter({ hasText: "This browser cannot show the background map. You can still use the map tools." }).elements()).toHaveLength(0);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container canvas"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
+    expect(
+      page
+        .getByRole("status")
+        .filter({
+          hasText:
+            "This browser cannot show the background map. You can still use the map tools.",
+        })
+        .elements()
+    ).toHaveLength(0);
   });
 });
 
@@ -98,9 +150,16 @@ describe("leaving a map screen", () => {
   it("the location picker removes its map when it unmounts", async () => {
     removeSpy = vi.spyOn(L.Map.prototype, "remove");
     mockWindowFetch();
-    const r = renderWithProviders(<LocationsUpdate />, { ...locationUpdateRoute(), handlers: locationHandlers() });
+    const r = renderWithProviders(<LocationsUpdate />, {
+      ...locationUpdateRoute(),
+      handlers: locationHandlers(),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Haus am See");
-    await expect.poll(() => !!document.querySelector(".leaflet-container canvas"), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container canvas"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
     expect(removeSpy).not.toHaveBeenCalled();
     r.unmount();
     expect(removeSpy).toHaveBeenCalledTimes(1);
@@ -113,7 +172,11 @@ describe("leaving a map screen", () => {
       user: "administrator",
       handlers: settingsHandlers({ settings: settingsFixture() }),
     });
-    await expect.poll(() => !!document.querySelector(".leaflet-container canvas"), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container canvas"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
     r.unmount();
     expect(removeSpy).toHaveBeenCalledTimes(1);
   });
@@ -121,37 +184,70 @@ describe("leaving a map screen", () => {
   it("the tour path editor removes its map when it unmounts", async () => {
     removeSpy = vi.spyOn(L.Map.prototype, "remove");
     mockWindowFetch();
-    const r = renderWithProviders(<ToursUpdate />, { ...tourUpdateRoute(), handlers: tourHandlers() });
+    const r = renderWithProviders(<ToursUpdate />, {
+      ...tourUpdateRoute(),
+      handlers: tourHandlers(),
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Rundgang Mitte");
-    await expect.poll(() => !!document.querySelector(".leaflet-container canvas"), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container canvas"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
     r.unmount();
     expect(removeSpy).toHaveBeenCalledTimes(1);
   });
 
   it("in strict mode the location picker still builds one working map", async () => {
     mockWindowFetch();
-    const r = renderWithProviders(<LocationsUpdate />, { ...locationUpdateRoute(), handlers: locationHandlers(), strict: true });
+    const r = renderWithProviders(<LocationsUpdate />, {
+      ...locationUpdateRoute(),
+      handlers: locationHandlers(),
+      strict: true,
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Haus am See");
-    await expect.poll(() => !!document.querySelector(".leaflet-container canvas"), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container canvas"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
     expect(document.querySelectorAll(".leaflet-container")).toHaveLength(1);
 
-    const container = present(document.querySelector<HTMLElement>(".leaflet-container"), "the map container");
+    const container = present(
+      document.querySelector<HTMLElement>(".leaflet-container"),
+      "the map container"
+    );
     const latitude = page.getByRole("spinbutton", { name: "Latitude" });
     const latBefore = inputValue(latitude);
     container.scrollIntoView({ block: "center" });
     const { width, height } = container.getBoundingClientRect();
-    await userEvent.click(page.elementLocator(container), { position: { x: Math.round(width * 0.25), y: Math.round(height * 0.3) } });
+    await userEvent.click(page.elementLocator(container), {
+      position: { x: Math.round(width * 0.25), y: Math.round(height * 0.3) },
+    });
     await expect.poll(() => inputValue(latitude)).not.toBe(latBefore);
     r.unmount();
   });
 
   it("in strict mode the tour path editor still builds one map with the stored path", async () => {
     mockWindowFetch();
-    const r = renderWithProviders(<ToursUpdate />, { ...tourUpdateRoute(), handlers: tourHandlers(), strict: true });
+    const r = renderWithProviders(<ToursUpdate />, {
+      ...tourUpdateRoute(),
+      handlers: tourHandlers(),
+      strict: true,
+    });
     await expect.element(textbox("Title (de)")).toHaveValue("Rundgang Mitte");
-    await expect.poll(() => !!document.querySelector(".leaflet-container canvas"), { timeout: 5_000 }).toBe(true);
+    await expect
+      .poll(() => !!document.querySelector(".leaflet-container canvas"), {
+        timeout: 5_000,
+      })
+      .toBe(true);
     expect(document.querySelectorAll(".leaflet-container")).toHaveLength(1);
-    await expect.poll(() => document.querySelectorAll(".leaflet-overlay-pane path").length, { timeout: 5_000 }).toBe(1);
+    await expect
+      .poll(
+        () => document.querySelectorAll(".leaflet-overlay-pane path").length,
+        { timeout: 5_000 }
+      )
+      .toBe(1);
     await expect.element(page.getByTitle("Draw Polyline")).toBeInTheDocument();
     r.unmount();
   });

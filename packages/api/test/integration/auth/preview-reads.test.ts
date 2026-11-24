@@ -13,7 +13,10 @@ import { describe, expect, it } from "vitest";
 import { getBaseline, getFactories } from "../../support/db";
 import { startTestApi, type GqlResult } from "../../support/api";
 import { PublishStatus } from "../../support/factories";
-import { previewDocuments, type FrontendDocument } from "../../support/frontend-documents";
+import {
+  previewDocuments,
+  type FrontendDocument,
+} from "../../support/frontend-documents";
 import { makeToken } from "../../support/tokens";
 import { AUTH_LOGIN } from "./documents";
 
@@ -77,16 +80,29 @@ const doc = (name: string): FrontendDocument => {
   return d;
 };
 
-const previewToken = async (role: "editor" | "contributor"): Promise<string> => {
+const previewToken = async (
+  role: "editor" | "contributor"
+): Promise<string> => {
   const api = await startTestApi();
   const user = getBaseline().users[role];
-  const res = await api.gql(AUTH_LOGIN, { scope: "backend", email: user.email, password: user.password });
+  const res = await api.gql(AUTH_LOGIN, {
+    scope: "backend",
+    email: user.email,
+    password: user.password,
+  });
   const token = res.data?.authLogin?.tokens?.preview?.token;
-  if (!token) throw new Error(`no preview token for ${role}: ${JSON.stringify(res.errors ?? res.data)}`);
+  if (!token)
+    throw new Error(
+      `no preview token for ${role}: ${JSON.stringify(res.errors ?? res.data)}`
+    );
   return token;
 };
 
-const read = async (d: FrontendDocument, variables: Record<string, unknown>, token?: string): Promise<GqlResult> => {
+const read = async (
+  d: FrontendDocument,
+  variables: Record<string, unknown>,
+  token?: string
+): Promise<GqlResult> => {
   const api = await startTestApi();
   return api.gql(d.source, variables, token ? { token } : undefined);
 };
@@ -116,7 +132,9 @@ describe("preview reads through the frontend's documents", () => {
       const preview = await read(d, { slug: draft.slug }, token);
       expect(preview.errors).toBeUndefined();
       expect(preview.data?.[field!]?.id).toBe(draft.id);
-      expect(preview.data?.frontendSettings).toEqual(reference.data?.frontendSettings);
+      expect(preview.data?.frontendSettings).toEqual(
+        reference.data?.frontendSettings
+      );
       c.extra?.(preview.data);
     }
   );
@@ -125,7 +143,11 @@ describe("preview reads through the frontend's documents", () => {
     const f = getFactories();
     const d = doc("homepageQuery");
     const location = await f.location({ status: PublishStatus.PUBLISHED });
-    await f.setting({ scope: "homepage", key: "highlights", json: [{ type: "location", id: location.id, item: { id: location.id } }] });
+    await f.setting({
+      scope: "homepage",
+      key: "highlights",
+      json: [{ type: "location", id: location.id, item: { id: location.id } }],
+    });
     const token = await previewToken("editor");
 
     const anonymous = await read(d, {});
@@ -133,7 +155,9 @@ describe("preview reads through the frontend's documents", () => {
     const preview = await read(d, {}, token);
     expect(preview.errors).toBeUndefined();
     expect(preview.data?.homepage).toEqual(anonymous.data?.homepage);
-    expect(preview.data?.frontendSettings).toEqual(anonymous.data?.frontendSettings);
+    expect(preview.data?.frontendSettings).toEqual(
+      anonymous.data?.frontendSettings
+    );
   });
 
   it.each(fieldDocs.map((d) => [CASES[d.name].field, d.name] as const))(
@@ -159,8 +183,15 @@ describe("preview reads through the frontend's documents", () => {
     const d = doc("eventQuery");
     const editor = getBaseline().users.editor;
     await startTestApi();
-    const expired = await makeToken({ userId: editor.id, type: "preview", expired: true });
-    const published = await CASES.eventQuery.seed!(PublishStatus.PUBLISHED, editor.id);
+    const expired = await makeToken({
+      userId: editor.id,
+      type: "preview",
+      expired: true,
+    });
+    const published = await CASES.eventQuery.seed!(
+      PublishStatus.PUBLISHED,
+      editor.id
+    );
     const draft = await CASES.eventQuery.seed!(PublishStatus.DRAFT, editor.id);
 
     const served = await read(d, { slug: published.slug }, expired);

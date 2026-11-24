@@ -19,13 +19,24 @@ describe("fullText after an update without metaDesc", () => {
     const { id } = await getFactories().location({ title: "Hof" });
     const row = await testDb().location.update({
       where: { id },
-      data: { metaDesc_de: WORD, fullText: ` Hof Hof location-1 location-1-en ${WORD}` },
+      data: {
+        metaDesc_de: WORD,
+        fullText: ` Hof Hof location-1 location-1-en ${WORD}`,
+      },
     });
     const editor = await api.loginAs("editor");
 
     const res = await api.gql(
       "mutation ($id: Int!, $data: LocationUpsertInput!) { locationUpdate(id: $id, data: $data) { id } }",
-      { id, data: { title: ml("Hof neu"), slug: { de: row.slug_de, en: row.slug_en }, status: PublishStatus.PUBLISHED, owner: { connect: { id: await editorId() } } } },
+      {
+        id,
+        data: {
+          title: ml("Hof neu"),
+          slug: { de: row.slug_de, en: row.slug_en },
+          status: PublishStatus.PUBLISHED,
+          owner: { connect: { id: await editorId() } },
+        },
+      },
       { as: editor }
     );
     expect(res.errors).toBeUndefined();
@@ -37,7 +48,10 @@ describe("fullText after an update without metaDesc", () => {
   it("a tour update without metaDesc keeps the stored metaDesc words in fullText", async () => {
     const api = await startTestApi();
     const t = await contentTour({ title: "Rundgang" });
-    await testDb().tour.update({ where: { id: t.id }, data: { metaDesc_de: WORD, fullText: ` Rundgang ${WORD}` } });
+    await testDb().tour.update({
+      where: { id: t.id },
+      data: { metaDesc_de: WORD, fullText: ` Rundgang ${WORD}` },
+    });
     const editor = await api.loginAs("editor");
 
     const res = await api.gql(
@@ -68,14 +82,24 @@ describe("fullText after an update without metaDesc", () => {
   it("a page update without metaDesc keeps the stored metaDesc words in fullText", async () => {
     const api = await startTestApi();
     const p = await contentPage({ title: "Impressum" });
-    await testDb().page.update({ where: { id: p.id }, data: { metaDesc_de: WORD, fullText: ` Impressum ${WORD}` } });
+    await testDb().page.update({
+      where: { id: p.id },
+      data: { metaDesc_de: WORD, fullText: ` Impressum ${WORD}` },
+    });
     const editor = await api.loginAs("editor");
 
     const res = await api.gql(
       "mutation ($id: Int!, $data: PageUpsertInput!) { pageUpdate(id: $id, data: $data) { id } }",
       {
         id: p.id,
-        data: { title: ml("Impressum neu"), slug: p.slug, intro: ml(""), content: ml(""), status: PublishStatus.PUBLISHED, owner: { connect: { id: await editorId() } } },
+        data: {
+          title: ml("Impressum neu"),
+          slug: p.slug,
+          intro: ml(""),
+          content: ml(""),
+          status: PublishStatus.PUBLISHED,
+          owner: { connect: { id: await editorId() } },
+        },
       },
       { as: editor }
     );
@@ -89,7 +113,11 @@ describe("fullText after an update without metaDesc", () => {
 describe("fullText of taxonomies and terms after an update that sends one language only", () => {
   it("a taxonomy update with a German name only keeps the stored English name in fullText", async () => {
     const api = await startTestApi();
-    const tax = await getFactories().taxonomy({ name: "Gattung", nameEn: "Genrename", terms: [] });
+    const tax = await getFactories().taxonomy({
+      name: "Gattung",
+      nameEn: "Genrename",
+      terms: [],
+    });
     const editor = await api.loginAs("editor");
 
     const res = await api.gql(
@@ -118,19 +146,30 @@ describe("fullText of taxonomies and terms after an update that sends one langua
 
   it("a term update with a German name only keeps the stored English name in fullText", async () => {
     const api = await startTestApi();
-    const tax = await getFactories().taxonomy({ name: "Gattung", terms: [{ name: "Jazz", nameEn: "Jazzmusic" }] });
+    const tax = await getFactories().taxonomy({
+      name: "Gattung",
+      terms: [{ name: "Jazz", nameEn: "Jazzmusic" }],
+    });
     const editor = await api.loginAs("editor");
 
     const res = await api.gql(
       "mutation ($id: Int!, $data: TermUpdateInput!) { termUpdate(id: $id, data: $data) { id } }",
-      { id: tax.terms[0].id, data: { name: { de: "Jazz neu" }, slug: { de: "jazz", en: "jazzmusic" }, hasReducedVisibility: false } },
+      {
+        id: tax.terms[0].id,
+        data: {
+          name: { de: "Jazz neu" },
+          slug: { de: "jazz", en: "jazzmusic" },
+          hasReducedVisibility: false,
+        },
+      },
       { as: editor }
     );
     expect(res.errors).toBeUndefined();
-    const after = await testDb().term.findUnique({ where: { id: tax.terms[0].id } });
+    const after = await testDb().term.findUnique({
+      where: { id: tax.terms[0].id },
+    });
     expect(after?.name_en).toBe("Jazzmusic");
     expect(after?.fullText ?? "").toContain("Jazzmusic");
     expect(after?.fullText ?? "").toContain("Jazz neu");
   });
 });
-
