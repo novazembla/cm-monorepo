@@ -79,6 +79,15 @@ Runbook: `docs/runbook.md`
 
 ### WP8 Parity check (no commit)
 - Both seeds on the same day, compared table by table; exclusions and the handling of differences as in the defaults. The result goes into the handover.
+- **Result (2026-11-24, chore/upgrade `1a70f00`, staging branch `195bbe5`):** 24 tables, the same row counts. Two passes:
+  - A snapshot of IDs, slugs, titles, status, links, dates (day offset and Berlin time) and image names.
+  - A sha256 of every other column, including descriptions, HTML, `fullText`, `meta`, addresses and social media.
+
+  Both passes are identical, apart from two expected differences:
+  - `User.tokenVersion` exists only on chore/upgrade.
+  - The admin export log lists one line per event on staging and one per batch on chore/upgrade.
+
+  Nothing public differs. Masked as random per run: the CSV events' slug suffix, export file names and bytes, `lastUpdate`, timestamps.
 
 ### Verification and handover
 - `chore/upgrade`: `verify:step`, `verify:build`, `check-bugs --final`, lint, `fallow:dead-code`, hygiene grep. `staging` branch: its WP6 checks again on the final commit. Handover with the parity result, the staging-only file list, the values for the frontend, and the merge note.

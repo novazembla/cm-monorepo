@@ -48,3 +48,20 @@
 - **Who:** owner, 2026-11-24.
 - **Kind:** round.
 - **Undo:** none needed.
+- **Note (WP6):** no `null` guard was needed: every value the seed passes to the full-text helper is a string; the seed folder stayed byte-identical.
+
+### D8 Staging scripts the seed loads get the run-only-when-called-directly guard
+- **What:** besides `dbConvertImages` (D7), the CSV import and export scripts the seed loads (`processEventDataImportFile`, `processEventDataExportFile`, `processLocationDataExportFile`) run and exit at module load on `staging`. They get the same exported `run(argv)` and `isMainModule` guard they have on `chore/upgrade`. Their behaviour when the crons spawn them stays the same.
+- **Alternatives:** the staging seed spawns them as child processes (seed files then differ from `chore/upgrade`).
+- **Why:** the rule of D7 ("staging production code changes only where the seed cannot run otherwise"), applied to the scripts the check found; keeps the seed files identical.
+- **Who:** orchestrator, 2026-11-24.
+- **Kind:** round.
+- **Undo:** revert the WP6 commit.
+
+### D9 Staging `createPrismaClient` takes optional options
+- **What:** on `staging`, `db/client.ts › createPrismaClient` takes an optional `{ log }` (same default as before) and the module exports the `ApiPrismaClient` type, as on `chore/upgrade`, so the seed files stay identical and the seed does not log every query.
+- **Alternatives:** a staging-only variant of `seed/dev/index.ts`.
+- **Why:** additive, nothing outside can observe it; avoids a seed file that differs between the branches.
+- **Who:** orchestrator, 2026-11-24 (the owner may overrule).
+- **Kind:** round.
+- **Undo:** revert the hunk; adapt the seed's `index.ts` on staging.

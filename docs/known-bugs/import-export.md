@@ -136,6 +136,16 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › doChores` (status check and outer `catch`)
 - **Proven by:** `packages/api/test/integration/import-export-r2/csv-import.test.ts › [BUG] KB-405 a run refused because the import is not in PROCESS leaves its log, warnings and errors untouched`
 
+### KB-19101 A second in-process run of the CSV event import writes the first run's log entries too
+- **Severity:** low
+- **Class:** JOB-STATUS
+- **Module:** import-export
+- **Pattern:** `script-module-level-run-state`
+- **What the code does:** `log`, `warnings` and `errors` are module-level arrays and `run()` never empties them. When `run()` is called twice in one process (same module instance), the second import's record gets the first run's entries as well (measured: 3 log entries for one run, 6 in the second record). A cron run starts a fresh process per run, so production cron runs are not affected today; in-process callers (the dev seed, tests) are.
+- **What it should do:** each run starts with empty `log`, `warnings` and `errors`, so a record holds only its own run's entries.
+- **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › doChores` (module-level `log`, `warnings`, `errors`)
+- **Proven by:** `packages/api/test/integration/import-export-r2/script-log-reuse.test.ts › [BUG] KB-19101 a second in-process run of the event import writes only its own log entries`
+
 ## XLSX export
 
 ### XLS-2 Export fails when `<cwd>/public` does not exist
@@ -210,3 +220,13 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** no trailing newlines in these cells (owner default Q14, plan round two §4.3).
 - **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › htmlToText`
 - **Proven by:** `packages/api/test/integration/import-export-r2/xlsx-export.test.ts › [BUG] KB-404 description, organiser and address cells end without trailing newlines`
+
+### KB-19103 A second in-process run of the XLSX event export writes the first run's log entries too
+- **Severity:** low
+- **Class:** JOB-STATUS
+- **Module:** import-export
+- **Pattern:** `script-module-level-run-state`
+- **What the code does:** `log` and `errors` are module-level arrays and `run()` never empties them. When `run()` is called twice in one process (same module instance), the second export's record gets the first run's log entries as well (measured: 7 entries for one run, 14 in the second record). A cron run starts a fresh process per run, so production cron runs are not affected today; in-process callers (the dev seed, tests) are.
+- **What it should do:** each run starts with empty `log` and `errors`, so a record holds only its own run's entries.
+- **Where:** `packages/api/src/scripts/processEventDataExportFile.ts › doChores` (module-level `log`, `errors`)
+- **Proven by:** `packages/api/test/integration/import-export-r2/script-log-reuse.test.ts › [BUG] KB-19103 a second in-process run of the event export writes only its own log entries`

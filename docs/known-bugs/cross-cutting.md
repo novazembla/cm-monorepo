@@ -42,6 +42,16 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/scripts/processEventDataImportFile.ts › getTermsOfRow` (`Promise.all` over the event-type columns: existence check, then `term.create`)
 - **Proven by:** `packages/api/test/integration/csv-import/terms-and-locations.test.ts › [BUG] CSV-3 the same new event-type value in two columns of one row creates one term`
 
+### KB-19102 A second in-process run of the location CSV import writes the first run's log entries too
+- **Severity:** low
+- **Class:** JOB-STATUS
+- **Module:** import-export, locations
+- **Pattern:** `script-module-level-run-state`
+- **What the code does:** `log`, `warnings` and `errors` are module-level arrays and `run()` never empties them. When `run()` is called twice in one process (same module instance), the second import's record gets the first run's entries as well (measured: 5 log entries for one run, 10 in the second record). A cron run starts a fresh process per run, so production cron runs are not affected today; in-process callers (the dev seed, tests) are.
+- **What it should do:** each run starts with empty `log`, `warnings` and `errors`, so a record holds only its own run's entries.
+- **Where:** `packages/api/src/scripts/processLocationDataImportFile.ts › doChores` (module-level `log`, `warnings`, `errors`)
+- **Proven by:** `packages/api/test/integration/import-export-r2/script-log-reuse.test.ts › [BUG] KB-19102 a second in-process run of the location import writes only its own log entries`
+
 ## XLSX export
 
 ### KB-406 Location export has audience columns 1–4, the location import reads 1–8
@@ -52,6 +62,16 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What it should do:** export the same audience columns the import reads.
 - **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (header row), `› locationToArray` (row columns)
 - **Proven by:** `packages/api/test/integration/import-export-r2/location-export.test.ts › [BUG] KB-406 the location export writes the audience columns 1–8 the location import reads, with all of a location's audiences`
+
+### KB-19104 A second in-process run of the location export writes the first run's log entries too
+- **Severity:** low
+- **Class:** JOB-STATUS
+- **Module:** import-export, locations
+- **Pattern:** `script-module-level-run-state`
+- **What the code does:** `log` and `errors` are module-level arrays and `run()` never empties them. When `run()` is called twice in one process (same module instance), the second export's record gets the first run's log entries as well (measured: 7 entries for one run, 14 in the second record). A cron run starts a fresh process per run, so production cron runs are not affected today; in-process callers (the dev seed, tests) are.
+- **What it should do:** each run starts with empty `log` and `errors`, so a record holds only its own run's entries.
+- **Where:** `packages/api/src/scripts/processLocationDataExportFile.ts › doChores` (module-level `log`, `errors`)
+- **Proven by:** `packages/api/test/integration/import-export-r2/script-log-reuse.test.ts › [BUG] KB-19104 a second in-process run of the location export writes only its own log entries`
 
 ## Admin SPA
 
