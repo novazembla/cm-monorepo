@@ -321,7 +321,7 @@ Variants: `dev:api` (core + api package + api app), `dev:backend` (same as `dev`
 | `start:api` | `NODE_ENV=production node ./apps/api/build/index.js` (cwd must be repo root; `apps/api/build/index.js` imports `../culturemap.js` — the site config `apps/api/culturemap.js`, git-ignored: copy `culturemap.example.js`; the tests and the e2e stack use `packages/api/test/fixtures/site-config/culturemap.js`) |
 | `build:backend` | core build → `npm run build -w backend` (`tsc && vite build` → `apps/backend/build`) with `VITE_*` taken from the shell environment |
 | `build:backend-read-env` | same, but `VITE_API_URL`, `VITE_FRONTEND_URL`, `VITE_PREVIEW_SECRET`, `VITE_MAP_JSON` are grepped out of `.env` (`BASE_URL_API`, `BASE_URL_FRONTEND`, `APP_PREVIEW_SECRET`, `APP_MAP_JSON`) |
-| `app:backend:dev:build`, `app:backend:dev:build:serve` | local build / `npx serve apps/backend/build` |
+| `app:backend:dev:build`, `app:backend:dev:build:preview` | local build / that build again, then `vite preview` of `apps/backend/build` on port 4173. It always builds first: the `VITE_*` values are baked in at build time, and `verify:build` leaves a build with the test values (API on the unreachable `127.0.0.1:9`) in the same folder |
 
 The backend build already contains a type-check gate (`tsc` before `vite build`). The api build has no type-check (Babel only; `tsc` emits declarations only, errors there do fail the script).
 

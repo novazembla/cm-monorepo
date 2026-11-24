@@ -32,7 +32,7 @@
     "app:backend:build": "NODE_ENV=production npm run build -w backend",
     "app:backend:build-read-env": "NODE_ENV=production VITE_API_URL=$(grep '^BASE_URL_API' .env | cut -d '=' -f2) VITE_FRONTEND_URL=$(grep '^BASE_URL_FRONTEND' .env | cut -d '=' -f2) VITE_PREVIEW_SECRET=$(grep '^APP_PREVIEW_SECRET' .env | cut -d '=' -f2) VITE_MAP_JSON=$(grep '^APP_MAP_JSON' .env | cut -d '=' -f2) npm run build -w backend",
     "app:backend:dev:build": "VITE_API_URL=$(grep '^BASE_URL_API' .env | cut -d '=' -f2) VITE_FRONTEND_URL=$(grep '^BASE_URL_FRONTEND' .env | cut -d '=' -f2) VITE_PREVIEW_SECRET=$(grep '^APP_PREVIEW_SECRET' .env | cut -d '=' -f2) VITE_MAP_JSON=$(grep '^APP_MAP_JSON' .env | cut -d '=' -f2) SKIP_PREFLIGHT_CHECK=true npm run build -w backend",
-    "app:backend:dev:build:serve": "VITE_API_URL=$(grep '^BASE_URL_API' .env | cut -d '=' -f2) VITE_FRONTEND_URL=$(grep '^BASE_URL_FRONTEND' .env | cut -d '=' -f2) VITE_PREVIEW_SECRET=$(grep '^APP_PREVIEW_SECRET' .env | cut -d '=' -f2) VITE_MAP_JSON=$(grep '^APP_MAP_JSON' .env | cut -d '=' -f2) SKIP_PREFLIGHT_CHECK=true npx serve apps/backend/build",
+    "app:backend:dev:build:preview": "npm run app:backend:dev:build && npm run serve -w backend",
     "app:backend:dev": "PORT=$(grep DEV_BACKEND_PORT .env | cut -d '=' -f2) VITE_API_URL=$(grep '^BASE_URL_API' .env | cut -d '=' -f2) VITE_API_URL=$(grep '^BASE_URL_API' .env | cut -d '=' -f2) VITE_FRONTEND_URL=$(grep '^BASE_URL_FRONTEND' .env | cut -d '=' -f2) VITE_PREVIEW_SECRET=$(grep '^APP_PREVIEW_SECRET' .env | cut -d '=' -f2) VITE_MAP_JSON=$(grep '^APP_MAP_JSON' .env | cut -d '=' -f2) SKIP_PREFLIGHT_CHECK=true npm run start -w backend",
     "app:backend:lint": "eslint ./apps/backend/",
     "app:backend:lint:fix": "eslint ./apps/backend/ --fix",
