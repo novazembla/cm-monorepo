@@ -20,6 +20,8 @@ const corsOptions: CorsOptions = {
   credentials: true,
   methods: "GET,PUT,POST,OPTIONS",
   allowedHeaders: "Content-Type,Authorization",
+  // the browser may read how long to wait after a rate-limited request (a cross-origin answer hides other headers)
+  exposedHeaders: "Retry-After",
 };
 
 export type CulturemapGeoCodingScopes = "autocomplete" | "import";

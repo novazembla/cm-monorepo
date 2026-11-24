@@ -9,7 +9,9 @@
  * - apps/backend/src/services/user.ts › refreshToken, login, logout
  * - apps/backend/src/services/apollo.ts › retryWithRefreshTokenLink (refresh branch, FORBIDDEN branch)
  * - apps/backend/src/redux/store.ts (persisted user slice with refreshing and allowRefresh)
- * - apps/backend/src/hooks/useAuthTabWideLogInOutReload.ts › useAuthTabWideLogInOutReload (logged-out branch)
+ * - apps/backend/src/services/sessionShare.ts (tokens shared between tabs, refreshes taking turns under a lock)
+ * - apps/backend/src/hooks/useAuthTabWideLogInOutReload.ts › useAuthTabWideLogInOutReload (logged-out branch: a logout reloads
+ *   the other tabs; logged-in branch: a login in one tab logs the other tabs in with the shared tokens, no reload)
  */
 import { test, expect } from "../../support/network";
 import { resetAndSeed } from "../../support/db";
@@ -167,6 +169,96 @@ test.describe("Users session @users", () => {
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("heading", { name: "Login" })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { tabMarker?: string }).tabMarker)).toBeUndefined();
+    expect(network.blocked).toEqual([]);
+  });
+  for (const [role, landing] of [
+    ["user", /\/profile$/],
+    ["administrator", /\/locations$/],
+  ] as const) {
+    test(`three tabs: a login in one logged-out tab logs the other two in without a reload or a refresh, and they land by role: ${role} (U-UI28)`, async ({ context, network }) => {
+      await resetAndSeed();
+      const [tab1, tab2, tab3] = [await context.newPage(), await context.newPage(), await context.newPage()];
+      await loginWithSession(tab1, role);
+      await tab2.goto("/events");
+      await tab3.goto("/events");
+      for (const tab of [tab2, tab3]) await expect(tab.getByRole("button", { name: /Test$/ })).toBeVisible();
+      // a logout in tab 3 reloads the other tabs, which end on /login
+      await logout(tab3);
+      await expect(tab1).toHaveURL(/\/login$/);
+      await expect(tab2).toHaveURL(/\/login$/);
+      await expect(tab1.getByRole("heading", { name: "Login" })).toBeVisible();
+      await expect(tab2.getByRole("heading", { name: "Login" })).toBeVisible();
+      for (const tab of [tab1, tab2]) await tab.evaluate(() => ((window as unknown as { tabMarker: string }).tabMarker = "first load"));
+      const routes = await Promise.all([tab1, tab2, tab3].map((tab) => routeGraphql(tab, [])));
+      const refreshes = () => routes.reduce((sum, r) => sum + r.count("authRefresh"), 0);
+
+      await loginWithSession(tab3, role);
+
+      for (const tab of [tab1, tab2]) {
+        await expect(tab).toHaveURL(landing);
+        await expect(tab.getByRole("heading", { name: "Access denied" })).toHaveCount(0);
+        await expect(tab.getByRole("button", { name: /Test$/ })).toBeVisible();
+        // no reload: the tab keeps its page and logs in with the tokens the other tab sent
+        expect(await tab.evaluate(() => (window as unknown as { tabMarker?: string }).tabMarker)).toBe("first load");
+      }
+      if (role === "administrator") {
+        await sidebarLink(tab1, "Events").first().click();
+        await expect(tab1).toHaveURL(/\/events$/);
+        await expect(tab1.getByRole("heading", { name: "Events" }).first()).toBeVisible();
+      }
+      expect(refreshes()).toBe(0);
+      expect(network.blocked).toEqual([]);
+    });
+  }
+
+  test("two logged-in tabs reloaded together send exactly one authRefresh and both stay logged in", async ({ context, network }) => {
+    await resetAndSeed();
+    const [a, b] = [await context.newPage(), await context.newPage()];
+    await loginWithSession(a, "administrator");
+    await a.goto("/events");
+    await b.goto("/events");
+    await expect(b.getByRole("button", { name: "Administrator Test", exact: true })).toBeVisible();
+    await expect(a.getByRole("button", { name: "Administrator Test", exact: true })).toBeVisible();
+    // the store saves its state with a delay: both tabs must have it before they reload
+    for (const tab of [a, b]) {
+      await expect
+        .poll(() => tab.evaluate(() => JSON.parse(window.localStorage.getItem("redux_localstorage_simple") ?? "{}").user?.authenticated))
+        .toBe(true);
+    }
+    const routes = await Promise.all([a, b].map((tab) => routeGraphql(tab, [])));
+    const visited: string[] = [];
+    for (const tab of [a, b]) tab.on("framenavigated", (frame) => frame === tab.mainFrame() && visited.push(frame.url()));
+    // the refresh of tab A is held until the refresh of tab B has been sent, or B waits for the lock of A: without
+    // the lock both go out with the same refresh cookie, and the API refuses the one that comes second
+    let bSent!: () => void;
+    const bSentPromise = new Promise<void>((ok) => (bSent = ok));
+    let held = false;
+    await b.route(`${API_URL}/graphql`, async (route) => {
+      if (route.request().method() === "POST" && (route.request().postDataJSON() as { operationName?: string })?.operationName === "authRefresh") bSent();
+      await route.fallback();
+    });
+    await a.route(`${API_URL}/graphql`, async (route) => {
+      const post = route.request().method() === "POST" ? (route.request().postDataJSON() as { operationName?: string }) : null;
+      if (post?.operationName === "authRefresh" && !held) {
+        held = true;
+        // the poll that loses the race must not reject later: it ends quietly
+        const lockPending = expect
+          .poll(() => b.evaluate(async () => (await navigator.locks.query()).pending?.length ?? 0), { timeout: 15_000 })
+          .toBeGreaterThan(0)
+          .catch(() => undefined);
+        await Promise.race([bSentPromise, lockPending]);
+      }
+      await route.fallback();
+    });
+
+    await Promise.all([a.reload(), b.reload()]);
+
+    for (const tab of [a, b]) {
+      await expect(tab.getByRole("button", { name: "Administrator Test", exact: true })).toBeVisible();
+      await expect(tab).toHaveURL(/\/events$/);
+    }
+    expect(visited.filter((url) => url.endsWith("/login"))).toEqual([]);
+    expect(routes.reduce((sum, r) => sum + r.count("authRefresh"), 0)).toBe(1);
     expect(network.blocked).toEqual([]);
   });
 });

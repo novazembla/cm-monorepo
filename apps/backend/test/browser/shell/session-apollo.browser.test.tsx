@@ -10,7 +10,7 @@
  * - apps/backend/src/services/apollo.ts › errorLink
  * - apps/backend/src/services/user.ts › refreshToken, login, logout (as called by the links)
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { gql, ServerError } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
@@ -589,3 +589,82 @@ describe("Retry-After header", () => {
     expect(retryAfterOf(new TypeError("Failed to fetch"))).toBeUndefined();
   });
 });
+
+/**
+ * The refresh mutation is the one mutation that is retried (owner, AD-D20): when the API most likely never saw the
+ * request – a network error without an answer, or HTTP 503 – and only within the query limits (3 sends, Retry-After up
+ * to 20 s). A 502 or 504 may come after the API rotated the refresh token, so a retry would send a dead token.
+ */
+for (const strict of [false, true]) {
+  describe(strict ? "Apollo link chain: retry of authRefresh, under StrictMode" : "Apollo link chain: retry of authRefresh", () => {
+    const session = useSessionMode({ fallback: userHandlers({ list: [userListItem({ id: 7, email: "seven@test.local" })] }) });
+
+    const networkError = () => {
+      throw new TypeError("Failed to fetch");
+    };
+
+    // the spies of one test must not count the calls of the next
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    /** Logs in, lets the users query answer UNAUTHENTICATED once, and counts logins and logouts from then on. */
+    const startWith = async (authRefresh: unknown) => {
+      session.setHandlers({ users: [unauthenticated({ users: null })], authRefresh } as never);
+      await session.loginAs("administrator");
+      const login = vi.spyOn(user, "login");
+      const logout = vi.spyOn(user, "logout");
+      return { login, logout };
+    };
+
+    for (const [how, first] of [
+      ["HTTP 503", () => httpAnswer(503)],
+      ["a network error", networkError],
+    ] as const) {
+      it(`a refresh answered with ${how} is sent again; the second answer logs in, no logout, the query is repeated once`, async () => {
+        const { login, logout } = await startWith([first]);
+        session.render({ route: "/users", strict });
+
+        // the refresh has ended one way or the other
+        await expect.poll(() => login.mock.calls.length + logout.mock.calls.length, { timeout: 10000 }).toBeGreaterThan(0);
+        expect(session.callsOf("authRefresh")).toHaveLength(2);
+        expect(login).toHaveBeenCalledTimes(1);
+        expect(logout).not.toHaveBeenCalled();
+        expect(session.callsOf("users")).toHaveLength(2);
+        expect(session.store.getState().user.authenticated).toBe(true);
+        await expect.element(page.getByText("seven@test.local")).toBeVisible();
+      });
+    }
+
+    for (const status of [502, 504]) {
+      it(`a refresh answered with HTTP ${status} is sent once, not retried, and logs out once`, async () => {
+        const { logout } = await startWith(httpAnswer(status));
+        const r = session.render({ route: "/users", strict });
+
+        await expect.poll(() => r.history.location.pathname, { timeout: 10000 }).toBe("/login");
+        // the logout comes after the link has delivered its last error, so the send count is final here
+        expect(session.callsOf("authRefresh")).toHaveLength(1);
+        expect(logout).toHaveBeenCalledTimes(1);
+      });
+    }
+
+    it("a refresh whose requests all fail with a network error is sent 3 times and logs out once", async () => {
+      const { login, logout } = await startWith(networkError);
+      const r = session.render({ route: "/users", strict });
+
+      await expect.poll(() => r.history.location.pathname, { timeout: 20000 }).toBe("/login");
+      expect(session.callsOf("authRefresh")).toHaveLength(3);
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(login).not.toHaveBeenCalled();
+    });
+
+    it("a refresh answered with HTTP 503 and a Retry-After of 60 seconds is sent once and logs out once", async () => {
+      const { logout } = await startWith(httpAnswer(503, "", { "Retry-After": "60" }));
+      const r = session.render({ route: "/users", strict });
+
+      await expect.poll(() => r.history.location.pathname, { timeout: 10000 }).toBe("/login");
+      expect(session.callsOf("authRefresh")).toHaveLength(1);
+      expect(logout).toHaveBeenCalledTimes(1);
+    });
+  });
+}

@@ -17,6 +17,7 @@ import {
 } from "@chakra-ui/react";
 
 import { useAuthLogoutMutation } from "~/hooks/mutations";
+import { LOCK_WAIT_LIMIT_MS, withRefreshLock } from "~/services/sessionShare";
 import { useAuthentication } from "~/hooks";
 
 const menuLinkStyling = {
@@ -35,7 +36,8 @@ export const Header = (/* props */) => {
   const onLogoutClick = async () => {
     if (appUser) {
       try {
-        await logoutMutation(appUser.id);
+        // takes its turn: a refresh of another tab in flight would answer after the logout and start a new session
+        await withRefreshLock(() => logoutMutation(appUser.id), { maxWaitMs: LOCK_WAIT_LIMIT_MS });
       } catch (err) {
         // do nothing
       }

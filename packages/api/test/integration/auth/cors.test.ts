@@ -51,6 +51,19 @@ describe("CORS", () => {
     expect(res.headers["access-control-allow-credentials"]).toBe("true");
   });
 
+  it("a POST from the configured admin origin lets the browser read the Retry-After header", async () => {
+    const res = await graphqlPost(CONFIGURED);
+    const exposed = String(res.headers["access-control-expose-headers"] ?? "")
+      .split(",")
+      .map((name) => name.trim().toLowerCase());
+    expect(exposed).toContain("retry-after");
+  });
+
+  it("a POST from a foreign origin still gets no Access-Control-Allow-Origin header, so the browser reads nothing of the answer", async () => {
+    const res = await graphqlPost(EVIL);
+    expect(res.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
   it("a POST from a foreign origin does not get that origin back together with Allow-Credentials", async () => {
     const res = await graphqlPost(EVIL);
     expect({ allowOrigin: res.headers["access-control-allow-origin"], reflectedWithCredentials: reflectsWithCredentials(res.headers, EVIL) }).toMatchObject({

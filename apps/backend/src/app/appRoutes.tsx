@@ -136,11 +136,15 @@ export const createAppRoutes = ({
         ),
         {
           element: (
-            <LayoutFull>
-              <Suspense fallback={<LoadingIcon type="full" size={120} />}>
-                <Outlet />
-              </Suspense>
-            </LayoutFull>
+            // the layout is loaded on first use: its own boundary keeps the session gate and the
+            // route announcer outside the loading state
+            <Suspense fallback={<LoadingIcon type="full" size={120} />}>
+              <LayoutFull>
+                <Suspense fallback={<LoadingIcon type="full" size={120} />}>
+                  <Outlet />
+                </Suspense>
+              </LayoutFull>
+            </Suspense>
           ),
           children: [
             ...privateRoutes.map(toPrivateRoute),

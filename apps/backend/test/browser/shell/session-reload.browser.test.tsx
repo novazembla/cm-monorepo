@@ -62,6 +62,9 @@ const REFRESH_FAILURES: Record<string, () => unknown> = {
   },
 };
 
+/** Sends of the refresh until it gives up: a network error is sent again (3 sends in all), every other failure once. */
+const REFRESH_SENDS: Record<string, number> = { "a network error": 3 };
+
 type Role = "administrator" | "user";
 
 for (const strict of [false, true]) {
@@ -170,11 +173,12 @@ for (const strict of [false, true]) {
 
         await expect.poll(() => session.callsOf("authRefresh").length).toBe(1);
         release();
-        await expect.element(page.getByRole("heading", { name: "Login" })).toBeVisible();
+        // a refresh that fails with a network error is sent again after a back-off of up to 3 s in all
+        await expect.element(page.getByRole("heading", { name: "Login" }), { timeout: 10000 }).toBeVisible();
 
         expect(r.history.location.pathname).toBe("/login");
         expect(session.store.getState().user.refreshing).toBe(false);
-        expect(session.callsOf("authRefresh")).toHaveLength(1);
+        expect(session.callsOf("authRefresh")).toHaveLength(REFRESH_SENDS[how] ?? 1);
       });
 
       it(`a route waiting for a refresh that ends with ${how} lands on /login, not on an endless loading view`, async () => {
@@ -184,7 +188,8 @@ for (const strict of [false, true]) {
         const r = session.render({ route: "/users", strict });
 
         release();
-        await expect.element(page.getByRole("heading", { name: "Login" })).toBeVisible();
+        // a refresh that fails with a network error is sent again after a back-off of up to 3 s in all
+        await expect.element(page.getByRole("heading", { name: "Login" }), { timeout: 10000 }).toBeVisible();
 
         expect(r.history.location.pathname).toBe("/login");
         expect(session.store.getState().user.refreshing).toBe(false);

@@ -24,7 +24,8 @@
  * get 200 "" and are recorded in `otherRequests`.
  *
  * Reset after every test (afterEach of this module, before the setup file's own): unmount, wait until the client has
- * no active queries (useQuery unsubscribes one macrotask after unmount), `user.logout()` (clears
+ * no active queries (useQuery unsubscribes one macrotask after unmount) and until no refresh lock (`REFRESH_LOCK` of
+ * `services/sessionShare.ts`) is held or pending, `user.logout()` (clears
  * the refresh timer, the in-memory tokens, the `authRefresh` cookie and the store's user; resets the client),
  * `client.clearStore()`, wait for the store's debounced localStorage save, then remove `loginStatus` and the
  * `redux_localstorage_simple` key; the fetch stub is restored by the setup file.
@@ -46,6 +47,7 @@ import { RouterProvider } from "react-router/dom";
 import { store } from "~/redux/store";
 import { initializeClient } from "~/services/apollo";
 import { authentication, user } from "~/services";
+import { REFRESH_LOCK } from "~/services/sessionShare";
 import { ConfigContextProvider } from "~/provider/ConfigContextProvider";
 import { getAppConfig } from "~/config";
 import { system } from "~/theme/system";
@@ -206,6 +208,17 @@ export function useSessionMode(o: { fallback?: SessionHandlers } = {}): SessionM
       // useQuery unsubscribes one macrotask after unmount: wait until no query is active, or the logout's store
       // reset refetches the unmounted query and its retries reach the next test
       await expect.poll(() => client?.getObservableQueries("active").size ?? 0).toBe(0);
+      // a refresh that waits for the lock of another tab (or a lock a test still holds) would run in the next test:
+      // wait until the lock is free and nobody queues for it
+      await expect
+        .poll(
+          async () => {
+            const { held = [], pending = [] } = (await navigator.locks?.query()) ?? {};
+            return [...held, ...pending].filter((lock) => lock.name === REFRESH_LOCK).length;
+          },
+          { timeout: 5000 }
+        )
+        .toBe(0);
     } finally {
       await user.logout();
     }

@@ -15,6 +15,7 @@ import { RetryLink } from "@apollo/client/link/retry";
 import { OperationTypeNode } from "graphql";
 
 import { authentication, user } from ".";
+import { adoptedCount, lockHeldHere, noteOwnTokens, publish, waitForShared, withRefreshLock, SHARE_WAIT_MS } from "./sessionShare";
 
 import { getAppConfig, AppConfig } from "~/config";
 
@@ -49,62 +50,111 @@ let refreshing: Promise<string> | null = null;
 
 /** Gets new tokens with the refresh cookie; resolves with the new access token. A failed refresh logs the user out (once). */
 export const refreshSession = (): Promise<string> => {
-  if (refreshing) return refreshing;
-
-  const run = async (): Promise<string> => {
-    try {
-      user.setAllowRefresh(false);
-      user.setRefreshing(true);
-
-      if (!client) throw new Error("Can't refresh session");
-
-      const { data, error }: any = await client.mutate({
-        fetchPolicy: "no-cache",
-        mutation: authRefreshMutationGQL,
-        variables: {
-          scope: config.scope,
-        },
-      });
-
-      // a network or HTTP failure of the refresh ends the session like a thrown error;
-      // a GraphQL error leaves no tokens and is caught below
-      if (error && !CombinedGraphQLErrors.is(error)) throw error;
-
-      if (
-        data?.authRefresh?.tokens?.access &&
-        data?.authRefresh?.tokens?.preview &&
-        data?.authRefresh?.tokens?.refresh
-      ) {
-        const payload = authentication.getTokenPayload(
-          data.authRefresh.tokens.access
-        );
-        const payloadPreview = authentication.getTokenPayload(
-          data.authRefresh.tokens.preview
-        );
-
-        if (payload && payloadPreview) {
-          authentication.setAuthToken(data.authRefresh.tokens.access);
-          authentication.setPreviewToken(data.authRefresh.tokens.preview);
-          authentication.setRefreshCookie(data.authRefresh.tokens.refresh);
-
-          user.setAllowRefresh(true);
-          user.login(payload.user);
-
-          return data.authRefresh.tokens.access.token as string;
-        }
-        throw new Error("Unable to fetch new access token (1)");
-      }
-      throw new Error("Unable to fetch new access token (2)");
-    } catch (error) {
-      await user.logout();
-      throw error;
-    }
-  };
-
-  refreshing = run().finally(() => {
-    refreshing = null;
+  if (refreshing) {
+    if (refreshGranted || !lockHeldHere()) return refreshing;
+    // this tab's own refresh still waits for the lock, which a caller of this tab holds right now (a logout that
+    // was answered "maybe refresh"): waiting for that refresh would wait for the caller itself
+    return refresh();
+  }
+  const started = refresh();
+  refreshing = started;
+  started.then(
+    () => undefined,
+    () => undefined
+  ).finally(() => {
+    if (refreshing === started) refreshing = null;
   });
-  return refreshing;
+  return started;
+};
+
+/** Whether the refresh in `refreshing` has the lock (or no lock is needed): it runs, so others can wait for it. */
+let refreshGranted = false;
+
+const refresh = async (): Promise<string> => {
+    // the flags are set before the first await: the page's first route render must see a running refresh
+    user.setAllowRefresh(false);
+    user.setRefreshing(true);
+
+    const before = {
+      marker: authentication.getRefreshCookie(),
+      adopted: adoptedCount(),
+    };
+
+    // refreshes of all open tabs take turns; a failed one logs out inside its turn, so the next tab sees it
+    return withRefreshLock(async () => {
+      const outerGranted = refreshGranted;
+      refreshGranted = true;
+      try {
+        if (!client) throw new Error("Can't refresh session");
+
+        // another tab ended the session while this one waited: a send would only carry a dead cookie
+        if (!authentication.getRefreshCookie()) throw new Error("The session ended in another tab");
+
+        // another tab refreshed or logged in while this one waited: its tokens are the answer
+        const shared = () => {
+          const current = authentication.getAuthToken();
+          return adoptedCount() !== before.adopted && current && authentication.getTokenPayload(current)
+            ? current.token
+            : null;
+        };
+        const sharedBeforeSend = shared();
+        if (sharedBeforeSend) return sharedBeforeSend;
+
+        // another tab refreshed (the marker cookie changed) and its tokens are on the way
+        if (authentication.getRefreshCookie() !== before.marker) {
+          await waitForShared(SHARE_WAIT_MS);
+          const late = shared();
+          if (late) return late;
+        }
+
+        const { data, error }: any = await client.mutate({
+          fetchPolicy: "no-cache",
+          mutation: authRefreshMutationGQL,
+          variables: {
+            scope: config.scope,
+          },
+        });
+
+        // a network or HTTP failure of the refresh ends the session like a thrown error;
+        // a GraphQL error leaves no tokens and is caught below
+        if (error && !CombinedGraphQLErrors.is(error)) throw error;
+
+        if (
+          data?.authRefresh?.tokens?.access &&
+          data?.authRefresh?.tokens?.preview &&
+          data?.authRefresh?.tokens?.refresh
+        ) {
+          const payload = authentication.getTokenPayload(
+            data.authRefresh.tokens.access
+          );
+          const payloadPreview = authentication.getTokenPayload(
+            data.authRefresh.tokens.preview
+          );
+
+          if (payload && payloadPreview) {
+            authentication.setAuthToken(data.authRefresh.tokens.access);
+            authentication.setPreviewToken(data.authRefresh.tokens.preview);
+            authentication.setRefreshCookie(data.authRefresh.tokens.refresh);
+
+            user.setAllowRefresh(true);
+            await user.login(payload.user);
+            // a refresh of this tab that queued before this one, and the other tabs, use these tokens
+            // instead of refreshing with the cookie that is now used up
+            noteOwnTokens();
+            publish("refresh");
+
+            return data.authRefresh.tokens.access.token as string;
+          }
+          throw new Error("Unable to fetch new access token (1)");
+        }
+        throw new Error("Unable to fetch new access token (2)");
+      } catch (error) {
+        await user.logout();
+        throw error;
+      } finally {
+        refreshGranted = outerGranted;
+      }
+    }, { reentrant: true });
 };
 
 const isRefreshAnswer = (error: {
@@ -177,6 +227,8 @@ const MAX_SENDS = 3;
 /** A server asking for a longer wait than this gets no retry: the error reaches the screen instead. */
 const RETRY_AFTER_LIMIT_MS = 20000;
 const TRANSIENT_STATUSES = [408, 429, 502, 503, 504];
+/** The refresh is sent again only after an answer that proves the API did not handle it. */
+const REFRESH_RETRY_STATUSES = [503];
 
 /** A failure without any HTTP answer (the request did not get through): no status, no GraphQL or protocol error. */
 const isNetworkError = (error: unknown) =>
@@ -209,13 +261,18 @@ const createApolloClient = (settings: AppConfig) => {
         delay: (count, _operation, error) =>
           retryAfterOf(error) ?? Math.random() * Math.min(RETRY_AFTER_LIMIT_MS, 500 * 2 ** count),
         // only transient failures of queries are retried: a mutation may have been done by the API
-        // even if its answer was lost
+        // even if its answer was lost. The refresh is the one mutation that is retried, and only when the
+        // API most likely never saw it (no answer at all, or 503): after any other failure the API may
+        // have replaced the refresh token already, and a second send would carry a dead token
         attempts: (count, operation, error) => {
           if (count >= MAX_SENDS) return false;
-          if (operation.operationType !== OperationTypeNode.QUERY) return false;
+          const isRefresh = operation.operationName === "authRefresh";
+          if (!isRefresh && operation.operationType !== OperationTypeNode.QUERY) return false;
           const status = statusOf(error);
           const transient =
-            status === undefined ? isNetworkError(error) : TRANSIENT_STATUSES.includes(status);
+            status === undefined
+              ? isNetworkError(error)
+              : (isRefresh ? REFRESH_RETRY_STATUSES : TRANSIENT_STATUSES).includes(status);
           if (!transient) return false;
           const wait = retryAfterOf(error);
           return wait === undefined || wait <= RETRY_AFTER_LIMIT_MS;
