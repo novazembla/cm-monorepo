@@ -119,3 +119,25 @@ Part of the decisions log (index: `docs/testing/decisions-log.md`). Plan: `docs/
   - harness: `httpAnswer(status, body?, headers?)`.
 - **Alternatives:** see `work/admin-deps/design-WP-S.md` §10; for `authRefresh`: one retry on a network error without answer or 503.
 - **Undo:** `git revert` the WP-S commit, or change the single rule.
+
+### AD-D19 Owner answers to the handover (owner, 2026-11-24)
+- **What:** the owner confirmed OD-1…OD-19 and AD-D18, except OD-12 (replaced by AD-D20), and confirmed the no-WebGL2 notice text (Q-5). The open points of the handover are done in this round as follow-up steps WP11–WP14 and WP15 (re-verification), plan §4a:
+  - Q-1: `LayoutFull` gets its own `<Suspense>`; the WP7 ref guard in the session gate stays;
+  - Q-2: the visual specs wait for the settled page explicitly;
+  - Q-3: the CRA `browserslist` block leaves `apps/backend/package.json`;
+  - Q-4: `FieldInput` no longer spreads `key` into JSX;
+  - Q-7: the API exposes `Retry-After` to the browser (`Access-Control-Expose-Headers`) – an API change in `packages/api`;
+  - Q-8: a tab that was logged out when another tab logs in loads `/` and `RouteHome` decides the landing by role;
+  - Q-9: each module's route list gets its own export name (`locationsRoutes`, …); one shared `BUG_ASSERT` (2000 ms) in the browser-test helpers;
+  - Q-10: a new plan note `docs/upgrade/plan-build-tools.md` records the Vitest `optimizeDeps` warnings for the build-tool round.
+- **Map follow-ups (checklist answers):** the WebGL2 check runs once per page load (the probe's "WebGL context was lost" warning appears once instead of on every map mount; maplibre's own warning on map removal stays). The notice becomes a Chakra warning `Alert` above the map that keeps `role="status"` (polite announcement; the test assertion stays).
+- **Undo:** `git revert` the step commits.
+
+### AD-D20 `authRefresh` is retried when the API most likely never saw it (owner, 2026-11-24; replaces OD-12)
+- **What:** the refresh mutation `authRefresh` is retried on a network error without any answer and on HTTP 503 only, with the query rules otherwise (at most 3 sends, `Retry-After` up to 20 s). Every other mutation is never retried. A 502 or 504 is not retried: the API may have rotated the refresh token already, so a retry would send a dead token.
+- **Alternatives:** the query rule (network, 408, 429, 502, 503, 504); network error only; no retry (OD-12).
+- **Undo:** drop the `authRefresh` exception in the retry rule of `services/apollo.ts`.
+
+### AD-D21 Tab-wide login of a logged-out tab (orchestrator, from the owner's Q-8 answer, 2026-11-24)
+- **What:** `navigate("/")` alone would not help a logged-out tab: no refresh runs there, so `RouteHome` would see no user and send it to `/login`. A logged-out tab therefore loads `/` anew (like the logout path's reload): the session gate refreshes with the shared refresh cookie and `RouteHome` decides by role. A tab with a known user keeps today's in-app navigation by its role. U-UI28's pushed path changes accordingly (owner-decided test change).
+- **Undo:** revert the listener change in `hooks/useAuthTabWideLogInOutReload.ts`.

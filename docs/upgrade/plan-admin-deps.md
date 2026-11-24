@@ -277,6 +277,36 @@ All new tests are green on today's code and pin today's behaviour. The behaviour
 ### WP-V Visual review · WP9 Bug-list step · WP10 Verification · Handover
 As in runbook §3 steps 6–9. WP-V collects the shots of WP1, WP5, WP6, WP7 and WP8m for the owner, unless a step's shots already got approval.
 
+## 4a. Follow-up steps after the handover (AD-D19…AD-D21, owner, 2026-11-24)
+
+Baseline: the WP10 numbers (3224 passed, 322 `[BUG]`, visual 72/72). No bug entry is planned to close; a bug found on the way gets a red-first test (fixed in the step) or an entry. New IDs: KB-19001…19019.
+
+### WP11 Cleanups · Sonnet · alone · targeted gate
+- **Does:** Q-3 removes the `browserslist` block from `apps/backend/package.json`; Q-4 stops `FieldInput.tsx` spreading `key` into JSX; Q-9 renames the eight `moduleRoutes` exports (`locationsRoutes`, `eventsRoutes`, …; `config/routes.ts` imports them without aliases) and keeps one `BUG_ASSERT` (2000 ms, `test/browser/events/fixtures.ts`) that `locations/helpers.ts` re-exports.
+- **Keeps:** every test; the `[BUG]` tests that used the 1500 ms `BUG_ASSERT` still fail by assertion.
+- **Gate:** types, lint, Vitest unit + browser, e2e `admin/routing`, `fallow:dead-code` (both names gone), `verify:build`.
+- **Q-10** (orchestrator, docs only): `docs/upgrade/plan-build-tools.md`.
+
+### WP12 Session follow-ups and the API header · Sonnet · alone · Opus review · full `verify:step`
+- **Q-6 (AD-D20):** `services/apollo.ts` retries `authRefresh` on a network error without answer or 503 (red first: 503 then success → one login, no logout; 502/504 → logout, no retry; network error three times → exactly one logout). The WP-S tests that pin "authRefresh never retried" change (owner-decided, listed old → new).
+- **Q-8 (AD-D21):** `hooks/useAuthTabWideLogInOutReload.ts`: a logged-out tab loads `/` on another tab's login (red first). U-UI28's pushed path changes (owner-decided).
+- **Q-1:** `app/appRoutes.tsx`: `LayoutFull` inside its own `<Suspense>`; the WP7 gate guard stays; `session-gate-lazy-layout-strict` stays green.
+- **Q-7:** `packages/api` CORS options expose `Retry-After`; an integration test (Testcontainers, no `startApi()`) asserts `Access-Control-Expose-Headers`. Effect today is small: the API sends `Retry-After` on rate-limited mutations, which are not retried.
+- **Keeps:** the session set and the "exactly one real authRefresh" e2e tests.
+- **Gate:** `verify:step`, `verify:build`, visual run (the layout's loading view may change; changed shots go to the owner).
+
+### WP13 Map notice and WebGL2 check · Sonnet · alone · Opus review · targeted gate
+- **Does:** `utils/maplibreBaseLayer.ts` checks WebGL2 once per page load (no test-only export: the tests isolate the module cache); the no-WebGL2 notice becomes a Chakra warning `Alert` above the map with `role="status"` (map screens: Location Update, Settings, Tour Update).
+- **Keeps:** `components/map-libraries.browser.test.tsx` assertions; the map e2e tests.
+- **Gate:** types, Vitest browser (`@locations|@tours` areas, components), e2e `@locations|@tours`, visual run of the map screens.
+
+### WP14 Visual specs wait for the settled page · Sonnet · alone · visual run
+- **Does:** the visual specs wait explicitly for a settled page before each shot (fonts loaded, the H-V1 locked type selects, textareas); no shot may need a new baseline. A changed shot goes to the owner.
+- **Gate:** visual project twice in a row, 72/72 both times.
+
+### WP15 Re-verification · Sonnet · alone
+The WP10 checklist again (`work/admin-deps/brief-WP10.md`, run id `admin-deps-wp15`), then the orchestrator updates the handover, the questions document and the decisions.
+
 ## 5. Harness changes and seams
 
 | File | Change | Why | Smoke that proves it |
