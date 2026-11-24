@@ -289,7 +289,7 @@ Baseline: the WP10 numbers (3224 passed, 322 `[BUG]`, visual 72/72). No bug entr
 
 ### WP12 Session follow-ups and the API header · Sonnet · alone · Opus review · full `verify:step`
 - **Q-6 (AD-D20):** `services/apollo.ts` retries `authRefresh` on a network error without answer or 503 (red first: 503 then success → one login, no logout; 502/504 → logout, no retry; network error three times → exactly one logout). The WP-S tests that pin "authRefresh never retried" change (owner-decided, listed old → new).
-- **Q-8 (AD-D21):** `hooks/useAuthTabWideLogInOutReload.ts`: a logged-out tab loads `/` on another tab's login (red first). U-UI28's pushed path changes (owner-decided).
+- **Q-8 (AD-D22, replaces AD-D21 after review):** open tabs share the session over a `BroadcastChannel` (tokens stay in memory) and token refreshes take turns across tabs (Web Locks); another tab's login logs a logged-out tab in without a reload. Design note `work/admin-deps/design-WP12-tabs.md`. e2e: three tabs (login after a logout, zero `authRefresh`) and two tabs reloaded together (exactly one). U-UI28 is driven by a channel message (owner-decided).
 - **Q-1:** `app/appRoutes.tsx`: `LayoutFull` inside its own `<Suspense>`; the WP7 gate guard stays; `session-gate-lazy-layout-strict` stays green.
 - **Q-7:** `packages/api` CORS options expose `Retry-After`; an integration test (Testcontainers, no `startApi()`) asserts `Access-Control-Expose-Headers`. Effect today is small: the API sends `Retry-After` on rate-limited mutations, which are not retried.
 - **Keeps:** the session set and the "exactly one real authRefresh" e2e tests.
