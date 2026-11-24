@@ -9,7 +9,7 @@ npm run package:api:db:seed:dev:init
 - **Empties the database first** (every table, `TRUNCATE … RESTART IDENTITY`) and removes the seed's files (`public/img/seed/`, `csv/seed/`). It refuses to run when the database host is not local, when `NODE_ENV=production`, or without `--reset` (the npm script passes it).
 - Runs from source with `tsx` (no build needed); reads `DATABASE_URL` and `BASE_URL_API` from `.env`.
 - Takes about 20 s, including the image conversion with the app's own converter.
-- Content is deterministic; **dates are relative to the day of the run**, so "today", "this weekend" and "upcoming" always match something. Re-run the seed to move them.
+- Content is deterministic; **dates are relative to the day of the run**, so "today", "this weekend" and "upcoming" always match something. Re-run the seed to move them. The berlin.de dump moves by whole days so its recording day lands on the run day: the same imported events and dates exist on every day, and the IDs and slugs of all records except the CSV-imported events are the same on every day (the slugs of the CSV-imported events are random per run).
 - Verified by `packages/api/test/integration/seeds/dev-seed.test.ts` (Testcontainers database, never the dev database).
 - **Cron jobs change the data while the API runs** (`npm run dev`): at 04:00 `cronDbClearItems` removes `Event: expired homepage highlight` from the highlights; at 06:00 the berlin.de calendar import runs. The seed creates an import owner (`owns-imports@user.com`), so that import now succeeds and adds live events from berlin.de over the network, which changes the counts and the pages of the event list. Re-run the seed to get back to the planned data set.
 

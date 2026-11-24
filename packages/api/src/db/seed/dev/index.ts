@@ -1007,8 +1007,10 @@ const postal = (o: any) =>
 
 async function seedImportedEvents(ctx: SeedContext) {
   const data = ctx.eventData;
-  // shift the dump by whole weeks so its first day lands on (or just before) the run day; weekdays stay right
-  const shift = Math.floor(daysBetween(data.recordedOn, TODAY) / 7) * 7;
+  // shift the dump by whole days so its recording day lands on the run day: the same events and dates
+  // survive on every day, so the IDs of all later events do not depend on the weekday (the weekdays of
+  // the imported events do move with the run day)
+  const shift = daysBetween(data.recordedOn, TODAY);
   const owner = ctx.users.ownsImports.id;
   const catTerm: Record<string, number> = {};
   const eventTypeTerms = await ctx.prisma.term.findMany({

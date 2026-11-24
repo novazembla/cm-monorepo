@@ -58,6 +58,12 @@ Runbook: `docs/runbook.md`
 
 ### WP4 Spike: staging API from source (`staging` worktree, no commit)
 - Run `packages/api/src/index.ts` of `staging` under `tsx` against a throwaway Postgres migrated with Prisma 3 (`migrate deploy --schema`). Findings in this plan.
+- **Findings (2026-11-24):** works. READY in about 5 s; `migrate deploy` from empty gives the staging schema (`migrate diff` reports no difference).
+  - **Working directory:** run from an empty temporary directory outside the repo. dotenv then reads no `.env`, nexus writes no typegen into the tree (its paths follow the working directory; it logs one harmless error under `NODE_ENV=test`), the logs land there, and the cron spawns (`<cwd>/packages/api/dist/scripts/*.js`) exit at once.
+  - **Environment and imports:** set the environment before a dynamic import of the API. Apply `apps/api/culturemap.js`, then `config.updateCors` with the origin list (CORS checked: 4502 allowed, others get no Allow-Origin header). `@culturemap/core` dist and the Prisma client must be built first.
+  - **In-process crons stay active,** as in `e2e/stack.ts`: housekeeping (expired tokens, unused images and files) and the 04:00 clear of expired events. The WP2 design note decides for both branches.
+  - **Container stop:** Ryuk removes the container about 9 s after the process exits; await `container.stop()` before exiting.
+  - **Seed port:** the dev seed must not import bare `"utils"`; under tsx the tsconfig `paths` don't apply outside the repo.
 
 ### WP5 Dependencies (`staging` branch, alone)
 - `tsx`, `testcontainers`, `@testcontainers/postgresql` with exact versions; lockfile; `build:api` unchanged.
@@ -93,7 +99,7 @@ The file `work/fe-seed-questions.md` wins.
 | Q4 | Admin e2e map at 4590 | answered: (c), development only (D5) |
 
 ## 7. Orchestration
-- **Order:** WP0 → staging WP4, WP5 (worktree, may start right after approval) → WP1 → WP6 (needs WP1's files) → WP2, WP7 → WP3 → WP8 → verification.
+- **Order:** WP0 → staging WP5 then WP4 (worktree; WP5 first because npm 11 skips the install scripts without an `allowScripts` block, so Prisma engines and bcrypt are missing until WP5) → WP1 → WP6 (needs WP1's files) → WP2, WP7 → WP3 → WP8 → verification.
 - **Run alone:** WP0, WP5, every gate, every smoke (port 4599 and the e2e ports), the visual run, WP8.
 - **Agents:** Sonnet implements, Opus writes the WP2 design note and reviews WP1, WP2, WP3, WP6 and WP7.
 

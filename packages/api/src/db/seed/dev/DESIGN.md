@@ -12,16 +12,16 @@ Status: implemented in this folder; usage and feature list in `README.md` · Sco
 
 ## Decisions taken
 
-| Topic              | Decision                                                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Frontend e2e       | Not part of this work. Admin e2e keeps its isolated per-test `resetAndSeed()` + factories; the dev data set is never used by tests.                                                                    |
-| Images             | Wikimedia Commons, Public Domain / CC0 / CC BY / CC BY-SA, with credits.                                                                                                                               |
-| Dates              | Relative to the day of the run.                                                                                                                                                                        |
-| Titles             | Feature records named after the feature; filler records realistic.                                                                                                                                     |
-| Event content      | Based on the berlin.de calendar dump `data/test.json` (207 Lichtenberg events, 2023; gitignored), anonymised with `test/fixtures/berlin-de/anonymise.ts`, about 75 kept and committed as a seed asset. |
-| Event types        | Veranstaltungsart holds the berlin.de categories the seeded events use (as a real import leaves it), `Ausstellungen` and `Lesung` included.                                                            |
-| Venues             | The dump's venues (`veranstaltungsorte`) become real Lichtenberg locations; their events are linked to them.                                                                                           |
-| Accessibility keys | Barrierefreiheit gets `hasIcons` and `berlinDeKey` on the matching terms, as the import expects.                                                                                                       |
+| Topic              | Decision                                                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend e2e       | The frontend's e2e uses this data set through `npm run e2e:serve-api`, in a throwaway database it starts and seeds itself (see the entry point's docs). Admin e2e keeps its isolated per-test `resetAndSeed()` + factories. Tests never use a developer's database. |
+| Images             | Wikimedia Commons, Public Domain / CC0 / CC BY / CC BY-SA, with credits.                                                                                                                                                                                            |
+| Dates              | Relative to the day of the run.                                                                                                                                                                                                                                     |
+| Titles             | Feature records named after the feature; filler records realistic.                                                                                                                                                                                                  |
+| Event content      | Based on the berlin.de calendar dump `data/test.json` (207 Lichtenberg events, 2023; gitignored), anonymised with `test/fixtures/berlin-de/anonymise.ts`, about 75 kept and committed as a seed asset.                                                              |
+| Event types        | Veranstaltungsart holds the berlin.de categories the seeded events use (as a real import leaves it), `Ausstellungen` and `Lesung` included.                                                                                                                         |
+| Venues             | The dump's venues (`veranstaltungsorte`) become real Lichtenberg locations; their events are linked to them.                                                                                                                                                        |
+| Accessibility keys | Barrierefreiheit gets `hasIcons` and `berlinDeKey` on the matching terms, as the import expects.                                                                                                                                                                    |
 
 ## Naming convention
 
@@ -85,7 +85,7 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 
 - `scripts/seed/build-event-data.ts` (authoring, run by hand with `tsx`): reads `data/test.json`, anonymises it with the fixture's `anonymise()`, keeps the venues inside the area ellipse and about 75 of their events (a spread of categories, free/paid, single/multi-date, with and without English title), and writes `packages/api/src/db/seed/dev/assets/berlin-de-events.json` (committed). Venue coordinates are looked up once (Nominatim, 1 request/s) and committed in the same file; the seed never geocodes.
 - The seed writes these events the way `import.berlin.de.calendar.ts › doChores` does (title/slug pattern `veranstaltung-<slug>-<id>`, HTML description, `organiser`, `address`, `socialMedia.website`, `meta.{event,veranstalter,veranstaltungsort}`, `importedEventHash`, `isImported`, terms from `kategorie_ids` and venue accessibility), with the intended `isFree` (known bug BD-1 makes the real import store `false`).
-- Dates: all dates of the dump are shifted by the same whole number of weeks so the dump's recording day lands on the run day (weekdays stay right); some events are shifted into the past.
+- Dates: all dates of the dump are shifted by the same whole number of days so the dump's recording day lands on the run day. The same imported events and dates exist on every day, so the IDs and slugs of all records except the CSV-imported events are the same on every day (the slugs of the CSV-imported events are random per run). The weekdays of the imported events move with the run day.
 - Feature events (`Event: …`) and the events of the other statuses are written by hand on top.
 
 ## Location grouping and geography
