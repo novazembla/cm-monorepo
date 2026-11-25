@@ -12,7 +12,14 @@ import { describe, expect, it } from "vitest";
 import { getFactories, sql, testDb } from "../../support/db";
 import { ImageStatus, PublishStatus } from "../../support/factories";
 import { apiModule } from "../../support/interleave";
-import { addDays, ago, days, toBerlinDay } from "../../support/time";
+import {
+  addDays,
+  ago,
+  berlin,
+  days,
+  freezeDate,
+  toBerlinDay,
+} from "../../support/time";
 
 const clearItems = async () =>
   (
@@ -118,6 +125,45 @@ describe("clear items: trash purge", () => {
     expect(images.filter((i) => i.status !== ImageStatus.DELETED)).toEqual([]);
   });
 
+  it("[BUG] KB-818 after the purge of an event its hero image is marked DELETED or removed", async () => {
+    const ev = await getFactories().event({
+      status: PublishStatus.TRASHED,
+      heroImage: true,
+    });
+    const imageId = (await testDb().event.findUniqueOrThrow({
+      where: { id: ev.id },
+    }))!.heroImageId!;
+    await setUpdatedAt("Event", ev.id, ago(days(91)));
+
+    await clearItems();
+
+    if (await testDb().event.findUnique({ where: { id: ev.id } }))
+      throw new Error("setup: the event was not purged");
+    const images = await testDb().image.findMany({
+      where: { id: imageId },
+      select: { id: true, status: true },
+    });
+    expect(images.filter((i) => i.status !== ImageStatus.DELETED)).toEqual([]);
+  });
+
+  it("[BUG] KB-818 after the purge of a page its hero image is marked DELETED or removed", async () => {
+    const page = await getFactories().page({
+      status: PublishStatus.TRASHED,
+      heroImage: true,
+    });
+    await setUpdatedAt("Page", page.id, ago(days(91)));
+
+    await clearItems();
+
+    if (await testDb().page.findUnique({ where: { id: page.id } }))
+      throw new Error("setup: the page was not purged");
+    const images = await testDb().image.findMany({
+      where: { id: page.heroImage!.id },
+      select: { id: true, status: true },
+    });
+    expect(images.filter((i) => i.status !== ImageStatus.DELETED)).toEqual([]);
+  });
+
   it("the purge leaves a trashed location that a tour stop uses, and the tour stop, in place (L-H9)", async () => {
     const f = getFactories();
     const used = await f.location({
@@ -153,6 +199,21 @@ describe("clear items: trash purge", () => {
 });
 
 describe("clear items: homepage highlights", () => {
+  it("[BUG] KB-817 a highlighted event stays on the homepage on the morning of its last day", async () => {
+    const ev = await getFactories().event({
+      title: "Last day",
+      dates: [{ day: "2030-04-01", begin: "20:00", end: "23:00" }],
+    });
+    await setHighlights([{ type: "event", id: ev.id }]);
+    freezeDate(berlin("2030-04-01 08:00"));
+
+    await clearItems();
+
+    expect((await highlightsRow()).value.json).toEqual([
+      { type: "event", id: ev.id },
+    ]);
+  });
+
   it("a run that removes no highlight does not rewrite the highlights setting (L-H3)", async () => {
     const f = getFactories();
     const ev = await f.event({

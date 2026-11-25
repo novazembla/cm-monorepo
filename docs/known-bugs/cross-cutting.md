@@ -105,7 +105,10 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What the code does:** `lastEventDate` holds Berlin midnight at the start of an event's last day. The highlight cleanup drops a highlighted event once `lastEventDate <= now`, and `Location.events` and `quickSearch` show only events with `lastEventDate` after today's midnight. All three therefore hide an event from the start of its last day.
 - **What it should do:** an event stays visible (in homepage highlights, the location's event list and the quick search) until its last day is over in Berlin (owner, 2026-11-19, round-two owner question Q27 and Q30).
 - **Where:** `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (highlights); `packages/api/src/scripts/settings.homepage.highlights.clear.ts › doChores`; `packages/api/src/schema/location.ts › Location` (`events` field); `packages/api/src/schema/search.ts › builder.queryFields` (`quickSearch`, events)
-- **Proven by:** pending – round three (cross-cutting sweep; rule set by the owner's answer)
+- **Proven by:**
+  - `packages/api/test/integration/content/event-location-api.test.ts › [BUG] KB-817 a location still lists its event on the last day of the event`
+  - `packages/api/test/integration/content/search-map-homepage-api.test.ts › [BUG] KB-817 quickSearch still finds an event on the last day of the event`
+  - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] KB-817 a highlighted event stays on the homepage on the morning of its last day`
 
 ### KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever
 - **Severity:** low
@@ -115,7 +118,11 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **What the code does:** `daoEvent.delete`, `daoTour.delete`, `daoPage.delete` and the purge in `cronDbClearItems` delete the record but leave its hero image row READY and its files in `public/`. Nothing removes them later.
 - **What it should do:** images and other files that are no longer used are removed (owner, 2026-11-19, round-two owner question Q31), e.g. marked DELETED so housekeeping deletes the files, as for profile images.
 - **Where:** `packages/api/src/dao/model.ts › defineModelDao` (`delete`); `packages/api/src/cron-jobs/cronDbClearItems.ts › cronDbClearItems` (purge of events, tours, pages)
-- **Proven by:** pending – round three (cross-cutting sweep; rule set by the owner's answer)
+- **Proven by:**
+  - `packages/api/test/integration/events/event-delete.test.ts › [BUG] KB-818 after eventDelete the event's hero image is marked DELETED or removed`
+  - `packages/api/test/integration/content/page-api.test.ts › [BUG] KB-818 after pageDelete the page's hero image is marked DELETED or removed`
+  - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] KB-818 after the purge of an event its hero image is marked DELETED or removed`
+  - `packages/api/test/integration/housekeeping/clear-items.test.ts › [BUG] KB-818 after the purge of a page its hero image is marked DELETED or removed`
 - **Security:** judged not a security issue, but a retention problem: files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
 
 ### KB-9101 Deleting or purging a location leaves its hero image, gallery images and files for ever

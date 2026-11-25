@@ -15,6 +15,7 @@ import {
   startGeocoderStub,
 } from "../../support/geocoder";
 import { PublishStatus } from "../../support/factories";
+import { berlin, freezeDate, useTimeZone } from "../../support/time";
 import { connectLocationTerms, contentSetting } from "./helpers";
 
 const QUICK_SEARCH = `query ($search: String!, $lang: String!, $modules: [String], $termIds: [Int]) {
@@ -171,6 +172,33 @@ describe("quickSearch", () => {
     });
     expect(miss.errors).toBeUndefined();
     expect(miss.data).toEqual({ quickSearch: [] });
+  });
+});
+
+describe("quickSearch on the morning of the last day of an event (Europe/Berlin)", () => {
+  useTimeZone("Europe/Berlin");
+
+  it("[BUG] KB-817 quickSearch still finds an event on the last day of the event", async () => {
+    const api = await startApi();
+    const f = getFactories();
+    const event = await f.event({
+      title: "Quokkanacht",
+      dates: [{ day: "2030-04-01", begin: "20:00", end: "23:00" }],
+    });
+    freezeDate(berlin("2030-04-01 08:00"));
+
+    const res = await api.gql(QUICK_SEARCH, {
+      search: "quokkanacht",
+      lang: "de",
+      modules: ["event"],
+    });
+
+    expect(res.errors).toBeUndefined();
+    expect(
+      res.data.quickSearch.flatMap((r: { items: { id: number }[] }) =>
+        r.items.map((i) => i.id)
+      )
+    ).toEqual([event.id]);
   });
 });
 

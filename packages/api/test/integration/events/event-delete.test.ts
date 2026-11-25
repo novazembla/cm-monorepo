@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
-import { PublishStatus } from "../../support/factories";
+import { ImageStatus, PublishStatus } from "../../support/factories";
 import {
   EVENT_HERO_QUERY,
   IMAGE_DELETE_MUTATION,
@@ -60,6 +60,28 @@ describe("eventDelete", () => {
     expect(
       await testDb().image.findUnique({ where: { id: heroImageId! } })
     ).not.toBeNull();
+  });
+
+  it("[BUG] KB-818 after eventDelete the event's hero image is marked DELETED or removed", async () => {
+    const api = await startTestApi();
+    const ev = await getFactories().event({ heroImage: true });
+    const heroImageId = (
+      await testDb().event.findUniqueOrThrow({ where: { id: ev.id } })
+    ).heroImageId!;
+    const editor = await api.loginAs("editor");
+
+    const res = await api.gql(
+      eventDeleteMutationGQL,
+      { id: ev.id },
+      { as: editor }
+    );
+    expect(res.errors).toBeUndefined();
+
+    const images = await testDb().image.findMany({
+      where: { id: heroImageId },
+      select: { id: true, status: true },
+    });
+    expect(images.filter((i) => i.status !== ImageStatus.DELETED)).toEqual([]);
   });
 
   it("E33 a contributor cannot delete a foreign event; it is still present", async () => {

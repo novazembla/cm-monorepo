@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
+import { PublishStatus } from "../../support/factories";
 import { connectLocationTerms, contentSetting } from "./helpers";
 
 const SETTINGS =
@@ -241,6 +242,37 @@ describe("settings", () => {
         taxonomies: [],
       },
     });
+  });
+
+  it("[BUG] KB-815 frontendSettings term counts include only published events and locations", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const tax = await f.taxonomy({
+      name: "Zaehlung",
+      modules: ["event", "location"],
+      terms: ["Zaehlterm"],
+    });
+    await f.setting({
+      key: "taxMapping",
+      json: { typeOfInstitution: String(tax.id) },
+    });
+    const termId = tax.terms[0].id;
+    await f.event({ termIds: [termId], status: PublishStatus.PUBLISHED });
+    await f.event({ termIds: [termId], status: PublishStatus.DRAFT });
+    await f.event({ termIds: [termId], status: PublishStatus.TRASHED });
+    const published = await f.location({ status: PublishStatus.PUBLISHED });
+    const draft = await f.location({ status: PublishStatus.DRAFT });
+    await connectLocationTerms(published.id, [termId]);
+    await connectLocationTerms(draft.id, [termId]);
+
+    const res = await api.gql(FRONTEND_SETTINGS);
+
+    expect(res.errors).toBeUndefined();
+    const taxonomy = res.data.frontendSettings.taxonomies.find(
+      (t: { id: number }) => t.id === tax.id
+    );
+    expect(taxonomy.terms).toHaveLength(1);
+    expect(taxonomy.terms[0]._count).toEqual({ locations: 1, events: 1 });
   });
 });
 

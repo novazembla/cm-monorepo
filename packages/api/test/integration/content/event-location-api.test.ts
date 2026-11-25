@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
-import { berlin } from "../../support/time";
+import { berlin, freezeDate, useTimeZone } from "../../support/time";
 import {
   createPayload as eventCreatePayload,
   dateRow,
@@ -437,6 +437,28 @@ describe("reading locations", () => {
         `${c.name} refresh`
       ).toBe(true);
     }
+  });
+});
+
+describe("an event on the morning of its last day (Europe/Berlin)", () => {
+  useTimeZone("Europe/Berlin");
+
+  it("[BUG] KB-817 a location still lists its event on the last day of the event", async () => {
+    const api = await startApi();
+    const f = getFactories();
+    const loc = await f.location();
+    const ev = await f.event({
+      dates: [{ day: "2030-04-01", begin: "20:00", end: "23:00" }],
+      locationIds: [loc.id],
+    });
+    freezeDate(berlin("2030-04-01 08:00"));
+
+    const res = await api.gql(LOCATION, { id: loc.id });
+
+    expect(res.errors).toBeUndefined();
+    expect(res.data.location.events).toEqual([
+      { id: ev.id, title: expect.any(Object) },
+    ]);
   });
 });
 

@@ -216,3 +216,32 @@ describe("eventSuggestion hero image: what a suggestion may name", () => {
     expect(await testDb().event.count()).toBe(0);
   });
 });
+
+describe("eventSuggestion dates", () => {
+  it("[BUG] KB-819 an anonymous eventSuggestion with a date that ends before it begins is rejected, no event stored", async () => {
+    const api = await startTestApi();
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const { heroImage: _none, ...data } = suggestion(undefined);
+
+    const res = await api.gql(EVENT_SUGGESTION, {
+      data: {
+        ...data,
+        dates: {
+          create: [
+            {
+              date: berlin("2030-07-01 00:00").toISOString(),
+              begin: berlin("2030-07-01 19:00").toISOString(),
+              end: berlin("2030-07-01 17:00").toISOString(),
+            },
+          ],
+        },
+      },
+    });
+
+    expect(res.errors?.[0]).toBeDefined();
+    expect(await testDb().event.count()).toBe(0);
+  });
+});

@@ -138,3 +138,10 @@
 - **Never during the run:** pushes, merges, tags, or anything that waits for a permission prompt (commands stay simple, `rm` as a direct command only).
 - **Who:** owner (unattended run); orchestrator (judgement-call policy)
 - **Undo:** none needed.
+
+### D19 Own baseline in WP0; code work before the baseline happens in agent worktrees (orchestrator, overnight, for owner review) – round
+- **What:**
+  - router-8's last full gate cannot serve as the baseline (D6): its results are cleaned and later commits changed code. WP0 runs its own `verify:step`.
+  - While the test rig is busy (frontend session), the owner allowed agents to start writing code, with no test runs. They work in their own git worktrees so the main tree stays untouched for the baseline. After the baseline, each worktree's diff moves into the main tree and the step's checks run there.
+- **Who:** orchestrator (owner allowed agents to start, 2026-11-25)
+- **Undo:** none needed.
