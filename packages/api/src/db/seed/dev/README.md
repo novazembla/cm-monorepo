@@ -11,7 +11,24 @@ npm run package:api:db:seed:dev:init
 - Takes about 20 s, including the image conversion with the app's own converter.
 - Content is deterministic; **dates are relative to the day of the run**, so "today", "this weekend" and "upcoming" always match something. Re-run the seed to move them. The berlin.de dump moves by whole days so its recording day lands on the run day: the same imported events and dates exist on every day, and the IDs and slugs of all records except the CSV-imported events are the same on every day (the slugs of the CSV-imported events are random per run).
 - Verified by `packages/api/test/integration/seeds/dev-seed.test.ts` (Testcontainers database, never the dev database).
-- **Cron jobs change the data while the API runs** (`npm run dev`): at 04:00 `cronDbClearItems` removes `Event: expired homepage highlight` from the highlights; at 06:00 the berlin.de calendar import runs. The seed creates an import owner (`owns-imports@user.com`), so that import now succeeds and adds live events from berlin.de over the network, which changes the counts and the pages of the event list. Re-run the seed to get back to the planned data set.
+- **Cron jobs change the data while the API runs** (`npm run dev`; `CRON_JOBS_DISABLED=1` turns them off): at 04:00 `cronDbClearItems` removes `Event: expired homepage highlight` from the highlights; at 06:00 the berlin.de calendar import runs. The seed creates an import owner (`owns-imports@user.com`), so that import now succeeds and adds live events from berlin.de over the network, which changes the counts and the pages of the event list. Re-run the seed to get back to the planned data set.
+
+## Serving the seed to the frontend's e2e
+
+```sh
+npm run e2e:serve-api
+```
+
+Starts a throwaway Postgres (own Testcontainers container), migrates it, runs this seed and serves the API from source. It prints `READY http://127.0.0.1:4599` on stdout when the API answers a real GraphQL request. Its own messages go to stderr with the prefix `[serve-api]`; stdout also carries the API's and the seed's log lines, so match the line `^READY ` (it is printed once). Run it in the monorepo, on any branch.
+
+- **Before the first run:** `npm install`, `npm run package:core:build` and `npm run package:api:db:generate` (the Prisma client). The entry point also builds `@culturemap/core` when its `dist` is missing or older than its source, and generates the Prisma client when it is missing. Docker must run.
+- **Playwright `webServer`:** `cwd` the monorepo, `url: "http://127.0.0.1:4599/health"` (or wait for the `READY` line with `stdout: "pipe"`), `timeout: 240_000` (first image pull, a core build, the seed takes about 20 s), `reuseExistingServer: false`, and `gracefulShutdown: { signal: "SIGTERM", timeout: 20_000 }`. Without the graceful shutdown Playwright kills the process group, the container is then removed by the Testcontainers reaper about 10 s later, and the next start cleans up what is left.
+- **API:** `NEXT_PUBLIC_API_URL=http://127.0.0.1:4599`; GraphQL at `/graphql`; images at `http://127.0.0.1:4599/img/seed/...`. Port, URL and database name are fixed. CORS allows only the origin `http://127.0.0.1:4502` (not `localhost:4502`).
+- **Preview:** the API has no preview secret. The test logs in from Node with `authLogin(scope: "backend", email: "editor@user.com", password: "editor") { tokens { preview { token expires } } }`; the preview token lives 40 minutes and gives read access. It then opens `http://127.0.0.1:4502/api/preview?secret=<PREVIEW_SECRET>&token=<token>&slug=<path>`; the frontend's own route compares `secret` with its `PREVIEW_SECRET` (a frontend-only value) and keeps the token. `JWT_SECRET` is fixed to `test-secret-0123456789abcdef0123456789abcdef`, which only matters for a test that signs its own tokens (not recommended). Where the branch differs: on `chore/upgrade` a preview token is accepted only for queries whose root fields are all among `event, frontendSettings, homepage, location, page, tour`; on `staging` for any query.
+- **Logins:** the table below (password = role name).
+- **Cron jobs are off:** the entry point sets `CRON_JOBS_DISABLED=1`, so the API creates no cron job and the seeded records keep their status for the whole run (for example `Export: waiting to be processed`). Production must not set it; a developer may set it locally for `npm run dev`.
+- **Not stable between runs:** the slugs of the three CSV-imported events (random per run); `createdAt` and `updatedAt`; every date and the `today` / `this weekend` records are relative to the run day (a run across midnight shifts "today").
+- **Stopping:** SIGTERM and SIGINT stop the container and remove `e2e/.serve-api.state.json`. A failing exit stops the container but keeps the state file and the temp working directory (for the logs); after that, or after a kill, the next start removes the dead run's container, directory and state file. A second start while one runs, or with port 4599 in use, fails at once with a message and starts nothing.
 
 ## Logins
 

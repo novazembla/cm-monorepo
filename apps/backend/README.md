@@ -8,13 +8,13 @@ All configuration is fixed at build time. Changing a value means building again.
 
 Vite puts `VITE_*` variables into the built files, so they are public. Do not put anything secret in them (see the note on the preview secret).
 
-| Variable                | Used for                                                            | Notes                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`          | URL of the API. The GraphQL endpoint is `VITE_API_URL` + `/graphql` | Must be the public `BASE_URL_API` of the API, no trailing slash                                                                                    |
-| `VITE_FRONTEND_URL`     | URL of the public website. Used for the preview links               | Same value as `BASE_URL_FRONTEND` of the API                                                                                                       |
-| `VITE_PREVIEW_SECRET`   | Put in the preview link `<frontend>/api/preview?secret=...`         | Must be the same secret the frontend checks. The API does not read it. It ends up in the built files, so everyone who can load the app can read it |
-| `VITE_MAP_JSON`         | URL of the map style JSON (`mapStyleUrl`)                           | If unset the app uses the text `undefined` as the URL, so set it                                                                                   |
-| `VITE_DEFAULT_LANGUAGE` | Default language                                                    | Optional, default `de`                                                                                                                             |
+| Variable                | Used for                                                            | Notes                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`          | URL of the API. The GraphQL endpoint is `VITE_API_URL` + `/graphql` | Must be the public `BASE_URL_API` of the API, no trailing slash                                                                                                 |
+| `VITE_FRONTEND_URL`     | URL of the public website. Used for the preview links               | Same value as `BASE_URL_FRONTEND` of the API                                                                                                                    |
+| `VITE_PREVIEW_SECRET`   | Put in the preview link `<frontend>/api/preview?secret=...`         | Must be the same secret the frontend checks. The API does not read it. It ends up in the built files, so everyone who can load the app can read it              |
+| `VITE_MAP_JSON`         | URL of the map style JSON (`mapStyleUrl`)                           | If unset the app uses the text `undefined` as the URL, so set it. For development against the local `cm-map` container: `http://127.0.0.1:4590/culturemap.json` |
+| `VITE_DEFAULT_LANGUAGE` | Default language                                                    | Optional, default `de`                                                                                                                                          |
 
 ### The two build commands
 

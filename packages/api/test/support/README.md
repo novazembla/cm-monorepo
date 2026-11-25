@@ -38,7 +38,7 @@ Rules:
 - `startTestApi()` serves GraphQL Yoga through `mountGraphQL`. Its GraphQL rate limits (`graphqlRateLimit`) are 1000 per minute (`TEST_GRAPHQL_RATE_LIMIT`, set after `culturemap.js` and before `opts.config`), so a file's many logins never meet them. `startTestApi({ rateLimits: "production" })` keeps the site config's values (10 per minute) for the tests of the limits (`auth/login-rate`, `users-auth/mail-rate-limit*`); each file has its own API and so its own count. The child API (`child-api-entry.ts`) and the e2e stack (`e2e/stack.ts`) use the 1000 default too.
 - Factories write through Prisma, not the API. They set `fullText` like the DAO does. Default event: PUBLISHED, owner = baseline editor, one date 2030-05-01 10:00–18:00 Berlin, title `Event <n>`, slugs `event-<n>` / `event-<n>-en`.
 - Only `Date` may be faked: faking timers stalls Prisma and pg.
-- Never import `apps/api/src/index.ts` and never call `startApi()`.
+- Never import `apps/api/src/index.ts` and never call `startApi()`. The only callers outside `apps/api` are the two e2e API servers `e2e/stack.ts` and `e2e/serve-api.ts` (no test calls it). The cron switch is tested through `startCronJobs()` (`unit/config/cron-switch.test.ts`).
 - The berlin.de fixture (`fixtures/berlin-de/base.json`, `index.json`, `base.meta.json`) is recorded and anonymised. Re-record with `npm run fixtures:berlin:record`; this is the only command that contacts berlin.de. Freeze `Date` at the `recordedAt` day 08:00 Berlin so recorded dates stay in the future.
 - The frontend fixture (`fixtures/frontend/documents.json`) holds the GraphQL documents of the public frontend (name, file, operation, root fields, variables, printed source, and the `preview` flag for documents the frontend sends with the preview token). Read it only through `support/frontend-documents.ts` (`loadFrontendDocuments()`, `previewDocuments()`, `previewRootFields()`). Re-record with `npm run fixtures:frontend:record` (`-- --check` compares without writing); only that script reads `../frontend`, tests never do.
 
@@ -118,6 +118,8 @@ Smoke tests show each one in use: `packages/api/test/integration/smoke/loc-helpe
 - Behaviour seen (not pinned by the smoke): the address search sends one `geocode` query per keystroke once 5 characters are typed (each after the 1 s debounce), so type exactly 5 characters when a test counts queries.
 
 **e2e** (`e2e/support/`, `e2e/stack.ts`)
+
+- `e2e/serve-api.ts` (with the branch adapter `e2e/serve-api-branch.ts`) is not part of the Playwright run: `npm run e2e:serve-api` serves the dev seed to the frontend's e2e, reusing `TEST_ENV`, `startTestPostgres`, `migrateDeploy` and `ensurePrismaClient`. Values and contract: the section "Serving the seed to the frontend's e2e" in `packages/api/src/db/seed/dev/README.md`.
 
 - The stack starts a Nominatim and a HERE stub on loopback before the API and points `geoCodingBaseUrls` (komoot at the refused black-hole URL) and **both** `geoCodingProvider` keys (`here`) at them; `HERE_API_KEY` is a dummy. URLs are in `.state.json` (`geocoder`).
 - `geocoder.ts`: `await resetGeocoderStubs()` (default answers – one Berlin point – and empty logs; call it in `beforeEach`), `e2eGeocoder("nominatim" | "here").respondWith(r) / .respondSequence(rs) / .requests()` (→ `[{ method, path, query }]`), `featureCollection`, `hereItems`. The admin address search uses Nominatim (`query.q` = "<text> berlin germany"); location suggestions and the location import use HERE. No `hold()` in e2e.

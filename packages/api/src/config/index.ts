@@ -294,6 +294,13 @@ const corsAllowedOrigins = parseCorsAllowedOrigins(
 /** The allowlist parsed when the config was loaded. */
 export const getCorsAllowedOrigins = (): string[] => corsAllowedOrigins;
 
+/** CRON_JOBS_DISABLED: "true" or "1" keeps startApi() from creating its cron jobs. Read when the config loads. */
+const cronJobsDisabled = ["true", "1"].includes(
+  process.env.CRON_JOBS_DISABLED ?? ""
+);
+
+export const getCronJobsDisabled = (): boolean => cronJobsDisabled;
+
 export const assertUploadConfig = (
   uploads: Record<ApiUploadKind, ApiUploadRule>
 ): void => {

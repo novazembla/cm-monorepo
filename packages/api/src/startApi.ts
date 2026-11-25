@@ -1,7 +1,6 @@
 import Graceful from "@ladjs/graceful";
 // import Bree from "bree";
 // import { join } from "path";
-import { CronJob } from "cron";
 
 // !!!! Attention main thread also has to import "sharp" to ensure that the C libraries are always available in worker threads
 import "sharp";
@@ -11,13 +10,7 @@ import { app, addTerminatingErrorHandlingToApp } from "./app.js";
 import { getApiConfig } from "./config/index.js";
 import { logger } from "./services/serviceLogging.js";
 import { prismaDisconnect } from "./db/client.js";
-import {
-  cronDbClearItems,
-  cronDbHouseKeeping,
-  cronDbImageResize,
-  cronGenerateSitemaps,
-  cronImportCalendar,
-} from "./cron-jobs/index.js";
+import { startCronJobs } from "./cron-jobs/startCronJobs.js";
 
 export const startApi = async () => {
   const apiConfig = getApiConfig();
@@ -65,50 +58,13 @@ export const startApi = async () => {
       // });
       // await bree.start();
 
-      const cronJobGenerateSitemaps = new CronJob(
-        "15 6,10,14,18,22 * * *", // cronTime
-        cronGenerateSitemaps, // onTick
-        null, // onComplete
-        true // start
-      );
-
-      const cronJobDbImageResize = new CronJob(
-        process.env.NODE_ENV === "production" ? "*/1 * * * *" : "*/2 * * * *", // cronTime
-        cronDbImageResize, // onTick
-        null, // onComplete
-        true // start
-      );
-
-      const cronJobDbHouseKeeping = new CronJob(
-        process.env.NODE_ENV === "production" ? "*/1 * * * *" : "*/2 * * * *", // cronTime
-        cronDbHouseKeeping, // onTick
-        null, // onComplete
-        true // start
-      );
-
-      const cronJobImportCalendar = new CronJob(
-        "0 6 * * *", // cronTime
-        cronImportCalendar, // onTick
-        null, // onComplete
-        true // start
-      );
-
-      const cronJobDbClearItems = new CronJob(
-        "0 4 * * *", // cronTime
-        cronDbClearItems, // onTick
-        null, // onComplete
-        true // start
-      );
+      const cronJobs = startCronJobs();
 
       const graceful = new Graceful({
         logger,
         customHandlers: [
           () => {
-            cronJobDbClearItems.stop();
-            cronJobDbImageResize.stop();
-            cronJobDbHouseKeeping.stop();
-            cronJobGenerateSitemaps.stop();
-            cronJobImportCalendar.stop();
+            cronJobs.stop();
             logger.info("Stopped cron jobs");
           },
           // () => {

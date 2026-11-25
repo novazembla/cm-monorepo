@@ -31,6 +31,7 @@ The general deploy steps are in the root `README.md` (section "Deploy notes for 
 - [ ] **`CORS_ALLOWED_ORIGINS`** in `.env` of **both** checkouts (`cm-api-build` and `cm-api-live`; the deploy swaps them): the admin app's origin and the public frontend's origin. Without it, the API falls back to `BASE_URL_FRONTEND` and `BASE_URL_BACKEND`.
 - [ ] **Apache `.htaccess` of the API:** remove the three CORS lines (`SetEnvIf Origin …`, `Header set Access-Control-Allow-Origin …`, `Header merge Vary "Origin"`). The API answers CORS itself; the Apache rule replaced its answer and allowed every subdomain, also over plain `http`. Keep the proxy rule and `RequestHeader set X-Forwarded-Proto "https"`. Example: root `README.md`, section "Reverse proxy and CORS".
 - [ ] **API's `public/` folder outside Apache's document root** (the `RewriteCond … !-f` line lets Apache answer existing files itself; an export file served that way would skip the signed-link check).
+- [ ] **`CRON_JOBS_DISABLED`:** production must not set it (not in `.env` of either checkout, not in the process environment). When it is `true` or `1` the API creates no cron job: no housekeeping, no image conversion, no sitemaps, no calendar import. The frontend e2e entry point sets it; a developer may set it locally.
 - [ ] `DATABASE_URL`: no change needed (local database, no `sslmode`).
 - [ ] **`${VAR}` references in `.env`** of **both** checkouts: replace each `${…}` reference with its literal value (e.g. `MAIL_FROM_NAME="${APP_NAME}"` → the app name). `grep -n '\${' .env` lists them.
 

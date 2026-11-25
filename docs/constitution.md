@@ -238,4 +238,4 @@ Pinned by: `scripts/test/repo-checks/formatting-and-hooks.test.ts › Biome form
 Admin tests find elements by role and accessible name first, then by label, then by visible text with the language pinned, then by an existing stable `id` or `name`. `data-testid` is a rare last resort. The production code has none.
 
 **Tests stay inside this repo and machine**
-Tests use only the Testcontainers database, never call `startApi()`, and use no network except loopback. They never read `../frontend`.
+Tests use only the Testcontainers database, never call `startApi()`, and use no network except loopback. Outside `apps/api` only two e2e API servers call `startApi()`: `e2e/stack.ts` (admin e2e) and `e2e/serve-api.ts` (frontend e2e, dev seed); each starts the API from source against its own Testcontainers database. They never read `../frontend`.

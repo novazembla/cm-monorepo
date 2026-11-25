@@ -79,6 +79,8 @@ export const TEST_ENV: Record<string, string> = {
 
   HERE_API_KEY: "",
   CALENDAR_UPDATE_ALL: "",
+  // "true" or "1" keeps startApi() from creating its cron jobs (the frontend e2e server sets it)
+  CRON_JOBS_DISABLED: "",
 
   ...NETWORK_GUARD_ENV,
 };

@@ -65,3 +65,10 @@
 - **Who:** orchestrator, 2026-11-24 (the owner may overrule).
 - **Kind:** round.
 - **Undo:** revert the hunk; adapt the seed's `index.ts` on staging.
+
+### D10 An env variable switches the cron jobs off
+- **What:** `startApi()` on both branches skips creating its cron jobs when `CRON_JOBS_DISABLED` is `true` or `1`. Unset (production, development) keeps today's behaviour. `npm run e2e:serve-api` sets it, so the seeded data stays as seeded for the whole run on both branches.
+- **Alternatives:** leave the crons as `e2e/stack.ts` does; suppress them from inside the entry point without a production change.
+- **Who:** owner, 2026-11-25 (Q5).
+- **Kind:** rule (an operational switch of the API). `docs/architecture.md` names it where the cron jobs are described; deploy notes say production must not set it.
+- **Undo:** remove the check in `startApi()` and the variable from the entry point.

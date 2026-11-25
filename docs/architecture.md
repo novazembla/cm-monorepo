@@ -86,7 +86,7 @@ flowchart LR
 
 Errors are `GraphQLError`s with an `extensions.code`. The messages that tell the admin app to refresh its token or to log out are a contract between `errors/index.ts` (`AUTH_MESSAGES`) and `apps/backend/src/services/apollo.ts`.
 
-Jobs take the same layers without HTTP. The admin app never starts a job directly. It writes a status (for example an import set to "process"), and the housekeeping cron starts the matching script. The cron jobs are scheduled in `startApi.ts` and spawn the built scripts from `packages/api/dist`, in development too. The scripts get the default configuration and the environment, not the site configuration from `apps/api/culturemap.js`.
+Jobs take the same layers without HTTP. The admin app never starts a job directly. It writes a status (for example an import set to "process"), and the housekeeping cron starts the matching script. The cron jobs are scheduled in `startApi.ts` (through `cron-jobs/startCronJobs.ts`) and spawn the built scripts from `packages/api/dist`, in development too. The environment variable `CRON_JOBS_DISABLED` set to `true` or `1` makes the API create no cron job; the frontend e2e entry point sets it, a developer may set it locally for `npm run dev`, and production must not set it. The scripts get the default configuration and the environment, not the site configuration from `apps/api/culturemap.js`.
 
 ## Permissions and roles
 

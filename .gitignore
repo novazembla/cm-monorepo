@@ -155,6 +155,7 @@ test-results/
 playwright-report/
 e2e/.cwd/
 e2e/.state.json
+e2e/.serve-api.state.json
 packages/api/test/fixtures/berlin-de/.raw/
 
 # Prisma client written by `npm run package:api:db:generate`
