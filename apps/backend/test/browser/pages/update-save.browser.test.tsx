@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Locator } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Pages/Update";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { pageFixture, pageHandlers, pageUpdateRoute } from "../../support/data";
 import {
@@ -28,7 +28,7 @@ import {
 
 const renderUpdate = (pageData: Record<string, unknown> = pageFixture()) => {
   const fetchSpy = mockWindowFetch();
-  const r = renderWithProviders(<Update />, {
+  const r = renderWithProviders(<PagesUpdate />, {
     ...pageUpdateRoute(),
     user: "editor",
     handlers: pageHandlers({ page: pageData }),

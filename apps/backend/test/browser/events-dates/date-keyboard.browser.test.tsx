@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
-import { Update } from "~/modules/Events/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   eventFixture,
@@ -25,7 +25,7 @@ const dayButton = (name: string) =>
 
 const renderUpdate = async (shown = "01/05/30") => {
   mockWindowFetch();
-  renderWithProviders(<Update />, {
+  renderWithProviders(<EventsUpdate />, {
     ...updateRoute(),
     user: "editor",
     handlers: {

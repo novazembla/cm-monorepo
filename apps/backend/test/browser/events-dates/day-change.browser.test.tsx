@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Events/Update";
-import { Create } from "~/modules/Events/Create";
+import { EventsUpdate } from "~/modules/Events/Update";
+import { EventsCreate } from "~/modules/Events/Create";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   eventFixture,
@@ -61,7 +61,7 @@ describe("Event date row: picking a new day", () => {
   it("[BUG] KB-11903 on Update, picking a new day sends begin and end on that day with their times kept AG-ED1", async () => {
     mockWindowFetch();
     // one row: Wednesday 2030-05-01, 10:00–18:00 CEST
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<EventsUpdate />, {
       ...updateRoute(),
       user: "editor",
       handlers: {
@@ -91,7 +91,7 @@ describe("Event date row: picking a new day", () => {
   });
 
   it("[BUG] KB-11903 on Create, picking a new day for the default row sends begin and end on that day with their times kept AG-ED2", async () => {
-    const r = renderWithProviders(<Create />, {
+    const r = renderWithProviders(<EventsCreate />, {
       route: "/events/create",
       path: "/events/create",
       user: "editor",

@@ -6,11 +6,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { ReactElement } from "react";
-import { Update as LocationUpdate } from "~/modules/Locations/Update";
-import { Update as EventUpdate } from "~/modules/Events/Update";
-import { Update as TourUpdate } from "~/modules/Tours/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { UpdateTourStop as TourStopUpdate } from "~/modules/Tours/UpdateTourStop";
-import { Update as PageUpdate } from "~/modules/Pages/Update";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { GqlHandlers } from "../../support/apollo";
 import {
@@ -80,7 +80,7 @@ const startHeldUpload = async () => {
 describe("Update screens while an upload runs", () => {
   it("[BUG] KB-12002 Locations Update disables Update while a hero image upload is running (AG-UP13)", async () => {
     renderScreen({
-      ui: <LocationUpdate />,
+      ui: <LocationsUpdate />,
       route: locationUpdateRoute(),
       handlers: locationHandlers({
         location: locationFixture({ heroImage: null }),
@@ -99,7 +99,7 @@ describe("Update screens while an upload runs", () => {
 
   it("[BUG] KB-12003 Events Update disables Update while a hero image upload is running (AG-UP13)", async () => {
     renderScreen({
-      ui: <EventUpdate />,
+      ui: <EventsUpdate />,
       route: eventUpdateRoute(),
       handlers: { event: updateQueryResult(eventFixture({ heroImage: null })) },
     });
@@ -115,7 +115,7 @@ describe("Update screens while an upload runs", () => {
 
   it("[BUG] KB-12004 Tours Update disables Update while a hero image upload is running (AG-UP13)", async () => {
     renderScreen({
-      ui: <TourUpdate />,
+      ui: <ToursUpdate />,
       route: tourUpdateRoute(),
       handlers: tourHandlers({ tour: tourFixture({ heroImage: null }) }),
     });
@@ -149,7 +149,7 @@ describe("Update screens while an upload runs", () => {
 
   it("[BUG] KB-12006 Pages Update disables Update while a hero image upload is running (AG-UP13)", async () => {
     renderScreen({
-      ui: <PageUpdate />,
+      ui: <PagesUpdate />,
       route: pageUpdateRoute(),
       handlers: pageHandlers({ page: pageFixture({ heroImage: null }) }),
     });

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Create } from "~/modules/Users/Create";
+import { UsersCreate } from "~/modules/Users/Create";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
@@ -24,7 +24,7 @@ const PASSWORD = "a-long-enough-password";
 
 const renderCreate = (userCreate?: GqlHandler) => {
   const handlers = userHandlers();
-  return renderWithProviders(<Create />, {
+  return renderWithProviders(<UsersCreate />, {
     ...USER_CREATE_ROUTE,
     user: "administrator",
     handlers: userCreate ? { ...handlers, userCreate } : handlers,

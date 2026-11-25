@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Locations/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   locationFixture,
@@ -29,7 +29,7 @@ const answerWith = (status: number, vars: Record<string, any>) => ({
 
 const renderUpdate = (answered: number = PublishStatus.FORREVIEW) => {
   if (!vi.isMockFunction(window.fetch)) mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<LocationsUpdate />, {
     ...locationUpdateRoute(),
     user: "editor",
     handlers: {

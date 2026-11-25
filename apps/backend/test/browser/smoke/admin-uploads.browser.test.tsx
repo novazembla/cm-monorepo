@@ -11,9 +11,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import axios from "axios";
 import { DataImportStatus } from "@culturemap/core";
-import { Update as LocationUpdate } from "~/modules/Locations/Update";
-import { Update as EventImportUpdate } from "~/modules/Events/ImportUpdate";
-import { Update as LocationImportUpdate } from "~/modules/Locations/ImportUpdate";
+import { LocationsUpdate } from "~/modules/Locations/Update";
+import { EventsImportUpdate } from "~/modules/Events/ImportUpdate";
+import { LocationsImportUpdate } from "~/modules/Locations/ImportUpdate";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   importFixture,
@@ -44,7 +44,7 @@ const heroDropZone = () => page.getByLabelText(/^Image\s*\*?$/).first();
 
 const renderLocationWithoutHeroImage = () => {
   mockWindowFetch();
-  return renderWithProviders(<LocationUpdate />, {
+  return renderWithProviders(<LocationsUpdate />, {
     ...locationUpdateRoute(),
     handlers: locationHandlers({
       location: locationFixture({ heroImage: null }),
@@ -157,8 +157,8 @@ describe("admin smoke: CSV upload on an import", () => {
   });
 
   it.each([
-    ["event", EventImportUpdate],
-    ["location", LocationImportUpdate],
+    ["event", EventsImportUpdate],
+    ["location", LocationsImportUpdate],
   ] as const)(
     "a CSV upload on a new %s import reaches the mapping table",
     async (type, Screen) => {

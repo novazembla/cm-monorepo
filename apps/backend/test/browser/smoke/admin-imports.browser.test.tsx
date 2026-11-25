@@ -8,12 +8,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DataExportStatus, DataImportStatus } from "@culturemap/core";
-import { Update as EventImportUpdate } from "~/modules/Events/ImportUpdate";
-import { Create as EventImportCreate } from "~/modules/Events/ImportCreate";
-import { Export as EventExport } from "~/modules/Events/Export";
-import { Update as LocationImportUpdate } from "~/modules/Locations/ImportUpdate";
-import { Create as LocationImportCreate } from "~/modules/Locations/ImportCreate";
-import { Export as LocationExport } from "~/modules/Locations/Export";
+import { EventsImportUpdate } from "~/modules/Events/ImportUpdate";
+import { EventsImportCreate } from "~/modules/Events/ImportCreate";
+import { EventsExport } from "~/modules/Events/Export";
+import { LocationsImportUpdate } from "~/modules/Locations/ImportUpdate";
+import { LocationsImportCreate } from "~/modules/Locations/ImportCreate";
+import { LocationsExport } from "~/modules/Locations/Export";
 import { renderWithProviders } from "../../support/render";
 import {
   exportFixture,
@@ -39,17 +39,17 @@ const SCREENS = [
   [
     "event",
     {
-      Update: EventImportUpdate,
-      Create: EventImportCreate,
-      Export: EventExport,
+      Update: EventsImportUpdate,
+      Create: EventsImportCreate,
+      Export: EventsExport,
     },
   ],
   [
     "location",
     {
-      Update: LocationImportUpdate,
-      Create: LocationImportCreate,
-      Export: LocationExport,
+      Update: LocationsImportUpdate,
+      Create: LocationsImportCreate,
+      Export: LocationsExport,
     },
   ],
 ] as const;

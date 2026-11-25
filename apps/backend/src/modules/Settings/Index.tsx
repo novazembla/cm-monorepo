@@ -86,7 +86,7 @@ const Setting = ({
   );
 };
 
-export const Index = () => {
+export const SettingsIndex = () => {
   const settingsFieldDefinitions: AppSettingsFieldDefinitions =
     getSettingsFieldDefinitions();
   const { t } = useTranslation();

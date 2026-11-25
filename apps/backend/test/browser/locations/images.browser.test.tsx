@@ -8,7 +8,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Locations/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
@@ -27,7 +27,7 @@ const OPT = defaultLanguage === "de" ? "en" : "de";
 const renderUpdate = (location: Record<string, unknown>) => {
   // saving the published fixture fires 8 cache-warming fetches; keep them off the network
   if (!vi.isMockFunction(window.fetch)) mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<LocationsUpdate />, {
     ...locationUpdateRoute(),
     user: "editor",
     handlers: {

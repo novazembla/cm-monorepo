@@ -8,8 +8,8 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Create } from "~/modules/Pages/Create";
-import { Update } from "~/modules/Pages/Update";
+import { PagesCreate } from "~/modules/Pages/Create";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   ADMIN_USERS,
@@ -41,7 +41,7 @@ const pageFixture = (overrides: Record<string, unknown> = {}) => ({
 // pageCreate never answers, so a save that is sent although it should not be keeps the form on
 // the screen (no navigation to the new page) and the field assertions run against it
 const renderCreate = () =>
-  renderWithProviders(<Create />, {
+  renderWithProviders(<PagesCreate />, {
     route: "/pages/create",
     path: "/pages/create",
     user: "editor",
@@ -50,7 +50,7 @@ const renderCreate = () =>
 
 const renderUpdate = () => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<PagesUpdate />, {
     route: "/pages/update/8",
     path: "/pages/update/:id",
     user: "editor",
@@ -104,7 +104,7 @@ describe("Pages Create: slug", () => {
   });
 
   it("a slug the API reports as not unique is shown at that slug field", async () => {
-    const r = renderWithProviders(<Create />, {
+    const r = renderWithProviders(<PagesCreate />, {
       route: "/pages/create",
       path: "/pages/create",
       user: "editor",

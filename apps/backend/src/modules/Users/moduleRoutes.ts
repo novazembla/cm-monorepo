@@ -3,12 +3,14 @@ import type { RoutePrivateParams } from "~/types";
 import { moduleRootPath } from "./moduleConfig";
 
 const Create = lazy(() =>
-  import("./Create").then((m) => ({ default: m.Create }))
+  import("./Create").then((m) => ({ default: m.UsersCreate }))
 );
 const Update = lazy(() =>
-  import("./Update").then((m) => ({ default: m.Update }))
+  import("./Update").then((m) => ({ default: m.UsersUpdate }))
 );
-const Index = lazy(() => import("./Index").then((m) => ({ default: m.Index })));
+const Index = lazy(() =>
+  import("./Index").then((m) => ({ default: m.UsersIndex }))
+);
 
 export const usersRoutes: RoutePrivateParams[] = [
   {

@@ -104,7 +104,7 @@ const intitalTableState: AdminTableState = {
 
 let refetchPageIndex: number | undefined = undefined;
 
-export const DataExports = () => {
+export const LocationsDataExports = () => {
   const { t, i18n } = useTranslation();
   const [appUser] = useAuthentication();
   const [tableState, setTableState] = useLocalStorage(

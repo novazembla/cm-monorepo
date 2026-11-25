@@ -11,10 +11,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
 import { DataExportStatus, PublishStatus } from "@culturemap/core";
-import { Index as EventsIndex } from "~/modules/Events/Index";
-import { DataExports as EventDataExports } from "~/modules/Events/DataExports";
-import { Index as ToursIndex } from "~/modules/Tours/Index";
-import { Index as PagesIndex } from "~/modules/Pages/Index";
+import { EventsIndex } from "~/modules/Events/Index";
+import { EventsDataExports } from "~/modules/Events/DataExports";
+import { ToursIndex } from "~/modules/Tours/Index";
+import { PagesIndex } from "~/modules/Pages/Index";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, eventTypeTaxonomy } from "../events/fixtures";
 
@@ -110,7 +110,7 @@ describe("Admin lists", () => {
 
   describe("a contributor's own records", () => {
     it("[BUG] A8 a contributor can delete their own export on the events exports list", async () => {
-      renderWithProviders(<EventDataExports />, {
+      renderWithProviders(<EventsDataExports />, {
         route: "/events/exports",
         path: "/events/exports",
         user: "contributor",
@@ -144,7 +144,7 @@ describe("Admin lists", () => {
     });
 
     it('[BUG] A8 "View import" on a contributor\'s own export is disabled and is not a link', async () => {
-      renderWithProviders(<EventDataExports />, {
+      renderWithProviders(<EventsDataExports />, {
         route: "/events/exports",
         path: "/events/exports",
         user: "contributor",

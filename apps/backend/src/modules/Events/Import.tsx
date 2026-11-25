@@ -54,7 +54,7 @@ const intitalTableState: AdminTableState = {
 
 let refetchPageIndex: number | undefined = undefined;
 
-export const Import = () => {
+export const EventsImport = () => {
   const { t, i18n } = useTranslation();
   const [appUser] = useAuthentication();
   const [tableState, setTableState] = useLocalStorage(

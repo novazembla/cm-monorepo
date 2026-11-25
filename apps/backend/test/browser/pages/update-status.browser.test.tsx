@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Pages/Update";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { pageFixture, pageHandlers, pageUpdateRoute } from "../../support/data";
 
@@ -24,7 +24,7 @@ const answerWith = (status: number, vars: Record<string, any>) => ({
 
 const renderUpdate = (answered: number = PublishStatus.FORREVIEW) => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<PagesUpdate />, {
     ...pageUpdateRoute(),
     user: "editor",
     handlers: {

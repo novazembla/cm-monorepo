@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import { Update } from "~/modules/Events/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
 import { renderWithProviders } from "../../support/render";
 
 const eventResponse = {
@@ -53,7 +53,7 @@ const eventResponse = {
 
 describe("WP0 smoke: Events form seams U1–U5", () => {
   it("every seam control has a role and an accessible name", async () => {
-    renderWithProviders(<Update />, {
+    renderWithProviders(<EventsUpdate />, {
       route: "/events/update/12",
       path: "/events/update/:id",
       user: "editor",

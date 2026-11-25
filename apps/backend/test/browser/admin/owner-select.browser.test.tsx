@@ -9,9 +9,9 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update as EventUpdate } from "~/modules/Events/Update";
-import { Update as LocationUpdate } from "~/modules/Locations/Update";
-import { Update as PageUpdate } from "~/modules/Pages/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   ADMIN_USERS,
@@ -73,7 +73,7 @@ const pageFixture = (overrides: Record<string, unknown> = {}) => ({
 
 const renderEvent = (role: "editor" | "contributor", ownerId: number) => {
   mockWindowFetch();
-  return renderWithProviders(<EventUpdate />, {
+  return renderWithProviders(<EventsUpdate />, {
     ...updateRoute(),
     user: role,
     handlers: {
@@ -85,7 +85,7 @@ const renderEvent = (role: "editor" | "contributor", ownerId: number) => {
 };
 
 const renderLocation = (role: "editor" | "contributor", ownerId: number) =>
-  renderWithProviders(<LocationUpdate />, {
+  renderWithProviders(<LocationsUpdate />, {
     route: "/locations/update/7",
     path: "/locations/update/:id",
     user: role,
@@ -101,7 +101,7 @@ const renderLocation = (role: "editor" | "contributor", ownerId: number) =>
   });
 
 const renderPage = (role: "editor" | "contributor", ownerId: number) =>
-  renderWithProviders(<PageUpdate />, {
+  renderWithProviders(<PagesUpdate />, {
     route: "/pages/update/8",
     path: "/pages/update/:id",
     user: role,

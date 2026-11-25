@@ -8,7 +8,7 @@ import {
 } from "~/components/ui";
 import { useTranslation } from "react-i18next";
 
-export const PasswordReset = () => {
+export const PasswordHasBeenReset = () => {
   const { t } = useTranslation();
 
   return (

@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import { Index as SettingsIndex } from "~/modules/Settings/Index";
+import { SettingsIndex } from "~/modules/Settings/Index";
 import { renderWithProviders } from "../../support/render";
 import {
   SETTINGS_INDEX_ROUTE,

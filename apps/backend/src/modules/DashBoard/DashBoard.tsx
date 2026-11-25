@@ -76,7 +76,7 @@ const getJsonValue = (settings: any[], key: string) => {
 
 const defaultType = "event";
 
-export const Update = () => {
+export const DashBoard = () => {
   const config = useConfig();
 
   const [appUser] = useAuthentication();

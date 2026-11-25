@@ -12,7 +12,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Index } from "~/modules/Tours/Index";
+import { ToursIndex } from "~/modules/Tours/Index";
 import { renderWithProviders } from "../../support/render";
 import { present } from "../../support/narrow";
 import type { GqlHandlers } from "../../support/apollo";
@@ -52,7 +52,7 @@ const renderIndex = (opts: {
   totalCount: number;
   extra?: GqlHandlers;
 }) =>
-  renderWithProviders(<Index />, {
+  renderWithProviders(<ToursIndex />, {
     ...TOUR_INDEX_ROUTE,
     user: "editor",
     handlers: {

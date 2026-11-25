@@ -92,6 +92,7 @@ export class LeafletMapGeoman {
   }
 
   /** Switches the drawing toolbar to another language; the map and its layers stay. */
+  // fallow-ignore-next-line unused-class-member -- called through the map ref in TourPathEditor
   setLang(lang: GeomanLang) {
     if (lang === this.lang) return;
     this.lang = lang;
@@ -121,6 +122,7 @@ export class LeafletMapGeoman {
       if (enabled) toolbar.toggleButton(button, true, false);
   }
 
+  // fallow-ignore-next-line unused-class-member -- called through the map ref in TourPathEditor
   destroy() {
     this.map?.remove();
     this.map = undefined;
@@ -222,6 +224,7 @@ export class LeafletMapGeoman {
     return hash;
   }
 
+  // fallow-ignore-next-line unused-class-member -- called through the map ref in TourPathEditor
   setTourStops(stops: any[]) {
     if (!this.map) return;
 
@@ -263,6 +266,7 @@ export class LeafletMapGeoman {
     }).addTo(this.map);
   }
 
+  // fallow-ignore-next-line unused-class-member -- called through the map ref in TourPathEditor
   loadGeoJson(features: any) {
     if (!this.map) return;
 

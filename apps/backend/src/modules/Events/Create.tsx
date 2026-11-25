@@ -58,7 +58,7 @@ const eventGetTaxonomies = gql`
   }
 `;
 
-export const Create = () => {
+export const EventsCreate = () => {
   const config = useConfig();
   const router = useRouter();
   const [appUser] = useAuthentication();

@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
-import { Update } from "~/modules/Events/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
 import { ModuleEventCreateSchema, ModuleForm } from "~/modules/Events/forms";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
@@ -24,7 +24,7 @@ const okUpdate = (vars: Record<string, any>) => ({
 
 const renderUpdate = (event = eventFixture()) => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<EventsUpdate />, {
     ...updateRoute(),
     user: "editor",
     handlers: { event: updateQueryResult(event), eventUpdate: okUpdate },

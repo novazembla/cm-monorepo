@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Create } from "~/modules/Locations/Create";
+import { LocationsCreate } from "~/modules/Locations/Create";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
@@ -14,7 +14,7 @@ import { NO_MAP, savedToasts, savedToastsAddedSince } from "./helpers";
 
 const renderCreate = (locationCreate?: GqlHandler) => {
   const handlers = locationHandlers();
-  return renderWithProviders(<Create />, {
+  return renderWithProviders(<LocationsCreate />, {
     ...LOCATION_CREATE_ROUTE,
     user: "editor",
     handlers: locationCreate ? { ...handlers, locationCreate } : handlers,

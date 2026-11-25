@@ -9,7 +9,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update as LocationUpdate } from "~/modules/Locations/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
 import { defaultLanguage } from "~/config/internationalization";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { GqlHandlers } from "../../support/apollo";
@@ -52,7 +52,7 @@ const renderUpdate = (
 ) => {
   // the fixture is PUBLISHED: a save fires the cache-warming fetches
   mockWindowFetch();
-  return renderWithProviders(<LocationUpdate />, {
+  return renderWithProviders(<LocationsUpdate />, {
     ...locationUpdateRoute(),
     user: "editor",
     handlers: {

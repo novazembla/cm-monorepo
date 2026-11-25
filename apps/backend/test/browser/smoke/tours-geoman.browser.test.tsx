@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Tours/Update";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
@@ -27,7 +27,7 @@ describe("Tours harness smoke: Geoman drawing", () => {
   it("a test can draw a polyline on the map and the submitted path holds it", async () => {
     mockWindowFetch();
     const handlers = tourHandlers({ tour: tourWithoutStopsFixture() });
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<ToursUpdate />, {
       ...tourUpdateRoute(32),
       handlers,
     });

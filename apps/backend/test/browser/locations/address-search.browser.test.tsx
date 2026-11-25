@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Locations/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import {
@@ -63,7 +63,7 @@ describe("Locations address search", () => {
     const handlers = locationHandlers({
       geocode: geocodeResult([PARIS_FRANCE, PARISER_PLATZ]),
     });
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers,
     });
@@ -101,7 +101,10 @@ describe("Locations address search", () => {
     const handlers = locationHandlers({
       geocode: geocodeResult([PARISER_PLATZ]),
     });
-    renderWithProviders(<Update />, { ...locationUpdateRoute(), handlers });
+    renderWithProviders(<LocationsUpdate />, {
+      ...locationUpdateRoute(),
+      handlers,
+    });
     await expect.element(titleDe()).toHaveValue("Haus am See");
     await expect.poll(mapBuilt, { timeout: 5_000 }).toBe(true);
     expect(leaveGuardArmed()).toBe(false);
@@ -134,7 +137,7 @@ describe("Locations address search", () => {
         ],
       },
     };
-    renderWithProviders(<Update />, {
+    renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers: locationHandlers({
         location: locationFixture({ geoCodingInfo }),
@@ -154,7 +157,7 @@ describe("Locations address search", () => {
   });
 
   it("the address search sends one geocode query, for the full text, once typing stops", async () => {
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers: locationHandlers(),
       config: NO_MAP,

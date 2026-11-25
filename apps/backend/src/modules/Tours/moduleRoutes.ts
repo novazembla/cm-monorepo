@@ -3,18 +3,20 @@ import type { RoutePrivateParams } from "~/types";
 import { moduleRootPath } from "./moduleConfig";
 
 const Create = lazy(() =>
-  import("./Create").then((m) => ({ default: m.Create }))
+  import("./Create").then((m) => ({ default: m.ToursCreate }))
 );
 const CreateTourStop = lazy(() =>
   import("./CreateTourStop").then((m) => ({ default: m.CreateTourStop }))
 );
 const Update = lazy(() =>
-  import("./Update").then((m) => ({ default: m.Update }))
+  import("./Update").then((m) => ({ default: m.ToursUpdate }))
 );
 const UpdateTourStop = lazy(() =>
   import("./UpdateTourStop").then((m) => ({ default: m.UpdateTourStop }))
 );
-const Index = lazy(() => import("./Index").then((m) => ({ default: m.Index })));
+const Index = lazy(() =>
+  import("./Index").then((m) => ({ default: m.ToursIndex }))
+);
 
 export const toursRoutes: RoutePrivateParams[] = [
   {

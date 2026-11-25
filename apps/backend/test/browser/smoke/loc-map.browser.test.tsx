@@ -9,9 +9,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Locations/Update";
-import { Create } from "~/modules/Locations/Create";
-import { Index } from "~/modules/Locations/Index";
+import { LocationsUpdate } from "~/modules/Locations/Update";
+import { LocationsCreate } from "~/modules/Locations/Create";
+import { LocationsIndex } from "~/modules/Locations/Index";
 import { locationCreateMutationGQL } from "@culturemap/core";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
@@ -33,7 +33,7 @@ const mapBuilt = () => !!document.querySelector(".leaflet-container");
 
 describe("Locations harness smoke: map override", () => {
   it("with mapStyleUrl '' the Update form renders its data without building a map", async () => {
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers: locationHandlers(),
       config: NO_MAP,
@@ -54,7 +54,7 @@ describe("Locations harness smoke: map override", () => {
   });
 
   it("the Create form loads the location taxonomies and renders without a map", async () => {
-    const r = renderWithProviders(<Create />, {
+    const r = renderWithProviders(<LocationsCreate />, {
       ...LOCATION_CREATE_ROUTE,
       handlers: locationHandlers(),
       config: NO_MAP,
@@ -73,7 +73,7 @@ describe("Locations harness smoke: map override", () => {
 
 describe("Locations harness smoke: accessible names of the address search and the image drop zones", () => {
   it("the address search input is named by its hidden label 'Search'", async () => {
-    renderWithProviders(<Update />, {
+    renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers: locationHandlers(),
       config: NO_MAP,
@@ -85,7 +85,7 @@ describe("Locations harness smoke: accessible names of the address search and th
   });
 
   it("the hero image drop zone and each gallery drop zone have their own id and are found by label", async () => {
-    renderWithProviders(<Update />, {
+    renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers: locationHandlers({
         location: locationFixture({ heroImage: null, images: [] }),
@@ -119,7 +119,7 @@ describe("Locations harness smoke: real map without the override", () => {
         { lat: 52.5163, lng: 13.3777, title: "Pariser Platz 1, Berlin" },
       ]),
     });
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers,
     });
@@ -174,7 +174,7 @@ describe("Locations harness smoke: list handlers", () => {
         ],
         totalCount: 2,
       });
-      const r = renderWithProviders(<Index />, {
+      const r = renderWithProviders(<LocationsIndex />, {
         ...LOCATION_INDEX_ROUTE,
         handlers,
       });

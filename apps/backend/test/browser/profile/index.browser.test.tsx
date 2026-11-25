@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Index } from "~/modules/Profile/Index";
+import { ProfileIndex } from "~/modules/Profile/Index";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";
 import { userHandlers, userProfileFixture } from "../../support/data";
@@ -15,7 +15,7 @@ const renderIndex = (
   profile = userProfileFixture("editor"),
   config: Record<string, unknown> = {}
 ) =>
-  renderWithProviders(<Index />, {
+  renderWithProviders(<ProfileIndex />, {
     route: "/profile",
     path: "/profile",
     user: "editor",

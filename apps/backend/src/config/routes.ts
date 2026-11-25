@@ -43,7 +43,7 @@ const PasswordReset = lazy(() =>
 );
 const PasswordHasBeenReset = lazy(() =>
   import("~/pages/ChangePassword/PasswordHasBeenReset").then((m) => ({
-    default: m.PasswordReset,
+    default: m.PasswordHasBeenReset,
   }))
 );
 
@@ -60,7 +60,9 @@ const EmailConfirmation = lazy(() =>
 
 // Private
 const DashBoard = lazy(() =>
-  import("~/modules/DashBoard/DashBoard").then((m) => ({ default: m.Update }))
+  import("~/modules/DashBoard/DashBoard").then((m) => ({
+    default: m.DashBoard,
+  }))
 );
 
 const config = getAppConfig();

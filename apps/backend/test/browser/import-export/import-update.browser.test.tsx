@@ -10,8 +10,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { DataImportStatus } from "@culturemap/core";
-import { Update as EventImportUpdate } from "~/modules/Events/ImportUpdate";
-import { Update as LocationImportUpdate } from "~/modules/Locations/ImportUpdate";
+import { EventsImportUpdate } from "~/modules/Events/ImportUpdate";
+import { LocationsImportUpdate } from "~/modules/Locations/ImportUpdate";
 import { renderWithProviders } from "../../support/render";
 import {
   automatedImportFixture,
@@ -47,7 +47,7 @@ const LOG = ["Import started", "Processed 5 rows", "Import finished"];
 const SCREENS = [
   {
     type: "event" as const,
-    Update: EventImportUpdate,
+    Update: EventsImportUpdate,
     // the only column of a required group in `importMapping("event")`: CSV 5 = "dates"
     soleRequiredColumn: "CSV 5",
     bugTitle:
@@ -55,7 +55,7 @@ const SCREENS = [
   },
   {
     type: "location" as const,
-    Update: LocationImportUpdate,
+    Update: LocationsImportUpdate,
     // the only column of a required group in `importMapping("location")`: CSV 7 = "city"
     soleRequiredColumn: "CSV 7",
     bugTitle:

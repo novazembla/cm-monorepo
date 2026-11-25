@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Events/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { GqlHandlers } from "../../support/apollo";
 import {
@@ -29,7 +29,7 @@ const renderUpdate = (
   // saving a published event fires 8 cache-warming fetches; keep them off the network
   // (tests that assert them install their own spy first)
   if (!vi.isMockFunction(window.fetch)) mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<EventsUpdate />, {
     ...updateRoute(),
     user: "editor",
     handlers: {

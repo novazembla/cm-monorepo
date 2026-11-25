@@ -7,10 +7,10 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import { Index as TaxonomiesIndex } from "~/modules/Taxonomies/Index";
-import { Update as TaxonomyUpdate } from "~/modules/Taxonomies/Update";
+import { TaxonomiesIndex } from "~/modules/Taxonomies/Index";
+import { TaxonomiesUpdate } from "~/modules/Taxonomies/Update";
 import { Terms } from "~/modules/Taxonomies/Terms";
-import { Update as PageUpdate } from "~/modules/Pages/Update";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   TAXONOMY_INDEX_ROUTE,
@@ -52,7 +52,7 @@ describe("admin smoke: Taxonomies", () => {
   });
 
   it("the Update form loads the taxonomy of the route and a save resolves", async () => {
-    const r = renderWithProviders(<TaxonomyUpdate />, {
+    const r = renderWithProviders(<TaxonomiesUpdate />, {
       ...taxonomyUpdateRoute(),
       user: "administrator",
       handlers: taxonomyHandlers(),
@@ -100,7 +100,7 @@ describe("admin smoke: Taxonomies", () => {
 describe("admin smoke: Pages", () => {
   it("the Update form loads the page with its hero image and a save resolves", async () => {
     mockWindowFetch();
-    const r = renderWithProviders(<PageUpdate />, {
+    const r = renderWithProviders(<PagesUpdate />, {
       ...pageUpdateRoute(),
       user: "editor",
       handlers: pageHandlers(),

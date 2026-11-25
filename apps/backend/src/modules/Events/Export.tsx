@@ -17,7 +17,7 @@ import { ApiFile } from "~/components/ui";
 
 import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 
-export const Export = () => {
+export const EventsExport = () => {
   const router = useRouter();
 
   const { t } = useTranslation();

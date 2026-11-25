@@ -13,9 +13,9 @@ import {
   DataImportStatus,
   FileStatus,
 } from "@culturemap/core";
-import { Update as ImportUpdate } from "~/modules/Locations/ImportUpdate";
-import { Export } from "~/modules/Locations/Export";
-import { DataExports } from "~/modules/Locations/DataExports";
+import { LocationsImportUpdate } from "~/modules/Locations/ImportUpdate";
+import { LocationsExport } from "~/modules/Locations/Export";
+import { LocationsDataExports } from "~/modules/Locations/DataExports";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, reserveHeaderSpace } from "./helpers";
 
@@ -66,7 +66,7 @@ const importRead = (mapping: unknown[], status: DataImportStatus) => ({
 });
 
 const renderImport = (mapping: unknown[], status = DataImportStatus.ASSIGN) =>
-  renderWithProviders(<ImportUpdate />, {
+  renderWithProviders(<LocationsImportUpdate />, {
     route: "/locations/import/7",
     path: "/locations/import/:id",
     user: "editor",
@@ -175,7 +175,7 @@ const exportRead = (status: DataExportStatus, file: unknown) => ({
 });
 
 const renderExport = (status: DataExportStatus, file: unknown = null) =>
-  renderWithProviders(<Export />, {
+  renderWithProviders(<LocationsExport />, {
     route: "/locations/export/9",
     path: "/locations/export/:id",
     user: "editor",
@@ -241,7 +241,7 @@ describe("Locations export detail (Export)", () => {
 
 const CONTRIBUTOR_ID = 3;
 const renderOwnExport = () =>
-  renderWithProviders(<DataExports />, {
+  renderWithProviders(<LocationsDataExports />, {
     route: "/locations/exports",
     path: "/locations/exports",
     user: "contributor",

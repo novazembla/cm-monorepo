@@ -8,9 +8,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DataImportStatus } from "@culturemap/core";
-import { Create } from "~/modules/Locations/Create";
-import { Update } from "~/modules/Locations/Update";
-import { Update as ImportUpdate } from "~/modules/Locations/ImportUpdate";
+import { LocationsCreate } from "~/modules/Locations/Create";
+import { LocationsUpdate } from "~/modules/Locations/Update";
+import { LocationsImportUpdate } from "~/modules/Locations/ImportUpdate";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
 import {
@@ -38,7 +38,7 @@ const renderCreate = (
   o: { taxonomies?: unknown[]; locationCreate?: GqlHandler } = {}
 ) => {
   const handlers = locationHandlers({ taxonomies: o.taxonomies });
-  return renderWithProviders(<Create />, {
+  return renderWithProviders(<LocationsCreate />, {
     ...LOCATION_CREATE_ROUTE,
     user: "editor",
     handlers: o.locationCreate
@@ -53,7 +53,7 @@ const renderUpdate = (
 ) => {
   // saving a published location fires cache-warming fetches; keep them off the network
   if (!vi.isMockFunction(window.fetch)) mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<LocationsUpdate />, {
     ...locationUpdateRoute(),
     user: "editor",
     handlers: locationHandlers({ location }),
@@ -407,7 +407,7 @@ describe("Locations: hero image alt text and credits", () => {
 
 describe("Locations: CSV import", () => {
   it("[BUG] KB-10429 the starred 'CSV File' field of a location import without a file shows a message on save (or carries no star)", async () => {
-    const r = renderWithProviders(<ImportUpdate />, {
+    const r = renderWithProviders(<LocationsImportUpdate />, {
       route: "/locations/import/7",
       path: "/locations/import/:id",
       user: "editor",

@@ -45,7 +45,7 @@ const intitalTableState: AdminTableState = {
 
 let refetchPageIndex: number | undefined = undefined;
 
-export const Index = () => {
+export const TaxonomiesIndex = () => {
   const { t, i18n } = useTranslation();
   const [appUser] = useAuthentication();
   const [tableState, setTableState] = useLocalStorage(

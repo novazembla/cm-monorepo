@@ -30,7 +30,7 @@ import { moduleRootPath } from "./moduleConfig";
 
 import { UserForm } from "./forms";
 
-export const Create = () => {
+export const UsersCreate = () => {
   const router = useRouter();
   const [appUser] = useAuthentication();
   const { t } = useTranslation();

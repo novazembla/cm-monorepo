@@ -10,8 +10,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Locations/Update";
-import { Update as PagesUpdate } from "~/modules/Pages/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { TextEditor } from "~/components/forms/TextEditor";
 import { toaster } from "~/components/chakra/toasterInstance";
 import { present } from "../../support/narrow";
@@ -31,7 +31,7 @@ const EMPTY = { de: "", en: "" };
 
 const renderUpdate = (location = locationFixture({ offers: EMPTY })) => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<LocationsUpdate />, {
     ...locationUpdateRoute(),
     handlers: locationHandlers({ location }),
     config: NO_MAP,
@@ -409,7 +409,7 @@ describe("TextEditor: character count (AD-E3)", () => {
   // The word after the count is wrong in German today (an English word); only the count is pinned here.
   it("in German the badge counts one character as 1/750 and two as 2/750 (AD-E3)", async () => {
     mockWindowFetch();
-    renderWithProviders(<Update />, {
+    renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers: locationHandlers({
         location: locationFixture({ offers: EMPTY }),

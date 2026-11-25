@@ -31,7 +31,7 @@ import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 
 import { ModuleImportCreateForm } from "./forms";
 
-export const Create = () => {
+export const EventsImportCreate = () => {
   const router = useRouter();
   const [appUser] = useAuthentication();
   const { t, i18n } = useTranslation();

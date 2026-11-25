@@ -40,7 +40,7 @@ import { moduleRootPath } from "./moduleConfig";
 
 import { UserForm } from "./forms";
 
-export const Update = () => {
+export const UsersUpdate = () => {
   const router = useRouter();
   const config = useConfig();
   const dispatch = useTypedDispatch();

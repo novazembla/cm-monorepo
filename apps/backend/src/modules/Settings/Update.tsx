@@ -45,7 +45,7 @@ import {
 } from "~/config";
 import { isObject } from "~/utils";
 
-export const Update = () => {
+export const SettingsUpdate = () => {
   const dispatch = useTypedDispatch();
   const [appUser] = useAuthentication();
   const { t } = useTranslation();

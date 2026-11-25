@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Create } from "~/modules/Tours/Create";
+import { ToursCreate } from "~/modules/Tours/Create";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandlers } from "../../support/apollo";
@@ -21,7 +21,7 @@ import { TOUR_CREATE_ROUTE, tourHandlers } from "../../support/data";
 import { BUG_ASSERT, button, cancelEntry, textbox } from "./helpers";
 
 const renderCreate = (opts: { user?: Role; extra?: GqlHandlers } = {}) =>
-  renderWithProviders(<Create />, {
+  renderWithProviders(<ToursCreate />, {
     ...TOUR_CREATE_ROUTE,
     user: opts.user ?? "editor",
     handlers: { ...tourHandlers(), ...(opts.extra ?? {}) },

@@ -6,8 +6,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
-import { Create } from "~/modules/Taxonomies/Create";
-import { Update } from "~/modules/Taxonomies/Update";
+import { TaxonomiesCreate } from "~/modules/Taxonomies/Create";
+import { TaxonomiesUpdate } from "~/modules/Taxonomies/Update";
 import { renderWithProviders } from "../../support/render";
 import {
   TAXONOMY_CREATE_ROUTE,
@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 const renderCreate = () =>
-  renderWithProviders(<Create />, {
+  renderWithProviders(<TaxonomiesCreate />, {
     ...TAXONOMY_CREATE_ROUTE,
     user: "administrator",
     handlers: taxonomyHandlers(),
@@ -90,7 +90,7 @@ describe("Taxonomy Create save", () => {
   });
 
   it("[BUG] KB-11701 German UI: the Create screen's breadcrumb reads 'Neue Taxonomie hinzufügen' AG-TX1", async () => {
-    renderWithProviders(<Create />, {
+    renderWithProviders(<TaxonomiesCreate />, {
       ...TAXONOMY_CREATE_ROUTE,
       user: "administrator",
       language: "de",
@@ -109,7 +109,7 @@ describe("Taxonomy Create save", () => {
 
 describe("Taxonomy Update save", () => {
   it("unchecking a module removes it from modules.set; the flags are booleans and the id comes from the route AG-TX2", async () => {
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<TaxonomiesUpdate />, {
       ...taxonomyUpdateRoute(13),
       user: "administrator",
       handlers: taxonomyHandlers(),
@@ -153,7 +153,7 @@ describe("Taxonomy Update save", () => {
   });
 
   it("checking a further module adds it to modules.set AG-TX2", async () => {
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<TaxonomiesUpdate />, {
       ...taxonomyUpdateRoute(12),
       user: "administrator",
       handlers: taxonomyHandlers(),

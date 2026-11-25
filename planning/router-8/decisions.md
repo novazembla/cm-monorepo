@@ -40,7 +40,7 @@
 ### D6 WP0 gets the targeted gate tier; the baseline is the lint2 gate (orchestrator, 2026-11-25) – round
 - **What:**
   - WP0 adds only tests. It is committed after the targeted runs: the new tests green 3×, the red proof for the route-error test, the whole `routing.spec.ts` and the `shell/routes*` browser tests green, lint, format and the admin test types. There is no separate full gate.
-  - The round's baseline is gate `router-8-lint2` (RESULT OK; 3443 passed, 316 `[BUG]`), on the tree before WP0, plus the visual run on the same tree (72/72).
+  - The round's baseline is gate `router-8-lint2` (RESULT OK; 3442 passed, 316 `[BUG]`), on the tree before WP0, plus the visual run on the same tree (72/72).
 - **Why:** test-only additions cannot break other tests; WP1's full gate runs them all anyway.
 - **Alternatives:** a full gate for WP0 (about 15 min on a shared rig).
 - **Who:** orchestrator
@@ -57,3 +57,15 @@
   - reset within files too (left as a lead).
 - **Who:** orchestrator; diagnosis by Opus at the owner's request.
 - **Undo:** remove the setup file and its `setupFiles` entry, and restore the clear in `browser.ts`.
+
+### D8 Component exports get unique names matching their file (owner, Q4 (a), 2026-11-25) – round
+- **What:** the exports that fallow reports as duplicates, and the ones whose names don't match their file, are renamed to unique names after their module and file (e.g. `EventsIndex`, `DashBoard`, `PasswordHasBeenReset`). Importers, lazy calls and tests follow. Behaviour-neutral.
+- **Alternatives:** (b) ignore `duplicate-export` in the fallow config for modules and pages.
+- **Who:** owner
+- **Undo:** `git revert` of the rename commit.
+
+### D9 fallow false positives for class members used through refs get reasoned ignore comments (owner, Q5 (a), 2026-11-25) – round
+- **What:** `LeafletMapGeoman.setLang`, `destroy`, `setTourStops`, `loadGeoJson` (called through the map ref in `TourPathEditor`) and `TimeField.defaultProps` (read by React) get a fallow ignore comment each, with the reason.
+- **Alternatives:** (b) turn the rule off for `apps/backend`; (c) leave them as known findings.
+- **Who:** owner
+- **Undo:** remove the comments.

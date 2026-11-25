@@ -8,8 +8,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Create } from "~/modules/Tours/Create";
-import { Update } from "~/modules/Tours/Update";
+import { ToursCreate } from "~/modules/Tours/Create";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
 import { UpdateTourStop } from "~/modules/Tours/UpdateTourStop";
 import { defaultLanguage } from "~/config";
@@ -37,7 +37,7 @@ import {
 const LANG = defaultLanguage.toUpperCase();
 
 const renderCreate = (extra: GqlHandlers = {}) =>
-  renderWithProviders(<Create />, {
+  renderWithProviders(<ToursCreate />, {
     ...TOUR_CREATE_ROUTE,
     user: "editor",
     handlers: { ...tourHandlers(), ...extra },
@@ -47,7 +47,7 @@ const renderUpdate = () => {
   // saving a published tour fires cache-warming fetches; keep them off the network
   mockWindowFetch();
   // a tour without stops: the path editor has nothing to draw
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<ToursUpdate />, {
     ...tourUpdateRoute(32),
     user: "editor",
     handlers: tourHandlers({ tour: tourWithoutStopsFixture() }),

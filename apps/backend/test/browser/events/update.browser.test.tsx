@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Events/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
 import type { GqlHandler } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
@@ -33,7 +33,7 @@ const renderUpdate = (
   } = {}
 ) => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<EventsUpdate />, {
     ...updateRoute(),
     user: opts.user ?? "editor",
     handlers: {
@@ -268,7 +268,7 @@ describe("Events Update: contributor", () => {
 
   it("a contributor opening an event they may not read sees no Update button", async () => {
     mockWindowFetch();
-    renderWithProviders(<Update />, {
+    renderWithProviders(<EventsUpdate />, {
       ...updateRoute(),
       user: "contributor",
       handlers: {

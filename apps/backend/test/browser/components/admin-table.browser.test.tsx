@@ -9,7 +9,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Index } from "~/modules/Locations/Index";
+import { LocationsIndex } from "~/modules/Locations/Index";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandlerResult } from "../../support/apollo";
 import {
@@ -20,7 +20,7 @@ import {
 import { reserveHeaderSpace } from "./helpers";
 
 const renderList = () =>
-  renderWithProviders(<Index />, {
+  renderWithProviders(<LocationsIndex />, {
     ...LOCATION_INDEX_ROUTE,
     handlers: locationHandlers({ list: [locationListItem()], totalCount: 25 }),
   });
@@ -206,7 +206,7 @@ describe("AdminTable dimming on a page or sort change", () => {
 
   const renderRecorded = () => {
     const list = recordingList();
-    const r = renderWithProviders(<Index />, {
+    const r = renderWithProviders(<LocationsIndex />, {
       ...LOCATION_INDEX_ROUTE,
       handlers: { ...locationHandlers(), locations: list.handler },
     });

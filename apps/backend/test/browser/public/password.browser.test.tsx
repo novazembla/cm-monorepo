@@ -13,7 +13,7 @@ import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
 import { PasswordRequest } from "~/pages/ChangePassword/PasswordRequest";
 import { PasswordReset } from "~/pages/ChangePassword/PasswordReset";
-import { PasswordReset as PasswordHasBeenReset } from "~/pages/ChangePassword/PasswordHasBeenReset";
+import { PasswordHasBeenReset } from "~/pages/ChangePassword/PasswordHasBeenReset";
 import { renderWithProviders } from "../../support/render";
 import { userHandlers } from "../../support/data";
 import { textbox } from "../form-messages-other/helpers";

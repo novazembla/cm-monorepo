@@ -8,9 +8,9 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DataImportStatus } from "@culturemap/core";
-import { Create } from "~/modules/Events/Create";
-import { Update } from "~/modules/Events/Update";
-import { Update as ImportUpdate } from "~/modules/Events/ImportUpdate";
+import { EventsCreate } from "~/modules/Events/Create";
+import { EventsUpdate } from "~/modules/Events/Update";
+import { EventsImportUpdate } from "~/modules/Events/ImportUpdate";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
 import { locationImage } from "../../support/data";
@@ -36,7 +36,7 @@ const WRITE_ERROR =
 const renderCreate = (
   o: { required?: boolean; eventCreate?: GqlHandler } = {}
 ) =>
-  renderWithProviders(<Create />, {
+  renderWithProviders(<EventsCreate />, {
     route: "/events/create",
     path: "/events/create",
     user: "editor",
@@ -60,7 +60,7 @@ const renderUpdate = (
 ) => {
   // saving a published event fires cache-warming fetches; keep them off the network
   mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<EventsUpdate />, {
     ...updateRoute(),
     user: "editor",
     handlers: {
@@ -286,7 +286,7 @@ describe("Events: CSV import", () => {
   };
 
   it("[BUG] KB-10429 the starred 'CSV File' field of an import without a file shows a message on save (or carries no star)", async () => {
-    const r = renderWithProviders(<ImportUpdate />, {
+    const r = renderWithProviders(<EventsImportUpdate />, {
       route: "/events/import/7",
       path: "/events/import/:id",
       user: "editor",

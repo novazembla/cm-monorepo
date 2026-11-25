@@ -141,7 +141,7 @@ const locationAndContentAuthorsQueryGQL = gql`
   }
 `;
 
-export const Update = () => {
+export const LocationsUpdate = () => {
   const router = useRouter();
   const config = useConfig();
   const [appUser, { getPreviewUrl }] = useAuthentication();

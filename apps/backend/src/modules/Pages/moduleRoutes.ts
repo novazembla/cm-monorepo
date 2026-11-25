@@ -3,12 +3,14 @@ import type { RoutePrivateParams } from "~/types";
 import { moduleRootPath } from "./moduleConfig";
 
 const Create = lazy(() =>
-  import("./Create").then((m) => ({ default: m.Create }))
+  import("./Create").then((m) => ({ default: m.PagesCreate }))
 );
 const Update = lazy(() =>
-  import("./Update").then((m) => ({ default: m.Update }))
+  import("./Update").then((m) => ({ default: m.PagesUpdate }))
 );
-const Index = lazy(() => import("./Index").then((m) => ({ default: m.Index })));
+const Index = lazy(() =>
+  import("./Index").then((m) => ({ default: m.PagesIndex }))
+);
 
 export const pagesRoutes: RoutePrivateParams[] = [
   {

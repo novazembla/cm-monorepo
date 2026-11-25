@@ -18,7 +18,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Tours/Update";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { modulesSet } from "~/redux/slices/modules";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
@@ -50,7 +50,7 @@ const renderUpdate = (
 ) => {
   const fetchSpy = mockWindowFetch();
   const tour = opts.tour ?? tourFixture();
-  const r = renderWithProviders(<Update />, {
+  const r = renderWithProviders(<ToursUpdate />, {
     ...tourUpdateRoute((tour as { id: number }).id),
     user: opts.user ?? "editor",
     handlers: tourHandlers({ tour }),

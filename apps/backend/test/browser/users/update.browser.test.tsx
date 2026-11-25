@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Users/Update";
+import { UsersUpdate } from "~/modules/Users/Update";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";
@@ -42,7 +42,7 @@ const renderUpdate = (
   userUpdate?: GqlHandler
 ) => {
   const handlers = userHandlers({ user });
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<UsersUpdate />, {
     ...userUpdateRoute(user.id as number),
     user: "administrator",
     handlers: userUpdate ? { ...handlers, userUpdate } : handlers,
@@ -234,7 +234,7 @@ describe("Users Update", () => {
       email: "administrator@test.local",
       role: "administrator",
     });
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<UsersUpdate />, {
       ...userUpdateRoute(1),
       user: "administrator",
       emailVerified: "yes",
@@ -258,7 +258,7 @@ describe("Users Update", () => {
       email: "administrator@test.local",
       role: "administrator",
     });
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<UsersUpdate />, {
       ...userUpdateRoute(1),
       user: "administrator",
       emailVerified: "yes",

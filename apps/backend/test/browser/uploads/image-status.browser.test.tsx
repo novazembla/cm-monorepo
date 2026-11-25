@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { ImageStatus } from "@culturemap/core";
-import { Update as LocationUpdate } from "~/modules/Locations/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
 import {
@@ -46,7 +46,7 @@ const renderUpdate = (
   strict = false
 ) => {
   mockWindowFetch();
-  return renderWithProviders(<LocationUpdate />, {
+  return renderWithProviders(<LocationsUpdate />, {
     ...locationUpdateRoute(),
     user: "editor",
     handlers: {

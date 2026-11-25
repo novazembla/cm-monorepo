@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Events/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   eventFixture,
@@ -20,7 +20,7 @@ import { button } from "./helpers";
 describe("TimeField", () => {
   it("typing 1430 key by key from the start of Begin gives 14:30, and begin is saved at 14:30 (AG-CM9)", async () => {
     mockWindowFetch();
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<EventsUpdate />, {
       ...updateRoute(),
       handlers: {
         event: updateQueryResult(eventFixture()),

@@ -39,7 +39,7 @@ import {
   mapGroupOptionsToData,
 } from "~/utils";
 
-export const Create = () => {
+export const TaxonomiesCreate = () => {
   const config = useConfig();
   const router = useRouter();
   const [appUser] = useAuthentication();

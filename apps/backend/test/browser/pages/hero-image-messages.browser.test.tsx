@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Pages/Update";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   locationImage,
@@ -21,7 +21,7 @@ describe("Pages Update: hero image alt text and credits", () => {
   it("[BUG] KB-10420 the hero image alt text and credits with the required star are the fields that show the required message AG-PG5", async () => {
     mockWindowFetch();
     const empty = { de: "", en: "" };
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<PagesUpdate />, {
       ...pageUpdateRoute(),
       user: "editor",
       handlers: pageHandlers({

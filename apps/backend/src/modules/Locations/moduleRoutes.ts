@@ -4,26 +4,28 @@ import { importAccessRules } from "~/config/moduleaccessrules";
 import { moduleRootPath } from "./moduleConfig";
 
 const Create = lazy(() =>
-  import("./Create").then((m) => ({ default: m.Create }))
+  import("./Create").then((m) => ({ default: m.LocationsCreate }))
 );
 const Update = lazy(() =>
-  import("./Update").then((m) => ({ default: m.Update }))
+  import("./Update").then((m) => ({ default: m.LocationsUpdate }))
 );
-const Index = lazy(() => import("./Index").then((m) => ({ default: m.Index })));
+const Index = lazy(() =>
+  import("./Index").then((m) => ({ default: m.LocationsIndex }))
+);
 const Import = lazy(() =>
-  import("./Import").then((m) => ({ default: m.Import }))
+  import("./Import").then((m) => ({ default: m.LocationsImport }))
 );
 const ImportCreate = lazy(() =>
-  import("./ImportCreate").then((m) => ({ default: m.Create }))
+  import("./ImportCreate").then((m) => ({ default: m.LocationsImportCreate }))
 );
 const ImportUpdate = lazy(() =>
-  import("./ImportUpdate").then((m) => ({ default: m.Update }))
+  import("./ImportUpdate").then((m) => ({ default: m.LocationsImportUpdate }))
 );
 const DataExports = lazy(() =>
-  import("./DataExports").then((m) => ({ default: m.DataExports }))
+  import("./DataExports").then((m) => ({ default: m.LocationsDataExports }))
 );
 const Export = lazy(() =>
-  import("./Export").then((m) => ({ default: m.Export }))
+  import("./Export").then((m) => ({ default: m.LocationsExport }))
 );
 
 export const locationsRoutes: RoutePrivateParams[] = [

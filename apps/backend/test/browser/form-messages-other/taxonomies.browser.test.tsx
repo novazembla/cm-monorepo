@@ -7,8 +7,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Create } from "~/modules/Taxonomies/Create";
-import { Update } from "~/modules/Taxonomies/Update";
+import { TaxonomiesCreate } from "~/modules/Taxonomies/Create";
+import { TaxonomiesUpdate } from "~/modules/Taxonomies/Update";
 import { CreateTerm } from "~/modules/Taxonomies/CreateTerm";
 import { UpdateTerm } from "~/modules/Taxonomies/UpdateTerm";
 import { renderWithProviders } from "../../support/render";
@@ -63,7 +63,7 @@ const termFixture = (
 });
 
 const renderCreate = () =>
-  renderWithProviders(<Create />, {
+  renderWithProviders(<TaxonomiesCreate />, {
     route: "/taxonomies/create",
     path: "/taxonomies/create",
     user: "administrator",
@@ -71,7 +71,7 @@ const renderCreate = () =>
   });
 
 const renderUpdate = () =>
-  renderWithProviders(<Update />, {
+  renderWithProviders(<TaxonomiesUpdate />, {
     route: "/taxonomies/update/5",
     path: "/taxonomies/update/:id",
     user: "administrator",

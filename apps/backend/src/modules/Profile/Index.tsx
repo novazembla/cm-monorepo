@@ -14,7 +14,7 @@ import { moduleRootPath } from "./moduleConfig";
 import { useAuthentication, useConfig } from "~/hooks";
 import { ApiImage } from "~/components/ui";
 
-export const Index = () => {
+export const ProfileIndex = () => {
   const config = useConfig();
   const [appUser] = useAuthentication();
   const { t } = useTranslation();

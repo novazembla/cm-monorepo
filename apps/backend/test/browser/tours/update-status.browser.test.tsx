@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Tours/Update";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { tourFixture, tourHandlers, tourUpdateRoute } from "../../support/data";
 
@@ -23,7 +23,7 @@ const answerWith = (status: number, vars: Record<string, any>) => ({
 const renderUpdate = (answered: number = PublishStatus.FORREVIEW) => {
   mockWindowFetch();
   const tour = tourFixture({ status: PublishStatus.PUBLISHED });
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<ToursUpdate />, {
     ...tourUpdateRoute(tour.id),
     user: "editor",
     handlers: {

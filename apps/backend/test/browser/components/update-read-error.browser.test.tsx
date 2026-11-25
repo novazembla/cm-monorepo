@@ -5,9 +5,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import { Update as LocationsUpdate } from "~/modules/Locations/Update";
-import { Update as EventsUpdate } from "~/modules/Events/Update";
-import { Update as ToursUpdate } from "~/modules/Tours/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { renderWithProviders } from "../../support/render";
 import {
   locationHandlers,

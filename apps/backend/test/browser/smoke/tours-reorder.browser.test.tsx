@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Tours/Update";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { TourStopListing } from "~/modules/Tours/forms/TourStopListing";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
@@ -67,7 +67,7 @@ describe("Tours harness smoke: tour stop reorder by keyboard", () => {
   it("inside the Update screen the keyboard reorder sends tourReorderTourStops with numbers 1..n", async () => {
     mockWindowFetch();
     const handlers = tourHandlers();
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<ToursUpdate />, {
       ...tourUpdateRoute(),
       handlers,
     });

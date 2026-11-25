@@ -9,10 +9,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DataImportStatus } from "@culturemap/core";
-import { Update as EventImportUpdate } from "~/modules/Events/ImportUpdate";
-import { Update as LocationImportUpdate } from "~/modules/Locations/ImportUpdate";
+import { EventsImportUpdate } from "~/modules/Events/ImportUpdate";
+import { LocationsImportUpdate } from "~/modules/Locations/ImportUpdate";
 import i18n from "i18next";
-import { Update as LocationUpdate } from "~/modules/Locations/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   importFixture,
@@ -44,8 +44,8 @@ const XLSX_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 describe.each([
-  ["event", EventImportUpdate],
-  ["location", LocationImportUpdate],
+  ["event", EventsImportUpdate],
+  ["location", LocationsImportUpdate],
 ] as const)("CSV upload on a new %s import", (type, Screen) => {
   const renderImport = () =>
     renderWithProviders(<Screen />, {
@@ -117,7 +117,7 @@ describe.each([
 
 describe("CSV upload hint", () => {
   it("[BUG] KB-15801 the CSV uploader's drop hint reads 'Drag & drop a file here'", async () => {
-    renderWithProviders(<EventImportUpdate />, {
+    renderWithProviders(<EventsImportUpdate />, {
       ...importUpdateRoute("event"),
       handlers: importHandlers({
         type: "event",
@@ -140,7 +140,7 @@ describe("CSV upload hint", () => {
   });
 
   it("the CSV uploader's file input is found by its label 'CSV File'", async () => {
-    renderWithProviders(<EventImportUpdate />, {
+    renderWithProviders(<EventsImportUpdate />, {
       ...importUpdateRoute("event"),
       handlers: importHandlers({
         type: "event",
@@ -165,7 +165,7 @@ describe("CSV upload hint", () => {
   it("[BUG] KB-15806 the German image uploader hint says 'ein Bild'", async () => {
     await i18n.changeLanguage("de");
     mockWindowFetch();
-    renderWithProviders(<LocationUpdate />, {
+    renderWithProviders(<LocationsUpdate />, {
       ...locationUpdateRoute(),
       handlers: locationHandlers({
         location: locationFixture({ heroImage: null }),

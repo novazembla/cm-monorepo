@@ -143,7 +143,7 @@ const parseIncomingDates = (dates: any) => {
   return [];
 };
 
-export const Update = () => {
+export const EventsUpdate = () => {
   const router = useRouter();
   const config = useConfig();
   const [appUser, { getPreviewUrl }] = useAuthentication();

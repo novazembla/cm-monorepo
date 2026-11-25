@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Update } from "~/modules/Locations/Update";
+import { LocationsUpdate } from "~/modules/Locations/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
@@ -35,7 +35,7 @@ const renderUpdate = (
   // saving a published location fires 8 cache-warming fetches; keep them off the network
   // (tests that assert them install their own spy first)
   if (!vi.isMockFunction(window.fetch)) mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<LocationsUpdate />, {
     ...locationUpdateRoute(),
     user: opts.user ?? "editor",
     handlers: locationHandlers({

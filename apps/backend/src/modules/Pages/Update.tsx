@@ -82,7 +82,7 @@ const pageAndContentAuthorsQueryGQL = gql`
   }
 `;
 
-export const Update = () => {
+export const PagesUpdate = () => {
   const router = useRouter();
   const config = useConfig();
   const [appUser, { getPreviewUrl }] = useAuthentication();

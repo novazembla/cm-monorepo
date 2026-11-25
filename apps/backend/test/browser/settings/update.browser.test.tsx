@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update as SettingsUpdate } from "~/modules/Settings/Update";
+import { SettingsUpdate } from "~/modules/Settings/Update";
 import { SettingsLoader } from "~/components/app/SettingsLoader";
 import { Footer } from "~/components/app/Footer";
 import { renderWithProviders } from "../../support/render";

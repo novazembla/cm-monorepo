@@ -61,7 +61,7 @@ const locationGetTaxonomies = gql`
   }
 `;
 
-export const Create = () => {
+export const LocationsCreate = () => {
   const config = useConfig();
   const router = useRouter();
   const [appUser] = useAuthentication();

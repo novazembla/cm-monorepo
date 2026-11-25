@@ -8,8 +8,8 @@
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import { Create } from "~/modules/Pages/Create";
-import { Update } from "~/modules/Pages/Update";
+import { PagesCreate } from "~/modules/Pages/Create";
+import { PagesUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
 import {
@@ -35,7 +35,7 @@ const ownPage = () =>
 
 const renderUpdate = (user: Role, pageData: Record<string, unknown>) => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<PagesUpdate />, {
     ...pageUpdateRoute(),
     user,
     handlers: pageHandlers({ page: pageData }),
@@ -43,7 +43,7 @@ const renderUpdate = (user: Role, pageData: Record<string, unknown>) => {
 };
 
 const renderCreate = (user: Role) =>
-  renderWithProviders(<Create />, {
+  renderWithProviders(<PagesCreate />, {
     ...PAGE_CREATE_ROUTE,
     user,
     handlers: pageHandlers(),

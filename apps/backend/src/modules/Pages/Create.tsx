@@ -34,7 +34,7 @@ import { moduleRootPath, multiLangFields } from "./moduleConfig";
 import { PageForm } from "./forms";
 import { multiLangRHFormDataToJson, multiLangSlugUniqueError } from "~/utils";
 
-export const Create = () => {
+export const PagesCreate = () => {
   const config = useConfig();
   const router = useRouter();
   const [appUser] = useAuthentication();

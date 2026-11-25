@@ -102,7 +102,7 @@ const tourAndContentAuthorsQueryGQL = gql`
   }
 `;
 
-export const Update = () => {
+export const ToursUpdate = () => {
   const router = useRouter();
   const config = useConfig();
   const [appUser, { getPreviewUrl }] = useAuthentication();

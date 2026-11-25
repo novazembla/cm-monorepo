@@ -8,9 +8,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Tours/Update";
-import { Create } from "~/modules/Tours/Create";
-import { Index } from "~/modules/Tours/Index";
+import { ToursUpdate } from "~/modules/Tours/Update";
+import { ToursCreate } from "~/modules/Tours/Create";
+import { ToursIndex } from "~/modules/Tours/Index";
 import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
 import { UpdateTourStop } from "~/modules/Tours/UpdateTourStop";
 import { present } from "../../support/narrow";
@@ -59,7 +59,7 @@ describe("Tours harness smoke: Update screen with the real map", () => {
   it("renders the form, the stop listing and the stored path; submit sends tourUpdate with the stored path", async () => {
     mockWindowFetch();
     const handlers = tourHandlers();
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<ToursUpdate />, {
       ...tourUpdateRoute(),
       handlers,
     });
@@ -99,7 +99,7 @@ describe("Tours harness smoke: Update screen with the real map", () => {
 
   it("the config override mapStyleUrl '' has no effect on the path editor: the map is built anyway", async () => {
     const handlers = tourHandlers({ tour: tourWithoutStopsFixture() });
-    renderWithProviders(<Update />, {
+    renderWithProviders(<ToursUpdate />, {
       ...tourUpdateRoute(32),
       handlers,
       config: { mapStyleUrl: "" },
@@ -132,7 +132,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
           }),
         ],
       });
-      const r = renderWithProviders(<Index />, {
+      const r = renderWithProviders(<ToursIndex />, {
         ...TOUR_INDEX_ROUTE,
         handlers,
       });
@@ -151,7 +151,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
 
   it("Create renders and its submit is answered by tourCreate", async () => {
     const handlers = tourHandlers();
-    const r = renderWithProviders(<Create />, {
+    const r = renderWithProviders(<ToursCreate />, {
       ...TOUR_CREATE_ROUTE,
       handlers,
     });
@@ -222,7 +222,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
   it("Update: deleting a stop from the listing is answered by tourStopDelete", async () => {
     mockWindowFetch();
     const handlers = tourHandlers();
-    const r = renderWithProviders(<Update />, {
+    const r = renderWithProviders(<ToursUpdate />, {
       ...tourUpdateRoute(),
       handlers,
     });
@@ -255,7 +255,7 @@ describe("Tours harness smoke: the other screens answer from the tour handlers",
           }),
         ],
       });
-      const r = renderWithProviders(<Index />, {
+      const r = renderWithProviders(<ToursIndex />, {
         ...TOUR_INDEX_ROUTE,
         handlers,
       });

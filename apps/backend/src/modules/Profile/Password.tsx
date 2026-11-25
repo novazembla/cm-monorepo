@@ -26,7 +26,7 @@ import { moduleRootPath } from "./moduleConfig";
 
 import { PasswordUpdateForm } from "./forms";
 
-export const Update = () => {
+export const ProfilePassword = () => {
   const [appUser, { logoutAndRedirect }] = useAuthentication();
   const { t } = useTranslation();
 

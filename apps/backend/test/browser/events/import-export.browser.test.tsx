@@ -14,8 +14,8 @@ import {
   DataImportStatus,
   FileStatus,
 } from "@culturemap/core";
-import { Update as ImportUpdate } from "~/modules/Events/ImportUpdate";
-import { Export } from "~/modules/Events/Export";
+import { EventsImportUpdate } from "~/modules/Events/ImportUpdate";
+import { EventsExport } from "~/modules/Events/Export";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT } from "./fixtures";
 
@@ -72,7 +72,7 @@ const importRead = (mapping: unknown[], status = DataImportStatus.ASSIGN) => ({
 });
 
 const renderImport = (mapping: unknown[], status = DataImportStatus.ASSIGN) =>
-  renderWithProviders(<ImportUpdate />, {
+  renderWithProviders(<EventsImportUpdate />, {
     route: "/events/import/7",
     path: "/events/import/:id",
     user: "editor",
@@ -169,7 +169,7 @@ const exportRead = (status: DataExportStatus, file: unknown) => ({
 });
 
 const renderExport = (status: DataExportStatus, file: unknown = null) =>
-  renderWithProviders(<Export />, {
+  renderWithProviders(<EventsExport />, {
     route: "/events/export/9",
     path: "/events/export/:id",
     user: "editor",

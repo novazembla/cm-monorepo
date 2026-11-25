@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import { Update } from "~/modules/Tours/Update";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { tourHandlers, tourUpdateRoute } from "../../support/data";
 import {
@@ -21,7 +21,10 @@ import {
 
 const renderUpdate = (handlers = tourHandlers()) => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, { ...tourUpdateRoute(), handlers });
+  return renderWithProviders(<ToursUpdate />, {
+    ...tourUpdateRoute(),
+    handlers,
+  });
 };
 
 describe("Tours Update: tour stop reorder", () => {

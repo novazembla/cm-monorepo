@@ -9,7 +9,7 @@
 import i18n from "i18next";
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Tours/Update";
+import { ToursUpdate } from "~/modules/Tours/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
@@ -61,7 +61,7 @@ const clickMap = async (points: [number, number][]) => {
 
 const renderEmptyTour = async () => {
   mockWindowFetch();
-  renderWithProviders(<Update />, {
+  renderWithProviders(<ToursUpdate />, {
     ...tourUpdateRoute(32),
     handlers: tourHandlers({ tour: tourWithoutStopsFixture() }),
   });

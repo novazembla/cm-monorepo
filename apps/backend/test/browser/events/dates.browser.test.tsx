@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { Update } from "~/modules/Events/Update";
+import { EventsUpdate } from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   BUG_ASSERT,
@@ -20,7 +20,7 @@ const okUpdate = (vars: Record<string, any>) => ({
 // saving a published event fires 8 cache-warming fetches; keep them off the network
 const renderUpdate = (event = eventFixture()) => {
   mockWindowFetch();
-  return renderWithProviders(<Update />, {
+  return renderWithProviders(<EventsUpdate />, {
     ...updateRoute(),
     user: "editor",
     handlers: { event: updateQueryResult(event), eventUpdate: okUpdate },
