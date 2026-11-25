@@ -285,4 +285,64 @@ test.describe("Admin routing @admin", () => {
     await expect(page.getByText(/^Total count: \d+$/)).toBeVisible();
     expect(network.blocked).toEqual([]);
   });
+
+  test("AD-R8 back on a dirty update form asks first; dismissing keeps the screen, the URL and the text", async ({
+    page,
+    network,
+  }) => {
+    const { base, f } = await resetAndSeed();
+    const list = await eventsList35(f, base);
+    await loginAs(page, "editor");
+    await openEventsList(page, 35);
+    const event = list.byTitle("Listevent 12");
+    await eventRow(page, "Listevent 12")
+      .getByRole("link", { name: "Edit event" })
+      .click();
+    await expect(titleDe(page)).toHaveValue("Listevent 12");
+    await titleDe(page).fill("Listevent 12 geaendert");
+
+    const seen: Dialog[] = [];
+    page.once("dialog", (d) => {
+      seen.push(d);
+      void d.dismiss();
+    });
+    await page.goBack();
+    await expect.poll(() => seen.length).toBe(1);
+    expect(seen[0].type()).toBe("confirm");
+    expect(seen[0].message()).toBe(
+      "It looks like you've unsaved changes. Leave without saving?"
+    );
+
+    await expect(page).toHaveURL(new RegExp(`/events/update/${event.id}$`));
+    await expect(titleDe(page)).toHaveValue("Listevent 12 geaendert");
+    expect(seen).toHaveLength(1);
+    expect(network.blocked).toEqual([]);
+  });
+
+  test("AD-R8 accepting the leave question on back lands on the list", async ({
+    page,
+    network,
+  }) => {
+    const { base, f } = await resetAndSeed();
+    await eventsList35(f, base);
+    await loginAs(page, "editor");
+    await openEventsList(page, 35);
+    await eventRow(page, "Listevent 12")
+      .getByRole("link", { name: "Edit event" })
+      .click();
+    await expect(titleDe(page)).toHaveValue("Listevent 12");
+    await titleDe(page).fill("Listevent 12 geaendert");
+
+    const seen: Dialog[] = [];
+    page.once("dialog", (d) => {
+      seen.push(d);
+      void d.accept();
+    });
+    await page.goBack();
+    await expect.poll(() => seen.length).toBe(1);
+
+    await expect(page).toHaveURL(/\/events$/);
+    await expect(totalCount(page, 35)).toBeVisible();
+    expect(network.blocked).toEqual([]);
+  });
 });
