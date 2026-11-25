@@ -175,6 +175,32 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** none; sessions on one machine announce heavy runs to each other and wait.
 - **Status:** open.
 
+### FLAKE-16 Browser gate: AD-T1 starts logged in after the signup file left a saved login in the shared session
+
+- **Test:** `apps/backend/test/browser/shell/auth-tokens.browser.test.tsx › Tokens after a login (AD-T) the access, preview and refresh tokens of the authLogin answer are stored, and the next request carries the access token (AD-T1)`.
+- **Error:** `TestTimeoutError: Test timed out in 15000ms` at the first `userEvent.type` into "Email Address" (about 1.7 s alone). The failure screenshot shows the Profile page of a role user.
+- **First seen:** 2026-11-25 (round `router-8`, gates `router-8-wp1` and `router-8-wp1c`, the second on a quiet machine).
+- **Times seen:** 2 of 3 gates at commit `2f11b6f8` plus the react-router 8.5.3 bump; 0 of 2 before. A two-file reproducer (a file leaving what signup leaves, then AD-T1, one session) failed 1 of 1.
+- **Cause (found):**
+  - `public/signup.browser.test.tsx` › U-UI4 runs the real `services/user.login` under `renderWithProviders`. That logs the role user into the real store, which saves itself to `localStorage` 500 ms later, after the file's last clear.
+  - Files that run one after another in one browser session share `localStorage`.
+  - The store reads `localStorage` when it is imported, and the browser setup file imported it before its own module-level clear. So the next file's store started logged in, and `/login` redirected to `/profile`.
+  - The gates failed whenever signup was AD-T1's predecessor in a session. The extra browser file of WP0 (`shell/route-error.browser.test.tsx`) shifted the file order. Not a react-router behaviour: AD-T1 passed in every run that started with an empty store.
+  - Ruled out: Vite re-optimisation or reload (no such lines in any log), cross-file `storage` or BroadcastChannel events (one browser context per session), and a router 8 change.
+- **Fix:** `apps/backend/test/setup/storage-first.ts`, first in the browser project's `setupFiles` and without imports, empties `localStorage`, `sessionStorage` and cookies before any app module loads. The too-late clear in `browser.ts` is gone. Proof: the reproducer passed 2 of 2; three full browser runs had AD-T1 green and the `[BUG]` set unchanged.
+- **Also seen in that gate series, a different mechanism:** in `router-8-wp1b` the test `locations/update.browser.test.tsx › [BUG] KB-9503 …` timed out on `locator.click` (shown as `STACK_TRACE_ERROR`). Nine paused "Success!" toasts from earlier tests in the same file covered the Update button. Toasts are not reset between tests; see the leads.
+- **Status:** fixed (2026-11-25).
+
+### FLAKE-17 Browser test: image status polling under StrictMode counts extra timers in a full run
+
+- **Test:** `apps/backend/test/browser/uploads/image-status.browser.test.tsx › … under StrictMode › a PROCESSING image that still answers PROCESSING is polled again…`.
+- **Error:** `expected 6 to be 1` on `vi.getTimerCount()`; the test took 4.4 s, against about 1.1 s in other runs.
+- **First seen:** 2026-11-25 (round `router-8`, diagnosis run `router-8-fix2`, browser project only; a hand-run, so no flake-history record).
+- **Times seen:** 1 of 3 full browser runs; alone 3 of 3 passed.
+- **Cause (suspected):** load (the slow run). Not probed.
+- **Guard:** none.
+- **Status:** open.
+
 ## Gaps in the records (2026-11-21)
 
 - Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.

@@ -45,3 +45,15 @@
 - **Alternatives:** a full gate for WP0 (about 15 min on a shared rig).
 - **Who:** orchestrator
 - **Undo:** run `verify:step` on the WP0 commit.
+
+### D7 Browser tests empty the session storage before any app module loads (orchestrator, 2026-11-25) – round
+- **What:** `apps/backend/test/setup/storage-first.ts`, first in the browser project's `setupFiles`, clears `localStorage`, `sessionStorage` and cookies before the store is imported. It is committed as its own step before WP1.
+- **Why:**
+  - WP1's gates timed out in AD-T1 in 2 of 3 runs, one on a quiet machine.
+  - The Opus diagnosis found the cause: a login the signup file left in the shared session's `localStorage`, taken over by the next file's store. WP0's new file had shifted the file order.
+  - Not a react-router behaviour (FLAKE-16).
+- **Alternatives:**
+  - commit WP1 on the two failing gates and record the failure as a load flake (the owner asked for the diagnosis instead, on Opus);
+  - reset within files too (left as a lead).
+- **Who:** orchestrator; diagnosis by Opus at the owner's request.
+- **Undo:** remove the setup file and its `setupFiles` entry, and restore the clear in `browser.ts`.

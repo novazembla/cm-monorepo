@@ -1,7 +1,8 @@
 /**
  * Browser setupFile:
- * - clears localStorage/sessionStorage/cookies before every test (the app's Redux
- *   store singleton loads from localStorage at import time; tables persist state there),
+ * - clears localStorage/sessionStorage/cookies before every test (tables persist state there);
+ *   the clear before the app's Redux store singleton loads from localStorage at import time is
+ *   ./storage-first.ts (this file's imports already load the store),
  * - unmounts everything rendered by renderWithProviders after every test,
  * - restores window.fetch if a test replaced it via mockWindowFetch(),
  * - start-up guard: before the file's first test, one harmless keyboard command makes sure the
@@ -60,9 +61,6 @@ beforeAll(async () => {
     (message) => console.warn(message)
   );
 });
-
-localStorage.clear();
-sessionStorage.clear();
 
 beforeEach(({ task, onTestFailed }) => {
   if (startupRetry) {

@@ -129,7 +129,12 @@ export default defineConfig({
           // remembered WebGL2 answer must not leak between files (the default, pinned on purpose)
           isolate: true,
           include: ["apps/backend/test/browser/**/*.browser.test.tsx"],
-          setupFiles: ["apps/backend/test/setup/i18n.ts", "apps/backend/test/setup/browser.ts"],
+          // storage-first.ts must stay first: it empties the session's storage before any app module (the store) loads
+          setupFiles: [
+            "apps/backend/test/setup/storage-first.ts",
+            "apps/backend/test/setup/i18n.ts",
+            "apps/backend/test/setup/browser.ts",
+          ],
           browser: {
             enabled: true,
             headless: true,
