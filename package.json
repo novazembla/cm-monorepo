@@ -49,7 +49,7 @@
     "test:unit": "TZ=Europe/Berlin vitest run --project unit",
     "test:integration": "TZ=Europe/Berlin vitest run --project integration",
     "test:browser": "TZ=Europe/Berlin vitest run --project browser",
-    "e2e:serve-api": "TZ=Europe/Berlin node node_modules/tsx/dist/cli.mjs e2e/serve-api.ts",
+    "e2e:serve-api": "TZ=Europe/Berlin node --import tsx e2e/serve-api.ts",
     "test:e2e": "npm run package:core:build && TZ=Europe/Berlin playwright test -c e2e/playwright.config.ts --project=e2e",
     "test:e2e:visual": "npm run package:core:build && TZ=Europe/Berlin playwright test -c e2e/playwright.config.ts --project=visual",
     "test:gate": "TZ=Europe/Berlin vitest run -t '^(?!.*\\[BUG\\])' && npm run test:e2e -- --grep-invert '\\[BUG\\]'",
