@@ -1,13 +1,10 @@
 /**
- * Pins the organiser and address strings the berlin.de import stores today
- * (`scripts/import.berlin.de.calendar.ts`: two `dedent` template literals over the feed's
- * organiser and venue fields, then `convertToHtml`), run in-process against the fixture
- * server like `berlin-de/*`. The values hold literal backslash sequences (`\t`, `\$`,
- * `\{`, `\u00e4`, `\x41`, `\\`). `dedent` decodes `\t`, `\uXXXX` and `\xHH` inside the
- * feed values and keeps `\$`, `\{` and `\\` (owner decision for the dedent 1.x upgrade); a
- * tab decoded at the end of a string is then removed by the script's `trim()`. The rest of
- * the address text is unchanged. Date frozen at the recorded day 08:00 Berlin; the one
- * event lies 5 days later.
+ * Pins the organiser and address strings the berlin.de import stores
+ * (`scripts/import.berlin.de.calendar.ts`: name, street and house number, postcode and city
+ * joined by newlines, then `convertToHtml`), run in-process against the fixture server like
+ * `berlin-de/*`. The values hold literal backslash sequences (`\t`, `\$`, `\{`, `\u00e4`,
+ * `\x41`, `\\`), which are stored as the feed sends them. Date frozen at the recorded day
+ * 08:00 Berlin; the one event lies 5 days later.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -35,7 +32,7 @@ describe("berlin.de import: stored organiser and address", () => {
     await importOwner();
   });
 
-  it("stores both address strings with \\t, \\u and \\x sequences decoded and \\$, \\{ and \\\\ kept", async () => {
+  it("stores both address strings with literal backslash sequences unchanged", async () => {
     const feed = variant(
       base(),
       pick([]),
@@ -77,8 +74,8 @@ describe("berlin.de import: stored organiser and address", () => {
     expect(stored).toEqual([
       {
         organiser:
-          "<p>Kunst\tHaus \\$5 \\{x} ä A C:\\\\pfad<br>Müllerstraße 12<br>10115 Berlin</p>",
-        address: "<p>Großer Saal<br>Treskowallee <br>10318 Berlin</p>",
+          "<p>Kunst\\tHaus \\$5 \\{x} \\u00e4 \\x41 C:\\\\pfad<br>Müllerstraße 12<br>10115 Berlin</p>",
+        address: "<p>Großer Saal<br>Treskowallee <br>10318 Berlin\\t</p>",
       },
     ]);
   });

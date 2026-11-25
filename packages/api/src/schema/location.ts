@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import type { Location as LocationRow } from "../generated/prisma/client.js";
 
@@ -99,9 +98,7 @@ const LocationQueryResult = builder
     "LocationQueryResult"
   )
   .implement({
-    description: dedent`
-      Query all the locations in the database.     
-    `,
+    description: "Query all the locations in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       locations: t.field({
@@ -115,9 +112,7 @@ const LocationQueryResult = builder
 const LocationIDsQueryResult = builder
   .objectRef<{ ids: number[] }>("LocationIDsQueryResult")
   .implement({
-    description: dedent`
-      Query the ids of all the locations in the database.     
-    `,
+    description: "Query the ids of all the locations in the database.",
     fields: (t) => ({
       ids: t.field({
         type: ["Int"],

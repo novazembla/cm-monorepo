@@ -1,4 +1,3 @@
-import dedent from "dedent";
 import httpStatus from "http-status";
 import {
   filteredOutputByWhitelist,
@@ -99,12 +98,12 @@ const ProfileUser = builder.objectRef<UserShape>("ProfileUser").implement({
 const UsersQueryResult = builder
   .objectRef<{ totalCount?: number; users?: UserShape[] }>("UsersQueryResult")
   .implement({
-    description: dedent`
-      TODO: write better descriptions
-      last item in the list. Pass this cuSimple wrapper around our list of launches that contains a cursor to the
-      last item in the list. Pass this cursor to the launches query to fetch results
-      after these.
-    `,
+    description: [
+      "TODO: write better descriptions",
+      "last item in the list. Pass this cuSimple wrapper around our list of launches that contains a cursor to the",
+      "last item in the list. Pass this cursor to the launches query to fetch results",
+      "after these.",
+    ].join("\n"),
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       users: t.field({

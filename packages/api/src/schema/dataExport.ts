@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import {
   DataExportStatus,
@@ -72,9 +71,7 @@ const DataExportQueryResult = builder
     "DataExportQueryResult"
   )
   .implement({
-    description: dedent`
-      List all the location exports in the database.     
-    `,
+    description: "List all the location exports in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       dataExports: t.field({

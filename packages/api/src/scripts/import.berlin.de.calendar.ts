@@ -9,7 +9,6 @@ import axiosRetry from "axios-retry";
 import pMap from "p-map";
 import hash from "object-hash";
 import { DataImportStatus, PublishStatus } from "@culturemap/core";
-import dedent from "dedent";
 
 import logger from "../services/serviceLogging.js";
 
@@ -486,22 +485,22 @@ const doChores = async () => {
                   slug_en: `event-${slugify(titleEn)}-${event.event_id}`,
 
                   organiser: convertToHtml(
-                    dedent`${getValue(veranstalter?.name)}
-                  ${getValue(veranstalter?.strasse)} ${getValue(
-                    veranstalter?.hausnummer
-                  )}
-                  ${getValue(veranstalter?.plz)} ${getValue(veranstalter?.ort)}
-                  `.trim()
+                    [
+                      getValue(veranstalter?.name),
+                      `${getValue(veranstalter?.strasse)} ${getValue(veranstalter?.hausnummer)}`,
+                      `${getValue(veranstalter?.plz)} ${getValue(veranstalter?.ort)}`,
+                    ]
+                      .join("\n")
+                      .trim()
                   ),
                   address: convertToHtml(
-                    dedent`${getValue(veranstaltungsort?.name)}
-                  ${getValue(veranstaltungsort?.strasse)} ${getValue(
-                    veranstaltungsort?.hausnummer
-                  )}
-                  ${getValue(veranstaltungsort?.plz)} ${getValue(
-                    veranstaltungsort?.ort
-                  )}
-                  `.trim()
+                    [
+                      getValue(veranstaltungsort?.name),
+                      `${getValue(veranstaltungsort?.strasse)} ${getValue(veranstaltungsort?.hausnummer)}`,
+                      `${getValue(veranstaltungsort?.plz)} ${getValue(veranstaltungsort?.ort)}`,
+                    ]
+                      .join("\n")
+                      .trim()
                   ),
                   socialMedia: {
                     website: event.event_homepage,

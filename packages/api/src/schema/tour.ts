@@ -1,6 +1,5 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
 import { PublishStatus } from "@culturemap/core";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import type { Tour as TourRow } from "../generated/prisma/client.js";
 
@@ -109,9 +108,7 @@ Tour.implement({
 const TourQueryResult = builder
   .objectRef<{ totalCount?: number; tours?: TourShape[] }>("TourQueryResult")
   .implement({
-    description: dedent`
-      List all the tours in the database.     
-    `,
+    description: "List all the tours in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       tours: t.field({

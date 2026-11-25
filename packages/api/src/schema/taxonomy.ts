@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import type {
   Taxonomy as TaxonomyRow,
@@ -59,9 +58,7 @@ const TaxonomyQueryResult = builder
     "TaxonomyQueryResult"
   )
   .implement({
-    description: dedent`
-      List all the taxonomies in the database.     
-    `,
+    description: "List all the taxonomies in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       taxonomies: t.field({

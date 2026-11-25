@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import type { Page as PageRow } from "../generated/prisma/client.js";
 
@@ -39,9 +38,7 @@ Page.implement({
 const PageQueryResult = builder
   .objectRef<{ totalCount?: number; pages?: PageShape[] }>("PageQueryResult")
   .implement({
-    description: dedent`
-      List all the pages in the database.     
-    `,
+    description: "List all the pages in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       pages: t.field({

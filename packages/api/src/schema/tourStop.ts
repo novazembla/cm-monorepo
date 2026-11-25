@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import lodash from "lodash";
 import type { TourStop as TourStopRow } from "../generated/prisma/client.js";
@@ -63,9 +62,8 @@ builder
     "TourStopQueryResult"
   )
   .implement({
-    description: dedent`
-    List all the available tour stops of the given tour in the database.     
-  `,
+    description:
+      "List all the available tour stops of the given tour in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       tourStops: t.field({

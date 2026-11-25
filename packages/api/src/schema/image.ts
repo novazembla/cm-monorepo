@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 
 import { ApiError, toPublicImageMeta } from "../utils/index.js";
@@ -54,9 +53,7 @@ const ImageStatus = builder
 const ImageQueryResult = builder
   .objectRef<{ totalCount?: number; images?: ImageShape[] }>("ImageQueryResult")
   .implement({
-    description: dedent`
-      List all the available images in the database.     
-    `,
+    description: "List all the available images in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       images: t.field({

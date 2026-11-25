@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import type {
   Event as EventRow,
@@ -122,9 +121,7 @@ Event.implement({
 const EventQueryResult = builder
   .objectRef<{ totalCount?: number; events?: EventShape[] }>("EventQueryResult")
   .implement({
-    description: dedent`
-      List all the events in the database.     
-    `,
+    description: "List all the events in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       events: t.field({

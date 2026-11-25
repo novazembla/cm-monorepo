@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import {
   DataImportStatus,
@@ -49,9 +48,7 @@ const DataImportQueryResult = builder
     "DataImportQueryResult"
   )
   .implement({
-    description: dedent`
-      List all the imports in the database.     
-    `,
+    description: "List all the imports in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       dataImports: t.field({

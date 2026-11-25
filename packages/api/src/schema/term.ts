@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import dedent from "dedent";
 import httpStatus from "http-status";
 import lodash from "lodash";
 import type {
@@ -45,9 +44,8 @@ export const Term = builder.objectRef<TermShape>("Term").implement({
 const TermQueryResult = builder
   .objectRef<{ totalCount?: number; terms?: TermShape[] }>("TermQueryResult")
   .implement({
-    description: dedent`
-      List all the available terms of the given taxonomy in the database.     
-    `,
+    description:
+      "List all the available terms of the given taxonomy in the database.",
     fields: (t) => ({
       totalCount: t.exposeInt("totalCount"),
       terms: t.field({
