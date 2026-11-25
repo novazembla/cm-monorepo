@@ -95,10 +95,11 @@ test.describe("Locations WP0 smoke", () => {
       (await e2eDb().dataExport.findUnique({ where: { id: exp.id } }))?.status
     ).toBe(DataExportStatus.PROCESSED);
 
-    // import: one row, geocoded by the HERE stub (both provider keys point at it)
+    // import: one row with the minimum column count, geocoded by the HERE stub (both provider keys point at it)
     const keys = [
       "title-de",
       "title-en",
+      "description-de",
       "street1",
       "houseNumber",
       "postCode",
@@ -115,6 +116,7 @@ test.describe("Locations WP0 smoke", () => {
           "1",
           "Haus Import",
           "House Import",
+          "Beschreibung",
           "Unter den Linden",
           "1",
           "10117",
