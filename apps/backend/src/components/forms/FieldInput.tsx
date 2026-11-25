@@ -1,4 +1,4 @@
-import React, {
+import {
   ChangeEventHandler,
   ChangeEvent,
   MouseEventHandler,
@@ -196,5 +196,3 @@ export const FieldInput = ({
     </Field.Root>
   );
 };
-
-export default FieldInput;

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Update from "~/modules/Tours/Update";
+import { Update } from "~/modules/Tours/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {

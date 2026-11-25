@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import { Button, Box, Heading, Text, Flex } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router";
@@ -28,7 +28,7 @@ export interface TokenPayload extends JWTPayload {
   user?: AuthenticatedApiUserData;
 }
 
-const EmailConfirmation = () => {
+export const EmailConfirmation = () => {
   const router = useRouter();
 
   const [appUser, { isLoggedIn }] = useAuthentication();
@@ -220,4 +220,3 @@ const EmailConfirmation = () => {
     </AuthenticationPage>
   );
 };
-export default EmailConfirmation;

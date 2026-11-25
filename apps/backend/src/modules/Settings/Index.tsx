@@ -1,4 +1,4 @@
-import React from "react";
+import { createElement } from "react";
 import { settingsQueryGQL } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client/react";
@@ -40,7 +40,7 @@ const Setting = ({
     let props = value;
     if (typeof value !== "object") props = { value };
 
-    print = React.createElement(
+    print = createElement(
       settingsFieldDefinitions[setting]?.printComponent as React.FC<any>,
       props
     );
@@ -86,7 +86,7 @@ const Setting = ({
   );
 };
 
-const Index = () => {
+export const Index = () => {
   const settingsFieldDefinitions: AppSettingsFieldDefinitions =
     getSettingsFieldDefinitions();
   const { t } = useTranslation();
@@ -137,4 +137,3 @@ const Index = () => {
     </>
   );
 };
-export default Index;

@@ -61,7 +61,7 @@ const statusFilter = [
 
 let refetchPageIndex: number | undefined = undefined;
 
-const Index = () => {
+export const Index = () => {
   const { t, i18n } = useTranslation();
   const [appUser] = useAuthentication();
   const [tableState, setTableState] = useLocalStorage(
@@ -309,4 +309,3 @@ const Index = () => {
     </>
   );
 };
-export default Index;

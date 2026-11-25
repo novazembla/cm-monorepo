@@ -113,7 +113,7 @@ const statusFilter = [
   PublishStatus.TRASHED,
 ];
 
-const Index = () => {
+export const Index = () => {
   const { t, i18n } = useTranslation();
   const [appUser] = useAuthentication();
   const [hasFormError, setHasFormError] = useState(false);
@@ -481,4 +481,3 @@ const Index = () => {
     </>
   );
 };
-export default Index;

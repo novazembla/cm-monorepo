@@ -12,7 +12,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import Index from "~/modules/Tours/Index";
+import { Index } from "~/modules/Tours/Index";
 import { renderWithProviders } from "../../support/render";
 import { present } from "../../support/narrow";
 import type { GqlHandlers } from "../../support/apollo";

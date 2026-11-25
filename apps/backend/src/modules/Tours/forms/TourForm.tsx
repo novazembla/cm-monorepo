@@ -14,7 +14,7 @@ import {
   FieldSingleImage,
 } from "~/components/forms";
 import { yupIsFieldRequired } from "~/validation";
-import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
+import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
 export const TourForm = ({
   data,
@@ -231,4 +231,3 @@ export const TourForm = ({
     </>
   );
 };
-export default TourForm;

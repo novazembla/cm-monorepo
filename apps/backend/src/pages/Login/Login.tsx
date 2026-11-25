@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Heading,
   Text,
@@ -29,7 +29,7 @@ import {
   FormScrollInvalidIntoView,
 } from "~/components/forms";
 
-const Login = () => {
+export const Login = () => {
   const config = useConfig();
   const [firstMutation] = useAuthLoginMutation();
   const [hasFormError, setHasFormError] = useState(false);
@@ -161,4 +161,3 @@ const Login = () => {
     </AuthenticationPage>
   );
 };
-export default Login;

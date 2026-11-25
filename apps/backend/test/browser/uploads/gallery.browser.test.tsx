@@ -8,7 +8,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import LocationUpdate from "~/modules/Locations/Update";
+import { Update as LocationUpdate } from "~/modules/Locations/Update";
 import { defaultLanguage } from "~/config/internationalization";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, ChangeEventHandler, useEffect } from "react";
+import { useState, useMemo, ChangeEventHandler, useEffect } from "react";
 import axios from "axios";
 import { DocumentNode } from "@apollo/client";
 import {
@@ -373,7 +373,7 @@ export const FieldFileUploader = ({
     return () => {
       clearTimeout(timeout);
     };
-  }, [fileDropError, setFileDropError, setShowFileDropError]);
+  }, [fileDropError]);
 
   let fileDropErrorMessage = "";
 
@@ -554,5 +554,3 @@ export const FieldFileUploader = ({
     </>
   );
 };
-
-export default FieldFileUploader;

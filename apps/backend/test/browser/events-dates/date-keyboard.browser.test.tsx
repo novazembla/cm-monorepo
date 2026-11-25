@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
-import Update from "~/modules/Events/Update";
+import { Update } from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   eventFixture,

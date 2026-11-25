@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import type * as yup from "yup";
 
 import { useForm, FormProvider } from "react-hook-form";
@@ -37,7 +37,7 @@ import {
   AuthenticationFormContainer,
 } from "~/components/ui";
 
-const PasswordReset = () => {
+export const PasswordReset = () => {
   const router = useRouter();
 
   const token = router.query?.token;
@@ -205,4 +205,3 @@ const PasswordReset = () => {
     </AuthenticationPage>
   );
 };
-export default PasswordReset;

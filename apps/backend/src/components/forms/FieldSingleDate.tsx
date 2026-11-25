@@ -1,5 +1,4 @@
 // fallow-ignore-file unused-file
-import React from "react";
 import { Field } from "@chakra-ui/react";
 import { useFormContext, Controller } from "react-hook-form";
 

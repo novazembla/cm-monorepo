@@ -41,4 +41,3 @@ export const ModulePage = ({
     </>
   );
 };
-export default ModulePage;

@@ -10,8 +10,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Update from "~/modules/Locations/Update";
-import PagesUpdate from "~/modules/Pages/Update";
+import { Update } from "~/modules/Locations/Update";
+import { Update as PagesUpdate } from "~/modules/Pages/Update";
 import { TextEditor } from "~/components/forms/TextEditor";
 import { toaster } from "~/components/chakra/toasterInstance";
 import { present } from "../../support/narrow";

@@ -31,7 +31,6 @@
  * Interact through `page` / `userEvent` / `expect.element` from "vitest/browser".
  * Note: toHaveTextContent is an EXACT match in Vitest 5 browser mode; use toMatchTextContent (06 §5).
  */
-import React from "react";
 import { render, type RenderResult } from "@testing-library/react";
 import { vi } from "vitest";
 import i18n from "i18next";

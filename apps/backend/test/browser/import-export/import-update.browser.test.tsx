@@ -10,8 +10,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { DataImportStatus } from "@culturemap/core";
-import EventImportUpdate from "~/modules/Events/ImportUpdate";
-import LocationImportUpdate from "~/modules/Locations/ImportUpdate";
+import { Update as EventImportUpdate } from "~/modules/Events/ImportUpdate";
+import { Update as LocationImportUpdate } from "~/modules/Locations/ImportUpdate";
 import { renderWithProviders } from "../../support/render";
 import {
   automatedImportFixture,

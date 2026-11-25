@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import Update from "~/modules/Events/Update";
+import { Update } from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { GqlHandlers } from "../../support/apollo";
 import {

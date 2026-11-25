@@ -26,7 +26,7 @@ import { moduleRootPath } from "./moduleConfig";
 
 import { PasswordUpdateForm } from "./forms";
 
-const Update = () => {
+export const Update = () => {
   const [appUser, { logoutAndRedirect }] = useAuthentication();
   const { t } = useTranslation();
 
@@ -119,4 +119,3 @@ const Update = () => {
     </>
   );
 };
-export default Update;

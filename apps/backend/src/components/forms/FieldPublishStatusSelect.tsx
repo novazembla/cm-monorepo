@@ -144,5 +144,3 @@ export const FieldPublishStatusSelect = ({
     </Field.Root>
   );
 };
-
-export default FieldPublishStatusSelect;

@@ -8,9 +8,9 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DataImportStatus } from "@culturemap/core";
-import Create from "~/modules/Events/Create";
-import Update from "~/modules/Events/Update";
-import ImportUpdate from "~/modules/Events/ImportUpdate";
+import { Create } from "~/modules/Events/Create";
+import { Update } from "~/modules/Events/Update";
+import { Update as ImportUpdate } from "~/modules/Events/ImportUpdate";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { GqlHandler } from "../../support/apollo";
 import { locationImage } from "../../support/data";

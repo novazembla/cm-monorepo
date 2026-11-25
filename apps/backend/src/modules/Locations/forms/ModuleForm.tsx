@@ -15,7 +15,7 @@ import {
   FieldModuleTaxonomies,
   FieldInput,
 } from "~/components/forms";
-import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
+import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
 import { yupIsFieldRequired } from "~/validation";
 
@@ -743,4 +743,3 @@ export const ModuleForm = ({
     </>
   );
 };
-export default ModuleForm;

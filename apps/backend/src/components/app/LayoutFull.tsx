@@ -1,4 +1,3 @@
-import React from "react";
 import { Box, Grid } from "@chakra-ui/react";
 
 import { Footer, Header, Sidebar } from ".";
@@ -32,4 +31,3 @@ export const LayoutFull = ({ children }: AppProps) => {
     </Grid>
   );
 };
-export default LayoutFull;

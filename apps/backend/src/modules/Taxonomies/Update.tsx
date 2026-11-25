@@ -48,7 +48,7 @@ import {
   mapDataToGroupOptions,
 } from "~/utils";
 
-const Update = () => {
+export const Update = () => {
   const router = useRouter();
   const config = useConfig();
   const [appUser] = useAuthentication();
@@ -258,4 +258,3 @@ const Update = () => {
     </>
   );
 };
-export default Update;

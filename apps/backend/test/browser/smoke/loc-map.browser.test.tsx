@@ -9,9 +9,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Update from "~/modules/Locations/Update";
-import Create from "~/modules/Locations/Create";
-import Index from "~/modules/Locations/Index";
+import { Update } from "~/modules/Locations/Update";
+import { Create } from "~/modules/Locations/Create";
+import { Index } from "~/modules/Locations/Index";
 import { locationCreateMutationGQL } from "@culturemap/core";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";

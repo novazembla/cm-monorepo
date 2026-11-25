@@ -1,5 +1,3 @@
-import React from "react";
-
 import { Footer } from ".";
 import { Box, Container, Flex, Heading } from "@chakra-ui/react";
 

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import EmailConfirmation from "~/pages/EmailConfirmation/EmailConfirmation";
+import { EmailConfirmation } from "~/pages/EmailConfirmation/EmailConfirmation";
 import { renderWithProviders } from "../../support/render";
 import { userHandlers } from "../../support/data";
 import { fakeJwt } from "../../support/tokens";

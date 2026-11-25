@@ -138,4 +138,3 @@ export const UpdateForm = ({
     </Grid>
   );
 };
-export default UpdateForm;

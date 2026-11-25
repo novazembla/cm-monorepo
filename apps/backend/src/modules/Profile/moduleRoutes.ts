@@ -2,9 +2,13 @@ import { lazy } from "react";
 import type { RoutePrivateParams } from "~/types";
 import { moduleRootPath } from "./moduleConfig";
 
-const Index = lazy(() => import("./Index"));
-const Password = lazy(() => import("./Password"));
-const Update = lazy(() => import("./Update"));
+const Index = lazy(() => import("./Index").then((m) => ({ default: m.Index })));
+const Password = lazy(() =>
+  import("./Password").then((m) => ({ default: m.Update }))
+);
+const Update = lazy(() =>
+  import("./Update").then((m) => ({ default: m.Update }))
+);
 
 export const profileRoutes: RoutePrivateParams[] = [
   {

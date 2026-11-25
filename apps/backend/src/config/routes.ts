@@ -28,26 +28,40 @@ import { usersRoutes } from "~/modules/Users/moduleRoutes";
 import { settingsRoutes } from "~/modules/Settings/moduleRoutes";
 
 // Public
-const Login = lazy(() => import("~/pages/Login/Login"));
-const PasswordRequest = lazy(
-  () => import("~/pages/ChangePassword/PasswordRequest")
+const Login = lazy(() =>
+  import("~/pages/Login/Login").then((m) => ({ default: m.Login }))
 );
-const PasswordReset = lazy(
-  () => import("~/pages/ChangePassword/PasswordReset")
+const PasswordRequest = lazy(() =>
+  import("~/pages/ChangePassword/PasswordRequest").then((m) => ({
+    default: m.PasswordRequest,
+  }))
 );
-const PasswordHasBeenReset = lazy(
-  () => import("~/pages/ChangePassword/PasswordHasBeenReset")
+const PasswordReset = lazy(() =>
+  import("~/pages/ChangePassword/PasswordReset").then((m) => ({
+    default: m.PasswordReset,
+  }))
+);
+const PasswordHasBeenReset = lazy(() =>
+  import("~/pages/ChangePassword/PasswordHasBeenReset").then((m) => ({
+    default: m.PasswordReset,
+  }))
 );
 
-const Signup = lazy(() => import("~/pages/Signup/Signup"));
+const Signup = lazy(() =>
+  import("~/pages/Signup/Signup").then((m) => ({ default: m.Signup }))
+);
 
 // Public/Private
-const EmailConfirmation = lazy(
-  () => import("~/pages/EmailConfirmation/EmailConfirmation")
+const EmailConfirmation = lazy(() =>
+  import("~/pages/EmailConfirmation/EmailConfirmation").then((m) => ({
+    default: m.EmailConfirmation,
+  }))
 );
 
 // Private
-const DashBoard = lazy(() => import("~/modules/DashBoard/DashBoard"));
+const DashBoard = lazy(() =>
+  import("~/modules/DashBoard/DashBoard").then((m) => ({ default: m.Update }))
+);
 
 const config = getAppConfig();
 

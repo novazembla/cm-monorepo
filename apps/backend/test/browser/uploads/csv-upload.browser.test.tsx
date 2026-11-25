@@ -9,10 +9,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DataImportStatus } from "@culturemap/core";
-import EventImportUpdate from "~/modules/Events/ImportUpdate";
-import LocationImportUpdate from "~/modules/Locations/ImportUpdate";
+import { Update as EventImportUpdate } from "~/modules/Events/ImportUpdate";
+import { Update as LocationImportUpdate } from "~/modules/Locations/ImportUpdate";
 import i18n from "i18next";
-import LocationUpdate from "~/modules/Locations/Update";
+import { Update as LocationUpdate } from "~/modules/Locations/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   importFixture,

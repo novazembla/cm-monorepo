@@ -62,7 +62,7 @@ import { multiLangRHFormDataToJson } from "~/utils";
 
 import { ModuleDashboardSchema } from "./forms";
 import { multiLangFields } from "./moduleConfig";
-import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
+import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
 const getJsonValue = (settings: any[], key: string) => {
   if (!settings || !Array.isArray(settings) || settings.length === 0)
@@ -76,7 +76,7 @@ const getJsonValue = (settings: any[], key: string) => {
 
 const defaultType = "event";
 
-const Update = () => {
+export const Update = () => {
   const config = useConfig();
 
   const [appUser] = useAuthentication();
@@ -595,4 +595,3 @@ const Update = () => {
     </>
   );
 };
-export default Update;

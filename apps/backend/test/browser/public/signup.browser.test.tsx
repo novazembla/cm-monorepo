@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Signup from "~/pages/Signup/Signup";
+import { Signup } from "~/pages/Signup/Signup";
 import { renderWithProviders } from "../../support/render";
 import { userHandlers } from "../../support/data";
 

@@ -117,5 +117,3 @@ export const FieldImageCropPositionSelect = ({
     </Field.Root>
   );
 };
-
-export default FieldImageCropPositionSelect;

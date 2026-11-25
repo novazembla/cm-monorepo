@@ -58,7 +58,7 @@ import {
 
 import { TourStopForm } from "./forms";
 
-const UpdateTourStop = () => {
+export const UpdateTourStop = () => {
   const router = useRouter();
   const config = useConfig();
   const [appUser] = useAuthentication();
@@ -253,4 +253,3 @@ const UpdateTourStop = () => {
     </>
   );
 };
-export default UpdateTourStop;

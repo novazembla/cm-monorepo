@@ -251,4 +251,3 @@ export const UserForm = ({
     </>
   );
 };
-export default UserForm;

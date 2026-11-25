@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Update from "~/modules/Profile/Update";
+import { Update } from "~/modules/Profile/Update";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";

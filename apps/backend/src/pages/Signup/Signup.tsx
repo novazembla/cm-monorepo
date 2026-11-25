@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import type * as yup from "yup";
 import { Link as RouterLink, useNavigate } from "react-router";
 import { useForm, FormProvider } from "react-hook-form";
@@ -33,7 +33,7 @@ import {
   AuthenticationFormContainer,
 } from "~/components/ui";
 
-const Signup = () => {
+export const Signup = () => {
   const [firstMutation, firstMutationResults] = useUserSignupMutation();
   const [hasFormError, setHasFormError] = useState(false);
   const [isFormEmailError, setIsFormEmailError] = useState(false);
@@ -252,4 +252,3 @@ const Signup = () => {
     </>
   );
 };
-export default Signup;

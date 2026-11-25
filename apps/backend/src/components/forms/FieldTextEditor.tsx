@@ -104,5 +104,3 @@ export const FieldTextEditor = ({
     </Field.Root>
   );
 };
-
-export default FieldTextEditor;

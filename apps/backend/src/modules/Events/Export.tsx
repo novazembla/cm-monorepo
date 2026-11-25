@@ -17,7 +17,7 @@ import { ApiFile } from "~/components/ui";
 
 import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 
-const Export = () => {
+export const Export = () => {
   const router = useRouter();
 
   const { t } = useTranslation();
@@ -217,4 +217,3 @@ const Export = () => {
     </>
   );
 };
-export default Export;

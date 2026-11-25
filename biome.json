@@ -435,6 +435,16 @@
       }
     },
     {
+      "includes": ["apps/backend/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useComponentExportOnlyModules": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["scripts/**/*.ts", "e2e/**/*.ts"],
       "linter": {
         "rules": {

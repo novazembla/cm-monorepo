@@ -45,7 +45,7 @@ const intitalTableState: AdminTableState = {
 
 let refetchPageIndex: number | undefined = undefined;
 
-const Terms = () => {
+export const Terms = () => {
   const router = useRouter();
   const { t, i18n } = useTranslation();
   const [appUser] = useAuthentication();
@@ -242,4 +242,3 @@ const Terms = () => {
     </>
   );
 };
-export default Terms;

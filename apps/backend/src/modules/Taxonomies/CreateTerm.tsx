@@ -36,7 +36,7 @@ import { moduleRootPath, multiLangFields } from "./moduleConfig";
 import { TaxonomyForm } from "./forms";
 import { multiLangRHFormDataToJson, multiLangSlugUniqueError } from "~/utils";
 
-const CreateTerm = () => {
+export const CreateTerm = () => {
   const config = useConfig();
   const router = useRouter();
   const [appUser] = useAuthentication();
@@ -172,4 +172,3 @@ const CreateTerm = () => {
     </>
   );
 };
-export default CreateTerm;

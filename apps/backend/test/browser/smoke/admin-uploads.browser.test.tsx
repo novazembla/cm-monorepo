@@ -11,9 +11,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import axios from "axios";
 import { DataImportStatus } from "@culturemap/core";
-import LocationUpdate from "~/modules/Locations/Update";
-import EventImportUpdate from "~/modules/Events/ImportUpdate";
-import LocationImportUpdate from "~/modules/Locations/ImportUpdate";
+import { Update as LocationUpdate } from "~/modules/Locations/Update";
+import { Update as EventImportUpdate } from "~/modules/Events/ImportUpdate";
+import { Update as LocationImportUpdate } from "~/modules/Locations/ImportUpdate";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   importFixture,

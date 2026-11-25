@@ -92,7 +92,7 @@ export const SelectList = ({
   });
 
   // the list is scrolled into view, and so is the highlighted option inside it
-  const { open, highlightedValue } = select;
+  const { open } = select;
   useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => {
@@ -102,7 +102,7 @@ export const SelectList = ({
         ?.scrollIntoView({ block: "nearest" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, highlightedValue]);
+  }, [open]);
 
   // opens on the press, as the old select did: a message that appears between press and release
   // moves the field away from the pointer

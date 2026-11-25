@@ -34,7 +34,7 @@ import { moduleRootPath, multiLangFieldsTour } from "./moduleConfig";
 import { TourForm } from "./forms";
 import { multiLangRHFormDataToJson, multiLangSlugUniqueError } from "~/utils";
 
-const Create = () => {
+export const Create = () => {
   const config = useConfig();
   const router = useRouter();
   const [appUser] = useAuthentication();
@@ -152,4 +152,3 @@ const Create = () => {
     </>
   );
 };
-export default Create;

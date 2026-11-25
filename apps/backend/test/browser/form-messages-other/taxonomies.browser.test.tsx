@@ -7,10 +7,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Create from "~/modules/Taxonomies/Create";
-import Update from "~/modules/Taxonomies/Update";
-import CreateTerm from "~/modules/Taxonomies/CreateTerm";
-import UpdateTerm from "~/modules/Taxonomies/UpdateTerm";
+import { Create } from "~/modules/Taxonomies/Create";
+import { Update } from "~/modules/Taxonomies/Update";
+import { CreateTerm } from "~/modules/Taxonomies/CreateTerm";
+import { UpdateTerm } from "~/modules/Taxonomies/UpdateTerm";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, REQUIRED, button, hasStar, textbox } from "./helpers";
 

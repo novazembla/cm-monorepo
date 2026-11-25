@@ -1,4 +1,10 @@
-import React, { ChangeEvent, CSSProperties, ReactElement } from "react";
+import {
+  ChangeEvent,
+  cloneElement,
+  Component,
+  CSSProperties,
+  ReactElement,
+} from "react";
 import {
   isNumber,
   TIME_FIELD_DEFAULT_COLON,
@@ -30,7 +36,7 @@ interface State {
   _maxLength: number;
 }
 
-export class TimeField extends React.Component<Props, State> {
+export class TimeField extends Component<Props, State> {
   static defaultProps: Props = {
     showSeconds: false,
     input: null,
@@ -193,7 +199,7 @@ export class TimeField extends React.Component<Props, State> {
       );
 
     if (input) {
-      return React.cloneElement(input, {
+      return cloneElement(input, {
         ...props,
         value,
         style,
@@ -213,5 +219,3 @@ export class TimeField extends React.Component<Props, State> {
     );
   }
 }
-
-export default TimeField;

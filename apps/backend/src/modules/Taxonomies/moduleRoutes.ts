@@ -2,12 +2,20 @@ import { lazy } from "react";
 import type { RoutePrivateParams } from "~/types";
 import { moduleRootPath } from "./moduleConfig";
 
-const Create = lazy(() => import("./Create"));
-const CreateTerm = lazy(() => import("./CreateTerm"));
-const Update = lazy(() => import("./Update"));
-const UpdateTerm = lazy(() => import("./UpdateTerm"));
-const Index = lazy(() => import("./Index"));
-const Terms = lazy(() => import("./Terms"));
+const Create = lazy(() =>
+  import("./Create").then((m) => ({ default: m.Create }))
+);
+const CreateTerm = lazy(() =>
+  import("./CreateTerm").then((m) => ({ default: m.CreateTerm }))
+);
+const Update = lazy(() =>
+  import("./Update").then((m) => ({ default: m.Update }))
+);
+const UpdateTerm = lazy(() =>
+  import("./UpdateTerm").then((m) => ({ default: m.UpdateTerm }))
+);
+const Index = lazy(() => import("./Index").then((m) => ({ default: m.Index })));
+const Terms = lazy(() => import("./Terms").then((m) => ({ default: m.Terms })));
 
 export const taxonomiesRoutes: RoutePrivateParams[] = [
   {

@@ -58,7 +58,7 @@ const eventGetTaxonomies = gql`
   }
 `;
 
-const Create = () => {
+export const Create = () => {
   const config = useConfig();
   const router = useRouter();
   const [appUser] = useAuthentication();
@@ -285,4 +285,3 @@ const Create = () => {
     </>
   );
 };
-export default Create;

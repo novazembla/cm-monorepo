@@ -43,7 +43,7 @@ import { moduleRootPath } from "./moduleConfig";
 
 import { UpdateForm } from "./forms";
 
-const Update = () => {
+export const Update = () => {
   const config = useConfig();
   const dispatch = useTypedDispatch();
   const [appUser] = useAuthentication();
@@ -186,4 +186,3 @@ const Update = () => {
     </>
   );
 };
-export default Update;

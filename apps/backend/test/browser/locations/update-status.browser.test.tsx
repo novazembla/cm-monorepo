@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import Update from "~/modules/Locations/Update";
+import { Update } from "~/modules/Locations/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   locationFixture,

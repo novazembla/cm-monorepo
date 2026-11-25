@@ -23,5 +23,3 @@ export const FieldHidden = ({
     />
   );
 };
-
-export default FieldHidden;

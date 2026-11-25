@@ -1,4 +1,3 @@
-import React from "react";
 import { ImageCropPosition, imageDeleteMutationGQL } from "@culturemap/core";
 
 import { DocumentNode } from "@apollo/client";
@@ -192,5 +191,3 @@ export const FieldSingleImage = ({
     </Fieldset.Root>
   );
 };
-
-export default FieldSingleImage;

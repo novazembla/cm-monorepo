@@ -14,9 +14,9 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import LocationsIndex from "~/modules/Locations/Index";
-import ToursIndex from "~/modules/Tours/Index";
-import PagesIndex from "~/modules/Pages/Index";
+import { Index as LocationsIndex } from "~/modules/Locations/Index";
+import { Index as ToursIndex } from "~/modules/Tours/Index";
+import { Index as PagesIndex } from "~/modules/Pages/Index";
 import { renderWithProviders } from "../../support/render";
 import {
   LOCATION_INDEX_ROUTE,

@@ -53,5 +53,3 @@ export const FieldHiddenShow = ({
     </Field.Root>
   );
 };
-
-export default FieldHiddenShow;

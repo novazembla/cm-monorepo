@@ -13,9 +13,9 @@ import {
   DataImportStatus,
   FileStatus,
 } from "@culturemap/core";
-import ImportUpdate from "~/modules/Locations/ImportUpdate";
-import Export from "~/modules/Locations/Export";
-import DataExports from "~/modules/Locations/DataExports";
+import { Update as ImportUpdate } from "~/modules/Locations/ImportUpdate";
+import { Export } from "~/modules/Locations/Export";
+import { DataExports } from "~/modules/Locations/DataExports";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, reserveHeaderSpace } from "./helpers";
 

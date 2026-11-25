@@ -1,4 +1,3 @@
-import React from "react";
 import { Flex, Text } from "@chakra-ui/react";
 
 export const FieldRow = ({
@@ -32,5 +31,3 @@ export const FieldRow = ({
     </Flex>
   );
 };
-
-export default FieldRow;

@@ -39,7 +39,7 @@ import { MdPlusOne } from "react-icons/md";
 
 import { useAbility, abilityAllows } from "~/hooks";
 import { getMultilangValue } from "~/utils";
-import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
+import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 import { SingleDatePicker } from "~/components/forms/SingleDatePicker";
 
 const isValidDate = (d: any) => {
@@ -817,6 +817,5 @@ export const ModuleForm = ({
     </>
   );
 };
-export default ModuleForm;
 
 // TOOD: the event list should be empty on start/ be required, and have an add first date button or something like that.

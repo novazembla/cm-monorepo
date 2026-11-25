@@ -48,5 +48,3 @@ export const FieldOwnerSelect = ({
     />
   );
 };
-
-export default FieldOwnerSelect;

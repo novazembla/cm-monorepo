@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
-import Update from "~/modules/Events/Update";
+import { Update } from "~/modules/Events/Update";
 import { ModuleEventCreateSchema, ModuleForm } from "~/modules/Events/forms";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {

@@ -8,7 +8,7 @@ import {
 } from "~/components/ui";
 import { useTranslation } from "react-i18next";
 
-const PasswordReset = () => {
+export const PasswordReset = () => {
   const { t } = useTranslation();
 
   return (
@@ -37,4 +37,3 @@ const PasswordReset = () => {
     </AuthenticationPage>
   );
 };
-export default PasswordReset;

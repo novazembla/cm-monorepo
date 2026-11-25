@@ -8,11 +8,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Update from "~/modules/Tours/Update";
-import Create from "~/modules/Tours/Create";
-import Index from "~/modules/Tours/Index";
-import CreateTourStop from "~/modules/Tours/CreateTourStop";
-import UpdateTourStop from "~/modules/Tours/UpdateTourStop";
+import { Update } from "~/modules/Tours/Update";
+import { Create } from "~/modules/Tours/Create";
+import { Index } from "~/modules/Tours/Index";
+import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
+import { UpdateTourStop } from "~/modules/Tours/UpdateTourStop";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {

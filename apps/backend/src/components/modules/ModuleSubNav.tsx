@@ -1,4 +1,4 @@
-import React, { MouseEventHandler } from "react";
+import { MouseEventHandler } from "react";
 import {
   Box,
   Flex,
@@ -208,7 +208,6 @@ export const ModuleSubNav = ({
     </>
   );
 };
-export default ModuleSubNav;
 
 /*
 Examples

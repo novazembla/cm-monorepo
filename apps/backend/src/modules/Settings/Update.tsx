@@ -45,7 +45,7 @@ import {
 } from "~/config";
 import { isObject } from "~/utils";
 
-const Update = () => {
+export const Update = () => {
   const dispatch = useTypedDispatch();
   const [appUser] = useAuthentication();
   const { t } = useTranslation();
@@ -205,4 +205,3 @@ const Update = () => {
     </>
   );
 };
-export default Update;

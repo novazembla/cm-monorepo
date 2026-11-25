@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { gql } from "@apollo/client";
 import { authentication, user } from "~/services";
-import Signup from "~/pages/Signup/Signup";
+import { Signup } from "~/pages/Signup/Signup";
 import { Header } from "~/components/app/Header";
 import { unauthenticated, useSessionMode } from "../../support/session";
 import {

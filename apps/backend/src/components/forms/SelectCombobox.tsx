@@ -97,7 +97,7 @@ export const SelectCombobox = ({
         ?.scrollIntoView({ block: "nearest" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, highlighted]);
+  }, [open]);
 
   return (
     <Combobox.Root

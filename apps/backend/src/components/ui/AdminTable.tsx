@@ -1,4 +1,4 @@
-import React, {
+import {
   useState,
   useEffect,
   useLayoutEffect,
@@ -6,6 +6,7 @@ import React, {
   ChangeEvent,
   ChangeEventHandler,
   useRef,
+  createElement,
 } from "react";
 import "regenerator-runtime";
 // import 'regenerator-runtime/runtime';
@@ -291,17 +292,17 @@ export const AdminTableActionCell = (cell: AdminTableCellProps) => {
     <Flex justifyContent="center" py="4" bg="rgba(255, 255, 255, 0.8)">
       <HStack>
         {column.showDelete &&
-          React.createElement(
+          createElement(
             column.deleteButtonComponent ?? AdminTableActionButtonDelete,
             cell
           )}
         {column.showEdit &&
-          React.createElement(
+          createElement(
             column.editButtonComponent ?? AdminTableActionButtonEdit,
             cell
           )}
         {column.showView &&
-          React.createElement(
+          createElement(
             column.viewButtonComponent ?? AdminTableActionButtonView,
             cell
           )}

@@ -2,9 +2,13 @@ import { lazy } from "react";
 import type { RoutePrivateParams } from "~/types";
 import { moduleRootPath } from "./moduleConfig";
 
-const Create = lazy(() => import("./Create"));
-const Update = lazy(() => import("./Update"));
-const Index = lazy(() => import("./Index"));
+const Create = lazy(() =>
+  import("./Create").then((m) => ({ default: m.Create }))
+);
+const Update = lazy(() =>
+  import("./Update").then((m) => ({ default: m.Update }))
+);
+const Index = lazy(() => import("./Index").then((m) => ({ default: m.Index })));
 
 export const pagesRoutes: RoutePrivateParams[] = [
   {

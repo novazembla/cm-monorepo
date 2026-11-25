@@ -66,4 +66,3 @@ export const PasswordUpdateForm = ({
     </>
   );
 };
-export default PasswordUpdateForm;

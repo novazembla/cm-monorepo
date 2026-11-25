@@ -15,9 +15,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import EventsIndex from "~/modules/Events/Index";
-import LocationsIndex from "~/modules/Locations/Index";
-import ToursIndex from "~/modules/Tours/Index";
+import { Index as EventsIndex } from "~/modules/Events/Index";
+import { Index as LocationsIndex } from "~/modules/Locations/Index";
+import { Index as ToursIndex } from "~/modules/Tours/Index";
 import { renderWithProviders } from "../../support/render";
 import type { GqlHandlerResult } from "../../support/apollo";
 import {

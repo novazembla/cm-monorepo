@@ -1,10 +1,10 @@
 import { chakra } from "@chakra-ui/react";
 
-import TwoColFieldRow from "./TwoColFieldRow";
+import { TwoColFieldRow } from "./TwoColFieldRow";
 import { useConfig } from "~/hooks";
-import FieldRow from "./FieldRow";
+import { FieldRow } from "./FieldRow";
 import { TextEditorTypes } from "./TextEditor";
-import FieldTextEditor from "./FieldTextEditor";
+import { FieldTextEditor } from "./FieldTextEditor";
 
 export interface FieldMultiLangTextEditorSettings {
   required?: boolean;
@@ -94,5 +94,3 @@ export const FieldMultiLangTextEditor = ({
     </TwoColFieldRow>
   );
 };
-
-export default FieldMultiLangTextEditor;

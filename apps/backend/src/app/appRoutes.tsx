@@ -10,8 +10,8 @@ import {
   getRoutesPathsArray,
 } from "~/config/routes";
 
-import NotFound from "~/pages/NotFound/NotFound";
-import ModulePageNotFound from "~/components/modules/ModulePageNotFound";
+import { NotFound } from "~/pages/NotFound/NotFound";
+import { ModulePageNotFound } from "~/components/modules/ModulePageNotFound";
 
 import {
   LayoutLight,
@@ -31,7 +31,9 @@ import type {
   RoutePrivateParams,
 } from "~/types";
 
-const LayoutFull = lazy(() => import("~/components/app/LayoutFull"));
+const LayoutFull = lazy(() =>
+  import("~/components/app/LayoutFull").then((m) => ({ default: m.LayoutFull }))
+);
 
 export interface AppRouteOptions {
   /** wrap the tree in the session gate (default: true) */

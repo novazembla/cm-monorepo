@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import Update from "~/modules/Events/Update";
+import { Update } from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { eventFixture, updateQueryResult, updateRoute } from "./fixtures";
 

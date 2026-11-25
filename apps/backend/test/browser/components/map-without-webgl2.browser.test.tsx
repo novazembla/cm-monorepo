@@ -11,9 +11,9 @@
  */
 import { afterEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import LocationsUpdate from "~/modules/Locations/Update";
-import SettingsIndex from "~/modules/Settings/Index";
-import ToursUpdate from "~/modules/Tours/Update";
+import { Update as LocationsUpdate } from "~/modules/Locations/Update";
+import { Index as SettingsIndex } from "~/modules/Settings/Index";
+import { Update as ToursUpdate } from "~/modules/Tours/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {

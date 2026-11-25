@@ -50,4 +50,3 @@ export const ModuleImportCreateForm = ({
     </>
   );
 };
-export default ModuleImportCreateForm;

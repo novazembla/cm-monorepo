@@ -11,10 +11,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
 import { DataExportStatus, PublishStatus } from "@culturemap/core";
-import EventsIndex from "~/modules/Events/Index";
-import EventDataExports from "~/modules/Events/DataExports";
-import ToursIndex from "~/modules/Tours/Index";
-import PagesIndex from "~/modules/Pages/Index";
+import { Index as EventsIndex } from "~/modules/Events/Index";
+import { DataExports as EventDataExports } from "~/modules/Events/DataExports";
+import { Index as ToursIndex } from "~/modules/Tours/Index";
+import { Index as PagesIndex } from "~/modules/Pages/Index";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, eventTypeTaxonomy } from "../events/fixtures";
 

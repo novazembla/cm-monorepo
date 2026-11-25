@@ -34,7 +34,6 @@
  * one store and one client per test FILE (module singletons of that iframe); tests in a file run one after another,
  * never with `it.concurrent`. Do not mix session-mode renders and `renderWithProviders` renders in one test.
  */
-import React from "react";
 import { render, cleanup, type RenderResult } from "@testing-library/react";
 import { afterEach, beforeEach, expect } from "vitest";
 import { ChakraProvider } from "@chakra-ui/react";

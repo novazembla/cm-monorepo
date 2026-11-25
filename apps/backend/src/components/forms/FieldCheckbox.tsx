@@ -1,4 +1,3 @@
-import React from "react";
 import { Checkbox, Flex, Field } from "@chakra-ui/react";
 import { CheckboxMark } from "~/components/chakra/CheckboxMark";
 import { useFormContext, Controller } from "react-hook-form";

@@ -12,7 +12,7 @@ import {
   FieldSingleSelectAutocomplete,
 } from "~/components/forms";
 import { getMultilangValue } from "~/utils";
-import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
+import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
 export const TourStopForm = ({
   data,
@@ -200,4 +200,3 @@ export const TourStopForm = ({
     </>
   );
 };
-export default TourStopForm;

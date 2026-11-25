@@ -8,7 +8,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Update from "~/modules/Locations/Update";
+import { Update } from "~/modules/Locations/Update";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {

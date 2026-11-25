@@ -226,4 +226,3 @@ export const TaxonomyForm = ({
     </>
   );
 };
-export default TaxonomyForm;

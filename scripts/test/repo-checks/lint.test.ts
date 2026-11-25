@@ -26,11 +26,19 @@ describe("npm run lint", () => {
     expect(scripts.lint).toBe(
       "npm run format:check && npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint && npm run scripts:lint && npm run e2e:lint"
     );
-    expect(scripts["scripts:lint"]).toBe("biome lint ./scripts");
-    expect(scripts["e2e:lint"]).toBe("biome lint ./e2e");
-    expect(scripts["package:api:lint"]).toBe("biome lint ./packages/api/src");
-    expect(scripts["package:core:lint"]).toBe("biome lint ./packages/core/src");
-    expect(scripts["app:api:lint"]).toBe("biome lint ./apps/api/src");
+    expect(scripts["scripts:lint"]).toBe(
+      "biome lint --error-on-warnings ./scripts"
+    );
+    expect(scripts["e2e:lint"]).toBe("biome lint --error-on-warnings ./e2e");
+    expect(scripts["package:api:lint"]).toBe(
+      "biome lint --error-on-warnings ./packages/api/src"
+    );
+    expect(scripts["package:core:lint"]).toBe(
+      "biome lint --error-on-warnings ./packages/core/src"
+    );
+    expect(scripts["app:api:lint"]).toBe(
+      "biome lint --error-on-warnings ./apps/api/src"
+    );
     expect(scripts["app:backend:lint"]).toBe("biome lint ./apps/backend/");
   });
 

@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { ChakraProvider, Field } from "@chakra-ui/react";
 import i18n from "i18next";
-import FieldErrorMessage from "~/components/forms/FieldErrorMessage";
+import { FieldErrorMessage } from "~/components/forms/FieldErrorMessage";
 import { system } from "~/theme/system";
 import { renderWithProviders } from "../../support/render";
 

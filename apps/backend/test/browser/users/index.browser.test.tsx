@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Index from "~/modules/Users/Index";
+import { Index } from "~/modules/Users/Index";
 import { renderWithProviders } from "../../support/render";
 import { present } from "../../support/narrow";
 import { renderAppRoutes } from "../../support/routes";

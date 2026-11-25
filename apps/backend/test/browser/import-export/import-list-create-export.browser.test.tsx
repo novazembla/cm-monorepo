@@ -9,12 +9,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DataExportStatus, DataImportStatus } from "@culturemap/core";
-import EventImport from "~/modules/Events/Import";
-import EventImportCreate from "~/modules/Events/ImportCreate";
-import EventExport from "~/modules/Events/Export";
-import LocationImport from "~/modules/Locations/Import";
-import LocationImportCreate from "~/modules/Locations/ImportCreate";
-import LocationExport from "~/modules/Locations/Export";
+import { Import as EventImport } from "~/modules/Events/Import";
+import { Create as EventImportCreate } from "~/modules/Events/ImportCreate";
+import { Export as EventExport } from "~/modules/Events/Export";
+import { Import as LocationImport } from "~/modules/Locations/Import";
+import { Create as LocationImportCreate } from "~/modules/Locations/ImportCreate";
+import { Export as LocationExport } from "~/modules/Locations/Export";
 import { renderWithProviders } from "../../support/render";
 import {
   exportFixture,

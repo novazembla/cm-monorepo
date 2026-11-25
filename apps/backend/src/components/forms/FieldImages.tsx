@@ -1,4 +1,3 @@
-import React from "react";
 import { imageDeleteMutationGQL } from "@culturemap/core";
 
 import { DocumentNode } from "@apollo/client";
@@ -326,5 +325,3 @@ export const FieldImages = ({
     </Fieldset.Root>
   );
 };
-
-export default FieldImages;

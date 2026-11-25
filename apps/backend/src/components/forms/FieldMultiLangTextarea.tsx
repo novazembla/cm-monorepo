@@ -1,12 +1,12 @@
-import React, { ChangeEventHandler, ChangeEvent } from "react";
+import { ChangeEventHandler, ChangeEvent } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { chakra, Flex, Textarea, Field } from "@chakra-ui/react";
 
-import FieldErrorMessage from "./FieldErrorMessage";
-import TwoColFieldRow from "./TwoColFieldRow";
+import { FieldErrorMessage } from "./FieldErrorMessage";
+import { TwoColFieldRow } from "./TwoColFieldRow";
 import { useConfig } from "~/hooks";
-import FieldRow from "./FieldRow";
+import { FieldRow } from "./FieldRow";
 import { flattenErrors } from ".";
 
 export interface FieldMultiLangTextareaSettings {
@@ -143,5 +143,3 @@ export const FieldMultiLangTextarea = ({
     </TwoColFieldRow>
   );
 };
-
-export default FieldMultiLangTextarea;

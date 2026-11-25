@@ -9,9 +9,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import SettingsIndex from "~/modules/Settings/Index";
-import SettingsUpdate from "~/modules/Settings/Update";
-import DashBoard from "~/modules/DashBoard/DashBoard";
+import { Index as SettingsIndex } from "~/modules/Settings/Index";
+import { Update as SettingsUpdate } from "~/modules/Settings/Update";
+import { Update as DashBoard } from "~/modules/DashBoard/DashBoard";
 import { SettingsLoader } from "~/components/app/SettingsLoader";
 import { renderWithProviders } from "../../support/render";
 import {

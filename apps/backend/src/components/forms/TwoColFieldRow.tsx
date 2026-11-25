@@ -1,4 +1,3 @@
-import React from "react";
 import { SimpleGrid, useBreakpointValue } from "@chakra-ui/react";
 
 // kept apart from the call: a literal with the app's own breakpoint names fails the breakpoint typing
@@ -42,5 +41,3 @@ export const TwoColFieldRow = ({
     </SimpleGrid>
   );
 };
-
-export default TwoColFieldRow;

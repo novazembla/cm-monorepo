@@ -1,4 +1,4 @@
-import React from "react";
+import { createElement } from "react";
 import {
   FieldInput,
   FieldRow,
@@ -15,7 +15,7 @@ import {
 
 import { findSettingDbValueByKey } from "../moduleConfig";
 import { useTranslation } from "react-i18next";
-import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
+import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
 export const UpdateForm = ({
   data /*, errors */,
@@ -46,7 +46,7 @@ export const UpdateForm = ({
               <Box mt="4" _first={{ mt: 0 }} w="100%" key={i}>
                 <Text>{t(fieldDefinition.label)}</Text>
                 <Box mt="0.5" w="100%">
-                  {React.createElement(fieldDefinition.formComponent, {
+                  {createElement(fieldDefinition.formComponent, {
                     key: i,
                     ...fieldDefinition.getFormComponentProps(
                       fieldDefinition,
@@ -123,4 +123,3 @@ export const UpdateForm = ({
     </>
   );
 };
-export default UpdateForm;

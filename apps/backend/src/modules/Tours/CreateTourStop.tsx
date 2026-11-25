@@ -37,7 +37,7 @@ import { moduleRootPath, multiLangFieldsTourStop } from "./moduleConfig";
 import { TourStopForm } from "./forms";
 import { multiLangRHFormDataToJson, multiLangSlugUniqueError } from "~/utils";
 
-const CreateTourStop = () => {
+export const CreateTourStop = () => {
   const config = useConfig();
   const router = useRouter();
   const [appUser] = useAuthentication();
@@ -170,4 +170,3 @@ const CreateTourStop = () => {
     </>
   );
 };
-export default CreateTourStop;

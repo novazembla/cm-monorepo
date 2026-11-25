@@ -10,8 +10,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
-import CreateTerm from "~/modules/Taxonomies/CreateTerm";
-import UpdateTerm from "~/modules/Taxonomies/UpdateTerm";
+import { CreateTerm } from "~/modules/Taxonomies/CreateTerm";
+import { UpdateTerm } from "~/modules/Taxonomies/UpdateTerm";
 import { renderWithProviders } from "../../support/render";
 import {
   taxonomyFixture,

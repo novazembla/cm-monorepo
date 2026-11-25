@@ -22,4 +22,3 @@ export const ModulePageAccessDenied = () => {
     </>
   );
 };
-export default ModulePageAccessDenied;

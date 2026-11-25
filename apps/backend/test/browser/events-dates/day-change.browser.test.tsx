@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Update from "~/modules/Events/Update";
-import Create from "~/modules/Events/Create";
+import { Update } from "~/modules/Events/Update";
+import { Create } from "~/modules/Events/Create";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   eventFixture,

@@ -7,8 +7,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import i18n from "i18next";
-import TaxonomiesIndex from "~/modules/Taxonomies/Index";
-import Terms from "~/modules/Taxonomies/Terms";
+import { Index as TaxonomiesIndex } from "~/modules/Taxonomies/Index";
+import { Terms } from "~/modules/Taxonomies/Terms";
 import { renderWithProviders } from "../../support/render";
 import {
   TAXONOMY_INDEX_ROUTE,

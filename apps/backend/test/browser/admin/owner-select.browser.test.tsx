@@ -9,9 +9,9 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import EventUpdate from "~/modules/Events/Update";
-import LocationUpdate from "~/modules/Locations/Update";
-import PageUpdate from "~/modules/Pages/Update";
+import { Update as EventUpdate } from "~/modules/Events/Update";
+import { Update as LocationUpdate } from "~/modules/Locations/Update";
+import { Update as PageUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   ADMIN_USERS,

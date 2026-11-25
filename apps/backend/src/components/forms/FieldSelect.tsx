@@ -1,4 +1,4 @@
-import React, { ChangeEventHandler } from "react";
+import { ChangeEventHandler } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { VisuallyHidden, Field } from "@chakra-ui/react";
@@ -98,5 +98,3 @@ export const FieldSelect = ({
     </Field.Root>
   );
 };
-
-export default FieldSelect;

@@ -11,7 +11,7 @@ import {
   TwoColFieldRow,
   FieldSingleImage,
 } from "~/components/forms";
-import FieldMultiLangTextarea from "~/components/forms/FieldMultiLangTextarea";
+import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
 export const PageForm = ({
   data,
@@ -192,4 +192,3 @@ export const PageForm = ({
     </Box>
   );
 };
-export default PageForm;

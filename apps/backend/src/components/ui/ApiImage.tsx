@@ -1,4 +1,3 @@
-import React from "react";
 import { ImageStatus } from "@culturemap/core";
 import type { ApiImageMetaInformation } from "@culturemap/core";
 import { Box, Flex, Text, Image, Spinner } from "@chakra-ui/react";

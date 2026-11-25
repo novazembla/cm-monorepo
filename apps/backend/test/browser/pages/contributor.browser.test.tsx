@@ -8,8 +8,8 @@
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
-import Create from "~/modules/Pages/Create";
-import Update from "~/modules/Pages/Update";
+import { Create } from "~/modules/Pages/Create";
+import { Update } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
 import {

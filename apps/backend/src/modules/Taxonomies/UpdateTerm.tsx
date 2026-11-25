@@ -44,7 +44,7 @@ import {
   multiLangRHFormDataToJson,
   multiLangSlugUniqueError,
 } from "~/utils";
-const UpdateTerm = () => {
+export const UpdateTerm = () => {
   const router = useRouter();
   const config = useConfig();
   const [appUser] = useAuthentication();
@@ -205,4 +205,3 @@ const UpdateTerm = () => {
     </>
   );
 };
-export default UpdateTerm;

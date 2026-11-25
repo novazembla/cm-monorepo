@@ -1,8 +1,9 @@
-import React, {
+import {
   useState,
   MouseEventHandler,
   FormEvent,
   useEffect,
+  useRef,
 } from "react";
 import {
   Box,
@@ -123,7 +124,7 @@ const EditorMenuBar = ({
   const [linkValue, setLinkValue] = useState("");
   const [newTabActive, setNewTabActive] = useState(false);
 
-  const inputRef = React.useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // The host component does not re-render on editor transactions, so the
   // toolbar subscribes to the state it shows.

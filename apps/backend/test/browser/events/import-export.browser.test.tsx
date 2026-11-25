@@ -14,8 +14,8 @@ import {
   DataImportStatus,
   FileStatus,
 } from "@culturemap/core";
-import ImportUpdate from "~/modules/Events/ImportUpdate";
-import Export from "~/modules/Events/Export";
+import { Update as ImportUpdate } from "~/modules/Events/ImportUpdate";
+import { Export } from "~/modules/Events/Export";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT } from "./fixtures";
 

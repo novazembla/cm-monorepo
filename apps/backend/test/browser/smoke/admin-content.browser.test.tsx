@@ -7,10 +7,10 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import TaxonomiesIndex from "~/modules/Taxonomies/Index";
-import TaxonomyUpdate from "~/modules/Taxonomies/Update";
-import Terms from "~/modules/Taxonomies/Terms";
-import PageUpdate from "~/modules/Pages/Update";
+import { Index as TaxonomiesIndex } from "~/modules/Taxonomies/Index";
+import { Update as TaxonomyUpdate } from "~/modules/Taxonomies/Update";
+import { Terms } from "~/modules/Taxonomies/Terms";
+import { Update as PageUpdate } from "~/modules/Pages/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   TAXONOMY_INDEX_ROUTE,

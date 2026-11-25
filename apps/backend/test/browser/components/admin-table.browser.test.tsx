@@ -9,7 +9,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Index from "~/modules/Locations/Index";
+import { Index } from "~/modules/Locations/Index";
 import { renderWithProviders } from "../../support/render";
 import {
   LOCATION_INDEX_ROUTE,

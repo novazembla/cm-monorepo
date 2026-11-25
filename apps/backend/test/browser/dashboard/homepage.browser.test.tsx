@@ -14,7 +14,7 @@
  */
 import { expect, it } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
-import DashBoard from "~/modules/DashBoard/DashBoard";
+import { Update as DashBoard } from "~/modules/DashBoard/DashBoard";
 import { renderWithProviders } from "../../support/render";
 import {
   HOMEPAGE_ROUTE,

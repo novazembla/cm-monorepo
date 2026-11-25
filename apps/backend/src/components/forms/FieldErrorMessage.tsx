@@ -1,4 +1,3 @@
-import React from "react";
 import { Field } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
@@ -29,5 +28,3 @@ export const FieldErrorMessage = ({
 
   return <Field.ErrorText mt="0.5">{message}</Field.ErrorText>;
 };
-
-export default FieldErrorMessage;

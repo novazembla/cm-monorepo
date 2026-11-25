@@ -14,7 +14,7 @@ import { moduleRootPath } from "./moduleConfig";
 import { useAuthentication, useConfig } from "~/hooks";
 import { ApiImage } from "~/components/ui";
 
-const Index = () => {
+export const Index = () => {
   const config = useConfig();
   const [appUser] = useAuthentication();
   const { t } = useTranslation();
@@ -127,4 +127,3 @@ const Index = () => {
     </>
   );
 };
-export default Index;

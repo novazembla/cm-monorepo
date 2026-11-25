@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import type * as yup from "yup";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -35,7 +35,7 @@ import {
   AuthenticationFormContainer,
 } from "~/components/ui";
 
-const PasswordRequest = () => {
+export const PasswordRequest = () => {
   const [firstMutation, firstMutationResponse] =
     useAuthPasswordRequestMutation();
   const [hasFormError, setHasFormError] = useState(false);
@@ -160,4 +160,3 @@ const PasswordRequest = () => {
     </AuthenticationPage>
   );
 };
-export default PasswordRequest;

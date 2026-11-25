@@ -9,10 +9,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import UsersCreate from "~/modules/Users/Create";
-import UsersUpdate from "~/modules/Users/Update";
-import ProfileUpdate from "~/modules/Profile/Update";
-import ProfilePassword from "~/modules/Profile/Password";
+import { Create as UsersCreate } from "~/modules/Users/Create";
+import { Update as UsersUpdate } from "~/modules/Users/Update";
+import { Update as ProfileUpdate } from "~/modules/Profile/Update";
+import { Update as ProfilePassword } from "~/modules/Profile/Password";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, textbox } from "./helpers";
 

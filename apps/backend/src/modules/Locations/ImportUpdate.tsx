@@ -42,7 +42,7 @@ import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 
 import { ModuleImportUpdateForm } from "./forms";
 
-const Update = () => {
+export const Update = () => {
   const router = useRouter();
 
   const [appUser] = useAuthentication();
@@ -335,4 +335,3 @@ const Update = () => {
     </>
   );
 };
-export default Update;

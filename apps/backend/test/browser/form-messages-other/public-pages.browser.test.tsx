@@ -7,9 +7,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import Login from "~/pages/Login/Login";
-import Signup from "~/pages/Signup/Signup";
-import PasswordReset from "~/pages/ChangePassword/PasswordReset";
+import { Login } from "~/pages/Login/Login";
+import { Signup } from "~/pages/Signup/Signup";
+import { PasswordReset } from "~/pages/ChangePassword/PasswordReset";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, button, hasStar, textbox } from "./helpers";
 

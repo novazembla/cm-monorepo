@@ -14,8 +14,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import CreateTourStop from "~/modules/Tours/CreateTourStop";
-import UpdateTourStop from "~/modules/Tours/UpdateTourStop";
+import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
+import { UpdateTourStop } from "~/modules/Tours/UpdateTourStop";
 import { defaultLanguage } from "~/config";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import Update from "~/modules/Events/Update";
+import { Update } from "~/modules/Events/Update";
 import { renderWithProviders } from "../../support/render";
 
 const eventResponse = {

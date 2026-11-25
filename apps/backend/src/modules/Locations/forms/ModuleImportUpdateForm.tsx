@@ -552,4 +552,3 @@ export const ModuleImportUpdateForm = ({
     </>
   );
 };
-export default ModuleImportUpdateForm;

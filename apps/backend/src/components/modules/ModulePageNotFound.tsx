@@ -22,4 +22,3 @@ export const ModulePageNotFound = () => {
     </>
   );
 };
-export default ModulePageNotFound;

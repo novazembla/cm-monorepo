@@ -1,4 +1,3 @@
-import React from "react";
 import { FileStatus } from "@culturemap/core";
 import type { ApiFileMetaInformation } from "@culturemap/core";
 import { Flex, Button, Link, Box, chakra } from "@chakra-ui/react";

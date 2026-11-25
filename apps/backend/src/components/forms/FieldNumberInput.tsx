@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 
 import { NumberInput, Field } from "@chakra-ui/react";
@@ -201,5 +201,3 @@ export const FieldNumberInput = ({
     </Field.Root>
   );
 };
-
-export default FieldNumberInput;
