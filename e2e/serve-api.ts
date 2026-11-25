@@ -374,7 +374,8 @@ async function main(): Promise<void> {
   api.app.get("/", (_req: any, res: any) => res.send("ok"));
   afterExpress(api);
 
-  // startApi() installs Graceful's handlers, which exit before our shutdown could stop the container
+  // startApi() installs the API's process lifetime (signals, uncaught errors), which would exit
+  // before our shutdown could stop the container; only our own handlers stay
   const before = new Map(
     SIGNAL_EVENTS.map((e) => [e, new Set(process.listeners(e as any))])
   );

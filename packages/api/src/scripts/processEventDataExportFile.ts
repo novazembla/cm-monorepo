@@ -43,7 +43,7 @@ const customNanoId = customAlphabet(
   24
 );
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const apiConfig = getApiConfig();
 

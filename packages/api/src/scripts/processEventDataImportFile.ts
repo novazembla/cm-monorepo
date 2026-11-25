@@ -38,7 +38,7 @@ import { daoSharedGenerateFullText } from "../dao/shared.js";
 let settings: any = {};
 const nanoid = customAlphabet("1234567890abcdef", 12);
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const log: string[] = [];
 const warnings: string[] = [];

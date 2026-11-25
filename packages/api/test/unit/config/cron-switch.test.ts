@@ -29,7 +29,7 @@ describe("CRON_JOBS_DISABLED", () => {
   it("unset: all five cron jobs are created and running", async () => {
     const { jobs } = await startWith(undefined);
     expect(jobs).toHaveLength(5);
-    expect(jobs.every((job) => job.running)).toBe(true);
+    expect(jobs.every((job) => job.isActive)).toBe(true);
   });
 
   it.each(["", "0", "false", "yes"])(
@@ -37,7 +37,7 @@ describe("CRON_JOBS_DISABLED", () => {
     async (value) => {
       const { jobs } = await startWith(value);
       expect(jobs).toHaveLength(5);
-      expect(jobs.every((job) => job.running)).toBe(true);
+      expect(jobs.every((job) => job.isActive)).toBe(true);
     }
   );
 

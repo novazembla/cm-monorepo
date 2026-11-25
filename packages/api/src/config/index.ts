@@ -16,7 +16,7 @@ import type { GeoLocation } from "../types/index.js";
 
 import { logger } from "../services/serviceLogging.js";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 // The allowed origin is not part of these defaults: it always comes from the
 // CORS_ALLOWED_ORIGINS allowlist, parsed once below and applied by the app.

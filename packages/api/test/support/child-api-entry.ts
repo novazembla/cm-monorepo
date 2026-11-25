@@ -8,7 +8,7 @@
  * CM_CHILD_ADMIN_URL (container admin URL for the URL guard), CM_CHILD_CONFIG (JSON
  * ApiConfigOverwrite, optional), CM_CHILD_CULTUREMAP ("0" skips packages/api/test/fixtures/site-config/culturemap.js),
  * CM_CHILD_PROCESS_HANDLERS ("0" keeps Node's defaults instead of the production handlers
- * from apps/api/src/processHandlers.ts).
+ * from apps/api/src/processHandlers.ts and packages/api/src/processLifetime.ts).
  */
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
@@ -19,11 +19,14 @@ import { TEST_GRAPHQL_RATE_LIMIT } from "./rate-limits";
 assertTestDatabaseUrl(process.env.DATABASE_URL, process.env.CM_CHILD_ADMIN_URL);
 
 if (process.env.CM_CHILD_PROCESS_HANDLERS !== "0") {
-  // the production process handlers (uncaught errors are written to stderr, the process keeps running)
+  // the production process handlers and process lifetime (uncaught errors are written to
+  // stderr, then the process ends with exit code 1; no shutdown steps, as startApi() is not run)
   const { installProcessHandlers } = await import(
     "../../../../apps/api/src/processHandlers"
   );
   installProcessHandlers(process);
+  const { installProcessLifetime } = await import("../../src/processLifetime");
+  installProcessLifetime([]);
 }
 
 const config: any = await import("../../src/config");

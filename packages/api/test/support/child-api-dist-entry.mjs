@@ -14,6 +14,10 @@ if (process.env.CM_CHILD_PROCESS_HANDLERS !== "0") {
     built("apps/api/build/processHandlers.js")
   );
   installProcessHandlers(process);
+  const { installProcessLifetime } = await import(
+    built("packages/api/dist/processLifetime.js")
+  );
+  installProcessLifetime([]);
 }
 const config = await import(built("packages/api/dist/config/index.js"));
 if (process.env.CM_CHILD_CULTUREMAP !== "0") {

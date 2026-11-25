@@ -165,6 +165,16 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** none.
 - **Status:** open.
 
+### FLAKE-15 API gate: three long integration tests time out while another test run on the machine winds down
+
+- **Test:** `packages/api/test/integration/jobs/export-batching.test.ts › export runs load their data in batches the location export loads 1,234 locations in batches of 500 and writes all of them in order`, `packages/api/test/integration/smoke/mail-keeper.test.ts › smoke: mail capture keeper in the shared Mailpit no mail goes missing while another capture keeps deleting mail (200 clear-then-send rounds)`, `packages/api/test/integration/smoke/mail.test.ts › R2 WP0 smoke: mail capture a password reset mail sent by the API arrives in Mailpit, readable per recipient`.
+- **Error:** `TestTimeoutError: Test timed out in 120000ms` (export) and `in 60000ms` (both mail files); the files took 198 s, 61 s and 60 s.
+- **First seen:** 2026-11-25 (round `api-deps`, the WP2 per-step gate: Vitest `unit` + `integration` limited to `packages/api`, `packages/core` and the repo checks, run id `api-deps-wp2`; a hand-run Vitest call, so no flake-history record).
+- **Times seen:** 1. The gate took about 5:00 against 3:30–3:50 for the same gate in WP0 and WP1. The three files alone right after it: 7 passed in 42 s. The step changed nothing on the export or mail path.
+- **Cause (suspected):** load. A Playwright run of the sibling frontend repo (another session, up to 4 workers plus `next dev`) was still stopping when the gate started. Not probed.
+- **Guard:** none; sessions on one machine announce heavy runs to each other and wait.
+- **Status:** open.
+
 ## Gaps in the records (2026-11-21)
 
 - Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.

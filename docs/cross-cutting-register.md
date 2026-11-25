@@ -109,7 +109,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - images-files – checked: bug (F4, KB-203 closed) | not checked (gallery `orderNumber` written without a lock) – from KB-10204
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
-- scripts-jobs – checked: bug (F10, D4 closed, F4, F25, F27 closed, KB-504 closed, KB-10901)
+- scripts-jobs – checked: bug (F10 closed, D4 closed, F4, F25, F27 closed, KB-504 closed, KB-10901 closed)
 - admin-app – checked: bug (UI-22 closed, KB-15601 closed, KB-9505 closed, KB-10403 closed, KB-11001 closed, KB-11003 closed, KB-11004 closed, KB-12002, KB-12003, KB-12004, KB-12005, KB-12006) | suspected (apps/backend/src/components/forms/FieldSingleSelectAutocomplete.tsx › FieldSingleSelectAutocomplete; events location field, tour stop form, dashboard) | not checked – from KB-9505 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## JOB-STATUS
@@ -126,7 +126,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - images-files – checked: bug (F4, KB-9705)
 - suggestions – not applicable (no job)
 - search-geojson – not applicable (no job)
-- scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10, D3, D4 closed, F4, F27 closed, KB-504 closed, KB-814, KB-9704, KB-9705, KB-10901)
+- scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10 closed, D3, D4 closed, F4, F27 closed, KB-504 closed, KB-814, KB-9704, KB-9705, KB-10901 closed)
 - admin-app – checked: bug (UI-6, UI-7, KB-9504, KB-11901 closed, KB-11902 closed)
 
 ## FILES
@@ -312,7 +312,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - IO-9 – QUERY, TOOLING – module: import-export, tours, users, images-files
 - D11 – ASYNC – module: users
 - F8 – QUERY – module: homepage
-- F10 – ASYNC, JOB-STATUS – module: scripts-jobs
 - F30 – ASYNC – module: settings
 - F38 – QUERY, RAW-INPUT – module: search-geojson
 - F40 – OUTPUT – module: scripts-jobs
@@ -376,7 +375,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-12903 – ACCESS – module: users
 - KB-13301 – ACCESS – module: suggestions
 - KB-10803 – QUERY – module: users
-- KB-10901 – ASYNC, JOB-STATUS – module: scripts-jobs
 - KB-13601 – I18N, FORM-UI – module: admin-app
 - KB-13801 – QUERY – module: users
 - KB-11007 – FORM-UI – module: admin-app

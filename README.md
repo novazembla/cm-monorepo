@@ -9,7 +9,7 @@ A monorepo with the API (`apps/api`, library in `packages/api`), the admin app (
 
 # Installation
 
-Node `>=24` is required (`engines` in `package.json`).
+Node `>=24.15` is required (`engines` in `package.json`).
 
 For production install the packages with
 

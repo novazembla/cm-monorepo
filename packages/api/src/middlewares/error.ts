@@ -3,6 +3,13 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 
 import { ApiError } from "../utils/ApiError.js";
 
+// http-status types its export by its known keys only, so a status code held in a
+// variable needs a lookup that accepts any number
+const statusText = (statusCode: number): string | undefined => {
+  const text = (httpStatus as Record<number, unknown>)[statusCode];
+  return typeof text === "string" ? text : undefined;
+};
+
 export const errorProcessErrors: ErrorRequestHandler = (
   err,
   _req,
@@ -13,7 +20,7 @@ export const errorProcessErrors: ErrorRequestHandler = (
 
   if (err && !(err instanceof ApiError)) {
     const statusCode = err.statusCode || httpStatus.INTERNAL_SERVER_ERROR;
-    const message = err.message || httpStatus[statusCode];
+    const message = err.message || statusText(statusCode);
 
     const error = new ApiError(statusCode, message, false, err.stack ?? "");
     res.locals.lastErr = error;

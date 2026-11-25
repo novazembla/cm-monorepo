@@ -23,8 +23,9 @@
  * - The child runs packages/api/src with tsx (like the e2e stack), but assembles the app
  *   like startTestApi(): no startApi(), no crons, no fixed ports, no e2e/.state.json, so
  *   it can run in parallel with other Vitest runs. `@culturemap/core` resolves to src.
- * - It installs the production process handlers (apps/api/src/processHandlers.ts), so an
- *   unhandled rejection is written to stderr as in production instead of crashing the child.
+ * - It installs the production process handlers and process lifetime
+ *   (packages/api/src/processLifetime.ts), so an unhandled rejection is written to stderr with
+ *   its stack and the child exits 1, as in production.
  * - Startup takes a few seconds (tsx transpiles the API): give the test a timeout ≥ 30 s.
  * - Teardown: every child is killed in the file's afterAll, after a failing test too, and
  *   on worker exit (SIGKILL), so no orphan survives.

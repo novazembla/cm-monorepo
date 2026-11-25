@@ -1,4 +1,3 @@
-import Graceful from "@ladjs/graceful";
 // import Bree from "bree";
 // import { join } from "path";
 
@@ -11,6 +10,7 @@ import { getApiConfig } from "./config/index.js";
 import { logger } from "./services/serviceLogging.js";
 import { prismaDisconnect } from "./db/client.js";
 import { startCronJobs } from "./cron-jobs/startCronJobs.js";
+import { installProcessLifetime } from "./processLifetime.js";
 
 export const startApi = async () => {
   const apiConfig = getApiConfig();
@@ -60,36 +60,34 @@ export const startApi = async () => {
 
       const cronJobs = startCronJobs();
 
-      const graceful = new Graceful({
-        logger,
-        customHandlers: [
-          () => {
-            cronJobs.stop();
-            logger.info("Stopped cron jobs");
-          },
-          // () => {
-          //   if (bree) {
-          //     bree.stop();
-          //     logger.info("Stopped Bree");
-          //   }
-          // },
-          () => {
-            if (expressServer) {
-              expressServer.close();
-              logger.info("Stopped Express Server");
-            }
-          },
-          () => {
-            graphql.stop();
-            logger.info("Stopped GraphQL server");
-          },
-          () => {
-            prismaDisconnect();
-            logger.info("Disconnected prisma client");
-          },
-        ],
-      });
-      graceful.listen();
+      // SIGTERM, SIGINT and SIGHUP run these steps and exit with 0; an uncaught exception or
+      // an unhandled rejection is written to stderr, runs them too and exits with 1
+      installProcessLifetime([
+        () => {
+          cronJobs.stop();
+          logger.info("Stopped cron jobs");
+        },
+        // () => {
+        //   if (bree) {
+        //     bree.stop();
+        //     logger.info("Stopped Bree");
+        //   }
+        // },
+        () => {
+          if (expressServer) {
+            expressServer.close();
+            logger.info("Stopped Express Server");
+          }
+        },
+        async () => {
+          await graphql.stop();
+          logger.info("Stopped GraphQL server");
+        },
+        async () => {
+          await prismaDisconnect();
+          logger.info("Disconnected prisma client");
+        },
+      ]);
     } catch (err) {
       logger.error(err);
     }

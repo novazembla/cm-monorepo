@@ -13,7 +13,8 @@
  *    refused black-hole URL), their URLs go into .state.json (`geocoder`) for specs and jobs.
  * 6. Removes e2e/.cwd/public/img/factory/ at start (factory images of earlier runs).
  * The Postgres start is guarded (support/container.ts: one logged retry of the container start).
- * The container is stopped by global-teardown.ts (Graceful exits before our handlers).
+ * The container is stopped by global-teardown.ts (on a signal, the API's process lifetime that
+ * startApi() installs runs the API's shutdown and exits; this file adds no handlers of its own).
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";

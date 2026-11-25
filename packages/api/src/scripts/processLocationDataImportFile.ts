@@ -45,7 +45,7 @@ let settings: any = {};
 
 const nanoid = customAlphabet("1234567890abcdef", 12);
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const apiConfig = getApiConfig();
 

@@ -111,38 +111,25 @@ describe("R2 WP0 smoke: process handlers (N6)", () => {
     return p;
   };
 
-  it("installProcessHandlers installs the five handlers on a fake process only", async () => {
-    const real = [
+  // The exception, rejection and signal handling moved to the process-lifetime module
+  // (packages/api/src/processLifetime.ts, proven by unit/scripts/process-handlers.test.ts and
+  // integration/deps/process-lifetime.test.ts); what stays here is the exit log line.
+  it("installProcessHandlers installs its exit listener on a fake process only", async () => {
+    const EVENTS = [
       "uncaughtException",
       "unhandledRejection",
       "exit",
       "SIGTERM",
       "SIGINT",
-    ].map((e) => process.listenerCount(e));
+    ];
+    const real = EVENTS.map((e) => process.listenerCount(e));
     const { installProcessHandlers } = await import(
       "../../../../../apps/api/src/processHandlers"
     );
     const p = fakeProcess();
     installProcessHandlers(p);
-    for (const e of [
-      "uncaughtException",
-      "unhandledRejection",
-      "exit",
-      "SIGTERM",
-      "SIGINT",
-    ])
-      expect(p.listenerCount(e)).toBe(1);
-    expect(
-      [
-        "uncaughtException",
-        "unhandledRejection",
-        "exit",
-        "SIGTERM",
-        "SIGINT",
-      ].map((e) => process.listenerCount(e))
-    ).toEqual(real);
-    p.emit("unhandledRejection", new Error("smoke"), Promise.resolve());
-    expect(p.stderr.write).toHaveBeenCalledTimes(1);
+    expect(EVENTS.map((e) => p.listenerCount(e))).toEqual([0, 0, 1, 0, 0]);
+    expect(EVENTS.map((e) => process.listenerCount(e))).toEqual(real);
   });
 
   it("apps/api/src/index.ts installs them on the real process before start() (direct path)", () => {

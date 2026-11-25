@@ -135,7 +135,7 @@ describe("built API entry: process lifetime", () => {
       expect(await api.exit()).toEqual({ code: 0, signal: null });
     }, 120_000);
 
-    it(`[BUG] F10 ${signal} lets the shutdown handlers of startApi run before the built API exits`, async () => {
+    it(`${signal} lets the shutdown handlers of startApi run before the built API exits`, async () => {
       const api = await startBuiltApi();
       api.child.kill(signal);
       await api.exit();
@@ -151,7 +151,7 @@ describe("built API entry: process lifetime", () => {
     expect(api.stderr()).toContain("pin: uncaught exception");
   }, 120_000);
 
-  it("[BUG] KB-10901 an uncaught exception in the running built API is written to stderr with its stack and a trailing newline", async () => {
+  it("an uncaught exception in the running built API is written to stderr with its stack and a trailing newline", async () => {
     const api = await startBuiltApi("exception");
     api.child.kill("SIGUSR2");
     await api.exit();
