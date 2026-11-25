@@ -7,7 +7,7 @@
  * (app system) with the Toaster, a FRESH Redux store per render
  * (same reducers, no localStorage persistence) preloaded with the user, modules
  * and settings, ApolloProvider with the recording client (support/apollo.ts),
- * a memory data router (react-router 7, `RouterProvider`). i18n is initialised in setup/i18n.ts ("en").
+ * a memory data router (`createMemoryRouter`, `RouterProvider`). i18n is initialised in setup/i18n.ts ("en").
  *
  *   const r = renderWithProviders(<Update />, {
  *     route: "/events/update/12", path: "/events/update/:id",   // path -> the route pattern around `ui` (a prefix match), so useParams works

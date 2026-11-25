@@ -203,10 +203,10 @@ describe("Events Update: location autocomplete", () => {
 });
 
 describe("Events Update: unsaved-changes guard", () => {
-  // renderWithProviders' MemoryRouter has no getUserConfirmation, so react-router's <Prompt>
-  // cannot surface a dialog here (history 4 lets the navigation pass). FormNavigationBlock arms
-  // the browser's leave-page confirmation (window.onbeforeunload) from the same `shouldBlock`
-  // flag, so that is what these tests observe. The in-app dialog is covered by e2e P10 (WP7).
+  // FormNavigationBlock guards in-app navigation with react-router's `useBlocker` (answered with
+  // the browser's `window.confirm`) and arms the browser's leave-page confirmation
+  // (window.onbeforeunload) from the same `shouldBlock` flag; these tests observe the armed
+  // handler. The in-app dialog is covered by e2e P10 (WP7).
   const guardArmed = () => typeof window.onbeforeunload === "function";
 
   it("UI-c30 (control) editing the title arms the leave-page confirmation", async () => {
