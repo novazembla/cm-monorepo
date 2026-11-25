@@ -6,8 +6,12 @@ import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import pick from "lodash/pick";
 import isEmpty from "lodash/isEmpty";
 
+/** The toolbar languages Geoman ships. */
+export type GeomanLang = L.PM.SupportLocales;
+
 export class LeafletMapGeoman {
   map: L.Map | undefined;
+  lang: GeomanLang;
   /** False when the browser cannot draw the vector base map (no WebGL2). */
   readonly hasBaseMap: boolean = false;
   bounds: [[number, number], [number, number]];
@@ -24,29 +28,7 @@ export class LeafletMapGeoman {
     centerLng: number,
     zoom: number,
     style: string,
-    lang:
-      | "cz"
-      | "da"
-      | "de"
-      | "el"
-      | "en"
-      | "es"
-      | "fa"
-      | "fr"
-      | "hu"
-      | "id"
-      | "it"
-      | "nl"
-      | "no"
-      | "pl"
-      | "pt_br"
-      | "ro"
-      | "ru"
-      | "sv"
-      | "tr"
-      | "ua"
-      | "zh"
-      | "zh_tw"
+    lang: GeomanLang
   ) {
     this.bounds = [
       [topLng, topLat],
@@ -54,6 +36,7 @@ export class LeafletMapGeoman {
     ];
 
     this.setGeoJson = setGeoJson;
+    this.lang = lang;
 
     if (refContainer?.current) {
       this.map = L.map(refContainer.current, {
@@ -106,6 +89,36 @@ export class LeafletMapGeoman {
     } else {
       throw Error("LeafLetMapGeopMan MapContainer Ref not set");
     }
+  }
+
+  /** Switches the drawing toolbar to another language; the map and its layers stay. */
+  setLang(lang: GeomanLang) {
+    if (lang === this.lang) return;
+    this.lang = lang;
+    if (!this.map) return;
+    const { pm } = this.map;
+    pm.setLang(lang);
+
+    // Geoman rebuilds the toolbar buttons for the new language, all switched off. A mode that is
+    // still running (e.g. a path half drawn) gets its button back, with its Finish/Cancel actions.
+    const toolbar = pm.Toolbar as typeof pm.Toolbar & {
+      toggleButton(
+        name: string,
+        status: boolean,
+        disableOthers?: boolean
+      ): boolean;
+    };
+    const line = pm.Draw.Line as unknown as { enabled(): boolean } | undefined;
+    const running: [string, boolean][] = [
+      ["drawPolyline", !!line?.enabled()],
+      ["editMode", pm.globalEditModeEnabled()],
+      ["dragMode", pm.globalDragModeEnabled()],
+      ["cutPolygon", pm.globalCutModeEnabled()],
+      ["removalMode", pm.globalRemovalModeEnabled()],
+      ["rotateMode", pm.globalRotateModeEnabled()],
+    ];
+    for (const [button, enabled] of running)
+      if (enabled) toolbar.toggleButton(button, true, false);
   }
 
   destroy() {

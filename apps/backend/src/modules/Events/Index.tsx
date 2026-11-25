@@ -179,13 +179,7 @@ export const Index = () => {
 
       setIsTableStateReset(true);
     }
-  }, [
-    previousRoute,
-    setTableState,
-    setIsTableStateReset,
-    isTableStateReset,
-    resetFilter,
-  ]);
+  }, [previousRoute, setTableState, isTableStateReset, resetFilter]);
 
   const { loading, error, data, previousData, refetch } = useQuery<any>(
     eventsQueryGQL,

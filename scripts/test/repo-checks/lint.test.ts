@@ -39,7 +39,9 @@ describe("npm run lint", () => {
     expect(scripts["app:api:lint"]).toBe(
       "biome lint --error-on-warnings ./apps/api/src"
     );
-    expect(scripts["app:backend:lint"]).toBe("biome lint ./apps/backend/");
+    expect(scripts["app:backend:lint"]).toBe(
+      "biome lint --error-on-warnings ./apps/backend/"
+    );
   });
 
   it(

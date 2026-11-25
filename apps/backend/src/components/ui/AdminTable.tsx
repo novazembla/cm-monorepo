@@ -1,6 +1,7 @@
 import {
   useState,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   ChangeEvent,
@@ -32,6 +33,7 @@ import { RiCloseFill } from "react-icons/ri";
 
 import {
   flexRender,
+  functionalUpdate,
   metaHelper,
   rowPaginationFeature,
   rowSortingFeature,
@@ -41,6 +43,7 @@ import {
 import type {
   CellContext,
   ColumnDef,
+  OnChangeFn,
   PaginationState,
   SortingState,
 } from "@tanstack/react-table";
@@ -503,13 +506,41 @@ export const AdminTable = ({
     pageSize: intitalTableState.pageSize,
   }));
 
+  // A page or sort change sets the ui to loading at once (better to cancel it when the debounced
+  // fetch has nothing to load than to have slow answers fading out of the table). A keyword change
+  // does not: it waits for the fetch.
+  const changePagination = (next: PaginationState) => {
+    if (
+      next.pageIndex !== pagination.pageIndex ||
+      next.pageSize !== pagination.pageSize
+    )
+      setTriggeredRefetch(true);
+    setPagination(next);
+  };
+
+  const onPaginationChange: OnChangeFn<PaginationState> = (updater) => {
+    changePagination(functionalUpdate(updater, pagination));
+  };
+
+  const onSortingChange: OnChangeFn<SortingState> = (updater) => {
+    const next = functionalUpdate(updater, sorting);
+    if (next !== sorting) setTriggeredRefetch(true);
+    setSorting(next);
+  };
+
+  // the list screen asks for another page after its fetch (e.g. back to the first page)
+  const showRefetchPageIndex = useEffectEvent((index: number) => {
+    if (index === pagination.pageIndex) return;
+    changePagination({ ...pagination, pageIndex: index });
+  });
+
   const table = useTable({
     features: adminTableFeatures,
     columns,
     data: data.length ? data : NO_ROWS,
     state: { sorting, pagination },
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
+    onSortingChange,
+    onPaginationChange,
     manualSorting: true,
     manualPagination: true,
     pageCount: tablePageCount,
@@ -542,32 +573,14 @@ export const AdminTable = ({
     onFetchDataDebounced(pageIndex, pageSize, sortBy, filterKeyword);
   }, [onFetchDataDebounced, pageIndex, pageSize, sortBy, filterKeyword]);
 
-  // ... but also set immediately the ui to loading (better to cancel in 100ms) than to have
-  // slow responden fading out of the table
-  useEffect(() => {
-    let mounted = true;
-
-    if (mounted) setTriggeredRefetch(true);
-
-    return () => {
-      mounted = false;
-    };
-  }, [pageIndex, pageSize, sortBy]);
-
   // and if the new data came in we want to change the state of the table to active
   useEffect(() => {
     let mounted = true;
 
     if (mounted && !isLoading && !isRefetching) {
       setTriggeredRefetch(false);
-      if (typeof refetchPageIndex !== "undefined") {
-        const index = refetchPageIndex ?? 0;
-        setPagination((current) =>
-          current.pageIndex === index
-            ? current
-            : { ...current, pageIndex: index }
-        );
-      }
+      if (typeof refetchPageIndex !== "undefined")
+        showRefetchPageIndex(refetchPageIndex ?? 0);
     }
 
     return () => {

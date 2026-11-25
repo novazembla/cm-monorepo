@@ -170,7 +170,7 @@ export const LocationPicker = ({
       setPoint(point);
     },
 
-    [setPoint] //, setValue, fieldNameLat, fieldNameLng]
+    []
   );
 
   // Remove the map when the screen goes away, so its WebGL context and listeners are released.
@@ -228,7 +228,6 @@ export const LocationPicker = ({
   }, [
     point,
     shouldSetIsDirty,
-    setInitialState,
     initialState,
     config.mapOuterBounds,
     config.mapStyleUrl,

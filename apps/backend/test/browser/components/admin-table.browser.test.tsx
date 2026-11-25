@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { Index } from "~/modules/Locations/Index";
 import { renderWithProviders } from "../../support/render";
+import type { GqlHandlerResult } from "../../support/apollo";
 import {
   LOCATION_INDEX_ROUTE,
   locationHandlers,
@@ -159,5 +160,121 @@ describe("AdminTable keyword field", () => {
     await new Promise((ok) => setTimeout(ok, 600));
     expect(lastListVars(r)?.where).toBeUndefined();
     expect(filterInput().value).toBe("");
+  });
+});
+
+describe("AdminTable dimming on a page or sort change", () => {
+  beforeEach(() => reserveHeaderSpace());
+
+  /** The table ignores the pointer (and is dimmed) while the list loads. */
+  const tableIsLoading = () => {
+    const table = page.getByRole("table").elements()[0];
+    return !!table && getComputedStyle(table).pointerEvents === "none";
+  };
+
+  /**
+   * The Locations list answered at once until `hold()`; held answers wait for `release()`. For
+   * each list query it records whether the table was already dimmed when the query was sent, i.e.
+   * before the list screen's own refetch state could dim it.
+   */
+  const recordingList = () => {
+    const answer = locationHandlers({
+      list: [locationListItem()],
+      totalCount: 25,
+    }).locations as GqlHandlerResult;
+    const dimmedWhenSent: boolean[] = [];
+    let gate: Promise<void> | undefined;
+    let open: () => void = () => undefined;
+    return {
+      handler: async () => {
+        dimmedWhenSent.push(tableIsLoading());
+        if (gate) await gate;
+        return answer;
+      },
+      dimmedWhenSent,
+      hold: () => {
+        gate = new Promise<void>((ok) => {
+          open = ok;
+        });
+      },
+      release: () => {
+        gate = undefined;
+        open();
+      },
+    };
+  };
+
+  const renderRecorded = () => {
+    const list = recordingList();
+    const r = renderWithProviders(<Index />, {
+      ...LOCATION_INDEX_ROUTE,
+      handlers: { ...locationHandlers(), locations: list.handler },
+    });
+    return Object.assign(r, { list });
+  };
+
+  /** Runs `action` with the list query held and returns whether the table was dimmed when it was sent. */
+  const dimmedWhenTheQueryIsSent = async (
+    r: ReturnType<typeof renderRecorded>,
+    action: () => Promise<unknown>
+  ) => {
+    await expect.poll(tableIsLoading).toBe(false);
+    r.list.hold();
+    const sent = r.list.dimmedWhenSent.length;
+    await action();
+    await expect.poll(() => r.list.dimmedWhenSent.length).toBe(sent + 1);
+    const dimmed = r.list.dimmedWhenSent[sent];
+    // still dimmed while the answer is held
+    expect(tableIsLoading()).toBe(true);
+    r.list.release();
+    await expect.poll(tableIsLoading).toBe(false);
+    return dimmed;
+  };
+
+  it("a page change dims the table at once, before the list query for the new page is sent", async () => {
+    const r = renderRecorded();
+    await tenPerPage(r);
+
+    const dimmed = await dimmedWhenTheQueryIsSent(r, () =>
+      pager("goto next page").click()
+    );
+
+    expect(lastListVars(r)).toMatchObject({ pageIndex: 1, pageSize: 10 });
+    expect(dimmed).toBe(true);
+  });
+
+  it("a sort click dims the table at once, before the sorted list query is sent", async () => {
+    const r = renderRecorded();
+    await expect
+      .element(page.getByRole("row", { name: /House by the lake/ }))
+      .toBeVisible();
+    const before = lastListVars(r)?.orderBy;
+
+    const dimmed = await dimmedWhenTheQueryIsSent(r, () =>
+      page.getByRole("columnheader", { name: "Title" }).click()
+    );
+
+    expect(lastListVars(r)?.orderBy).not.toEqual(before);
+    expect(dimmed).toBe(true);
+  });
+
+  it("a keyword change dims the table only once its list query is sent (control)", async () => {
+    const r = renderRecorded();
+    await expect
+      .element(page.getByRole("row", { name: /House by the lake/ }))
+      .toBeVisible();
+
+    const dimmed = await dimmedWhenTheQueryIsSent(r, () =>
+      // one input event: one keyword, one list query
+      userEvent.fill(
+        page.getByRole("textbox", { name: "Keyword search" }),
+        "lake"
+      )
+    );
+
+    expect(lastListVars(r)?.where).toEqual({
+      fullText: { contains: "lake", mode: "insensitive" },
+    });
+    expect(dimmed).toBe(false);
   });
 });

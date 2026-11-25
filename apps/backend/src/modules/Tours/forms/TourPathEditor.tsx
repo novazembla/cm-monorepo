@@ -1,8 +1,10 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useEffectEvent, useState } from "react";
+import type { RefObject } from "react";
 
 import { Box, Heading } from "@chakra-ui/react";
 
 import { geoJSONLineLength, LeafletMapGeoman } from "../utils";
+import type { GeomanLang } from "../utils";
 import { NoBaseMapNotice } from "~/components/ui/NoBaseMapNotice";
 import { useConfig } from "~/hooks";
 import { useTranslation } from "react-i18next";
@@ -35,36 +37,44 @@ export const TourPathEditor = ({
     }, 0);
   }
 
+  // The map is built once from the values of the render that mounts it (the config is static); a
+  // language switch only changes the toolbar language (below), so an unsaved drawn path stays.
+  const buildMap = useEffectEvent(
+    (container: RefObject<HTMLDivElement | null>) => {
+      const bounds = [
+        [
+          config?.mapOuterBounds?.[0].lat ?? 0,
+          config?.mapOuterBounds?.[0].lng ?? 0,
+        ],
+        [
+          config?.mapOuterBounds?.[1].lat ?? 0,
+          config?.mapOuterBounds?.[1].lng ?? 0,
+        ],
+      ];
+
+      return new LeafletMapGeoman(
+        container,
+        (gJSON: any) => {
+          setGeoJSON(gJSON);
+          setValue(name, gJSON, { shouldDirty: !refInitialDataSet.current });
+        },
+        bounds[0][0],
+        bounds[0][1],
+        bounds[1][0],
+        bounds[1][1],
+        (bounds[0][0] + bounds[1][0]) / 2,
+        (bounds[0][1] + bounds[1][1]) / 2,
+        13,
+        config.mapStyleUrl ?? "",
+        i18n.language as GeomanLang
+      );
+    }
+  );
+
   useEffect(() => {
     if (!window || !refMapContainer.current || refMap.current) return;
 
-    const bounds = [
-      [
-        config?.mapOuterBounds?.[0].lat ?? 0,
-        config?.mapOuterBounds?.[0].lng ?? 0,
-      ],
-      [
-        config?.mapOuterBounds?.[1].lat ?? 0,
-        config?.mapOuterBounds?.[1].lng ?? 0,
-      ],
-    ];
-
-    refMap.current = new LeafletMapGeoman(
-      refMapContainer,
-      (gJSON: any) => {
-        setGeoJSON(gJSON);
-        setValue(name, gJSON, { shouldDirty: !refInitialDataSet.current });
-      },
-      bounds[0][0],
-      bounds[0][1],
-      bounds[1][0],
-      bounds[1][1],
-      (bounds[0][0] + bounds[1][0]) / 2,
-      (bounds[0][1] + bounds[1][1]) / 2,
-      13,
-      config.mapStyleUrl ?? "",
-      i18n.language as any
-    );
+    refMap.current = buildMap(refMapContainer);
     setHasBaseMap(refMap.current.hasBaseMap);
 
     // give the other effect a little bit of time to be applied
@@ -81,6 +91,10 @@ export const TourPathEditor = ({
       refMap.current = undefined;
     };
   }, []);
+
+  useEffect(() => {
+    refMap.current?.setLang(i18n.language as GeomanLang);
+  }, [i18n.language]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the path is pushed to the map when the map object or the serialised path changes
   useEffect(() => {

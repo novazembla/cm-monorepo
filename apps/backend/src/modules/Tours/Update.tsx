@@ -29,7 +29,6 @@ import {
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
-  useModules,
   useDeleteByIdButton,
 } from "~/hooks";
 
@@ -113,8 +112,6 @@ export const Update = () => {
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
   const [tourStops, setTourStops] = useState<any[]>([]);
 
-  const modules = useModules();
-
   const { data, loading, error } = useQuery<any>(
     tourAndContentAuthorsQueryGQL,
     {
@@ -183,7 +180,7 @@ export const Update = () => {
       },
       resetOnLoadOptions
     );
-  }, [reset, data, config.activeLanguages, modules]);
+  }, [reset, data, config.activeLanguages]);
 
   const onSubmit = async (
     newData: yup.InferType<typeof ModuleTourSchemaUpdate>

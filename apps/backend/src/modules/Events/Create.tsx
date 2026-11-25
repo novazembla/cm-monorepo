@@ -119,7 +119,7 @@ export const Create = () => {
         )
       );
     }
-  }, [data, setExtendedValidationSchema]);
+  }, [data]);
 
   const formMethods = useForm<any>({
     mode: "onTouched",

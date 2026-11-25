@@ -107,7 +107,7 @@ export const Sidebar = () => {
         if (isOpen) onClose();
       }
     }
-  }, [isMobile, setIsMobile, tw, isOpen, onClose]);
+  }, [isMobile, tw, isOpen, onClose]);
 
   if (!appUser) return <></>;
 

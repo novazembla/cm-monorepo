@@ -66,7 +66,7 @@ export const Terms = () => {
       setTableState(intitalTableState);
       setIsTableStateReset(true);
     }
-  }, [previousRoute, setTableState, setIsTableStateReset, isTableStateReset]);
+  }, [previousRoute, setTableState, isTableStateReset]);
 
   const { loading, error, data, previousData, refetch } = useQuery<any>(
     termsQueryGQL,

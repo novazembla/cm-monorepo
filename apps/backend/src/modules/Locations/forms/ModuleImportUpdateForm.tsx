@@ -65,7 +65,7 @@ export const ModuleImportUpdateForm = ({
     if (dataImportRead && dataImportRead?.mapping) {
       setFile(dataImportRead?.file);
     }
-  }, [dataImportRead, setFile]);
+  }, [dataImportRead]);
 
   let errorList = undefined;
   let errorValue = "";

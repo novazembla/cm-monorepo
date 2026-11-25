@@ -25,7 +25,7 @@
     "app:backend:dev:build": "VITE_API_URL=$(grep '^BASE_URL_API' .env | cut -d '=' -f2) VITE_FRONTEND_URL=$(grep '^BASE_URL_FRONTEND' .env | cut -d '=' -f2) VITE_PREVIEW_SECRET=$(grep '^APP_PREVIEW_SECRET' .env | cut -d '=' -f2) VITE_MAP_JSON=$(grep '^APP_MAP_JSON' .env | cut -d '=' -f2) SKIP_PREFLIGHT_CHECK=true npm run build -w backend",
     "app:backend:dev:build:preview": "npm run app:backend:dev:build && npm run serve -w backend",
     "app:backend:dev": "PORT=$(grep DEV_BACKEND_PORT .env | cut -d '=' -f2) VITE_API_URL=$(grep '^BASE_URL_API' .env | cut -d '=' -f2) VITE_API_URL=$(grep '^BASE_URL_API' .env | cut -d '=' -f2) VITE_FRONTEND_URL=$(grep '^BASE_URL_FRONTEND' .env | cut -d '=' -f2) VITE_PREVIEW_SECRET=$(grep '^APP_PREVIEW_SECRET' .env | cut -d '=' -f2) VITE_MAP_JSON=$(grep '^APP_MAP_JSON' .env | cut -d '=' -f2) SKIP_PREFLIGHT_CHECK=true npm run start -w backend",
-    "app:backend:lint": "biome lint ./apps/backend/",
+    "app:backend:lint": "biome lint --error-on-warnings ./apps/backend/",
     "app:backend:lint:fix": "biome lint --write ./apps/backend/",
     "app:backend:translations": "npm run i18n:extract -w backend",
     "package:api:build": "rm -rf ./packages/api/dist && npm run package:api:db:generate && tsc -b packages/api/tsconfig.build.json",

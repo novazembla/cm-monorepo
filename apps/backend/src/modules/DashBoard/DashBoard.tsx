@@ -190,7 +190,7 @@ export const Update = () => {
       }, {}),
       resetOnLoadOptions
     );
-  }, [reset, data, config.activeLanguages]);
+  }, [reset, data]);
 
   const onSubmit = async (
     newData: yup.InferType<typeof ModuleDashboardSchema>

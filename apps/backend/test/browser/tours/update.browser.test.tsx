@@ -19,10 +19,12 @@ import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { Update } from "~/modules/Tours/Update";
+import { modulesSet } from "~/redux/slices/modules";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
 import {
+  defaultModules,
   tourFixture,
   tourHandlers,
   tourStopItem,
@@ -296,5 +298,34 @@ describe("Tours Update: status select", () => {
             .textContent
       )
       .toBe("Draft");
+  });
+});
+
+describe("Tours Update: settings arriving after the tour", () => {
+  it("a modules update in the store after loading keeps the unsaved edits and the local stop list", async () => {
+    const r = renderUpdate();
+    await expect.element(titleDe()).toHaveValue("Rundgang Mitte");
+    await expect.element(page.getByText("Stop 2")).toBeVisible();
+
+    await userEvent.clear(titleDe());
+    await userEvent.type(titleDe(), "Neuer Titel");
+    await page.getByRole("button", { name: "Delete tour stop" }).nth(1).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect.poll(() => r.apollo.callsOf("tourStopDelete").length).toBe(1);
+    await expect.element(page.getByText("Stop 2")).not.toBeInTheDocument();
+
+    // what SettingsLoader dispatches when its query answers (or answers again after a store clear)
+    r.store.dispatch(modulesSet({ ...defaultModules }));
+    expect(r.store.getState().modules.modules).not.toBe(defaultModules);
+
+    // the one wait of this test: a reset caused by the store update would have run well within
+    // 600 ms; the checks below do not retry, so they cannot pass before it
+    await new Promise((ok) => setTimeout(ok, 600));
+    expect(titleDe().element()).toHaveValue("Neuer Titel");
+    expect(page.getByText("Stop 1").elements()).toHaveLength(1);
+    expect(page.getByText("Stop 2").elements()).toHaveLength(0);
   });
 });

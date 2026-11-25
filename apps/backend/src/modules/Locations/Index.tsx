@@ -178,13 +178,7 @@ export const Index = () => {
       resetFilter();
       setIsTableStateReset(true);
     }
-  }, [
-    previousRoute,
-    setTableState,
-    setIsTableStateReset,
-    isTableStateReset,
-    resetFilter,
-  ]);
+  }, [previousRoute, setTableState, isTableStateReset, resetFilter]);
 
   const [isRefetching, setIsRefetching] = useState(false);
 

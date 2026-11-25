@@ -141,13 +141,7 @@ export const Update = () => {
       },
       resetOnLoadOptions
     );
-  }, [
-    reset,
-    data,
-    config.activeLanguages,
-    modules,
-    setExtendedValidationSchema,
-  ]);
+  }, [reset, data, config.activeLanguages, modules]);
 
   const onSubmit = async (
     newData: yup.InferType<typeof extendedValidationSchema>

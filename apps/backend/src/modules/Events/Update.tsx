@@ -122,6 +122,27 @@ const eventAndContentAuthorsQueryGQL = gql`
   }
 `;
 
+const parseIncomingDates = (dates: any) => {
+  if (!dates) return [];
+
+  if (Array.isArray(dates))
+    return dates.reduce((acc, date) => {
+      try {
+        acc.push({
+          id: date.id,
+          date: new Date(date.date),
+          begin: new Date(date.begin),
+          end: new Date(date.end),
+        });
+      } catch (err) {
+        // do nothing
+      }
+      return acc;
+    }, []);
+
+  return [];
+};
+
 export const Update = () => {
   const router = useRouter();
   const config = useConfig();
@@ -166,27 +187,6 @@ export const Update = () => {
     watch,
     formState: { isSubmitting, isDirty },
   } = formMethods;
-
-  const parseIncomingDates = (dates: any) => {
-    if (!dates) return [];
-
-    if (Array.isArray(dates))
-      return dates.reduce((acc, date) => {
-        try {
-          acc.push({
-            id: date.id,
-            date: new Date(date.date),
-            begin: new Date(date.begin),
-            end: new Date(date.end),
-          });
-        } catch (err) {
-          // do nothing
-        }
-        return acc;
-      }, []);
-
-    return [];
-  };
 
   useEffect(() => {
     if (!data || !data.event) return;
@@ -285,7 +285,7 @@ export const Update = () => {
       },
       resetOnLoadOptions
     );
-  }, [reset, data, config.activeLanguages, setExtendedValidationSchema]);
+  }, [reset, data, config.activeLanguages]);
 
   const onSubmit = async (
     newData: yup.InferType<typeof extendedValidationSchema>

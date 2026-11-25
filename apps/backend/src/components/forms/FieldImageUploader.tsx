@@ -347,7 +347,7 @@ export const FieldImageUploader = ({
     return () => {
       clearTimeout(timeout);
     };
-  }, [fileDropError, setShowFileDropError]);
+  }, [fileDropError]);
 
   let fileDropErrorMessage = "";
 
