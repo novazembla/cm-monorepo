@@ -97,6 +97,67 @@ describe.each([
       .not.toBeInTheDocument();
   });
 
+  it("after the upload and Update, Schedule import saves with status PROCESS and shows no missing-file message", async () => {
+    // The upload connects the file over REST, so the cached read keeps `file: null`, and the update
+    // mutation does not return the file: the form must keep the id the upload gave it.
+    stubUploads({ import: { data: importUploadResponse(type) } });
+    // typenames, as the API sends them: the update answer is merged into the cached DataImport
+    const base = importHandlers({
+      type,
+      import: importFixture(type, DataImportStatus.CREATED),
+    });
+    const r = renderWithProviders(<Screen />, {
+      ...importUpdateRoute(type),
+      handlers: {
+        ...base,
+        dataImportRead: {
+          data: {
+            dataImportRead: {
+              __typename: "DataImport",
+              ...importFixture(type, DataImportStatus.CREATED),
+            },
+          },
+        },
+        dataImportUpdate: (v) => {
+          const answer = (base.dataImportUpdate as (v: any) => any)(v);
+          return {
+            data: {
+              dataImportUpdate: {
+                __typename: "DataImport",
+                ...answer.data.dataImportUpdate,
+              },
+            },
+          };
+        },
+      },
+    });
+    await expect
+      .element(page.getByRole("textbox", { name: "Title" }))
+      .toHaveValue(title);
+
+    await userEvent.upload(await csvInput(), csvFile());
+    await expect.element(page.getByText(MAPPING_TITLE)).toBeVisible();
+
+    await page.getByRole("button", { name: "Update", exact: true }).click();
+    await expect
+      .poll(() => r.apollo.callsOf("dataImportUpdate").length)
+      .toBe(1);
+
+    const schedule = page.getByRole("button", { name: "Schedule import" });
+    await expect.element(schedule).toBeEnabled();
+    await schedule.click();
+
+    await expect
+      .poll(() => r.apollo.callsOf("dataImportUpdate").length)
+      .toBe(2);
+    expect(r.apollo.lastCall("dataImportUpdate")?.variables.data.status).toBe(
+      DataImportStatus.PROCESS
+    );
+    await expect
+      .element(page.getByText("Please upload a CSV file"))
+      .not.toBeInTheDocument();
+  });
+
   it("an .xlsx file is refused by the CSV uploader and sends no request (AG-UP11)", async () => {
     const up = stubUploads({ import: { data: importUploadResponse(type) } });
     renderImport();

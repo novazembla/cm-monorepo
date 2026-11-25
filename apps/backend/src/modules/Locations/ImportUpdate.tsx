@@ -95,13 +95,16 @@ export const LocationsImportUpdate = () => {
         type: dataImportExportType,
         title: data.dataImportRead.title,
         status: parseInt(data.dataImportRead.status),
-        file: data.dataImportRead.file?.id,
+        // the upload connects the file on the server (over REST) and the update mutation does not return it, so
+        // the cached read keeps `file: null` after an upload: the id the upload put into the form wins (an unset field reads as an empty string, hence `||`)
+        // (do not "fix" this by selecting `file` in the mutation: the server answers null there)
+        file: getValues("file") || data.dataImportRead.file?.id,
         mapping: data.dataImportRead.mapping,
         ...mappedValues,
       },
       resetOnLoadOptions
     );
-  }, [reset, data]);
+  }, [reset, getValues, data]);
 
   const onSubmit = async (
     newData: yup.InferType<typeof ModuleImportUpdateSchema> &

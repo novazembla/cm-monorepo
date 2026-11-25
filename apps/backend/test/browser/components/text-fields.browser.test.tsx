@@ -13,7 +13,6 @@ import { page, userEvent } from "vitest/browser";
 import { LocationsUpdate } from "~/modules/Locations/Update";
 import { PagesUpdate } from "~/modules/Pages/Update";
 import { TextEditor } from "~/components/forms/TextEditor";
-import { toaster } from "~/components/chakra/toasterInstance";
 import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
@@ -186,22 +185,6 @@ const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? "Meta" : "Control";
 const renderOffers = (offersEnHtml: string) =>
   renderUpdate(locationFixture({ offers: { de: "", en: offersEnHtml } }));
 
-/**
- * Chakra keeps a toast on screen for seconds, also across tests, and one left over from an earlier save can
- * sit on top of the Update button. Dismisses all toasts and waits until they are gone.
- */
-const settleToasts = async () => {
-  toaster.dismiss();
-  await expect
-    .poll(() => document.querySelectorAll('[role="status"]').length)
-    .toBe(0);
-};
-
-const saveClean = async (r: ReturnType<typeof renderUpdate>) => {
-  await settleToasts();
-  return save(r);
-};
-
 /** Puts the cursor into the element by clicking it. */
 const clickInto = (el: Element) => page.elementLocator(el).click();
 
@@ -212,7 +195,7 @@ describe("TextEditor: formatting, saved HTML (AD-E1)", () => {
     await offersEn().click();
     await toolbarButton("Format text italic").click();
     await userEvent.keyboard("Slanted");
-    await saveClean(r).then((data) =>
+    await save(r).then((data) =>
       expect(data.offers.en).toBe("<p><em>Slanted</em></p>")
     );
   });
@@ -223,7 +206,7 @@ describe("TextEditor: formatting, saved HTML (AD-E1)", () => {
     await toolbarButton("Format text bold").click();
     await toolbarButton("Format text italic").click();
     await userEvent.keyboard("Both");
-    const data = await saveClean(r);
+    const data = await save(r);
     expect(data.offers.en).toBe("<p><strong><em>Both</em></strong></p>");
   });
 
@@ -233,16 +216,14 @@ describe("TextEditor: formatting, saved HTML (AD-E1)", () => {
     await userEvent.keyboard("one");
     await toolbarButton("Add a new line").click();
     await userEvent.keyboard("two");
-    expect((await saveClean(r)).offers.en).toBe("<p>one<br>two</p>");
+    expect((await save(r)).offers.en).toBe("<p>one<br>two</p>");
   });
 
   it("Shift+Enter inserts a hard break, Enter starts a new paragraph (AD-E1)", async () => {
     const r = renderUpdate();
     await offersEn().click();
     await userEvent.keyboard("one{Shift>}{Enter}{/Shift}two{Enter}three");
-    expect((await saveClean(r)).offers.en).toBe(
-      "<p>one<br>two</p><p>three</p>"
-    );
+    expect((await save(r)).offers.en).toBe("<p>one<br>two</p><p>three</p>");
   });
 
   it("'Clear Formatting' with the text selected removes the marks (AD-E1)", async () => {
@@ -258,7 +239,7 @@ describe("TextEditor: formatting, saved HTML (AD-E1)", () => {
     );
     selectFirstParagraph(offersEn().element());
     await toolbarButton("Clear Formatting").click();
-    expect((await saveClean(r)).offers.en).toBe("<p>styled</p>");
+    expect((await save(r)).offers.en).toBe("<p>styled</p>");
   });
 
   it("Undo takes back the last typing and Redo restores it (AD-E1)", async () => {
@@ -276,7 +257,7 @@ describe("TextEditor: formatting, saved HTML (AD-E1)", () => {
     await expect
       .element(offersEnEditor().getByText("3/750 characters", { exact: true }))
       .toBeVisible();
-    expect((await saveClean(r)).offers.en).toBe("<p>abc</p>");
+    expect((await save(r)).offers.en).toBe("<p>abc</p>");
   });
 
   it("Undo of the only typing saves the empty editor as <p></p> (AD-E1)", async () => {
@@ -284,7 +265,7 @@ describe("TextEditor: formatting, saved HTML (AD-E1)", () => {
     await offersEn().click();
     await userEvent.keyboard("abc");
     await toolbarButton("Undo").click();
-    expect((await saveClean(r)).offers.en).toBe("<p></p>");
+    expect((await save(r)).offers.en).toBe("<p></p>");
   });
 });
 
@@ -458,7 +439,7 @@ describe("TextEditor: link dialog (AD-E4)", () => {
     await expect
       .element(offersEnEditor().getByRole("textbox", { name: /^Url/ }))
       .not.toBeInTheDocument();
-    const links = linksIn((await saveClean(r)).offers.en);
+    const links = linksIn((await save(r)).offers.en);
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("https://example.org/visit");
     expect(links[0].textContent).toBe("our site");
@@ -480,7 +461,7 @@ describe("TextEditor: link dialog (AD-E4)", () => {
       .poll(() => offersEn().element().querySelectorAll("a").length)
       .toBe(0);
     await expect.element(toolbarButton("Remove link")).not.toBeInTheDocument();
-    expect((await saveClean(r)).offers.en).toBe("<p>See our site</p>");
+    expect((await save(r)).offers.en).toBe("<p>See our site</p>");
   });
 
   it("a new URL typed into the dialog of an existing link replaces the href and keeps the text (AD-E4)", async () => {
@@ -499,7 +480,7 @@ describe("TextEditor: link dialog (AD-E4)", () => {
     await userEvent.clear(url);
     await userEvent.type(url, "https://other.example/");
     await toolbarButton("Save").click();
-    const links = linksIn((await saveClean(r)).offers.en);
+    const links = linksIn((await save(r)).offers.en);
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("https://other.example/");
     expect(links[0].textContent).toBe("our site");
@@ -519,7 +500,7 @@ describe("TextEditor: link dialog (AD-E4)", () => {
     await expect
       .poll(() => offersEn().element().querySelectorAll("a").length)
       .toBe(1);
-    const links = linksIn((await saveClean(r)).offers.en);
+    const links = linksIn((await save(r)).offers.en);
     expect(links[0].getAttribute("href")).toBe("https://example.org/enter");
     expect(links[0].textContent).toBe("Visit");
   });
@@ -543,9 +524,7 @@ describe("TextEditor: keyboard (AD-E5)", () => {
       .toBeVisible();
     await userEvent.keyboard(`{${MOD}>}b{/${MOD}}`);
     await userEvent.keyboard("Again");
-    expect((await saveClean(r)).offers.en).toBe(
-      "<p><strong>Again</strong></p>"
-    );
+    expect((await save(r)).offers.en).toBe("<p><strong>Again</strong></p>");
   });
 
   it("Mod+B on a selected word makes it bold, Mod+B again takes it back (AD-E5)", async () => {
@@ -568,7 +547,7 @@ describe("TextEditor: keyboard (AD-E5)", () => {
     await expect
       .poll(() => offersEn().element().querySelectorAll("strong").length)
       .toBe(0);
-    expect((await saveClean(r)).offers.en).toBe("<p>word</p>");
+    expect((await save(r)).offers.en).toBe("<p>word</p>");
   });
 });
 
@@ -600,7 +579,7 @@ describe("TextEditor: paste (AD-E6)", () => {
     await expect
       .poll(() => offersEn().element().querySelectorAll("a").length)
       .toBe(1);
-    const links = linksIn((await saveClean(r)).offers.en);
+    const links = linksIn((await save(r)).offers.en);
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("https://example.org/pasted");
     expect(links[0].textContent).toBe("click here");
@@ -630,7 +609,6 @@ describe("TextEditor: headings and lists in the 'full' editor of the Pages form 
   const tool = (name: string) =>
     contentEditor().getByRole("button", { name, exact: true });
   const savePage = async (r: ReturnType<typeof renderPage>) => {
-    await settleToasts();
     const before = r.apollo.callsOf("pageUpdate").length;
     await button("Update").click();
     await expect

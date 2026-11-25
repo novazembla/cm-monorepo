@@ -179,7 +179,7 @@
 
 ### D22 WP2 judgement calls (orchestrator, overnight, for owner review) – round
 - **What:**
-  - Normal assertions reversed by their entries, approved by the orchestrator: `events/event-delete.test.ts › E32` (KB-818: the hero image is marked DELETED), `unit/smoke/seams-r2.test.ts › N1` (KB-9704: a failed sitemap run exits 1), `unit/smoke/loc-seams.test.ts` highlights direct run (KB-814: exits 1).
+  - Normal assertions reversed by their entries, approved by the orchestrator: `events/event-delete.test.ts › E32` (KB-818: the hero image is marked DELETED), `unit/smoke/seams-r2.test.ts › N1` (KB-9704: a failed sitemap run exits 1), `unit/smoke/loc-seams.test.ts` highlights direct run (KB-814: exits 1), `integration/smoke/seams-r2.test.ts › N1` (KB-9704: a failed sitemap run rejects; found at CP2).
   - BD-c13 pinned "without `taxMapping.eventType` the berlin.de events are created without category terms". D14 reverses it; the test keeps its setup and now asserts the up-front failure.
   - berlin.de `taxMapping`: `eventType` is required up front; `accessibility` is checked only when it is set (sites may run without accessibility terms; the baseline maps only `eventType`).
   - F7/D12: `runJobCli` loads `<baseDir>/apps/api/culturemap.js` once per run; an install without the file keeps the defaults.

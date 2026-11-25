@@ -3,9 +3,9 @@
  * (modules/Events/Export.tsx). docs 04 §4.10–4.11.
  * Test plan Appendix F: UI-c27, UI-c28, UI-c29, UI-c31.
  *
- * The CSV upload itself (axios POST /import) is not driven here: there is no WP0 helper for
- * REST traffic in browser tests. These tests start from a saved import (status ASSIGN, file and
- * mapping stored), i.e. the state after the upload and a page (re)load. e2e P12 covers the upload.
+ * The CSV upload itself (axios POST /import) is not driven here: these tests start from a saved import
+ * (status ASSIGN, file and mapping stored), i.e. the state after the upload and a page (re)load. The upload
+ * flow (upload, Update, Schedule import) is in `uploads/csv-upload.browser.test.tsx`; e2e P12 covers the upload.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";

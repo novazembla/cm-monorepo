@@ -4,6 +4,9 @@
  *   the clear before the app's Redux store singleton loads from localStorage at import time is
  *   ./storage-first.ts (this file's imports already load the store),
  * - unmounts everything rendered by renderWithProviders after every test,
+ * - removes the toasts of the finished test (the toast queue is a module singleton and its toasts
+ *   live in a portal outside the rendered tree; with the page idle they never time out, and a
+ *   pile of them covers the header buttons of the next test),
  * - restores window.fetch if a test replaced it via mockWindowFetch(),
  * - start-up guard: before the file's first test, one harmless keyboard command makes sure the
  *   Playwright provider talks to this file's iframe (see below),
@@ -15,6 +18,7 @@
 import { afterEach, beforeAll, beforeEach } from "vitest";
 import { userEvent } from "vitest/browser";
 import { cleanup } from "@testing-library/react";
+import { toaster } from "~/components/chakra/toasterInstance";
 import { i18nReset, restoreWindowFetch } from "../support/render";
 import { firstLine, retryStartupOnce, type StartupRetry } from "./startupRetry";
 
@@ -82,6 +86,7 @@ beforeEach(({ task, onTestFailed }) => {
 
 afterEach(async () => {
   cleanup();
+  toaster.remove();
   restoreWindowFetch();
   await i18nReset();
 });
