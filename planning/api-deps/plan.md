@@ -1,6 +1,6 @@
 # Plan: round `api-deps`
 
-Status: approved by the owner on 2026-11-25 (Q1–Q6 answered, defaults by analogy approved; D1–D8); amended the same day: D9 (Q7), D10, D11
+Status: approved by the owner on 2026-11-25 (Q1–Q6 answered, defaults by analogy approved; D1–D8); amended the same day: D9 (Q7), D10, D11, D12 (Q9), D13 (Q10, Q11; step WP4 added after WP3's first full run)
 Kind: upgrade (expedited: two working steps, a per-step API+core gate, one full verification at the end)
 Branch: `chore/upgrade-api` (cut from `chore/upgrade`)
 Decisions: `planning/api-deps/decisions.md`
@@ -150,6 +150,8 @@ In `work/api-deps-questions.md` (the file wins).
 | Q7 | Process-lifetime tests vs. the "no `startApi()` in tests" rule | (a) narrow exception → D9 |
 | Q8 | Baseline while another session runs tests | (a) wait |
 | Q9 | Backslash sequences in Berlin feed values under dedent 1.x | (c) accept the change → D12 |
+| Q10 | jsdom 31 slows the API and exhausts memory in the location export | (a) parse5 replaces jsdom in the API (WP4) → D13 |
+| Q11 | jsdom in the admin app's unit tests | (a) keep (test-only) → D13 |
 
 Defaults by analogy: approved (D2). The per-step gate is not a question: the owner gave it with the task (D1).
 
