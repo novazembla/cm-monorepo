@@ -130,7 +130,7 @@ export const PasswordReset = () => {
             <fieldset>
               {hasFormError && (
                 // t("general.error.requestfailed", "The request has failed. Please try again.")
-                <TextErrorMessage error="page.passwordreset.error" />
+                <TextErrorMessage error="general.error.requestfailed" />
               )}
 
               <FieldRow>

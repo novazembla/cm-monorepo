@@ -82,16 +82,20 @@ export const UsersIndex = () => {
     if (!loading) setIsRefetching(false);
   }, [loading]);
 
-  const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
-    useDeleteByIdButton(
-      userDeleteMutationGQL,
-      () => {
-        refetch(tableState);
-      },
-      {
-        requireTextualConfirmation: true,
-      }
-    );
+  const [
+    adminTableDeleteButtonOnClick,
+    DeleteAlertDialog,
+    ,
+    { deleteErrorMessage },
+  ] = useDeleteByIdButton(
+    userDeleteMutationGQL,
+    () => {
+      refetch();
+    },
+    {
+      requireTextualConfirmation: true,
+    }
+  );
 
   const breadcrumb = [
     {
@@ -264,8 +268,9 @@ export const UsersIndex = () => {
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
         isLoading={loading && !data && !previousData}
-        isError={!!error || !!isDeleteError}
+        isError={!!error}
       >
+        {deleteErrorMessage}
         <AdminTable
           columns={AdminTableColumns}
           isLoading={loading}

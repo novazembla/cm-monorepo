@@ -1,4 +1,4 @@
-import { string, object, number, mixed, boolean } from "yup";
+import { array, string, object, number, mixed, boolean } from "yup";
 
 import { activeLanguages } from "~/config";
 import { requiredNumber, slugRule } from "~/validation/rules";
@@ -25,6 +25,22 @@ export const ModuleEventCreateSchema = object().shape({
   facebook: string().url(),
   instagram: string().url(),
   website: string().url(),
+  dates: array().of(
+    object().shape({
+      end: mixed().test(
+        "end-not-before-begin",
+        // t("validation.dates.endBeforeBegin", "The end must not be before the begin")
+        "validation.dates.endBeforeBegin",
+        function (end) {
+          const begin = (this.parent as { begin?: unknown } | undefined)?.begin;
+          if (!(end instanceof Date) || !(begin instanceof Date)) return true;
+          if (Number.isNaN(end.getTime()) || Number.isNaN(begin.getTime()))
+            return true;
+          return end.getTime() >= begin.getTime();
+        }
+      ),
+    })
+  ),
 });
 
 export const ModuleEventUpdateSchema = ModuleEventCreateSchema.concat(
@@ -74,5 +90,7 @@ export const ModuleImportCreateSchema = object().shape({
 export const ModuleImportUpdateSchema = ModuleImportCreateSchema.concat(
   object().shape({
     status: number().required(),
+    // t("validation.file.required", "Please upload a CSV file")
+    file: requiredNumber({ required: "validation.file.required" }),
   })
 );

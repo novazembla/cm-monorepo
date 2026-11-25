@@ -65,15 +65,15 @@ const lastListVars = (r: ReturnType<typeof renderIndex>) =>
   r.apollo.lastCall("tours")?.variables;
 const row = (name: RegExp) => page.getByRole("row", { name });
 const keywordApplied = () =>
-  !!document.querySelector('label[for="filter"] button');
+  !!document.querySelector('button[aria-label="Clear selected element"]');
 
 const filterToggle = () =>
-  page.getByRole("button", { name: "Filter", exact: true }).first();
-// group and button names: the English UI says "Pulication status" and "Filtern" today
+  page.getByRole("button", { name: "Filter", exact: true });
+// group and button names in the English UI
 const statusGroup = () =>
-  page.getByRole("group", { name: /^Pu(b)?lication status$/ });
+  page.getByRole("group", { name: "Publication status" });
 const filterApply = () =>
-  page.getByRole("button", { name: /^Filter(n)?$/ }).last();
+  page.getByRole("button", { name: "Apply filter", exact: true });
 const filterReset = () =>
   page.getByRole("button", { name: "Reset", exact: true });
 
@@ -195,7 +195,7 @@ describe("Tours list", () => {
     }
   });
 
-  it("[BUG] A8 after a delete the tours list is refetched with the list query's variables only (T-UI3)", async () => {
+  it("after a delete the tours list is refetched with the list query's variables only (T-UI3)", async () => {
     const r = renderIndex({ totalCount: 76 });
     await expect.element(row(/Empty tour/)).toBeVisible();
     const listVariables = lastListVars(r);

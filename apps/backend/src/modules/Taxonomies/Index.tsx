@@ -85,16 +85,20 @@ export const TaxonomiesIndex = () => {
     if (!loading) setIsRefetching(false);
   }, [loading]);
 
-  const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
-    useDeleteByIdButton(
-      taxonomyDeleteMutationGQL,
-      () => {
-        refetch(tableState);
-      },
-      {
-        requireTextualConfirmation: true,
-      }
-    );
+  const [
+    adminTableDeleteButtonOnClick,
+    DeleteAlertDialog,
+    ,
+    { deleteErrorMessage },
+  ] = useDeleteByIdButton(
+    taxonomyDeleteMutationGQL,
+    () => {
+      refetch();
+    },
+    {
+      requireTextualConfirmation: true,
+    }
+  );
 
   const breadcrumb = [
     {
@@ -232,8 +236,9 @@ export const TaxonomiesIndex = () => {
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
         isLoading={loading && !data && !previousData}
-        isError={!!error || !!isDeleteError}
+        isError={!!error}
       >
+        {deleteErrorMessage}
         <AdminTable
           columns={AdminTableColumns}
           isLoading={loading}

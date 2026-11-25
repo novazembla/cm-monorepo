@@ -128,7 +128,7 @@ describe("Pages Update: cache warming after saving", () => {
     expect(warmingCalls(r, urls)).toEqual(urls);
   });
 
-  it("[BUG] KB-11801 changing a published page to Draft and saving also requests the frontend URLs AG-PG2", async () => {
+  it("changing a published page to Draft and saving also requests the frontend URLs AG-PG2", async () => {
     const r = renderUpdate(pageFixture({ status: PublishStatus.PUBLISHED }));
     await expect.element(titleDe()).toHaveValue("Impressum");
 

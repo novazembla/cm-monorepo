@@ -329,6 +329,7 @@ export const LocationPicker = ({
               return [];
             }}
             onItemSelect={(item: any) => {
+              setShouldSetIsDirty(true);
               setNewPoint({
                 lat: parseFloat(
                   typeof item.lat === "string" ? item.lat : item.lat.toFixed(8)
@@ -469,12 +470,13 @@ export const LocationPicker = ({
                               km
                             </Box>
                             <Button
-                              onClick={() =>
+                              onClick={() => {
+                                setShouldSetIsDirty(true);
                                 setNewPoint({
                                   lng: feature?.geometry?.coordinates[0],
                                   lat: feature?.geometry?.coordinates[1],
-                                })
-                              }
+                                });
+                              }}
                               disabled={
                                 point.lng ===
                                   feature?.geometry?.coordinates[0] &&

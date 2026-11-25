@@ -96,19 +96,23 @@ export const LocationsImport = () => {
     if (!loading) setIsRefetching(false);
   }, [loading]);
 
-  const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
-    useDeleteByIdButton(
-      dataImportDeleteMutationGQL,
-      () => {
-        refetch(tableState);
+  const [
+    adminTableDeleteButtonOnClick,
+    DeleteAlertDialog,
+    ,
+    { deleteErrorMessage },
+  ] = useDeleteByIdButton(
+    dataImportDeleteMutationGQL,
+    () => {
+      refetch();
+    },
+    {
+      requireTextualConfirmation: true,
+      additionalDeleteData: {
+        type: dataImportExportType,
       },
-      {
-        requireTextualConfirmation: true,
-        additionalDeleteData: {
-          type: dataImportExportType,
-        },
-      }
-    );
+    }
+  );
 
   const breadcrumb = [
     {
@@ -260,8 +264,9 @@ export const LocationsImport = () => {
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
         isLoading={loading && !data && !previousData}
-        isError={!!error || !!isDeleteError}
+        isError={!!error}
       >
+        {deleteErrorMessage}
         <AdminTable
           columns={AdminTableColumns}
           isLoading={loading}

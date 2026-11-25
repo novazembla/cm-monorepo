@@ -12,7 +12,7 @@ import { enterSpaUrl } from "../events/helpers";
 test.use({ viewport: { width: 390, height: 844 } });
 
 test.describe("Admin layout on a phone @admin @mobile", () => {
-  test("[BUG] KB-15802 the Homepage screen at 390 px wide does not scroll sideways", async ({
+  test("the Homepage screen at 390 px wide does not scroll sideways", async ({
     page,
     network,
   }) => {

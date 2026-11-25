@@ -141,16 +141,20 @@ export const ToursIndex = () => {
     if (!loading) setIsRefetching(false);
   }, [loading]);
 
-  const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
-    useDeleteByIdButton(
-      tourDeleteMutationGQL,
-      () => {
-        refetch(tableState);
-      },
-      {
-        requireTextualConfirmation: true,
-      }
-    );
+  const [
+    adminTableDeleteButtonOnClick,
+    DeleteAlertDialog,
+    ,
+    { deleteErrorMessage },
+  ] = useDeleteByIdButton(
+    tourDeleteMutationGQL,
+    () => {
+      refetch();
+    },
+    {
+      requireTextualConfirmation: true,
+    }
+  );
 
   const breadcrumb = [
     {
@@ -289,8 +293,9 @@ export const ToursIndex = () => {
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
         isLoading={loading && !data && !previousData}
-        isError={!!error || !!isDeleteError}
+        isError={!!error}
       >
+        {deleteErrorMessage}
         <FormProvider {...formMethods}>
           <form
             noValidate

@@ -21,7 +21,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Severity:** low
 - **Class:** DATETIME, RAW-INPUT
 - **Module:** suggestions
-- **What the code does:** `eventSuggestionCreate` stores the submitted dates without checking that the end is not before the begin. The admin form's check (UI-5) does not protect the public API.
+- **What the code does:** `eventSuggestionCreate` stores the submitted dates without checking that the end is not before the begin. The admin form's check does not protect the public API.
 - **What it should do:** the API rejects an event suggestion with a date whose end is before its begin (owner, 2026-11-19, round-two owner question Q32).
 - **Where:** `packages/api/src/services/serviceEvent.ts › eventSuggestionCreate`
 - **Proven by:** `packages/api/test/integration/images/event-suggestion-image.test.ts › [BUG] KB-819 an anonymous eventSuggestion with a date that ends before it begins is rejected, no event stored`

@@ -114,7 +114,7 @@ describe("Events import mapping (ImportUpdate)", () => {
 
   // UI-c27 "errors listed": written as a normal test, fails on current code after loading a saved
   // import (form field `file` is reset from `fileId`, which the query does not select) -> [BUG] UI-13.
-  it("[BUG] UI-13 a saved import lists the unassigned required columns after loading", async () => {
+  it("a saved import lists the unassigned required columns after loading", async () => {
     renderImport(PARTIAL_MAPPING);
     await expect.element(mappingHeading()).toBeVisible();
     await expect.element(scheduleButton()).toBeDisabled();
@@ -217,7 +217,7 @@ describe("Events export detail (Export)", () => {
       .not.toBeInTheDocument();
   });
 
-  it("[BUG] UI-7 PROCESSED without a file says that no events matched and no file was created", async () => {
+  it("PROCESSED without a file says that no events matched and no file was created", async () => {
     renderExport(DataExportStatus.PROCESSED, null);
     await expect
       .element(page.getByText(/Export Name\s*:\s*Jazz export/))

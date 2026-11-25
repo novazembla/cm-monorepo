@@ -1,5 +1,7 @@
 import {
   Box,
+  Button,
+  Field,
   IconButton,
   Input,
   Heading,
@@ -33,6 +35,7 @@ import {
   FieldSingleSelectAutocomplete,
   FieldSwitch,
   FieldInput,
+  FieldErrorMessage,
 } from "~/components/forms";
 
 import { HiOutlineTrash } from "react-icons/hi";
@@ -42,13 +45,14 @@ import { useAbility, abilityAllows } from "~/hooks";
 import { getMultilangValue } from "~/utils";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 import { SingleDatePicker } from "~/components/forms/SingleDatePicker";
-
-const isValidDate = (d: any) => {
-  if (Object.prototype.toString.call(d) === "[object Date]") {
-    return !isNaN(d.getTime());
-  }
-  return false;
-};
+import {
+  atTime,
+  startOfDay,
+  cloneDateRowToNextDay,
+  isValidDate,
+  moveByDayDifference,
+  newDateRow,
+} from "./eventDateRows";
 
 const parseDateToTime = (t: any, fallback: string) => {
   try {
@@ -89,11 +93,12 @@ export const ModuleForm = ({
     register,
     control,
     getValues,
+    setValue,
     watch,
   } = useFormContext();
 
   console.log(errors);
-  const { fields, remove, insert } = useFieldArray({
+  const { fields, remove, insert, append } = useFieldArray({
     control,
     name: "dates",
     keyName: "fieldId",
@@ -554,6 +559,11 @@ export const ModuleForm = ({
         <Heading as="h2" mb="3">
           {t("module.events.forms.eventdates.heading", "Event date(s)")}
         </Heading>
+        {fields.length === 0 && (
+          <Button variant="outline" mb="4" onClick={() => append(newDateRow())}>
+            {t("module.events.forms.event.field.dates.add", "Add date")}
+          </Button>
+        )}
         <Table.Root position="relative" mb="400px" w="100%">
           <Table.Header>
             <tr>
@@ -611,6 +621,9 @@ export const ModuleForm = ({
           <tbody>
             {fields.map((f, index) => {
               const field = f as any;
+              const endError = (errors as any)?.dates?.[index]?.end?.message as
+                | string
+                | undefined;
               return (
                 <tr key={f.fieldId}>
                   <Table.Cell pl="0" borderColor="gray.300">
@@ -622,14 +635,29 @@ export const ModuleForm = ({
                         field: { onChange, value /*, onBlur, name, ref */ },
                       }) => {
                         const date = isValidDate(value) ? value : field.date;
-                        if (date instanceof Date) {
-                          date.setHours(0, 0, 0);
-                        }
 
                         return (
                           <SingleDatePicker
                             value={date instanceof Date ? date : undefined}
-                            onChange={onChange}
+                            onChange={(day: Date) => {
+                              // begin and end move by the same number of days and keep their times
+                              const from = isValidDate(date)
+                                ? date
+                                : getValues(`dates[${index}].begin`);
+                              onChange(startOfDay(day));
+                              for (const key of ["begin", "end"] as const) {
+                                const path = `dates[${index}].${key}` as const;
+                                const current = getValues(path);
+                                if (isValidDate(current) && isValidDate(from))
+                                  setValue(
+                                    path,
+                                    moveByDayDifference(current, from, day),
+                                    {
+                                      shouldDirty: true,
+                                    }
+                                  );
+                              }
+                            }}
                             label={t(
                               "module.events.forms.event.field.date.placeholder",
                               "Date"
@@ -662,29 +690,12 @@ export const ModuleForm = ({
                           return (
                             <TimeField
                               onChange={(event, time) => {
-                                const date = getValues(`dates[${index}].date`);
-                                const hm = time.split(":");
-                                if (isValidDate(date)) {
-                                  onChange(
-                                    new Date(
-                                      date.setHours(
-                                        parseInt(hm[0]),
-                                        parseInt(hm[1]),
-                                        0
-                                      )
-                                    )
-                                  );
-                                } else {
-                                  onChange(
-                                    new Date(
-                                      new Date().setHours(
-                                        parseInt(hm[0]),
-                                        parseInt(hm[1]),
-                                        0
-                                      )
-                                    )
-                                  );
-                                }
+                                onChange(
+                                  atTime(
+                                    getValues(`dates[${index}].date`),
+                                    time
+                                  )
+                                );
                               }}
                               input={<Input id={`dates${index}begin`} />}
                               value={time}
@@ -714,37 +725,38 @@ export const ModuleForm = ({
                           return (
                             <TimeField
                               onChange={(event, time) => {
-                                const date = getValues(`dates[${index}].date`);
-                                const hm = time.split(":");
-                                if (isValidDate(date)) {
-                                  onChange(
-                                    new Date(
-                                      date.setHours(
-                                        parseInt(hm[0]),
-                                        parseInt(hm[1]),
-                                        0
-                                      )
-                                    )
-                                  );
-                                } else {
-                                  onChange(
-                                    new Date(
-                                      new Date().setHours(
-                                        parseInt(hm[0]),
-                                        parseInt(hm[1]),
-                                        0
-                                      )
-                                    )
-                                  );
-                                }
+                                onChange(
+                                  atTime(
+                                    getValues(`dates[${index}].date`),
+                                    time
+                                  )
+                                );
                               }}
-                              input={<Input id={`dates${index}end`} />}
+                              input={
+                                <Input
+                                  id={`dates${index}end`}
+                                  aria-invalid={endError ? true : undefined}
+                                  aria-describedby={
+                                    endError
+                                      ? `dates${index}end-error`
+                                      : undefined
+                                  }
+                                />
+                              }
                               value={time}
                             />
                           );
                         }}
                       />
                     </label>
+                    {endError && (
+                      <Field.Root
+                        invalid
+                        ids={{ errorText: `dates${index}end-error` }}
+                      >
+                        <FieldErrorMessage error={endError} />
+                      </Field.Root>
+                    )}
                   </Table.Cell>
                   <Table.Cell
                     px="0"
@@ -784,20 +796,12 @@ export const ModuleForm = ({
                           variant="outline"
                           fontSize="xl"
                           onClick={() => {
-                            const values = getValues(`dates[${index}]`);
-                            const oneDayInMs = 60 * 60 * 24 * 1000;
-
-                            insert(index + 1, {
-                              date: isValidDate(values.date)
-                                ? new Date(values.date.getTime() + oneDayInMs)
-                                : new Date(),
-                              begin: isValidDate(values.begin)
-                                ? new Date(values.begin.getTime() + oneDayInMs)
-                                : new Date(new Date().setHours(10, 0, 0)),
-                              end: isValidDate(values.end)
-                                ? new Date(values.end.getTime() + oneDayInMs)
-                                : new Date(new Date().setHours(18, 0, 0)),
-                            });
+                            insert(
+                              index + 1,
+                              cloneDateRowToNextDay(
+                                getValues(`dates[${index}]`)
+                              )
+                            );
                           }}
                         >
                           <MdPlusOne />

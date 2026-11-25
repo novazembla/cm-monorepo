@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button, HStack } from "@chakra-ui/react";
-import { useConfig } from "~/hooks";
+import { useConfig, storeLanguage } from "~/hooks";
 
 export const InlineLanguageButtons = () => {
   const config = useConfig();
@@ -12,7 +12,10 @@ export const InlineLanguageButtons = () => {
           <Button
             key={lang}
             size="sm"
-            onClick={() => i18n.changeLanguage(lang)}
+            onClick={() => {
+              storeLanguage(lang);
+              i18n.changeLanguage(lang);
+            }}
             disabled={i18n.language === lang}
             textTransform="uppercase"
           >

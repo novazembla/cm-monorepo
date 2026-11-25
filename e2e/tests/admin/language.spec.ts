@@ -29,7 +29,7 @@ test.describe("UI language @admin", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("[BUG] A10 the chosen UI language is kept after a reload", async ({
+  test("the chosen UI language is kept after a reload", async ({
     page,
     network,
   }) => {

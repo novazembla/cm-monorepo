@@ -1,4 +1,7 @@
 import { useEffect } from "react";
+import { Box } from "@chakra-ui/react";
+import { useTranslation } from "react-i18next";
+import { AlertBox } from "~/components/ui";
 import { gql } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import { getSettingsDefaultSettings, AppSetting, AppSettings } from "~/config";
@@ -25,6 +28,7 @@ const QUERY_SETTINGS = gql`
 
 export const SettingsLoader = ({ type = "full" }: { type?: string }) => {
   const dispatch = useTypedDispatch();
+  const { t } = useTranslation();
 
   const client = useApolloClient();
   const { data, error, refetch } = useQuery<any>(QUERY_SETTINGS);
@@ -74,5 +78,32 @@ export const SettingsLoader = ({ type = "full" }: { type?: string }) => {
     }
   }, [data, error, dispatch]);
 
-  return <></>;
+  // a failed load keeps the last known settings (or the defaults) and tells the user
+  if (!error) return <></>;
+
+  return (
+    <Box
+      role="alert"
+      position="fixed"
+      bottom="4"
+      left="4"
+      right="4"
+      zIndex="toast"
+      pointerEvents="none"
+      display="flex"
+      justifyContent="center"
+    >
+      <Box pointerEvents="auto" maxW="40rem" w="100%">
+        <AlertBox
+          status="error"
+          hasClose
+          title={t("general.error.title", "We are sorry")}
+          description={t(
+            "general.settingsloaderror.desc",
+            "The settings could not be loaded. The app keeps working with the last known values."
+          )}
+        />
+      </Box>
+    </Box>
+  );
 };

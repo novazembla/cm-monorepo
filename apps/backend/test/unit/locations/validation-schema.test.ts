@@ -25,14 +25,19 @@ vi.mock("~/config", async () => ({
 
 let ModuleLocationCreateSchema: AnyObjectSchema;
 let ModuleLocationUpdateSchema: AnyObjectSchema;
+let ModuleImportCreateSchema: AnyObjectSchema;
+let ModuleImportUpdateSchema: AnyObjectSchema;
 let defaultLanguage: string;
 
 beforeAll(async () => {
   (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
   ({ defaultLanguage } = await import("~/config/internationalization"));
-  ({ ModuleLocationCreateSchema, ModuleLocationUpdateSchema } = await import(
-    "~/modules/Locations/forms/ModuleLocationValidationSchema"
-  ));
+  ({
+    ModuleLocationCreateSchema,
+    ModuleLocationUpdateSchema,
+    ModuleImportCreateSchema,
+    ModuleImportUpdateSchema,
+  } = await import("~/modules/Locations/forms/ModuleLocationValidationSchema"));
 });
 
 /** A complete, valid set of form values as the Create screen submits them. */
@@ -354,5 +359,48 @@ describe("Locations validation schema: update (hero image)", () => {
       validValues({ title_de: "", street1: "", lat: undefined })
     );
     expect(paths).toEqual(["lat", "street1", "title_de"]);
+  });
+});
+
+describe("Locations validation schema: the agency", () => {
+  it("an empty agency never blocks the save: NULL, an empty string and no value are all valid", async () => {
+    for (const agency of [null, "", undefined])
+      expect(
+        await outcomeAt(ModuleLocationUpdateSchema, "agency", {
+          ...validValues(),
+          agency,
+        })
+      ).toBe("valid");
+  });
+
+  it("an agency that is not text is still refused", async () => {
+    expect(
+      await outcomeAt(ModuleLocationUpdateSchema, "agency", {
+        ...validValues(),
+        agency: { x: 1 },
+      })
+    ).not.toBe("valid");
+  });
+});
+
+describe("Locations validation schema: the import file", () => {
+  it("the import update requires the uploaded file, with its own message", async () => {
+    const REQUIRED = { path: "file", message: "validation.file.required" };
+    const base = { title: "x", status: 1 };
+    expect(await outcomeAt(ModuleImportUpdateSchema, "file", base)).toEqual(
+      REQUIRED
+    );
+    expect(
+      await outcomeAt(ModuleImportUpdateSchema, "file", { ...base, file: null })
+    ).toEqual(REQUIRED);
+    expect(
+      await outcomeAt(ModuleImportUpdateSchema, "file", { ...base, file: 32 })
+    ).toBe("valid");
+  });
+
+  it("the import create asks for no file (the file is uploaded after the draft is saved)", async () => {
+    await expect(
+      ModuleImportCreateSchema.validate({ title: "x" })
+    ).resolves.toBeTruthy();
   });
 });

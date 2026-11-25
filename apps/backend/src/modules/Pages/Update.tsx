@@ -25,6 +25,7 @@ import {
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
+  warmFrontendCache,
 } from "~/hooks";
 
 import { Separator } from "@chakra-ui/react";
@@ -208,29 +209,15 @@ export const PagesUpdate = () => {
 
           keepSavedValuesAsDefaults(formMethods);
 
-          const pullAfterUpdate =
-            data.status === PublishStatus.PUBLISHED ||
-            savedStatus === PublishStatus.PUBLISHED;
-
-          if (pullAfterUpdate) {
-            try {
-              const urls = [
-                `${config.frontendUrl}/seite/${newData.slug_de}`,
-                `${config.frontendUrl}/en/page/${newData.slug_en}`,
-                `${config.frontendUrl}/en/seite/${newData.slug_de}`,
-                `${config.frontendUrl}/page/${newData.slug_en}`,
-              ];
-              await Promise.all(
-                urls.map((url: string) => {
-                  return fetch(url, {
-                    method: "GET",
-                  });
-                })
-              );
-            } catch (err: any) {
-              console.error(err);
-            }
-          }
+          await warmFrontendCache(
+            [
+              `${config.frontendUrl}/seite/${newData.slug_de}`,
+              `${config.frontendUrl}/en/page/${newData.slug_en}`,
+              `${config.frontendUrl}/en/seite/${newData.slug_de}`,
+              `${config.frontendUrl}/page/${newData.slug_en}`,
+            ],
+            { statusBefore: data?.page?.status, statusAfter: savedStatus }
+          );
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError);
 
@@ -278,7 +265,7 @@ export const PagesUpdate = () => {
       isLoading: isSubmitting,
       label: t("module.button.update", "Update"),
       ...updateButtonAccessRules("Page", data?.page, true),
-      isDisabled: !!error,
+      isDisabled: !!error || activeUploadCounter > 0,
     },
   ];
 

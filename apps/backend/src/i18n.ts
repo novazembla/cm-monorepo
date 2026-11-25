@@ -5,6 +5,7 @@ import {
   activeLanguages,
   defaultLanguage,
 } from "./config/internationalization";
+import { getStoredLanguage } from "./hooks/uiLanguage";
 
 const config = {
   resources,
@@ -15,7 +16,8 @@ const config = {
   // missing key (newer i18next falls back to another language or the raw key).
   returnEmptyString: true,
 
-  lng: defaultLanguage,
+  // the language the user chose before, otherwise the default
+  lng: getStoredLanguage() ?? defaultLanguage,
   fallbackLng: defaultLanguage,
   // a language outside the active ones is refused and the texts fall back
   supportedLngs: activeLanguages,

@@ -87,15 +87,13 @@ export const savedToast = (page: Page) =>
   page.getByText("The data has been saved").first();
 
 /**
- * Filter panel of the list. The toggle is the button "Filter"; the apply button in
- * the panel is labelled "Filtern" in the English UI today (untranslated), so it is
- * matched by either spelling and picked as the second such button (the toggle comes
- * first in the DOM).
+ * Filter panel of the list. The toggle is the button "Filter" ("Filter" in German too); the apply
+ * button in the panel is "Apply filter" in English and "Filtern" in German.
  */
 export const filterToggle = (page: Page) =>
-  page.getByRole("button", { name: /^Filtern?$/ }).first();
+  page.getByRole("button", { name: "Filter", exact: true });
 export const filterApply = (page: Page) =>
-  page.getByRole("button", { name: /^Filtern?$/ }).nth(1);
+  page.getByRole("button", { name: /^(Apply filter|Filtern)$/ });
 export const filterReset = (page: Page) =>
   page.getByRole("button", { name: "Reset", exact: true });
 

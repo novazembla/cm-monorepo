@@ -256,7 +256,7 @@ test.describe("Locations create and edit @locations", () => {
     await expect(titleDe(page)).toHaveValue("Ungespeicherter Ort geändert");
   });
 
-  test("[BUG] KB-9601 a suggested location (stored without agency) can be published from the update form and is listed as Published (L-P15)", async ({
+  test("a suggested location (stored without agency) can be published from the update form and is listed as Published (L-P15)", async ({
     page,
   }) => {
     // as the public suggestion stores it: status SUGGESTION, agency NULL (locationSuggestionCreate sets none)

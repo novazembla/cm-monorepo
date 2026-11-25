@@ -5,7 +5,7 @@
  * event without dates, and cloning a row across a daylight-saving change.
  * Times are Europe/Berlin.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
 import { EventsUpdate } from "~/modules/Events/Update";
@@ -64,7 +64,9 @@ const renderFormWithRow = (row: { date: Date; begin: Date; end: Date }) => {
 };
 
 describe("Event date rows", () => {
-  it("[BUG] A5 changing the begin time leaves the row's date value untouched", async () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("changing the begin time leaves the row's date value untouched", async () => {
     // 2030-05-01, 10:00–18:00 Berlin (CEST)
     const form = renderFormWithRow({
       date: new Date("2030-04-30T22:00:00.000Z"),
@@ -88,7 +90,7 @@ describe("Event date rows", () => {
     );
   });
 
-  it("[BUG] A5 an event without dates offers an action to add a date", async () => {
+  it("an event without dates offers an action to add a date", async () => {
     renderUpdate(eventFixture({ dates: [] }));
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     await expect
@@ -101,72 +103,126 @@ describe("Event date rows", () => {
       .toBeVisible();
   });
 
-  it("[BUG] KB-606 cloning a row across the spring clock change keeps the begin and end times", async () => {
-    // Saturday 2030-03-30, 10:00–18:00 CET; clocks go forward on Sunday 2030-03-31
-    const r = renderUpdate(
-      eventFixture({
-        dates: [
-          {
-            id: 101,
-            date: "2030-03-29T23:00:00.000Z",
-            begin: "2030-03-30T09:00:00.000Z",
-            end: "2030-03-30T17:00:00.000Z",
-          },
-        ],
-      })
-    );
+  it("the add-date action puts a row of today, 10:00 to 18:00, into the form and the save sends it", async () => {
+    // only the clock stands still: the timers of the app keep running
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2030-06-15T09:00:00Z"));
+    const r = renderUpdate(eventFixture({ dates: [] }));
+    await expect.element(titleDe()).toHaveValue("Jazzabend");
+
+    const addDate = page.getByRole("button", { name: /add.*date/i });
+    await expect.element(addDate).toBeVisible();
+    await addDate.click();
     await expect.element(beginInputs()).toHaveValue("10:00");
-
-    await page
-      .getByRole("button", { name: "Clone current line", exact: true })
-      .click();
-    await expect.element(dateInputs().nth(1)).toHaveValue("31/03/30");
-
-    await expect.element(beginInputs().nth(1), BUG_ASSERT).toHaveValue("10:00");
-    await expect.element(endInputs().nth(1), BUG_ASSERT).toHaveValue("18:00");
+    await expect.element(endInputs()).toHaveValue("18:00");
+    // the only row of the list cannot be removed, the action to add one is gone
+    await expect
+      .element(page.getByRole("button", { name: /add.*date/i }))
+      .not.toBeInTheDocument();
 
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
-    // Sunday 2030-03-31 00:00 CET (before the 02:00 change); 10:00 / 18:00 CEST
-    expect(r.apollo.lastCall("eventUpdate")?.variables.data.dates[1]).toEqual({
-      date: "2030-03-30T23:00:00.000Z",
-      begin: "2030-03-31T08:00:00.000Z",
-      end: "2030-03-31T16:00:00.000Z",
-    });
+    const sent = r.apollo.lastCall("eventUpdate")?.variables.data.dates;
+    expect(sent).toHaveLength(1);
+    const wall = (iso: string) => {
+      const d = new Date(iso);
+      return `${d.getHours()}:${d.getMinutes()}`;
+    };
+    expect([
+      wall(sent[0].date),
+      wall(sent[0].begin),
+      wall(sent[0].end),
+    ]).toEqual(["0:0", "10:0", "18:0"]);
+    expect(new Date(sent[0].begin).toDateString()).toBe(
+      new Date(2030, 5, 15).toDateString()
+    );
   });
 
-  it("[BUG] KB-606 cloning a row across the autumn clock change keeps the begin and end times", async () => {
-    // Saturday 2030-10-26, 10:00–18:00 CEST; clocks go back on Sunday 2030-10-27
+  it.each([
+    {
+      clock: "spring",
+      // Saturday 2030-03-30, 10:00–18:00 CET; clocks go forward on Sunday 2030-03-31
+      dates: {
+        id: 101,
+        date: "2030-03-29T23:00:00.000Z",
+        begin: "2030-03-30T09:00:00.000Z",
+        end: "2030-03-30T17:00:00.000Z",
+      },
+      clonedDay: "31/03/30",
+      // Sunday 2030-03-31 00:00 CET (before the 02:00 change); 10:00 / 18:00 CEST
+      sent: {
+        date: "2030-03-30T23:00:00.000Z",
+        begin: "2030-03-31T08:00:00.000Z",
+        end: "2030-03-31T16:00:00.000Z",
+      },
+    },
+    {
+      clock: "autumn",
+      // Saturday 2030-10-26, 10:00–18:00 CEST; clocks go back on Sunday 2030-10-27
+      dates: {
+        id: 101,
+        date: "2030-10-25T22:00:00.000Z",
+        begin: "2030-10-26T08:00:00.000Z",
+        end: "2030-10-26T16:00:00.000Z",
+      },
+      clonedDay: "27/10/30",
+      // Sunday 2030-10-27 00:00 CEST is 2030-10-26T22:00Z; 10:00 / 18:00 CET
+      sent: {
+        date: "2030-10-26T22:00:00.000Z",
+        begin: "2030-10-27T09:00:00.000Z",
+        end: "2030-10-27T17:00:00.000Z",
+      },
+    },
+  ])(
+    "cloning a row across the $clock clock change keeps the begin and end times",
+    async ({ dates, clonedDay, sent }) => {
+      const r = renderUpdate(eventFixture({ dates: [dates] }));
+      await expect.element(beginInputs()).toHaveValue("10:00");
+
+      await page
+        .getByRole("button", { name: "Clone current line", exact: true })
+        .click();
+      await expect.element(dateInputs().nth(1)).toHaveValue(clonedDay);
+
+      await expect
+        .element(beginInputs().nth(1), BUG_ASSERT)
+        .toHaveValue("10:00");
+      await expect.element(endInputs().nth(1), BUG_ASSERT).toHaveValue("18:00");
+
+      await page.getByRole("button", { name: "Update" }).click();
+      await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
+      expect(r.apollo.lastCall("eventUpdate")?.variables.data.dates[1]).toEqual(
+        sent
+      );
+    }
+  );
+
+  it("[BUG] KB-20601 editing only the End time of an overnight row keeps the end on the following day", async () => {
+    // Wednesday 2030-05-01 22:00 to Thursday 02:00 CEST
     const r = renderUpdate(
       eventFixture({
         dates: [
           {
             id: 101,
-            date: "2030-10-25T22:00:00.000Z",
-            begin: "2030-10-26T08:00:00.000Z",
-            end: "2030-10-26T16:00:00.000Z",
+            date: "2030-04-30T22:00:00.000Z",
+            begin: "2030-05-01T20:00:00.000Z",
+            end: "2030-05-02T00:00:00.000Z",
           },
         ],
       })
     );
-    await expect.element(beginInputs()).toHaveValue("10:00");
+    await expect.element(endInputs()).toHaveValue("02:00");
 
-    await page
-      .getByRole("button", { name: "Clone current line", exact: true })
-      .click();
-    await expect.element(dateInputs().nth(1)).toHaveValue("27/10/30");
-
-    await expect.element(beginInputs().nth(1), BUG_ASSERT).toHaveValue("10:00");
-    await expect.element(endInputs().nth(1), BUG_ASSERT).toHaveValue("18:00");
-
+    await userEvent.fill(endInputs(), "03:00");
+    await expect.element(endInputs()).toHaveValue("03:00");
     await page.getByRole("button", { name: "Update" }).click();
-    await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
-    // Sunday 2030-10-27 00:00 CEST is 2030-10-26T22:00Z; 10:00 / 18:00 CET
-    expect(r.apollo.lastCall("eventUpdate")?.variables.data.dates[1]).toEqual({
-      date: "2030-10-26T22:00:00.000Z",
-      begin: "2030-10-27T09:00:00.000Z",
-      end: "2030-10-27T17:00:00.000Z",
-    });
+
+    await expect
+      .poll(() => r.apollo.lastCall("eventUpdate"), BUG_ASSERT)
+      .toBeDefined();
+    expect(r.apollo.lastCall("eventUpdate")?.variables.data.dates[0].end).toBe(
+      "2030-05-02T01:00:00.000Z"
+    );
   });
 
   it("cloning a row on an ordinary day keeps the begin and end times (control)", async () => {

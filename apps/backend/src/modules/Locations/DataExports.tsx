@@ -146,19 +146,23 @@ export const LocationsDataExports = () => {
     if (!loading) setIsRefetching(false);
   }, [loading]);
 
-  const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
-    useDeleteByIdButton(
-      dataExportDeleteMutationGQL,
-      () => {
-        refetch(tableState);
+  const [
+    adminTableDeleteButtonOnClick,
+    DeleteAlertDialog,
+    ,
+    { deleteErrorMessage },
+  ] = useDeleteByIdButton(
+    dataExportDeleteMutationGQL,
+    () => {
+      refetch();
+    },
+    {
+      requireTextualConfirmation: true,
+      additionalDeleteData: {
+        type: dataImportExportType,
       },
-      {
-        requireTextualConfirmation: true,
-        additionalDeleteData: {
-          type: dataImportExportType,
-        },
-      }
-    );
+    }
+  );
 
   const breadcrumb = [
     {
@@ -208,10 +212,8 @@ export const LocationsDataExports = () => {
         isCentered: true,
         appUser,
         showView: true,
-        canView: (cell, appUser) =>
-          appUser?.can("locationUpdate") ||
-          (appUser.can("locationUpdateOwn") &&
-            appUser.id === (cell?.row?.original as any)?.ownerId),
+        // the own-export branch does not apply: a contributor's own export stays a disabled action
+        canView: (cell, appUser) => !!appUser?.can("locationUpdate"),
         viewPath: `${moduleRootPath}/export/:id`,
         viewButtonLabel: t(
           "module.locations.exports.button.view",
@@ -295,8 +297,9 @@ export const LocationsDataExports = () => {
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
         isLoading={loading && !data && !previousData}
-        isError={!!error || !!isDeleteError}
+        isError={!!error}
       >
+        {deleteErrorMessage}
         <AdminTable
           columns={AdminTableColumns}
           isLoading={loading}

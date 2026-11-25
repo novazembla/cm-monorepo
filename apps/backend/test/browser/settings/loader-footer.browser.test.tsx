@@ -117,7 +117,7 @@ describe("a failed settings load", () => {
     });
   });
 
-  it("[BUG] KB-11502 a settings load answered with errors shows an error alert in the layout AG-ST6", async () => {
+  it("a settings load answered with errors shows an error alert in the layout AG-ST6", async () => {
     const r = renderWithFailedLoad(
       { errors: [{ message: "settings could not be loaded" }] },
       { mapStyleUrl: "" }
@@ -129,7 +129,7 @@ describe("a failed settings load", () => {
       .toBeGreaterThan(0);
   });
 
-  it("[BUG] KB-11502 a settings load that fails with a network error shows an error alert in the layout AG-ST6", async () => {
+  it("a settings load that fails with a network error shows an error alert in the layout AG-ST6", async () => {
     const r = renderWithFailedLoad(
       () => Promise.reject(new Error("Failed to fetch")),
       { mapStyleUrl: "" }

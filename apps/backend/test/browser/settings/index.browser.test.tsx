@@ -123,7 +123,7 @@ describe("Settings overview", () => {
       .toHaveTextContent("Suggest an event.");
   });
 
-  it("[BUG] KB-11503 an unmapped taxonomy shows 'Empty! Please update the settings', not 'Trans. not found' AG-ST9", async () => {
+  it("an unmapped taxonomy shows 'Empty! Please update the settings', not 'Trans. not found' AG-ST9", async () => {
     renderIndex();
     await overviewLoaded();
     await expect

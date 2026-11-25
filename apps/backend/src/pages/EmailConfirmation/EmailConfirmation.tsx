@@ -86,6 +86,7 @@ export const EmailConfirmation = () => {
     };
 
     if (token) confirmToken();
+    else setIsTokenError(true);
   }, []);
 
   const requestAnotherEmail = async () => {

@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { MdContentCopy } from "react-icons/md";
 import { useRouter } from "~/hooks";
-import { Alert, Box, IconButton, List, useClipboard } from "@chakra-ui/react";
-import { AlertIndicator } from "~/components/chakra/AlertIndicator";
+import { Box, IconButton, List, useClipboard } from "@chakra-ui/react";
 import { dataExportReadQueryGQL, DataExportStatus } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client/react";
@@ -13,7 +12,7 @@ import {
   ButtonListElement,
 } from "~/components/modules";
 
-import { ApiFile } from "~/components/ui";
+import { ApiFile, ExportStatusAlert } from "~/components/ui";
 
 import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 
@@ -78,28 +77,11 @@ export const EventsExport = () => {
     <>
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage isLoading={loading} isError={!!error}>
-        {[DataExportStatus.PROCESS, DataExportStatus.PROCESSING].includes(
-          data?.dataExportRead?.status
-        ) && (
-          <Alert.Root borderRadius="lg">
-            <AlertIndicator />
-            {t(
-              "module.locations.export.exportIsProcessing",
-              "Your export is being processed on the server."
-            )}
-          </Alert.Root>
-        )}
-        {[DataExportStatus.PROCESSED].includes(
-          data?.dataExportRead?.status
-        ) && (
-          <Alert.Root borderRadius="lg" colorPalette="green">
-            <AlertIndicator />
-            {t(
-              "module.locations.export.exportProcessed",
-              "Your export has been processed."
-            )}
-          </Alert.Root>
-        )}
+        <ExportStatusAlert
+          status={data?.dataExportRead?.status}
+          hasFile={!!data?.dataExportRead?.file?.id}
+          entity="events"
+        />
         <FieldRow>
           <b>
             {t("module.locations.export.field.label.exportName", "Export Name")}

@@ -7,7 +7,7 @@
         "reset": "Zurücksetzen",
         "toggle": "Filter"
       },
-      "status": "Pulikationsstatus",
+      "status": "Publikationsstatus",
       "termsAndRelationship": "Alle Begriffe müssen zugewiesen sein (UND Filter)"
     },
     "gotopagination": "Zur Seitennavigation springen",
@@ -209,6 +209,9 @@
     "readerror": {
       "desc": "Ein Fehler ist aufgetreten und die benötigten Informationen konnten nicht geladen werden. Bitte versuchen Sie es später noch einmal"
     },
+    "settingsloaderror": {
+      "desc": "Die Einstellungen konnten nicht geladen werden. Die App arbeitet mit den zuletzt bekannten Werten weiter."
+    },
     "success": {
       "title": "Vielen Dank!"
     },
@@ -383,6 +386,7 @@
               "placeholder": "Datum"
             },
             "dates": {
+              "add": "Datum hinzufügen",
               "clone": "Aktuelle Zeile duplizieren",
               "removedate": "Entfernen"
             },
@@ -537,7 +541,9 @@
             "title": "Kurzer Titel um den Export in der Exportliste wiedererkennen zu können"
           }
         },
-        "introduction": "Exportiere alle {{num}} Einträge als .xlsx Datei"
+        "introduction": "Exportiere alle {{num}} Einträge als .xlsx Datei",
+        "noFileEvents": "Keine Veranstaltungen entsprachen dem Filter, daher wurde keine Datei erstellt.",
+        "noFileLocations": "Keine Orte entsprachen dem Filter, daher wurde keine Datei erstellt."
       },
       "exports": {
         "button": {
@@ -1155,6 +1161,9 @@
     }
   },
   "validation": {
+    "dates": {
+      "endBeforeBegin": "Das Ende darf nicht vor dem Beginn liegen"
+    },
     "array": {
       "length": "Dieses Feld muss {{length}} Elemente haben",
       "max": "Dieses Feld muss weniger oder gleich {{max}} Elemente enthalten",
@@ -1238,6 +1247,9 @@
     },
     "owner": {
       "required": "Bitte wählen Sie eine AutorIn aus"
+    },
+    "file": {
+      "required": "Bitte laden Sie eine CSV-Datei hoch"
     }
   }
 }

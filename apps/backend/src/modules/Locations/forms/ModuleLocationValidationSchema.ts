@@ -39,7 +39,7 @@ export const ModuleLocationCreateSchema = object().shape({
       instagram: string().url(),
       youtube: string().url(),
       website: string().url(),
-      agency: string(),
+      agency: string().nullable(),
     }
   ),
   images: galleryImagesRule(),
@@ -95,5 +95,7 @@ export const ModuleImportCreateSchema = object().shape({
 export const ModuleImportUpdateSchema = ModuleImportCreateSchema.concat(
   object().shape({
     status: number().required(),
+    // t("validation.file.required", "Please upload a CSV file")
+    file: requiredNumber({ required: "validation.file.required" }),
   })
 );

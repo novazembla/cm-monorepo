@@ -199,16 +199,20 @@ export const EventsIndex = () => {
     if (!loading) setIsRefetching(false);
   }, [loading]);
 
-  const [adminTableDeleteButtonOnClick, DeleteAlertDialog, isDeleteError] =
-    useDeleteByIdButton(
-      eventDeleteMutationGQL,
-      () => {
-        refetch(tableState);
-      },
-      {
-        requireTextualConfirmation: true,
-      }
-    );
+  const [
+    adminTableDeleteButtonOnClick,
+    DeleteAlertDialog,
+    ,
+    { deleteErrorMessage },
+  ] = useDeleteByIdButton(
+    eventDeleteMutationGQL,
+    () => {
+      refetch();
+    },
+    {
+      requireTextualConfirmation: true,
+    }
+  );
 
   const breadcrumb = [
     {
@@ -336,16 +340,22 @@ export const EventsIndex = () => {
 
     try {
       if (appUser) {
+        // an export contains every match: only the filter and the sort order are stored, not the list's paging
+        const {
+          pageIndex: _pageIndex,
+          pageSize: _pageSize,
+          ...meta
+        } = adminTableCreateQueryVariables(
+          tableState,
+          multiLangFields,
+          i18n.language,
+          config.activeLanguages
+        );
         const mutationResults = await firstMutation({
           title: newData.title,
           lang: i18n.language,
           type: "event",
-          meta: adminTableCreateQueryVariables(
-            tableState,
-            multiLangFields,
-            i18n.language,
-            config.activeLanguages
-          ),
+          meta,
         });
 
         if (!mutationResults.errors) {
@@ -377,8 +387,9 @@ export const EventsIndex = () => {
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
         isLoading={loading && !data && !previousData}
-        isError={!!error || !!isDeleteError}
+        isError={!!error}
       >
+        {deleteErrorMessage}
         <FormProvider {...formMethods}>
           <form noValidate onSubmit={handleSubmit(onSubmit)}>
             {hasFormError && (

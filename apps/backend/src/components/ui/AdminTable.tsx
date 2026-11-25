@@ -248,13 +248,26 @@ export const AdminTableActionButtonView = (cell: AdminTableCellProps) => {
 
   const access = hasAccess(column.canView, cell, column.appUser);
 
+  // without access the action is a disabled button: it does not navigate
+  if (!access)
+    return (
+      <IconButton
+        variant="outline"
+        fontSize="lg"
+        aria-label={column.viewButtonLabel}
+        title={column.viewButtonLabel}
+        disabled
+      >
+        <BsEye />
+      </IconButton>
+    );
+
   return (
     <IconButton
       variant="outline"
       fontSize="lg"
       aria-label={column.viewButtonLabel}
       title={column.viewButtonLabel}
-      disabled={!access}
       asChild
     >
       <RouterLink
@@ -640,13 +653,8 @@ export const AdminTable = ({
                 </Button>
               )}
             </Box>
-            <Box w="20%">
-              <chakra.label
-                position="relative"
-                htmlFor="filter"
-                m="0"
-                display="block"
-              >
+            <Box w="20%" position="relative">
+              <chakra.label htmlFor="filter" m="0" display="block">
                 <VisuallyHidden>
                   {t("admintable.search", "Keyword search")}
                 </VisuallyHidden>
@@ -660,38 +668,38 @@ export const AdminTable = ({
                   placeholder={t("admintable.search", "Keyword search")}
                   pr="50px"
                 />
-                {filterKeyword && (
-                  <IconButton
-                    position="absolute"
-                    right="5px"
-                    top="5px"
-                    variant="outline"
-                    zIndex="10"
-                    onClick={() => {
-                      // Leaving the field (the press on this button) has already
-                      // queued the old text; drop it, or it comes back after the clear.
-                      setFilterKeywordDebounced.cancel();
-                      setFilterKeyword("");
-
-                      if (keywordInputRef.current)
-                        keywordInputRef.current.value = "";
-                    }}
-                    borderColor="gray.400"
-                    color="gray.800"
-                    fontSize="lg"
-                    h="30px"
-                    w="30px"
-                    minW="30px"
-                    p="0"
-                    aria-label={t(
-                      "forms.select.autocomplete.clearselection",
-                      "Clear selected element"
-                    )}
-                  >
-                    <RiCloseFill />
-                  </IconButton>
-                )}
               </chakra.label>
+              {filterKeyword && (
+                <IconButton
+                  position="absolute"
+                  right="5px"
+                  top="5px"
+                  variant="outline"
+                  zIndex="10"
+                  onClick={() => {
+                    // Leaving the field (the press on this button) has already
+                    // queued the old text; drop it, or it comes back after the clear.
+                    setFilterKeywordDebounced.cancel();
+                    setFilterKeyword("");
+
+                    if (keywordInputRef.current)
+                      keywordInputRef.current.value = "";
+                  }}
+                  borderColor="gray.400"
+                  color="gray.800"
+                  fontSize="lg"
+                  h="30px"
+                  w="30px"
+                  minW="30px"
+                  p="0"
+                  aria-label={t(
+                    "forms.select.autocomplete.clearselection",
+                    "Clear selected element"
+                  )}
+                >
+                  <RiCloseFill />
+                </IconButton>
+              )}
             </Box>
           </Flex>
           {showFilter && (taxonomies || statusFilter) && (
@@ -727,7 +735,7 @@ export const AdminTable = ({
                         name="filter_status"
                         label={t(
                           "admintable.filter.status",
-                          "Pulication status"
+                          "Publication status"
                         )}
                         type="checkbox"
                         options={statusFilter
@@ -897,7 +905,7 @@ export const AdminTable = ({
                           setFilterIsOpen(false);
                         }}
                       >
-                        {t("admintable.filter.button.filter", "Filter")}
+                        {t("admintable.filter.button.filter", "Apply filter")}
                       </Button>
                     </HStack>
                   </Flex>

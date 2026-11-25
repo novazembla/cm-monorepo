@@ -59,6 +59,8 @@ export const DangerZoneAlertDialog = ({
 
   useEffect(() => {
     setIsLoading(!isOpen);
+    // every opening asks for the typed confirmation again
+    setConfirmed(false);
   }, [isOpen]);
 
   return (

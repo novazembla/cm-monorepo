@@ -190,7 +190,7 @@ describe("Locations: rich-text limits", () => {
 });
 
 describe("Locations: CSV import", () => {
-  it("[BUG] KB-10429 the starred 'CSV File' field of a location import without a file shows a message on save (or carries no star)", async () => {
+  it("the starred 'CSV File' field of a location import without a file shows a message on save (or carries no star)", async () => {
     const r = renderWithProviders(<LocationsImportUpdate />, {
       route: "/locations/import/7",
       path: "/locations/import/:id",

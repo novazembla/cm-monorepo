@@ -229,7 +229,7 @@ describe("Settings Update: what a save sends", () => {
 });
 
 describe("Settings Update: the store after a successful save", () => {
-  it("[BUG] KB-11501 after a successful save the footer still shows the contact info and the store keeps the {key, value} shape AG-ST3", async () => {
+  it("after a successful save the footer still shows the contact info and the store keeps the {key, value} shape AG-ST3", async () => {
     const r = renderWithProviders(
       <>
         <SettingsLoader />

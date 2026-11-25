@@ -107,7 +107,7 @@ describe("Locations import mapping (ImportUpdate)", () => {
       .toBeEnabled();
   });
 
-  it("[BUG] KB-9506 a saved location import lists the unassigned required columns after loading (L-UI27)", async () => {
+  it("a saved location import lists the unassigned required columns after loading (L-UI27)", async () => {
     renderImport(PARTIAL_MAPPING);
     await expect.element(mappingHeading()).toBeVisible();
     await expect.element(scheduleButton()).toBeDisabled();
@@ -142,7 +142,7 @@ describe("Locations import mapping (ImportUpdate)", () => {
       });
   });
 
-  it("[BUG] UI-6 opening a scheduled location import again shows the 'being processed' message (L-UI29)", async () => {
+  it("opening a scheduled location import again shows the 'being processed' message (L-UI29)", async () => {
     renderImport(FULL_MAPPING, DataImportStatus.PROCESS);
     await expect.element(mappingHeading()).toBeVisible();
     await expect.element(scheduleButton()).toBeDisabled();
@@ -223,7 +223,7 @@ describe("Locations export detail (Export)", () => {
       .not.toBeInTheDocument();
   });
 
-  it("[BUG] KB-9504 PROCESSED without a file says that no locations matched and no file was created (L-UI31)", async () => {
+  it("PROCESSED without a file says that no locations matched and no file was created (L-UI31)", async () => {
     renderExport(DataExportStatus.PROCESSED, null);
     await expect
       .element(page.getByText(/Export Name\s*:\s*Orte export/))
@@ -281,7 +281,7 @@ describe("Locations exports list (DataExports), a contributor's own export", () 
       .toBeEnabled();
   });
 
-  it('[BUG] A8 "View import" on a contributor\'s own location export is disabled and is not a link (L-UI32)', async () => {
+  it('"View import" on a contributor\'s own location export is disabled and is not a link (L-UI32)', async () => {
     renderOwnExport();
     const row = page.getByRole("row", { name: /Meine Orte/ });
     await expect

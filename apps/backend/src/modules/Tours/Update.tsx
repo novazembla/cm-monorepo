@@ -29,6 +29,7 @@ import {
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
+  warmFrontendCache,
   useDeleteByIdButton,
 } from "~/hooks";
 
@@ -272,33 +273,19 @@ export const ToursUpdate = () => {
 
           keepSavedValuesAsDefaults(formMethods);
 
-          const pullAfterUpdate =
-            data.status === PublishStatus.PUBLISHED ||
-            savedStatus === PublishStatus.PUBLISHED;
-
-          if (pullAfterUpdate) {
-            try {
-              const urls = [
-                `${config.frontendUrl}/tour/${newData.slug_de}`,
-                `${config.frontendUrl}/en/tour/${newData.slug_en}`,
-                `${config.frontendUrl}/en/tour/${newData.slug_de}`,
-                `${config.frontendUrl}/tour/${newData.slug_en}`,
-                `${config.frontendUrl}/touren`,
-                `${config.frontendUrl}/tours`,
-                `${config.frontendUrl}`,
-                `${config.frontendUrl}/en`,
-              ];
-              await Promise.all(
-                urls.map((url: string) => {
-                  return fetch(url, {
-                    method: "GET",
-                  });
-                })
-              );
-            } catch (err: any) {
-              console.error(err);
-            }
-          }
+          await warmFrontendCache(
+            [
+              `${config.frontendUrl}/tour/${newData.slug_de}`,
+              `${config.frontendUrl}/en/tour/${newData.slug_en}`,
+              `${config.frontendUrl}/en/tour/${newData.slug_de}`,
+              `${config.frontendUrl}/tour/${newData.slug_en}`,
+              `${config.frontendUrl}/touren`,
+              `${config.frontendUrl}/tours`,
+              `${config.frontendUrl}`,
+              `${config.frontendUrl}/en`,
+            ],
+            { statusBefore: data?.tour?.status, statusAfter: savedStatus }
+          );
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError);
 
@@ -346,7 +333,7 @@ export const ToursUpdate = () => {
       isLoading: isSubmitting,
       label: t("module.button.update", "Update"),
       ...updateButtonAccessRules("Tour", data?.tour, true),
-      isDisabled: !!error,
+      isDisabled: !!error || activeUploadCounter > 0,
     },
   ];
 
@@ -379,14 +366,24 @@ export const ToursUpdate = () => {
               <TourStopListing
                 tourStops={tourStops}
                 onSortUpdate={async (stops: any) => {
+                  // the list has already shown the new order: a failed save shows the error and
+                  // renders the stored order again
+                  const restoreStoredOrder = () => {
+                    setHasFormError(true);
+                    setTourStops([...tourStops]);
+                  };
                   try {
-                    await reorderMutation(
+                    const { errors } = await reorderMutation(
                       parseInt(router.query.tourId),
                       stops.map((stop: any, index: number) => ({
                         id: parseInt(stop.tourStopId),
                         number: index + 1,
                       }))
                     );
+                    if (errors) {
+                      restoreStoredOrder();
+                      return;
+                    }
                     const newStopsOrder = stops.map(
                       (newStop: any, index: number) => {
                         const s = tourStops.find(
@@ -401,8 +398,10 @@ export const ToursUpdate = () => {
                     );
 
                     setTourStops(newStopsOrder);
+                    setHasFormError(false);
                   } catch (err) {
                     console.log(err);
+                    restoreStoredOrder();
                   }
                 }}
                 onStopDelete={tourStopDeleteButtonOnClick}

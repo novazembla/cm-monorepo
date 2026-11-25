@@ -239,7 +239,7 @@ describe("Locations Update: hero image delete", () => {
       .not.toHaveAccessibleDescription(/required/);
   });
 
-  it("[BUG] KB-12001 an image uploaded after deleting the old one shows the processing panel, not the old picture (AG-UP6)", async () => {
+  it("an image uploaded after deleting the old one shows the processing panel, not the old picture (AG-UP6)", async () => {
     const up = stubUploads();
     renderUpdate(locationFixture());
     await expect

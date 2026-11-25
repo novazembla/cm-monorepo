@@ -8,6 +8,7 @@ import {
   useAuthentication,
 } from "~/hooks";
 import { DangerZoneAlertDialog } from "~/components/ui";
+import { TextErrorMessage } from "~/components/forms/TextErrorMessage";
 import { useTranslation } from "react-i18next";
 
 type dZADState = {
@@ -45,6 +46,8 @@ export const useDeleteByIdButton = (
   const [isDeleteError, setIsDeleteError] = useState(false);
 
   const deleteButtonOnClick = (id: number, onDelete?: (id: number) => void) => {
+    // a new delete starts without the error of the last one
+    setIsDeleteError(false);
     setDZAD({
       open: true,
       id,
@@ -53,6 +56,15 @@ export const useDeleteByIdButton = (
   };
 
   const onDeleteNo = () => {
+    setDZAD({
+      open: false,
+      id: undefined,
+      onDelete: undefined,
+    });
+  };
+
+  const onDeleteFailed = () => {
+    setIsDeleteError(true);
     setDZAD({
       open: false,
       id: undefined,
@@ -89,28 +101,13 @@ export const useDeleteByIdButton = (
           setIsDeleteError(false);
           successfullyDeletedToast();
         } else {
-          setIsDeleteError(true);
-          setDZAD({
-            open: false,
-            id: undefined,
-            onDelete: undefined,
-          });
+          onDeleteFailed();
         }
       } else {
-        setIsDeleteError(true);
-        setDZAD({
-          open: false,
-          id: undefined,
-          onDelete: undefined,
-        });
+        onDeleteFailed();
       }
     } catch (err) {
-      setIsDeleteError(true);
-      setDZAD({
-        open: false,
-        id: undefined,
-        onDelete: undefined,
-      });
+      onDeleteFailed();
     }
   };
 
@@ -124,7 +121,7 @@ export const useDeleteByIdButton = (
           ? message
           : t(
               "module.users.deletealter.message",
-              "Do you really want to delete the user? Once done we cannot revert this action!"
+              "Do you really want to delete this item? Once done we cannot revert this action!"
             )
       }
       requireTextualConfirmation={requireTextualConfirmation}
@@ -142,6 +139,10 @@ export const useDeleteByIdButton = (
       deleteMutationLoading: loading,
       deleteMutationError: error,
       deleteMutationData: data,
+      /** The general write error after a failed delete, to render above the list; nothing otherwise. */
+      deleteErrorMessage: isDeleteError ? (
+        <TextErrorMessage error="general.writeerror.desc" />
+      ) : null,
     },
   ] as const;
 };

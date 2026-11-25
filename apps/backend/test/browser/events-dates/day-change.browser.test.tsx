@@ -1,8 +1,8 @@
 /**
  * Round `admin`: picking a new day for an event date row (modules/Events/forms/ModuleForm.tsx, the row's date picker)
  * on Update and on Create. Begin and End must move to the picked day and keep their times.
- * Times are Europe/Berlin. The times are not edited here (an edited time changes the row's date value in place,
- * an open bug), and no date near a clock change is used.
+ * Times are Europe/Berlin. The overnight rows (end on the following day) move with their end on the following day,
+ * also onto a clock-change day.
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -58,7 +58,7 @@ const dayAndTime = (iso: string) => {
 };
 
 describe("Event date row: picking a new day", () => {
-  it("[BUG] KB-11903 on Update, picking a new day sends begin and end on that day with their times kept AG-ED1", async () => {
+  it("on Update, picking a new day sends begin and end on that day with their times kept AG-ED1", async () => {
     mockWindowFetch();
     // one row: Wednesday 2030-05-01, 10:00–18:00 CEST
     const r = renderWithProviders(<EventsUpdate />, {
@@ -90,7 +90,62 @@ describe("Event date row: picking a new day", () => {
     ]);
   });
 
-  it("[BUG] KB-11903 on Create, picking a new day for the default row sends begin and end on that day with their times kept AG-ED2", async () => {
+  it.each([
+    {
+      name: "an overnight row moved to another day keeps its end on the following day",
+      // Wednesday 2030-05-01 22:00 to Thursday 02:00 CEST, moved to Sunday 2030-05-05
+      date: "2030-04-30T22:00:00.000Z",
+      begin: "2030-05-01T20:00:00.000Z",
+      end: "2030-05-02T00:00:00.000Z",
+      pick: new Date(2030, 4, 5),
+      sent: {
+        date: "2030-05-04T22:00:00.000Z",
+        begin: "2030-05-05T20:00:00.000Z",
+        end: "2030-05-06T00:00:00.000Z",
+      },
+    },
+    {
+      name: "an overnight row moved onto the spring clock-change day keeps its wall-clock times",
+      // Friday 2030-03-29 22:00 to 00:30 CET, moved to Sunday 2030-03-31 (clocks go forward at 02:00)
+      date: "2030-03-28T23:00:00.000Z",
+      begin: "2030-03-29T21:00:00.000Z",
+      end: "2030-03-29T23:30:00.000Z",
+      pick: new Date(2030, 2, 31),
+      sent: {
+        date: "2030-03-30T23:00:00.000Z",
+        begin: "2030-03-31T20:00:00.000Z",
+        end: "2030-03-31T22:30:00.000Z",
+      },
+    },
+  ])("$name", async (row) => {
+    mockWindowFetch();
+    const r = renderWithProviders(<EventsUpdate />, {
+      ...updateRoute(),
+      user: "editor",
+      handlers: {
+        event: updateQueryResult(
+          eventFixture({
+            dates: [
+              { id: 101, date: row.date, begin: row.begin, end: row.end },
+            ],
+          })
+        ),
+        eventUpdate: (v) => ({ data: { eventUpdate: { id: v.id } } }),
+      },
+    });
+    await expect.element(dateInput()).toBeVisible();
+
+    await pickDay(row.pick);
+    await expect.element(dateInput()).toHaveValue(ddMMyy(row.pick));
+    await page.getByRole("button", { name: "Update" }).click();
+
+    await expect.poll(() => r.apollo.callsOf("eventUpdate").length).toBe(1);
+    expect(r.apollo.lastCall("eventUpdate")?.variables.data.dates).toEqual([
+      { id: 101, ...row.sent },
+    ]);
+  });
+
+  it("on Create, picking a new day for the default row sends begin and end on that day with their times kept AG-ED2", async () => {
     const r = renderWithProviders(<EventsCreate />, {
       route: "/events/create",
       path: "/events/create",

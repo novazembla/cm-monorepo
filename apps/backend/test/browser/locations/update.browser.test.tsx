@@ -252,6 +252,37 @@ describe("Locations Update: load and submit", () => {
     expect(Object.keys(lastUpdateData(r))).not.toContain("heroImage");
   });
 
+  it.each([
+    { stored: null, label: "NULL (a public suggestion)" },
+    { stored: "", label: "an empty string" },
+  ])(
+    "a location stored with an agency of $label is saved with an empty agency as NULL",
+    async ({ stored }) => {
+      const r = renderUpdate({ location: locationFixture({ agency: stored }) });
+      await expect.element(titleDe()).toHaveValue("Haus am See");
+      await expect.element(textbox("Agency")).toHaveValue("");
+
+      await updateButton().click();
+
+      await expect.poll(() => lastUpdateData(r)).toBeDefined();
+      expect(lastUpdateData(r).agency).toBeNull();
+      await expect
+        .element(page.getByText("must be of the type"))
+        .not.toBeInTheDocument();
+    }
+  );
+
+  it("an agency that was typed and then cleared is saved as NULL, not as an empty string", async () => {
+    const r = renderUpdate();
+    await expect.element(textbox("Agency")).toHaveValue("Agentur");
+
+    await userEvent.clear(textbox("Agency"));
+    await updateButton().click();
+
+    await expect.poll(() => lastUpdateData(r)).toBeDefined();
+    expect(lastUpdateData(r).agency).toBeNull();
+  });
+
   it("a changed primary term is sent as primaryTerms and added to the terms (L-UI8)", async () => {
     const r = renderUpdate();
     await expect.element(titleDe()).toHaveValue("Haus am See");
@@ -548,7 +579,7 @@ describe("Locations Update: cache warming after saving", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("[BUG] KB-9503 changing a published location to Draft and saving also requests the frontend URLs (L-UI19b)", async () => {
+  it("changing a published location to Draft and saving also requests the frontend URLs (L-UI19b)", async () => {
     const fetchSpy = mockWindowFetch();
     const r = renderUpdate({
       location: locationFixture({ status: PublishStatus.PUBLISHED }),

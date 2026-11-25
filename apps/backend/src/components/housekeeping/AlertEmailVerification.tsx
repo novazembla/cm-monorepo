@@ -111,40 +111,39 @@ export const AlertEmailVerification = () => {
 
   return (
     <>
-      {!error &&
-        localEmailVerified === "no" &&
-        !requestMutationResults.loading && (
-          <AlertBox status="warning" hasClose>
-            <Grid
-              w="100%"
-              templateColumns={{ base: "1fr", tw: "66% 34%" }}
-              gap="4"
-              alignItems={{ base: "start", tw: "center" }}
-            >
-              <Box>
-                <Alert.Title>{title}</Alert.Title>
-                <Alert.Description>{desc}</Alert.Description>
-              </Box>
-              <Box textAlign="center">
-                {!requestMutationResults.error &&
-                  !isRequestingError &&
-                  !requestMutationResults.called && (
-                    <Button
-                      colorPalette="orange"
-                      loading={!!requestMutationResults.loading}
-                      variant="outline"
-                      onClick={requestAnotherEmail}
-                    >
-                      {t(
-                        "alert.emailnotverfied.button",
-                        "Request verification email"
-                      )}
-                    </Button>
-                  )}
-              </Box>
-            </Grid>
-          </AlertBox>
-        )}
+      {!error && localEmailVerified === "no" && (
+        <AlertBox status="warning" hasClose>
+          <Grid
+            w="100%"
+            templateColumns={{ base: "1fr", tw: "66% 34%" }}
+            gap="4"
+            alignItems={{ base: "start", tw: "center" }}
+          >
+            <Box>
+              <Alert.Title>{title}</Alert.Title>
+              <Alert.Description>{desc}</Alert.Description>
+            </Box>
+            <Box textAlign="center">
+              {!requestMutationResults.error &&
+                !isRequestingError &&
+                (requestMutationResults.loading ||
+                  !requestMutationResults.called) && (
+                  <Button
+                    colorPalette="orange"
+                    loading={!!requestMutationResults.loading}
+                    variant="outline"
+                    onClick={requestAnotherEmail}
+                  >
+                    {t(
+                      "alert.emailnotverfied.button",
+                      "Request verification email"
+                    )}
+                  </Button>
+                )}
+            </Box>
+          </Grid>
+        </AlertBox>
+      )}
     </>
   );
 };

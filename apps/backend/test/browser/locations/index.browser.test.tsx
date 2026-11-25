@@ -64,7 +64,7 @@ const lastListVars = (r: ReturnType<typeof renderIndex>) =>
 const row = (name: RegExp) => page.getByRole("row", { name });
 /** The keyword search shows its clear button (inside the field's label, no accessible name) once a keyword is applied. */
 const keywordApplied = () =>
-  !!document.querySelector('label[for="filter"] button');
+  !!document.querySelector('button[aria-label="Clear selected element"]');
 
 describe("Locations list", () => {
   beforeEach(reserveHeaderSpace);
@@ -94,15 +94,13 @@ describe("Locations list", () => {
     await expect.element(row(/House by the lake/)).toBeVisible();
 
     await page.getByRole("button", { name: "Filter", exact: true }).click();
-    // group and button names: the English UI says "Pulication status" and "Filtern" today
     const statusGroup = page.getByRole("group", {
-      name: /^Pu(b)?lication status$/,
+      name: "Publication status",
     });
     await statusGroup.getByText("Suggestion", { exact: true }).click();
     await statusGroup.getByText("Draft", { exact: true }).click();
     await page
-      .getByRole("button", { name: /^Filter(n)?$/ })
-      .last()
+      .getByRole("button", { name: "Apply filter", exact: true })
       .click();
 
     await expect
@@ -184,7 +182,7 @@ describe("Locations list", () => {
     await expect.element(dialog).not.toBeInTheDocument();
   });
 
-  it("[BUG] A8 after a delete the locations list is refetched with the list query's variables only (L-UI24)", async () => {
+  it("after a delete the locations list is refetched with the list query's variables only (L-UI24)", async () => {
     const r = renderIndex({ totalCount: 66 });
     await expect.element(row(/North gallery/)).toBeVisible();
     const listVariables = lastListVars(r);

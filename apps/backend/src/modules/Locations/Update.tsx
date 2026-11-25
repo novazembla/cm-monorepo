@@ -25,6 +25,7 @@ import {
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
+  warmFrontendCache,
 } from "~/hooks";
 import { BsEye } from "react-icons/bs";
 import {
@@ -364,7 +365,8 @@ export const LocationsUpdate = () => {
             eventLocationId: newData.eventLocationId
               ? parseInt(newData.eventLocationId)
               : undefined,
-            agency: newData.agency,
+            // an empty agency is stored as NULL
+            agency: newData.agency || null,
             geoCodingInfo: newData.geoCodingInfo,
             terms: {
               set: terms,
@@ -414,33 +416,19 @@ export const LocationsUpdate = () => {
           if (savedStatus !== Number(newData.status))
             setValue("status", savedStatus);
 
-          const pullAfterUpdate =
-            data.status === PublishStatus.PUBLISHED ||
-            savedStatus === PublishStatus.PUBLISHED;
-
-          if (pullAfterUpdate) {
-            try {
-              const urls = [
-                `${config.frontendUrl}/ort/${newData.slug_de}`,
-                `${config.frontendUrl}/en/location/${newData.slug_en}`,
-                `${config.frontendUrl}/location/${newData.slug_en}`,
-                `${config.frontendUrl}/en/ort/${newData.slug_de}`,
-                `${config.frontendUrl}/karte`,
-                `${config.frontendUrl}/map`,
-                `${config.frontendUrl}`,
-                `${config.frontendUrl}/en`,
-              ];
-              await Promise.all(
-                urls.map((url: string) => {
-                  return fetch(url, {
-                    method: "GET",
-                  });
-                })
-              );
-            } catch (err: any) {
-              console.error(err);
-            }
-          }
+          await warmFrontendCache(
+            [
+              `${config.frontendUrl}/ort/${newData.slug_de}`,
+              `${config.frontendUrl}/en/location/${newData.slug_en}`,
+              `${config.frontendUrl}/location/${newData.slug_en}`,
+              `${config.frontendUrl}/en/ort/${newData.slug_de}`,
+              `${config.frontendUrl}/karte`,
+              `${config.frontendUrl}/map`,
+              `${config.frontendUrl}`,
+              `${config.frontendUrl}/en`,
+            ],
+            { statusBefore: data?.location?.status, statusAfter: savedStatus }
+          );
           keepSavedValuesAsDefaults(formMethods);
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError);
@@ -491,7 +479,7 @@ export const LocationsUpdate = () => {
       isLoading: isSubmitting,
       label: t("module.button.update", "Update"),
       userCan: "locationUpdateOwn",
-      isDisabled: !!error,
+      isDisabled: !!error || activeUploadCounter > 0,
     },
   ];
 

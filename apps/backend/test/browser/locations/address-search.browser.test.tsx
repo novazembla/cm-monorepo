@@ -97,7 +97,7 @@ describe("Locations address search", () => {
     expect(data.lng).toBeCloseTo(PARISER_PLATZ.lng, 6);
   });
 
-  it("[BUG] KB-9502 choosing an address search result marks the form dirty, so leaving asks for confirmation (L-UI15)", async () => {
+  it("choosing an address search result marks the form dirty, so leaving asks for confirmation (L-UI15)", async () => {
     const handlers = locationHandlers({
       geocode: geocodeResult([PARISER_PLATZ]),
     });
@@ -118,7 +118,7 @@ describe("Locations address search", () => {
     await expect.poll(leaveGuardArmed, BUG_ASSERT).toBe(true);
   });
 
-  it("[BUG] KB-9502 choosing another geocoding alternative with 'Use address' marks the form dirty (L-UI15)", async () => {
+  it("choosing another geocoding alternative with 'Use address' marks the form dirty (L-UI15)", async () => {
     const geoCodingInfo = {
       count: 2,
       geojson: {

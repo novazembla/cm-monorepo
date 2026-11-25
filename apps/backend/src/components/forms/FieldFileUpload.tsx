@@ -259,9 +259,6 @@ export const FieldFileUploader = ({
                 setIsUploading(false);
                 setfileIsDeleted(false);
 
-                if (setActiveUploadCounter)
-                  setActiveUploadCounter((state: number) => state - 1);
-
                 if (typeof onUpload === "function") {
                   onUpload.call(this, data, {
                     clearErrors,
@@ -280,9 +277,6 @@ export const FieldFileUploader = ({
               }
             })
             .catch((error) => {
-              if (setActiveUploadCounter)
-                setActiveUploadCounter((state: number) => state - 1);
-
               if (isCancel(error)) return;
 
               if (getCancelToken()) {
@@ -290,6 +284,11 @@ export const FieldFileUploader = ({
                 setProgressInfo(initialProgressInfo);
                 setIsUploadError(true);
               }
+            })
+            .finally(() => {
+              // every end of the request (done, failed, cancelled) releases the upload slot exactly once
+              if (setActiveUploadCounter)
+                setActiveUploadCounter((state: number) => state - 1);
             });
         }
       } catch (err) {

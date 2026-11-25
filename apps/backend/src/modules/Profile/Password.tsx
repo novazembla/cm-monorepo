@@ -54,9 +54,16 @@ export const ProfilePassword = () => {
     setIsNavigatingAway(false);
     try {
       if (appUser) {
-        await firstMutation(appUser?.id, newData.newPassword);
-        setIsNavigatingAway(true);
-        await logoutAndRedirect("/password-has-been-reset");
+        const { errors } = await firstMutation(
+          appUser?.id,
+          newData.newPassword
+        );
+        if (errors) {
+          setHasFormError(true);
+        } else {
+          setIsNavigatingAway(true);
+          await logoutAndRedirect("/password-has-been-reset");
+        }
       } else {
         setHasFormError(true);
       }

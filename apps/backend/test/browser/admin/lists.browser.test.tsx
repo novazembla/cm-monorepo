@@ -68,7 +68,7 @@ describe("Admin lists", () => {
   });
 
   describe("refetch after delete", () => {
-    it("[BUG] A8 after a delete the events list is refetched with the list query's variables only", async () => {
+    it("after a delete the events list is refetched with the list query's variables only", async () => {
       const r = renderEvents({
         eventDelete: { data: { eventDelete: { result: true } } },
       });
@@ -143,7 +143,7 @@ describe("Admin lists", () => {
         .toBeEnabled();
     });
 
-    it('[BUG] A8 "View import" on a contributor\'s own export is disabled and is not a link', async () => {
+    it('"View import" on a contributor\'s own export is disabled and is not a link', async () => {
       renderWithProviders(<EventsDataExports />, {
         route: "/events/exports",
         path: "/events/exports",
@@ -254,7 +254,7 @@ describe("Admin lists", () => {
   });
 
   describe("keyword search", () => {
-    it("[BUG] KB-5 the keyword search keeps its accessible name after text is typed", async () => {
+    it("the keyword search keeps its accessible name after text is typed", async () => {
       renderEvents();
       await expect
         .element(page.getByRole("row", { name: /Jazz night/ }))
@@ -288,7 +288,7 @@ describe("Admin lists", () => {
         .toBeVisible();
     };
 
-    it("[BUG] KB-602 the status filter group is labelled 'Publication status'", async () => {
+    it("the status filter group is labelled 'Publication status'", async () => {
       renderEvents();
       await openFilter();
 
@@ -300,7 +300,7 @@ describe("Admin lists", () => {
         .toBeVisible();
     });
 
-    it("[BUG] KB-602 the filter panel's apply button is not labelled with the German 'Filtern'", async () => {
+    it("the filter panel's apply button is not labelled with the German 'Filtern'", async () => {
       renderEvents();
       await openFilter();
       await expect
@@ -315,7 +315,7 @@ describe("Admin lists", () => {
         .not.toBeInTheDocument();
     });
 
-    it("[BUG] KB-602 the German status filter group is labelled 'Publikationsstatus'", async () => {
+    it("the German status filter group is labelled 'Publikationsstatus'", async () => {
       await i18n.changeLanguage("de");
       renderWithProviders(<EventsIndex />, {
         route: "/events",
@@ -346,7 +346,7 @@ describe("Admin lists", () => {
         .toBeVisible();
     });
 
-    it("[BUG] KB-602 the delete dialog for an event does not ask about deleting 'the user'", async () => {
+    it("the delete dialog for an event does not ask about deleting 'the user'", async () => {
       renderEvents();
       await expect
         .element(page.getByRole("row", { name: /Theatre evening/ }))

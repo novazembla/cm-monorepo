@@ -3,11 +3,11 @@
     "changepagesize": "{{pageSize}} per page",
     "filter": {
       "button": {
-        "filter": "Filtern",
+        "filter": "Apply filter",
         "reset": "Reset",
         "toggle": "Filter"
       },
-      "status": "Pulication status",
+      "status": "Publication status",
       "termsAndRelationship": "Items must have all the selected taxonomy terms"
     },
     "gotopagination": "Skip to pagination",
@@ -209,6 +209,9 @@
     "readerror": {
       "desc": "Something went wrong and the needed information could not be loaded. Please try again later"
     },
+    "settingsloaderror": {
+      "desc": "The settings could not be loaded. The app keeps working with the last known values."
+    },
     "success": {
       "title": "Thank you!"
     },
@@ -383,6 +386,7 @@
               "placeholder": "Date"
             },
             "dates": {
+              "add": "Add date",
               "clone": "Clone current line",
               "removedate": "Remove"
             },
@@ -537,7 +541,9 @@
             "title": "Short name to find your export in the export listing"
           }
         },
-        "introduction": "Export all {{num}} items as .xlsx file"
+        "introduction": "Export all {{num}} items as .xlsx file",
+        "noFileEvents": "No events matched the filter, so no file was created.",
+        "noFileLocations": "No locations matched the filter, so no file was created."
       },
       "exports": {
         "button": {
@@ -884,7 +890,7 @@
         "edit": "Edit user"
       },
       "deletealter": {
-        "message": "Do you really want to delete the user? Once done we cannot revert this action!",
+        "message": "Do you really want to delete this item? Once done we cannot revert this action!",
         "title": "Please confirm"
       },
       "forms": {
@@ -1155,6 +1161,9 @@
     }
   },
   "validation": {
+    "dates": {
+      "endBeforeBegin": "The end must not be before the begin"
+    },
     "array": {
       "length": "This field must have {{length}} items",
       "max": "This field must have less than or equal to {{max}} items",
@@ -1238,6 +1247,9 @@
     },
     "owner": {
       "required": "Please choose an owner"
+    },
+    "file": {
+      "required": "Please upload a CSV file"
     }
   }
 }

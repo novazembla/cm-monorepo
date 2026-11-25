@@ -177,7 +177,7 @@ test.describe("Events export and import @events", () => {
     }
   });
 
-  test("[BUG] UI-6 opening a scheduled import again shows the 'being processed' message", async ({
+  test("opening a scheduled import again shows the 'being processed' message", async ({
     page,
   }) => {
     const imp = await csvImportReady(f, base, {

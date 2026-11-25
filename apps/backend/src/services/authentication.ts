@@ -57,7 +57,7 @@ export const getTokenPayload = (token: Token): TokenPayload | null => {
       return payload as TokenPayload;
     }
   } catch (Err) {
-    console.error(Err);
+    console.warn(Err);
   }
 
   return null;

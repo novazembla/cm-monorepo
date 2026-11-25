@@ -216,7 +216,7 @@ export const UpdateTourStop = () => {
       isLoading: isSubmitting,
       label: t("module.button.update", "Update"),
       ...updateButtonAccessRules("Tour"),
-      isDisabled: !!error,
+      isDisabled: !!error || activeUploadCounter > 0,
     },
   ];
 

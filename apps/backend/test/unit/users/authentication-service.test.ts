@@ -115,7 +115,7 @@ describe("getTokenPayload", () => {
     warn.mockRestore();
   });
 
-  it("[BUG] KB-11303 a string that is not a JWT is logged once as a warning, not as an error (U-UN11)", () => {
+  it("a string that is not a JWT is logged once as a warning, not as an error (U-UN11)", () => {
     const error = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);

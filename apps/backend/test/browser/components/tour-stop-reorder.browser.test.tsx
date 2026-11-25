@@ -48,7 +48,7 @@ describe("Tours Update: tour stop reorder", () => {
     ]);
   });
 
-  it("[BUG] KB-12102 a failed tour stop reorder shows an error and restores the previous order (AG-CM5)", async () => {
+  it("a failed tour stop reorder shows an error and restores the previous order (AG-CM5)", async () => {
     const r = renderUpdate({
       ...tourHandlers(),
       tourReorderTourStops: gqlError(),

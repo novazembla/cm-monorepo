@@ -22,12 +22,14 @@ import {
 } from "~/components/forms";
 
 import { ModuleEventUpdateSchema } from "./forms";
+import { startOfDay } from "./forms/eventDateRows";
 import { useEventUpdateMutation } from "./hooks";
 import {
   useAuthentication,
   useConfig,
   useSuccessfullySavedToast,
   useRouter,
+  warmFrontendCache,
 } from "~/hooks";
 
 import { Separator } from "@chakra-ui/react";
@@ -54,6 +56,7 @@ import {
   mapGroupOptionsToData,
   mapDataToGroupOptions,
   mapDataToPrimaryTerms,
+  mapPrimaryTermsToData,
   getMultilangValue,
 } from "~/utils";
 
@@ -131,7 +134,7 @@ const parseIncomingDates = (dates: any) => {
       try {
         acc.push({
           id: date.id,
-          date: new Date(date.date),
+          date: startOfDay(new Date(date.date)),
           begin: new Date(date.begin),
           end: new Date(date.end),
         });
@@ -322,6 +325,24 @@ export const EventsUpdate = () => {
           }, []);
         }
 
+        const primaryTerms = mapPrimaryTermsToData(
+          "set",
+          newData,
+          data?.moduleTaxonomies
+        );
+
+        // a primary term is always one of the event's terms
+        if (primaryTerms?.primaryTerms?.set) {
+          terms = primaryTerms.primaryTerms.set.reduce(
+            (acc: any, term: any) => {
+              if (!acc.find((t: any) => t.id === term.id))
+                acc.push({ id: term.id });
+              return acc;
+            },
+            terms
+          );
+        }
+
         const { data: saved, errors } = await firstMutation(
           parseInt(router.query.id, 10),
           {
@@ -354,6 +375,7 @@ export const EventsUpdate = () => {
             terms: {
               set: terms,
             },
+            ...primaryTerms,
             ...heroImage,
             ...filteredOutputByWhitelist(
               multiLangRHFormDataToJson(
@@ -377,33 +399,19 @@ export const EventsUpdate = () => {
 
           keepSavedValuesAsDefaults(formMethods);
 
-          const pullAfterUpdate =
-            data.status === PublishStatus.PUBLISHED ||
-            savedStatus === PublishStatus.PUBLISHED;
-
-          if (pullAfterUpdate) {
-            try {
-              const urls = [
-                `${config.frontendUrl}/veranstaltung/${newData.slug_de}`,
-                `${config.frontendUrl}/en/event/${newData.slug_en}`,
-                `${config.frontendUrl}/en/veranstaltung/${newData.slug_de}`,
-                `${config.frontendUrl}/event/${newData.slug_en}`,
-                `${config.frontendUrl}/veranstaltungen`,
-                `${config.frontendUrl}/events`,
-                `${config.frontendUrl}`,
-                `${config.frontendUrl}/en`,
-              ];
-              await Promise.all(
-                urls.map((url: string) => {
-                  return fetch(url, {
-                    method: "GET",
-                  });
-                })
-              );
-            } catch (err: any) {
-              console.error(err);
-            }
-          }
+          await warmFrontendCache(
+            [
+              `${config.frontendUrl}/veranstaltung/${newData.slug_de}`,
+              `${config.frontendUrl}/en/event/${newData.slug_en}`,
+              `${config.frontendUrl}/en/veranstaltung/${newData.slug_de}`,
+              `${config.frontendUrl}/event/${newData.slug_en}`,
+              `${config.frontendUrl}/veranstaltungen`,
+              `${config.frontendUrl}/events`,
+              `${config.frontendUrl}`,
+              `${config.frontendUrl}/en`,
+            ],
+            { statusBefore: data?.event?.status, statusAfter: savedStatus }
+          );
         } else {
           const slugError = multiLangSlugUniqueError(errors, setError, ["de"]);
 
@@ -451,7 +459,7 @@ export const EventsUpdate = () => {
       isLoading: isSubmitting,
       label: t("module.button.update", "Update"),
       ...updateButtonAccessRules("Event", data?.event, true),
-      isDisabled: !!error,
+      isDisabled: !!error || activeUploadCounter > 0,
     },
   ];
 

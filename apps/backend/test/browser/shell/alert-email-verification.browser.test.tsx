@@ -135,7 +135,7 @@ describe("AlertEmailVerification", () => {
     expect(requestButton().elements()).toHaveLength(0);
   });
 
-  it("[BUG] KB-11009 while the request is loading the button shows its spinner (U-UI27)", async () => {
+  it("while the request is loading the button shows its spinner (U-UI27)", async () => {
     let release: (v: unknown) => void = () => undefined;
     const held = new Promise((resolve) => {
       release = resolve;

@@ -95,7 +95,7 @@ export const LocationsImportUpdate = () => {
         type: dataImportExportType,
         title: data.dataImportRead.title,
         status: parseInt(data.dataImportRead.status),
-        file: data.dataImportRead.fileId,
+        file: data.dataImportRead.file?.id,
         mapping: data.dataImportRead.mapping,
         ...mappedValues,
       },
@@ -203,6 +203,7 @@ export const LocationsImportUpdate = () => {
       userCan: "locationCreate",
       isDisabled:
         !!error ||
+        activeUploadCounter > 0 ||
         ![DataImportStatus.CREATED, DataImportStatus.ASSIGN].includes(
           data?.dataImportRead?.status
         ),
@@ -217,6 +218,7 @@ export const LocationsImportUpdate = () => {
       label: t("module.button.import", "Schedule import"),
       isDisabled:
         !!error ||
+        activeUploadCounter > 0 ||
         !canProcess ||
         isDirty ||
         ![DataImportStatus.CREATED, DataImportStatus.ASSIGN].includes(

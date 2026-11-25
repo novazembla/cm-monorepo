@@ -193,5 +193,8 @@
   - KB-602: the English filter apply button reads "Apply filter" (German keeps "Filtern"), so the toggle ("Filter") and the apply button keep distinct accessible names. `e2e/tests/events/helpers.ts › filterApply` follows.
   - A8 stays open for its API part: a contributor cannot delete their own export or import, because `DataExport`/`DataImport` expose no `ownerId`. The refetch variables and the disabled "View import" are fixed.
   - A failed list delete shows the general write error inline above each of the 11 lists (not as a toast).
+  - Not merged into `test.each` tables (each test still proves its own screen; different files and fixtures): cache warming, the import and export pairs, the A8 refetch pairs, the address-search pair.
+  - Event date rows: moving a row to another day keeps its length (an overnight row stays overnight).
+  - Location agency: an emptied agency is sent as NULL; a stored `""` also becomes NULL on the next save (same meaning, D5).
 - **Who:** orchestrator
 - **Undo:** per item, a follow-up fix.

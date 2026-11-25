@@ -160,7 +160,7 @@ describe("EmailConfirmation with a token", () => {
 });
 
 describe("EmailConfirmation without a token", () => {
-  it("[BUG] KB-11007 a page opened without a token ends the spinner and shows an error or a 'no token' message (U-UI11)", async () => {
+  it("a page opened without a token ends the spinner and shows an error or a 'no token' message (U-UI11)", async () => {
     render("");
 
     await expect

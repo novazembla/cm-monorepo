@@ -93,7 +93,7 @@ describe("Events Update: taxonomies", () => {
       .toEqual({ set: [{ id: 2 }] });
   });
 
-  it("[BUG] UI-3 the primary term chosen for a taxonomy with collectPrimaryTerm is saved as primaryTerms", async () => {
+  it("the primary term chosen for a taxonomy with collectPrimaryTerm is saved as primaryTerms", async () => {
     const r = renderUpdate(
       eventFixture({
         terms: [
@@ -148,7 +148,7 @@ describe("Events Update: cache warming after publishing", () => {
     );
   });
 
-  it("[BUG] UI-2 changing a published event to Draft and saving also requests the frontend URLs", async () => {
+  it("changing a published event to Draft and saving also requests the frontend URLs", async () => {
     const fetchSpy = mockWindowFetch();
     const r = renderUpdate(eventFixture({ status: PublishStatus.PUBLISHED }));
     await expect.element(titleDe()).toHaveValue("Jazzabend");

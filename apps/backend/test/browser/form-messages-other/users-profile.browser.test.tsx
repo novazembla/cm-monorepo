@@ -84,7 +84,7 @@ describe("Users Create", () => {
       .toHaveAccessibleDescription("The passwords do not match");
   });
 
-  it("[BUG] KB-10449 Users create: an email address that another user has is reported at the Email field", async () => {
+  it("Users create: an email address that another user has is reported at the Email field", async () => {
     const r = renderUsersCreate({ userCreate: EMAIL_TAKEN });
     await fillUsersCreate();
 
@@ -111,7 +111,7 @@ describe("Users Create", () => {
 });
 
 describe("Users Update", () => {
-  it("[BUG] KB-10449 Users update: an email address that another user has is reported at the Email field", async () => {
+  it("Users update: an email address that another user has is reported at the Email field", async () => {
     const r = renderUsersUpdate(EMAIL_TAKEN);
     await expect
       .element(textbox("Email Address"))
@@ -144,7 +144,7 @@ describe("Users Update", () => {
 });
 
 describe("Profile Update", () => {
-  it("[BUG] KB-10449 Profile update: an email address that another user has is reported at the Email field", async () => {
+  it("Profile update: an email address that another user has is reported at the Email field", async () => {
     const r = renderProfileUpdate(EMAIL_TAKEN);
     await expect
       .element(textbox("Email Address"))

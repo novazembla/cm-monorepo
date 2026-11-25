@@ -15,6 +15,7 @@ import { useUserCreateMutation } from "./hooks";
 import {
   useAuthentication,
   useSuccessfullySavedToast,
+  hasEmailTakenError,
   useRouter,
 } from "~/hooks";
 
@@ -49,6 +50,7 @@ export const UsersCreate = () => {
 
   const {
     handleSubmit,
+    setError,
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
@@ -70,6 +72,9 @@ export const UsersCreate = () => {
           successToast();
           setIsNavigatingAway(true);
           router.push("/users");
+        } else if (hasEmailTakenError(errors)) {
+          // t("page.register.emailtaken", "The given email address is already in use. Maybe you did forget your password?")
+          setError("email", { message: "page.register.emailtaken" });
         } else {
           setHasFormError(true);
         }

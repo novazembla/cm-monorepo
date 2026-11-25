@@ -49,7 +49,7 @@ describe("Profile password page", () => {
     expect(localStorage.getItem("loginStatus")).toBe("logged-out");
   });
 
-  it("[BUG] KB-11101 a userProfilePasswordUpdate error answer keeps the user on the page with an error and does not log out (U-UI51)", async () => {
+  it("a userProfilePasswordUpdate error answer keeps the user on the page with an error and does not log out (U-UI51)", async () => {
     session.setHandlers({
       userProfilePasswordUpdate: {
         errors: [{ message: "Something broke" }],

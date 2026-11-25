@@ -29,14 +29,9 @@ export const MappedTaxonomies = ({ ...props }: { props: any }) => {
   return (
     <Box borderBottom="1px solid" borderColor="gray.300" pb="2" mt="2">
       {options.map((o) => {
-        const value = data?.taxonomies?.taxonomies.reduce(
-          (acc: any, t: any) => {
-            if (t.id.toString() === (props as any)[o]) return t.name;
-
-            return acc;
-          },
-          {}
-        );
+        const value = data?.taxonomies?.taxonomies.find(
+          (t: any) => t.id.toString() === (props as any)[o]
+        )?.name;
         return (
           <Flex
             key={`tax-${o}`}

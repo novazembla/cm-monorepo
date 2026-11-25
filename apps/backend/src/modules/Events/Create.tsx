@@ -19,6 +19,7 @@ import {
 } from "~/components/forms";
 
 import { ModuleEventCreateSchema } from "./forms";
+import { newDateRow } from "./forms/eventDateRows";
 import { useEventCreateMutation } from "./hooks";
 import {
   useAuthentication,
@@ -112,13 +113,7 @@ export const EventsCreate = () => {
     mode: "onTouched",
     resolver: yupResolver(extendedValidationSchema),
     defaultValues: {
-      dates: [
-        {
-          date: new Date(),
-          begin: new Date(new Date().setHours(10, 0, 0)),
-          end: new Date(new Date().setHours(18, 0, 0)),
-        },
-      ],
+      dates: [newDateRow()],
     },
   });
 

@@ -119,11 +119,12 @@ describe("Events list", () => {
       .toBeVisible();
 
     await page.getByRole("button", { name: "Filter", exact: true }).click();
-    const statusGroup = page.getByRole("group", { name: "Pulication status" });
+    const statusGroup = page.getByRole("group", { name: "Publication status" });
     await statusGroup.getByText("Draft", { exact: true }).click();
     await statusGroup.getByText("For review", { exact: true }).click();
-    // the apply button's English label is "Filtern" (see WP6 non-bug notes)
-    await page.getByRole("button", { name: "Filtern", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Apply filter", exact: true })
+      .click();
 
     await expect
       .poll(() => lastEventsVars(r)?.where)
@@ -352,7 +353,7 @@ describe("Events list", () => {
       });
   });
 
-  it("[BUG] KB-816 a scheduled export's meta carries no paging (pageIndex, pageSize)", async () => {
+  it("a scheduled export's meta carries no paging (pageIndex, pageSize)", async () => {
     const r = renderIndex({
       totalCount: 46,
       extra: { dataExportCreate: { data: { dataExportCreate: { id: 9 } } } },

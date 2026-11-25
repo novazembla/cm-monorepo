@@ -132,11 +132,15 @@ export const SettingsUpdate = () => {
             const fieldDef: AppSettingField = fieldDefinitions[
               key
             ] as AppSettingField;
+            // the store keeps `{ key, value }` per setting, as the settings loader stores it
             return {
               ...acc,
-              [key]: fieldDef.getUpdateValue
-                ? fieldDef.getUpdateValue(fieldDef, newData)
-                : newData[key],
+              [key]: {
+                key,
+                value: fieldDef.getUpdateValue
+                  ? fieldDef.getUpdateValue(fieldDef, newData)
+                  : newData[key],
+              },
             };
           }, {} as AppSettings);
 

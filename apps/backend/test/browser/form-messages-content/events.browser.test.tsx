@@ -145,7 +145,7 @@ describe("Events: CSV import", () => {
     },
   };
 
-  it("[BUG] KB-10429 the starred 'CSV File' field of an import without a file shows a message on save (or carries no star)", async () => {
+  it("the starred 'CSV File' field of an import without a file shows a message on save (or carries no star)", async () => {
     const r = renderWithProviders(<EventsImportUpdate />, {
       route: "/events/import/7",
       path: "/events/import/:id",

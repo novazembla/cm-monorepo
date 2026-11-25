@@ -250,7 +250,7 @@ describe("Users Update", () => {
     await expect.poll(() => r.store.getState().user.emailVerified).toBe("no");
   });
 
-  it("[BUG] KB-11102 a case-only change of the own e-mail keeps the verified state (U-UI47)", async () => {
+  it("a case-only change of the own e-mail keeps the verified state (U-UI47)", async () => {
     const own = userReadFixture({
       id: 1,
       firstName: "Administrator",

@@ -76,8 +76,9 @@ const CREATE_ROWS: Record<string, Row> = {
 
 describe("Events validation schema: create", () => {
   it("has exactly these fields", () => {
+    // `dates` is the list of date rows: its rule is tested below
     expect(Object.keys(Create.fields).sort()).toEqual(
-      Object.keys(CREATE_ROWS).sort()
+      [...Object.keys(CREATE_ROWS), "dates"].sort()
     );
   });
 
@@ -141,6 +142,7 @@ describe("Events validation schema: update", () => {
     expect(Object.keys(Update.fields).sort()).toEqual(
       [
         ...Object.keys(CREATE_ROWS),
+        "dates",
         "heroImage_alt_de",
         "heroImage_alt_en",
         "heroImage_credits_de",
@@ -224,5 +226,93 @@ describe("Events validation schema: data export and import", () => {
       "ok",
       "required",
     ]);
+  });
+});
+
+describe("Events validation schema: the date rows", () => {
+  const rowOf = (begin: Date | undefined, end: Date | undefined) => ({
+    ...base,
+    dates: [
+      {
+        begin: new Date("2030-05-01T08:00:00Z"),
+        end: new Date("2030-05-01T16:00:00Z"),
+      },
+      { begin, end },
+    ],
+  });
+  const END_BEFORE_BEGIN = {
+    path: "dates[1].end",
+    message: "validation.dates.endBeforeBegin",
+  };
+  const atEnd = (schema: AnyObjectSchema, values: Record<string, unknown>) =>
+    outcomeAt(schema, "dates[1].end", values);
+
+  for (const [name, getSchema] of [
+    ["create", () => Create],
+    ["update", () => Update],
+  ] as const) {
+    it(`${name}: an end before the begin is refused at the End of that row (D13)`, async () => {
+      expect(
+        await atEnd(
+          getSchema(),
+          rowOf(
+            new Date("2030-05-02T18:00:00Z"),
+            new Date("2030-05-02T16:00:00Z")
+          )
+        )
+      ).toEqual(END_BEFORE_BEGIN);
+    });
+
+    it(`${name}: an end after the begin, and an end equal to the begin, are accepted`, async () => {
+      const begin = new Date("2030-05-02T10:00:00Z");
+      expect(
+        await atEnd(getSchema(), rowOf(begin, new Date("2030-05-02T16:00:00Z")))
+      ).toBe("valid");
+      expect(await atEnd(getSchema(), rowOf(begin, new Date(begin)))).toBe(
+        "valid"
+      );
+    });
+
+    it(`${name}: a row without a usable begin or end is left to the other rules`, async () => {
+      expect(
+        await atEnd(
+          getSchema(),
+          rowOf(undefined, new Date("2030-05-02T16:00:00Z"))
+        )
+      ).toBe("valid");
+      expect(
+        await atEnd(
+          getSchema(),
+          rowOf(new Date("2030-05-02T10:00:00Z"), undefined)
+        )
+      ).toBe("valid");
+    });
+  }
+
+  it("an event without date rows is valid (the form may be saved without dates)", async () => {
+    await expect(Create.validate(base)).resolves.toBeTruthy();
+  });
+});
+
+describe("Events validation schema: the import file", () => {
+  it("the import update requires the uploaded file, with its own message", async () => {
+    const REQUIRED = { path: "file", message: "validation.file.required" };
+    const base = { title: "x", status: 1 };
+    expect(await outcomeAt(ImportUpdate, "file", { ...base })).toEqual(
+      REQUIRED
+    );
+    expect(
+      await outcomeAt(ImportUpdate, "file", { ...base, file: null })
+    ).toEqual(REQUIRED);
+    expect(
+      await outcomeAt(ImportUpdate, "file", { ...base, file: "" })
+    ).toEqual(REQUIRED);
+    expect(await outcomeAt(ImportUpdate, "file", { ...base, file: 32 })).toBe(
+      "valid"
+    );
+  });
+
+  it("the import create asks for no file (the file is uploaded after the draft is saved)", async () => {
+    await expect(ImportCreate.validate({ title: "x" })).resolves.toBeTruthy();
   });
 });

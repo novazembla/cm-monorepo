@@ -205,7 +205,7 @@ describe("Tours Update: cache warming after saving", () => {
     expect(warmingCalls(r, urls)).toEqual(urls);
   });
 
-  it("[BUG] KB-10402 changing a published tour to Draft and saving also requests the frontend URLs (T-UI9)", async () => {
+  it("changing a published tour to Draft and saving also requests the frontend URLs (T-UI9)", async () => {
     const r = renderUpdate({
       tour: tourFixture({ status: PublishStatus.PUBLISHED }),
     });

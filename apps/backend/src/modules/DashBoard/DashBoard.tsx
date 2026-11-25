@@ -312,6 +312,9 @@ export const DashBoard = () => {
                             pb="3"
                             mb="3"
                             justifyContent="space-between"
+                            // on a phone the type, the search field and the delete button stack
+                            direction={{ base: "column", tw: "row" }}
+                            gap={{ base: 2, tw: 0 }}
                           >
                             <Box minW="150px">
                               <FieldSelect
@@ -360,7 +363,11 @@ export const DashBoard = () => {
                                 }}
                               />
                             </Box>
-                            <Box flexGrow={2} px="3">
+                            <Box
+                              flexGrow={2}
+                              px={{ base: 0, tw: "3" }}
+                              minW="0"
+                            >
                               <FieldSingleSelectAutocomplete
                                 name={`highlights[${index}].item`}
                                 id={`highlights[${index}].item`}

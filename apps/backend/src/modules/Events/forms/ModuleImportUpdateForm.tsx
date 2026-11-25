@@ -212,7 +212,7 @@ export const ModuleImportUpdateForm = ({
               "module.locations.forms.import.field.label.csv",
               "CSV File"
             )}
-            isRequired={true}
+            isRequired={yupIsFieldRequired("file", validationSchema)}
             onUpload={(data, formFunctions) => {
               setFile(data?.file);
               setParseResult(data?.initialParseResult);

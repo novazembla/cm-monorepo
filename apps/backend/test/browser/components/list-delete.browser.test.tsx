@@ -2,7 +2,8 @@
  * The shared delete flow of the admin lists: hooks/useDeleteByIdButton.tsx with
  * components/ui/DangerZoneAlertDialog.tsx, used by the module list screens.
  *
- * A failed delete: the list should stay on screen and a delete error should be shown. The text the
+ * A failed delete: the list stays on screen and a delete error is shown, on every list that uses the shared
+ * delete flow (one table row per list). The text the
  * tests expect is the general write error, the one Tours/Update.tsx already shows (without hiding
  * the screen) when the hook reports a failed tour-stop delete.
  *
@@ -17,18 +18,38 @@ import { page, userEvent } from "vitest/browser";
 import { LocationsIndex } from "~/modules/Locations/Index";
 import { ToursIndex } from "~/modules/Tours/Index";
 import { PagesIndex } from "~/modules/Pages/Index";
+import { EventsIndex } from "~/modules/Events/Index";
+import { UsersIndex } from "~/modules/Users/Index";
+import { TaxonomiesIndex } from "~/modules/Taxonomies/Index";
+import { Terms } from "~/modules/Taxonomies/Terms";
+import { EventsImport } from "~/modules/Events/Import";
+import { LocationsImport } from "~/modules/Locations/Import";
+import { EventsDataExports } from "~/modules/Events/DataExports";
+import { LocationsDataExports } from "~/modules/Locations/DataExports";
 import { renderWithProviders } from "../../support/render";
 import {
   LOCATION_INDEX_ROUTE,
   PAGE_INDEX_ROUTE,
+  TAXONOMY_INDEX_ROUTE,
   TOUR_INDEX_ROUTE,
+  USER_INDEX_ROUTE,
+  exportListItem,
+  exportsRoute,
+  importHandlers,
+  importIndexRoute,
+  importListItem,
   locationHandlers,
   locationListItem,
   pageHandlers,
   pageListItem,
+  taxonomyHandlers,
+  taxonomyTermsRoute,
   tourHandlers,
   tourListItem,
+  userHandlers,
+  userListItem,
 } from "../../support/data";
+import { PublishStatus } from "@culturemap/core";
 import {
   BUG_ASSERT,
   READ_ERROR,
@@ -55,6 +76,20 @@ const deleteRow = async (rowName: RegExp, buttonName: string) => {
 
 describe("Admin list: a failed delete", () => {
   beforeEach(() => reserveHeaderSpace());
+
+  const eventRow = {
+    id: 2,
+    ownerId: 2,
+    title: { de: "Theater (de)", en: "Theatre evening" },
+    slug: { de: "theater", en: "theatre" },
+    status: PublishStatus.DRAFT,
+    description: { de: "", en: "" },
+    isFree: false,
+    isImported: false,
+    meta: {},
+    updatedAt: "2030-01-02T10:00:00.000Z",
+    dates: [],
+  };
 
   const cases = [
     {
@@ -100,10 +135,121 @@ describe("Admin list: a failed delete", () => {
       deleteButton: "Delete page",
       op: "pageDelete",
     },
+    {
+      list: "Events",
+      render: () =>
+        renderWithProviders(<EventsIndex />, {
+          route: "/events",
+          path: "/events",
+          user: "editor",
+          handlers: {
+            events: { data: { events: { events: [eventRow], totalCount: 1 } } },
+            eventDelete: gqlError(),
+          },
+        }),
+      row: /Theatre evening/,
+      deleteButton: "Delete event",
+      op: "eventDelete",
+    },
+    {
+      list: "Users",
+      render: () =>
+        renderWithProviders(<UsersIndex />, {
+          ...USER_INDEX_ROUTE,
+          user: "administrator",
+          handlers: {
+            ...userHandlers({
+              list: [
+                userListItem({
+                  id: 2,
+                  firstName: "Edda",
+                  lastName: "Editor",
+                  email: "edda@test.local",
+                  role: "editor",
+                }),
+              ],
+              totalCount: 1,
+            }),
+            userDelete: gqlError(),
+          },
+        }),
+      row: /edda@test\.local/,
+      deleteButton: "Delete user",
+      op: "userDelete",
+    },
+    {
+      list: "Taxonomies",
+      render: () =>
+        renderWithProviders(<TaxonomiesIndex />, {
+          ...TAXONOMY_INDEX_ROUTE,
+          user: "administrator",
+          handlers: { ...taxonomyHandlers(), taxonomyDelete: gqlError() },
+        }),
+      // a taxonomy with terms offers no usable delete action
+      row: /Type of organisation/,
+      deleteButton: "Delete taxonomy",
+      op: "taxonomyDelete",
+    },
+    {
+      list: "Terms",
+      render: () =>
+        renderWithProviders(<Terms />, {
+          ...taxonomyTermsRoute(11),
+          user: "administrator",
+          handlers: { ...taxonomyHandlers(), termDelete: gqlError() },
+        }),
+      row: /Adults/,
+      deleteButton: "Delete term",
+      op: "termDelete",
+    },
+    ...(["event", "location"] as const).flatMap((type) => [
+      {
+        list: `${type === "event" ? "Events" : "Locations"} imports`,
+        render: () =>
+          renderWithProviders(
+            type === "event" ? <EventsImport /> : <LocationsImport />,
+            {
+              ...importIndexRoute(type),
+              user: "editor",
+              handlers: {
+                ...importHandlers({
+                  type,
+                  list: [importListItem({ id: 72, title: "Mapping import" })],
+                }),
+                dataImportDelete: gqlError(),
+              },
+            }
+          ),
+        row: /Mapping import/,
+        deleteButton: "Delete import",
+        op: "dataImportDelete",
+      },
+      {
+        list: `${type === "event" ? "Events" : "Locations"} exports`,
+        render: () =>
+          renderWithProviders(
+            type === "event" ? <EventsDataExports /> : <LocationsDataExports />,
+            {
+              ...exportsRoute(type),
+              user: "editor",
+              handlers: {
+                ...importHandlers({
+                  type,
+                  exports: [exportListItem({ id: 9, title: "Month export" })],
+                }),
+                dataExportDelete: gqlError(),
+              },
+            }
+          ),
+        row: /Month export/,
+        deleteButton: "Delete import",
+        op: "dataExportDelete",
+      },
+    ]),
   ];
 
   for (const c of cases) {
-    it(`[BUG] KB-12101 a failed delete on the ${c.list} list keeps the list visible and shows a delete error (AG-CM3)`, async () => {
+    it(`a failed delete on the ${c.list} list keeps the list visible and shows a delete error (AG-CM3)`, async () => {
       const r = c.render();
       await expect
         .element(page.getByRole("row", { name: c.row }))
@@ -165,7 +311,7 @@ describe("Admin list: the typed delete confirmation", () => {
     });
   });
 
-  it("[BUG] KB-12104 after Cancel, the next row's delete asks for the typed confirmation again (AG-CM4)", async () => {
+  it("after Cancel, the next row's delete asks for the typed confirmation again (AG-CM4)", async () => {
     renderTwoLocations();
     await expect
       .element(page.getByRole("row", { name: /Second place/ }))

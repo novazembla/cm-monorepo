@@ -190,7 +190,7 @@ describe("PasswordReset", () => {
     expect(r.apollo.callsOf("authPasswordReset")).toHaveLength(1);
   });
 
-  it("[BUG] KB-11010 the form error of a failed reset reads 'The request has failed. Please try again.', not a translation key (U-UI8)", async () => {
+  it("the form error of a failed reset reads 'The request has failed. Please try again.', not a translation key (U-UI8)", async () => {
     renderReset("/reset-password?token=the-reset-token", {
       authPasswordReset: { errors: [{ message: "Token expired" }] },
     });

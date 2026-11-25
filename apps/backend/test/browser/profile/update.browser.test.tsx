@@ -130,7 +130,7 @@ describe("Profile Update", () => {
     await expect.element(page.getByText(ALERT, { exact: false })).toBeVisible();
   });
 
-  it("[BUG] KB-11102 a case-only change of the e-mail address keeps the verified state (U-UI49)", async () => {
+  it("a case-only change of the e-mail address keeps the verified state (U-UI49)", async () => {
     const r = renderUpdate();
     await expect.element(await shown("email")).toHaveValue("editor@test.local");
 

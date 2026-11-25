@@ -21,6 +21,8 @@ import {
   useConfig,
   useTypedDispatch,
   useSuccessfullySavedToast,
+  hasEmailTakenError,
+  isEmailAddressChanged,
   useRouter,
 } from "~/hooks";
 import { userProfileUpdate } from "~/redux/slices/user";
@@ -69,6 +71,7 @@ export const UsersUpdate = () => {
   const {
     handleSubmit,
     reset,
+    setError,
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
@@ -106,17 +109,20 @@ export const UsersUpdate = () => {
               userProfileUpdate({
                 firstName: newData.firstName,
                 lastName: newData.lastName,
-                emailVerified:
-                  data?.userRead?.email &&
-                  newData?.email &&
-                  data?.userRead?.email !== newData?.email
-                    ? "no"
-                    : undefined,
+                emailVerified: isEmailAddressChanged(
+                  data?.userRead?.email,
+                  newData?.email
+                )
+                  ? "no"
+                  : undefined,
               })
             );
 
           successToast();
           keepSavedValuesAsDefaults(formMethods);
+        } else if (hasEmailTakenError(errors)) {
+          // t("page.register.emailtaken", "The given email address is already in use. Maybe you did forget your password?")
+          setError("email", { message: "page.register.emailtaken" });
         } else {
           setHasFormError(true);
         }

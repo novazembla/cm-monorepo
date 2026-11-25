@@ -126,7 +126,7 @@ describe("Events dates table", () => {
     expect(row.end).toBe("2030-05-01T18:15:00.000Z"); // 20:15 CEST
   });
 
-  it("[BUG] UI-5 an end time before the begin time is rejected with a validation error and no mutation", async () => {
+  it("an end time before the begin time is rejected with a validation error and no mutation", async () => {
     const r = renderUpdate();
     await expect.element(beginInputs()).toHaveValue("10:00");
 

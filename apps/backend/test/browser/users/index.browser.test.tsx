@@ -67,7 +67,7 @@ const lastListVars = (r: ReturnType<typeof renderIndex>) =>
   r.apollo.lastCall("users")?.variables;
 const row = (name: RegExp) => page.getByRole("row", { name });
 const keywordApplied = () =>
-  !!document.querySelector('label[for="filter"] button');
+  !!document.querySelector('button[aria-label="Clear selected element"]');
 const cells = (name: RegExp) =>
   row(name)
     .getByRole("cell")
