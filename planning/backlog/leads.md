@@ -10,7 +10,7 @@ Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`, `
 - Drag and drop: `plan-dnd-migration.md`.
 - `.env` `${VAR}` expansion: the `package:api:*` scripts load `.env` with Node's `--env-file`, which does not expand `${VAR}` (owner: accept, use literal values; round `build-tools` Q16). If expansion is wanted again, load the scripts' env through `dotenv` + `dotenv-expand` instead.
 - `fallow` dependency findings: `dotenv` is listed at the root but not imported there; `@prisma/adapter-pg`, `pg` and `sharp` are imported but not listed in the importing package.
-- The Biome warnings, mostly in the admin app: unused `React` imports, extra hook dependencies, `useComponentExportOnlyModules`.
+- **Next admin session (owner, binding):** fix every Biome warning in `apps/backend` (`npm run app:backend:lint`): `useComponentExportOnlyModules`, `useExhaustiveDependencies` (each hook dependency fix is a behaviour change: test it), `noUnusedImports`. Then add `--error-on-warnings` to `app:backend:lint` in the root `package.json`, as the other lint scripts have it (runbook §7).
 - `packages/api/tsconfig.json` (`verify:types:api`) has no `verbatimModuleSyntax`; the build configs and Biome's `useImportType` cover the gap.
 
 ## API

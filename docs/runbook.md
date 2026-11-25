@@ -89,7 +89,7 @@ Rules:
 7. **Bug-list step** (an agent or the orchestrator): cross-step proofs, pattern rows, register lines, `security-view`, `check-bugs --final`. Most of this already happens per step; this step catches what spans steps.
 8. **Verification** (one agent, alone, checks only):
    - one full gate: `verify:step` (upgrade) or `test:all` plus the type checks (test round), with the ledger and counts compared to the plan. **Do not run `npm run verify` on a commit where `verify:step` passed:** `verify` (the type checks, `test:gate`, `verify:schema`) is a strict subset of `verify:step` (the same with `test:all`), and running it again costs about 15 minutes for nothing;
-   - then the checks `verify:step` does not cover: `check-bugs --final`, `security-view --check`, `npm run lint`; for an upgrade also `verify:build`, `npm run fallow:dead-code` and `npm ls` of the changed packages;
+   - then the checks `verify:step` does not cover: `check-bugs --final`, `security-view --check`, `npm run lint` (no warning in an area the round touched; warnings left in other areas are listed in the handover's leads); for an upgrade also `verify:build`, `npm run fallow:dead-code` and `npm ls` of the changed packages;
    - the hygiene grep (§14);
    - test rounds: every case ID has a test, and the diff holds no production change beyond approved seams;
    - upgrade rounds: contract tests unchanged unless an owner decision changed them; every test change classified (§10); one commit per step, each message with its closed IDs; nothing outside the owned paths, no unplanned dependency.
@@ -166,7 +166,8 @@ After each phase: update the scratchpad, log decisions, report to the owner in p
 - **Judgement calls** are reported, not decided. **No `advisor` tool.**
 - **Targeted runs only:** your own tests, the test directories of your area (`vitest run <dir>` with your `CM_TEST_RUN_ID`) and, if you touch the admin app or a path the e2e specs use, only those specs, alone. Never `test:all`, `verify`, `test:gate` or the full e2e suite: the orchestrator runs the gate.
 - **`rm`:** only as a direct standalone command with explicit absolute paths. No chaining, no variables, no `find -delete`, no `xargs rm`.
-- **Before reporting:** `npm run lint` (Biome) and `tsc` clean on every file you changed: `npm run verify:types:api` and `npm run verify:types:admin` for production code, `npm run verify:types:admin-tests` for admin tests. The API, core, script and e2e test files are in no type-check project yet, so type-check new ones there separately (e.g. `npx tsc --noEmit` on the file with the package's options). For production code, run the hygiene grep (§14).
+- **Lint warnings are fixed, not left:** every Biome diagnostic in a file you change is fixed, warnings included, the behaviour-neutral ones too (unused imports, block bodies, `===`, export layout). "Clean" means no error and no warning. A warning whose fix changes behaviour (for example a hook dependency list in `useExhaustiveDependencies`) is a behaviour change: it is tested like one, or reported if it is a judgement call; it is never silenced to get the count down.
+- **Before reporting:** `npm run lint` (Biome, no error and no warning) and `tsc` clean on every file you changed: `npm run verify:types:api` and `npm run verify:types:admin` for production code, `npm run verify:types:admin-tests` for admin tests. The API, core, script and e2e test files are in no type-check project yet, so type-check new ones there separately (e.g. `npx tsc --noEmit` on the file with the package's options). For production code, run the hygiene grep (§14).
 
 ## 8. Bugs, lists and the ledger
 
