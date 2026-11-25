@@ -88,7 +88,7 @@ describe("Events Create", () => {
       title: { de: "Neues Konzert" },
       slug: { de: "neues-konzert", en: "neues-konzert-en" },
       description: { de: "<p>Ein Abend</p>" },
-      metaDesc: {},
+      metaDesc: { de: "" },
     });
     // default row: today 10:00–18:00 local time (Berlin)
     expect(dates.create).toHaveLength(1);

@@ -75,7 +75,7 @@
       "openInNewTabl": "Link in neuem Tab öffnen",
       "orderList": "Nummerierte Auflistung an- oder ausschalten",
       "redo": "Wiederholen",
-      "removeH2": "Remove H3 format",
+      "removeH2": "H2-Format entfernen",
       "removeH3": "Remove H3 format",
       "save": "Speichern",
       "unbold": "Fettgedrucktes Textformat entfernen",
@@ -84,8 +84,8 @@
       "unlink": "Link entfernen"
     },
     "count": {
-      "characters_one": "{{count}}/{{maxLength}} character",
-      "characters_other": "{{count}}/{{maxLength}} characters"
+      "characters_one": "{{count}}/{{maxLength}} Zeichen",
+      "characters_other": "{{count}}/{{maxLength}} Zeichen"
     },
     "link": {
       "label": {
@@ -259,7 +259,7 @@
     "filesizeabove": "Min. Dateigrösse {{minFileSize}}",
     "filesizebelow": "Max. Dateigrösse {{maxFileSize}}",
     "filesizebetween": "Dateigrösse zwischen {{minFileSize}} und {{maxFileSize}}",
-    "pleasedroporclick": "Hier ein Bild mit der Maus fallen lassen, oder klicken Sie, um eine Bild auszuwählen.",
+    "pleasedroporclick": "Hier ein Bild mit der Maus fallen lassen, oder klicken Sie, um ein Bild auszuwählen.",
     "uploading": "Hochladen"
   },
   "import": {
@@ -441,7 +441,7 @@
           "author": "AutorIn"
         },
         "placeholder": {
-          "author": "Bitte AutorIn auswählen"
+          "author": "Bitte wählen Sie die AutorIn aus"
         }
       },
       "taxonomy": {
@@ -756,7 +756,7 @@
             "label": "Icon-Schlüssel Feld anzeigen"
           },
           "hasReducedVisibility": {
-            "label": "Term has reduced visibility"
+            "label": "Begriff hat reduzierte Sichtbarkeit"
           },
           "hasReducedVisibilityField": {
             "label": "'Reduzierte Sichtbarkeit' Checkbox anzeigen"
@@ -786,13 +786,13 @@
       },
       "page": {
         "title": {
-          "createtax": "Begriff aktualisieren",
+          "createtax": "Neue Taxonomie hinzufügen",
           "createterm": "Begriff hinzufügen",
           "updatetax": "Begriff aktualisieren",
           "updatetaxonomy": "Taxonomie aktualisieren"
         }
       },
-      "title": "Taxonomies"
+      "title": "Taxonomien"
     },
     "terms": {
       "button": {
@@ -890,7 +890,7 @@
       "forms": {
         "create": {
           "field": {
-            "confirmPasswordNoMatch": "",
+            "confirmPasswordNoMatch": "Die Passwörter stimmen nicht überein",
             "label": {
               "password": "Passwort",
               "passwordConfirmation": "Passwort bestätigen"
@@ -1156,10 +1156,10 @@
   },
   "validation": {
     "array": {
-      "length": "Dieses muss {{length}} Elemente haben",
+      "length": "Dieses Feld muss {{length}} Elemente haben",
       "max": "Dieses Feld muss weniger oder gleich {{max}} Elemente enthalten",
       "min": "Dieses Feld muss mindestens {{min}} Elemente enthalten",
-      "minOneItem": "Bitte wähle mindestens ein Element aus"
+      "minOneItem": "Bitte wählen Sie mindestens ein Element aus"
     },
     "boolean": {
       "isValue": "Dieses Feld muss {{value}} sein"
@@ -1174,7 +1174,7 @@
     "mixed": {
       "default": "Dieses Feld ist nicht korrekt",
       "defined": "Dieses Feld muss gesetzt werden",
-      "notOneOf": "Dieses Feld muss einer der folgenden Typen sein: {{values}}",
+      "notOneOf": "Folgende Werte sind in diesem Feld nicht erlaubt: {{values}}",
       "notType": "Dieses Feld muss vom Typ {{type}} sein",
       "oneOf": "Dieses Feld muss einer der folgenden Werte haben: {{values}}",
       "required": "Dieses Feld ist verpflichtend"
@@ -1185,55 +1185,59 @@
       "lessThan": "Dieses Feld muss kleiner sein als {{less}}",
       "max": "Dieses Feld muss kleiner oder gleich {{max}} sein",
       "min": "Dieses Feld muss größer oder gleich {{min}} sein",
-      "moreThan": "Dieses Feld muss grösser sein als {{more}}",
+      "moreThan": "Dieses Feld muss größer sein als {{more}}",
       "negative": "Dieses Feld muss eine negative Zahl sein",
-      "nolatitude": "Längengrade sind Zahlen zwischen -90.00 und 90.00",
-      "nolongitude": "Breitengrade sind Zahlen zwischen -180.00 und 180.00",
-      "positive": "Dieses Feld muss eine positive Zahl sein"
+      "nolatitude": "Breitengrade sind Zahlen zwischen -90.00 und 90.00",
+      "nolongitude": "Längengrade sind Zahlen zwischen -180.00 und 180.00",
+      "positive": "Dieses Feld muss eine positive Zahl sein",
+      "notANumber": "Bitte geben Sie eine Zahl ein"
     },
     "object": {
       "noUnknown": "Dieses Feld hat nicht spezifizierte Schlüssel: {{unknown}}"
     },
     "page": {
       "login": {
-        "emailRequiredError": "Bitte geben Sie Ihre Emailadresse ein",
-        "passwordRequiredError": "Bitte geben Sie ihr Passwort ein"
+        "emailRequiredError": "Bitte geben Sie Ihre E-Mail-Adresse ein",
+        "passwordRequiredError": "Bitte geben Sie Ihr Passwort ein"
       },
       "passwordrequest": {
-        "emailRequiredError": "Bitte geben Sie Ihre Emailadresse ein"
+        "emailRequiredError": "Bitte geben Sie Ihre E-Mail-Adresse ein"
       },
       "passwordreset": {
-        "passwordDoNotMatch": "",
+        "passwordDoNotMatch": "Die Passwörter stimmen nicht überein",
         "pleaseConfirmYourNewPassword": "Bitte bestätigen Sie Ihr neues Passwort",
         "pleaseProvideYourNewPassword": "Bitte geben Sie Ihr neues Passwort ein"
       },
       "register": {
         "acceptedTermsRequiredError": "Bitte akzeptieren Sie unsere Nutzungsbedingungen",
-        "emailRequiredError": "Bitte geben Sie Ihre Emailadresse ein",
+        "emailRequiredError": "Bitte geben Sie Ihre E-Mail-Adresse ein",
         "firstNameRequiredError": "Bitte geben Sie Ihren Vornamen ein",
         "lastNameRequiredError": "Bitte geben Sie Ihren Nachnamen ein",
-        "passwordRequiredError": "Bitte geben Sie ihr Passwort ein",
+        "passwordRequiredError": "Bitte geben Sie Ihr Passwort ein",
         "pleaseConfirmYourPassword": "Bitte bestätigen Sie Ihr Passwort"
       }
     },
     "slug": {
       "chooselocation": "Bitte wählen Sie einen Ort",
-      "invalidcharacters": "Bitte verwenden Sie ausschliesslich A-Z, -, und Zahlen",
+      "invalidcharacters": "Bitte verwenden Sie ausschließlich A-Z, -, und Zahlen",
       "notahexcolor": "Bitte geben Sie eine gültige HEX-Farbe an (z.B. #a8f oder #f9ad9f)",
-      "ticketFee": "Bitte geben Sie nähere Informationen über die Kosten der Verantstaltung an"
+      "ticketFee": "Bitte geben Sie nähere Informationen über die Kosten der Veranstaltung an"
     },
     "slugsdiffer": "Die Slugs der Sprachen müssen sich unterscheiden, dieser Slug ist in einer anderen Sprache gleich",
     "string": {
       "email": "Dieses Feld muss eine gültige E-Mail-Adresse sein",
-      "length": "Der Text in entspricht nicht der Längenbeschränkung",
+      "length": "Der Text in diesem Feld muss genau {{length}} Zeichen lang sein",
       "lowercase": "Dieses Feld muss ein String in Kleinbuchstaben sein",
       "matches": "Dieses Feld muss mit folgendem übereinstimmen: \"{{regex}}\"",
-      "max": "Der Text in diesem Feld ist zu lang",
-      "min": "Der Text in diesem Feld ist zu kurz",
+      "max": "Der Text in diesem Feld darf höchstens {{max}} Zeichen lang sein",
+      "min": "Der Text in diesem Feld muss mindestens {{min}} Zeichen lang sein",
       "trim": "Dieses Feld darf kein Leerzeichen am Anfang oder Ende haben",
       "uppercase": "Dieses Feld muss ein String in Grossbuchstaben sein",
       "url": "Dieses Feld muss eine gültige URL sein",
       "uuid": "Dieses Feld muss eine gültige UUID sein"
+    },
+    "owner": {
+      "required": "Bitte wählen Sie eine AutorIn aus"
     }
   }
 }

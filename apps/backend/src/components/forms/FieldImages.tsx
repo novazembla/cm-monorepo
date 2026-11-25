@@ -25,11 +25,10 @@ import { MdPlusOne } from "react-icons/md";
 import { TextErrorMessage } from "~/components/forms";
 
 import { useDeleteByIdButton, useConfig } from "~/hooks";
+import type { AnyObjectSchema } from "yup";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export interface FieldImagesSettings {
-  imageRequired?: boolean;
-  altRequired?: boolean;
-  creditsRequired?: boolean;
   placeholder?: string;
   valid?: boolean;
   minFileSize?: number;
@@ -54,6 +53,7 @@ export const FieldImages = ({
   // currentImages,
   connectWith,
   setActiveUploadCounter,
+  validationSchema,
 }: {
   settings: FieldImagesSettings;
   id: string;
@@ -65,6 +65,8 @@ export const FieldImages = ({
   connectWith?: any;
   // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setActiveUploadCounter?: Function;
+  /** the rules of the form: the stars of the image, its alt text and credits follow them */
+  validationSchema?: AnyObjectSchema | null;
 }) => {
   const { t } = useTranslation();
 
@@ -90,6 +92,20 @@ export const FieldImages = ({
     );
 
   // t("validation.image.required", "Please upload an image")
+
+  // A new row has empty values, not `undefined`: react-hook-form fills an `undefined` value of an inserted
+  // row from the default value of the same index, which is the next image.
+  const emptyImageRow = () => ({
+    id: "",
+    status: "",
+    meta: "",
+    ...Object.fromEntries(
+      config.activeLanguages.flatMap((lang) => [
+        [`alt_${lang}`, ""],
+        [`credits_${lang}`, ""],
+      ])
+    ),
+  });
 
   return (
     <Fieldset.Root
@@ -136,7 +152,10 @@ export const FieldImages = ({
                           name={`${name}[${index}].id`}
                           id={`${id}[${index}].id`}
                           label={t("form.field.images.label.image", "Image")}
-                          isRequired={true}
+                          isRequired={yupIsFieldRequired(
+                            `${name}[${index}].id`,
+                            validationSchema
+                          )}
                           canDelete={false}
                           deleteButtonGQL={deleteButtonGQL}
                           connectWith={connectWith}
@@ -249,9 +268,7 @@ export const FieldImages = ({
                             variant="outline"
                             fontSize="xl"
                             onClick={() => {
-                              insert(index + 1, {
-                                id: undefined,
-                              });
+                              insert(index + 1, emptyImageRow());
                             }}
                           >
                             <MdPlusOne />
@@ -269,12 +286,9 @@ export const FieldImages = ({
                             "Alternative text"
                           )}
                           settings={{
-                            defaultRequired:
-                              (!!settings.imageRequired &&
-                                !!settings.altRequired) ||
-                              !!getValues(name),
                             defaultValues: "",
                           }}
+                          validationSchema={validationSchema}
                         />
                       </FieldRow>
                       <FieldRow>
@@ -287,12 +301,9 @@ export const FieldImages = ({
                             "Copyright information"
                           )}
                           settings={{
-                            defaultRequired:
-                              (!!settings.imageRequired &&
-                                !!settings.creditsRequired) ||
-                              !!getValues(name),
                             defaultValues: "",
                           }}
+                          validationSchema={validationSchema}
                         />
                       </FieldRow>
                     </Box>
@@ -314,7 +325,7 @@ export const FieldImages = ({
         <Flex justifyContent="flex-end">
           <Button
             onClick={() => {
-              append({ id: undefined });
+              append(emptyImageRow());
             }}
           >
             {t("form.field.images.addimage", "Add Image")}

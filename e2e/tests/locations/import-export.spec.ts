@@ -158,7 +158,7 @@ test.describe("Locations export and import @locations", () => {
     // upload through the drop zone's file chooser
     const chooserP = page.waitForEvent("filechooser");
     await page
-      .getByText("Drag & drop an file here, or click to select one")
+      .getByText("Drag & drop a file here, or click to select one")
       .click();
     await (await chooserP).setFiles({
       name: "orte-juni.csv",

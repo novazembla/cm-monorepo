@@ -89,7 +89,7 @@ describe("Events Update: load and submit", () => {
       )
       .toBe("Published");
     await expect
-      .element(page.getByRole("combobox", { name: "Tour author" }))
+      .element(page.getByRole("combobox", { name: "Owner" }))
       .toHaveValue("Editor Test");
 
     // dates table: one row, 2030-05-01 10:00–18:00 Berlin
@@ -223,11 +223,11 @@ describe("Events Update: status options and owner by role", () => {
     renderUpdate({ user: "contributor", event: eventFixture({ ownerId: 2 }) });
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     await expect
-      .element(page.getByRole("combobox", { name: "Tour author" }))
+      .element(page.getByRole("combobox", { name: "Owner" }))
       .toBeVisible();
 
     await expect
-      .element(page.getByRole("combobox", { name: "Tour author" }), BUG_ASSERT)
+      .element(page.getByRole("combobox", { name: "Owner" }), BUG_ASSERT)
       .toBeDisabled();
   });
 
@@ -236,7 +236,7 @@ describe("Events Update: status options and owner by role", () => {
     await expect.element(titleDe()).toHaveValue("Jazzabend");
 
     await expect
-      .element(page.getByRole("combobox", { name: "Tour author" }))
+      .element(page.getByRole("combobox", { name: "Owner" }))
       .toBeEnabled();
   });
 });

@@ -82,7 +82,6 @@ export const UpdateForm = ({
                   label={t(fieldDefinition.label)}
                   isRequired={fieldDefinition.required}
                   settings={{
-                    defaultRequired: fieldDefinition.required,
                     defaultValues: value,
                   }}
                 />
@@ -98,7 +97,6 @@ export const UpdateForm = ({
                   label={t(fieldDefinition.label)}
                   isRequired={fieldDefinition.required}
                   settings={{
-                    defaultRequired: fieldDefinition.required,
                     defaultValues: value,
                   }}
                 />

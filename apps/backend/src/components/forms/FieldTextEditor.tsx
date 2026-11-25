@@ -11,7 +11,6 @@ import {
 
 export interface FieldTextEditorSettings {
   required?: boolean;
-  defaultRequired?: boolean;
   className?: string;
   placeholder?: string;
   defaultValue?: any;

@@ -101,7 +101,7 @@ describe("the real i18n init (AD-I)", () => {
     });
   }
 
-  it("[BUG] KB-18201 the English count says '1/750 character' for one character", async () => {
+  it("the English count says '1/750 character' for one character", async () => {
     await i18n.changeLanguage("en");
 
     expect(
@@ -109,7 +109,7 @@ describe("the real i18n init (AD-I)", () => {
     ).toBe("1/750 character");
   });
 
-  it("[BUG] KB-18201 the German count uses the German word, not 'character'", async () => {
+  it("the German count uses the German word, not 'character'", async () => {
     await i18n.changeLanguage("de");
 
     expect(
@@ -121,16 +121,20 @@ describe("the real i18n init (AD-I)", () => {
   });
 
   it("an empty string in the German file is returned as empty text, not as the key or another language (AD-I7)", async () => {
+    // a resource added here is the probe: the app's own files hold no empty text
+    i18n.addResourceBundle(
+      "de",
+      "translation",
+      { unitTestEmpty: { value: "" } },
+      true,
+      true
+    );
     await i18n.changeLanguage("de");
 
-    expect(
-      i18n.getResource(
-        "de",
-        "translation",
-        "validation.page.passwordreset.passwordDoNotMatch"
-      )
-    ).toBe("");
-    expect(i18n.t("validation.page.passwordreset.passwordDoNotMatch")).toBe("");
+    expect(i18n.getResource("de", "translation", "unitTestEmpty.value")).toBe(
+      ""
+    );
+    expect(i18n.t("unitTestEmpty.value")).toBe("");
   });
 
   it("the app's translations are loaded for German and English (AD-I5)", () => {

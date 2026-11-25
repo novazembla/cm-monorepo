@@ -39,22 +39,20 @@ declare module "yup" {
   }
 }
 
-// t("validation.number.nolatitude", "Longitudes are numbers between -90.00 and 90.00")
+// An empty value is left to `required`; 0 is a coordinate.
+const isCoordinate = (value: unknown, limit: number) =>
+  value === undefined ||
+  value === null ||
+  (typeof value === "number" &&
+    Number.isFinite(value) &&
+    Math.abs(value) <= limit);
+
+// t("validation.number.nolatitude", "Latitudes are numbers between -90.00 and 90.00")
 addMethod(number, "latitude", function (options?: { errorMessage?: string }) {
   const { errorMessage } = options ?? {};
   const msg = errorMessage ?? "validation.number.nolatitude";
 
-  return this.test("latitude", msg, function (value) {
-    if (value) {
-      try {
-        return isFinite(value) && Math.abs(value) <= 90;
-      } catch (err) {
-        return false;
-      }
-    }
-
-    return false;
-  });
+  return this.test("latitude", msg, (value) => isCoordinate(value, 90));
 });
 
 // t("validation.number.nolongitude", "Longitudes are numbers between -180.00 and 180.00")
@@ -62,119 +60,83 @@ addMethod(number, "longitude", function (options?: { errorMessage?: string }) {
   const { errorMessage } = options ?? {};
   const msg = errorMessage ?? "validation.number.nolongitude";
 
-  return this.test("longitude", msg, function (value) {
-    if (value) {
-      try {
-        return isFinite(value) && Math.abs(value) <= 180;
-      } catch (err) {
-        return false;
-      }
-    }
-
-    return false;
-  });
+  return this.test("longitude", msg, (value) => isCoordinate(value, 180));
 });
 
 // Fields that use nonEmptyHtml() give their required() rule the explicit message "validation.mixed.required":
 // yup 1 checks a missing value before the custom rules, so without it the message would be a message object
 // instead of the key this rule returns.
-addMethod(
-  string,
-  "nonEmptyHtml",
-  function (options?: {
-    errorMessage?: string;
-    min?: number;
-    max?: number;
-    wordCount?: number;
-  }) {
-    const { errorMessage, min, max } = options ?? {};
-    const msg = errorMessage ?? "validation.mixed.required";
+type HtmlOptions = {
+  errorMessage?: string;
+  min?: number;
+  max?: number;
+  wordCount?: number;
+};
 
-    return this.test("html", msg, function (value) {
-      const { path, createError } = this;
+/** The visible text of an HTML string, without surrounding white space (also non-breaking spaces). */
+const textLength = (html: string | undefined | null) =>
+  (
+    new DOMParser().parseFromString(html ?? "", "text/html").body
+      ?.textContent ?? ""
+  ).trim().length;
 
-      try {
-        const dom = new DOMParser().parseFromString(value ?? "", "text/html");
+addMethod(string, "nonEmptyHtml", function (options?: HtmlOptions) {
+  const { errorMessage, min, max } = options ?? {};
+  const msg = errorMessage ?? "validation.mixed.required";
 
-        const length = (dom?.body?.textContent ?? "").length;
+  return this.test("html", msg, function (value) {
+    const { path, createError } = this;
 
-        if (
-          typeof min !== "undefined" &&
-          ((min === 0 && length === 0) || (min > 0 && length < 0))
-        )
-          return createError({
-            path,
-            message: "validation.string.min",
-            params: {
-              min,
-            },
-          });
+    try {
+      const length = textLength(value);
 
-        if (typeof max !== "undefined" && max < length)
-          return createError({
-            path,
-            message: "validation.string.max",
-            params: {
-              max,
-            },
-          });
+      if (min !== undefined && min > 0 && length < min)
+        return createError({
+          path,
+          message: { key: "validation.string.min", values: { path, min } },
+        });
 
-        return (dom?.body?.textContent ?? "").length > (min ?? 0);
-      } catch (err) {
-        return false;
-      }
-    });
-  }
-);
+      if (max !== undefined && length > max)
+        return createError({
+          path,
+          message: { key: "validation.string.max", values: { path, max } },
+        });
 
-addMethod(
-  string,
-  "html",
-  function (options?: {
-    errorMessage?: string;
-    min?: number;
-    max?: number;
-    wordCount?: number;
-  }) {
-    const { errorMessage, min, max } = options ?? {};
-    const msg = errorMessage ?? "validation.mixed.required";
+      return length > 0;
+    } catch (err) {
+      return false;
+    }
+  });
+});
 
-    return this.test("html", msg, function (value) {
-      const { path, createError } = this;
+addMethod(string, "html", function (options?: HtmlOptions) {
+  const { errorMessage, min, max } = options ?? {};
+  const msg = errorMessage ?? "validation.mixed.required";
 
-      try {
-        const dom = new DOMParser().parseFromString(value ?? "", "text/html");
+  return this.test("html", msg, function (value) {
+    const { path, createError } = this;
 
-        const length = (dom?.body?.textContent ?? "").length;
+    try {
+      const length = textLength(value);
 
-        if (
-          typeof min !== "undefined" &&
-          ((min === 0 && length === 0) || (min > 0 && length < 0))
-        )
-          return createError({
-            path,
-            message: "validation.string.min",
-            params: {
-              min,
-            },
-          });
+      if (min !== undefined && min > 0 && length < min)
+        return createError({
+          path,
+          message: { key: "validation.string.min", values: { path, min } },
+        });
 
-        if (typeof max !== "undefined" && max < length)
-          return createError({
-            path,
-            message: "validation.string.max",
-            params: {
-              max,
-            },
-          });
+      if (max !== undefined && length > max)
+        return createError({
+          path,
+          message: { key: "validation.string.max", values: { path, max } },
+        });
 
-        return true;
-      } catch (err) {
-        return false;
-      }
-    });
-  }
-);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  });
+});
 
 // yup 1 checks e-mail addresses with the simple browser pattern, which accepts "name@host" without a
 // top-level domain. The forms keep the stricter pattern of yup 0.x, which asks for a dot-separated domain.

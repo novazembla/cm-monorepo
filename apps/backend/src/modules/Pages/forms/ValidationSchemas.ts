@@ -1,18 +1,18 @@
 import { string, object, number, mixed } from "yup";
 
 import { activeLanguages, defaultLanguage } from "~/config";
+import { requiredNumber, slugRule } from "~/validation/rules";
 
 export const ModulePageCreateSchema = object().shape(
   activeLanguages.reduce(
     (acc, lang) => ({
       ...acc,
       [`title_${lang}`]: string().required(),
-      // t("validation.slug.invalidcharacters", "You can only use A-Z, -, and numbers")
-      [`slug_${lang}`]: string()
-        .lowercase()
-        .matches(/^[a-z\-\d]+$/, "validation.slug.invalidcharacters")
-        .required(),
-      [`intro_${lang}`]: string(),
+      [`slug_${lang}`]: slugRule(),
+      [`intro_${lang}`]:
+        lang === defaultLanguage
+          ? string().nonEmptyHtml().required("validation.mixed.required")
+          : string(),
       [`content_${lang}`]:
         lang === defaultLanguage
           ? string().nonEmptyHtml().required("validation.mixed.required")
@@ -48,6 +48,8 @@ export const ModulePageUpdateSchema = ModulePageCreateSchema.concat(
             : string(),
       }),
       {
+        // t("validation.owner.required", "Please choose an owner")
+        ownerId: requiredNumber({ required: "validation.owner.required" }),
         // t("validation.image.required", "Please upload an image")
         // heroImage: mixed().test(
         //   'is-required-image',

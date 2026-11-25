@@ -11,11 +11,10 @@ import {
 import { useTranslation } from "react-i18next";
 import { useFormContext } from "react-hook-form";
 import { useConfig } from "~/hooks";
+import type { AnyObjectSchema } from "yup";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export interface FieldSingleImageSettings {
-  imageRequired?: boolean;
-  altRequired?: boolean;
-  creditsRequired?: boolean;
   placeholder?: string;
   valid?: boolean;
   minFileSize?: number;
@@ -42,6 +41,7 @@ export const FieldSingleImage = ({
   setActiveUploadCounter,
   doNotCollectCropPosition,
   activeLanguages,
+  validationSchema,
 }: {
   settings: FieldSingleImageSettings;
   id: string;
@@ -55,10 +55,15 @@ export const FieldSingleImage = ({
   // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setActiveUploadCounter?: Function;
   activeLanguages?: string[];
+  /** the rules of the form: the stars of the image, its alt text and credits follow them */
+  validationSchema?: AnyObjectSchema | null;
 }) => {
   const { t } = useTranslation();
   const config = useConfig();
-  const { setValue, getValues, watch } = useFormContext();
+  const { setValue, watch } = useFormContext();
+
+  // the alt text and credits are required once an image is set (`when` in the rules)
+  const imageId = watch(name);
 
   let mappedCropPosition = "center";
 
@@ -114,7 +119,7 @@ export const FieldSingleImage = ({
               name={`${name}`}
               id={`${id}`}
               label={t("form.image.label.image", "Image")}
-              isRequired={!!settings.imageRequired}
+              isRequired={yupIsFieldRequired(name, validationSchema)}
               deleteButtonGQL={deleteButtonGQL}
               connectWith={connectWith}
               onDelete={() => {
@@ -155,12 +160,11 @@ export const FieldSingleImage = ({
               type="text"
               label={t("form.image.label.alttext", "Alternative text")}
               settings={{
-                defaultRequired:
-                  (!!settings.imageRequired && !!settings.altRequired) ||
-                  !!getValues(name),
                 defaultValues: currentImage?.alt ?? "",
               }}
               activeLanguages={activeLanguages}
+              validationSchema={validationSchema}
+              requiredValues={{ [name]: imageId }}
             />
           </FieldRow>
           <FieldRow>
@@ -170,12 +174,11 @@ export const FieldSingleImage = ({
               type="text"
               label={t("form.image.label.credits", "Copyright information")}
               settings={{
-                defaultRequired:
-                  (!!settings.imageRequired && !!settings.creditsRequired) ||
-                  !!getValues(name),
                 defaultValues: currentImage?.credits ?? "",
               }}
               activeLanguages={activeLanguages}
+              validationSchema={validationSchema}
+              requiredValues={{ [name]: imageId }}
             />
           </FieldRow>
           {!doNotCollectCropPosition && (

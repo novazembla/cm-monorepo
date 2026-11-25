@@ -75,7 +75,7 @@ test.describe("Import of a CSV with too few columns @import-errors", () => {
       );
       const chooserP = page.waitForEvent("filechooser");
       await page
-        .getByText("Drag & drop an file here, or click to select one")
+        .getByText("Drag & drop a file here, or click to select one")
         .click();
       await (await chooserP).setFiles({
         name: "zu-wenige-spalten.csv",
@@ -110,7 +110,7 @@ test.describe("Import of a CSV with too few columns @import-errors", () => {
         page.getByRole("button", { name: "Schedule import" })
       ).toBeDisabled();
       await expect(
-        page.getByText("Drag & drop an file here, or click to select one")
+        page.getByText("Drag & drop a file here, or click to select one")
       ).toBeVisible();
 
       // the import row is unchanged: CREATED, no file

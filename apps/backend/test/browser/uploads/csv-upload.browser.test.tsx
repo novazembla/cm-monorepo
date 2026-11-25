@@ -116,7 +116,7 @@ describe.each([
 });
 
 describe("CSV upload hint", () => {
-  it("[BUG] KB-15801 the CSV uploader's drop hint reads 'Drag & drop a file here'", async () => {
+  it("the CSV uploader's drop hint reads 'Drag & drop a file here'", async () => {
     renderWithProviders(<EventsImportUpdate />, {
       ...importUpdateRoute("event"),
       handlers: importHandlers({
@@ -162,7 +162,7 @@ describe("CSV upload hint", () => {
       .toEqual([csvFileInput()]);
   });
 
-  it("[BUG] KB-15806 the German image uploader hint says 'ein Bild'", async () => {
+  it("the German image uploader hint says 'ein Bild'", async () => {
     await i18n.changeLanguage("de");
     mockWindowFetch();
     renderWithProviders(<LocationsUpdate />, {

@@ -19,6 +19,7 @@ import {
   expectField,
   outcomeAt,
   expectedOutcome,
+  matrixAt,
   type Row,
 } from "../../support/schema-matrix";
 
@@ -34,14 +35,13 @@ let Update: AnyObjectSchema;
 let ExportCreate: AnyObjectSchema;
 let ImportCreate: AnyObjectSchema;
 let ImportUpdate: AnyObjectSchema;
-let defaultLanguage: string;
-let otherLanguage: string;
+// the event form shows the German fields only
+const formLanguage = "de";
+const otherLanguage = "en";
 
 beforeAll(async () => {
   (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
   await import("~/config/translations");
-  ({ defaultLanguage } = await import("~/config/internationalization"));
-  otherLanguage = defaultLanguage === "de" ? "en" : "de";
   ({
     ModuleEventCreateSchema: Create,
     ModuleEventUpdateSchema: Update,
@@ -59,7 +59,7 @@ const base = {
 
 const CREATE_ROWS: Record<string, Row> = {
   title_de: ROWS.requiredString,
-  slug_de: ROWS.requiredString,
+  slug_de: ROWS.requiredSlug,
   description_de: ROWS.requiredHtml,
   ownerId: ROWS.optionalNumber,
   isImported: ROWS.optionalBoolean,
@@ -125,7 +125,10 @@ describe("Events validation schema: create", () => {
       })
     ).toEqual({
       path: "description_de",
-      message: "validation.string.max",
+      message: {
+        key: "validation.string.max",
+        values: { path: "description_de", max: 2000 },
+      },
     });
   });
 });
@@ -147,10 +150,22 @@ describe("Events validation schema: update", () => {
   });
 
   for (const [path, row] of Object.entries(CREATE_ROWS)) {
+    if (path === "ownerId") continue; // required in update, see below
     it(`${path}: same rules as in create`, async () => {
       await expectField(Update, path, heroOff, row);
     });
   }
+
+  it("ownerId: a number is required in update (the owner select), 0 counts as a number", async () => {
+    const required = { path: "ownerId", message: "validation.owner.required" };
+    expect(await matrixAt(Update, "ownerId", heroOff)).toEqual({
+      empty: required,
+      null: required,
+      space: required,
+      zero: "valid",
+      untouched: required,
+    });
+  });
 
   it("a null in an optional text field says which type the field must have (null is not a string)", async () => {
     expect(
@@ -159,8 +174,8 @@ describe("Events validation schema: update", () => {
   });
 
   for (const kind of ["alt", "credits"]) {
-    it(`hero image ${kind} text of the default language: required when a hero image is set (when branch), free otherwise`, async () => {
-      const path = `heroImage_${kind}_${defaultLanguage}`;
+    it(`hero image ${kind} text of the language the form shows (de): required when a hero image is set (when branch), free otherwise`, async () => {
+      const path = `heroImage_${kind}_${formLanguage}`;
       await expectField(Update, path, heroOn, ROWS.requiredString);
       await expectField(Update, path, heroOff, ROWS.optionalString);
       await expectField(Update, path, { ...base }, ROWS.optionalString); // no heroImage at all

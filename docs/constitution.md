@@ -198,6 +198,10 @@ Pinned by: `apps/backend/test/browser/smoke/tours-geoman-language.browser.test.t
 Only the active languages are accepted. An empty translation is shown empty, not replaced by the other language.
 Pinned by: `apps/backend/test/unit/i18n-init.test.ts`
 
+**Required fields**
+A field carries the required star exactly when its form rule requires it; an empty starred field is refused with a message at that field. Two exceptions are open: the Settings screen stars every setting although most have no required rule (KB-20501), and the import "CSV File" is starred without a rule (KB-10429). Location offers and accessibility information allow 750 characters, like their counters.
+Pinned by: `apps/backend/test/browser/form-messages-other/star-from-schema.browser.test.tsx › required star from the schema Pages Create: an empty Intro, which carries the required star, gets a required message and the page is not saved`; `apps/backend/test/browser/form-messages-content/locations.browser.test.tsx › Locations: rich-text limits an offers text as long as the counter allows is accepted`
+
 **CSV mapping after assignment**
 The column-mapping selects of an import are disabled once the import is past the assign stage. The mapping sent with "Schedule" always passes the required-column check.
 

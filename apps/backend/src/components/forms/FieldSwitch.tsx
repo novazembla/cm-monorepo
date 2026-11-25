@@ -66,6 +66,7 @@ export const FieldSwitch = ({
                 </Switch.Control>
                 <Switch.Label>
                   <chakra.span fontSize="sm">{label}</chakra.span>
+                  <Field.RequiredIndicator />
                 </Switch.Label>
               </Switch.Root>
             );

@@ -12,12 +12,13 @@ import {
   FieldSingleImage,
 } from "~/components/forms";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export const PageForm = ({
   data,
   // errors,
   action,
-  // validationSchema,
+  validationSchema,
   setActiveUploadCounter,
 }: {
   data?: any;
@@ -50,6 +51,7 @@ export const PageForm = ({
                 subject="Page"
                 record={data.page}
                 users={data.adminUsers}
+                isRequired={yupIsFieldRequired("ownerId", validationSchema)}
               />
             </FieldRow>
           </TwoColFieldRow>
@@ -60,11 +62,8 @@ export const PageForm = ({
             label={t("forms.heroImage.label", "Featured image")}
             currentImage={data?.page?.heroImage}
             setActiveUploadCounter={setActiveUploadCounter}
-            settings={{
-              imageRequired: false,
-              altRequired: false,
-              creditsRequired: false,
-            }}
+            settings={{}}
+            validationSchema={validationSchema}
             doNotCollectCropPosition={true}
             connectWith={{
               heroImagePages: {
@@ -101,7 +100,7 @@ export const PageForm = ({
         id="title"
         type="text"
         label={t("module.pages.forms.page.field.label.title", "Title")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.page?.title,
           placeholder: t(
@@ -115,7 +114,7 @@ export const PageForm = ({
         id="slug"
         type="text"
         label={t("module.pages.forms.page.field.label.slug", "Slug")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.page?.slug,
           placeholder: t(
@@ -131,9 +130,8 @@ export const PageForm = ({
         id="intro"
         type="full"
         label={t("module.pages.forms.page.field.label.intro", "Intro")}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: true,
           defaultValues: data?.page?.intro,
           placeholder: t(
             "module.pages.forms.page.field.placeholder.intro",
@@ -148,9 +146,8 @@ export const PageForm = ({
         type="full"
         size="large"
         label={t("module.pages.forms.page.field.label.content", "Content")}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: true,
           defaultValues: data?.page?.content,
           placeholder: t(
             "module.pages.forms.page.field.placeholder.content",
@@ -181,9 +178,8 @@ export const PageForm = ({
             "module.locations.forms.location.field.label.metaDesc",
             "Meta Description"
           )}
-          isRequired={false}
+          validationSchema={validationSchema}
           settings={{
-            defaultRequired: false,
             defaultValues: data?.page?.metaDesc,
             maxLength: 350,
           }}

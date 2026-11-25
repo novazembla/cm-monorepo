@@ -56,9 +56,14 @@ const configDefault: AppConfig = {
   mapStyleUrl: `${import.meta.env.VITE_MAP_JSON}`,
 };
 
-export const config: AppConfig = merge(configDefault, appConfig, {
-  isMergeableObject: isPlainObject,
-});
+// `defaultLanguage` comes from VITE_DEFAULT_LANGUAGE (config/internationalization.ts); the app config
+// cannot override it, so the schemas, the form fields and the display helpers share one default language.
+export const config: AppConfig = {
+  ...merge(configDefault, appConfig, {
+    isMergeableObject: isPlainObject,
+  }),
+  defaultLanguage,
+};
 
 export const getAppConfig = (): AppConfig => config;
 

@@ -75,7 +75,7 @@
       "openInNewTabl": "Open link in new tab",
       "orderList": "Toggle ordered list",
       "redo": "Redo",
-      "removeH2": "Remove H3 format",
+      "removeH2": "Remove H2 format",
       "removeH3": "Remove H3 format",
       "save": "Save",
       "unbold": "Remove bold text format",
@@ -84,7 +84,7 @@
       "unlink": "Remove link"
     },
     "count": {
-      "characters_one": "{{count}}/{{maxLength}} characters",
+      "characters_one": "{{count}}/{{maxLength}} character",
       "characters_other": "{{count}}/{{maxLength}} characters"
     },
     "link": {
@@ -111,12 +111,12 @@
     "filesizeabove": "Size min. {{minFileSize}}",
     "filesizebelow": "Size max. {{maxFileSize}}",
     "filesizebetween": "Size between {{minFileSize}} and {{maxFileSize}}",
-    "pleasedroporclick": "Drag & drop an file here, or click to select one",
+    "pleasedroporclick": "Drag & drop a file here, or click to select one",
     "uploading": "Uploading"
   },
   "form": {
     "error": {
-      "notCorrectLatitude": "This seems not to be a latitiude value",
+      "notCorrectLatitude": "This seems not to be a latitude value",
       "notCorrectLongitude": "This seems not to be a longitude value"
     },
     "field": {
@@ -438,10 +438,10 @@
     "forms": {
       "field": {
         "label": {
-          "author": "Tour author"
+          "author": "Owner"
         },
         "placeholder": {
-          "author": "Please choose the author"
+          "author": "Please choose the owner"
         }
       },
       "taxonomy": {
@@ -786,7 +786,7 @@
       },
       "page": {
         "title": {
-          "createtax": "Update term",
+          "createtax": "Add new taxonomy",
           "createterm": "Add new term",
           "updatetax": "Update term",
           "updatetaxonomy": "Update taxonomy"
@@ -1165,7 +1165,7 @@
       "isValue": "This field must be {{value}}"
     },
     "date": {
-      "max": "This field must be at earlier than {{max}}",
+      "max": "This field must be earlier than {{max}}",
       "min": "This field must be later than {{min}}"
     },
     "image": {
@@ -1179,7 +1179,7 @@
       "oneOf": "This field must be one of the following values: {{values}}",
       "required": "This field is a required field"
     },
-    "notunique": "This valaue is not unique",
+    "notunique": "This value is not unique",
     "number": {
       "integer": "This field must be an integer",
       "lessThan": "This field must be less than {{less}}",
@@ -1187,9 +1187,10 @@
       "min": "This field must be greater than or equal to {{min}}",
       "moreThan": "This field must be greater than {{more}}",
       "negative": "This field must be a negative number",
-      "nolatitude": "Longitudes are numbers between -90.00 and 90.00",
+      "nolatitude": "Latitudes are numbers between -90.00 and 90.00",
       "nolongitude": "Longitudes are numbers between -180.00 and 180.00",
-      "positive": "This field must be a positive number"
+      "positive": "This field must be a positive number",
+      "notANumber": "Please enter a number"
     },
     "object": {
       "noUnknown": "This field has unspecified keys: {{unknown}}"
@@ -1208,7 +1209,7 @@
         "pleaseProvideYourNewPassword": "Please enter your new password"
       },
       "register": {
-        "acceptedTermsRequiredError": "Please accept out terms & conditions",
+        "acceptedTermsRequiredError": "Please accept our terms & conditions",
         "emailRequiredError": "Please enter your email address",
         "firstNameRequiredError": "Please enter your first name",
         "lastNameRequiredError": "Please enter your last name",
@@ -1231,9 +1232,12 @@
       "max": "This field must be at most {{max}} characters long",
       "min": "This field must be at least {{min}} characters long",
       "trim": "This field must be a trimmed string",
-      "uppercase": "This field must be a upper case string",
+      "uppercase": "This field must be an upper case string",
       "url": "This field must be a valid URL",
       "uuid": "This field must be a valid UUID"
+    },
+    "owner": {
+      "required": "Please choose an owner"
     }
   }
 }

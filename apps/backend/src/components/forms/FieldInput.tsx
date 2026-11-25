@@ -159,8 +159,8 @@ export const FieldInput = ({
             color="gray.800"
             aria-label={
               revealFlag
-                ? t("ui.button.label.show", "Show")
-                : t("ui.button.label.hide", "Hide")
+                ? t("ui.button.label.hide", "Hide")
+                : t("ui.button.label.show", "Show")
             }
             size="sm"
             onClick={visibilityClickEvent}

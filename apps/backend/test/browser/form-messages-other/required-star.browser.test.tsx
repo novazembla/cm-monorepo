@@ -8,12 +8,11 @@
  *   technology); a message is the live-region text in the field's form control (Chakra `role="group"`).
  * - A field that already holds a value when the form opens (a default) is not part of an *empty* submit and is
  *   left out ("prefilled" below).
- * - Fields where star and message are known to disagree (KB-10444 `oneOf`, KB-10420 default language) are listed per form as exceptions: the test only asserts that the field is on the form and whether a
- *   message shows; the star is asserted by the `[BUG]` tests of those entries, not here.
+ * - A field where star and message may disagree is listed per form as an exception (`conditional`): the test only
+ *   asserts that the field is on the form and whether a message shows. No form needs one today.
  * - Green twin of `test/unit/users/validation-schemas.test.ts › yupIsFieldRequired`, which reads yup internals.
  *
- * Forms without the function (Pages, Settings, Dashboard) are not in this file: their stars are fixed in the
- * component, not read from the schema.
+ * The Settings screen stars every setting (KB-20501).
  */
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -25,6 +24,8 @@ import { PasswordReset } from "~/pages/ChangePassword/PasswordReset";
 import { EventsCreate } from "~/modules/Events/Create";
 import { LocationsCreate } from "~/modules/Locations/Create";
 import { ToursCreate } from "~/modules/Tours/Create";
+import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
+import { PagesCreate } from "~/modules/Pages/Create";
 import { UsersCreate } from "~/modules/Users/Create";
 import { ProfileUpdate } from "~/modules/Profile/Update";
 import { ProfilePassword } from "~/modules/Profile/Password";
@@ -37,6 +38,7 @@ import {
   TOUR_CREATE_ROUTE,
   locationHandlers,
   tourHandlers,
+  tourStopCreateRoute,
   userHandlers,
 } from "../../support/data";
 import { eventTypeTaxonomy } from "../events/fixtures";
@@ -118,8 +120,6 @@ const FORMS: FormCase[] = [
     },
     loaded: () =>
       page.getByRole("textbox", { name: "First Name", exact: true }),
-    // `oneOf([true])` rule, not seen by the star rule (known bug KB-10444)
-    conditional: { "I do accept the terms and conditions": true },
   },
   {
     name: "Password request",
@@ -232,14 +232,29 @@ const FORMS: FormCase[] = [
     options: { ...TOUR_CREATE_ROUTE, user: "editor", handlers: tourHandlers() },
     loaded: () =>
       page.getByRole("textbox", { name: "Title (de)", exact: true }),
-    // the star sits on the DE field (app config), the rule on the field of the env default language
-    // (known bug KB-10420; the test setup runs with English as default): only the messages are asserted
-    conditional: {
-      "Intro (de)": false,
-      "Intro (en)": true,
-      "Description (de)": false,
-      "Description (en)": true,
+  },
+  {
+    name: "Tour stop Create",
+    element: <CreateTourStop />,
+    options: {
+      ...tourStopCreateRoute(),
+      user: "editor",
+      handlers: tourHandlers(),
     },
+    loaded: () =>
+      page.getByRole("textbox", { name: "Title (de)", exact: true }),
+  },
+  {
+    name: "Pages Create",
+    element: <PagesCreate />,
+    options: {
+      route: "/pages/create",
+      path: "/pages/create",
+      user: "editor",
+      handlers: { pageCreate: never },
+    },
+    loaded: () =>
+      page.getByRole("textbox", { name: "Title (de)", exact: true }),
   },
   {
     name: "Taxonomies Create",

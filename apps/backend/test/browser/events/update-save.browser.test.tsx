@@ -244,12 +244,12 @@ describe("Events Update: unsaved-changes guard", () => {
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     expect(guardArmed()).toBe(false);
 
-    await page.getByRole("combobox", { name: "Tour author" }).click();
+    await page.getByRole("combobox", { name: "Owner" }).click();
     await page
       .getByRole("option", { name: "Contributor Test", exact: true })
       .click();
     await expect
-      .element(page.getByRole("combobox", { name: "Tour author" }))
+      .element(page.getByRole("combobox", { name: "Owner" }))
       .toHaveValue("Contributor Test");
 
     await expect.poll(guardArmed, BUG_ASSERT).toBe(true);

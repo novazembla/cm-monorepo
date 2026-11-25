@@ -69,7 +69,7 @@ describe("Taxonomies Index", () => {
       .toBe("/taxonomies/12/terms");
   });
 
-  it("[BUG] KB-11702 German UI: the Taxonomies breadcrumb reads 'Taxonomien' AG-TX6", async () => {
+  it("German UI: the Taxonomies breadcrumb reads 'Taxonomien' AG-TX6", async () => {
     renderIndex("de");
     expect(i18n.language).toBe("de");
     await expect

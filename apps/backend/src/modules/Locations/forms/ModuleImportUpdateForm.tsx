@@ -26,6 +26,7 @@ import {
 import { MdContentCopy } from "react-icons/md";
 import { useFormContext } from "react-hook-form";
 import { getMultilangValue } from "~/utils";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 import { dataImportExportType } from "../moduleConfig";
 
 export const ModuleImportUpdateForm = ({
@@ -33,7 +34,7 @@ export const ModuleImportUpdateForm = ({
   // errors,
   action,
   isSubmitting,
-  // validationSchema,
+  validationSchema,
   setActiveUploadCounter,
   onUpload,
 }: {
@@ -167,7 +168,7 @@ export const ModuleImportUpdateForm = ({
           id="title"
           type="text"
           label={t("module.locations.forms.import.field.label.title", "Title")}
-          isRequired={true}
+          isRequired={yupIsFieldRequired("title", validationSchema)}
           isDisabled={[
             DataImportStatus.ERROR,
             DataImportStatus.PROCESS,
@@ -353,7 +354,10 @@ export const ModuleImportUpdateForm = ({
                               data?.dataImportRead &&
                               !isSubmitting && (
                                 <FieldSelect
-                                  isRequired={true}
+                                  isRequired={yupIsFieldRequired(
+                                    `mapping-col-${index}`,
+                                    validationSchema
+                                  )}
                                   name={`mapping-col-${index}`}
                                   id={`mapping-col-${index}`}
                                   label={`CSV ${index + 1}`}
@@ -374,7 +378,10 @@ export const ModuleImportUpdateForm = ({
                               )}
                             {!isUndefined && (!data || isSubmitting) && (
                               <FieldSelect
-                                isRequired={true}
+                                isRequired={yupIsFieldRequired(
+                                  `mapping-col-${index}`,
+                                  validationSchema
+                                )}
                                 name={`mapping-col-${index}`}
                                 id={`mapping-col-${index}`}
                                 label={`CSV ${index + 1}`}

@@ -1,10 +1,12 @@
 import { useQuery } from "@apollo/client/react";
 import { taxonomiesQueryGQL } from "@culturemap/core";
 import { useTranslation } from "react-i18next";
-import { Box, Flex } from "@chakra-ui/react";
+import { Box, Flex, chakra } from "@chakra-ui/react";
+import type { AnyObjectSchema } from "yup";
 
 import { FieldSelectOption, FieldSelect } from "~/components/forms";
 import { getMultilangValue } from "~/utils";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 // t("settings.taxMapping.options.label.typeOfInstitution", "Type of Institution")
 // t("settings.taxMapping.options.label.typeOfOrganisation", "Type of Organisation")
@@ -19,7 +21,13 @@ const options = [
   "accessibility",
 ];
 
-export const MappedTaxonomiesPicker = ({ ...props }: { props: any }) => {
+export const MappedTaxonomiesPicker = ({
+  validationSchema,
+  ...props
+}: {
+  validationSchema?: AnyObjectSchema;
+  [key: string]: any;
+}) => {
   const { t, i18n } = useTranslation();
 
   const { data } = useQuery<any>(taxonomiesQueryGQL, {
@@ -43,41 +51,54 @@ export const MappedTaxonomiesPicker = ({ ...props }: { props: any }) => {
 
   return (
     <Box borderBottom="1px solid" borderColor="gray.300" pb="2">
-      {options.map((o) => (
-        <Flex
-          key={`tax-${o}`}
-          borderTop="1px solid"
-          borderColor="gray.300"
-          pt="2"
-        >
-          <Box w="25%" minW="200px">
-            <b>{t(`settings.taxMapping.options.label.${o}`)}</b>
-          </Box>
-          <Box w="75%" maxW="400px">
-            <FieldSelect
-              isRequired={true}
-              name={o}
-              id={o}
-              variant="select"
-              label={t("settings.taxMapping.taxonmies.label", "Taxonomies")}
-              options={[
-                {
-                  label: t(
+      {options.map((o) => {
+        const required = yupIsFieldRequired(o, validationSchema);
+
+        return (
+          <Flex
+            key={`tax-${o}`}
+            borderTop="1px solid"
+            borderColor="gray.300"
+            pt="2"
+          >
+            <Box w="25%" minW="200px">
+              <b>{t(`settings.taxMapping.options.label.${o}`)}</b>
+              {required && (
+                <chakra.span aria-hidden="true" color="red.500" ms="1">
+                  *
+                </chakra.span>
+              )}
+            </Box>
+            <Box w="75%" maxW="400px">
+              <FieldSelect
+                isRequired={required}
+                name={o}
+                id={o}
+                variant="select"
+                label={t("settings.taxMapping.taxonmies.label", "Taxonomies")}
+                options={[
+                  {
+                    label: t(
+                      "settings.taxMapping.taxonmies.pleaseChoose",
+                      "Please choose a taxonomy"
+                    ),
+                    value: "",
+                  },
+                  ...taxOptions,
+                ]}
+                settings={{
+                  defaultValue: (props as any)[o],
+                  hideLabel: true,
+                  placeholder: t(
                     "settings.taxMapping.taxonmies.pleaseChoose",
                     "Please choose a taxonomy"
                   ),
-                  value: "",
-                },
-                ...taxOptions,
-              ]}
-              settings={{
-                defaultValue: (props as any)[o],
-                hideLabel: true,
-              }}
-            />
-          </Box>
-        </Flex>
-      ))}
+                }}
+              />
+            </Box>
+          </Flex>
+        );
+      })}
     </Box>
   );
 };

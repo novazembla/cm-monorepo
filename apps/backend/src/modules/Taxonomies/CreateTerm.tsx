@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -63,8 +63,16 @@ export const CreateTerm = () => {
   const {
     handleSubmit,
     setError,
+    setValue,
     formState: { isSubmitting, isDirty },
   } = formMethods;
+
+  // the rules of the term follow the flags of its taxonomy (icon key, colours), as in UpdateTerm
+  useEffect(() => {
+    if (!data?.taxonomy) return;
+    setValue("hasIcons", !!data.taxonomy.hasIcons);
+    setValue("hasColor", !!data.taxonomy.hasColor);
+  }, [data, setValue]);
 
   const onSubmit = async (
     newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>

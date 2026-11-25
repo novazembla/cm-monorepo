@@ -157,7 +157,7 @@ export const ROWS = {
     "requiredKey",
   ] as Row,
   /** `string().lowercase().matches(/^[a-z\-\d]+$/).required()` */
-  requiredSlug: ["slug", "type:string", "slug", "ok", "required"] as Row,
+  requiredSlug: ["required", "type:string", "slug", "ok", "required"] as Row,
 };
 
 /** Asserts the outcomes of one field for all probe values. */

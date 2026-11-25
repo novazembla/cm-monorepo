@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { backButtonAccessRules } from "~/config/moduleaccessrules";
 import type * as yup from "yup";
 import type { AnyObjectSchema } from "yup";
-import { object, boolean, mixed, number } from "yup";
+import { object } from "yup";
+import { requiredChoiceShape } from "~/validation/rules";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -93,21 +94,7 @@ export const LocationsCreate = () => {
 
       return {
         ...acc,
-        ...keys.reduce(
-          (acc: any, m: any) => ({
-            ...acc,
-            [m]: boolean(),
-          }),
-          {}
-        ),
-        [`tax_${m.id}`]: mixed().when(keys, {
-          is: (...args: any[]) => {
-            return !!args.find((a) => a);
-          },
-          then: () => boolean(),
-          otherwise: () =>
-            number().typeError("validation.array.minOneItem").required(),
-        }),
+        ...requiredChoiceShape(`tax_${m.id}`, keys),
       };
     }, {});
 

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useConfig } from "~/hooks";
+import { defaultLanguage } from "~/config/internationalization";
 import { isEmptyHtml } from "~/utils";
 import { Box } from "@chakra-ui/react";
 
@@ -11,7 +11,6 @@ export const MultiLangHtml = ({
   addMissingTranslationInfo?: boolean;
 }) => {
   const { t, i18n } = useTranslation();
-  const config = useConfig();
 
   if (!json) return null;
 
@@ -24,7 +23,7 @@ export const MultiLangHtml = ({
       />
     );
 
-  const defVal = json[config.defaultLanguage ?? ""];
+  const defVal = json[defaultLanguage];
 
   let value = json[i18n.language];
 

@@ -293,9 +293,9 @@ test.describe("Events screenshots @events @visual", () => {
     await textbox(page, "Facebook page").fill("keine-url");
     await textbox(page, "Instagram").fill("keine-url");
     await page.getByRole("button", { name: "Save draft" }).click();
-    // the length message renders without its maximum: "at most characters"
+    // the length message names the limit of its field
     await expect(
-      page.getByText("This field must be at most characters long", {
+      page.getByText("This field must be at most 2000 characters long", {
         exact: true,
       })
     ).toHaveCount(1);
@@ -326,7 +326,7 @@ test.describe("Events screenshots @events @visual", () => {
     await insertRichText(page, "Description (DE)", "Ein Abend mit Musik.");
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(
-      page.getByText("This valaue is not unique", { exact: true })
+      page.getByText("This value is not unique", { exact: true })
     ).toBeVisible();
     await blurAtTop(page);
     await settle(page);

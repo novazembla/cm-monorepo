@@ -4,7 +4,9 @@ import {
   resetOnLoadOptions,
 } from "~/components/forms/helpers";
 import type * as yup from "yup";
-import { object, boolean, mixed, number } from "yup";
+import type { AnyObjectSchema } from "yup";
+import { object } from "yup";
+import { requiredChoiceShape } from "~/validation/rules";
 
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -67,7 +69,7 @@ export const TaxonomiesUpdate = () => {
   const [firstMutation, firstMutationResults] = useTaxonomyUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
   const [extendedValidationSchema, setExtendedValidationSchema] =
-    useState(ModuleTaxonomySchema);
+    useState<AnyObjectSchema>(ModuleTaxonomySchema);
 
   const disableForm = firstMutationResults.loading;
 
@@ -99,22 +101,7 @@ export const TaxonomiesUpdate = () => {
           object().shape({
             // t("validation.array.minOneItem", "Please select at least one item")
 
-            ...moduleKeys.reduce(
-              (acc: any, m: any) => ({
-                ...acc,
-                [m]: boolean(),
-              }),
-              {}
-            ),
-
-            modules: mixed().when(moduleKeys, {
-              is: (...args: any[]) => {
-                return !!args.find((a) => a);
-              },
-              then: () => boolean(),
-              otherwise: () =>
-                number().typeError("validation.array.minOneItem").required(),
-            }),
+            ...requiredChoiceShape("modules", moduleKeys),
           })
         )
       );

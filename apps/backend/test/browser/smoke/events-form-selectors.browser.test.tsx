@@ -65,7 +65,7 @@ describe("WP0 smoke: Events form seams U1–U5", () => {
       .element(page.getByRole("combobox", { name: "Publish status" }))
       .toBeVisible();
     await expect
-      .element(page.getByRole("combobox", { name: "Tour author" }))
+      .element(page.getByRole("combobox", { name: "Owner" }))
       .toBeVisible();
 
     // U3 location autocomplete (downshift inputId + labelId -> Chakra FormLabel "locationId-label")

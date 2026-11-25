@@ -167,6 +167,7 @@
   - OPEN-4: the owner select and the CSV file get their own required messages; the other D8 fields use the generic required message.
   - OPEN-5: the Settings screen keeps its hand-set stars.
   - OPEN-6: the unit-test assertion changes the note lists are approved as decided by their entries (beyond D17).
+    - Also the browser test `events/create` UI-c2: the create payload now sends `metaDesc: { de: "" }` instead of `{}` (KB-13601). Stored values do not change for events (the column defaults to `""`); homepage settings keep `""` for an empty language, and on Update a stored NULL in a location's offers or accessibility text is probably saved as `""` (review, not run).
   - OPEN-7: `[BUG]` tests in WP6-owned files are renamed in place by WP5.
   - OPEN-8: the L-V8 visual shot fills 751 characters.
   - OPEN-9: WP5 edits `tours.visual.spec.ts` as the note says.

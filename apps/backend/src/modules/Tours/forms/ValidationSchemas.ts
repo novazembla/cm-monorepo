@@ -1,17 +1,18 @@
-import { string, object, mixed, number } from "yup";
+import { string, object, mixed } from "yup";
 
 import { activeLanguages, defaultLanguage } from "~/config";
+import {
+  galleryImagesRule,
+  requiredNumber,
+  slugRule,
+} from "~/validation/rules";
 
 export const ModuleTourSchemaCreate = object().shape(
   activeLanguages.reduce(
     (acc, lang) => ({
       ...acc,
       [`title_${lang}`]: string().required(),
-      // t("validation.slug.invalidcharacters", "You can only use A-Z, -, and numbers")
-      [`slug_${lang}`]: string()
-        .lowercase()
-        .matches(/^[a-z\-\d]+$/, "validation.slug.invalidcharacters")
-        .required(),
+      [`slug_${lang}`]: slugRule(),
       [`teaser_${lang}`]:
         lang === defaultLanguage
           ? string()
@@ -27,7 +28,7 @@ export const ModuleTourSchemaCreate = object().shape(
       [`distance_${lang}`]: string(),
     }),
     {
-      orderNumber: number().required(),
+      orderNumber: requiredNumber(),
       // distance: string().required(),
     }
   )
@@ -57,7 +58,10 @@ export const ModuleTourSchemaUpdate = ModuleTourSchemaCreate.concat(
               })
             : string(),
       }),
-      {}
+      {
+        // t("validation.owner.required", "Please choose an owner")
+        ownerId: requiredNumber({ required: "validation.owner.required" }),
+      } as any
     )
   )
 );
@@ -80,9 +84,10 @@ export const ModuleTourStopCreateSchema = object().shape(
     }),
     {
       // t("validation.slug.chooselocation", "Please choose a location")
-      locationId: number()
-        .typeError("validation.slug.chooselocation")
-        .required(),
+      locationId: requiredNumber({
+        required: "validation.slug.chooselocation",
+        type: "validation.slug.chooselocation",
+      }),
       path: string(),
     }
   )
@@ -110,7 +115,7 @@ export const ModuleTourStopUpdateSchema = ModuleTourStopCreateSchema.concat(
               })
             : string(),
       }),
-      {}
+      { images: galleryImagesRule() } as any
     )
   )
 );

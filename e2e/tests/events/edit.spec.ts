@@ -81,7 +81,7 @@ test.describe("Events create and edit @events", () => {
     });
   });
 
-  test("[BUG] UI-21 the English list shows a title, not an empty cell, for an event without an English title", async ({
+  test("the English list shows a title, not an empty cell, for an event without an English title", async ({
     page,
   }) => {
     // as the SPA saves it: the Events form has German fields only, so title_en stays empty
@@ -225,7 +225,7 @@ test.describe("Events create and edit @events", () => {
     await page.getByRole("button", { name: "Update", exact: true }).click();
     const error = page
       .getByRole("group", { name: "Zielgruppe" })
-      .getByText("This field is a required field");
+      .getByText("Please select at least one item");
     await expect(error).toBeVisible();
     await expect(savedToast(page)).toBeHidden();
 

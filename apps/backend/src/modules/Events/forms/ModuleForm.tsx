@@ -18,6 +18,7 @@ import i18n from "i18next";
 
 import { locationsSearchGQL } from "@culturemap/core";
 import { yupIsFieldRequired } from "~/validation";
+import { EVENT_FORM_LANGUAGES } from "./ModuleEventValidationSchema";
 import {
   FieldMultiLangInput,
   FieldMultiLangTextEditor,
@@ -116,6 +117,7 @@ export const ModuleForm = ({
                 subject="Event"
                 record={data.event}
                 users={data.adminUsers}
+                isRequired={yupIsFieldRequired("ownerId", validationSchema)}
               />
             </FieldRow>
           </TwoColFieldRow>
@@ -126,11 +128,8 @@ export const ModuleForm = ({
             name="heroImage"
             label={t("forms.heroImage.label", "Featured image")}
             currentImage={data?.event?.heroImage}
-            settings={{
-              imageRequired: false,
-              altRequired: false,
-              creditsRequired: false,
-            }}
+            settings={{}}
+            validationSchema={validationSchema}
             setActiveUploadCounter={setActiveUploadCounter}
             connectWith={{
               heroImageEvents: {
@@ -139,7 +138,7 @@ export const ModuleForm = ({
                 },
               },
             }}
-            activeLanguages={["de"]}
+            activeLanguages={EVENT_FORM_LANGUAGES}
           />
         </>
       );
@@ -169,7 +168,7 @@ export const ModuleForm = ({
         id="title"
         type="text"
         label={t("module.events.forms.event.field.label.title", "Title")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.event?.title,
           placeholder: t(
@@ -177,14 +176,14 @@ export const ModuleForm = ({
             "Event title"
           ),
         }}
-        activeLanguages={["de"]}
+        activeLanguages={EVENT_FORM_LANGUAGES}
       />
       <FieldMultiLangInput
         name="slug"
         id="slug"
         type="text"
         label={t("module.events.forms.event.field.label.slug", "Slug")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.event?.slug,
           placeholder: t(
@@ -192,7 +191,7 @@ export const ModuleForm = ({
             "Slug / URL part"
           ),
         }}
-        activeLanguages={["de"]}
+        activeLanguages={EVENT_FORM_LANGUAGES}
       />
       <Separator mt="10" />
       <TwoColFieldRow>
@@ -293,9 +292,8 @@ export const ModuleForm = ({
           "module.events.forms.event.field.label.description",
           "Description"
         )}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: true,
           defaultValues: data?.event?.description,
           placeholder: t(
             "module.events.forms.event.field.placeholder.description",
@@ -303,7 +301,7 @@ export const ModuleForm = ({
           ),
           maxLength: 2000,
         }}
-        activeLanguages={["de"]}
+        activeLanguages={EVENT_FORM_LANGUAGES}
       />
       <Separator mt="10" />
       <TwoColFieldRow>
@@ -421,13 +419,12 @@ export const ModuleForm = ({
             "module.locations.forms.location.field.label.metaDesc",
             "Meta Description"
           )}
-          isRequired={false}
+          validationSchema={validationSchema}
           settings={{
-            defaultRequired: false,
             defaultValues: data?.event?.metaDesc,
             maxLength: 350,
           }}
-          activeLanguages={["de"]}
+          activeLanguages={EVENT_FORM_LANGUAGES}
         />
       </chakra.fieldset>
       <Separator mt="10" />

@@ -4,7 +4,8 @@ import {
   resetOnLoadOptions,
 } from "~/components/forms/helpers";
 import type * as yup from "yup";
-import { object, boolean, mixed, number } from "yup";
+import { object } from "yup";
+import { requiredChoiceShape } from "~/validation/rules";
 import { Link as RouterLink } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -196,21 +197,7 @@ export const LocationsUpdate = () => {
 
           return {
             ...acc,
-            ...keys.reduce(
-              (acc: any, m: any) => ({
-                ...acc,
-                [m]: boolean(),
-              }),
-              {}
-            ),
-            [`tax_${m.id}`]: mixed().when(keys, {
-              is: (...args: any[]) => {
-                return !!args.find((a) => a);
-              },
-              then: () => boolean(),
-              otherwise: () =>
-                number().typeError("validation.array.minOneItem").required(),
-            }),
+            ...requiredChoiceShape(`tax_${m.id}`, keys),
           };
         },
         {}

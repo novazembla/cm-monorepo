@@ -177,7 +177,7 @@ export const FieldFileUploader = ({
 
   const dropzoneLabel = t(
     "fileuploader.pleasedroporclick",
-    "Drag & drop an file here, or click to select one"
+    "Drag & drop a file here, or click to select one"
   );
 
   const fileUpload = useFileUpload({
@@ -477,7 +477,7 @@ export const FieldFileUploader = ({
                       <Text w="90%">
                         {t(
                           "fileuploader.pleasedroporclick",
-                          "Drag & drop an file here, or click to select one"
+                          "Drag & drop a file here, or click to select one"
                         )}
                       </Text>
                     )}

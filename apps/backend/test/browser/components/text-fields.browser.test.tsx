@@ -657,7 +657,7 @@ describe("TextEditor: headings and lists in the 'full' editor of the Pages form 
     expect(await savePage(r)).toBe("<h2>Heading</h2>");
   });
 
-  it("[BUG] KB-17001 the active H2 button reads 'Remove H2 format'", async () => {
+  it("the active H2 button reads 'Remove H2 format'", async () => {
     renderPage();
     await expect.element(contentEn()).toBeVisible();
     await contentEn().click();
@@ -807,7 +807,7 @@ describe("TextEditor: placeholder (AD-E8)", () => {
 });
 
 describe("TextEditor: placeholder of the form's editors", () => {
-  it("[BUG] KB-18301 an empty 'Offers (EN)' editor shows the placeholder the form gives it ('Location offers')", async () => {
+  it("an empty 'Offers (EN)' editor shows the placeholder the form gives it ('Location offers')", async () => {
     renderUpdate();
     await expect.element(offersEn()).toBeVisible();
     await expect

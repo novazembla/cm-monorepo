@@ -55,7 +55,7 @@ describe("Settings validation schemas: text settings", () => {
   for (const [setting, field] of Object.entries(textFields)) {
     it(`${setting}: validates the field "${field}" as optional text`, async () => {
       expect(Object.keys(schemaOf(setting).fields)).toEqual([field]);
-      // the e-mail setting is not asserted for text that is no address (known bug KB-10451)
+      // the e-mail setting also has the address rule: blank text and 0 are no address, so they are not probed
       await expectField(
         schemaOf(setting),
         field,
@@ -69,18 +69,13 @@ describe("Settings validation schemas: text settings", () => {
 
 describe("Settings validation schemas: map centre", () => {
   const schema = () => schemaOf("centerOfGravity");
-  const row = (code: "lat" | "lng"): Row => [
-    "type:number",
-    "type:number",
-    "type:number",
-    code,
-    "required",
-  ];
+  // an empty or blank field is required, 0 is a coordinate
+  const row: Row = ["required", "type:number", "required", "ok", "required"];
 
-  it("latitude and longitude are required numbers (the value 0 is not asserted: known bug KB-10412)", async () => {
+  it("latitude and longitude are required numbers", async () => {
     expect(Object.keys(schema().fields).sort()).toEqual(["lat", "lng"]);
-    await expectField(schema(), "lat", { lng: 13.4 }, row("lat"), ["zero"]);
-    await expectField(schema(), "lng", { lat: 52.5 }, row("lng"), ["zero"]);
+    await expectField(schema(), "lat", { lng: 13.4 }, row);
+    await expectField(schema(), "lng", { lat: 52.5 }, row);
   });
 
   it("accepts values up to ±90 and ±180 and refuses beyond them", async () => {
@@ -105,10 +100,7 @@ describe("Settings validation schemas: map centre", () => {
     expect(await outcomeAt(schema(), "lat", { lat: "52.5" })).toBe("valid");
     expect(await outcomeAt(schema(), "lat", { lat: "abc" })).toEqual({
       path: "lat",
-      message: {
-        key: "validation.mixed.notType",
-        values: { path: "lat", type: "number" },
-      },
+      message: "validation.number.notANumber",
     });
   });
 });

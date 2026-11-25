@@ -8,7 +8,7 @@ import {
   FieldSwitch,
 } from "~/components/forms";
 import { useModules } from "~/hooks";
-import { yupIsFieldRequired } from "~/validation";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export const TaxonomyForm = ({
   taxonomy,
@@ -27,6 +27,11 @@ export const TaxonomyForm = ({
 }) => {
   const { t } = useTranslation();
   const modules = useModules();
+  // the term rules depend on the flags of the taxonomy (`when`)
+  const ruleValues = {
+    hasIcons: !!taxonomy?.hasIcons,
+    hasColor: !!taxonomy?.hasColor,
+  };
 
   return (
     <>
@@ -35,7 +40,7 @@ export const TaxonomyForm = ({
         id="name"
         type="text"
         label={t("module.taxonomies.forms.taxonomy.field.label.name", "Name")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           placeholder: t(
             "module.taxonomies.forms.taxonomy.field.placeholder.name",
@@ -48,7 +53,7 @@ export const TaxonomyForm = ({
         id="slug"
         type="text"
         label={t("module.taxonomies.forms.taxonomy.field.label.slug", "Slug")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           placeholder: t(
             "module.taxonomies.forms.taxonomy.field.placeholder.slug",
@@ -68,7 +73,8 @@ export const TaxonomyForm = ({
               )}
               name="modules"
               type="checkbox"
-              isRequired={true}
+              // no module is checked yet: the rule asks for at least one
+              isRequired={yupIsFieldRequired("modules", validationSchema, {})}
               options={Object.keys(modules).reduce((acc, key) => {
                 const module: any = modules[key];
                 if (!module.withTaxonomies) return acc;
@@ -165,7 +171,11 @@ export const TaxonomyForm = ({
               )}
               name="iconKey"
               type="text"
-              isRequired={yupIsFieldRequired("iconKey", validationSchema)}
+              isRequired={yupIsFieldRequired(
+                "iconKey",
+                validationSchema,
+                ruleValues
+              )}
               settings={{
                 placeholder: "icon-abc",
               }}
@@ -180,7 +190,11 @@ export const TaxonomyForm = ({
               )}
               name="berlinDeKey"
               type="number"
-              isRequired={yupIsFieldRequired("berlinDeKey", validationSchema)}
+              isRequired={yupIsFieldRequired(
+                "berlinDeKey",
+                validationSchema,
+                ruleValues
+              )}
               settings={{
                 placeholder: "1",
               }}
@@ -200,7 +214,11 @@ export const TaxonomyForm = ({
               )}
               name="color"
               type="text"
-              isRequired={yupIsFieldRequired("color", validationSchema)}
+              isRequired={yupIsFieldRequired(
+                "color",
+                validationSchema,
+                ruleValues
+              )}
               settings={{
                 placeholder: "#ab56cd",
               }}
@@ -215,7 +233,11 @@ export const TaxonomyForm = ({
               )}
               name="colorDark"
               type="text"
-              isRequired={yupIsFieldRequired("colorDark", validationSchema)}
+              isRequired={yupIsFieldRequired(
+                "colorDark",
+                validationSchema,
+                ruleValues
+              )}
               settings={{
                 placeholder: "#6686cd",
               }}

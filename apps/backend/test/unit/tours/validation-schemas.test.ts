@@ -360,7 +360,7 @@ describe("Tours validation schema: tour stop (T-U2)", () => {
         stopValues({ locationId: Number.NaN })
       )
     ).toEqual({ locationId: "validation.slug.chooselocation" });
-    // a field that was never set fails as required (yup's generic message)
+    // a field that was never set gets the same message
     expect(
       await errorPaths(
         ModuleTourStopCreateSchema,

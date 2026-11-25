@@ -1,19 +1,39 @@
-import type { AnyObjectSchema } from "yup";
+import { reach, type AnyObjectSchema, type Schema } from "yup";
 
 /**
- * Whether a field of an object schema carries a plain `required()` rule, which the forms show as a star.
- *
- * The field is described without values, so a field whose rule depends on other fields (`when`) is
- * described by its base schema and gets no star. An array that only has `min(1)` is optional as far as
- * yup is concerned and gets none either.
+ * Whether the field at `path` is required in the form state `values`: a `required()` rule (also inside
+ * `when`, resolved with `values`) or a `oneOf` list without an empty value (`bool().oneOf([true])`).
+ * `path` may be nested (`images[0].alt_de`); `values` only matters for the conditions of a top-level
+ * field.
  */
 export const yupIsFieldRequired = (
-  key: string,
-  yupValidationSchema: AnyObjectSchema | undefined | null
-) => {
-  const field = yupValidationSchema?.fields?.[key];
+  path: string,
+  yupValidationSchema: AnyObjectSchema | undefined | null,
+  values?: Record<string, unknown>
+): boolean => {
+  if (!yupValidationSchema) return false;
+
+  let field: Schema;
+  try {
+    field = reach(yupValidationSchema, path, values) as Schema;
+  } catch {
+    return false;
+  }
 
   if (!field || typeof field.describe !== "function") return false;
 
-  return (field.describe() as { optional?: boolean }).optional === false;
+  const topLevel = !/[.[]/.test(path);
+  const description = field.describe(
+    topLevel && values ? { parent: values, value: values[path] } : undefined
+  ) as { optional?: boolean; oneOf?: unknown[] };
+
+  if (description.optional === false) return true;
+
+  return (
+    Array.isArray(description.oneOf) &&
+    description.oneOf.length > 0 &&
+    description.oneOf.every(
+      (v) => v !== undefined && v !== null && v !== "" && v !== false
+    )
+  );
 };

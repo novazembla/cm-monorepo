@@ -39,145 +39,181 @@ const shown = async (error: Message, language: "en" | "de") => {
   return r.container.textContent ?? "";
 };
 
-describe("German limit in the length message", () => {
-  it("[BUG] KB-10415 the German 'too long' message states the limit", async () => {
-    expect(
-      await shown({ key: "validation.string.max", values: { max: 200 } }, "de")
-    ).toMatch(/200/);
+type Row = {
+  title: string;
+  language: "en" | "de";
+  /** every error must match `expected` */
+  errors: Message[];
+  expected: RegExp | string;
+};
+
+const ROWS: Row[] = [
+  {
+    title: "the German 'too long' message states the limit",
+    language: "de",
+    errors: [{ key: "validation.string.max", values: { max: 200 } }],
+    expected: /200/,
+  },
+  {
+    title: "the English latitude message speaks of latitudes",
+    language: "en",
+    errors: ["validation.number.nolatitude"],
+    expected: /^Latitudes /,
+  },
+  {
+    title: "the German latitude message speaks of Breitengrade",
+    language: "de",
+    errors: ["validation.number.nolatitude"],
+    expected: /^Breitengrade /,
+  },
+  {
+    title: "the German longitude message speaks of Längengrade",
+    language: "de",
+    errors: ["validation.number.nolongitude"],
+    expected: /^Längengrade /,
+  },
+  {
+    title:
+      "the English longitude message speaks of longitudes between -180 and 180",
+    language: "en",
+    errors: ["validation.number.nolongitude"],
+    expected: "Longitudes are numbers between -180.00 and 180.00",
+  },
+  {
+    title:
+      "the signup terms message reads 'Please accept our terms & conditions'",
+    language: "en",
+    errors: ["validation.page.register.acceptedTermsRequiredError"],
+    expected: "Please accept our terms & conditions",
+  },
+  {
+    title: "the Settings latitude message spells 'latitude'",
+    language: "en",
+    errors: ["form.error.notCorrectLatitude"],
+    expected: "This seems not to be a latitude value",
+  },
+  {
+    title: "the 'date too late' message reads 'must be earlier than'",
+    language: "en",
+    errors: [{ key: "validation.date.max", values: { max: "2030-01-01" } }],
+    expected: /must be earlier than 2030-01-01/,
+  },
+  {
+    title: "the upper case message reads 'an upper case string'",
+    language: "en",
+    errors: [{ key: "validation.string.uppercase", values: {} }],
+    expected: /an upper case string/,
+  },
+  {
+    title:
+      "the German 'select at least one item' message uses the formal address",
+    language: "de",
+    errors: ["validation.array.minOneItem"],
+    expected: /wählen Sie/,
+  },
+  {
+    title: "the German login password message writes 'Ihr Passwort'",
+    language: "de",
+    errors: ["validation.page.login.passwordRequiredError"],
+    expected: /Ihr Passwort/,
+  },
+  {
+    title: "the German signup password message writes 'Ihr Passwort'",
+    language: "de",
+    errors: ["validation.page.register.passwordRequiredError"],
+    expected: /Ihr Passwort/,
+  },
+  {
+    title:
+      "the German email required message writes 'E-Mail-Adresse' like the email format message",
+    language: "de",
+    errors: [
+      "validation.string.email",
+      "validation.page.login.emailRequiredError",
+    ],
+    expected: /E-Mail-Adresse/,
+  },
+  {
+    title: "the German slug message writes 'ausschließlich'",
+    language: "de",
+    errors: ["validation.slug.invalidcharacters"],
+    expected: /ausschließlich/,
+  },
+  {
+    title:
+      "the German 'greater than' message writes 'größer' like the 'at least' message",
+    language: "de",
+    errors: [
+      { key: "validation.number.min", values: { min: 1 } },
+      { key: "validation.number.moreThan", values: { more: 1 } },
+    ],
+    expected: /größer/,
+  },
+  {
+    title: "the German 'must not be one of' message says 'nicht'",
+    language: "de",
+    errors: [{ key: "validation.mixed.notOneOf", values: { values: "a, b" } }],
+    expected: /nicht/,
+  },
+  {
+    title: "the German array length message reads 'Dieses Feld muss'",
+    language: "de",
+    errors: [{ key: "validation.array.length", values: { length: 2 } }],
+    expected: /^Dieses Feld muss/,
+  },
+  {
+    title: "the German text length message names the field ('in diesem Feld')",
+    language: "de",
+    errors: [{ key: "validation.string.length", values: { length: 5 } }],
+    expected: /in diesem Feld/,
+  },
+  {
+    title: "the German ticket fee message spells 'Veranstaltung'",
+    language: "de",
+    errors: ["validation.slug.ticketFee"],
+    expected: /Veranstaltung/,
+  },
+];
+
+describe("message texts", () => {
+  it.each(ROWS)("$title", async (row) => {
+    for (const error of row.errors) {
+      const text = await shown(error, row.language);
+      if (typeof row.expected === "string") expect(text).toBe(row.expected);
+      else expect(text).toMatch(row.expected);
+    }
   });
 });
 
-describe("Latitude and longitude messages", () => {
-  it("[BUG] KB-10413 the English latitude message speaks of latitudes", async () => {
-    expect(await shown("validation.number.nolatitude", "en")).toMatch(
-      /^Latitudes /
-    );
-  });
+// the account screens (login, password request and reset, profile, users, suggestion) in German
+const ACCOUNT_KEYS = [
+  "page.passwordreset.title",
+  "page.passwordreset.youCanNowLogin",
+  "page.passwordreset.form_field_password_placeholder",
+  "page.passwordreset.form_field_password_confirm_placeholder",
+  "page.passwordreset.form_field_password_confirmation_label",
+  "module.profile.data.title.emailverificationstatus.notverified",
+  "page.login.form_field_login_label",
+  "page.login.form_field_login_placeholder",
+  "page.passwordrequest.form_field_email_label",
+  "page.passwordrequest.form_field_email_placeholder",
+  "page.register.form_field_registration_placeholder",
+  "users.fields.label.email",
+  "users.fields.label.email verified",
+  "location.suggestion.fieldName.email",
+];
 
-  it("[BUG] KB-10413 the German latitude message speaks of Breitengrade", async () => {
-    expect(await shown("validation.number.nolatitude", "de")).toMatch(
-      /^Breitengrade /
-    );
-  });
-
-  it("[BUG] KB-10413 the German longitude message speaks of Längengrade", async () => {
-    expect(await shown("validation.number.nolongitude", "de")).toMatch(
-      /^Längengrade /
-    );
-  });
-
-  it("the English longitude message speaks of longitudes between -180 and 180", async () => {
-    expect(await shown("validation.number.nolongitude", "en")).toBe(
-      "Longitudes are numbers between -180.00 and 180.00"
-    );
-  });
-});
-
-describe("English message texts", () => {
-  it("[BUG] KB-10418 the signup terms message reads 'Please accept our terms & conditions'", async () => {
-    expect(
-      await shown("validation.page.register.acceptedTermsRequiredError", "en")
-    ).toBe("Please accept our terms & conditions");
-  });
-
-  it("[BUG] KB-10418 the Settings latitude message spells 'latitude'", async () => {
-    expect(await shown("form.error.notCorrectLatitude", "en")).not.toMatch(
-      /latitiude/
-    );
-  });
-
-  it("[BUG] KB-10418 the 'date too late' message reads 'must be earlier than'", async () => {
-    expect(
-      await shown(
-        { key: "validation.date.max", values: { max: "2030-01-01" } },
-        "en"
-      )
-    ).toMatch(/must be earlier than 2030-01-01/);
-  });
-
-  it("[BUG] KB-10418 the upper case message reads 'an upper case string'", async () => {
-    expect(
-      await shown({ key: "validation.string.uppercase", values: {} }, "en")
-    ).toMatch(/an upper case string/);
-  });
-});
-
-describe("German message texts", () => {
-  it("[BUG] KB-10419 the German 'select at least one item' message uses the formal address", async () => {
-    expect(await shown("validation.array.minOneItem", "de")).toMatch(
-      /wählen Sie/
-    );
-  });
-
-  it("[BUG] KB-10419 the German login password message writes 'Ihr Passwort'", async () => {
-    expect(
-      await shown("validation.page.login.passwordRequiredError", "de")
-    ).toMatch(/Ihr Passwort/);
-  });
-
-  it("[BUG] KB-10419 the German signup password message writes 'Ihr Passwort'", async () => {
-    expect(
-      await shown("validation.page.register.passwordRequiredError", "de")
-    ).toMatch(/Ihr Passwort/);
-  });
-
-  it("[BUG] KB-10419 the German email required message writes 'E-Mail-Adresse' like the email format message", async () => {
-    expect(await shown("validation.string.email", "de")).toMatch(
-      /E-Mail-Adresse/
-    );
-    expect(
-      await shown("validation.page.login.emailRequiredError", "de")
-    ).toMatch(/E-Mail-Adresse/);
-  });
-
-  it("[BUG] KB-10419 the German slug message writes 'ausschließlich'", async () => {
-    expect(await shown("validation.slug.invalidcharacters", "de")).toMatch(
-      /ausschließlich/
-    );
-  });
-
-  it("[BUG] KB-10419 the German 'greater than' message writes 'größer' like the 'at least' message", async () => {
-    expect(
-      await shown({ key: "validation.number.min", values: { min: 1 } }, "de")
-    ).toMatch(/größer/);
-    expect(
-      await shown(
-        { key: "validation.number.moreThan", values: { more: 1 } },
-        "de"
-      )
-    ).toMatch(/größer/);
-  });
-
-  it("[BUG] KB-10419 the German 'must not be one of' message says 'nicht'", async () => {
-    expect(
-      await shown(
-        { key: "validation.mixed.notOneOf", values: { values: "a, b" } },
-        "de"
-      )
-    ).toMatch(/nicht/);
-  });
-
-  it("[BUG] KB-10419 the German array length message reads 'Dieses Feld muss'", async () => {
-    expect(
-      await shown(
-        { key: "validation.array.length", values: { length: 2 } },
-        "de"
-      )
-    ).toMatch(/^Dieses Feld muss/);
-  });
-
-  it("[BUG] KB-10419 the German text length message names the field ('in diesem Feld')", async () => {
-    expect(
-      await shown(
-        { key: "validation.string.length", values: { length: 5 } },
-        "de"
-      )
-    ).toMatch(/in diesem Feld/);
-  });
-
-  it("[BUG] KB-10419 the German ticket fee message spells 'Veranstaltung'", async () => {
-    expect(await shown("validation.slug.ticketFee", "de")).toMatch(
-      /Veranstaltung/
-    );
+describe("German account texts", () => {
+  it("[BUG] KB-20502 the German account texts use the formal Sie and spell 'E-Mail-Adresse' one way", async () => {
+    const informal =
+      /\b(dein|deine|deinen|deinem|deiner|Setze|Überprüfe)\b|\bihr\b/;
+    const wrongSpelling = /(?<!E-)Email-?[Aa]dresse/;
+    const offending: string[] = [];
+    for (const key of ACCOUNT_KEYS) {
+      const text = await shown(key, "de");
+      if (informal.test(text) || wrongSpelling.test(text))
+        offending.push(`${key}: ${text}`);
+    }
+    expect(offending).toEqual([]);
   });
 });

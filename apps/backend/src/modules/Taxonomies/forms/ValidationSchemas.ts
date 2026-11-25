@@ -1,17 +1,14 @@
 import { string, object, boolean, mixed } from "yup";
 
 import { activeLanguages } from "~/config";
+import { hexColorRule, slugRule } from "~/validation/rules";
 
 export const ModuleTaxonomySchema = object().shape(
   activeLanguages.reduce(
     (acc, lang) => ({
       ...acc,
       [`name_${lang}`]: string().required(),
-      // t("validation.slug.invalidcharacters", "You can only use A-Z, -, and numbers")
-      [`slug_${lang}`]: string()
-        .lowercase()
-        .matches(/^[a-z\-\d]+$/, "validation.slug.invalidcharacters")
-        .required(),
+      [`slug_${lang}`]: slugRule(),
     }),
     {
       hasIcons: boolean(),
@@ -28,17 +25,12 @@ export const ModuleTermSchema = object().shape(
     (acc, lang) => ({
       ...acc,
       [`name_${lang}`]: string().required(),
-      // t("validation.slug.invalidcharacters", "You can only use A-Z, -, and numbers")
-      [`slug_${lang}`]: string()
-        .lowercase()
-        .matches(/^[a-z\-\d]+$/, "validation.slug.invalidcharacters")
-        .required(),
+      [`slug_${lang}`]: slugRule(),
     }),
     {
       hasIcons: boolean(),
       iconKey: mixed().when("hasIcons", {
         is: true,
-        // t("validation.slug.notahexcolor", "Please provide a valid HEX color (like #a8f or #f9ad9f")
         then: () => string().required(),
         otherwise: () => string().nullable(),
       }),
@@ -46,23 +38,12 @@ export const ModuleTermSchema = object().shape(
       hasColor: boolean(),
       color: mixed().when("hasColor", {
         is: true,
-        // t("validation.slug.notahexcolor", "Please provide a valid HEX color (like #a8f or #f9ad9f")
-        then: () =>
-          string()
-            .matches(
-              /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/,
-              "validation.slug.notahexcolor"
-            )
-            .required(),
+        then: () => hexColorRule({ required: true }),
         otherwise: () => string().nullable(),
       }),
       colorDark: mixed().when("hasColor", {
         is: true,
-        then: () =>
-          string().matches(
-            /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/,
-            "validation.slug.notahexcolor"
-          ),
+        then: () => hexColorRule({ required: false }),
         otherwise: () => string().nullable(),
       }),
     }

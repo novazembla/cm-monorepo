@@ -61,6 +61,7 @@ import {
 import { multiLangRHFormDataToJson } from "~/utils";
 
 import { ModuleDashboardSchema } from "./forms";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 import { multiLangFields } from "./moduleConfig";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
@@ -322,7 +323,10 @@ export const DashBoard = () => {
                                   "module.homepage.field.type.label",
                                   "Type"
                                 )}
-                                isRequired={true}
+                                isRequired={yupIsFieldRequired(
+                                  "highlights[0].type",
+                                  ModuleDashboardSchema
+                                )}
                                 options={[
                                   {
                                     value: "location",
@@ -358,13 +362,16 @@ export const DashBoard = () => {
                             </Box>
                             <Box flexGrow={2} px="3">
                               <FieldSingleSelectAutocomplete
-                                name={`highlights.${index}.item`}
+                                name={`highlights[${index}].item`}
                                 id={`highlights[${index}].item`}
                                 label={t(
                                   "module.homepage.forms.field.label.searchitem",
                                   "Search item"
                                 )}
-                                isRequired={false}
+                                isRequired={yupIsFieldRequired(
+                                  "highlights[0].item",
+                                  ModuleDashboardSchema
+                                )}
                                 item={f.item}
                                 searchQueryGQL={searchGQL}
                                 searchQueryDataKey={`${currentType}s`}
@@ -511,9 +518,8 @@ export const DashBoard = () => {
                   "module.homepage.field.label.missionStatement",
                   "Mission statement"
                 )}
-                isRequired={false}
+                validationSchema={ModuleDashboardSchema}
                 settings={{
-                  defaultRequired: true,
                   defaultValues: getJsonValue(
                     data?.settings,
                     "missionStatement"
@@ -534,7 +540,10 @@ export const DashBoard = () => {
                     "module.homepage.forms.field.label.missionStatementPage",
                     "Mission Statement Page"
                   )}
-                  isRequired={true}
+                  isRequired={yupIsFieldRequired(
+                    "missionStatementPage",
+                    ModuleDashboardSchema
+                  )}
                   item={data?.settings?.reduce((acc: any, setting: any) => {
                     if (
                       setting.key === "missionStatementPage" &&
@@ -580,9 +589,8 @@ export const DashBoard = () => {
                     "module.locations.forms.location.field.label.metaDesc",
                     "Meta Description"
                   )}
-                  isRequired={false}
+                  validationSchema={ModuleDashboardSchema}
                   settings={{
-                    defaultRequired: false,
                     defaultValues: getJsonValue(data?.settings, "metaDesc"),
                     maxLength: 350,
                   }}

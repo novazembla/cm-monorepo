@@ -102,7 +102,7 @@ test.describe("Events export and import @events", () => {
     // upload through the drop zone's file chooser
     const chooserP = page.waitForEvent("filechooser");
     await page
-      .getByText("Drag & drop an file here, or click to select one")
+      .getByText("Drag & drop a file here, or click to select one")
       .click();
     await (await chooserP).setFiles({
       name: "events-juni.csv",

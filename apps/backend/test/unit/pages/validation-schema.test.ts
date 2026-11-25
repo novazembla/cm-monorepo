@@ -44,6 +44,8 @@ const base = () => ({
   title_en: "Title",
   slug_de: "titel",
   slug_en: "title",
+  intro_de: "<p>Anriss</p>",
+  intro_en: "<p>Intro</p>",
   content_de: "<p>Inhalt</p>",
   content_en: "<p>Content</p>",
 });
@@ -69,11 +71,22 @@ describe("Pages validation schema: create", () => {
       await expectField(Create, `title_${lang}`, base(), ROWS.requiredString);
       await expectField(Create, `slug_${lang}`, base(), ROWS.requiredSlug);
     });
-
-    it(`intro_${lang} is optional`, async () => {
-      await expectField(Create, `intro_${lang}`, base(), ROWS.optionalString);
-    });
   }
+
+  it("intro of the default language is required (visible text), the other language's intro is optional", async () => {
+    await expectField(
+      Create,
+      `intro_${defaultLanguage}`,
+      base(),
+      ROWS.requiredHtml
+    );
+    await expectField(
+      Create,
+      `intro_${otherLanguage}`,
+      base(),
+      ROWS.optionalString
+    );
+  });
 
   it("content of the default language is required (visible text), the other language's content is optional", async () => {
     await expectField(
@@ -121,6 +134,7 @@ describe("Pages validation schema: create", () => {
         "slug_en",
         "title_de",
         "title_en",
+        `intro_${defaultLanguage}`,
         `content_${defaultLanguage}`,
       ].sort()
     );

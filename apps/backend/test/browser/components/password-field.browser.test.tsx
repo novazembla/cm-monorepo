@@ -41,7 +41,7 @@ describe("FieldInput password reveal", () => {
     await expect.element(passwordInput()).toHaveAttribute("type", "password");
   });
 
-  it("[BUG] KB-12103 the reveal button is labelled 'Show' while the password is hidden and 'Hide' while it is shown (AG-CM14)", async () => {
+  it("the reveal button is labelled 'Show' while the password is hidden and 'Hide' while it is shown (AG-CM14)", async () => {
     renderWithProviders(<PasswordForm />);
     await expect.element(passwordInput()).toHaveAttribute("type", "password");
 

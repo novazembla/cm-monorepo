@@ -8,11 +8,12 @@ import { TwoColFieldRow } from "./TwoColFieldRow";
 import { useConfig } from "~/hooks";
 import { FieldRow } from "./FieldRow";
 import { flattenErrors } from ".";
+import type { AnyObjectSchema } from "yup";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export interface FieldMultiLangInputSettings {
   onChange?: ChangeEventHandler;
   required?: boolean;
-  defaultRequired?: boolean;
   autoComplete?: string;
   className?: string;
   placeholder?: string;
@@ -40,10 +41,16 @@ export const FieldMultiLangInput = ({
   isRequired,
   isDisabled,
   activeLanguages,
+  validationSchema,
+  requiredValues,
 }: {
   settings?: FieldMultiLangInputSettings;
   id: string;
+  /** requires every language; without it the star of a language follows the rule of `validationSchema` */
   isRequired?: boolean;
+  validationSchema?: AnyObjectSchema | null;
+  /** the form state the conditions of the rule are resolved with (`when`) */
+  requiredValues?: Record<string, unknown>;
   isDisabled?: boolean;
   label: string;
   name: string;
@@ -81,8 +88,8 @@ export const FieldMultiLangInput = ({
       const field_id = `${id}_${lang}`;
       const field_name = `${name}_${lang}`;
       const field_required =
-        isRequired ||
-        (lang === config.defaultLanguage && settings?.defaultRequired === true);
+        !!isRequired ||
+        yupIsFieldRequired(field_name, validationSchema, requiredValues);
       const { ref, onBlur, onChange } = register(field_id, {
         required: field_required,
       });

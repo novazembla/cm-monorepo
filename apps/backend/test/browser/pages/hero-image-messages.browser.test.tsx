@@ -18,7 +18,7 @@ import { hasStar, messageAt } from "../form-messages-content/helpers";
 import { BUG_ASSERT, button, heroGroup, textbox } from "./helpers";
 
 describe("Pages Update: hero image alt text and credits", () => {
-  it("[BUG] KB-10420 the hero image alt text and credits with the required star are the fields that show the required message AG-PG5", async () => {
+  it("the hero image alt text and credits with the required star are the fields that show the required message AG-PG5", async () => {
     mockWindowFetch();
     const empty = { de: "", en: "" };
     const r = renderWithProviders(<PagesUpdate />, {

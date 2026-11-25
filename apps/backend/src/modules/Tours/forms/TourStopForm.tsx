@@ -12,13 +12,14 @@ import {
   FieldSingleSelectAutocomplete,
 } from "~/components/forms";
 import { getMultilangValue } from "~/utils";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
 export const TourStopForm = ({
   data,
   // errors,
   action,
-  // validationSchema,
+  validationSchema,
   setActiveUploadCounter,
 }: {
   data?: any;
@@ -48,7 +49,7 @@ export const TourStopForm = ({
         id="title"
         type="text"
         label={t("module.tours.forms.tourStop.field.label.title", "Title")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.tourStopRead?.title,
           placeholder: t(
@@ -63,7 +64,7 @@ export const TourStopForm = ({
           name="locationId"
           id="locationId"
           label={t("forms.field.label.location", "Location")}
-          isRequired={true}
+          isRequired={yupIsFieldRequired("locationId", validationSchema)}
           item={
             data?.tourStopRead?.location && data?.tourStopRead?.location?.id
               ? {
@@ -88,9 +89,8 @@ export const TourStopForm = ({
         id="teaser"
         type="basic"
         label={t("module.tours.forms.tourStop.field.label.teaser", "Intro")}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: true,
           maxLength: 200,
           defaultValues: data?.tourStopRead?.teaser,
           placeholder: t(
@@ -109,9 +109,8 @@ export const TourStopForm = ({
           "module.tours.forms.tourStop.field.label.description",
           "Description"
         )}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: true,
           defaultValues: data?.tourStopRead?.description,
           placeholder: t(
             "module.tours.forms.tourStop.field.placeholder.description",
@@ -128,11 +127,8 @@ export const TourStopForm = ({
             label={t("forms.heroImage.label", "Featured image")}
             currentImage={data?.tourStopRead?.heroImage}
             setActiveUploadCounter={setActiveUploadCounter}
-            settings={{
-              imageRequired: false,
-              altRequired: true,
-              creditsRequired: true,
-            }}
+            settings={{}}
+            validationSchema={validationSchema}
             connectWith={{
               heroImageTourStops: {
                 connect: {
@@ -149,11 +145,8 @@ export const TourStopForm = ({
                 name="images"
                 label={t("forms.images.label", "Images")}
                 currentImages={data?.tourStopRead?.images}
-                settings={{
-                  imageRequired: false,
-                  altRequired: false,
-                  creditsRequired: false,
-                }}
+                settings={{}}
+                validationSchema={validationSchema}
                 setActiveUploadCounter={setActiveUploadCounter}
                 connectWith={{
                   tourStops: {
@@ -189,9 +182,8 @@ export const TourStopForm = ({
             "module.locations.forms.location.field.label.metaDesc",
             "Meta Description"
           )}
-          isRequired={false}
+          validationSchema={validationSchema}
           settings={{
-            defaultRequired: false,
             defaultValues: data?.tourStopRead?.metaDesc,
             maxLength: 350,
           }}

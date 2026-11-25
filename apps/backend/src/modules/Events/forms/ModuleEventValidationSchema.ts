@@ -1,10 +1,14 @@
 import { string, object, number, mixed, boolean } from "yup";
 
-import { activeLanguages, defaultLanguage } from "~/config";
+import { activeLanguages } from "~/config";
+import { requiredNumber, slugRule } from "~/validation/rules";
+
+/** The event form shows the German fields only, so the hero image rule applies to German. */
+export const EVENT_FORM_LANGUAGES = ["de"];
 
 export const ModuleEventCreateSchema = object().shape({
   title_de: string().required(),
-  slug_de: string().required(),
+  slug_de: slugRule(),
   description_de: string()
     .nonEmptyHtml({ max: 2000 })
     .required("validation.mixed.required"),
@@ -28,24 +32,24 @@ export const ModuleEventUpdateSchema = ModuleEventCreateSchema.concat(
     activeLanguages.reduce(
       (acc: any, lang: any) => ({
         ...acc,
-        [`heroImage_alt_${lang}`]:
-          lang === defaultLanguage
-            ? mixed().when("heroImage", {
-                is: (value: any) => value && !isNaN(value) && value > 0,
-                then: () => string().required(),
-                otherwise: () => string(),
-              })
-            : string(),
-        [`heroImage_credits_${lang}`]:
-          lang === defaultLanguage
-            ? mixed().when("heroImage", {
-                is: (value: any) => value && !isNaN(value) && value > 0,
-                then: () => string().required(),
-                otherwise: () => string(),
-              })
-            : string(),
+        [`heroImage_alt_${lang}`]: EVENT_FORM_LANGUAGES.includes(lang)
+          ? mixed().when("heroImage", {
+              is: (value: any) => value && !isNaN(value) && value > 0,
+              then: () => string().required(),
+              otherwise: () => string(),
+            })
+          : string(),
+        [`heroImage_credits_${lang}`]: EVENT_FORM_LANGUAGES.includes(lang)
+          ? mixed().when("heroImage", {
+              is: (value: any) => value && !isNaN(value) && value > 0,
+              then: () => string().required(),
+              otherwise: () => string(),
+            })
+          : string(),
       }),
       {
+        // t("validation.owner.required", "Please choose an owner")
+        ownerId: requiredNumber({ required: "validation.owner.required" }),
         // t("validation.image.required", "Please upload an image")
         // heroImage: mixed().test(
         //   'is-required-image',

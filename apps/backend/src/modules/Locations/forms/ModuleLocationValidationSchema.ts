@@ -1,26 +1,27 @@
-import { string, object, number, mixed, array } from "yup";
+import { string, object, number, mixed } from "yup";
 import { activeLanguages, defaultLanguage } from "~/config";
+import {
+  galleryImagesRule,
+  latitudeRule,
+  longitudeRule,
+  requiredNumber,
+  slugRule,
+} from "~/validation/rules";
 
 export const ModuleLocationCreateSchema = object().shape({
   ...activeLanguages.reduce(
     (acc, lang) => ({
       ...acc,
       [`title_${lang}`]: string().required(),
-      // t("validation.slug.invalidcharacters", "You can only use A-Z, -, and numbers")
-      [`slug_${lang}`]: string()
-        .lowercase()
-        .matches(/^[a-z\-\d]+$/, "validation.slug.invalidcharacters")
-        .required(),
+      [`slug_${lang}`]: slugRule(),
 
       [`description_${lang}`]: string().html({ max: 2000 }),
-      [`offers_${lang}`]: string().html({ max: 600 }),
-      [`accessibilityInformation_${lang}`]: string().html({ max: 600 }),
+      [`offers_${lang}`]: string().html({ max: 750 }),
+      [`accessibilityInformation_${lang}`]: string().html({ max: 750 }),
     }),
     {
-      lat: number().required().latitude(),
-      // yup 1 checks "required" before the other rules; an empty longitude keeps saying what the range rule
-      // said when it ran first
-      lng: number().longitude().required("validation.number.nolongitude"),
+      lat: latitudeRule(),
+      lng: longitudeRule(),
       co: string(),
       street1: string().required(),
       street2: string(),
@@ -41,21 +42,7 @@ export const ModuleLocationCreateSchema = object().shape({
       agency: string(),
     }
   ),
-  images: array().of(
-    object().shape({
-      id: number().typeError("validation.image.required").required(),
-      ...activeLanguages.reduce(
-        (acc, lang) => ({
-          ...acc,
-          [`alt_${lang}`]:
-            lang === defaultLanguage ? string().required() : string(),
-          [`credits_${lang}`]:
-            lang === defaultLanguage ? string().required() : string(),
-        }),
-        {}
-      ),
-    })
-  ),
+  images: galleryImagesRule(),
 });
 
 export const ModuleDataExportCreateSchema = object().shape({
@@ -94,6 +81,8 @@ export const ModuleLocationUpdateSchema = ModuleLocationCreateSchema.concat(
         //   },
         // ),
         geoCodingInfo: mixed().nullable(),
+        // t("validation.owner.required", "Please choose an owner")
+        ownerId: requiredNumber({ required: "validation.owner.required" }),
       } as any
     )
   )

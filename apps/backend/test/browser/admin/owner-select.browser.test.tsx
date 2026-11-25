@@ -121,7 +121,7 @@ describe("Owner select: events", () => {
     await expect.element(ownerSelect(), BUG_ASSERT).toBeDisabled();
   });
 
-  it("[BUG] KB-601 the owner select on the event form is labelled 'Owner'", async () => {
+  it("the owner select on the event form is labelled 'Owner'", async () => {
     renderEvent("editor", 2);
     await expect.element(titleDe()).toHaveValue("Jazzabend");
     await expect.element(ownerSelect()).toBeVisible();

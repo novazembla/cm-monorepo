@@ -14,6 +14,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
 import type { AnyObjectSchema } from "yup";
+import { outcomeAt } from "../../support/schema-matrix";
 
 vi.mock("~/config", async () => ({
   ...(await vi.importActual<Record<string, unknown>>(
@@ -62,6 +63,7 @@ const validValues = (overrides: Record<string, unknown> = {}) => ({
   twitter: "",
   instagram: "",
   youtube: "",
+  ownerId: 2,
   ...overrides,
 });
 
@@ -327,6 +329,23 @@ describe("Locations validation schema: update (hero image)", () => {
       );
       expect(paths, `heroImage = ${heroImage}`).toEqual([]);
     }
+  });
+
+  it("requires an owner: an empty owner select says so, 0 counts as a number", async () => {
+    for (const ownerId of [undefined, null, "", " "])
+      expect(
+        await outcomeAt(ModuleLocationUpdateSchema, "ownerId", {
+          ...validValues(),
+          ownerId,
+        }),
+        String(ownerId)
+      ).toEqual({ path: "ownerId", message: "validation.owner.required" });
+    expect(
+      await outcomeAt(ModuleLocationUpdateSchema, "ownerId", {
+        ...validValues(),
+        ownerId: 0,
+      })
+    ).toBe("valid");
   });
 
   it("keeps every create rule", async () => {

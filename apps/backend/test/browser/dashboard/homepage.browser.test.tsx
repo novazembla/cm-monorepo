@@ -201,7 +201,7 @@ it("a highlight row without an item can change its type, and the item search the
   await expect.element(typeSelect(newRow)).toBeDisabled();
 });
 
-it("[BUG] KB-11602 a highlight row without an item is refused on save, with a message on that row AG-DB5", async () => {
+it("a highlight row without an item is refused on save, with a message on that row AG-DB5", async () => {
   const r = await renderLoaded();
 
   await page.getByRole("button", { name: "Add highlight" }).click();

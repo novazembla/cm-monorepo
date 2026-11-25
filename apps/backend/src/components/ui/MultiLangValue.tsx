@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useConfig } from "~/hooks";
+import { defaultLanguage } from "~/config/internationalization";
 
 export const MultiLangValue = ({
   json,
@@ -7,20 +7,19 @@ export const MultiLangValue = ({
   json?: Record<string, string> | string;
 }) => {
   const { t, i18n } = useTranslation();
-  const config = useConfig();
 
   if (!json) return <></>;
 
   if (typeof json === "string") return <>{json}</>;
 
-  const defVal = json[config.defaultLanguage ?? ""]
-    ? `${json[config.defaultLanguage ?? ""]}`
-    : undefined;
+  const marker = t("translationnotfound", "Trans. not found");
 
-  const value =
-    json[i18n.language] ??
-    defVal ??
-    t("translationnotfound", "Trans. not found");
+  // an empty translation is not a missing one: it shows the marker, not the other language
+  const current = json[i18n.language];
+  if (typeof current === "string" && current.trim() === "")
+    return <>{marker}</>;
 
-  return <>{value}</>;
+  const defVal = json[defaultLanguage] ? `${json[defaultLanguage]}` : undefined;
+
+  return <>{current ?? defVal ?? marker}</>;
 };

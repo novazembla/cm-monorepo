@@ -14,7 +14,7 @@ export interface i18nTranslationProps {
   regex?: RegExp;
 }
 
-// t('validation.notunique', "This valaue is not unique")
+// t('validation.notunique', "This value is not unique")
 // t('validation.slugsdiffer', "The slugs of the languages must differ, this slug is the same in another language")
 
 export const mixed = {
@@ -174,7 +174,7 @@ export const date = {
     values: { path, min },
   }),
 
-  // t('validation.date.max', 'This field must be at earlier than {{max}}')
+  // t('validation.date.max', 'This field must be earlier than {{max}}')
   max: ({ path, max }: i18nTranslationProps) => ({
     key: "validation.date.max",
     values: { path, max },

@@ -76,7 +76,7 @@ describe("Taxonomy Create save", () => {
     await expect.poll(() => r.history.location.pathname).toBe("/taxonomies");
   });
 
-  it("[BUG] KB-11701 the Create screen's breadcrumb reads 'Add new taxonomy' AG-TX1", async () => {
+  it("the Create screen's breadcrumb reads 'Add new taxonomy' AG-TX1", async () => {
     renderCreate();
     const heading = page.getByRole("heading", { level: 2 });
     await expect
@@ -89,7 +89,7 @@ describe("Taxonomy Create save", () => {
       .toMatchTextContent(/Add new taxonomy$/);
   });
 
-  it("[BUG] KB-11701 German UI: the Create screen's breadcrumb reads 'Neue Taxonomie hinzufügen' AG-TX1", async () => {
+  it("German UI: the Create screen's breadcrumb reads 'Neue Taxonomie hinzufügen' AG-TX1", async () => {
     renderWithProviders(<TaxonomiesCreate />, {
       ...TAXONOMY_CREATE_ROUTE,
       user: "administrator",

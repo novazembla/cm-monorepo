@@ -109,8 +109,14 @@ describe("Taxonomies validation schema: term", () => {
   });
 
   /** colour rules when `hasColor` is true: required (`color`) / optional (`colorDark`) hex colour */
-  const hexRequired: Row = ["hex", "type:string", "hex", "hex", "required"];
-  const hexOptional: Row = ["hex", "type:string", "hex", "hex", "ok"];
+  const hexRequired: Row = [
+    "required",
+    "type:string",
+    "hex",
+    "hex",
+    "required",
+  ];
+  const hexOptional: Row = ["ok", "type:string", "hex", "hex", "ok"];
 
   it("has exactly these fields", () => {
     expect(Object.keys(Term.fields).sort()).toEqual(

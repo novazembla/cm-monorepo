@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type * as yup from "yup";
-import { object, boolean, mixed, number } from "yup";
+import { object } from "yup";
+import { requiredChoiceShape } from "~/validation/rules";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -65,24 +66,7 @@ export const TaxonomiesCreate = () => {
     object().shape({
       // t("validation.array.minOneItem", "Please select at least one item")
 
-      ...moduleKeys.reduce(
-        (acc: any, m: any) => ({
-          ...acc,
-          [m]: boolean(),
-        }),
-        {}
-      ),
-
-      modules: mixed().when(moduleKeys, {
-        is: (...args: any[]) => {
-          return !!args.find((a) => a);
-        },
-        then: () => boolean(),
-        otherwise: () =>
-          number()
-            .typeError("validation.array.minOneItem")
-            .required("validation.array.minOneItem"),
-      }),
+      ...requiredChoiceShape("modules", moduleKeys),
     })
   );
 

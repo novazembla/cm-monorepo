@@ -8,7 +8,8 @@ import {
   updateButtonAccessRules,
 } from "~/config/moduleaccessrules";
 import type * as yup from "yup";
-import { object, boolean, mixed, number } from "yup";
+import { object } from "yup";
+import { requiredChoiceShape } from "~/validation/rules";
 import pick from "lodash/pick";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
@@ -203,21 +204,7 @@ export const EventsUpdate = () => {
 
           return {
             ...acc,
-            ...keys.reduce(
-              (acc: any, m: any) => ({
-                ...acc,
-                [m]: boolean(),
-              }),
-              {}
-            ),
-            [`tax_${m.id}`]: mixed().when(keys, {
-              is: (...args: any[]) => {
-                return !!args.find((a) => a);
-              },
-              then: () => boolean(),
-              otherwise: () =>
-                number().typeError("validation.array.minOneItem").required(),
-            }),
+            ...requiredChoiceShape(`tax_${m.id}`, keys),
           };
         },
         {}

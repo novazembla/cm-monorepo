@@ -5,10 +5,11 @@ import { useConfig } from "~/hooks";
 import { FieldRow } from "./FieldRow";
 import { TextEditorTypes } from "./TextEditor";
 import { FieldTextEditor } from "./FieldTextEditor";
+import type { AnyObjectSchema } from "yup";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export interface FieldMultiLangTextEditorSettings {
   required?: boolean;
-  defaultRequired?: boolean;
   className?: string;
   placeholder?: string;
   defaultValues?: any;
@@ -36,11 +37,17 @@ export const FieldMultiLangTextEditor = ({
   // isDisabled,
   size = "small",
   activeLanguages,
+  validationSchema,
+  requiredValues,
 }: {
   settings?: FieldMultiLangTextEditorSettings;
   id: string;
   size?: string;
+  /** requires every language; without it the star of a language follows the rule of `validationSchema` */
   isRequired?: boolean;
+  validationSchema?: AnyObjectSchema | null;
+  /** the form state the conditions of the rule are resolved with (`when`) */
+  requiredValues?: Record<string, unknown>;
   isDisabled?: boolean;
   label: string;
   name: string;
@@ -56,9 +63,8 @@ export const FieldMultiLangTextEditor = ({
           const field_id = `${id ? id : name}_${lang}`;
           const field_name = `${name}_${lang}`;
           const field_required =
-            isRequired ||
-            (lang === config.defaultLanguage &&
-              settings?.defaultRequired === true);
+            !!isRequired ||
+            yupIsFieldRequired(field_name, validationSchema, requiredValues);
 
           const defaultValue =
             settings?.defaultValues &&
@@ -84,6 +90,7 @@ export const FieldMultiLangTextEditor = ({
                 ariaLabel={`${label} (${`${lang}`.toUpperCase()})`}
                 settings={{
                   className: settings?.className,
+                  placeholder: settings?.placeholder,
                   maxLength: settings?.maxLength,
                   defaultValue,
                 }}

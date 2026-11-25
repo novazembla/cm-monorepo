@@ -65,7 +65,7 @@ describe("multiLangRHFormDataToJson", () => {
       title: { de: "Jazz", en: "Jazz EN" },
       slug: { de: "jazz" },
       description: { de: "<p>x</p>" },
-      metaDesc: {},
+      metaDesc: { de: "" },
       status: 1,
       address: "",
     });

@@ -86,7 +86,7 @@ describe("Term Create save", () => {
       .toBe("/taxonomies/11/terms");
   });
 
-  it("[BUG] KB-11702 German UI: the term visibility switch is labelled in German AG-TX3", async () => {
+  it("German UI: the term visibility switch is labelled in German AG-TX3", async () => {
     renderCreateTerm("de");
     expect(i18n.language).toBe("de");
     const visibility = page.getByRole("checkbox");

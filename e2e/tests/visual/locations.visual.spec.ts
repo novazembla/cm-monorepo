@@ -284,11 +284,11 @@ test.describe("Locations screenshots @locations @visual", () => {
       page.getByRole("checkbox", { name: "Museum", exact: true })
     ).toBeVisible();
     await page.getByRole("button", { name: "Save draft" }).click();
-    // required text fields, the type checkbox group and latitude; the empty slugs get the slug pattern message
-    await expect(requiredError(page)).toHaveCount(7);
+    // required text fields, both slugs and the longitude; the type checkbox group says "Please select at least one item"
+    await expect(requiredError(page)).toHaveCount(9);
     await expect(
       page.getByText("You can only use A-Z, -, and numbers", { exact: true })
-    ).toHaveCount(2);
+    ).toHaveCount(0);
     await blurAtTop(page);
     await settle(page);
     await expect(page).toHaveScreenshot("lv7-location-create-errors.png", {
@@ -315,11 +315,11 @@ test.describe("Locations screenshots @locations @visual", () => {
     await textbox(page, "Email address (1)").fill("keine-mail");
     await textbox(page, "Email address (2)").fill("auch-keine-mail");
     await insertRichText(page, "Description (DE)", textOfLength(2001));
-    await insertRichText(page, "Offers (DE)", textOfLength(700));
+    await insertRichText(page, "Offers (DE)", textOfLength(751));
     await insertRichText(
       page,
       "Accessibility Information (DE)",
-      textOfLength(700)
+      textOfLength(751)
     );
     for (const name of [
       "Website",
@@ -338,12 +338,17 @@ test.describe("Locations screenshots @locations @visual", () => {
         exact: true,
       })
     ).toHaveCount(2);
-    // the length message renders without its maximum: "at most characters"
+    // the length message names the limit of its field
     await expect(
-      page.getByText("This field must be at most characters long", {
+      page.getByText("This field must be at most 2000 characters long", {
         exact: true,
       })
-    ).toHaveCount(3);
+    ).toHaveCount(1);
+    await expect(
+      page.getByText("This field must be at most 750 characters long", {
+        exact: true,
+      })
+    ).toHaveCount(2);
     await expect(
       page.getByText("This field must be a valid URL", { exact: true })
     ).toHaveCount(5);
@@ -378,7 +383,7 @@ test.describe("Locations screenshots @locations @visual", () => {
     await spin(page, "Longitude").fill("13.405");
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(
-      page.getByText("This valaue is not unique", { exact: true })
+      page.getByText("This value is not unique", { exact: true })
     ).toHaveCount(2);
     await blurAtTop(page);
     await settle(page);

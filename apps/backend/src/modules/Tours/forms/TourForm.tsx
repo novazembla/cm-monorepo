@@ -13,7 +13,7 @@ import {
   FieldMultiLangTextEditor,
   FieldSingleImage,
 } from "~/components/forms";
-import { yupIsFieldRequired } from "~/validation";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
 export const TourForm = ({
@@ -50,7 +50,7 @@ export const TourForm = ({
         id="title"
         type="text"
         label={t("module.tours.forms.tour.field.label.title", "Title")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.tour?.title,
           placeholder: t(
@@ -64,7 +64,7 @@ export const TourForm = ({
         id="slug"
         type="text"
         label={t("module.tours.forms.tour.field.label.slug", "Slug")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.tour?.slug,
           placeholder: t(
@@ -104,6 +104,7 @@ export const TourForm = ({
                 subject="Tour"
                 record={data?.tour}
                 users={data?.adminUsers}
+                isRequired={yupIsFieldRequired("ownerId", validationSchema)}
               />
             </FieldRow>
           </TwoColFieldRow>
@@ -114,11 +115,8 @@ export const TourForm = ({
             label={t("forms.heroImage.label", "Featured image")}
             currentImage={data?.tour?.heroImage}
             setActiveUploadCounter={setActiveUploadCounter}
-            settings={{
-              imageRequired: false,
-              altRequired: true,
-              creditsRequired: true,
-            }}
+            settings={{}}
+            validationSchema={validationSchema}
             connectWith={{
               heroImageTours: {
                 connect: {
@@ -136,7 +134,7 @@ export const TourForm = ({
         id="duration"
         type="text"
         label={t("module.tours.forms.tour.field.label.duration", "Duration")}
-        isRequired={action === "update"}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.tour?.duration,
           placeholder: t(
@@ -151,7 +149,7 @@ export const TourForm = ({
         id="distance"
         type="text"
         label={t("module.tours.forms.tour.field.label.distance", "Distance")}
-        isRequired={action === "update"}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.tour?.distance,
           placeholder: t(
@@ -167,9 +165,8 @@ export const TourForm = ({
         id="teaser"
         type="basic"
         label={t("module.tours.forms.tour.field.label.teaser", "Intro")}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: true,
           defaultValues: data?.tour?.teaser,
           maxLength: 200,
           placeholder: t(
@@ -188,9 +185,8 @@ export const TourForm = ({
           "module.tours.forms.tour.field.label.description",
           "Description"
         )}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: true,
           defaultValues: data?.tour?.description,
           placeholder: t(
             "module.tours.forms.tour.field.placeholder.description",
@@ -220,9 +216,8 @@ export const TourForm = ({
             "module.locations.forms.location.field.label.metaDesc",
             "Meta Description"
           )}
-          isRequired={false}
+          validationSchema={validationSchema}
           settings={{
-            defaultRequired: false,
             defaultValues: data?.tour?.metaDesc,
             maxLength: 350,
           }}

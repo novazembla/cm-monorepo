@@ -273,8 +273,8 @@ test.describe("Tours screenshots @tours @visual", () => {
     await expect(page).toHaveURL(new RegExp(`/tours/${t.tour.id}/create/?$`));
     await expect(textbox(page, "Title (de)")).toBeVisible();
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    // both titles, the location, the English intro and description
-    await expect(requiredError(page)).toHaveCount(5);
+    // both titles, the English intro and description; the location says "Please choose a location"
+    await expect(requiredError(page)).toHaveCount(4);
     await blurAtTop(page);
     await settle(page);
     await expect(page).toHaveScreenshot(
@@ -303,11 +303,11 @@ test.describe("Tours screenshots @tours @visual", () => {
       page.getByText("You can only use A-Z, -, and numbers", { exact: true })
     ).toHaveCount(2);
     await expect(
-      page.getByText("This field must be of the type: number", { exact: true })
+      page.getByText("Please enter a number", { exact: true })
     ).toHaveCount(1);
-    // the length message renders without its maximum: "at most characters"
+    // the length message names the limit of its field
     await expect(
-      page.getByText("This field must be at most characters long", {
+      page.getByText("This field must be at most 200 characters long", {
         exact: true,
       })
     ).toHaveCount(2);
@@ -341,7 +341,7 @@ test.describe("Tours screenshots @tours @visual", () => {
     });
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
-      page.getByText("This valaue is not unique", { exact: true })
+      page.getByText("This value is not unique", { exact: true })
     ).toHaveCount(2);
     await blurAtTop(page);
     await settle(page);
@@ -383,9 +383,9 @@ test.describe("Tours screenshots @tours @visual", () => {
     await insertRichText(page, "Description (DE)", "Beschreibung");
     await insertRichText(page, "Description (EN)", "Description");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    // the length message renders without its maximum: "at most characters"
+    // the length message names the limit of its field
     await expect(
-      page.getByText("This field must be at most characters long", {
+      page.getByText("This field must be at most 200 characters long", {
         exact: true,
       })
     ).toHaveCount(2);

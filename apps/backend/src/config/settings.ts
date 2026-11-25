@@ -1,4 +1,4 @@
-import { object, string, number, ObjectSchema } from "yup";
+import { object, string, ObjectSchema } from "yup";
 import { PartialRecord } from "@culturemap/core";
 
 import { getAppConfig } from "./config";
@@ -8,6 +8,8 @@ import { MapLocation } from "~/components/ui";
 import { LocationPicker } from "~/components/forms";
 import { MappedTaxonomies } from "~/components/ui";
 import { MappedTaxonomiesPicker } from "~/components/forms";
+import { latitudeRule, longitudeRule } from "~/validation/rules";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export type AppSetting = {
   key: string;
@@ -57,7 +59,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     // t("settings.contactEmail.label", "Contact email address (receives location suggestion notifications)")
     label: "settings.contactEmail.label",
     validationSchema: object().shape({
-      contactEmail: string(),
+      contactEmail: string().email(),
     }) as ObjectSchema<any>,
     required: true,
   },
@@ -207,22 +209,10 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.centerOfGravity.label",
     required: true,
     validationSchema: object().shape({
-      lat: number()
-        .required()
-        .test(
-          "is-lat",
-          // t("form.error.notCorrectLatitude","This seems not to be a latitiude value")
-          "form.error.notCorrectLatitude",
-          (value) => !!(value && isFinite(value) && Math.abs(value) <= 90)
-        ),
-      lng: number()
-        .required()
-        .test(
-          "is-lng",
-          // t("form.error.notCorrectLongitude","This seems not to be a longitude value")
-          "form.error.notCorrectLongitude",
-          (value) => !!(value && isFinite(value) && Math.abs(value) <= 180)
-        ),
+      // t("form.error.notCorrectLatitude","This seems not to be a latitude value")
+      lat: latitudeRule("form.error.notCorrectLatitude"),
+      // t("form.error.notCorrectLongitude","This seems not to be a longitude value")
+      lng: longitudeRule("form.error.notCorrectLongitude"),
     }) as ObjectSchema<any>,
     printComponent: MapLocation,
     formComponent: LocationPicker,
@@ -230,6 +220,9 @@ export const settingFields: AppSettingsFieldDefinitions = {
       return {
         lng: value["lng"] ?? fieldDefs.defaultValue.lng,
         lat: value["lat"] ?? fieldDefs.defaultValue.lat,
+        required:
+          yupIsFieldRequired("lat", fieldDefs.validationSchema) ||
+          yupIsFieldRequired("lng", fieldDefs.validationSchema),
       };
     },
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
@@ -262,10 +255,13 @@ export const settingFields: AppSettingsFieldDefinitions = {
     formComponent: MappedTaxonomiesPicker,
     getFormComponentProps: (fieldDefs: AppSettingField, value: any) => {
       return {
+        validationSchema: fieldDefs.validationSchema,
         typeOfInstitution:
-          value["typeOfInstitution"] ?? fieldDefs.defaultValue.type,
+          value["typeOfInstitution"] ??
+          fieldDefs.defaultValue.typeOfInstitution,
         typeOfOrganisation:
-          value["typeOfOrganisation"] ?? fieldDefs.defaultValue.type,
+          value["typeOfOrganisation"] ??
+          fieldDefs.defaultValue.typeOfOrganisation,
         targetAudience:
           value["targetAudience"] ?? fieldDefs.defaultValue.targetAudience,
         eventType: value["eventType"] ?? fieldDefs.defaultValue.eventType,

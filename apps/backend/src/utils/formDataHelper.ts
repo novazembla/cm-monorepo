@@ -41,11 +41,13 @@ export const multiLangRHFormDataToJson = (
     acc = {
       ...acc,
       [fieldName]: activeLanguages.reduce((accLang, lang) => {
-        if (!data[`${fieldName}_${lang}`]) return accLang;
+        // an emptied language is sent as "", so the stored text is cleared
+        const value = data[`${fieldName}_${lang}`];
+        if (value === undefined || value === null) return accLang;
 
         accLang = {
           ...accLang,
-          [lang]: data[`${fieldName}_${lang}`],
+          [lang]: value,
         };
 
         return accLang;
@@ -170,7 +172,7 @@ export const multiLangSlugUniqueError = (
                   "validation.slugsdiffer",
                   "The slugs of the languages must differ, this slug is the same in another language"
                 )
-              : i18n.t("validation.notunique", "This valaue is not unique"),
+              : i18n.t("validation.notunique", "This value is not unique"),
           });
         });
       }

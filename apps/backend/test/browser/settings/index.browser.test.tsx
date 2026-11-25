@@ -23,10 +23,14 @@ import { BUG_ASSERT } from "../events/fixtures";
 
 const NO_MAP = { mapStyleUrl: "" };
 
-const renderIndex = (overrides: Record<string, unknown> = {}) =>
+const renderIndex = (
+  overrides: Record<string, unknown> = {},
+  language: "en" | "de" = "en"
+) =>
   renderWithProviders(<SettingsIndex />, {
     ...SETTINGS_INDEX_ROUTE,
     user: "administrator",
+    language,
     handlers: settingsHandlers({ settings: settingsFixture(overrides) }),
     config: NO_MAP,
   });
@@ -106,13 +110,17 @@ describe("Settings overview", () => {
     });
   });
 
-  it("in the English UI a German-only intro shows the German text AG-ST8", async () => {
-    renderIndex();
-    await overviewLoaded();
+  it("in the German UI an intro that exists only in the default language (English here) shows that text AG-ST8", async () => {
+    renderIndex(
+      { suggestionsIntroEvent: { en: "<p>Suggest an event.</p>" } },
+      "de"
+    );
+    const label = "Veranstaltungsvorschlagseite: Einleitung";
+    await expect.poll(() => settingValue(label)).toBeTruthy();
 
     await expect
-      .element(settingValueLocator("Event suggestion page: Intro"))
-      .toHaveTextContent("Schlagen Sie eine Veranstaltung vor.");
+      .element(settingValueLocator(label))
+      .toHaveTextContent("Suggest an event.");
   });
 
   it("[BUG] KB-11503 an unmapped taxonomy shows 'Empty! Please update the settings', not 'Trans. not found' AG-ST9", async () => {

@@ -12,10 +12,13 @@ export const FieldOwnerSelect = ({
   subject,
   record,
   users,
+  isRequired,
 }: {
   subject: Extract<AppSubjectName, "Event" | "Location" | "Tour" | "Page">;
   record: Record<string, unknown> | null | undefined;
   users: { id: number; firstName: string; lastName: string }[] | undefined;
+  /** from the rules of the form: `yupIsFieldRequired("ownerId", validationSchema)` */
+  isRequired: boolean;
 }) => {
   const { t } = useTranslation();
   const ability = useAbility();
@@ -24,8 +27,8 @@ export const FieldOwnerSelect = ({
     <FieldSelect
       name="ownerId"
       id="ownerId"
-      label={t("module.forms.field.label.author", "Author")}
-      isRequired={true}
+      label={t("module.forms.field.label.author", "Owner")}
+      isRequired={isRequired}
       options={(users ?? []).map((authUser) => ({
         value: authUser.id,
         label: `${authUser.firstName} ${authUser.lastName}`,
@@ -42,7 +45,7 @@ export const FieldOwnerSelect = ({
         defaultValue: record?.ownerId,
         placeholder: t(
           "module.forms.field.placeholder.author",
-          "Please choose the author"
+          "Please choose the owner"
         ),
       }}
     />

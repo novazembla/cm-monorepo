@@ -209,7 +209,7 @@ test.describe("Locations create and edit @locations", () => {
     await updateButton(page).click();
     const error = page
       .getByRole("group", { name: "Zielgruppe" })
-      .getByText("This field is a required field");
+      .getByText("Please select at least one item");
     await expect(error).toBeVisible();
     await expect(savedToast(page)).toBeHidden();
 

@@ -233,7 +233,7 @@ const EditorMenuBar = ({
                 icon={<RiH2 />}
                 label={
                   state.isH2
-                    ? t("editor.button.removeH2", "Remove H3 format")
+                    ? t("editor.button.removeH2", "Remove H2 format")
                     : t("editor.button.addH2", "Format as H2")
                 }
                 onClick={() =>

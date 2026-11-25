@@ -41,13 +41,15 @@ beforeAll(async () => {
 const base = () => ({
   missionStatement_de: "<p>Mission</p>",
   missionStatement_en: "<p>Mission</p>",
-  highlights: [1],
+  highlights: [{ type: "event", id: 12 }],
+  missionStatementPage: { id: 8, label: "Imprint" },
 });
 
 describe("Dashboard validation schema", () => {
   it("has exactly these fields", () => {
     expect(Object.keys(Dashboard.fields).sort()).toEqual([
       "highlights",
+      "missionStatementPage",
       "missionStatement_de",
       "missionStatement_en",
     ]);
@@ -89,7 +91,10 @@ describe("Dashboard validation schema", () => {
         path
       ).toEqual({
         path,
-        message: "validation.string.max",
+        message: {
+          key: "validation.string.max",
+          values: { path, max: 250 },
+        },
       });
     }
   });
@@ -99,12 +104,19 @@ describe("Dashboard validation schema", () => {
       await outcomeAt(Dashboard, "highlights", { ...base(), highlights: [] })
     ).toEqual(expectedOutcome("arrayMin", "highlights"));
     expect(
-      await outcomeAt(Dashboard, "highlights", { ...base(), highlights: [1] })
+      await outcomeAt(Dashboard, "highlights", {
+        ...base(),
+        highlights: [{ type: "event", id: 12 }],
+      })
     ).toBe("valid");
     expect(
       await outcomeAt(Dashboard, "highlights", {
         ...base(),
-        highlights: [1, 2, 3],
+        highlights: [
+          { type: "event", id: 12 },
+          { type: "location", id: 21 },
+          { type: "tour", id: 31 },
+        ],
       })
     ).toBe("valid");
     expect(
@@ -136,13 +148,45 @@ describe("Dashboard validation schema", () => {
       });
   });
 
-  it("an empty form reports the default language's statement only", async () => {
+  it("highlights: a row without an item is refused with the required message at that row's item", async () => {
     const err: any = await Dashboard.validate(
-      { highlights: [1] },
+      {
+        ...base(),
+        highlights: [{ type: "event", id: 12 }, { type: "event" }],
+      },
       { abortEarly: false }
     ).catch((e) => e);
-    expect([...new Set<string>(err.inner.map((e: any) => e.path))]).toEqual([
-      `missionStatement_${defaultLanguage}`,
+    expect(err.inner.map((e: any) => [e.path, e.message])).toEqual([
+      ["highlights[1].item", "validation.mixed.required"],
     ]);
+  });
+
+  it("missionStatementPage: a chosen page is valid; an empty field, a cleared page and an untouched field are required", async () => {
+    expect(await outcomeAt(Dashboard, "missionStatementPage", base())).toBe(
+      "valid"
+    );
+    for (const value of [undefined, null, "", {}, { label: "x" }])
+      expect(
+        await outcomeAt(Dashboard, "missionStatementPage", {
+          ...base(),
+          missionStatementPage: value,
+        }),
+        JSON.stringify(value)
+      ).toEqual({
+        path: "missionStatementPage",
+        message: "validation.mixed.required",
+      });
+  });
+
+  it("an empty form reports the default language's statement and the mission statement page", async () => {
+    const err: any = await Dashboard.validate(
+      { highlights: [{ type: "event", id: 12 }] },
+      { abortEarly: false }
+    ).catch((e) => e);
+    expect(
+      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
+    ).toEqual(
+      ["missionStatementPage", `missionStatement_${defaultLanguage}`].sort()
+    );
   });
 });

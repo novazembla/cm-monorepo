@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import * as config from "~/config";
+import { defaultLanguage } from "~/config/internationalization";
 
 export const isObject = (objValue: any) => {
   return (
@@ -14,16 +14,15 @@ export const getMultilangValue = (
 
   if (typeof json === "string") return json;
 
-  const defVal = json[config.defaultLanguage ?? ""]
-    ? `${json[config.defaultLanguage ?? ""]}`
-    : undefined;
+  const marker = i18n.t("translationnotfound", "Trans. not found");
 
-  const value =
-    json[i18n.language] ??
-    defVal ??
-    i18n.t("translationnotfound", "Trans. not found");
+  // an empty translation is not a missing one: it shows the marker, not the other language
+  const current = json[i18n.language];
+  if (typeof current === "string" && current.trim() === "") return marker;
 
-  return value;
+  const defVal = json[defaultLanguage] ? `${json[defaultLanguage]}` : undefined;
+
+  return current ?? defVal ?? marker;
 };
 
 export const getMultilangSortedList = (arr: any[], accessor: string): any[] => {

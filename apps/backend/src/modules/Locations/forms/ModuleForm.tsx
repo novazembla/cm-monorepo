@@ -67,6 +67,7 @@ export const ModuleForm = ({
                 subject="Location"
                 record={data.location}
                 users={data.adminUsers}
+                isRequired={yupIsFieldRequired("ownerId", validationSchema)}
               />
             </FieldRow>
           </TwoColFieldRow>
@@ -78,11 +79,8 @@ export const ModuleForm = ({
             label={t("forms.heroImage.label", "Featured image")}
             currentImage={data?.location?.heroImage}
             setActiveUploadCounter={setActiveUploadCounter}
-            settings={{
-              imageRequired: false,
-              altRequired: false,
-              creditsRequired: false,
-            }}
+            settings={{}}
+            validationSchema={validationSchema}
             connectWith={{
               heroImageLocations: {
                 connect: {
@@ -118,7 +116,7 @@ export const ModuleForm = ({
         id="title"
         type="text"
         label={t("module.locations.forms.location.field.label.title", "Title")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.location?.title,
           placeholder: t(
@@ -132,7 +130,7 @@ export const ModuleForm = ({
         id="slug"
         type="text"
         label={t("module.locations.forms.location.field.label.slug", "Slug")}
-        isRequired={true}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.location?.slug,
           placeholder: t(
@@ -380,7 +378,10 @@ export const ModuleForm = ({
           lng={data?.location?.lng}
           alternativeLocations={alternativeLocations}
           clearAlternatives={clearAlternatives}
-          required
+          required={
+            yupIsFieldRequired("lat", validationSchema) ||
+            yupIsFieldRequired("lng", validationSchema)
+          }
         />
       </chakra.fieldset>
 
@@ -393,9 +394,8 @@ export const ModuleForm = ({
           "module.locations.forms.location.field.label.description",
           "Description"
         )}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: false,
           defaultValues: data?.location?.description,
           maxLength: 2000,
           placeholder: t(
@@ -413,7 +413,7 @@ export const ModuleForm = ({
           "module.locations.forms.location.field.label.offers",
           "Offers"
         )}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
           defaultValues: data?.location?.offers,
           maxLength: 750,
@@ -431,9 +431,8 @@ export const ModuleForm = ({
           "module.locations.forms.location.field.label.accessibilityInformation",
           "Accessibility Information"
         )}
-        isRequired={false}
+        validationSchema={validationSchema}
         settings={{
-          defaultRequired: false,
           defaultValues: data?.location?.accessibilityInformation,
           maxLength: 750,
           placeholder: t(
@@ -553,11 +552,8 @@ export const ModuleForm = ({
             name="images"
             label={t("forms.images.label", "Images")}
             currentImages={data?.location?.images}
-            settings={{
-              imageRequired: false,
-              altRequired: false,
-              creditsRequired: false,
-            }}
+            settings={{}}
+            validationSchema={validationSchema}
             setActiveUploadCounter={setActiveUploadCounter}
             connectWith={{
               locations: {
@@ -732,9 +728,8 @@ export const ModuleForm = ({
             "module.locations.forms.location.field.label.metaDesc",
             "Meta Description"
           )}
-          isRequired={false}
+          validationSchema={validationSchema}
           settings={{
-            defaultRequired: false,
             defaultValues: data?.location?.metaDesc,
             maxLength: 350,
           }}

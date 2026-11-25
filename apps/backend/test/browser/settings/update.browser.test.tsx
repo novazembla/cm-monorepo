@@ -215,7 +215,7 @@ describe("Settings Update: what a save sends", () => {
     expect(savedToastsAddedSince(before)()).toBe(0);
   });
 
-  it("[BUG] KB-10412 a map centre with latitude 0 is accepted and saved AG-ST11", async () => {
+  it("a map centre with latitude 0 is accepted and saved AG-ST11", async () => {
     const r = renderUpdate({ centerOfGravity: { lat: 0, lng: 13.4 } });
     await formLoaded();
     await expect.element(latitude()).toHaveValue("0.00000000");
