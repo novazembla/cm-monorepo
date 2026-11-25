@@ -50,7 +50,6 @@
     "is-email": "1.0.2",
     "is-plain-object": "5.1.0",
     "is-url": "1.2.4",
-    "jsdom": "31.0.1",
     "jsonwebtoken": "9.0.3",
     "lodash": "4.18.1",
     "lorem-ipsum": "3.0.0",
@@ -62,6 +61,7 @@
     "nodemailer": "10.6.1",
     "object-hash": "3.0.0",
     "p-map": "7.1.1",
+    "parse5": "8.1.1",
     "sharp": "0.35.5",
     "winston": "3.19.0",
     "xast-util-sitemap": "2.0.0",
@@ -73,7 +73,6 @@
   },
   "devDependencies": {
     "@types/is-url": "1.2.32",
-    "@types/jsdom": "30.0.0",
     "@types/object-hash": "3.0.6"
   }
 }

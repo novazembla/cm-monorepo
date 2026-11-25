@@ -83,3 +83,11 @@
 - **Who:** owner, 2026-11-25 (Q9 (c)).
 - **Kind:** round (a characterisation pin of stored import text, no contract and no constitution rule; the handover lists it).
 - **Undo:** build the address strings without passing feed values through `dedent`; restore the pin.
+
+### D13 parse5 replaces jsdom in the API
+- **What:** `htmlToString` in `packages/api/src/utils/htmlHelpers.ts` parses with `parse5` (the HTML parser jsdom uses, scripting off as in jsdom) and collects the body's text itself; no window or DOM is built. `jsdom` and `@types/jsdom` leave the API's dependencies. For every string input the text is the same as jsdom's (WP4 checked 96 fixed inputs and 6,000 random documents); input that is not a string is converted with `String()` (the parameter is typed `string`, and every caller passes a string). The WP0 pins of the text output stay unchanged. Side benefit: deeply nested markup no longer slows down quadratically (20,000 nested elements: 21 s with jsdom, 15 ms now). The admin app keeps `jsdom` as a test-only devDependency for the five admin validation-schema unit tests, which need a `DOMParser` in Node (owner, Q11 (a)). New step WP4.
+- **Why:** the final run of WP3 showed jsdom 31 makes the location export about 3× slower and the API's start-up slower; 7,400 jsdom 31 windows in one process exhaust a 4 GB heap.
+- **Alternatives:** linkedom or htmlparser2 (own parsers, malformed HTML may differ); close each jsdom window and yield; jsdom 18/29 in the API.
+- **Who:** owner, 2026-11-25 (Q10 (a)).
+- **Kind:** round (same text output; no contract or rule change).
+- **Undo:** revert WP4's commit.

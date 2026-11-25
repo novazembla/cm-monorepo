@@ -1,11 +1,48 @@
-import { JSDOM } from "jsdom";
+import { type DefaultTreeAdapterTypes, html as htmlSpec, parse } from "parse5";
+
+type ParentNode = DefaultTreeAdapterTypes.ParentNode;
+type ChildNode = DefaultTreeAdapterTypes.ChildNode;
+
+// Walks the tree without recursion, so deeply nested markup cannot overflow the stack.
+// A <template>'s content is held in `content`, not in `childNodes`, so it is skipped.
+const descendants = function* (root: ParentNode): Generator<ChildNode> {
+  const stack: ChildNode[] = [...root.childNodes].reverse();
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+    yield node;
+    if ("childNodes" in node)
+      for (let i = node.childNodes.length - 1; i >= 0; i--)
+        stack.push(node.childNodes[i]);
+  }
+};
+
+// The first HTML <body> element in document order (none in a <frameset> document).
+const findBody = (document: ParentNode): ParentNode | null => {
+  for (const node of descendants(document))
+    if (
+      "tagName" in node &&
+      node.tagName === "body" &&
+      node.namespaceURI === htmlSpec.NS.HTML
+    )
+      return node;
+  return null;
+};
+
+// The DOM's `textContent`: the data of all descendant text nodes in document order.
+const textContent = (root: ParentNode): string => {
+  let text = "";
+  for (const node of descendants(root))
+    if (node.nodeName === "#text" && "value" in node) text += node.value;
+  return text;
+};
 
 export const htmlToString = (html: string, fast?: boolean): string | null => {
   try {
     if (fast) return html.replace(/(<([^>]+)>)/gi, "");
 
-    const dom = new JSDOM(html ?? "");
-    return dom?.window?.document?.querySelector("body")?.textContent ?? null;
+    // Scripting off, as in a DOM that does not run scripts: <noscript> content is markup.
+    const document = parse(String(html ?? ""), { scriptingEnabled: false });
+    const body = findBody(document);
+    return body ? textContent(body) : null;
   } catch (err) {
     return null;
   }

@@ -44,7 +44,7 @@ export const MODULES = [
  * n = 106 + WP number, e.g. KB-10701…10719 for WP1; round `admin`: n = 114 + WP number; round `api`:
  * n = 123 + WP number, e.g. KB-12401…12419 for WP1; WP17b uses n = 154; round `chakra`: n = 158 + WP number; round `admin-deps`: n = 170 + WP number,
  * WP-V 179, WP9 180, WP10 181, the parallel WP0b agents 2 and 3 use 182 and 183; round `build-tools`: WP0 186, WP1 187;
- * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195).
+ * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195, WP4 196).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -518,6 +518,7 @@ export const SCOPES = {
   "api-deps-wp1": { ranges: block(193) },
   "api-deps-wp2": { ids: ["F10", "KB-10901"], ranges: block(194) },
   "api-deps-wp3": { ranges: block(195) },
+  "api-deps-wp4": { ranges: block(196) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

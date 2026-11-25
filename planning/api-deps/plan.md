@@ -108,6 +108,12 @@ Runbook: `docs/runbook.md`
 - **Gate:** per-step gate (§5) + `verify:build` + a start/stop of `npm run e2e:serve-api` (SIGINT ends it and its container) + `verify:types:admin-tests` + the five `apps/backend/test/unit/**/validation-schema.test.ts` (they use jsdom). **Review:** Opus, plan step + diff.
 - **Undo:** `git revert <commit>`.
 
+### WP4 parse5 replaces jsdom in the API (D13; alone; one Sonnet agent)
+- **Why:** WP3's first full run (`api-deps-final`) failed with two timeouts caused by jsdom 31 (location export, API start-up).
+- **Changes:** `htmlToString` parses with `parse5` (exact pin, the version already in the lockfile) and collects the body text without a DOM; `jsdom` and `@types/jsdom` leave `packages/api`; `apps/backend` keeps its jsdom devDependency.
+- **Owns:** `packages/api/src/utils/htmlHelpers.ts`, `packages/api/package.json`, the lockfile, `packages/api/test/unit/deps/html-to-text.test.ts` (header comment only), new red-first tests for any difference found.
+- **Gate:** per-step gate (§5) + `verify:build` + the five admin validation-schema unit tests; then WP3 again (`api-deps-final-2`). **Review:** Opus, plan step + diff.
+
 ### WP3 Verification (alone; the orchestrator)
 - Full gate: `CM_TEST_RUN_ID=api-deps-final npm run verify:step` (type checks, `test:all` with the build, browser and e2e, schema diff). Not `verify` afterwards.
 - Then `check-bugs --final`, `security-view --check`, `npm run lint`, `npm run fallow:dead-code`, `npm ls` of §3, hygiene grep, test-change classification.
