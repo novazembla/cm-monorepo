@@ -1,0 +1,140 @@
+# Decisions log – round fast-track (D…)
+
+### D1 Tests of copied code: one parametrised test per shared helper (owner, Q1 (a), 2026-11-25) – round
+- **What:** when copies are folded into one shared helper, their `[BUG]` tests become one `test.each` per helper, with one row per call site. Every old test title maps to a row, and the mapping is recorded in the step's evidence. Copies without an entry are added as rows, red-first. Under runbook §10 this is a rewrite with the same intent; the reviewer checks it. No test is deleted.
+- **Alternatives:** (b) one test at the helper only. Not chosen: it would not prove that each call site uses the helper, and it would count as deleting tests.
+- **Who:** owner
+- **Undo:** none needed; the rows can be split again.
+
+### D2 The round runs on `chore/upgrade-api` (owner, 2026-11-25) – round
+- **What:** the round runs on the current branch, not on a new branch from `staging`. It starts only once no other round is open on the branch (runbook §1; Q2).
+- **Alternatives:** a branch cut from `staging`.
+- **Who:** owner
+- **Undo:** none needed.
+
+### D3 Cheap per-step checks, thorough per-step review, full validation only at the end (owner, 2026-11-25) – round
+- **What:**
+  - Steps group as many fixes as possible.
+  - A step is confirmed by targeted runs only: its own test files, red-first only for new tests, plus type checks, lint and greps. There is no per-step `verify:step`, no e2e and no visual run, which deviates from runbook §14 step 7.
+  - Because the final validation covers too much code to review again, each step gets a thorough review by one or two fresh Opus reviewers and leaves an evidence pack.
+  - The round is validated once at the end (WP7) with the full gate. The final review audits the evidence and the deterministic test results; it does not re-review the code.
+- **Alternatives:** the runbook's tiered per-step gate (about 15 minutes per full gate).
+- **Why:** the owner does not want expensive per-step test runs.
+- **Who:** owner
+- **Undo:** run the runbook's gate per step.
+- **Became a rule:** Q11 (a), D16.
+
+### D4 Planning without runs (owner, 2026-11-25) – round
+- **What:** while another session runs tests, planning only reads code. It runs no tests, builds or scripts. Subagents may use read-only searches (`grep`, `git grep`, `ls`, file reads).
+- **Who:** owner
+- **Undo:** none needed.
+
+### D5 Defaults by analogy approved (owner, 2026-11-25) – round
+- **What:** the defaults block of the questions file applies as written:
+  - the export "no file" alert;
+  - a failed list delete keeps the list and shows the write error, on all 11 lists;
+  - the UI language is stored in `localStorage`;
+  - an empty agency stays NULL;
+  - the Users form gets the Profile/Signup messages;
+  - the typos in unused message keys are fixed;
+  - `EventDate.createdAt`/`updatedAt` return values;
+  - `setting(id)` keeps `[Setting]`;
+  - a date rejection answers `BAD_USER_INPUT`.
+- **Who:** owner
+- **Undo:** per item, a follow-up fix.
+
+### D6 Start on the owner's go; the run is alone (owner, Q2, 2026-11-25) – round
+- **What:**
+  - The round starts when the owner gives the go. From then on no other session runs on the branch or runs tests.
+  - The WP0 baseline reuses router-8's last full gate only if that gate ran on exactly the starting commit and the tree is clean; otherwise WP0 runs its own full gate. Orchestrator's choice, for speed.
+- **Who:** owner (start); orchestrator (baseline reuse)
+- **Undo:** none needed.
+
+### D7 Per-step verification tiers and checkpoints chosen by the orchestrator (owner, Q3, 2026-11-25) – round
+- **What:**
+  - The orchestrator gives each step a verification tier (T1 own files, T2 project, T3 near-full checkpoint, T4 full gate; runbook §14 step 7), judged by blast radius.
+  - Several steps may share one near-complete checkpoint.
+  - This round's assignment is in plan §7.
+- **Who:** owner
+- **Undo:** none needed.
+
+### D8 Starred fields become required (owner, Q4 (a), 2026-11-25) – rule
+- **What:** the rule follows the star. These fields become required:
+  - tour stop gallery alt text and credits;
+  - the import "CSV File";
+  - the page "Intro";
+  - the homepage "Mission Statement Page";
+  - the owner select on the content forms.
+- **Consequence:** existing records with an empty value cannot be saved in the admin app until the field is filled. The handover's deploy notes say so.
+- **Alternatives:** (b) remove the stars; (c) per field.
+- **Who:** owner
+- **Undo:** remove the required rules and the tests.
+
+### D9 Location offers and accessibility allow 750 characters (owner, Q5 (b), 2026-11-25) – rule
+- **What:** the admin form rule for `offers_*` and `accessibilityInformation_*` becomes `max: 750`, matching the counters. The API stores these fields as JSON with no limit (checked), so no API change is needed.
+- **Alternatives:** (a) 600.
+- **Who:** owner
+- **Undo:** set the rule and the counters back to 600.
+
+### D10 KB-13301 waits for a round with the frontend (owner, Q6 (c), 2026-11-25) – round
+- **What:** KB-13301 stays open. WP3 records the agreed design in the entry: the suggestion sends the image's `nanoid` with its id, and the API claims the image in one conditional update. The frontend must ship the change first.
+- **Who:** owner
+- **Undo:** none needed.
+
+### D11 Case-variant emails stop the migration (owner, Q7 (a), 2026-11-25) – rule
+- **What:** the `lower(email)` unique-index migration checks first. If stored addresses differ only in case, it stops with a message listing them, and they are cleaned up by hand before the deploy (deploy note). Accounts are never renamed automatically.
+- **Who:** owner
+- **Undo:** drop the index.
+
+### D12 Job scripts load the site config in the shared wrapper (owner, Q8 (a), 2026-11-25) – rule
+- **What:** F7 is fixed in WP2. The shared job CLI wrapper loads the site config once for every script.
+- **Who:** owner
+- **Undo:** `git revert` of the wrapper change.
+
+### D13 End after begin everywhere (owner, Q9 (a), 2026-11-25) – rule
+- **What:** an event date whose end lies before its begin is refused everywhere: the admin form, public suggestions, `eventCreate` and `eventUpdate`. The API answers `BAD_USER_INPUT`, with a message naming begin and end. WP3 adds the rule to `docs/constitution.md` in the same commit.
+- **Alternatives:** (b) only the suggestion and the admin form.
+- **Who:** owner
+- **Undo:** remove the check and the constitution line.
+
+### D14 berlin.de sync fails up front without a valid `taxMapping` (owner, Q10 (a), 2026-11-25) – rule
+- **What:** like the CSV imports, the berlin.de run fails once, before any event is processed, with one clear message naming the mapping.
+- **Who:** owner
+- **Undo:** warn instead of failing.
+
+### D15 ID blocks `block(200 + n)` (owner, Q12 (a), 2026-11-25) – process
+- **What:** WPn gets KB-(200+n)01…19 and SEC-(200+n)01…19. WP0 writes them into `docs/testing/bug-policy.md` §3.3 and `scripts/test/bug-scopes.mjs`.
+- **Who:** owner
+- **Undo:** none needed.
+
+### D16 Verification tiers per step become a runbook rule (owner, Q11 (a), 2026-11-25) – process
+- **What:**
+  - Runbook §14 step 7 now defines tiers T1–T4, which the orchestrator chooses per step by blast radius. The aim is quicker execution.
+  - Shared T3 checkpoints may cover several steps.
+  - Thorough reviews and evidence packs apply to steps below T4.
+  - The baseline and the verification phase stay T4.
+  - The orchestrator file points to it.
+  - Edited on 2026-11-25, committed with the plan.
+- **Who:** owner
+- **Undo:** restore the former "full or targeted gate" text.
+
+### D17 Assertion and snapshot changes approved as a block (owner, Q13 (a), 2026-11-25) – rule
+- **What:** the steps may change these, as the entries decide:
+  - `export-columns.test.ts › XLS-c8` (the new labels);
+  - `login-refresh-logout.test.ts › … (U-A17)` (the logout refusal code);
+  - the two schema files for `eventSuggestion: Event!`, the removal of `TourStopCreateInput.images` and the non-null `TourStop.locationId`;
+  - the e2e P9 and L-P9 message texts;
+  - the message counts in the locations and events visual specs.
+- **Who:** owner
+- **Undo:** per item, with its fix.
+
+### D18 The round runs unattended overnight (owner, 2026-11-25) – round
+- **What:** after the go, the round runs from WP0 to WP7 without the owner. The owner returns to the handover and the visual review page.
+- **How judgement calls are handled during the run:**
+  - The orchestrator decides with the advisor and logs each decision here as "orchestrator, overnight, for owner review".
+  - It picks the option that delivers the entry's **What it should do** with the smallest visible change and no contract change beyond D13 and D17.
+  - If no option is safe, the ID is **parked**: the entry stays open, the step continues without it, and the handover lists it.
+- **Visual baselines:** the owner approves changed or new baselines per shot after the run. The update and its commit follow that approval.
+- **Never during the run:** pushes, merges, tags, or anything that waits for a permission prompt (commands stay simple, `rm` as a direct command only).
+- **Who:** owner (unattended run); orchestrator (judgement-call policy)
+- **Undo:** none needed.

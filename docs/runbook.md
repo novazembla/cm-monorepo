@@ -283,11 +283,28 @@ After §13:
 3. **Silencing grep:** new `.only`, `.skip`, `it.fails`, `biome-ignore`, `@ts-ignore`, `@ts-expect-error` each have a reason, or go.
 4. **Classify every changed test file** under §10. An assertion change without an owner decision sends the step back.
 5. **Ledger** for the step's scope, then the checks of §9 step 10.
-6. **Review** by a fresh reviewer (§3). Review and its fixes come **before** the gate, never in parallel with it. A contract question goes to the question file (§5), and the step waits.
-7. **Gate, tiered by blast radius** (the plan names each step's tier):
-   - **Full gate** (auth, session or link chain, routing, the UI framework or React, a shared toolchain, anything under `packages/*`, and the verification phase): `CM_TEST_RUN_ID=<round>-wpN npm run verify:step`, alone. It runs the type checks (`verify:types:admin`, `verify:types:admin-tests`, `verify:types:api`), then `test:all`, then the schema diff. Do not run `verify` after it: its checks are a strict subset. `verify:build` too if dependencies or the build changed.
-   - **Targeted gate** (small or medium blast radius, admin-app-only steps; precondition: nothing under `packages/` changed and `npm ls --workspace packages/api` is unchanged): the three `verify:types:*` scripts, the Vitest `unit` and `browser` projects, e2e limited to the step's areas by tag, JSON reports to `test-results/<id>/`, the ledger without the `integration` rows, and `check-bugs` at the default level.
-   - Any doubt in a targeted gate (an unexplained failure, an unplanned `[BUG]` flip, a lockfile move of shared packages) → full gate.
+6. **Review** by a fresh reviewer (§3). Review and its fixes come **before** the step's highest tier run, never in parallel with it. A contract question goes to the question file (§5), and the step waits.
+7. **Verification, planned by the orchestrator.** The aim is quick execution. The plan names each step's tier and the checkpoints. Every run writes JSON reports to `test-results/<id>/`, and the ledger is built from them.
+   - **Tiers:**
+     - **T1, own files:** the test files of the step's IDs and of the code it changes (`vitest run <files>`, e2e specs by file), the `verify:types:*` scripts of the changed projects, lint. Every step runs T1.
+     - **T2, project:** the whole Vitest project or projects the changed code belongs to: `integration` (and `unit`) for API code, `browser` and `unit` for admin code, all three for `packages/core`.
+     - **T3, near-full checkpoint:** all Vitest projects, the three `verify:types:*` scripts, `verify:schema`, and the e2e specs of the areas changed since the last checkpoint. Alone. No visual run.
+     - **T4, full gate:** `CM_TEST_RUN_ID=<round>-wpN npm run verify:step`, alone. It runs the type checks, then `test:all`, then the schema diff. Do not run `verify` after it: its checks are a strict subset. `verify:build` too if dependencies or the build changed.
+   - **Choosing the tier:**
+     - The orchestrator chooses by blast radius.
+     - Several consecutive steps may share one T3 checkpoint instead of each running its own T2.
+     - A step that changes code many areas use (the generic data layer, error formatting, shared form or validation helpers, `packages/core`, auth, session, routing) runs T2 or is followed by a checkpoint before the next phase.
+     - Dependency, lockfile, build and toolchain steps run T4.
+     - The baseline and the verification phase are always T4.
+   - **Thorough review and evidence:** a step committed below T4 can still hide a regression. So its review is thorough, and it leaves an evidence pack in `work/<round>/evidence/WPn/`:
+     - the closed IDs with their tests;
+     - red-first output;
+     - the run report and ledger;
+     - a one-line-per-test mapping `old file › old title → new file › new title` for every renamed, merged or moved test;
+     - the check output and the review reports.
+   - The verification phase audits the evidence packs against its full run.
+   - **A checkpoint failure** is traced to its step: by the area of the failing file, or by running that file at each step commit in a temporary worktree. A follow-up step fixes it.
+   - **Any doubt** (an unexplained failure, an unplanned `[BUG]` flip, a lockfile move of shared packages) → T4.
 8. **Bug-list edits** the step reported (§9 steps 7–8), then `check-bugs --final` and `security-view --check`.
 9. **Commit**, only when 1–8 passed and no agent is running:
    - `git status --short` shows only the step's changes. Anything else stops the commit until you know whose it is.
