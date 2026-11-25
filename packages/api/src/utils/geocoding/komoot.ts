@@ -1,5 +1,6 @@
 import axios, { type AxiosResponse } from "axios";
 import axiosRetry from "axios-retry";
+import { cappedExponentialDelay, retryAfterDelay } from "../retryDelay.js";
 
 import type { ApiPrismaClient } from "../../db/client.js";
 import pkg from "lodash";
@@ -10,7 +11,7 @@ import logger from "../../services/serviceLogging.js";
 import { getApiConfig } from "../../config/index.js";
 const { pick } = pkg;
 
-axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
+axiosRetry(axios, { retries: 3, retryDelay: cappedExponentialDelay });
 
 // https://photon.komoot.io/
 
@@ -22,7 +23,7 @@ export class GeoCoderKomoot {
     const client = axios.create({
       baseURL: getApiConfig().geoCodingBaseUrls.komoot,
     });
-    axiosRetry(client, { retries: 3 });
+    axiosRetry(client, { retries: 3, retryDelay: retryAfterDelay });
 
     let result = { features: [], type: "FeatureCollection" } as any;
 

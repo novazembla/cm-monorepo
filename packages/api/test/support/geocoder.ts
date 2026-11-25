@@ -27,8 +27,8 @@
  *   clients set no timeout, so a held request that is never released blocks its caller until
  *   close() (file teardown) – close() releases every hold and ends open sockets.
  *
- * Notes: the provider clients use axios-retry (3 retries) – a 5xx or a destroyed socket
- * shows up as 4 requests. The clients set no timeout, so a stub that never answered would
+ * Notes: the provider clients use axios-retry (3 retries) – a 5xx, a 429 or a destroyed
+ * socket shows up as 4 requests (a Retry-After is waited out, at most 20 s). The clients set no timeout, so a stub that never answered would
  * hang the test: "timeout" mode is a delay, never an endless hang; close() ends open
  * sockets. HERE needs HERE_API_KEY (TEST_ENV sets it empty; pass env to runScript).
  */

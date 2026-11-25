@@ -1,11 +1,12 @@
 import axios, { type AxiosResponse } from "axios";
 import axiosRetry from "axios-retry";
+import { cappedExponentialDelay, retryAfterDelay } from "../retryDelay.js";
 
 import type { Address } from "../../types/index.js";
 import logger from "../../services/serviceLogging.js";
 import { getApiConfig } from "../../config/index.js";
 
-axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
+axiosRetry(axios, { retries: 3, retryDelay: cappedExponentialDelay });
 
 // https://nominatim.org/release-docs/develop/api/Search/
 
@@ -14,7 +15,7 @@ export class GeoCoderNominatim {
     const client = axios.create({
       baseURL: getApiConfig().geoCodingBaseUrls.nominatim,
     });
-    axiosRetry(client, { retries: 3 });
+    axiosRetry(client, { retries: 3, retryDelay: retryAfterDelay });
 
     let result = { features: [], type: "FeatureCollection" } as any;
     if (!address) return result;

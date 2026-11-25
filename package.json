@@ -101,7 +101,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@types/lodash.debounce": "4.0.6",
-    "axios": "1.12.2",
+    "axios": "1.21.1",
     "dotenv": "17.2.3",
     "lodash.debounce": "4.0.8",
     "prisma": "7.10.1"
@@ -109,18 +109,20 @@
   "overrides": {
     "exceljs": {
       "uuid": "^11.1.1"
+    },
+    "@prisma/config": {
+      "effect": "3.22.5"
     }
   },
   "engines": {
     "node": ">=24.0.0"
   },
   "allowScripts": {
-    "bcrypt@5.1.1": true,
+    "bcrypt@6.0.0": true,
     "cpu-features@0.0.10": true,
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true,
     "protobufjs@7.6.6": true,
-    "sharp@0.33.5": true,
     "ssh2@1.17.0": true,
     "@apollo/protobufjs@1.2.7": true,
     "@apollo/protobufjs@1.2.6": true,

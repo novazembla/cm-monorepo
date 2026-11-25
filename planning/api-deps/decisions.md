@@ -76,3 +76,10 @@
 - **Who:** orchestrator, 2026-11-25.
 - **Kind:** round.
 - **Undo:** none needed.
+
+### D12 Backslash sequences in Berlin feed values may be decoded after the dedent upgrade
+- **What:** with `dedent` 1.x the Berlin calendar import's organiser and venue address strings decode backslash sequences (`\t`, `\uXXXX`, `\xHH`, `\$`, …) inside feed values, as `dedent` 0.7 already does for `\n`. Accepted: WP2 updates the WP0 pin `packages/api/test/integration/deps/berlin-address.test.ts` (expected values and title) to the new stored text; nothing else in the address may change.
+- **Alternatives:** store feed values unchanged (fix in WP2); record the `\n` case as a bug and keep today's output.
+- **Who:** owner, 2026-11-25 (Q9 (c)).
+- **Kind:** round (a characterisation pin of stored import text, no contract and no constitution rule; the handover lists it).
+- **Undo:** build the address strings without passing feed values through `dedent`; restore the pin.

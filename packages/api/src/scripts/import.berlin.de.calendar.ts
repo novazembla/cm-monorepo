@@ -18,6 +18,7 @@ import type * as Prisma from "../generated/prisma/client.js";
 import type { DataImport } from "../generated/prisma/client.js";
 
 import { getApiConfig } from "../config/index.js";
+import { retryAfterDelay } from "../utils/retryDelay.js";
 import type { ApiPrismaClient } from "../db/client.js";
 import { createPrismaClient } from "../db/client.js";
 
@@ -343,7 +344,7 @@ const doChores = async () => {
 
   try {
     const client = axios.create();
-    axiosRetry(client, { retries: 3 });
+    axiosRetry(client, { retries: 3, retryDelay: retryAfterDelay });
 
     log.push("Beginne DataImport Prozess");
 

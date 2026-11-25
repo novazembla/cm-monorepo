@@ -104,7 +104,7 @@ Runbook: `docs/runbook.md`
 - **Process lifetime (D7):** `@ladjs/graceful` removed, `close-with-grace` 2.5.0 (exact pin) added; one process-lifetime module (signals → the four shutdown handlers of `startApi.ts` with a timeout → exit 0; uncaught exception or unhandled rejection → logged with winston → exit 1) replaces `graceful.listen()` and the overlapping handlers of `apps/api/src/processHandlers.ts`; the WP0 child-process tests stay green in their intent. **Closes:** F10 and KB-10901 (D10; their `[BUG]` tests, fake-process and child-process, become normal tests under runbook §9; KB-10901 needs the stack and a trailing newline on stderr, so check that the winston format emits the stack). **Test change under D7:** `packages/api/test/unit/process-handlers/uncaught-exception.test.ts › an unhandled rejection writes the reason to stderr and does not end the process (U-UN14)` asserts exit 1 instead, title updated. Internal stop of its own; the reviewer gets it as a separate part of the diff.
 - **Breaking changes and handling:** `research.md` § WP2; in short: `cron` 4: each job function already logs its own errors (check, add where missing); `http-status` 2: typed index lookups with a `number` variable need a cast in `middlewares/error.ts` only.
 - **Owns:** the manifests and lockfile, `packages/api/src/services/serviceToken.ts`, `packages/api/src/utils/htmlHelpers.ts`, `packages/api/src/middlewares/error.ts`, `packages/api/src/cron-jobs/*`, `packages/api/src/config/index.ts`, `packages/api/prisma.config.ts`, the four `process*File.ts` scripts (dotenv call only), `packages/api/src/startApi.ts` and `apps/api/src/processHandlers.ts` (D7), `e2e/serve-api.ts` and `e2e/stack.ts` (listener handling only, D10), the F10 and KB-10901 entries and tests, `README.md` and `apps/api/README.md` (Node floor), `apps/backend/package.json` (jsdom line only), tests needing setup changes.
-- **Keeps / test changes / contract:** as WP1. The fast-csv error text with the added quote is stored in the import log only; if a test asserts it, the step stops and asks.
+- **Keeps / test changes / contract:** as WP1. The fast-csv error text with the added quote is stored in the import log only; if a test asserts it, the step stops and asks. **D12:** the WP0 pin `integration/deps/berlin-address.test.ts` changes to what `dedent` 1.x stores for the backslash sequences (expected values and title updated, the rest of the address unchanged); the report lists old → new values.
 - **Gate:** full `verify:step` (D10: e2e files change) + `verify:build` + a start/stop of `npm run e2e:serve-api` (SIGINT ends it and its container) + the five `apps/backend/test/unit/**/validation-schema.test.ts` (they use jsdom). **Review:** Opus, plan step + diff.
 - **Undo:** `git revert <commit>`.
 
@@ -143,6 +143,7 @@ In `work/api-deps-questions.md` (the file wins).
 | Q6 | Node 26 | (a) a later round → D8 |
 | Q7 | Process-lifetime tests vs. the "no `startApi()` in tests" rule | (a) narrow exception → D9 |
 | Q8 | Baseline while another session runs tests | (a) wait |
+| Q9 | Backslash sequences in Berlin feed values under dedent 1.x | (c) accept the change → D12 |
 
 Defaults by analogy: approved (D2). The per-step gate is not a question: the owner gave it with the task (D1).
 

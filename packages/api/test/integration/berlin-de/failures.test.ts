@@ -145,7 +145,24 @@ describe("berlin.de sync – failures (import owner present)", () => {
     }
   );
 
-  it.each([404, 403, 429])(
+  it("BD-c27b HTTP 429 on every attempt is retried: 4 requests (three retries), then DataImport ERROR with an import.berlin.de error, nothing created, changed or deleted", async () => {
+    await seedMixedEvents();
+    const before = await snapshot();
+
+    const r = await syncSettled({
+      response: { status: 429, raw: "error", contentType: "text/plain" },
+    });
+
+    expect(r.requests).toHaveLength(4);
+    const rows = await importRows();
+    expect(rows.map((x) => x.status)).toEqual([DataImportStatus.ERROR]);
+    expect(asStrings(rows[0].errors).some((e) => BERLIN_ERROR.test(e))).toBe(
+      true
+    );
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it.each([404, 403])(
     "BD-c27b HTTP %i: the fetch fails, DataImport ERROR, nothing created, changed or deleted (never treated as an empty feed)",
     async (status) => {
       await seedMixedEvents();

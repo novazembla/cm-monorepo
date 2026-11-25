@@ -165,9 +165,7 @@ const doChores = async () => {
                 width: originalImageMetaData.width ?? 0,
                 height: originalImageMetaData.height ?? 0,
                 url: meta.originalFileUrl,
-                isJpg:
-                  originalImageMetaData.format === "jpeg" ||
-                  originalImageMetaData.format === "jpg",
+                isJpg: originalImageMetaData.format === "jpeg",
                 isWebP: originalImageMetaData.format === "webp",
               },
               ...processedSizesMetaInfo.reduce(

@@ -6,7 +6,8 @@ import { getApiConfig } from "../config/index.js";
 import { ApiError } from "../utils/ApiError.js";
 
 /**
- * A limiter for one upload route, keyed by the client address and counting
+ * A limiter for one upload route, keyed by the client's IPv4 address or IPv6
+ * /56 network (the library default) and counting
  * every request, refused ones included. It has its own store: create one per
  * route and per app. The limit is read from the config on every request.
  */

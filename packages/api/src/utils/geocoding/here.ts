@@ -1,12 +1,13 @@
 import axios, { type AxiosResponse } from "axios";
 import axiosRetry from "axios-retry";
+import { cappedExponentialDelay, retryAfterDelay } from "../retryDelay.js";
 import { safeGuardVariable } from "@culturemap/core";
 
 import type { Address } from "../../types/index.js";
 import logger from "../../services/serviceLogging.js";
 import { getApiConfig } from "../../config/index.js";
 
-axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay });
+axiosRetry(axios, { retries: 3, retryDelay: cappedExponentialDelay });
 
 // Docs: https://developer.here.com/documentation/geocoding-search-api/dev_guide/topics/endpoint-geocode-brief.html
 // resultTypes: place, locality, street, houseNumber, administrativeArea, addressBlock, intersection, postalCodePoint, chainQuery, categoryQuery.
@@ -25,7 +26,7 @@ export class GeoCoderHere {
     const client = axios.create({
       baseURL: getApiConfig().geoCodingBaseUrls.here,
     });
-    axiosRetry(client, { retries: 3 });
+    axiosRetry(client, { retries: 3, retryDelay: retryAfterDelay });
 
     let result = { features: [], type: "FeatureCollection" } as any;
 
