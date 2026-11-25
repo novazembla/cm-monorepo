@@ -1,6 +1,6 @@
 # Plan: round `api-deps`
 
-Status: approved by the owner on 2026-11-25 (Q1–Q6 answered, defaults by analogy approved; D1–D8)
+Status: approved by the owner on 2026-11-25 (Q1–Q6 answered, defaults by analogy approved; D1–D8); amended the same day: D9 (Q7), D10, D11
 Kind: upgrade (expedited: two working steps, a per-step API+core gate, one full verification at the end)
 Branch: `chore/upgrade-api` (cut from `chore/upgrade`)
 Decisions: `planning/api-deps/decisions.md`
@@ -31,6 +31,8 @@ Runbook: `docs/runbook.md`
 | `axios-retry` 4 is a drop-in | Since 4.2 it also retries HTTP 429 (honouring `Retry-After`); the Berlin import test expects a 429 to fail the import; the repo is archived | 429 retried, `Retry-After` capped at 20 s (D3) |
 | `express-rate-limit` 8 keys by IP | 8.0 groups IPv6 addresses by `/56` by default | accepted (D4) |
 | `effect` advisory needs Prisma 8 | `effect` 3.20.0 comes only through `@prisma/config` (CLI and config loader, not API runtime); 3.22.5 fixes it | scoped override `@prisma/config › effect` 3.22.5 (D2) |
+| The SIGTERM case needs a new `[BUG]` ID | F10 and KB-10901 already record the process-handler bugs, proven on a fake process | no new ID; WP0 adds child-process proofs, WP2 closes both (D10) |
+| Tests may not start the API | standing rule; the child-process test of the built entry needs an exception | exception approved (D9) |
 | A per-step API+core gate is enough by the runbook | Runbook §14.7: any change under `packages/*` needs the full gate | owner decision for this round (D1) |
 
 ## 3. Dependency map
@@ -69,8 +71,9 @@ Runbook: `docs/runbook.md`
 
 ### WP0 Baseline and pins (alone; orchestrator + one Sonnet agent)
 - **Kind:** groundwork.
-- **Baseline first, on the untouched tree:** `CM_TEST_RUN_ID=api-deps-wp0 npm run verify:step`, `verify:build`, `check-bugs --final`, ledger, `npm ls` of every package in §3, `npm audit --omit=dev --json` → `work/api-deps-baseline/`. Then the **API+core baseline** with the per-step gate command (§5), so per-step counts compare like with like.
-- **Scopes:** `CURRENT_ROUND = "api-deps"` in `scripts/test/bug-scopes.mjs`.
+- **Baseline first, on the untouched tree:** `CM_TEST_RUN_ID=api-deps-wp0-base npm run verify:step`, `verify:build`, `check-bugs --final`, ledger, `npm ls` of every package in §3, `npm audit --omit=dev --json` → `work/api-deps-baseline/`. Then the **API+core baseline** with the per-step gate command (§5), so per-step counts compare like with like (`<id>` = `api-deps-wp0-core`, D11).
+- **Scopes:** `CURRENT_ROUND = "api-deps"` in `scripts/test/bug-scopes.mjs`, its comments, the `wpScope` expectation in `scripts/test/repo-checks/check-bugs.test.ts` and the line in the support README that names the round; scopes and blocks of D11.
+- **Pins never pin a known bug:** avoid the inputs of F40 (`htmlToText`, only the first `<br>`/`</p>`), F5, F25, KB-503, KB-9701, KB-9704, KB-10304 (sitemaps) and BD-8 (hash of a string `event_id`); where a pin would cross one, the existing `[BUG]` test covers it.
 - **Tests written first (green on today's code), `packages/api/test/unit/deps/` and `…/integration/deps/`:**
   - `object-hash`: the four golden values (`hash({id:9000901})`, `hash({id:'9000901'})`, `hash({eventId:'abc'})`, `hash({eventId:'1'})`) as literals.
   - Sitemap: generate the sitemaps for a fixed fixture with every date pinned (fake clock or fixed `updatedAt`; no weekday or run-day drift) and compare full files with committed expected files.
@@ -78,10 +81,10 @@ Runbook: `docs/runbook.md`
   - `dedent`: the two Berlin import address strings, including a value with a literal backslash sequence.
   - `bcrypt`: a fixed `$2b$10$` hash made by bcrypt 5 verifies with `compare`.
   - `http-status`: the error middleware's message for each status code the code uses (10 codes).
-  - Process lifetime, child-process tests of the built API entry (`apps/api`): today's behaviour on an uncaught exception (exit code) and on SIGTERM (do the shutdown handlers run before the exit?). If SIGTERM skips the shutdown (D7), that case is a planned `[BUG]` test; the agent takes the next free ID (bug policy §3.3) and an entry in `docs/known-bugs/`.
+  - Process lifetime, child-process tests of the built API entry (`apps/api`): today's behaviour on an uncaught exception (exit code) and on SIGTERM (do the shutdown handlers run before the exit?). Allowed by D9 (built entry, child process, ephemeral port, crons off, Testcontainers DB). Where today's behaviour is F10 or KB-10901, the case is a `[BUG] F10` / `[BUG] KB-10901` test added to that entry's **Proven by** (no new ID, D10); the rest are normal tests.
   - Mail: one sent mail's headers and body as read from Mailpit (from, to, subject, text, content type), as a characterisation of today's output.
 - **Type check of the new test files:** they are in no checked project (KB-702): run a one-off `npx tsc --noEmit` over them with the API's tsconfig options and fix every error.
-- **Gate:** the per-step gate (§5); commit `api-deps WP0: baseline, pins`.
+- **Gate:** the per-step gate (§5), `<id>` = `api-deps-wp0`; commit `api-deps WP0: baseline, pins`.
 
 ### WP1 Security and patch/minor updates (alone; one Sonnet agent)
 - **Kind:** implementing.
@@ -98,11 +101,11 @@ Runbook: `docs/runbook.md`
 ### WP2 Majors for currency (alone; one Sonnet agent)
 - **Kind:** implementing.
 - **Changes:** date-fns 4.4.0, jsdom 31.0.1 + @types/jsdom 30.0.0 (and `apps/backend`'s jsdom devDependency to 31.0.1; root `engines.node` to `>=24.15.0` and the Node floor in `README.md` and `apps/api/README.md`, D6), http-status 2.1.0, object-hash 3.0.0 + @types/object-hash 3.0.6, cron 4.4.2, dotenv 18.0.10 (api and root; `quiet: true` on every `config()` call, so the API's and the spawned scripts' stdout and stderr gain no text), p-map 7.1.1, dedent 1.7.2 (remove `@types/dedent`), lorem-ipsum 3.0.0, xast-util-sitemap 2.0.0 + xast-util-to-xml 4.0.0, @fast-csv/parse 5.0.8, @types/jsonwebtoken 9.0.10, @types/multer 2.3.0.
-- **Process lifetime (D7):** `@ladjs/graceful` removed, `close-with-grace` 2.5.0 (exact pin) added; one process-lifetime module (signals → the four shutdown handlers of `startApi.ts` with a timeout → exit 0; uncaught exception or unhandled rejection → logged with winston → exit 1) replaces `graceful.listen()` and the overlapping handlers of `apps/api/src/processHandlers.ts`; the WP0 child-process tests stay green in their intent (a `[BUG]` case turns into a normal test under §9). Internal stop of its own; the reviewer gets it as a separate part of the diff.
+- **Process lifetime (D7):** `@ladjs/graceful` removed, `close-with-grace` 2.5.0 (exact pin) added; one process-lifetime module (signals → the four shutdown handlers of `startApi.ts` with a timeout → exit 0; uncaught exception or unhandled rejection → logged with winston → exit 1) replaces `graceful.listen()` and the overlapping handlers of `apps/api/src/processHandlers.ts`; the WP0 child-process tests stay green in their intent. **Closes:** F10 and KB-10901 (D10; their `[BUG]` tests, fake-process and child-process, become normal tests under runbook §9; KB-10901 needs the stack and a trailing newline on stderr, so check that the winston format emits the stack). **Test change under D7:** `packages/api/test/unit/process-handlers/uncaught-exception.test.ts › an unhandled rejection writes the reason to stderr and does not end the process (U-UN14)` asserts exit 1 instead, title updated. Internal stop of its own; the reviewer gets it as a separate part of the diff.
 - **Breaking changes and handling:** `research.md` § WP2; in short: `cron` 4: each job function already logs its own errors (check, add where missing); `http-status` 2: typed index lookups with a `number` variable need a cast in `middlewares/error.ts` only.
-- **Owns:** the manifests and lockfile, `packages/api/src/services/serviceToken.ts`, `packages/api/src/utils/htmlHelpers.ts`, `packages/api/src/middlewares/error.ts`, `packages/api/src/cron-jobs/*`, `packages/api/src/config/index.ts`, `packages/api/prisma.config.ts`, the four `process*File.ts` scripts (dotenv call only), `packages/api/src/startApi.ts` and `apps/api/src/processHandlers.ts` (D7), `README.md` and `apps/api/README.md` (Node floor), `apps/backend/package.json` (jsdom line only), tests needing setup changes.
+- **Owns:** the manifests and lockfile, `packages/api/src/services/serviceToken.ts`, `packages/api/src/utils/htmlHelpers.ts`, `packages/api/src/middlewares/error.ts`, `packages/api/src/cron-jobs/*`, `packages/api/src/config/index.ts`, `packages/api/prisma.config.ts`, the four `process*File.ts` scripts (dotenv call only), `packages/api/src/startApi.ts` and `apps/api/src/processHandlers.ts` (D7), `e2e/serve-api.ts` and `e2e/stack.ts` (listener handling only, D10), the F10 and KB-10901 entries and tests, `README.md` and `apps/api/README.md` (Node floor), `apps/backend/package.json` (jsdom line only), tests needing setup changes.
 - **Keeps / test changes / contract:** as WP1. The fast-csv error text with the added quote is stored in the import log only; if a test asserts it, the step stops and asks.
-- **Gate:** per-step gate (§5) + `verify:build` + `verify:types:admin` and the five `apps/backend/test/unit/**/validation-schema.test.ts` (they use jsdom). **Review:** Opus, plan step + diff.
+- **Gate:** full `verify:step` (D10: e2e files change) + `verify:build` + a start/stop of `npm run e2e:serve-api` (SIGINT ends it and its container) + the five `apps/backend/test/unit/**/validation-schema.test.ts` (they use jsdom). **Review:** Opus, plan step + diff.
 - **Undo:** `git revert <commit>`.
 
 ### WP3 Verification (alone; the orchestrator)
@@ -138,6 +141,8 @@ In `work/api-deps-questions.md` (the file wins).
 | Q4 | jsdom 31 needs Node ≥ 24.15 | (a) jsdom 31, `engines` ≥ 24.15 → D6 |
 | Q5 | Replace `@ladjs/graceful` (and the overlapping `processHandlers.ts`) with `close-with-grace` | (a) `close-with-grace` in WP2 → D7 |
 | Q6 | Node 26 | (a) a later round → D8 |
+| Q7 | Process-lifetime tests vs. the "no `startApi()` in tests" rule | (a) narrow exception → D9 |
+| Q8 | Baseline while another session runs tests | (a) wait |
 
 Defaults by analogy: approved (D2). The per-step gate is not a question: the owner gave it with the task (D1).
 

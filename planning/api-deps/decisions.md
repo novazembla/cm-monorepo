@@ -56,3 +56,23 @@
 - **Who:** owner, 2026-11-25 (Q6 (a)).
 - **Kind:** round.
 - **Undo:** none needed.
+
+### D9 Process-lifetime tests may start the built API entry in a child process
+- **What:** the standing rule "tests never call `startApi()`" gets one exception: process-lifetime tests start `apps/api/build/index.js` in a child process, on an ephemeral port, with cron jobs off (`CRON_JOBS_DISABLED`) and against the worker's Testcontainers database. Stated in `CLAUDE.md`, `docs/constitution.md` ("Tests stay inside this repo and machine"), runbook §7, the support README, `docs/testing/coverage-exclusions.md` and the build smoke test's header.
+- **Alternatives:** keep the rule and test a pluggable lifetime module on a fake process only.
+- **Who:** owner, 2026-11-25 (Q7 (a)).
+- **Kind:** rule.
+- **Undo:** restore the six sentences; delete the child-process tests.
+
+### D10 Process lifetime: F10 and KB-10901 are the entries; WP2 closes them
+- **What:** the plan's "planned `[BUG]` test with the next free ID" for the SIGTERM case is dropped: F10 and KB-10901 already record it. WP0's child-process tests of the built entry pin today's correct behaviour as normal tests and add `[BUG] F10` / `[BUG] KB-10901` child-process proofs (no new ID) to those entries where today's behaviour is the known bug. WP2 closes F10 and KB-10901 (their **What it should do**: exit 1 after an uncaught exception, with the stack and a trailing newline on stderr; signals let the shutdown finish). Under D7 the normal test `uncaught-exception.test.ts › an unhandled rejection writes the reason to stderr and does not end the process (U-UN14)` changes its assertion and title to exit 1. `e2e/serve-api.ts` and `e2e/stack.ts` (they strip or rely on the listeners `startApi()` adds) join WP2's owned paths, and WP2's gate is the full `verify:step` (D1 escalation: a change outside `packages/*`).
+- **Alternatives:** a new ID (two IDs for one bug).
+- **Who:** orchestrator, 2026-11-25.
+- **Kind:** round.
+- **Undo:** none needed.
+
+### D11 ID blocks, scopes and run ids
+- **What:** scopes in `scripts/test/bug-scopes.mjs` only (as round `build-tools`; no bug-policy edit): `api-deps-wp0` `block(192)` plus F10 and KB-10901, `api-deps-wp1` `block(193)`, `api-deps-wp2` `block(194)` plus F10 and KB-10901, `api-deps-wp3` `block(195)`. Run ids: `api-deps-wp0-base` (full baseline), `api-deps-wp0-core` (API+core baseline), `api-deps-wp0` (WP0's gate), then `api-deps-wpN`.
+- **Who:** orchestrator, 2026-11-25.
+- **Kind:** round.
+- **Undo:** none needed.

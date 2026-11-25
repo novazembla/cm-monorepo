@@ -30,7 +30,7 @@ Maintenance rules (§3.7): the list holds open bugs only; when an entry's **Modu
 - `staging` is the base branch for all work: new branches are cut from `staging`, and diffs, comparisons and pull requests target `staging` (not `main`).
 - Never read, print or copy `.env` or `.environment`.
 - Tests use only the Testcontainers database, never a developer database.
-- Tests never import `apps/api/src/index.ts` and never call `startApi()`.
+- Tests never import `apps/api/src/index.ts` and never call `startApi()` in the test process. Only exception: process-lifetime tests may start the built API entry (`apps/api/build/index.js`) in a child process, on an ephemeral port, with cron jobs off (`CRON_JOBS_DISABLED`) and against the worker's Testcontainers database.
 - No network in tests except loopback (pulling the pinned Docker images is infrastructure).
 - Agents do not commit, stage, stash, reset or switch branches unless the owner asks. In an upgrade round, the orchestrator commits each accepted step (`docs/runbook.md` §14); working agents never do.
 - Production code changes in test work only through seams agreed with the owner.

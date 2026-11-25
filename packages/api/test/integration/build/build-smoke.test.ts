@@ -2,7 +2,7 @@
  * Build smoke: nothing else runs the compiled output under plain Node (Vitest, tsx and the e2e stack all
  * transform source), so a broken relative import in dist/build would pass every other test.
  * One file, so the build runs once per run and never races inside it. Writes packages/*\/dist and apps/api/build.
- * Never starts apps/api/build/index.js (the standing rule: no startApi() in tests).
+ * Never starts apps/api/build/index.js: only the process-lifetime tests do that, in a child process.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";

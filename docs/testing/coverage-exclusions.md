@@ -18,7 +18,7 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 - `packages/api/src/scripts/base.ts` – template for new scripts, no caller.
 - `packages/api/src/scripts/generateSchema.ts` – entry script of `npm run generate:schema`, which writes `graphql/schema.graphql`; tests never run it. `verify:schema` runs it and compares the file, and `contract/schema-file.test.ts` checks the printing it uses.
 - `packages/core/src/plugins/index.ts` – the plugin registry; only commented-out lines in `apps/api/src/index.ts` mention it. Dead code list, section 3.
-- `packages/api/src/startApi.ts` – wiring that starts the crons and the server; tests never call `startApi()`. The reachable parts are tested through their own functions (for example `cronDbHouseKeepingRun`).
+- `packages/api/src/startApi.ts` – wiring that starts the crons and the server; tests never call `startApi()` in the test process (process-lifetime tests run the built entry in a child process, which coverage does not see). The reachable parts are tested through their own functions (for example `cronDbHouseKeepingRun`).
 
 ### API seeds
 - `packages/api/src/db/seed/init.dev.ts`, `accessibility.ts`, `event-websites.ts`, `locations.ts` – development and manual seed data. `packages/api/src/db/seed/init.ts` (baseline users and modules) **stays in the include**; round `site` tests it.
