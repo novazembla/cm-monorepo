@@ -163,7 +163,7 @@ export const daoSharedMapTranslatedColumnsInRowToJson = (
     return {
       ...j,
       [lang]:
-        (typeof process == "function"
+        (typeof process === "function"
           ? process(p[`${column}_${lang}`])
           : p[`${column}_${lang}`]) ?? null,
     };

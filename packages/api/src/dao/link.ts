@@ -99,7 +99,9 @@ export const assertCanLink = async (
     const connected = idsOf(value.connect);
     const set = value.set === undefined ? undefined : idsOf(value.set);
     const afterwards = new Set<number>(set ?? [...linked, ...connected]);
-    idsOf(value.disconnect).forEach((id) => afterwards.delete(id));
+    idsOf(value.disconnect).forEach((id) => {
+      afterwards.delete(id);
+    });
 
     const written: Plan["written"] = [];
     ((value.update as Row[] | undefined) ?? []).forEach((one) => {
@@ -121,7 +123,9 @@ export const assertCanLink = async (
   const wanted = new Map<Prisma.ModelName, Set<number>>();
   plans.forEach(({ rule, newIds, written }) => {
     const ids = wanted.get(rule.target) ?? new Set<number>();
-    [...newIds, ...written.map((one) => one.id)].forEach((id) => ids.add(id));
+    [...newIds, ...written.map((one) => one.id)].forEach((id) => {
+      ids.add(id);
+    });
     wanted.set(rule.target, ids);
   });
 

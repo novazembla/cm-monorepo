@@ -101,11 +101,11 @@ export const requestLogPlugin = (
     return {
       onExecuteDone({ result }) {
         if (Array.isArray(result) || Symbol.asyncIterator in result) return;
-        result.errors?.forEach((err) =>
+        result.errors?.forEach((err) => {
           logger.warn(
             `GRAPHQL #${id} - E: [${err.name}: ${err.message}] OP: ${operationName}`
-          )
-        );
+          );
+        });
       },
     };
   },

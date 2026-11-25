@@ -119,9 +119,9 @@ export const fieldRateLimitsPlugin = (
       );
   });
   requireLimit("windowSeconds", windowSeconds);
-  Object.entries(perField).forEach(([name, value]) =>
-    requireLimit(name, value)
-  );
+  Object.entries(perField).forEach(([name, value]) => {
+    requireLimit(name, value);
+  });
   const window = `${windowSeconds}s`;
 
   const field = (

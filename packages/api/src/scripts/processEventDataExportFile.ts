@@ -451,9 +451,9 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
                 include,
               })
             )) {
-              batch.forEach((row) =>
-                worksheet.addRow(eventToArray(row, exportInDb.lang)).commit()
-              );
+              batch.forEach((row) => {
+                worksheet.addRow(eventToArray(row, exportInDb.lang)).commit();
+              });
               done += batch.length;
               log.push(exportRowsMessage(exportInDb.lang, done, ids.length));
               await saveExportProgress(prisma, exportInDb.id, log, errors);

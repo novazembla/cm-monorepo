@@ -11,7 +11,7 @@
     "dev:api": "NODE_ENV=development tsc -b && NODE_ENV=development concurrently -k -p \"[{name}]\" -n \"TSC,API\" -c \"#4d5ffa,#09e3b4\" \"tsc -b --watch --preserveWatchOutput\" \"node --watch --env-file=.env ./apps/api/build/index.js\"",
     "dev:backend": "NODE_ENV=development tsc -b && NODE_ENV=development concurrently -k -p \"[{name}]\" -n \"TSC,API,ADMIN\" -c \"#4d5ffa,#09e3b4,#f41788\" \"tsc -b --watch --preserveWatchOutput\" \"node --watch --env-file=.env ./apps/api/build/index.js\" \"npm run app:backend:dev\"",
     "lint": "npm run format:check && npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint && npm run scripts:lint && npm run e2e:lint",
-    "lint:fix": "npm run package:core:lint:fix && npm run package:api:lint:fix && npm run app:api:lint:fix && npm run app:backend:lint:fix && npm run scripts:lint:fix && npm run e2e:lint:fix",
+    "lint:fix": "npm run format && npm run package:core:lint:fix && npm run package:api:lint:fix && npm run app:api:lint:fix && npm run app:backend:lint:fix && npm run scripts:lint:fix && npm run e2e:lint:fix",
     "scripts:lint": "biome lint ./scripts",
     "scripts:lint:fix": "biome lint --write ./scripts",
     "e2e:lint": "biome lint ./e2e",
