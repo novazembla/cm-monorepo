@@ -25,15 +25,15 @@ describe("R2 WP0 smoke: N1 sitemaps", () => {
     expect(readFileSync(index, "utf8")).toContain("sitemap_events_1.xml");
   });
 
-  it("a failing build can be injected without another seam (refused db.url), and the run still resolves", async () => {
+  it("a failing build can be injected without another seam (refused db.url), and the run rejects", async () => {
     const url = await refusedUrl();
     const dead = `postgresql://cm:cm@${new URL(url).host}/cm_test_dead`;
+    // a failed sitemap run rejects (assertion changed, decided by KB-9704)
     await expect(
       runScript("generateSitemaps", [], { config: { db: { url: dead } } })
-    ).resolves.toBeUndefined();
-    expect(existsSync(sandboxPath("public/sitemap/sitemap_index.xml"))).toBe(
-      false
-    );
+    ).rejects.toThrow();
+    // the half-built copy is gone; the sitemaps of the earlier run stay
+    expect(existsSync(sandboxPath("public/sitemap.building"))).toBe(false);
   }, 30_000);
 });
 

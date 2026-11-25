@@ -405,7 +405,8 @@ describe("the housekeeping purges", () => {
   it("only touch the rows of the caller's rules: a contributor purges no foreign trashed page, the system purges it", async () => {
     await startTestApi();
     const base = getBaseline();
-    const old = new Date(Date.now() - 1000 * 60 * 60 * 24 * 30);
+    // trashed content is purged after 90 days (D3)
+    const old = new Date(Date.now() - 1000 * 60 * 60 * 24 * 100);
     const foreign = await getFactories().page({
       ownerId: base.users.editor.id,
       status: PublishStatus.TRASHED,

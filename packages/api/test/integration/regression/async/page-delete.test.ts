@@ -3,10 +3,10 @@
  * the interleaving helper; the order in which the delete finishes and the answer arrives
  * is recorded, so the test does not depend on timing.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startTestApi } from "../../../support/api";
 import { testDb } from "../../../support/db";
-import { apiPrisma, holdCall } from "../../../support/interleave";
+import { apiPrisma, holdCall, type Hold } from "../../../support/interleave";
 import { contentPage } from "../../content/helpers";
 
 const DELETE = "mutation ($id: Int!) { pageDelete(id: $id) { result } }";
@@ -17,7 +17,27 @@ describe("pageDelete", () => {
     const page = await contentPage({ title: "Impressum" });
     const editor = await api.loginAs("editor");
     const prisma = await apiPrisma();
-    const hold = holdCall(prisma.page, "delete");
+    // the delete runs inside a transaction (it marks the page's hero image DELETED first), so
+    // the hold sits on the `page.delete` of the transaction's client
+    let reachedDelete!: (hold: Hold<any[]>) => void;
+    const reachedHold = new Promise<Hold<any[]>>((ok) => (reachedDelete = ok));
+    const transaction = prisma.$transaction.bind(prisma) as (
+      ...a: any[]
+    ) => Promise<unknown>;
+    const spy = vi.spyOn(prisma, "$transaction").mockImplementation(((
+      body: any,
+      ...rest: any[]
+    ) =>
+      typeof body !== "function"
+        ? transaction(body, ...rest)
+        : transaction(
+            (tx: any) => {
+              const h = holdCall(tx.page, "delete");
+              reachedDelete(h);
+              return body(tx);
+            },
+            ...rest
+          )) as any);
     const order: string[] = [];
 
     const answer = api
@@ -26,6 +46,8 @@ describe("pageDelete", () => {
         order.push("answered");
         return r;
       });
+    const hold = await reachedHold;
+    spy.mockRestore();
     const [args] = await hold.reached;
     expect(args).toMatchObject({ where: { id: page.id } });
     expect(
