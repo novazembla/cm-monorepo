@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now build-tools-wpN, round `build-tools`; it
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now api-deps-wpN, round `api-deps`; it
  * stays after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "build-tools";
+export const CURRENT_ROUND = "api-deps";
 
 /** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
 export const MODULES = [
@@ -43,7 +43,8 @@ export const MODULES = [
  * n = 90 + WP number; tours round: n = 100 + WP number, e.g. KB-10101…10119; round `users`:
  * n = 106 + WP number, e.g. KB-10701…10719 for WP1; round `admin`: n = 114 + WP number; round `api`:
  * n = 123 + WP number, e.g. KB-12401…12419 for WP1; WP17b uses n = 154; round `chakra`: n = 158 + WP number; round `admin-deps`: n = 170 + WP number,
- * WP-V 179, WP9 180, WP10 181, the parallel WP0b agents 2 and 3 use 182 and 183; round `build-tools`: WP0 186, WP1 187).
+ * WP-V 179, WP9 180, WP10 181, the parallel WP0b agents 2 and 3 use 182 and 183; round `build-tools`: WP0 186, WP1 187;
+ * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -511,6 +512,12 @@ export const SCOPES = {
   /* round build-tools (plan in planning/build-tools while open) */
   "build-tools-wp0": { ranges: block(186) },
   "build-tools-wp1": { ids: ["F43", "F44"], ranges: block(187) },
+
+  /* round api-deps (plan in planning/api-deps while open) */
+  "api-deps-wp0": { ids: ["F10", "KB-10901"], ranges: block(192) },
+  "api-deps-wp1": { ranges: block(193) },
+  "api-deps-wp2": { ids: ["F10", "KB-10901"], ranges: block(194) },
+  "api-deps-wp3": { ranges: block(195) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

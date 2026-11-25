@@ -143,7 +143,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ### F10 Process handlers swallow exceptions and exit early
 - **Severity:** medium
-- **What the code does:** `uncaughtException` is logged and swallowed. SIGTERM and SIGINT call `process.exit(0)` immediately, racing the graceful shutdown of `@ladjs/graceful` (measured on a fake process: `exit(0)` is called before a graceful handler can finish).
+- **What the code does:** the process handlers log an `uncaughtException` and swallow it; the built API still exits 1, but only because `@ladjs/graceful` exits on it too. SIGTERM and SIGINT call `process.exit(0)` immediately, so the graceful shutdown handlers of `startApi` never run (measured on the built API in a child process and on a fake process).
 - **Class:** ASYNC, JOB-STATUS
 - **Module:** scripts-jobs
 - **What it should do:** exit non-zero after an uncaught exception; let the graceful shutdown finish on signals.
@@ -152,17 +152,20 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
   - `packages/api/test/unit/scripts/process-handlers.test.ts › [BUG] F10 an uncaught exception ends the process with a non-zero exit code`
   - `packages/api/test/unit/scripts/process-handlers.test.ts › [BUG] F10 SIGTERM leaves the exit to the graceful shutdown (no immediate exit)`
   - `packages/api/test/unit/scripts/process-handlers.test.ts › [BUG] F10 SIGINT leaves the exit to the graceful shutdown (no immediate exit)`
+  - `packages/api/test/integration/deps/process-lifetime.test.ts › [BUG] F10 SIGTERM lets the shutdown handlers of startApi run before the built API exits`
+  - `packages/api/test/integration/deps/process-lifetime.test.ts › [BUG] F10 SIGINT lets the shutdown handlers of startApi run before the built API exits`
 
-### KB-10901 The API keeps running after an uncaught exception and logs only the message
+### KB-10901 An uncaught exception is logged without its stack, and the process handler alone does not end the process
 - **Severity:** low
 - **Class:** ASYNC, JOB-STATUS
 - **Module:** scripts-jobs
-- **What the code does:** the `uncaughtException` handler writes `exception.message` to stderr, without the stack and without a trailing newline, and does not end the process. The API keeps running in a state nobody knows, and the log line has no place to find the failure and runs into the next line.
+- **What the code does:** the `uncaughtException` handler writes `exception.message` to stderr, without the stack and without a trailing newline, and does not end the process itself; the built API exits 1 only because `@ladjs/graceful` also listens. The log line has no place to find the failure and runs into the next line, and the exit depends on a library that is being replaced.
 - **What it should do:** write the stack (not only the message) with a trailing newline and end the process with exit code 1 (owner decision; same exit rule as F10).
 - **Where:** `apps/api/src/processHandlers.ts › installProcessHandlers` (installed by `apps/api/src/index.ts`)
 - **Proven by:**
   - `packages/api/test/unit/process-handlers/uncaught-exception.test.ts › [BUG] KB-10901 an uncaught exception is written with its stack and a trailing newline (U-UN14)`
   - `packages/api/test/unit/process-handlers/uncaught-exception.test.ts › [BUG] KB-10901 an uncaught exception ends the process with exit code 1 (U-UN14)`
+  - `packages/api/test/integration/deps/process-lifetime.test.ts › [BUG] KB-10901 an uncaught exception in the running built API is written to stderr with its stack and a trailing newline`
 
 ### F40 `htmlToText` replaces only the first `<br>` and `</p>`
 - **Severity:** low

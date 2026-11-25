@@ -121,7 +121,7 @@ No harness change, no seam.
 
 **Per-step gate (D1), alone, `<id>` = `api-deps-wpN`:**
 1. `npm run verify:types:api` (covers `packages/api`, `packages/core`, `apps/api` sources) and `npm run verify:types:admin` (the root `axios` and the core package are shared with the admin app; ~1 min).
-2. `mkdir -p test-results/<id>` then
+2. `node_modules/.bin/tsc -b tsconfig.json` (so `integration/build` and `integration/deps/process-lifetime.test.ts` find the build fresh and do not write it in parallel), `mkdir -p test-results/<id>`, then
    `CM_TEST_RUN_ID=<id> TZ=Europe/Berlin npx vitest run --project unit --project integration packages/api/test packages/core/test scripts/test/repo-checks --reporter=default --reporter=json --outputFile.json=test-results/<id>/vitest.json`
    (includes the contract tests, the roles snapshot and the build smoke test; excludes `apps/backend` and e2e).
 3. `npm run verify:schema`.
