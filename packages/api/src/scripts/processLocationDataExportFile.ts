@@ -10,7 +10,6 @@ import { getApiConfig } from "../config/index.js";
 import { createPrismaClient } from "../db/client.js";
 import {
   DataExportStatus,
-  PublishStatus,
   dataImportHeadersLocation,
   defineAbilityFor,
 } from "@culturemap/core";
@@ -18,54 +17,39 @@ import { daoDataExportCheckFilters } from "../dao/dataExport.js";
 import { daoSharedGetTranslatedSelectColumns } from "../dao/shared.js";
 import Excel from "exceljs";
 
-import { customAlphabet } from "nanoid";
-
 import logger from "../services/serviceLogging.js";
-import { isMainModule } from "../utils/isMainModule.js";
 import {
   ExportRunRefused,
   exportBatches,
+  exportFileNanoId,
   exportLoadingMessage,
   exportMayRun,
   exportOrderBy,
   exportRowsMessage,
+  publishStateLabel,
   saveExportProgress,
 } from "../utils/dataExportRun.js";
 import { signExportUrlForNewFile } from "../uploads/exportDownload.js";
+import { createApiUserFromUser, htmlToText } from "../utils/index.js";
 import {
-  createApiUserFromUser,
-  htmlToString,
-  parseSettings,
-} from "../utils/index.js";
-
-const customNanoId = customAlphabet(
-  "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGIJKLMNOPQRSTUVW",
-  24
-);
-let settings: any = {};
+  JobSetupError,
+  ensureDir,
+  loadMappedTaxonomies,
+  runJobCli,
+} from "./lib/jobRun.js";
 
 dotenv.config({ quiet: true });
 
-const apiConfig = getApiConfig();
-
-const log: string[] = [];
-const errors: string[] = [];
-
-let termsType: any = {};
-let termsTargetAudience: any = {};
-let termsInstitutionType: any = {};
-
-const htmlToText = (str: string) => {
-  let out = str.replaceAll("<br>", "BBBRRR<br>");
-  out = out.replaceAll("<br/>", "BBBRRR<br/>");
-  out = out.replaceAll("</p>", "PPPPPP</p>");
-  out = htmlToString(out) ?? "";
-  out = out.replaceAll("BBBRRR", "\n");
-  return out.replaceAll("PPPPPP", "\n\n");
-};
+/** The ids of the terms of each location taxonomy of the export. */
+interface LocationTermIds {
+  type: Set<number>;
+  targetAudience: Set<number>;
+  institutionType: Set<number>;
+}
 
 const getTermName = (
-  taxonomy: string,
+  taxonomy: keyof LocationTermIds,
+  termIds: LocationTermIds,
   terms: any[],
   index: number,
   lang: string,
@@ -73,66 +57,24 @@ const getTermName = (
 ) => {
   if (!Array.isArray(terms) || terms.length === 0) return "";
 
-  const termsInTax = terms.filter((term) => {
-    switch (taxonomy) {
-      case "type":
-        return (
-          typeof termsType[term.id] !== "undefined" &&
-          (!Array.isArray(primaryTerms) ||
-            !primaryTerms.find((pt) => pt.id === term.id))
-        );
-
-      case "targetAudience":
-        return (
-          typeof termsTargetAudience[term.id] !== "undefined" &&
-          (!Array.isArray(primaryTerms) ||
-            !primaryTerms.find((pt) => pt.id === term.id))
-        );
-
-      case "institutionType":
-        return (
-          typeof termsInstitutionType[term.id] !== "undefined" &&
-          (!Array.isArray(primaryTerms) ||
-            !primaryTerms.find((pt) => pt.id === term.id))
-        );
-
-      default:
-        return false;
-    }
-  });
-
-  if (!Array.isArray(termsInTax) || termsInTax.length === 0) return "";
+  const termsInTax = terms.filter(
+    (term) =>
+      termIds[taxonomy].has(term.id) &&
+      (!Array.isArray(primaryTerms) ||
+        !primaryTerms.find((pt) => pt.id === term.id))
+  );
 
   if (index < termsInTax.length) return termsInTax[index][`name_${lang}`] ?? "";
 
   return "";
 };
 
-const locationToArray = (location: any, lang: string) => {
-  let pubState = "";
-
-  if (location.status === PublishStatus.AUTODRAFT) {
-    pubState = lang === "de" ? "Entwurf" : "Draft";
-  } else if (location.status === PublishStatus.DRAFT) {
-    pubState = lang === "de" ? "Entwurf" : "Draft";
-  } else if (location.status === PublishStatus.FORREVIEW) {
-    pubState = lang === "de" ? "Zur Kontrolle" : "For review";
-  } else if (location.status === PublishStatus.REJECTED) {
-    pubState = lang === "de" ? "Zurückgewiesen" : "Rejected";
-  } else if (location.status === PublishStatus.IMPORTEDWARNINGS) {
-    pubState =
-      lang === "de"
-        ? "DataImportiert mit Warnung(en)"
-        : "DataImported with warnings";
-  } else if (location.status === PublishStatus.IMPORTED) {
-    pubState = lang === "de" ? "DataImportiert" : "DataImported";
-  } else if (location.status === PublishStatus.PUBLISHED) {
-    pubState = lang === "de" ? "Publiziert" : "Published";
-  } else if (location.status === PublishStatus.TRASHED) {
-    pubState = lang === "de" ? "Gelöscht" : "Trashed";
-  } else {
-    pubState = lang === "de" ? "Unbekannt" : "Unknown";
-  }
+const locationToArray = (
+  location: any,
+  lang: string,
+  termIds: LocationTermIds
+) => {
+  const pubState = publishStateLabel(location.status, lang);
 
   const cols = [
     location.id,
@@ -143,19 +85,51 @@ const locationToArray = (location: any, lang: string) => {
     location.title_de,
     location.title_en,
     location.agency,
-    getTermName("institutionType", location.terms, 0, lang),
-    getTermName("institutionType", location.terms, 1, lang),
+    getTermName("institutionType", termIds, location.terms, 0, lang),
+    getTermName("institutionType", termIds, location.terms, 1, lang),
 
-    getTermName("type", location.primaryTerms, 0, lang),
-    getTermName("type", location.terms, 0, lang, location.primaryTerms),
-    getTermName("type", location.terms, 1, lang, location.primaryTerms),
-    getTermName("type", location.terms, 2, lang, location.primaryTerms),
-    getTermName("type", location.terms, 3, lang, location.primaryTerms),
+    getTermName("type", termIds, location.primaryTerms, 0, lang),
+    getTermName(
+      "type",
+      termIds,
+      location.terms,
+      0,
+      lang,
+      location.primaryTerms
+    ),
+    getTermName(
+      "type",
+      termIds,
+      location.terms,
+      1,
+      lang,
+      location.primaryTerms
+    ),
+    getTermName(
+      "type",
+      termIds,
+      location.terms,
+      2,
+      lang,
+      location.primaryTerms
+    ),
+    getTermName(
+      "type",
+      termIds,
+      location.terms,
+      3,
+      lang,
+      location.primaryTerms
+    ),
 
-    getTermName("targetAudience", location.terms, 0, lang),
-    getTermName("targetAudience", location.terms, 1, lang),
-    getTermName("targetAudience", location.terms, 2, lang),
-    getTermName("targetAudience", location.terms, 3, lang),
+    getTermName("targetAudience", termIds, location.terms, 0, lang),
+    getTermName("targetAudience", termIds, location.terms, 1, lang),
+    getTermName("targetAudience", termIds, location.terms, 2, lang),
+    getTermName("targetAudience", termIds, location.terms, 3, lang),
+    getTermName("targetAudience", termIds, location.terms, 4, lang),
+    getTermName("targetAudience", termIds, location.terms, 5, lang),
+    getTermName("targetAudience", termIds, location.terms, 6, lang),
+    getTermName("targetAudience", termIds, location.terms, 7, lang),
 
     location?.address?.co ?? "",
     location?.address?.street1 ?? "",
@@ -167,12 +141,12 @@ const locationToArray = (location: any, lang: string) => {
     location?.contactInfo?.phone2 ?? "",
     location?.contactInfo?.email1 ?? "",
     location?.contactInfo?.email2 ?? "",
-    htmlToText(location.description_de ?? ""),
-    htmlToText(location.description_en ?? ""),
-    htmlToText(location.offers_de ?? ""),
-    htmlToText(location.offers_en ?? ""),
-    htmlToText(location.accessibilityInformation_de ?? ""),
-    htmlToText(location.accessibilityInformation_en ?? ""),
+    htmlToText(location.description_de),
+    htmlToText(location.description_en),
+    htmlToText(location.offers_de),
+    htmlToText(location.offers_en),
+    htmlToText(location.accessibilityInformation_de),
+    htmlToText(location.accessibilityInformation_en),
 
     location?.socialMedia?.website ?? "",
     location?.socialMedia?.facebook ?? "",
@@ -223,12 +197,16 @@ const getTranslatedHeader = (key: string, lang: string) => {
     : key;
 };
 
-const doChores = async (argv: string[] = process.argv.slice(2)) => {
+const doChores = async (argv: string[]) => {
   const args = minimist(argv, {
     //string: ['tokenURI', 'metadataURI', 'contentHash', 'metadataHash'],
   });
 
   if (!args.exportId) throw new Error("please set an import id via --exportId");
+
+  const apiConfig = getApiConfig();
+  const log: string[] = [];
+  const errors: string[] = [];
 
   const prisma = createPrismaClient({ connectionLimit: 1 });
 
@@ -271,120 +249,20 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
 
       logger.info(`Export id: ${exportInDb.id} found to be valid for export`);
 
-      const settingsInDb = await prisma.setting.findMany({
-        where: {
-          scope: "settings",
-        },
-        orderBy: {
-          key: "asc",
-        },
-      });
-
-      settings = parseSettings(settingsInDb);
-
-      let tax = await prisma.taxonomy.findUnique({
-        where: {
-          id: parseInt(settings?.taxMapping?.typeOfInstitution ?? "0"),
-        },
-      });
-
-      if (tax && tax.id) {
-        const terms = await prisma.term.findMany({
-          where: {
-            taxonomy: {
-              id: tax.id,
-            },
-          },
-        });
-
-        if (terms) {
-          termsType = terms.reduce((acc: any, t: any) => {
-            return {
-              ...acc,
-              [t.id]: {
-                de: t.name_de,
-                en: t.name_en,
-              },
-            };
-          }, {} as any);
-        } else {
-          throw Error(
-            exportInDb.lang === "de"
-              ? "Konnte die Begriffe der Taxonomie 'Einrichtungsart' - Slug 'einrichtungsart' nicht finden"
-              : "Could not retrieve terms for 'Einrichtungsart' - Slug 'einrichtungsart'"
-          );
-        }
-      }
-
-      tax = await prisma.taxonomy.findUnique({
-        where: {
-          id: parseInt(settings?.taxMapping?.targetAudience ?? "0"),
-        },
-      });
-
-      if (tax && tax.id) {
-        const terms = await prisma.term.findMany({
-          where: {
-            taxonomy: {
-              id: tax.id,
-            },
-          },
-        });
-
-        if (terms) {
-          termsTargetAudience = terms.reduce((acc: any, t: any) => {
-            return {
-              ...acc,
-              [t.id]: {
-                de: t.name_de,
-                en: t.name_en,
-              },
-            };
-          }, {} as any);
-        } else {
-          throw Error(
-            exportInDb.lang === "de"
-              ? "Konnte die Begriffe der Taxonomie 'Angebote für' - Slug 'angebote-fuer' nicht finden"
-              : "Could not retrieve terms for 'Angebote für' - Slug 'angebote-fuer'"
-          );
-        }
-      }
+      // a missing or invalid mapping stops the run before anything is written
+      const { typeOfInstitution, targetAudience, typeOfOrganisation } =
+        await loadMappedTaxonomies(
+          prisma,
+          ["typeOfInstitution", "targetAudience", "typeOfOrganisation"],
+          exportInDb.lang
+        );
+      const termIds: LocationTermIds = {
+        type: new Set(typeOfInstitution.terms.map((t) => t.id)),
+        targetAudience: new Set(targetAudience.terms.map((t) => t.id)),
+        institutionType: new Set(typeOfOrganisation.terms.map((t) => t.id)),
+      };
 
       logger.debug(`Export id: ${exportInDb.id} terms loaded`);
-
-      tax = await prisma.taxonomy.findUnique({
-        where: {
-          id: parseInt(settings?.taxMapping?.typeOfOrganisation ?? "0"),
-        },
-      });
-
-      if (tax && tax.id) {
-        const terms = await prisma.term.findMany({
-          where: {
-            taxonomy: {
-              id: tax.id,
-            },
-          },
-        });
-
-        if (terms) {
-          termsInstitutionType = terms.reduce((acc: any, t: any) => {
-            return {
-              ...acc,
-              [t.id]: {
-                de: t.name_de,
-                en: t.name_en,
-              },
-            };
-          }, {} as any);
-        } else {
-          throw Error(
-            exportInDb.lang === "de"
-              ? "Konnte die Begriffe der Taxonomie 'Trägerart' - Slug 'traegerart' nicht finden"
-              : "Could not retrieve terms for 'Trägerart' - Slug 'traegerart'"
-          );
-        }
-      }
 
       log.push(
         exportInDb.lang === "de"
@@ -472,13 +350,11 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
             await saveExportProgress(prisma, exportInDb.id, log, errors);
 
             const filePath = `${apiConfig.baseDir}/${apiConfig.publicDir}/exports`;
-            const nanoId = customNanoId();
+            const nanoId = exportFileNanoId();
 
             const fileName = `export-${nanoId}.xlsx`;
 
-            if (fs.existsSync(filePath) === false) {
-              fs.mkdirSync(filePath);
-            }
+            ensureDir(filePath);
 
             const writeStream = fs.createWriteStream(`${filePath}/${fileName}`);
 
@@ -514,6 +390,10 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
               getTranslatedHeader("tax-audience-2", exportInDb.lang),
               getTranslatedHeader("tax-audience-3", exportInDb.lang),
               getTranslatedHeader("tax-audience-4", exportInDb.lang),
+              getTranslatedHeader("tax-audience-5", exportInDb.lang),
+              getTranslatedHeader("tax-audience-6", exportInDb.lang),
+              getTranslatedHeader("tax-audience-7", exportInDb.lang),
+              getTranslatedHeader("tax-audience-8", exportInDb.lang),
               getTranslatedHeader("co", exportInDb.lang),
               getTranslatedHeader("street1", exportInDb.lang),
               getTranslatedHeader("street2", exportInDb.lang),
@@ -559,7 +439,7 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
             )) {
               batch.forEach((row) => {
                 worksheet
-                  .addRow(locationToArray(row, exportInDb.lang))
+                  .addRow(locationToArray(row, exportInDb.lang, termIds))
                   .commit();
               });
               done += batch.length;
@@ -665,7 +545,11 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
       });
 
       if (exportInDb) {
-        errors.push(`${err.name} - ${err.message}`);
+        errors.push(
+          err instanceof JobSetupError
+            ? err.message
+            : `${err.name} - ${err.message}`
+        );
         await prisma.dataExport.update({
           data: {
             status: DataExportStatus.ERROR,
@@ -688,19 +572,8 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
   }
 };
 
-process.on("unhandledRejection", (reason: any /* promise */) => {
-  logger.error(`Unhandled Rejection at: ${reason.stack || reason}`);
-});
-
-export { doChores as run };
-
-if (isMainModule(import.meta.url)) {
-  doChores()
-    .then(async () => {
-      process.exit(0);
-    })
-    .catch(async (Err) => {
-      logger.error(Err);
-      process.exit(1);
-    });
-}
+export const run = runJobCli(
+  import.meta.url,
+  "processLocationDataExportFile",
+  doChores
+);

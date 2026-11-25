@@ -105,7 +105,7 @@ describe("dataExportCreate", () => {
 });
 
 describe("dataExports / dataExportRead", () => {
-  it("[BUG] IO-2 dataExports totalCount counts only the rows matching the filter (D16)", async () => {
+  it("IO-2 dataExports totalCount counts only the rows matching the filter (D16)", async () => {
     const api = await startTestApi();
     const editor = await api.loginAs("editor");
     const f = getFactories();
@@ -179,7 +179,7 @@ describe("dataExports / dataExportRead", () => {
     );
 
     expect(res.errors).toBeUndefined();
-    // totalCount is not asserted here: it ignores the filter today (IO-2, D16)
+    // totalCount is asserted by the IO-2 test above
     expect(
       res.data?.dataExports?.dataExports
         ?.map((e: { id: number }) => e.id)

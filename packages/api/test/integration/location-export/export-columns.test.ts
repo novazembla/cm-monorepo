@@ -78,98 +78,11 @@ describe("location XLSX export: publish state labels", () => {
       ).toEqual(Object.fromEntries(CASES.map((c) => [c.name, c[lang]])));
     }
   );
-
-  it('[BUG] KB-808 IMPORTED and IMPORTEDWARNINGS are labelled "Imported" / "Imported with warnings" (DE "Importiert" / "Importiert mit Warnung(en)") (L-XLS9)', async () => {
-    const f = getFactories();
-    const imported = await f.location({ status: PublishStatus.IMPORTED });
-    const warnings = await f.location({
-      status: PublishStatus.IMPORTEDWARNINGS,
-    });
-
-    const en = await exportRows("en");
-    const de = await exportRows("de");
-
-    expect({
-      en: [
-        text(en.byId.get(imported.id), COL.status),
-        text(en.byId.get(warnings.id), COL.status),
-      ],
-      de: [
-        text(de.byId.get(imported.id), COL.status),
-        text(de.byId.get(warnings.id), COL.status),
-      ],
-    }).toEqual({
-      en: ["Imported", "Imported with warnings"],
-      de: ["Importiert", "Importiert mit Warnung(en)"],
-    });
-  });
-
-  it('[BUG] KB-809 DELETED and SUGGESTION locations get their own publish-state labels, not "Unknown" (EN and DE) (L-XLS10)', async () => {
-    const f = getFactories();
-    const deleted = await f.location({ status: PublishStatus.DELETED });
-    const suggestion = await f.location({ status: PublishStatus.SUGGESTION });
-    const published = await f.location({ status: PublishStatus.PUBLISHED });
-
-    for (const lang of ["en", "de"] as const) {
-      const { byId } = await exportRows(lang);
-      const labels = {
-        deleted: text(byId.get(deleted.id), COL.status),
-        suggestion: text(byId.get(suggestion.id), COL.status),
-        published: text(byId.get(published.id), COL.status),
-      };
-      expect(labels.deleted, `${lang} DELETED`).not.toMatch(
-        /^(Unknown|Unbekannt|)$/
-      );
-      expect(labels.suggestion, `${lang} SUGGESTION`).not.toMatch(
-        /^(Unknown|Unbekannt|)$/
-      );
-      expect(
-        new Set(Object.values(labels)).size,
-        `${lang} labels distinct`
-      ).toBe(3);
-    }
-  });
 });
 
 describe("location XLSX export: content columns", () => {
   beforeEach(() => clearExportsDir());
   afterAll(() => clearExportsDir());
-
-  it("[BUG] KB-810 description, offers and accessibility cells have no trailing newlines (L-XLS11)", async () => {
-    const loc = await getFactories().location({
-      description: {
-        de: "<p>Erster Absatz</p><p>Zweiter Absatz</p>",
-        en: "<p>Only paragraph</p>",
-      },
-    });
-    await testDb().location.update({
-      where: { id: loc.id },
-      data: {
-        offers_de: "<p>Führungen<br/>Workshops</p>",
-        offers_en: "<p>Guided tours</p>",
-        accessibilityInformation_de: "<p>Rampe am Eingang</p>",
-        accessibilityInformation_en: "<p>Ramp at the entrance</p><p>Lift</p>",
-      },
-    });
-
-    const row = (await exportRows("en")).byId.get(loc.id);
-
-    expect({
-      descriptionDe: text(row, COL.descriptionDe),
-      descriptionEn: text(row, COL.descriptionEn),
-      offersDe: text(row, COL.offersDe),
-      offersEn: text(row, COL.offersEn),
-      accessibilityDe: text(row, COL.accessibilityDe),
-      accessibilityEn: text(row, COL.accessibilityEn),
-    }).toEqual({
-      descriptionDe: "Erster Absatz\n\nZweiter Absatz",
-      descriptionEn: "Only paragraph",
-      offersDe: "Führungen\nWorkshops",
-      offersEn: "Guided tours",
-      accessibilityDe: "Rampe am Eingang",
-      accessibilityEn: "Ramp at the entrance\n\nLift",
-    });
-  });
 
   it("Type 1 is the primary term, Types 2–5 the other type terms; agency and audience columns hold their taxonomies' terms (L-XLS12)", async () => {
     const f = getFactories();

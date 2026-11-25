@@ -223,6 +223,10 @@ Pinned by: `packages/api/test/integration/uploads/upload-content.test.ts › /im
 An export holds every match of its filter and ignores the list's paging. A contributor's export holds only their own records. The stored filter is checked with the list rules of its type, for the caller who created it. Zero matches end PROCESSED with no file.
 Pinned by: `packages/api/test/integration/xlsx-export/export-flow.test.ts › XLSX event export: lifecycle and filters XLS-c5 meta.pageSize 2 with 5 matches exports all 5 events`; `… › XLSX event export: lifecycle and filters XLS-c6 a contributor's export contains only the contributor's own events`; `… › XLSX event export: lifecycle and filters XLS-c16 zero matches: PROCESSED, no File row, nothing in public/exports`
 
+**Mapped taxonomies**
+An import or export whose `taxMapping` lacks a key it needs (missing, not a whole number from 1 to 2147483647, or no such taxonomy) fails once, before any row, with one message naming the keys; it writes no record and no file.
+Pinned by: `packages/api/test/integration/jobs/job-run.test.ts › taxMapping checked up front location import, only part of the location keys: the run fails once, up front, with one message naming the mapping; nothing is written`; `… › taxMapping checked up front location export, location keys missing: the run fails once, up front, with one message naming the mapping; nothing is written`; `… › taxMapping checked up front location import, a taxonomy that does not exist: the run fails once, up front, with one message naming the mapping; nothing is written`
+
 ## Code and dependency rules
 
 **No planning IDs in production code**

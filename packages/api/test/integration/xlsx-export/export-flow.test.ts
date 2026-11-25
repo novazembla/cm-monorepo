@@ -3,7 +3,6 @@
  * XLS-c1–c7, c16–c18). Columns and labels: export-columns.test.ts.
  * Download: export-download.test.ts.
  */
-import { existsSync, mkdtempSync } from "node:fs";
 import { basename, join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -33,7 +32,7 @@ const EN_HEADER = [
   "Last update",
   "Title (DE)",
   "Title (EN)",
-  // Column 6 is asserted by "[BUG] XLS-4" (export-columns.test.ts); today it carries a typo.
+  // Column 6 is asserted by "XLS-4" (export-columns.test.ts).
   expect.any(String),
   "Location (ID)",
   "Location title (DE)",
@@ -285,25 +284,6 @@ describe("XLSX event export: lifecycle and filters", () => {
     expect(row?.fileId).toBeNull();
     expect(await testDb().file.count()).toBe(0);
     expect(listSandboxFiles("public/exports")).toEqual([]);
-  });
-
-  it("[BUG] XLS-2 export succeeds when <cwd>/public does not exist (export directory is created)", async () => {
-    const f = getFactories();
-    await f.event();
-    const id = await createExport({ as: "editor" });
-    // A base dir without public/: the script writes to <baseDir>/public/exports.
-    const baseDir = mkdtempSync(join(sandboxDir(), "no-public-"));
-
-    const err = await runExport(id, { config: { baseDir } });
-    const row = await exportRow(id);
-
-    expect({ err, status: row?.status }).toEqual({
-      err: null,
-      status: DataExportStatus.PROCESSED,
-    });
-    const { path } = await readExportSheet(id);
-    expect(path.startsWith(join(baseDir, "public/exports/"))).toBe(true);
-    expect(existsSync(path)).toBe(true);
   });
 
   it("XLS-c18 run() rejects for an export that is not in PROCESS and writes no file", async () => {

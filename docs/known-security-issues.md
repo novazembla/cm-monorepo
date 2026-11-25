@@ -29,13 +29,6 @@ None.
 
 ## Low
 
-### SEC-4 Re-import resets slugs and status of an existing event
-- **Bug entry:** CSV-6
-- **Attacker can:** an editor's CSV re-import of an existing Event ID regenerates the event's slugs (its public URLs change) and sets its status back to IMPORTED, which unpublishes an event that another editor had PUBLISHED. A contributor can no longer run an import: imports need the right to update every record of the type, and the import script runs under the rights of the import's owner, so it changes no record that owner may not update.
-- **Verified:** read (2026-11-22): the update branch of `processDataImportedRow` writes the new slugs and the IMPORTED status; the access rule is checked in `doChores` and per row.
-- **Test:** 2 failing `[BUG] CSV-6` tests in `packages/api/test/integration/csv-import/identity-and-reimport.test.ts` (1), `packages/api/test/integration/import-export-r2/csv-import.test.ts` (1)
-- **Fix:** intended behaviour: keep slugs and status of existing events; only new events start as IMPORTED/IMPORTEDWARNINGS (Q8). Title and other content are updated. Terms an editor added by hand are kept (owner default Q9, plan round two §4.3); today `terms: { set: … }` replaces them with the row's event types.
-
 ### SEC-12902 An unexpected server error reaches the client with its own text
 - **Bug entry:** KB-12902
 - **Attacker can:** a caller who can make a resolver fail (for example while the database is unreachable) reads the internal error's class and message, which can name hosts, tables or library internals.

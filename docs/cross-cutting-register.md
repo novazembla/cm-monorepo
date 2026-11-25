@@ -30,14 +30,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## ACCESS
 
 - events – checked: bug (EV-5 closed, EV-6 closed, EV-7 closed, EV-8 closed, S6 closed, F34 closed, KB-802 closed) | not checked (single-record reads of related content by anonymous callers) – from KB-10201 | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
-- locations – checked: bug (KB-306 closed, KB-307 closed, KB-308 closed, S6 closed, F34 closed, KB-802 closed, KB-9102 closed, KB-9301, KB-9302 closed, XLS-6 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
+- locations – checked: bug (KB-306 closed, KB-307 closed, KB-308 closed, S6 closed, F34 closed, KB-802 closed, KB-9102 closed, KB-9301 closed, KB-9302 closed, XLS-6 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - tours – checked: bug (S10 closed, S6 closed, F34 closed, KB-301 closed, KB-309 closed, KB-310 closed, KB-311 closed, KB-802 closed, KB-803 closed, KB-9102 closed, KB-10101 closed, KB-10102 closed, KB-10201 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - pages – checked: bug (KB-312 closed, KB-313 closed, KB-314 closed, S6 closed, F34 closed, KB-802 closed, KB-10405 closed, KB-10406 closed, KB-10407 closed) | checked: correct (packages/api/test/integration/auth/authorize-refusal.test.ts › a logged-in caller refused by an authorize callback that returns false … answers Access Denied / FORBIDDEN)
 - users – checked: bug (KB-12901, KB-12903, F42 closed, S4 closed, S5 closed, S9 closed, S17 closed, KB-10702 closed, KB-10703 closed, KB-10705 closed, KB-10802 closed, KB-10805 closed, KB-10806 closed, KB-11302 closed, KB-11304 closed, KB-11305 closed) | checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › a user cannot delete another user's profile image: rejected, the image stays READY and connected)
 - taxonomies – checked: bug (S6 closed, KB-804 closed)
 - settings – checked: correct (packages/api/test/integration/regression/content/settings-access.test.ts › settingsUpdate access › an editor's settingsUpdate is rejected and no setting changes)
 - homepage – checked: bug (KB-10305 closed) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlighted event that is set to DRAFT is left out of anonymous homepage.highlights)
-- import-export – checked: bug (IO-1 closed, IO-4 closed, IO-5 closed, IO-6 closed, IO-7 closed, IO-8 closed, S15 closed, CSV-1 closed, CSV-6, CSV-7 closed, XLS-6 closed, KB-401 closed, KB-9301, KB-9302 closed, KB-13401 closed) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import) | suspected (`dataImport…`/`dataExport…` read, update and delete refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
+- import-export – checked: bug (IO-1 closed, IO-4 closed, IO-5 closed, IO-6 closed, IO-7 closed, IO-8 closed, S15 closed, CSV-1 closed, CSV-6 closed, CSV-7 closed, XLS-6 closed, KB-401 closed, KB-9301 closed, KB-9302 closed, KB-13401 closed) | checked: correct (packages/api/test/integration/import-export-r2/access.test.ts › an editor may update and delete another editor's import) | suspected (`dataImport…`/`dataExport…` read, update and delete refuse by returning `false` → UNAUTHENTICATED) – from KB-11302
 - images-files – checked: bug (S1 closed, S2 closed, S7 closed, S11 closed, KB-202 closed, KB-13302 closed)
 - suggestions – checked: bug (S11 closed, KB-801 closed, KB-13301)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson: published content only › an unpublished location matching the search word appears in neither quickSearch nor /geojson?s=)
@@ -47,14 +47,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## RAW-INPUT
 
 - events – checked: bug (EV-7 closed, D5, D7 closed, S6 closed, KB-802 closed)
-- locations – checked: bug (F20, F22, S6 closed, KB-802 closed, KB-9306, KB-9401, KB-12701 closed) | checked: correct (packages/api/test/integration/content/content-permissions.test.ts › owner input of location creates an editor's locationCreate with owner.create is rejected as invalid input, nothing is created)
+- locations – checked: bug (F20 closed, F22, S6 closed, KB-802 closed, KB-9306 closed, KB-9401 closed, KB-12701 closed) | checked: correct (packages/api/test/integration/content/content-permissions.test.ts › owner input of location creates an editor's locationCreate with owner.create is rejected as invalid input, nothing is created)
 - tours – checked: bug (S6 closed, KB-802 closed) | checked: correct (packages/api/test/integration/content/content-permissions.test.ts › owner input of tour creates an editor's tourCreate with owner.create is rejected as invalid input, nothing is created)
 - pages – checked: bug (S6 closed, KB-802 closed, KB-10407 closed)
 - users – checked: bug (KB-10701 closed, KB-10704 closed, KB-10801 closed, KB-10804 closed) | checked: correct (packages/api/test/integration/auth/public-filters.test.ts › anonymous users list is refused whatever the filter)
 - taxonomies – checked: bug (S6 closed, KB-804 closed)
 - settings – checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous settings(scope) returns the contact email, which is public)
 - homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlight whose id no longer exists is skipped and the other highlights are returned in order)
-- import-export – checked: bug (IO-3 closed, IO-8 closed, S3 closed, F37 closed, CSV-1 closed, CSV-5, F18, F20, KB-401 closed, KB-9306, KB-9401, KB-12702 closed, KB-13401 closed)
+- import-export – checked: bug (IO-3 closed, IO-8 closed, S3 closed, F37 closed, CSV-1 closed, CSV-5 closed, F18 closed, F20 closed, KB-401 closed, KB-9306 closed, KB-9401 closed, KB-12702 closed, KB-13401 closed)
 - images-files – checked: bug (S2 closed, S3 closed, F37 closed, S11 closed, S13 closed, S6 closed, KB-13302 closed)
 - suggestions – checked: bug (KB-819, S3 closed, S11 closed, KB-801 closed)
 - search-geojson – checked: bug (F41 closed, F35 closed, F38)
@@ -71,7 +71,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - taxonomies – not applicable (no date fields except timestamps)
 - settings – not applicable (no dates in setting values)
 - homepage – checked: bug (KB-817)
-- import-export – checked: bug (CSV-8)
+- import-export – checked: bug (CSV-8 closed)
 - images-files – not applicable (only timestamps; housekeeping ages are scripts-jobs)
 - suggestions – checked: bug (KB-819)
 - search-geojson – checked: bug (KB-817)
@@ -81,14 +81,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## I18N
 
 - events – checked: bug (EV-2 closed, D7 closed)
-- locations – checked: bug (EV-2 closed, D7 closed, KB-811, KB-808, KB-809)
+- locations – checked: bug (EV-2 closed, D7 closed, KB-811 closed, KB-808 closed, KB-809 closed)
 - tours – checked: bug (EV-2 closed, D7 closed)
 - pages – checked: bug (EV-2 closed, D7 closed)
 - users – checked: correct (packages/api/test/unit/regression/password-reset-mail-language.test.ts › password-reset mail language › with defaultLanguage "de" the password-reset mail has the German subject and body with the reset link)
 - taxonomies – checked: bug (EV-2 closed, D7 closed)
 - settings – not applicable (values stored as sent, no translated-column mapping)
 - homepage – checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › a highlight whose English title is empty returns title.en empty or null and title.de unchanged)
-- import-export – checked: bug (XLS-3, XLS-4, KB-402, KB-403, KB-808, KB-809, KB-811)
+- import-export – checked: bug (XLS-3 closed, XLS-4 closed, KB-402 closed, KB-403 closed, KB-808 closed, KB-809 closed, KB-811 closed)
 - images-files – checked: correct (packages/api/test/integration/regression/content/image-alt-text.test.ts › event hero image alt text › an event update with an empty English alt text clears the image's English alt text and keeps the German one)
 - suggestions – checked: bug (D7 closed)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch languages › quickSearch(lang: "en") returns title.de and title.en for each item)
@@ -98,14 +98,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## ASYNC
 
 - events – checked: bug (KB-841, KB-842)
-- locations – checked: bug (KB-806)
+- locations – checked: bug (KB-806 closed)
 - tours – checked: bug (KB-10204, KB-10209) | checked: correct (packages/api/test/integration/regression/async/tour-reorder.test.ts › tourReorderTourStops › swaps the numbers of two stops of the same tour)
 - pages – checked: correct (packages/api/test/integration/regression/async/page-delete.test.ts › pageDelete › answers only after the page row is gone)
 - users – checked: bug (KB-1 closed, F39 closed, D11, KB-103 closed, KB-10807 closed)
-- taxonomies – checked: bug (CSV-3)
+- taxonomies – checked: bug (CSV-3 closed)
 - settings – checked: bug (F30)
 - homepage – checked: correct (packages/api/test/integration/regression/async/homepage-highlights-cleanup.test.ts › cronDbClearItems: homepage highlights (process time zone Europe/Berlin) › keeps the highlights of events that end tomorrow or later, in their order)
-- import-export – checked: bug (D12, D14, CSV-3, D4 closed, KB-806)
+- import-export – checked: bug (D12 closed, D14 closed, CSV-3 closed, D4 closed, KB-806 closed)
 - images-files – checked: bug (F4, KB-203 closed) | not checked (gallery `orderNumber` written without a lock) – from KB-10204
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
@@ -115,14 +115,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## JOB-STATUS
 
 - events – not applicable (event jobs are import-export and scripts-jobs)
-- locations – checked: bug (KB-501, KB-502, KB-505 closed, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
+- locations – checked: bug (KB-501 closed, KB-502 closed, KB-505 closed, KB-806 closed, KB-807 closed, KB-9303 closed, KB-9306 closed, KB-9401 closed)
 - tours – not applicable (no job)
 - pages – not applicable (no job)
 - users – not applicable (no job)
 - taxonomies – not applicable (no job)
 - settings – not applicable (no job)
 - homepage – checked: bug (KB-814)
-- import-export – checked: bug (D14, CSV-2, CSV-4, F18, KB-4, XLS-1 closed, XLS-2, F23 closed, D4 closed, KB-405, KB-806, KB-807, KB-9303, KB-9306, KB-9401)
+- import-export – checked: bug (D14 closed, CSV-2 closed, CSV-4 closed, F18 closed, KB-4 closed, XLS-1 closed, XLS-2 closed, F23 closed, D4 closed, KB-405 closed, KB-806 closed, KB-807 closed, KB-9303 closed, KB-9306 closed, KB-9401 closed)
 - images-files – checked: bug (F4, KB-9705)
 - suggestions – not applicable (no job)
 - search-geojson – not applicable (no job)
@@ -132,14 +132,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## FILES
 
 - events – checked: bug (KB-818)
-- locations – checked: bug (KB-506, XLS-6 closed, KB-9101)
+- locations – checked: bug (KB-506 closed, XLS-6 closed, KB-9101)
 - tours – checked: bug (KB-818, KB-10301)
 - pages – checked: bug (KB-818) | suspected (packages/api/src/dao/model.ts › defineModelDao, delete of pages; cronDbClearItems page purge; same cause as KB-818) – from KB-10301
 - users – checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › after a user deletes their own profile image, the image is DELETED and the user's profileImageId is null)
 - taxonomies – not applicable (no files)
 - settings – not applicable (no files)
 - homepage – not applicable (no files of its own)
-- import-export – checked: bug (IO-5 closed, S3 closed, D12, F37 closed, XLS-2, XLS-6 closed, F24)
+- import-export – checked: bug (IO-5 closed, S3 closed, D12 closed, F37 closed, XLS-2 closed, XLS-6 closed, F24 closed)
 - images-files – checked: bug (S1 closed, S3 closed, F37 closed, D2 closed, F26, KB-201 closed, KB-202 closed, KB-203 closed, KB-13302 closed)
 - suggestions – checked: bug (S3 closed)
 - search-geojson – not applicable (GeoJSON built in memory)
@@ -149,14 +149,14 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## DERIVED-DATA
 
 - events – checked: bug (EV-1, EV-4 closed, KB-305 closed, KB-841) | not applicable – from KB-10302 (event dates cascade on purge; schema, no test)
-- locations – checked: bug (KB-315 closed, KB-305 closed, KB-9301, KB-9304, KB-9305, KB-9306)
+- locations – checked: bug (KB-315 closed, KB-305 closed, KB-9301 closed, KB-9304 closed, KB-9305 closed, KB-9306 closed)
 - tours – checked: bug (KB-316 closed, KB-305 closed, KB-812, KB-10205, KB-10206 closed, KB-10302)
 - pages – checked: bug (KB-317 closed, KB-305 closed) | not checked – from KB-10205 | not applicable (no child rows) – from KB-10302
 - users – checked: bug (D13 closed)
 - taxonomies – checked: bug (KB-305 closed)
 - settings – not applicable (no derived fields)
 - homepage – checked: bug (KB-9702, KB-9703) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title) | checked: correct (packages/api/src/schema/homepage.ts › builder.queryFields filters PUBLISHED; no test) – from KB-9702
-- import-export – checked: bug (CSV-6, CSV-8, KB-9301, KB-9304, KB-9305, KB-9306)
+- import-export – checked: bug (CSV-6 closed, CSV-8 closed, KB-9301 closed, KB-9304 closed, KB-9305 closed, KB-9306 closed)
 - images-files – checked: bug (D2 closed)
 - suggestions – checked: bug (KB-305 closed)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/geojson-cache.test.ts › GET /geojson cache › a request with s= reflects a location published after the cache was filled)
@@ -173,7 +173,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - taxonomies – checked: bug (BD-4, F31 closed, S6 closed, KB-304 closed, F33 closed)
 - settings – checked: bug (F30, KB-815)
 - homepage – checked: bug (F8, KB-813, KB-10305 closed) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
-- import-export – checked: bug (KB-816, IO-2, F24, IO-9, F33 closed, KB-13401 closed)
+- import-export – checked: bug (KB-816, IO-2 closed, F24 closed, IO-9, F33 closed, KB-13401 closed)
 - images-files – checked: bug (IO-9, S6 closed, F33 closed)
 - suggestions – checked: bug (F28)
 - search-geojson – checked: bug (F35 closed, F38, KB-10105) | not checked (the other quickSearch item fields) – from KB-10105
@@ -183,18 +183,18 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 ## OUTPUT
 
 - events – checked: bug (F28, KB-2 closed, KB-101 closed) | suspected (`event` with an unknown id: "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
-- locations – checked: bug (F22, KB-2 closed, KB-406, KB-808, KB-809, KB-810, KB-9306) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301 | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
+- locations – checked: bug (F22, KB-2 closed, KB-406 closed, KB-808 closed, KB-809 closed, KB-810 closed, KB-9306 closed) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301 | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
 - tours – checked: bug (KB-2 closed, KB-10103, KB-10202, KB-10207, KB-10208, KB-10303, KB-10304) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - pages – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous pages returns fullText: null) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - users – checked: bug (S18 closed, S16 closed, KB-102 closed, KB-11301 closed, KB-12902)
 - taxonomies – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous terms return none of the stored fullText)
 - settings – checked: bug (KB-102 closed, KB-815)
 - homepage – checked: bug (KB-805 closed, KB-10303)
-- import-export – checked: bug (XLS-3, XLS-4, XLS-5, F24, KB-403, KB-404, KB-808, KB-809, KB-810, KB-9306)
+- import-export – checked: bug (XLS-3 closed, XLS-4 closed, XLS-5 closed, F24 closed, KB-403 closed, KB-404 closed, KB-808 closed, KB-809 closed, KB-810 closed, KB-9306 closed)
 - images-files – checked: bug (S13 closed) | checked: correct (packages/api/test/integration/auth/public-output.test.ts › an anonymous event's hero image returns only the safe image meta keys)
 - suggestions – checked: bug (KB-101 closed)
 - search-geojson – checked: bug (KB-9104, KB-9105) | checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson output › anonymous quickSearch items contain no meta (no location meta, no image meta))
-- scripts-jobs – checked: bug (F40, F5, KB-10304)
+- scripts-jobs – checked: bug (F40 closed, F5, KB-10304)
 - admin-app – checked: bug (KB-11303) | not applicable (API output is checked per API module)
 
 ## FORM-UI
@@ -261,9 +261,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - EV-1 – DATETIME, DERIVED-DATA – module: events
 - D5 – DATETIME, RAW-INPUT – module: events
 - F28 – QUERY, OUTPUT – module: events
-- IO-2 – QUERY – module: import-export
-- D12 – ASYNC, FILES – module: import-export
-- D14 – ASYNC, JOB-STATUS – module: import-export
 - BD-1 – RAW-INPUT, DERIVED-DATA – module: scripts-jobs
 - BD-2 – DATETIME – module: scripts-jobs
 - BD-3 – DATETIME – module: scripts-jobs
@@ -277,24 +274,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - BD-11 – JOB-STATUS – module: scripts-jobs
 - BD-12 – JOB-STATUS, RAW-INPUT – module: scripts-jobs
 - BD-13 – DATETIME – module: scripts-jobs
-- CSV-2 – JOB-STATUS – module: import-export
-- CSV-3 – ASYNC – module: import-export, taxonomies
-- CSV-4 – JOB-STATUS – module: import-export
-- CSV-5 – RAW-INPUT – module: import-export
-- CSV-6 – DERIVED-DATA, ACCESS – module: import-export
-- CSV-8 – DATETIME, DERIVED-DATA – module: import-export
-- F18 – JOB-STATUS, RAW-INPUT – module: import-export
-- KB-4 – JOB-STATUS – module: import-export
-- XLS-2 – FILES, JOB-STATUS – module: import-export
-- XLS-3 – I18N, OUTPUT – module: import-export
-- XLS-4 – I18N, OUTPUT – module: import-export
-- XLS-5 – OUTPUT – module: import-export
-- F24 – QUERY, OUTPUT, FILES – module: import-export
-- KB-402 – I18N – module: import-export
-- KB-403 – I18N, OUTPUT – module: import-export
-- KB-404 – OUTPUT – module: import-export
-- KB-405 – JOB-STATUS – module: import-export
-- KB-406 – OUTPUT – module: import-export, locations
 - UI-2 – FORM-UI – module: admin-app
 - UI-3 – FORM-UI – module: admin-app
 - UI-5 – FORM-UI, DATETIME – module: admin-app
@@ -314,22 +293,17 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - F8 – QUERY – module: homepage
 - F30 – ASYNC – module: settings
 - F38 – QUERY, RAW-INPUT – module: search-geojson
-- F40 – OUTPUT – module: scripts-jobs
 - D3 – DATETIME, JOB-STATUS – module: scripts-jobs
 - F4 – JOB-STATUS, ASYNC – module: images-files, scripts-jobs
 - F5 – OUTPUT – module: scripts-jobs
 - F6 – CONFIG – module: scripts-jobs, locations
 - F7 – CONFIG – module: scripts-jobs
 - KB-702 – TOOLING – module: scripts-jobs
-- F20 – RAW-INPUT – module: locations, import-export
 - F21 – QUERY – module: locations
 - F22 – RAW-INPUT, OUTPUT – module: locations
 - F25 – FILES, ASYNC – module: scripts-jobs
 - F26 – FILES – module: images-files, scripts-jobs
-- KB-501 – JOB-STATUS – module: import-export, locations
-- KB-502 – JOB-STATUS – module: import-export, locations
 - KB-503 – FILES – module: scripts-jobs
-- KB-506 – FILES – module: import-export, locations
 - KB-816 – QUERY – module: admin-app, import-export
 - KB-817 – DATETIME – module: homepage, locations, search-geojson
 - KB-818 – FILES – module: events, tours, pages
@@ -339,12 +313,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-9101 – FILES – module: locations, scripts-jobs
 - KB-9104 – OUTPUT – module: search-geojson
 - KB-9105 – OUTPUT – module: search-geojson
-- KB-9301 – DERIVED-DATA, ACCESS – module: locations, import-export
-- KB-9303 – JOB-STATUS – module: locations, import-export
-- KB-9304 – DERIVED-DATA – module: locations, import-export
-- KB-9305 – DERIVED-DATA – module: locations, import-export
-- KB-9306 – JOB-STATUS, RAW-INPUT, DERIVED-DATA, OUTPUT – module: locations, import-export
-- KB-9401 – JOB-STATUS, RAW-INPUT – module: locations, import-export
 - KB-9502 – FORM-UI – module: admin-app
 - KB-9503 – FORM-UI – module: admin-app
 - KB-9504 – FORM-UI, JOB-STATUS – module: admin-app

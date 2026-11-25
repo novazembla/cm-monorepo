@@ -121,8 +121,7 @@ builder.queryFields((t) => ({
       };
 
       if ((pRI?.fieldsByTypeName?.DataExportQueryResult as any)?.totalCount) {
-        // the count is not limited by the filter or by the rules
-        totalCount = await daoDataExport.count(defineSystemAbility(), {});
+        totalCount = await daoDataExport.count(ctx.ability, where);
 
         if (totalCount === 0)
           return {

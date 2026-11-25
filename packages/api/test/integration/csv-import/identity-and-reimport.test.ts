@@ -64,37 +64,6 @@ describe("CSV import: re-import of an existing Event ID", () => {
     ]);
   });
 
-  it("[BUG] CSV-6 re-import of an Event ID whose event an editor PUBLISHED updates the title but keeps slugs and status", async () => {
-    const editor = await (await api()).loginAs("editor");
-    await importCsv({ csv: "events-reimport-1.csv", as: editor });
-    const ev = await eventByTitle("Original Title");
-    // an editor publishes the imported event (DB write: eventUpdate without dates would drop them, Q17)
-    await testDb().event.update({
-      where: { id: ev!.id },
-      data: { status: PublishStatus.PUBLISHED },
-    });
-    const before = await eventSnapshot(ev!.id);
-
-    const second = await importCsv({
-      csv: "events-reimport-2.csv",
-      as: editor,
-    });
-    expect(second.status).toBe(DataImportStatus.PROCESSED);
-
-    const after = await eventSnapshot(ev!.id);
-    expect({
-      title_en: after.title_en,
-      slug_de: after.slug_de,
-      slug_en: after.slug_en,
-      status: after.status,
-    }).toEqual({
-      title_en: "Changed Title",
-      slug_de: before.slug_de,
-      slug_en: before.slug_en,
-      status: PublishStatus.PUBLISHED,
-    });
-  });
-
   it("CSV-c29 an editor's import updates another owner's CSV event with the same Event ID and keeps its owner", async () => {
     const base = getBaseline();
     const foreign = await getFactories().event({
@@ -192,7 +161,7 @@ describe("CSV import: re-import of an existing Event ID", () => {
     }).toEqual({ eventCount: 0, importStatus: DataImportStatus.ERROR });
   });
 
-  it("[BUG] CSV-8 rows sharing an Event ID become one event carrying the dates of all rows", async () => {
+  it("CSV-8 rows sharing an Event ID become one event carrying the dates of all rows", async () => {
     const editor = await (await api()).loginAs("editor");
 
     await importCsv({ csv: "events-same-id-two-rows.csv", as: editor });
@@ -265,7 +234,7 @@ describe("CSV import: rows that must not create events", () => {
     });
   });
 
-  it("[BUG] CSV-5 a row with an empty title in both languages is skipped with a warning", async () => {
+  it("CSV-5 a row with an empty title in both languages is skipped with a warning", async () => {
     const editor = await (await api()).loginAs("editor");
 
     const result = await importCsv({

@@ -127,7 +127,7 @@ describe("location CSV import: re-geocoding on re-import", () => {
     ]);
   });
 
-  it("[BUG] KB-9305 a re-import that changes only the city geocodes the location again (L-CSV21)", async () => {
+  it("KB-9305 a re-import that changes only the city geocodes the location again (L-CSV21)", async () => {
     const { editor } = await firstImport();
     here.respondWith({ body: hereItems([POINT_B]) });
 
@@ -147,7 +147,7 @@ describe("location CSV import: re-geocoding on re-import", () => {
     });
   });
 
-  it("[BUG] KB-9305 a re-import that changes only street 2 geocodes the location again (L-CSV21)", async () => {
+  it("KB-9305 a re-import that changes only street 2 geocodes the location again (L-CSV21)", async () => {
     const { editor } = await firstImport();
     here.respondWith({ body: hereItems([POINT_B]) });
 

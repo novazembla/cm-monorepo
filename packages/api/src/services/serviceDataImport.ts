@@ -306,7 +306,11 @@ export const dataImportDelete = async (
 
   // the right to delete the import covers its file
   if (importInDb?.fileId)
-    daoFileSetToDelete(defineSystemAbility(), importInDb?.fileId);
+    await daoFileSetToDelete(
+      defineSystemAbility(),
+      importInDb.fileId,
+      "dataImports"
+    );
 
   return daoDataImport.delete(ability, id);
 };

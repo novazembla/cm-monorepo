@@ -10,6 +10,9 @@ import {
   eventsInDb,
   importCsv,
   iso,
+  prepareImport,
+  readImport,
+  runImportSettled,
 } from "./helpers";
 
 describe("CSV import: dates and values", () => {
@@ -78,10 +81,13 @@ describe("CSV import: dates and values", () => {
   it("CSV-c9 an invalid date is a row error: import ERROR, the other rows are imported", async () => {
     const editor = await (await api()).loginAs("editor");
 
-    const result = await importCsv({
+    // the import ends in ERROR, so run() rejects: read the stored result
+    const prepared = await prepareImport({
       csv: "events-dates-invalid.csv",
       as: editor,
     });
+    await runImportSettled(prepared.importId);
+    const result = await readImport(prepared.importId, editor);
 
     expect(result.status).toBe(DataImportStatus.ERROR);
     expect(result.errors).toHaveLength(1);

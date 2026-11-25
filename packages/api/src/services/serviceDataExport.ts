@@ -25,7 +25,11 @@ export const dataExportDelete = async (
 
   // the right to delete the export covers its file
   if (dataExportInDb?.fileId)
-    daoFileSetToDelete(defineSystemAbility(), dataExportInDb?.fileId);
+    await daoFileSetToDelete(
+      defineSystemAbility(),
+      dataExportInDb.fileId,
+      "dataExports"
+    );
 
   return daoDataExport.delete(ability, id);
 };

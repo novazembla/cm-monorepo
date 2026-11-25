@@ -49,17 +49,14 @@ const fileDeclaration: ModelDeclaration<File> = {
 /** query, count, getById, getFirst, create, update, delete and changeOwner of files: every call takes the caller's ability */
 export const daoFile = defineModelDao<File>(fileDeclaration);
 
-const setToDeleteData = {
-  status: FileStatus.DELETED,
-  dataImports: {
-    set: [],
-  },
-};
-
-/** marks a file deleted and lets go of its imports; the housekeeping removes the file */
+/**
+ * marks a file deleted and lets go of the imports or the exports it belongs to (`relation`);
+ * the housekeeping removes the file
+ */
 export const daoFileSetToDelete = async (
   ability: AppAbility,
-  id: number
+  id: number,
+  relation: "dataImports" | "dataExports" = "dataImports"
 ): Promise<File> => {
   const policy = abilityWhere(ability, "delete", "File");
   if (policy === null) throw authorizationRejected();
@@ -75,7 +72,7 @@ export const daoFileSetToDelete = async (
   try {
     file = await delegate.update({
       where: isUnrestricted(policy) ? { id } : { id, AND: [policy] },
-      data: setToDeleteData,
+      data: { status: FileStatus.DELETED, [relation]: { set: [] } },
     });
   } catch (err) {
     if (isRecordNotFound(err)) return refusedOrMissing(delegate, id);

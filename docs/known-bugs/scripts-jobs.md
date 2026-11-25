@@ -139,21 +139,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/scripts/import.berlin.de.calendar.ts › prepareDatesForDb` (offset taken at 12:00)
 - **Proven by:** `packages/api/test/integration/berlin-de/dates.test.ts › [BUG] BD-13 BD-c32 autumn DST day (2027-10-31): date is Berlin midnight of that day` (runs once per process TZ, Europe/Berlin and UTC: 2 failing tests)
 
-## Other API areas
-
-### F40 `htmlToText` replaces only the first `<br>` and `</p>`
-- **Severity:** low
-- **What the code does:** the placeholder replacements have no `g` flag, so only the first line break and paragraph end become newlines.
-- **Class:** OUTPUT
-- **Module:** scripts-jobs
-- **Pattern:** `export-html-to-text`
-- **What it should do:** replace all of them.
-- **Where:** `packages/api/src/utils/htmlHelpers.ts › htmlToText`
-- **Proven by:**
-  - `packages/api/test/unit/scripts/html-helpers.test.ts › [BUG] F40 every <br> becomes a newline`
-  - `packages/api/test/unit/scripts/html-helpers.test.ts › [BUG] F40 every </p> becomes a blank line`
-- **Note:** latent today: nothing in `packages/api/src` calls this helper. The two export scripts use their own local `htmlToText` with `replaceAll`, which converts every break.
-
 ## Scripts and jobs
 
 ### D3 Trashed content is purged after 7 days, not 90
@@ -210,7 +195,7 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Class:** FILES
 - **Module:** scripts-jobs
 - **Pattern:** `output-dir-mkdir`
-- **What the code does:** creates `<baseDir>/public/sitemap` with `fs.mkdirSync(folder)` without `recursive`. Without `public/` the run fails with `ENOENT`; the script logs it and exits 0, and no sitemaps are written. Same pattern as XLS-2 (export).
+- **What the code does:** creates `<baseDir>/public/sitemap` with `fs.mkdirSync(folder)` without `recursive`. Without `public/` the run fails with `ENOENT`; the script logs it and exits 0, and no sitemaps are written. The export scripts create their folder recursively (`packages/api/src/scripts/lib/jobRun.ts › ensureDir`).
 - **What it should do:** create the directory recursively and write the sitemaps.
 - **Where:** `packages/api/src/scripts/generateSitemaps.ts › generateSitemaps` (folder creation)
 - **Proven by:** `packages/api/test/integration/jobs/sitemaps.test.ts › [BUG] KB-503 sitemaps are generated when <baseDir>/public does not exist yet`

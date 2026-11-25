@@ -48,13 +48,13 @@ export const htmlToString = (html: string, fast?: boolean): string | null => {
   }
 };
 
-export const htmlToText = (str: string) => {
-  let out = str.replace(/<br>/g, "BBBRRR<br>");
+export const htmlToText = (str: string | null | undefined): string => {
+  let out = String(str ?? "").replace(/<br>/g, "BBBRRR<br>");
   out = out.replace(/<br\/>/g, "BBBRRR<br/>");
   out = out.replace(/<\/p>/g, "PPPPPP</p>");
   out = htmlToString(out) ?? "";
-  out = out.replace(/BBBRRR/, "\n");
-  return out.replace(/PPPPPP/, "\n\n").trim();
+  out = out.replace(/BBBRRR/g, "\n");
+  return out.replace(/PPPPPP/g, "\n\n").trim();
 };
 
 export const convertToHtml = (str: string) => {

@@ -145,3 +145,33 @@
   - While the test rig is busy (frontend session), the owner allowed agents to start writing code, with no test runs. They work in their own git worktrees so the main tree stays untouched for the baseline. After the baseline, each worktree's diff moves into the main tree and the step's checks run there.
 - **Who:** orchestrator (owner allowed agents to start, 2026-11-25)
 - **Undo:** none needed.
+
+### D20 WP1 open points of the design note (orchestrator, overnight, for owner review) – round
+- **What** (the design note's recommendations, taken as written):
+  - OP1 KB-9301: a re-import keeps an editor's location status, except that an address change still sets the warning status (the constitution rule and L-CSV9 stay). KB-9301 is delivered except for address changes. Events keep their status unless it is an imported status.
+  - OP2 KB-406: the audience columns 5–8 go after "Audience (4)", as in the import table. The header arrays of the normal tests L-XLS1 and L-XLS2 change, decided by KB-406 (not in D17).
+  - OP3: event re-imports replace only the event-type terms; location re-imports replace a mapped taxonomy's terms only when the row names at least one term for it.
+  - OP4: WP1 adds `apps/backend/test/unit/utils/html-to-text.test.ts` (carved out of WP5's paths).
+  - OP5: the DELETED label is "Deleted" / "Endgültig gelöscht".
+  - OP6: in a group of CSV rows with one Event ID, the last row wins for content and event-type terms, dates are the union, and a warning on any row sets IMPORTEDWARNINGS.
+  - OP7 CSV-2: a repeated unknown id changes only the status, no second warning.
+  - Consequence of OP1 (review): on a record whose status an editor set, an unknown term (KB-9303) or an unresolved Event Location ID (CSV-2) no longer changes the status; it is logged as a warning only. A trashed record stays trashed on re-import unless its address changes.
+- **Who:** orchestrator with the design note (Opus)
+- **Undo:** per item, a follow-up fix.
+
+### D21 WP5 open points of the design note (orchestrator, overnight, for owner review) – round
+- **What** (the design note's recommendations, taken as written):
+  - OPEN-1: KB-10429 (import "CSV File" required) moves to WP6, because the rule only works once WP6 reads `file.id`. WP5 closes 45, WP6 42.
+  - OPEN-2: WP5 edits the one fallback string in `FieldFileUpload.tsx` (KB-15801).
+  - OPEN-3: the default language comes from the env value everywhere.
+  - OPEN-4: the owner select and the CSV file get their own required messages; the other D8 fields use the generic required message.
+  - OPEN-5: the Settings screen keeps its hand-set stars.
+  - OPEN-6: the unit-test assertion changes the note lists are approved as decided by their entries (beyond D17).
+  - OPEN-7: `[BUG]` tests in WP6-owned files are renamed in place by WP5.
+  - OPEN-8: the L-V8 visual shot fills 751 characters.
+  - OPEN-9: WP5 edits `tours.visual.spec.ts` as the note says.
+  - OPEN-10: UI-21 wording as designed.
+  - OPEN-11: WP5 runs at T2 (the whole browser and unit projects), not T1.
+  - OPEN-12: a non-number gets a new "Please enter a number" message.
+- **Who:** orchestrator with the design note (Opus)
+- **Undo:** per item, a follow-up fix.

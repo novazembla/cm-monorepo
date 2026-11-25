@@ -10,112 +10,58 @@ import { getApiConfig } from "../config/index.js";
 import { createPrismaClient } from "../db/client.js";
 import {
   DataExportStatus,
-  PublishStatus,
+  dataImportHeadersEvent,
   defineAbilityFor,
 } from "@culturemap/core";
 import { daoDataExportCheckFilters } from "../dao/dataExport.js";
 import { daoSharedGetTranslatedSelectColumns } from "../dao/shared.js";
 import Excel from "exceljs";
 
-import { customAlphabet } from "nanoid";
-
 import logger from "../services/serviceLogging.js";
-import { isMainModule } from "../utils/isMainModule.js";
 import {
   ExportRunRefused,
   exportBatches,
+  exportFileNanoId,
   exportLoadingMessage,
   exportMayRun,
   exportOrderBy,
   exportRowsMessage,
+  publishStateLabel,
   saveExportProgress,
 } from "../utils/dataExportRun.js";
 import { signExportUrlForNewFile } from "../uploads/exportDownload.js";
+import { createApiUserFromUser, htmlToText } from "../utils/index.js";
 import {
-  createApiUserFromUser,
-  htmlToString,
-  parseSettings,
-} from "../utils/index.js";
-
-let settings: any = {};
-const customNanoId = customAlphabet(
-  "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGIJKLMNOPQRSTUVW",
-  24
-);
+  JobSetupError,
+  ensureDir,
+  loadMappedTaxonomies,
+  runJobCli,
+} from "./lib/jobRun.js";
 
 dotenv.config({ quiet: true });
 
-const apiConfig = getApiConfig();
-
-const log: string[] = [];
-const errors: string[] = [];
-
-let termsEventType: any = {};
-
-const htmlToText = (str: string) => {
-  let out = str.replaceAll("<br>", "BBBRRR<br>");
-  out = out.replaceAll("<br/>", "BBBRRR<br/>");
-  out = out.replaceAll("</p>", "PPPPPP</p>");
-  out = htmlToString(out) ?? "";
-  out = out.replaceAll("BBBRRR", "\n");
-  return out.replaceAll("PPPPPP", "\n\n");
-};
-
+/** The name of the term at `index` among the event's terms of the event-type taxonomy. */
 const getTermName = (
-  taxonomy: string,
+  eventTypeTermIds: Set<number>,
   terms: any[],
   index: number,
-  lang: string,
-  primaryTerms?: any[]
+  lang: string
 ) => {
   if (!Array.isArray(terms) || terms.length === 0) return "";
 
-  const termsInTax = terms.filter((term) => {
-    switch (taxonomy) {
-      case "eventType":
-        return (
-          typeof termsEventType[term.id] !== "undefined" &&
-          (!Array.isArray(primaryTerms) ||
-            !primaryTerms.find((pt) => pt.id === term.id))
-        );
-
-      default:
-        return false;
-    }
-  });
-
-  if (!Array.isArray(termsInTax) || termsInTax.length === 0) return "";
+  const termsInTax = terms.filter((term) => eventTypeTermIds.has(term.id));
 
   if (index < termsInTax.length) return termsInTax[index][`name_${lang}`] ?? "";
 
   return "";
 };
 
-const eventToArray = (event: any, lang: string) => {
-  let pubState = "";
-
-  if (event.status === PublishStatus.AUTODRAFT) {
-    pubState = lang === "de" ? "Entwurf" : "Draft";
-  } else if (event.status === PublishStatus.DRAFT) {
-    pubState = lang === "de" ? "Entwurf" : "Draft";
-  } else if (event.status === PublishStatus.FORREVIEW) {
-    pubState = lang === "de" ? "Zur Kontrolle" : "For review";
-  } else if (event.status === PublishStatus.REJECTED) {
-    pubState = lang === "de" ? "Zurückgewiesen" : "Rejected";
-  } else if (event.status === PublishStatus.IMPORTEDWARNINGS) {
-    pubState =
-      lang === "de"
-        ? "DataImportiert mit Warnung(en)"
-        : "DataImported with warnings";
-  } else if (event.status === PublishStatus.IMPORTED) {
-    pubState = lang === "de" ? "DataImportiert" : "DataImported";
-  } else if (event.status === PublishStatus.PUBLISHED) {
-    pubState = lang === "de" ? "Publiziert" : "Published";
-  } else if (event.status === PublishStatus.TRASHED) {
-    pubState = lang === "de" ? "Gelöscht" : "Trashed";
-  } else {
-    pubState = lang === "de" ? "Unbekannt" : "Unknown";
-  }
+const eventToArray = (
+  event: any,
+  lang: string,
+  eventTypeTermIds: Set<number>
+) => {
+  const pubState = publishStateLabel(event.status, lang);
 
   const dates: string[] = Array.isArray(event.dates)
     ? event.dates.map((date: any) => {
@@ -137,7 +83,9 @@ const eventToArray = (event: any, lang: string) => {
     event.updatedAt,
     event.title_de,
     event.title_en,
-    event?.meta?.event?.event_veranstaltungsort_id,
+    event?.meta?.eventLocationId ||
+      event?.meta?.event?.event_veranstaltungsort_id ||
+      "",
     Array.isArray(event.locations) && event.locations.length > 0
       ? event.locations[0].id
       : "",
@@ -163,16 +111,16 @@ const eventToArray = (event: any, lang: string) => {
         ? "Yes"
         : "No",
 
-    getTermName("eventType", event.terms, 0, lang),
-    getTermName("eventType", event.terms, 1, lang),
-    getTermName("eventType", event.terms, 2, lang),
-    getTermName("eventType", event.terms, 3, lang),
-    getTermName("eventType", event.terms, 4, lang),
-    getTermName("eventType", event.terms, 5, lang),
-    getTermName("eventType", event.terms, 6, lang),
-    getTermName("eventType", event.terms, 7, lang),
-    getTermName("eventType", event.terms, 8, lang),
-    getTermName("eventType", event.terms, 9, lang),
+    getTermName(eventTypeTermIds, event.terms, 0, lang),
+    getTermName(eventTypeTermIds, event.terms, 1, lang),
+    getTermName(eventTypeTermIds, event.terms, 2, lang),
+    getTermName(eventTypeTermIds, event.terms, 3, lang),
+    getTermName(eventTypeTermIds, event.terms, 4, lang),
+    getTermName(eventTypeTermIds, event.terms, 5, lang),
+    getTermName(eventTypeTermIds, event.terms, 6, lang),
+    getTermName(eventTypeTermIds, event.terms, 7, lang),
+    getTermName(eventTypeTermIds, event.terms, 8, lang),
+    getTermName(eventTypeTermIds, event.terms, 9, lang),
 
     event?.heroImage?.meta?.originalFileUrl ?? "",
   ];
@@ -180,12 +128,16 @@ const eventToArray = (event: any, lang: string) => {
   return cols;
 };
 
-const doChores = async (argv: string[] = process.argv.slice(2)) => {
+const doChores = async (argv: string[]) => {
   const args = minimist(argv, {
     //string: ['tokenURI', 'metadataURI', 'contentHash', 'metadataHash'],
   });
 
   if (!args.exportId) throw new Error("please set an import id via --exportId");
+
+  const apiConfig = getApiConfig();
+  const log: string[] = [];
+  const errors: string[] = [];
 
   const prisma = createPrismaClient({ connectionLimit: 1 });
 
@@ -228,50 +180,13 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
 
       logger.info(`Export id: ${exportInDb.id} found to be valid for export`);
 
-      const settingsInDb = await prisma.setting.findMany({
-        where: {
-          scope: "settings",
-        },
-        orderBy: {
-          key: "asc",
-        },
-      });
-
-      settings = parseSettings(settingsInDb);
-
-      let tax = await await prisma.taxonomy.findUnique({
-        where: {
-          id: parseInt(settings?.taxMapping?.eventType ?? "0"),
-        },
-      });
-
-      if (tax && tax.id) {
-        const terms = await prisma.term.findMany({
-          where: {
-            taxonomy: {
-              id: tax.id,
-            },
-          },
-        });
-
-        if (terms) {
-          termsEventType = terms.reduce((acc: any, t: any) => {
-            return {
-              ...acc,
-              [t.id]: {
-                de: t.name_de,
-                en: t.name_en,
-              },
-            };
-          }, {} as any);
-        } else {
-          throw Error(
-            exportInDb.lang === "de"
-              ? "Konnte die Begriffe der Taxonomie 'Veranstaltungsart' - Slug 'veranstaltungsart' nicht finden"
-              : "Could not retrieve terms for 'Veranstaltungsart' - Slug 'veranstaltungsart'"
-          );
-        }
-      }
+      // a missing or invalid mapping stops the run before anything is written
+      const { eventType } = await loadMappedTaxonomies(
+        prisma,
+        ["eventType"],
+        exportInDb.lang
+      );
+      const eventTypeTermIds = new Set(eventType.terms.map((t) => t.id));
 
       logger.debug(`Export id: ${exportInDb.id} terms loaded`);
 
@@ -376,13 +291,11 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
             await saveExportProgress(prisma, exportInDb.id, log, errors);
 
             const filePath = `${apiConfig.baseDir}/${apiConfig.publicDir}/exports`;
-            const nanoId = customNanoId();
+            const nanoId = exportFileNanoId();
 
             const fileName = `export-${nanoId}.xlsx`;
 
-            if (fs.existsSync(filePath) === false) {
-              fs.mkdirSync(filePath);
-            }
+            ensureDir(filePath);
 
             const writeStream = fs.createWriteStream(`${filePath}/${fileName}`);
 
@@ -404,9 +317,9 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
                 : "Last update",
               exportInDb.lang === "de" ? "Titel (DE)" : "Title (DE)",
               exportInDb.lang === "de" ? "Titel (EN)" : "Title (EN)",
-              exportInDb.lang === "de"
-                ? "Veranstaltungsort ID"
-                : "Event Loctation ID",
+              dataImportHeadersEvent.eventLocationId[
+                exportInDb.lang === "de" ? "de" : "en"
+              ],
               exportInDb.lang === "de" ? "Kartenpunkt (ID)" : "Location (ID)",
               exportInDb.lang === "de"
                 ? "Kartenpunkttitel (DE)"
@@ -452,7 +365,9 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
               })
             )) {
               batch.forEach((row) => {
-                worksheet.addRow(eventToArray(row, exportInDb.lang)).commit();
+                worksheet
+                  .addRow(eventToArray(row, exportInDb.lang, eventTypeTermIds))
+                  .commit();
               });
               done += batch.length;
               log.push(exportRowsMessage(exportInDb.lang, done, ids.length));
@@ -557,7 +472,11 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
       });
 
       if (exportInDb) {
-        errors.push(`${err.name} - ${err.message}`);
+        errors.push(
+          err instanceof JobSetupError
+            ? err.message
+            : `${err.name} - ${err.message}`
+        );
         await prisma.dataExport.update({
           data: {
             status: DataExportStatus.ERROR,
@@ -580,19 +499,8 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
   }
 };
 
-process.on("unhandledRejection", (reason: any /* promise */) => {
-  logger.error(`Unhandled Rejection at: ${reason.stack || reason}`);
-});
-
-export { doChores as run };
-
-if (isMainModule(import.meta.url)) {
-  doChores()
-    .then(async () => {
-      process.exit(0);
-    })
-    .catch(async (Err) => {
-      logger.error(Err);
-      process.exit(1);
-    });
-}
+export const run = runJobCli(
+  import.meta.url,
+  "processEventDataExportFile",
+  doChores
+);

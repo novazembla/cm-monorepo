@@ -1,69 +1,50 @@
 import dotenv from "dotenv";
 
-import { parse } from "@fast-csv/parse";
-import { access } from "fs/promises";
-import { createReadStream } from "fs";
-
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
 import type * as Prisma from "../generated/prisma/client.js";
 
 import minimist from "minimist";
 import hash from "object-hash";
-import { customAlphabet } from "nanoid";
-import pMap from "p-map";
 
 import type { ApiPrismaClient } from "../db/client.js";
 import { createPrismaClient } from "../db/client.js";
 import {
-  DataImportStatus,
   dataImportHeadersEvent,
   dataImportRequiredHeadersEvent,
   PublishStatus,
   caslSubject,
-  defineAbilityFor,
 } from "@culturemap/core";
-import type { AppAbility } from "@culturemap/core";
 
 import logger from "../services/serviceLogging.js";
-import { isMainModule } from "../utils/isMainModule.js";
+import { slugify, convertToHtml } from "../utils/index.js";
 import {
-  slugify,
-  convertToHtml,
-  parseSettings,
-  createApiUserFromUser,
-} from "../utils/index.js";
+  claimImportRun,
+  importSlugs,
+  importStatus,
+  importStatusOnUpdate,
+  importTermsOnUpdate,
+  mapKeyToHeader,
+  rowValue,
+  runImportJob,
+  termLookupByName,
+  trimString,
+} from "./lib/importRun.js";
+import type { ImportRowContext } from "./lib/importRun.js";
+import { loadMappedTaxonomies, runJobCli } from "./lib/jobRun.js";
 
 import { daoSharedGenerateFullText } from "../dao/shared.js";
 
-let settings: any = {};
-const nanoid = customAlphabet("1234567890abcdef", 12);
-
 dotenv.config({ quiet: true });
 
-const log: string[] = [];
-const warnings: string[] = [];
-const errors: string[] = [];
-let headers: any[] = [];
-let headersUnparsed: any = {};
-let unknownHeadersCounter = 0;
-
-let eventTypeTax: any;
-let termsEventType: any = {};
-let locations: any = {};
-let locationsResolved: any = {};
-
-let lang = "en";
-
-const trimString = (str: string, length: number) =>
-  str.length > length ? str.substring(0, length - 3) + "..." : str;
-
-const mapKeyToHeader = (mapping: any[], key: string) => {
-  const match = mapping.find((m) => m.match === key);
-  if (!match || !match.headerKey || !headers.includes(match.headerKey))
-    return undefined;
-
-  return match.headerKey;
-};
+/** What the rows of one run share; built once, before the first row. */
+interface EventImportSetup {
+  eventTypeTaxonomyId: number;
+  termsEventType: Record<string, Prisma.Term>;
+  locations: Record<string, Prisma.Location>;
+  locationsResolved: Record<string, boolean>;
+  /** Event IDs written by an earlier row of this run, and whether that row had a warning. */
+  eventsThisRun: Map<string, { warned: boolean }>;
+}
 
 const eventUpdateBeginAndEnd = async (prisma: ApiPrismaClient, id: number) => {
   const eventDates: Prisma.EventDate[] = await prisma.eventDate.findMany({
@@ -88,130 +69,127 @@ const eventUpdateBeginAndEnd = async (prisma: ApiPrismaClient, id: number) => {
   }
 };
 
+const EVENT_TYPE_KEYS = [
+  "tax-event-type-1",
+  "tax-event-type-2",
+  "tax-event-type-3",
+  "tax-event-type-4",
+  "tax-event-type-5",
+  "tax-event-type-6",
+  "tax-event-type-7",
+  "tax-event-type-8",
+  "tax-event-type-9",
+  "tax-event-type-10",
+];
+
+/** The event-type terms of the row; a value that names no term creates one. */
 const getTermsOfRow = async (
-  mapping: any[],
-  row: any[],
-  prisma: ApiPrismaClient
-) => {
-  const keys = [
-    "tax-event-type-1",
-    "tax-event-type-2",
-    "tax-event-type-3",
-    "tax-event-type-4",
-    "tax-event-type-5",
-    "tax-event-type-6",
-    "tax-event-type-7",
-    "tax-event-type-8",
-    "tax-event-type-9",
-    "tax-event-type-10",
-  ];
+  c: ImportRowContext<EventImportSetup>,
+  row: any
+): Promise<{ id: number }[]> => {
+  const { prisma, state, mapping, setup } = c;
 
-  await Promise.all(
-    keys.map(async (key: string) => {
-      const headerKey = mapKeyToHeader(mapping, key);
+  const cellOf = (key: string) => {
+    const headerKey = mapKeyToHeader(state, mapping, key);
+    if (!headerKey) return undefined;
 
-      if (headerKey) {
-        const value =
-          row[headerKey] && row[headerKey].trim() !== ""
-            ? row[headerKey].trim().toLowerCase()
-            : undefined;
-        if (value) {
-          if (!termsEventType[slugify(value)]) {
-            let termDE = row[headerKey];
+    return row[headerKey] && row[headerKey].trim() !== ""
+      ? { headerKey, value: row[headerKey].trim().toLowerCase() as string }
+      : undefined;
+  };
 
-            warnings.push(
-              `Fehlende englische Übersetzung, nutze deutschen Namen: ${termDE}`
-            );
+  // one column after the other: the same new value in two columns creates one term
+  for (const key of EVENT_TYPE_KEYS) {
+    const cell = cellOf(key);
 
-            const term = await prisma.term.create({
-              data: {
-                slug_de: `ecat-${slugify(termDE)}`,
-                slug_en: `ecat-en-${slugify(termDE)}`,
-                name_de: termDE,
-                name_en: termDE,
-                fullText: `ecat-${slugify(termDE)} ecat-en-${slugify(
-                  termDE
-                )} ${termDE}`,
-                taxonomy: {
-                  connect: {
-                    id: eventTypeTax.id,
-                  },
-                },
-              },
-            });
-            if (term) {
-              termsEventType[slugify(termDE.trim().toLowerCase())] = term;
-              logger.info(`processEventDataImport: Created new term ${termDE}`);
-              log.push(
-                lang === "de"
-                  ? `Neuer Begriff erstellt ${termDE}`
-                  : `Created new term ${termDE}`
-              );
-            }
-          }
-        }
+    if (cell && !setup.termsEventType[slugify(cell.value)]) {
+      const termDE = row[cell.headerKey];
+
+      state.warnings.push(
+        state.t(
+          `Fehlende englische Übersetzung, nutze deutschen Namen: ${termDE}`,
+          `Missing English translation, using the German name: ${termDE}`
+        )
+      );
+
+      const term = await prisma.term.create({
+        data: {
+          slug_de: `ecat-${slugify(termDE)}`,
+          slug_en: `ecat-en-${slugify(termDE)}`,
+          name_de: termDE,
+          name_en: termDE,
+          fullText: `ecat-${slugify(termDE)} ecat-en-${slugify(
+            termDE
+          )} ${termDE}`,
+          taxonomy: {
+            connect: {
+              id: setup.eventTypeTaxonomyId,
+            },
+          },
+        },
+      });
+      if (term) {
+        setup.termsEventType[slugify(termDE.trim().toLowerCase())] = term;
+        logger.info(`processEventDataImport: Created new term ${termDE}`);
+        state.log.push(
+          state.t(
+            `Neuer Begriff erstellt ${termDE}`,
+            `Created new term ${termDE}`
+          )
+        );
       }
-    })
-  );
-
-  return keys.reduce((acc, key) => {
-    const headerKey = mapKeyToHeader(mapping, key);
-
-    if (!headerKey) return acc;
-
-    const value =
-      row[headerKey] && row[headerKey].trim() !== ""
-        ? row[headerKey].trim().toLowerCase()
-        : undefined;
-
-    if (value) {
-      const term = termsEventType[slugify(value)];
-
-      if (term?.id)
-        acc.push({
-          id: term.id,
-        });
     }
+  }
 
-    return acc;
-  }, [] as any);
-};
+  const ids = new Set<number>();
+  for (const key of EVENT_TYPE_KEYS) {
+    const cell = cellOf(key);
+    const term = cell ? setup.termsEventType[slugify(cell.value)] : undefined;
 
-const getRowValueOrEmptyString = (mapping: any[], row: any[], key: string) => {
-  try {
-    const headerKey = mapKeyToHeader(mapping, key);
+    if (term?.id) ids.add(term.id);
+  }
 
-    if (headerKey && row[headerKey]) return `${row[headerKey]}`.trim();
-  } catch (err) {}
-
-  return "";
+  return [...ids].map((id) => ({ id }));
 };
 
 const processDataImportedRow = async (
-  prisma: ApiPrismaClient,
-  mapping: any[],
-  row: any[],
-  ownerId: number,
-  ability: AppAbility
+  c: ImportRowContext<EventImportSetup>,
+  row: any
 ) => {
+  const { prisma, state, mapping, ownerId, ability, setup } = c;
+
   try {
-    let titleDe = getRowValueOrEmptyString(mapping, row, "title-de");
-    let titleEn = getRowValueOrEmptyString(mapping, row, "title-en");
-    let eventId = getRowValueOrEmptyString(mapping, row, "eventId");
+    const value = (key: string) => rowValue(state, mapping, row, key);
+
+    let titleDe = value("title-de");
+    let titleEn = value("title-en");
+    const eventId = value("eventId");
+    const rowLabel = row["###" as any] ? ` #${row["###" as any]}` : "";
 
     // every row without an Event ID would hash to the same value and update
     // one shared event, so such rows are skipped and nothing is changed
     if (eventId === "") {
-      const rowLabel = row["###" as any] ? ` #${row["###" as any]}` : "";
       const rowTitle = titleDe || titleEn;
-      warnings.push(
-        lang === "de"
-          ? `Zeile${rowLabel} übersprungen: keine Veranstaltungs-ID${
-              rowTitle ? ` („${trimString(rowTitle, 60)}“)` : ""
-            }`
-          : `Skipped row${rowLabel}: no Event ID${
-              rowTitle ? ` ("${trimString(rowTitle, 60)}")` : ""
-            }`
+      state.warnings.push(
+        state.t(
+          `Zeile${rowLabel} übersprungen: keine Veranstaltungs-ID${
+            rowTitle ? ` („${trimString(rowTitle, 60)}“)` : ""
+          }`,
+          `Skipped row${rowLabel}: no Event ID${
+            rowTitle ? ` ("${trimString(rowTitle, 60)}")` : ""
+          }`
+        )
+      );
+      return;
+    }
+
+    // an event without a title in either language is not created
+    if (titleDe === "" && titleEn === "") {
+      state.warnings.push(
+        state.t(
+          `Zeile${rowLabel} übersprungen: kein Titel (Veranstaltungs-ID „${eventId}“)`,
+          `Skipped row${rowLabel}: no title (Event ID "${eventId}")`
+        )
       );
       return;
     }
@@ -224,11 +202,14 @@ const processDataImportedRow = async (
       eventId,
     });
 
-    let eventInDb = await prisma.event.findFirst({
+    const found = await prisma.event.findFirst({
       where: {
         importedEventHash: eventHash,
       },
+      include: { terms: { select: { id: true, taxonomyId: true } } },
     });
+    const { terms: storedTerms = [], ...eventFields } = found ?? {};
+    const eventInDb = found ? (eventFields as Prisma.Event) : null;
 
     // the import owner's rights decide, not those of the script: a row changes
     // only the events the owner may update, and creates only what they may create
@@ -264,61 +245,53 @@ const processDataImportedRow = async (
     )
       throw new Error("Access denied");
 
-    const eventLocationId = getRowValueOrEmptyString(
-      mapping,
-      row,
-      "eventLocationId"
-    );
+    const eventLocationId = value("eventLocationId");
 
     let locationInDb: Prisma.Location | null = null;
 
     let hasWarnings = false;
 
     if (eventLocationId !== "" && parseInt(eventLocationId)) {
-      if (!locations[eventLocationId] && !locationsResolved[eventLocationId]) {
+      if (
+        !setup.locations[eventLocationId] &&
+        !setup.locationsResolved[eventLocationId]
+      ) {
         locationInDb = await prisma.location.findFirst({
           where: {
             eventLocationId: parseInt(eventLocationId),
           },
         });
 
-        locationsResolved[eventLocationId] = true;
+        setup.locationsResolved[eventLocationId] = true;
         if (!locationInDb) {
-          warnings.push(
-            lang === "de"
-              ? `Konnte Kartenpunkt nicht mittels Veranstaltungsort ID ${eventLocationId} identifizieren`
-              : `Failed to retrieve location from Event Location ID ${eventLocationId} `
+          state.warnings.push(
+            state.t(
+              `Konnte Kartenpunkt nicht mittels Veranstaltungsort ID ${eventLocationId} identifizieren`,
+              `Failed to retrieve location from Event Location ID ${eventLocationId} `
+            )
           );
           hasWarnings = true;
         } else {
-          locations[eventLocationId] = locationInDb;
+          setup.locations[eventLocationId] = locationInDb;
         }
       } else {
-        locationInDb = locations[eventLocationId];
+        // an id that did not resolve at an earlier row still has no location
+        locationInDb = setup.locations[eventLocationId] ?? null;
+        if (!locationInDb) hasWarnings = true;
       }
     }
 
-    let terms = await getTermsOfRow(mapping, row, prisma);
+    const terms = await getTermsOfRow(c, row);
 
-    const columnIsFree = getRowValueOrEmptyString(mapping, row, "isFree")
-      .toLowerCase()
-      .trim();
+    const columnIsFree = value("isFree").toLowerCase().trim();
 
-    const sharedData = {
+    const content = {
       title_de: titleDe,
       title_en: titleEn,
-      slug_de: `${slugify(titleDe)}-de-${nanoid()}`,
-      slug_en: `${slugify(titleEn)}-en-${nanoid()}`,
-      description_de: convertToHtml(
-        getRowValueOrEmptyString(mapping, row, "description-de")
-      ),
-      description_en: convertToHtml(
-        getRowValueOrEmptyString(mapping, row, "description-en")
-      ),
-      address: convertToHtml(getRowValueOrEmptyString(mapping, row, "address")),
-      organiser: convertToHtml(
-        getRowValueOrEmptyString(mapping, row, "organiser")
-      ),
+      description_de: convertToHtml(value("description-de")),
+      description_en: convertToHtml(value("description-en")),
+      address: convertToHtml(value("address")),
+      organiser: convertToHtml(value("organiser")),
       isFree: columnIsFree === "ja" || columnIsFree === "yes",
       meta: {
         eventId,
@@ -327,7 +300,7 @@ const processDataImportedRow = async (
       importedEventHash: eventHash,
     };
 
-    const datesCol = getRowValueOrEmptyString(mapping, row, "dates");
+    const datesCol = value("dates");
     let datesForDb: any = [];
 
     if (datesCol !== "") {
@@ -346,40 +319,56 @@ const processDataImportedRow = async (
                 end,
               };
             }
-          } catch (err) {}
+          } catch (err) {
+            // a date that cannot be read is left out
+          }
 
           return false;
         })
         .filter((d) => !!d);
     }
 
+    // rows of one Event ID in this run make one event: the later rows add their dates
+    const earlierRow = setup.eventsThisRun.get(eventId);
+    if (earlierRow?.warned) hasWarnings = true;
+
+    const fullTextFields = [
+      ["title", "slug", "description", "address", "organiser"],
+      ["title", "slug", "description"],
+    ] as const;
+
+    let writtenId: number | undefined;
+
     if (eventInDb && eventInDb.id) {
-      await prisma.eventDate.deleteMany({
-        where: {
-          event: {
-            id: eventInDb.id,
+      if (!earlierRow)
+        await prisma.eventDate.deleteMany({
+          where: {
+            event: {
+              id: eventInDb.id,
+            },
           },
-        },
-      });
+        });
 
-      let data: any = {
-        ...sharedData,
-        terms: {
-          set: terms,
-        },
-        dates: {
-          createMany: { data: datesForDb },
-        },
-        fullText: daoSharedGenerateFullText(
-          sharedData,
-          ["title", "slug", "description", "address", "organiser"],
-          ["title", "slug", "description"]
-        ),
-      };
-
-      eventInDb = await prisma.event.update({
+      const updated = await prisma.event.update({
         data: {
-          ...data,
+          ...content,
+          terms: importTermsOnUpdate(
+            storedTerms,
+            new Map([[setup.eventTypeTaxonomyId, terms.map((t) => t.id)]]),
+            "always"
+          ),
+          dates: {
+            createMany: { data: datesForDb },
+          },
+          fullText: daoSharedGenerateFullText(
+            {
+              ...content,
+              slug_de: eventInDb.slug_de,
+              slug_en: eventInDb.slug_en,
+            },
+            [...fullTextFields[0]],
+            [...fullTextFields[1]]
+          ),
           locations: locationInDb?.id
             ? {
                 set: {
@@ -387,91 +376,94 @@ const processDataImportedRow = async (
                 },
               }
             : undefined,
-          status: hasWarnings
-            ? PublishStatus.IMPORTEDWARNINGS
-            : PublishStatus.IMPORTED,
+          status: importStatusOnUpdate(eventInDb.status, hasWarnings),
         },
         where: {
           id: eventInDb.id,
         },
       });
 
-      if (eventInDb?.id) {
-        await eventUpdateBeginAndEnd(prisma, eventInDb.id);
-        log.push(
-          lang === "de"
-            ? `Veranstaltung Id ${eventInDb.id} aktualisiert`
-            : `Updated event id ${eventInDb.id}`
+      if (updated?.id) {
+        writtenId = updated.id;
+        await eventUpdateBeginAndEnd(prisma, updated.id);
+        state.log.push(
+          state.t(
+            `Veranstaltung Id ${updated.id} aktualisiert`,
+            `Updated event id ${updated.id}`
+          )
         );
       } else {
-        errors.push(
-          lang === "de"
-            ? `Konnte neuen Veranstaltung für "${data.title.de}" nicht erstellen`
-            : `Failed to create new event ${data.title.de}`
+        state.errors.push(
+          state.t(
+            `Konnte neuen Veranstaltung für "${content.title_de}" nicht erstellen`,
+            `Failed to create new event ${content.title_de}`
+          )
         );
       }
     } else {
-      const data = {
-        owner: {
-          connect: {
-            id: ownerId,
-          },
-        },
-        locations: locationInDb?.id
-          ? {
-              connect: {
-                id: locationInDb.id,
-              },
-            }
-          : undefined,
-        ...sharedData,
-        ...(terms && terms.length > 0
-          ? {
-              terms: {
-                connect: terms,
-              },
-            }
-          : {}),
-      };
+      const withSlugs = { ...content, ...importSlugs(titleDe, titleEn) };
 
-      eventInDb = await prisma.event.create({
+      const created = await prisma.event.create({
         data: {
-          ...data,
+          owner: {
+            connect: {
+              id: ownerId,
+            },
+          },
+          locations: locationInDb?.id
+            ? {
+                connect: {
+                  id: locationInDb.id,
+                },
+              }
+            : undefined,
+          ...withSlugs,
+          ...(terms.length > 0
+            ? {
+                terms: {
+                  connect: terms,
+                },
+              }
+            : {}),
           dates: {
             createMany: { data: datesForDb },
           },
-          status: hasWarnings
-            ? PublishStatus.IMPORTEDWARNINGS
-            : PublishStatus.IMPORTED,
+          status: importStatus(hasWarnings),
           fullText: daoSharedGenerateFullText(
-            sharedData,
-            ["title", "slug", "description", "address", "organiser"],
-            ["title", "slug", "description"]
+            withSlugs,
+            [...fullTextFields[0]],
+            [...fullTextFields[1]]
           ),
         },
       });
 
-      if (eventInDb?.id) {
-        await eventUpdateBeginAndEnd(prisma, eventInDb.id);
-        log.push(
-          lang === "de"
-            ? `Neuer Veranstaltung mit der ID ${eventInDb.id} erstellt`
-            : `Created new event with id ${eventInDb.id}`
+      if (created?.id) {
+        writtenId = created.id;
+        await eventUpdateBeginAndEnd(prisma, created.id);
+        state.log.push(
+          state.t(
+            `Neuer Veranstaltung mit der ID ${created.id} erstellt`,
+            `Created new event with id ${created.id}`
+          )
         );
       } else {
-        errors.push(
-          lang === "de"
-            ? `Veranstaltung für "${data.title_de}" konnte nicht erstellt werden`
-            : `Failed to create new event ${data.title_de}`
+        state.errors.push(
+          state.t(
+            `Veranstaltung für "${content.title_de}" konnte nicht erstellt werden`,
+            `Failed to create new event ${content.title_de}`
+          )
         );
       }
     }
+
+    if (writtenId !== undefined)
+      setup.eventsThisRun.set(eventId, { warned: hasWarnings });
   } catch (err: any) {
-    errors.push(`${err.name} ${err.message}`);
+    state.errors.push(`${err.name} ${err.message}`);
   }
 };
 
-const doChores = async (argv: string[] = process.argv.slice(2)) => {
+const doChores = async (argv: string[]) => {
   const args = minimist(argv, {
     //string: ['tokenURI', 'metadataURI', 'contentHash', 'metadataHash'],
   });
@@ -481,334 +473,43 @@ const doChores = async (argv: string[] = process.argv.slice(2)) => {
   const prisma = createPrismaClient({ connectionLimit: 1 });
 
   try {
-    const importInDb = await prisma.dataImport.findUnique({
-      where: {
-        id: args.importId,
-      },
-      include: {
-        file: true,
-        owner: true,
-      },
-    });
+    const importInDb = await claimImportRun(
+      prisma,
+      args.importId,
+      !!args.claimed
+    );
 
-    if (importInDb) {
-      // housekeeping takes the import (PROCESSING) before it starts the script with --claimed
-      const mayRun =
-        importInDb.status === DataImportStatus.PROCESS ||
-        (!!args.claimed && importInDb.status === DataImportStatus.PROCESSING);
-      if (!mayRun) throw Error("Status of import excludes it from processing");
-
-      lang = importInDb.lang;
-
-      const file = (importInDb?.file?.meta as any)?.originalFilePath;
-      if (!file)
-        throw Error(
-          lang === "de"
-            ? `Keine Datei für DataImport id ${args.importId} gefunden`
-            : `No file uploaded for import id ${args.importId}`
+    await runImportJob<EventImportSetup>({
+      prisma,
+      importInDb,
+      kind: "event",
+      headers: dataImportHeadersEvent,
+      requiredHeaders: dataImportRequiredHeadersEvent,
+      setup: async ({ prisma, state }) => {
+        const { eventType } = await loadMappedTaxonomies(
+          prisma,
+          ["eventType"],
+          state.lang
         );
 
-      if (!importInDb?.owner?.id)
-        throw Error(
-          lang === "de"
-            ? `Keine BesiterIn für DataImport id ${args.importId} gefunden`
-            : `No owner found for import id ${args.importId}`
-        );
-
-      // the import runs under the rights of its owner
-      const ability = defineAbilityFor(createApiUserFromUser(importInDb.owner));
-
-      log.push(
-        lang === "de" ? `Beginne DataImport ...` : `Starting to process import.`
-      );
-
-      await prisma.dataImport.update({
-        data: {
-          status: DataImportStatus.PROCESSING,
-          log,
-          warnings,
-          errors,
-        },
-        where: {
-          id: importInDb.id,
-        },
-      });
-
-      try {
-        // imports are for those who may update every event
-        if (!ability.can("update", caslSubject("DataImport", importInDb)))
-          throw Error(
-            lang === "de"
-              ? `Die Besitzerin oder der Besitzer von DataImport id ${args.importId} darf keine Veranstaltungen importieren`
-              : `The owner of import id ${args.importId} may not import events`
-          );
-
-        const mapping = importInDb.mapping;
-
-        if (!Array.isArray(mapping) || mapping.length === 0)
-          throw Error(
-            lang === "de"
-              ? `Die Spaltenzuweisung konnte nicht gefunden werden`
-              : "mapping could not be retrieved from db"
-          );
-
-        // is the file readable?
-        await access(file);
-
-        const settingsInDb = await prisma.setting.findMany({
-          where: {
-            scope: "settings",
-          },
-          orderBy: {
-            key: "asc",
-          },
-        });
-
-        settings = parseSettings(settingsInDb);
-
-        eventTypeTax = await await prisma.taxonomy.findUnique({
-          where: {
-            id: parseInt(settings?.taxMapping?.eventType ?? "0"),
-          },
-        });
-
-        if (eventTypeTax && eventTypeTax.id) {
-          const terms = await prisma.term.findMany({
-            where: {
-              taxonomy: {
-                id: eventTypeTax.id,
-              },
-            },
-          });
-
-          if (terms) {
-            termsEventType = terms.reduce((acc: any, t: any) => {
-              let out = acc;
-
-              if (t.name_de.trim() !== "")
-                out = {
-                  ...acc,
-                  [slugify(t.name_de.trim().toLowerCase())]: t,
-                };
-
-              if (
-                t.name_en.trim() !== "" &&
-                t.name_en.trim() !== t.name_de.trim()
-              )
-                out = {
-                  ...out,
-                  [slugify(t.name_en.trim().toLowerCase())]: t,
-                };
-
-              return out;
-            }, {} as any);
-          } else {
-            throw Error(
-              importInDb.lang === "de"
-                ? "Konnte die Begriffe der Taxonomie 'Veranstaltungsart' - Slug 'veranstaltungsart' nicht finden"
-                : "Could not retrieve terms for 'Veranstaltungsart' - Slug 'veranstaltungsart'"
-            );
-          }
-        }
-
-        const rows: any[] = [];
-        await new Promise((resolve, reject) => {
-          createReadStream(file)
-            .pipe(
-              parse({
-                strictColumnHandling: true,
-                delimiter: ";",
-                maxRows: 10000,
-                headers: (hdrs) => {
-                  const mappedHeaders = hdrs.map((h) => {
-                    const hTrimmed = h ? h.trim() : "";
-
-                    if (hTrimmed === "") {
-                      unknownHeadersCounter += 1;
-
-                      const uKey = `unkown-${unknownHeadersCounter}`;
-                      headersUnparsed[uKey] = hTrimmed;
-                      return uKey;
-                    }
-
-                    if (hTrimmed === "###") {
-                      headersUnparsed[hTrimmed] = hTrimmed;
-                      return hTrimmed;
-                    }
-
-                    const k = Object.keys(dataImportHeadersEvent).find(
-                      (iHk) => {
-                        const t = Object.keys(dataImportHeadersEvent[iHk]).find(
-                          (lng) => {
-                            return (
-                              dataImportHeadersEvent[iHk][lng].toLowerCase() ===
-                              hTrimmed.toLowerCase()
-                            );
-                          }
-                        );
-                        return !!t;
-                      }
-                    );
-
-                    if (k) {
-                      headersUnparsed[k] = hTrimmed;
-                      return k;
-                    } else {
-                      unknownHeadersCounter += 1;
-                      const uKey = `unkown-${unknownHeadersCounter}`;
-                      headersUnparsed[uKey] = hTrimmed;
-                      return uKey;
-                    }
-                  });
-
-                  return mappedHeaders;
-                },
-                ignoreEmpty: true,
-              })
-            )
-            .on("error", (error) => {
-              logger.info(`processDataImportFile() ${error.message}§`);
-              reject(error);
-            })
-            .on("headers", (hdrs) => {
-              headers = hdrs;
-
-              if (
-                !Array.isArray(headers) ||
-                headers.length - 1 <
-                  Object.keys(dataImportRequiredHeadersEvent).length
-              ) {
-                errors.push(
-                  lang === "de"
-                    ? `Die hochgeladene Datei enthält weniger Spalten als die Anzahl der verpflichtenden Spalten. Bitte laden Sie nur Dateien mit mindestens ${
-                        Object.keys(dataImportRequiredHeadersEvent).length
-                      } Spalten, sowie einer Laufnummerspalte hoch`
-                    : `The uploaded CSV did not contain the minimum number of columns. Please ensure to only upload documents that contain at least ${
-                        Object.keys(dataImportRequiredHeadersEvent).length
-                      } content columns and one ID column`
-                );
-              }
-            })
-            .on("data-invalid", (row) => {
-              warnings.push(
-                lang === "de"
-                  ? `Fehler in Zeile:  ${trimString(JSON.stringify(row), 120)}`
-                  : `Invalid row ${trimString(JSON.stringify(row), 120)}`
-              );
-            })
-            .on("data", async (row) => {
-              rows.push(row);
-            })
-            .on("end", (rowCount: number) => {
-              log.push(
-                lang === "de"
-                  ? `Importierung beendet: ${rowCount} Zeilen bearbeitet`
-                  : `Import done: processed ${rowCount} rows`
-              );
-              logger.debug(`DataImport done: processed ${rowCount} rows`);
-              resolve(true);
-            });
-        });
-
-        const processPMappedRow = async (row: any[]) => {
-          try {
-            await processDataImportedRow(
-              prisma,
-              mapping as any[],
-              row,
-              importInDb?.owner?.id,
-              ability
-            );
-            await prisma.dataImport.update({
-              data: {
-                status:
-                  errors.length > 0
-                    ? DataImportStatus.ERROR
-                    : DataImportStatus.PROCESSED,
-                log,
-                warnings,
-                errors,
-              },
-              where: {
-                id: importInDb.id,
-              },
-            });
-          } catch (err: any) {
-            errors.push(`${err.name} ${err.message}`);
-          }
+        return {
+          eventTypeTaxonomyId: eventType.id,
+          termsEventType: termLookupByName(eventType.terms),
+          locations: {},
+          locationsResolved: {},
+          eventsThisRun: new Map(),
         };
-
-        await pMap(rows, processPMappedRow, {
-          concurrency: 1,
-        });
-      } catch (err: any) {
-        errors.push(err.message);
-      }
-    } else {
-      throw Error(`DataImport id:${args.importId} not found`);
-    }
-
-    await prisma.dataImport.update({
-      data: {
-        status:
-          errors.length > 0
-            ? DataImportStatus.ERROR
-            : DataImportStatus.PROCESSED,
-        log,
-        warnings,
-        errors,
       },
-      where: {
-        id: importInDb.id,
-      },
+      processRow: (c, row) => processDataImportedRow(c, row),
     });
-  } catch (err: any) {
-    if (prisma) {
-      const importInDb = await prisma.dataImport.findUnique({
-        where: {
-          id: args.importId,
-        },
-      });
-
-      if (importInDb) {
-        errors.push(`${err.name} - ${err.message}`);
-        await prisma.dataImport.update({
-          data: {
-            status: DataImportStatus.ERROR,
-            log,
-            warnings,
-            errors,
-          },
-          where: {
-            id: importInDb.id,
-          },
-        });
-      }
-    }
-
-    logger.error(err);
-    throw Error("script terminated early on error");
   } finally {
-    if (prisma) {
-      await prisma.$disconnect();
-      console.log("Prisma client disconnected");
-    }
+    await prisma.$disconnect();
+    console.log("Prisma client disconnected");
   }
 };
 
-process.on("unhandledRejection", (reason: any /* promise */) => {
-  logger.error(`Unhandled Rejection at: ${reason.stack || reason}`);
-});
-
-export { doChores as run };
-
-if (isMainModule(import.meta.url)) {
-  doChores()
-    .then(async () => {
-      process.exit(0);
-    })
-    .catch(async (Err) => {
-      logger.error(Err);
-      process.exit(1);
-    });
-}
+export const run = runJobCli(
+  import.meta.url,
+  "processEventDataImportFile",
+  doChores
+);

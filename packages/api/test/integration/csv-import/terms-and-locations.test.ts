@@ -9,10 +9,7 @@ import {
   eventByTitle,
   eventsInDb,
   importCsv,
-  prepareImport,
   PublishStatus,
-  readImport,
-  runImportSettled,
 } from "./helpers";
 
 describe("CSV import: event-type terms", () => {
@@ -53,11 +50,11 @@ describe("CSV import: event-type terms", () => {
     expect((await eventByTitle("New Term"))!.terms.map((t) => t.id)).toEqual([
       created[0].id,
     ]);
-    // text of the warning is not asserted (it is German for every import language, see findings notes)
+    // text of the warning is not asserted here (the language of the text is pinned by KB-402 in `import-export-r2/csv-import.test.ts`)
     expect(result.warnings.filter((w) => w.includes("Lesung"))).toHaveLength(1);
   });
 
-  it("[BUG] CSV-3 the same new event-type value in two columns of one row creates one term", async () => {
+  it("CSV-3 the same new event-type value in two columns of one row creates one term", async () => {
     const editor = await (await api()).loginAs("editor");
 
     await importCsv({ csv: "events-terms-duplicate-new.csv", as: editor });
@@ -73,29 +70,6 @@ describe("CSV import: event-type terms", () => {
       termsCreated: 1,
       termsOfEvent: 1,
     });
-  });
-
-  it("[BUG] F18 without taxMapping.eventType the import ends in ERROR with one message naming the missing event-type mapping; no term, no event", async () => {
-    await testDb().setting.deleteMany({ where: { key: "taxMapping" } });
-    expect(await testDb().setting.count({ where: { key: "taxMapping" } })).toBe(
-      0
-    );
-    const editor = await (await api()).loginAs("editor");
-
-    const prepared = await prepareImport({
-      csv: "events-terms-new.csv",
-      as: editor,
-    });
-    await runImportSettled(prepared.importId);
-    const result = await readImport(prepared.importId, editor);
-
-    expect(result.status).toBe(DataImportStatus.ERROR);
-    expect(result.errors).toHaveLength(1);
-    expect(await testDb().term.count({ where: { name_de: "Lesung" } })).toBe(0);
-    expect(await eventByTitle("New Term")).toBeNull();
-    expect(result.errors[0]).toMatch(
-      /event.?type|veranstaltungsart|taxMapping/i
-    );
   });
 });
 
@@ -136,7 +110,7 @@ describe("CSV import: locations", () => {
     expect(ev!.locations).toEqual([]);
   });
 
-  it("[BUG] CSV-2 a second row with the same unknown eventLocationId is also IMPORTEDWARNINGS", async () => {
+  it("CSV-2 a second row with the same unknown eventLocationId is also IMPORTEDWARNINGS", async () => {
     const editor = await (await api()).loginAs("editor");
 
     await importCsv({ csv: "events-location-unknown-twice.csv", as: editor });

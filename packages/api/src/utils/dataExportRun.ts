@@ -1,4 +1,5 @@
-import { DataExportStatus } from "@culturemap/core";
+import { customAlphabet } from "nanoid";
+import { DataExportStatus, PublishStatus } from "@culturemap/core";
 import type { ApiPrismaClient } from "../db/client.js";
 
 /**
@@ -97,3 +98,40 @@ export const exportMayRun = (
 ) =>
   status === DataExportStatus.PROCESS ||
   (claimed && status === DataExportStatus.PROCESSING);
+
+const PUBLISH_STATE_LABELS: Record<number, [en: string, de: string]> = {
+  [PublishStatus.AUTODRAFT]: ["Draft", "Entwurf"],
+  [PublishStatus.DRAFT]: ["Draft", "Entwurf"],
+  [PublishStatus.FORREVIEW]: ["For review", "Zur Kontrolle"],
+  [PublishStatus.REJECTED]: ["Rejected", "Zurückgewiesen"],
+  [PublishStatus.PUBLISHED]: ["Published", "Publiziert"],
+  [PublishStatus.TRASHED]: ["Trashed", "Gelöscht"],
+  [PublishStatus.DELETED]: ["Deleted", "Endgültig gelöscht"],
+  [PublishStatus.IMPORTED]: ["Imported", "Importiert"],
+  [PublishStatus.IMPORTEDWARNINGS]: [
+    "Imported with warnings",
+    "Importiert mit Warnung(en)",
+  ],
+  [PublishStatus.SUGGESTION]: ["Suggestion", "Inhaltsvorschlag"],
+};
+
+/**
+ * The "Publish state" cell of an export row: the label of the status in the language of
+ * the export. A status without a label reads "Unknown" / "Unbekannt".
+ */
+export const publishStateLabel = (
+  status: number | null | undefined,
+  lang: string
+): string => {
+  const [en, de] = (status != null
+    ? PUBLISH_STATE_LABELS[status]
+    : undefined) ?? ["Unknown", "Unbekannt"];
+
+  return lang === "de" ? de : en;
+};
+
+/** The random part of the file name of an export: 24 letters and digits. */
+export const exportFileNanoId = customAlphabet(
+  "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  24
+);

@@ -6,7 +6,7 @@
  * against the Nexus schema and kept unchanged across the move to Pothos: the answers must not change.
  *
  * What the other files of this directory pin (the flows, the owner rules, the file delete) is not repeated
- * here; the `[BUG]` behaviour of the export total is not asserted.
+ * here; the export total is pinned by the IO-2 test of `data-export-api.test.ts`.
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";

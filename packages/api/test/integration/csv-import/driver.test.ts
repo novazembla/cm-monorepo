@@ -2,7 +2,6 @@
  * WP4 – CSV event import: script driver (argv, status guard, missing file / mapping)
  * (Appendix D: CSV-c23–c25).
  */
-import { unlinkSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getBaseline, testDb } from "../../support/db";
 import { runScript } from "../../support/scripts";
@@ -10,7 +9,6 @@ import {
   api,
   DataImportStatus,
   importRow,
-  prepareImport,
   readImport,
   runImport,
   runImportSettled,
@@ -57,41 +55,6 @@ describe("CSV import: script driver", () => {
     }
   );
 
-  it("[BUG] CSV-4 run() on an import that is not in PROCESS leaves its status unchanged", async () => {
-    // e.g. a second housekeeping spawn while the first run is still PROCESSING (doc 03 §1.2)
-    const base = getBaseline();
-    const { importId } = await seedImport({
-      csv: "events-en-basic.csv",
-      ownerId: base.users.editor.id,
-      status: DataImportStatus.PROCESSING,
-    });
-
-    await runImportSettled(importId);
-
-    expect((await importRow(importId))?.status).toBe(
-      DataImportStatus.PROCESSING
-    );
-  });
-
-  it("[BUG] KB-4 a file missing on disk ends the import in ERROR with a message and run() rejects (CLI exit 1)", async () => {
-    const editor = await (await api()).loginAs("editor");
-    const prepared = await prepareImport({
-      csv: "events-en-basic.csv",
-      as: editor,
-    });
-    if (!prepared.filePath)
-      throw new Error("setup: uploaded file has no originalFilePath");
-    unlinkSync(prepared.filePath);
-
-    const outcome = await runImportSettled(prepared.importId);
-
-    const read = await readImport(prepared.importId, editor);
-    expect(read.status).toBe(DataImportStatus.ERROR);
-    expect(read.errors.join("\n")).toMatch(/ENOENT|no such file/);
-    expect(await testDb().event.count()).toBe(0);
-    expect(outcome.ok).toBe(false);
-  });
-
   it("CSV-c25 an import without an uploaded file ends in ERROR with a message and run() rejects (CLI exit 1)", async () => {
     const base = getBaseline();
     const editor = await (await api()).loginAs("editor");
@@ -108,24 +71,6 @@ describe("CSV import: script driver", () => {
     expect(read.errors.join("\n")).toMatch(
       new RegExp(`No file uploaded for import id ${importId}`)
     );
-    expect(await testDb().event.count()).toBe(0);
-    expect(outcome.ok).toBe(false);
-  });
-
-  it("[BUG] KB-4 an empty mapping ends the import in ERROR with a message and run() rejects (CLI exit 1)", async () => {
-    const base = getBaseline();
-    const editor = await (await api()).loginAs("editor");
-    const { importId } = await seedImport({
-      csv: "events-en-basic.csv",
-      ownerId: base.users.editor.id,
-      mapping: [],
-    });
-
-    const outcome = await runImportSettled(importId);
-
-    const read = await readImport(importId, editor);
-    expect(read.status).toBe(DataImportStatus.ERROR);
-    expect(read.errors.join("\n")).toMatch(/mapping could not be retrieved/);
     expect(await testDb().event.count()).toBe(0);
     expect(outcome.ok).toBe(false);
   });

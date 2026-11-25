@@ -10,7 +10,7 @@ The system is cut into **modules**, and it tries to write each piece of behaviou
 
 - **A module** is a content area: events, locations, tours (with tour stops), pages, taxonomies (with terms), users, and settings. Each module has a slice in every layer: a Prisma model, a DAO declaration, a GraphQL schema file, permissions, GraphQL documents, and a folder of admin screens.
 - **Shared modules come before per-module copies.** When two modules need the same behaviour, it goes into a shared module that both use. A difference between modules is an option of the shared module, not a second copy.
-- **One generic fix per pattern.** When a bug comes from shared or copied code, it is fixed once in the shared place. Known bugs that share a cause are grouped by pattern (the `## Patterns` table in `docs/known-bugs/README.md`). Copies that are still left, for example the per-type import and export scripts, are listed there and in `docs/dead-duplicate-code.md`, to be merged.
+- **One generic fix per pattern.** When a bug comes from shared or copied code, it is fixed once in the shared place. Known bugs that share a cause are grouped by pattern (the `## Patterns` table in `docs/known-bugs/README.md`). Copies that are still left are listed there and in `docs/dead-duplicate-code.md`, to be merged. The import and export scripts share their run skeleton, the taxonomy mapping check and the output folder in `packages/api/src/scripts/lib/`, and the publish-state labels and the export file names in `packages/api/src/utils/dataExportRun.ts`.
 
 Where the shared code lives:
 

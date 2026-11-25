@@ -141,7 +141,7 @@ describe("location import: existing locations with missing JSON data", () => {
     ).toContain("Description");
   });
 
-  it("[BUG] F20 an existing location without stored social media data is updated without a row error", async () => {
+  it("F20 an existing location without stored social media data is updated without a row error", async () => {
     const loc = await getFactories().location({ title: "Haus am See" });
     await sql(`UPDATE "Location" SET "socialMedia" = NULL WHERE id = $1`, [
       loc.id,
@@ -155,7 +155,7 @@ describe("location import: existing locations with missing JSON data", () => {
     expect(row?.status).toBe(DataImportStatus.PROCESSED);
   });
 
-  it("[BUG] F20 an existing location without a stored address is updated without a row error", async () => {
+  it("F20 an existing location without a stored address is updated without a row error", async () => {
     const loc = await getFactories().location({ title: "Haus am See" });
     await sql(`UPDATE "Location" SET "address" = NULL WHERE id = $1`, [loc.id]);
     const importId = await seedLocationImport({ rows: [ROW] });
@@ -169,37 +169,10 @@ describe("location import: existing locations with missing JSON data", () => {
 });
 
 describe("location import: run status and exit code", () => {
-  it("[BUG] KB-501 a run on an import that is not in PROCESS leaves its status unchanged", async () => {
-    const importId = await seedLocationImport({
-      rows: [ROW],
-      status: DataImportStatus.PROCESSING,
-    });
-
-    const res = await runSettled(importId);
-
-    expect(res.exitedZero).toBe(false);
-    expect((await importRow(importId))?.status).toBe(
-      DataImportStatus.PROCESSING
-    );
-  });
-
   it("a run without --importId is refused (exit 1)", async () => {
     await expect(
       runScript("processLocationDataImportFile", [], { config: scriptConfig() })
     ).rejects.toThrow(/importId/);
-  });
-
-  it("[BUG] KB-502 an import that ends in ERROR exits non-zero (empty column mapping)", async () => {
-    const importId = await seedLocationImport({ rows: [ROW], mapping: [] });
-
-    const res = await runSettled(importId);
-
-    const row = await importRow(importId);
-    if (row?.status !== DataImportStatus.ERROR)
-      throw new Error(
-        `setup: expected the import to end in ERROR, got ${row?.status}`
-      );
-    expect(res.exitedZero).toBe(false);
   });
 
   it("an import without a file ends in ERROR and exits non-zero", async () => {

@@ -674,7 +674,6 @@ export const SCOPES = {
       "KB-10425",
       "KB-10427",
       "KB-10428",
-      "KB-10429",
       "KB-10440",
       "KB-10441",
       "KB-10442",
@@ -707,6 +706,7 @@ export const SCOPES = {
   "fast-track-wp6": {
     ids: [
       "A5",
+      "KB-10429",
       "A8",
       "A10",
       "KB-5",

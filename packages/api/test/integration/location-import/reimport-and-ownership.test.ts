@@ -1,7 +1,8 @@
 /**
  * Location CSV import script: re-import of an existing location (matched by both titles)
  * and the import owner's rights (Appendix C of the locations plan; the owner's rules for
- * the event import applied to locations, and the import's empty-cell rule).
+ * the event import applied to locations, and the import's empty-cell rule). The slugs, the
+ * status and the terms of an existing location are pinned in `import-export-r2/reimport.test.ts`.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { getBaseline, getFactories, testDb } from "../../support/db";
@@ -18,15 +19,10 @@ import {
   seedLocationTaxonomies,
 } from "./helpers";
 
-let terms: Awaited<ReturnType<typeof seedLocationTaxonomies>>;
-
 beforeEach(async () => {
   await hereStub();
-  terms = await seedLocationTaxonomies();
+  await seedLocationTaxonomies();
 });
-
-const sortedIds = (rows: { id: number }[]) =>
-  rows.map((r) => r.id).sort((a, b) => a - b);
 
 /** First import of "Kunsthalle Mitte" by the editor. */
 async function firstImport() {
@@ -115,57 +111,6 @@ describe("location CSV import: re-import of an existing location", () => {
       phone1: "030 2222222",
       description_en: "<p>First description.</p>",
     });
-  });
-
-  it("[BUG] KB-9301 re-import of a location an editor PUBLISHED updates the description but keeps slugs and status (L-CSV16)", async () => {
-    const { editor, loc } = await firstImport();
-    // an editor publishes the imported location
-    await testDb().location.update({
-      where: { id: loc.id },
-      data: { status: PublishStatus.PUBLISHED },
-    });
-    const before = await snapshot(loc.id);
-
-    const second = await importCsv({
-      csv: "locations-reimport-description.csv",
-      as: editor,
-    });
-    expect(second.status).toBe(DataImportStatus.PROCESSED);
-
-    const after = await snapshot(loc.id);
-    expect({
-      description_en: after.description_en,
-      slug_de: after.slug_de,
-      slug_en: after.slug_en,
-      status: after.status,
-    }).toEqual({
-      description_en: "<p>New description.</p>",
-      slug_de: before.slug_de,
-      slug_en: before.slug_en,
-      status: PublishStatus.PUBLISHED,
-    });
-  });
-
-  it("[BUG] KB-9304 a re-import with empty term cells keeps the location's terms (L-CSV20)", async () => {
-    const { editor, loc } = await firstImport();
-    const expected = [
-      terms.agency["Öffentlich"],
-      terms.type["Museum"],
-      terms.audience["Kinder"],
-    ].sort((a, b) => a - b);
-    if (JSON.stringify(sortedIds(loc.terms)) !== JSON.stringify(expected))
-      throw new Error(
-        `setup: first import linked terms ${JSON.stringify(sortedIds(loc.terms))}`
-      );
-
-    const second = await importCsv({
-      csv: "locations-reimport-empty-terms.csv",
-      as: editor,
-    });
-    expect(second.status).toBe(DataImportStatus.PROCESSED);
-
-    const after = await locationByTitle("Kunsthalle Mitte");
-    expect(sortedIds(after!.terms)).toEqual(expected);
   });
 });
 

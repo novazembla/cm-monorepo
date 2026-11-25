@@ -24,7 +24,7 @@ const sortedIds = (rows: { id: number }[]) =>
   rows.map((r) => r.id).sort((a, b) => a - b);
 
 describe("location CSV import: term names", () => {
-  it("[BUG] KB-811 English term names link the matching terms and the primary term (L-CSV13)", async () => {
+  it("KB-811 English term names link the matching terms and the primary term (L-CSV13)", async () => {
     const editor = await (await api()).loginAs("editor");
 
     const result = await importCsv({
@@ -48,7 +48,7 @@ describe("location CSV import: term names", () => {
     });
   });
 
-  it("[BUG] KB-9303 an unknown term name marks the location IMPORTEDWARNINGS (L-CSV19)", async () => {
+  it("KB-9303 an unknown term name marks the location IMPORTEDWARNINGS (L-CSV19)", async () => {
     const editor = await (await api()).loginAs("editor");
 
     const result = await importCsv({

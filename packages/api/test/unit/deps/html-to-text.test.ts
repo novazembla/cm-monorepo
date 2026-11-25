@@ -3,9 +3,8 @@
  * with parse5 and reads the body's text; `htmlToText` adds newlines for one `<br>` and
  * one `</p>`). Used by the homepage `missionStatement`/`metaDesc` resolvers and the export
  * text cells, so a parser upgrade that changes the text shows here.
- * `unit/scripts/html-helpers.test.ts` already pins one `<br>` and one paragraph for
- * `htmlToText`; inputs here hold at most one `<br>` and one `</p>` for `htmlToText`
- * (more of them is a known bug with its own test).
+ * `unit/scripts/html-helpers.test.ts` pins every `<br>` and every paragraph end for
+ * `htmlToText`; inputs here hold at most one `<br>` and one `</p>` for `htmlToText`.
  */
 import { describe, expect, it } from "vitest";
 import { htmlToString, htmlToText } from "../../../src/utils/htmlHelpers";

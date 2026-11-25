@@ -18,8 +18,8 @@ export const htmlToText = (str: string) => {
   out = out.replace(/<br\/>/g, "BBBRRR<br/>");
   out = out.replace(/<\/p>/g, "PPPPPP</p>");
   out = htmlToString(out) ?? "";
-  out = out.replace(/BBBRRR/, "\n");
-  return out.replace(/PPPPPP/, "\n\n").trim();
+  out = out.replace(/BBBRRR/g, "\n");
+  return out.replace(/PPPPPP/g, "\n\n").trim();
 };
 
 /** @public */

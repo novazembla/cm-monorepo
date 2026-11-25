@@ -323,6 +323,7 @@ export async function seedImport(o: {
   ownerId: number;
   status?: number;
   lang?: "en" | "de";
+  mapping?: MappingEntry[];
 }) {
   const f = getFactories();
   const dir = sandboxPath("csv", "seeded-locations");
@@ -335,10 +336,10 @@ export async function seedImport(o: {
     status: o.status ?? DataImportStatus.PROCESS,
     ownerId: o.ownerId,
     fileId: file.id,
-    mapping: mappingForCsv(readFileSync(filePath, "utf8")),
+    mapping: o.mapping ?? mappingForCsv(readFileSync(filePath, "utf8")),
     lang: o.lang ?? "en",
   });
-  return { importId: imp.id };
+  return { importId: imp.id, filePath };
 }
 
 /** The `qq` query of a HERE import request, split into its parts. */

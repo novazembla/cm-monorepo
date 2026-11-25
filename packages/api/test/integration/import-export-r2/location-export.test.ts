@@ -21,7 +21,7 @@ describe("location export: target-audience columns", () => {
   beforeEach(() => clearExportsDir());
   afterAll(() => clearExportsDir());
 
-  it("[BUG] KB-406 the location export writes the audience columns 1–8 the location import reads, with all of a location's audiences", async () => {
+  it("KB-406 the location export writes the audience columns 1–8 the location import reads, with all of a location's audiences", async () => {
     const f = getFactories();
     const names = [
       "Kinder",
