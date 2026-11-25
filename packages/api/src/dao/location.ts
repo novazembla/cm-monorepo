@@ -8,6 +8,7 @@ import { getPrismaClient } from "../db/client.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
+import { startOfBerlinDay } from "./housekeeping.js";
 import { defineModelDao } from "./model.js";
 import type { ModelDeclaration } from "./model.js";
 
@@ -51,6 +52,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
   jsonColumns: ["address", "geoCodingInfo", "contactInfo", "socialMedia"],
   owner: { relation: "owner", column: "ownerId" },
   reviewOnSave: true,
+  contentImages: { gallery: true },
 
   // a caller whose rules decide `status` or `owner` cannot narrow those keys
   // with the client filter: the client key is dropped and the rules apply
@@ -126,8 +128,9 @@ const locationDeclaration: ModelDeclaration<Location> = {
           ...include,
           events: {
             where: {
+              // an event stays until its last day is over in Berlin
               lastEventDate: {
-                gt: new Date(new Date().setHours(0, 0, 0, 0)),
+                gte: startOfBerlinDay(),
               },
               // the public sees published events only, everybody else sees
               // every event except the ones in the trash

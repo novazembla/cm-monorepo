@@ -10,15 +10,22 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
-import { mkdirSync, writeFileSync, writeSync } from "node:fs";
-import { basename } from "node:path";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { dataImportHeadersLocation } from "@culturemap/core";
 import { getFactories, sql, testDb } from "../../support/db";
 import { DataExportStatus, DataImportStatus } from "../../support/factories";
 import { apiModule } from "../../support/interleave";
 import { runScript, type ScriptName } from "../../support/scripts";
 import { geocoderConfig, startGeocoderStub } from "../../support/geocoder";
-import { sandboxPath } from "../../support/sandbox";
+import { REPO_ROOT } from "../../support/paths";
+import { sandboxDir, sandboxPath } from "../../support/sandbox";
 import { ago, days } from "../../support/time";
 import { seedLocationTaxonomies } from "../location-import/helpers";
 
@@ -301,6 +308,21 @@ describe("housekeeping: export and import runs that end badly", () => {
   }
 });
 
+/**
+ * A base directory with the site config where a job process looks for it
+ * (`<baseDir>/apps/api/culturemap.js`): a copy of the site config of the tests.
+ */
+function baseDirWithSiteConfig() {
+  const dir = mkdtempSync(join(sandboxDir(), "site-config-"));
+  mkdirSync(join(dir, "apps/api"), { recursive: true });
+  writeFileSync(join(dir, "apps/api/package.json"), '{"type":"module"}');
+  copyFileSync(
+    resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js"),
+    join(dir, "apps/api/culturemap.js")
+  );
+  return dir;
+}
+
 describe("scripts started by housekeeping use the site config", () => {
   /** Runs the location import the way housekeeping starts it: the spawned script with its argv. */
   async function runSpawnedLocationImport(
@@ -381,9 +403,11 @@ describe("scripts started by housekeeping use the site config", () => {
     };
   }
 
-  it("[BUG] F7 the location import started by housekeeping geocodes with the provider of the site config (here)", async () => {
-    // packages/api/test/fixtures/site-config/culturemap.js sets geoCodingProvider { autocomplete: "here", import: "here" }
-    expect(await runSpawnedLocationImport()).toEqual({ here: 1, nominatim: 0 });
+  it("the location import started by housekeeping geocodes with the provider of the site config (here)", async () => {
+    // the site config sets geoCodingProvider { autocomplete: "here", import: "here" }
+    expect(
+      await runSpawnedLocationImport({ baseDir: baseDirWithSiteConfig() })
+    ).toEqual({ here: 1, nominatim: 0 });
   });
 
   it("the location import geocodes with HERE when the provider is set in its own config", async () => {

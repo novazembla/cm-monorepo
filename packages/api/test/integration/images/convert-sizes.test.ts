@@ -23,7 +23,7 @@ async function derivedSizes(id: number) {
 }
 
 describe("generated image sizes", () => {
-  it("[BUG] F26 a 3000×200 square (profile) image gets no size that is higher than 200 px or wider than 3000 px", async () => {
+  it("a 3000×200 square (profile) image gets no size that is higher than 200 px or wider than 3000 px", async () => {
     const img = await fixtureImages();
     const { id } = await uploadedImageRow(img.wide, { imageType: "square" });
 

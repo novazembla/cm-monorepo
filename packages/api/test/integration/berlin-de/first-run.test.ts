@@ -122,7 +122,7 @@ describe("berlin.de sync – first run", () => {
     expect(asStrings(rows[0].errors)).toEqual([]);
   });
 
-  it("[BUG] BD-1 isFree is true when event_ist_gratis is 1 (int, as recorded), and fullText contains 'freier eintritt'", async () => {
+  it("isFree is true when event_ist_gratis is 1 (int, as recorded), and fullText contains 'freier eintritt'", async () => {
     const id = role("free");
     const feed = variant(base(), pick([id]));
     expect(feed.events[id].event_ist_gratis).toBe(1);
@@ -169,7 +169,7 @@ describe("berlin.de sync – first run", () => {
     expect(b!.slug_en).toBe(`event-the-small-theatre-${withEn}`);
   });
 
-  it("[BUG] BD-9 an event without event_beschreibung_en is imported with an empty EN description; the others are unaffected", async () => {
+  it("an event without event_beschreibung_en is imported with an empty EN description; the others are unaffected", async () => {
     const missing = role("free");
     const other = role("paid");
     await sync(
@@ -243,7 +243,7 @@ describe("berlin.de sync – first run", () => {
     expect(e!.firstEventDate?.toISOString()).toBe(berlin(DAY).toISOString());
   });
 
-  it("[BUG] BD-7 without a veranstaltungsorte section events are still imported, without location", async () => {
+  it("without a veranstaltungsorte section events are still imported, without location", async () => {
     const ids = [role("free"), role("paid")];
     await sync(variant(base(), pick(ids), dropSection("veranstaltungsorte")));
 

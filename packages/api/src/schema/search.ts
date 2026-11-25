@@ -8,6 +8,7 @@ import {
   daoSharedGetTranslatedSelectColumns,
   daoSharedMapTranslatedColumnsInRowToJson,
   daoTour,
+  startOfBerlinDay,
 } from "../dao/index.js";
 import { getApiConfig } from "../config/index.js";
 import { parseOrReject } from "../dao/allowlist.js";
@@ -253,8 +254,9 @@ builder.queryFields((t) => ({
         const events = await daoEvent.query(defineAbilityFor(null), {
           where: {
             status: PublishStatus.PUBLISHED,
+            // an event stays until its last day is over in Berlin
             lastEventDate: {
-              gt: new Date(new Date().setHours(0, 0, 0, 0)),
+              gte: startOfBerlinDay(),
             },
             ...withTerms,
             ...query,

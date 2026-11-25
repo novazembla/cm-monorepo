@@ -122,6 +122,7 @@ const tourStopDeclaration: ModelDeclaration<TourStop> = {
   privateKeysScope: "tour",
   translatedColumns: daoTourStopTranslatedColumns,
   fullTextKeys: daoTourStopFullTextKeys,
+  contentImages: { gallery: true },
 
   policyParent: {
     relation: "tour",

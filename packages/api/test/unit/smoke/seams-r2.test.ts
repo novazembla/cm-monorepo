@@ -40,8 +40,8 @@ describe("R2 WP0 smoke: script seams keep their direct-run path", () => {
     const r = runDirect("generateSitemaps");
     expect(r.out).toContain("Sitemap(s): starting generation");
     expect(r.out).toContain("Sitemap(s): removing old sitemaps");
-    // the dummy DB is unreachable: the script logs the error and exits 0, as before the seam
-    expect(r.code).toBe(0);
+    // the dummy DB is unreachable: the run failed, so the script exits non-zero
+    expect(r.code).toBe(1);
   }, 60_000);
 
   it("dbConvertImages run directly still runs the job (N3)", () => {

@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
-import { ImageStatus, PublishStatus } from "../../support/factories";
+import { PublishStatus } from "../../support/factories";
 
 const PAGE_FIELDS =
   "id title slug intro content metaDesc fullText ownerId status heroImage { id } createdAt updatedAt";
@@ -319,21 +319,6 @@ describe("writing pages", () => {
     expect(
       await testDb().page.findUnique({ where: { id: page.id } })
     ).toBeNull();
-  });
-
-  it("[BUG] KB-818 after pageDelete the page's hero image is marked DELETED or removed", async () => {
-    const api = await startApi();
-    const page = await getFactories().page({ heroImage: true });
-    const editor = await api.loginAs("editor");
-
-    const res = await api.gql(PAGE_DELETE, { id: page.id }, { as: editor });
-    expect(res.errors).toBeUndefined();
-
-    const images = await testDb().image.findMany({
-      where: { id: page.heroImage!.id },
-      select: { id: true, status: true },
-    });
-    expect(images.filter((i) => i.status !== ImageStatus.DELETED)).toEqual([]);
   });
 
   it("pageDelete of a missing page answers Not found", async () => {

@@ -48,7 +48,7 @@ Each module has a header comment with examples; smoke tests in `packages/api/tes
 
 **Seams N1–N6 (plan round two §6)**
 
-- `runScript("generateSitemaps")` (N1) – writes `<sandbox>/public/sitemap/`. The steps are exported too: `removeOldSitemaps(folder)`, `buildSitemaps(folder, prisma)`, `generateSitemaps()` from `src/scripts/generateSitemaps`. Failure injection for F25 without another seam: `runScript("generateSitemaps", [], { config: { db: { url: <refused> } } })` – the build fails after the delete step (the script logs and resolves). A spy on `buildSitemaps` does NOT catch the call from `generateSitemaps` (same module).
+- `runScript("generateSitemaps")` (N1) – writes `<sandbox>/public/sitemap/`. The steps are exported too: `removeOldSitemaps(folder)`, `buildSitemaps(folder, prisma)`, `generateSitemaps()` from `src/scripts/generateSitemaps`. Failure injection for F25 without another seam: `runScript("generateSitemaps", [], { config: { db: { url: <refused> } } })` – the build fails, `run()` rejects (use `.catch(() => undefined)` or `.then(ok, err)`) and the sitemaps in place stay. A spy on `buildSitemaps` does NOT catch the call from `generateSitemaps` (same module).
 - `cronDbHouseKeepingRun()` (N2) from `cron-jobs/cronDbHouseKeeping` – one run without the 30 s delay. It spawns `node packages/api/dist/scripts/*.js` detached: **always `vi.mock("child_process")` (and `"node:child_process"`)** in such a file (see `interleave-housekeeping.test.ts`). `cronDbClearItems()` (incl. the trash purge) was already callable for one run; no change.
 - `runScript("dbConvertImages")` (N3) – converts up to 10 UPLOADED images with real `sharp`; `convertImages` is the exported batch function.
 - `apiConfig.geoCodingBaseUrls` (N4) – `{ here, nominatim, komoot }`, defaults = the former hard-coded production URLs. Point them at stubs with `startGeocoderStub` + `geocoderConfig()`.
@@ -103,7 +103,7 @@ Smoke tests show each one in use: `packages/api/test/integration/smoke/loc-helpe
 
 **Seam: homepage highlights clean-up script** (`settings.homepage.highlights.clear.ts`)
 
-- `runScript("settings.homepage.highlights.clear")` (no argv) runs one clean-up against the test DB; `run` is exported, the CLI block runs only when the file is executed, each run starts with empty log/warning/error lists. The exit code is unchanged: the script catches its own errors, so `run()` resolves (and the CLI exits 0) even when the DB cannot be read.
+- `runScript("settings.homepage.highlights.clear")` (no argv) runs one clean-up against the test DB; `run` is exported, the CLI block runs only when the file is executed, each run starts with empty log/warning/error lists. A failed run (e.g. the DB cannot be read) makes `run()` reject, so the CLI exits 1. Every wrapped job script's `run()` first loads `<baseDir>/apps/api/culturemap.js` when that file exists, after the `config` override of `runScript`, so the site config wins over the test's `config` for the keys it sets (the site-config test relies on this through `baseDir`).
 
 **Seam: dev seed** (`src/db/seed/dev/index.ts`)
 

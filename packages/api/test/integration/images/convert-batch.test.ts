@@ -16,7 +16,7 @@ import { fixtureImages, uploadedImageRow } from "../../support/images";
 import { runScript } from "../../support/scripts";
 
 describe("conversion batch with a broken image", () => {
-  it("[BUG] F4 one corrupt image in a batch: the other images reach READY, the corrupt one is marked failed instead of staying PROCESSING", async () => {
+  it("one corrupt image in a batch: the other images reach READY, the corrupt one is marked failed instead of staying PROCESSING", async () => {
     const img = await fixtureImages();
     const good1 = await uploadedImageRow(img.jpeg);
     const broken = await uploadedImageRow(img.corrupt);

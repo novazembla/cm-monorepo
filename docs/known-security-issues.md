@@ -54,7 +54,6 @@ None.
 
 Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.
 
-- **KB-818 Deleting or purging an event, tour or page leaves its hero image and files for ever:** files in `public/` are reachable by URL from upload on, whatever the record's status, so deleting a record (e.g. as a takedown) does not take its image offline. Nobody gains new access, since the URL had to be known before; the other impact is disk use.
 - **KB-815 `frontendSettings` term counts include unpublished events and locations:** only the number of unpublished records per term is revealed, no content.
 - **KB-819 Event suggestions accept dates that end before they start:** an anonymous caller can store an inconsistent suggestion, which an editor reviews before publishing.
 - **KB-10449 An email address already in use gets only the generic write error in Users and Profile:** the fix only moves where the API's existing "Email already taken" error is shown and discloses nothing new; the three screens need a login (Users: administrator).

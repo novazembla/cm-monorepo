@@ -29,7 +29,7 @@ function listedEventSlugs(): string[] {
 }
 
 describe("sitemap: events and their end dates", () => {
-  it("[BUG] KB-9701 a published event whose last day is over is not in the sitemap; one ending in 5 days is listed (L-H18)", async () => {
+  it("a published event whose last day is over is not in the sitemap; one ending in 5 days is listed (L-H18)", async () => {
     const f = getFactories();
     const today = toBerlinDay(new Date());
     await f.event({

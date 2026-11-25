@@ -53,6 +53,7 @@ const tourDeclaration: ModelDeclaration<Tour> = {
   slug: { uniqueInObject: true },
   owner: { relation: "owner", column: "ownerId" },
   reviewOnSave: true,
+  contentImages: { gallery: false },
 
   // a caller whose rules decide `status` or `owner` cannot narrow those keys
   // with the client filter: the client key is dropped and the rules apply

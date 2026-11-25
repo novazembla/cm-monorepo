@@ -12,7 +12,7 @@ import {
 } from "./documents";
 
 describe("eventDelete", () => {
-  it("E32 editor deletes with `{ id, scope }` as the SPA sends: result true; event, dates and join rows gone; hero image kept", async () => {
+  it("E32 editor deletes with `{ id, scope }` as the SPA sends: result true; event, dates and join rows gone; hero image marked DELETED", async () => {
     const api = await startTestApi();
     const base = getBaseline();
     const f = getFactories();
@@ -58,30 +58,8 @@ describe("eventDelete", () => {
     expect(location).not.toBeNull();
     expect(location?.events).toEqual([]);
     expect(
-      await testDb().image.findUnique({ where: { id: heroImageId! } })
-    ).not.toBeNull();
-  });
-
-  it("[BUG] KB-818 after eventDelete the event's hero image is marked DELETED or removed", async () => {
-    const api = await startTestApi();
-    const ev = await getFactories().event({ heroImage: true });
-    const heroImageId = (
-      await testDb().event.findUniqueOrThrow({ where: { id: ev.id } })
-    ).heroImageId!;
-    const editor = await api.loginAs("editor");
-
-    const res = await api.gql(
-      eventDeleteMutationGQL,
-      { id: ev.id },
-      { as: editor }
-    );
-    expect(res.errors).toBeUndefined();
-
-    const images = await testDb().image.findMany({
-      where: { id: heroImageId },
-      select: { id: true, status: true },
-    });
-    expect(images.filter((i) => i.status !== ImageStatus.DELETED)).toEqual([]);
+      (await testDb().image.findUnique({ where: { id: heroImageId! } }))?.status
+    ).toBe(ImageStatus.DELETED);
   });
 
   it("E33 a contributor cannot delete a foreign event; it is still present", async () => {

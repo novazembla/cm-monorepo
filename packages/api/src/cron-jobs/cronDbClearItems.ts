@@ -1,12 +1,12 @@
 import { defineSystemAbility } from "@culturemap/core";
 
 import { logger } from "../services/serviceLogging.js";
+import { getPrismaClient } from "../db/client.js";
 import {
-  daoEvent,
   daoEventTrashExpired,
   daoEventPurgeTrashed,
+  daoHighlightsClean,
   daoTrashedPurge,
-  daoSetting,
 } from "../dao/index.js";
 
 export async function cronDbClearItems() {
@@ -44,59 +44,12 @@ export async function cronDbClearItems() {
       `[CRON:dbClearItems]: Purged ${countToursCleared} tours that have been trashed 90 days ago`
     );
 
-    const setting = (
-      await daoSetting.query(system, {
-        where: {
-          scope: "homepage",
-          key: "highlights",
-        },
-        pageSize: 1,
-      })
-    )[0];
+    const removed = await daoHighlightsClean(getPrismaClient());
 
-    if (setting && Array.isArray((setting as any)?.value?.json)) {
-      const stillActiveHiglights = (
-        await Promise.all(
-          (setting as any)?.value?.json.map(async (highlight: any) => {
-            let flag = true;
-
-            if (highlight.type === "event") {
-              const event = (
-                await daoEvent.query(system, {
-                  where: { id: highlight.id },
-                  pageSize: 1,
-                })
-              )[0];
-
-              if (
-                event &&
-                event.lastEventDate &&
-                event.lastEventDate <= new Date()
-              ) {
-                flag = false;
-              }
-            }
-
-            return flag ? highlight : null; // Return highlight or null
-          })
-        )
-      ).filter(Boolean);
-
-      if (
-        stillActiveHiglights.length !== (setting as any)?.value?.json.length
-      ) {
-        logger.info(
-          `[CRON:dbClearItems]: Purged ${
-            (setting as any)?.value?.json.length - stillActiveHiglights.length
-          } highlight(s) from homepage settings`
-        );
-        await daoSetting.update(system, setting.id, {
-          value: {
-            json: stillActiveHiglights,
-          },
-        });
-      }
-    }
+    if (removed.length > 0)
+      logger.info(
+        `[CRON:dbClearItems]: Purged ${removed.length} highlight(s) from homepage settings`
+      );
     logger.info("[CRON:dbClearItems]: ran cron job");
   } catch (Err: any) {
     logger.error(

@@ -443,7 +443,7 @@ describe("reading locations", () => {
 describe("an event on the morning of its last day (Europe/Berlin)", () => {
   useTimeZone("Europe/Berlin");
 
-  it("[BUG] KB-817 a location still lists its event on the last day of the event", async () => {
+  it("a location still lists its event on the last day of the event", async () => {
     const api = await startApi();
     const f = getFactories();
     const loc = await f.location();

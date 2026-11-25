@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { getBaseline, getFactories, testDb } from "../../support/db";
+import { DataImportStatus } from "../../support/factories";
 import {
   dropSection,
   patchEvent,
@@ -24,6 +25,7 @@ import {
   importRows,
   role,
   sync,
+  syncSettled,
 } from "./sync-helpers";
 
 const setTaxMapping = (json: Record<string, string>) =>
@@ -228,7 +230,7 @@ describe("berlin.de sync – locations and terms", () => {
     expect(e!.terms.map((t) => t.id)).toEqual([existing.id]);
   });
 
-  it("[BUG] BD-4 when a term with the same name_de exists only in another taxonomy, a new term is created in the eventType taxonomy and the foreign term is not linked", async () => {
+  it("when a term with the same name_de exists only in another taxonomy, a new term is created in the eventType taxonomy and the foreign term is not linked", async () => {
     const id = role("paid");
     const etTax = getBaseline().eventType.taxonomyId;
     const foreign = await getFactories().taxonomy({
@@ -281,21 +283,25 @@ describe("berlin.de sync – locations and terms", () => {
     expect(asStrings((await importRows())[0].errors)).toEqual([]);
   });
 
-  it("BD-c13 without taxMapping.eventType events are created without category terms and no term is created", async () => {
+  it("BD-c13 without taxMapping.eventType the sync fails up front with one message naming the mapping; no event, no term", async () => {
     await setTaxMapping({});
     const ids = [role("paid"), role("multiCategory")];
     const termsBefore = await testDb().term.count();
 
-    await sync(variant(base(), pick(ids)));
+    const r = await syncSettled(variant(base(), pick(ids)));
 
-    const all = await events();
-    expect(all).toHaveLength(2);
-    for (const e of all) expect(e.terms).toEqual([]);
+    expect(r.outcome).toBe("rejected");
+    expect(await events()).toHaveLength(0);
     expect(await testDb().term.count()).toBe(termsBefore);
-    expect(asStrings((await importRows())[0].errors)).toEqual([]);
+    const rows = await importRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe(DataImportStatus.ERROR);
+    const errors = asStrings(rows[0].errors);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/taxMapping\.eventType/);
   });
 
-  it("[BUG] BD-5 when an existing imported event loses all its categories, its category terms are cleared", async () => {
+  it("when an existing imported event loses all its categories, its category terms are cleared", async () => {
     const id = role("multiCategory");
     await sync(variant(base(), pick([id]), setLastMod("all", at("07:00"))));
     const first = await eventFor(id);

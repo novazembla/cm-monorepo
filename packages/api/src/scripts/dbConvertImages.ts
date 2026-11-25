@@ -11,8 +11,9 @@ import { ImageStatus } from "@culturemap/core";
 
 import logger from "../services/serviceLogging.js";
 import { getApiConfig } from "../config/index.js";
+import type { ApiPrismaClient } from "../db/client.js";
 import { createPrismaClient } from "../db/client.js";
-import { isMainModule } from "../utils/isMainModule.js";
+import { runJobCli } from "./lib/jobRun.js";
 
 const createImageSizeWebP = async (
   size: ApiImageFormatInfo,
@@ -87,9 +88,84 @@ const createImageSizeJpg = async (
   });
 };
 
-const doChores = async () => {
+/** Creates the sizes of one image and stores them; the image ends READY. */
+const convertImage = async (
+  prisma: ApiPrismaClient,
+  image: { id: number; meta: unknown; nanoid: string }
+) => {
   const apiConfig = getApiConfig();
 
+  if (!image.meta) throw Error("Faulty meta data (no meta)");
+
+  const meta = image.meta as ApiImageMetaInformation;
+
+  if (!meta.originalFilePath)
+    throw Error("Faulty meta data (no originalFileName)");
+
+  const originalImageMetaData = await sharp(meta.originalFilePath).metadata();
+
+  if (!originalImageMetaData)
+    throw Error("Original image meta data read error");
+
+  const originalWidth = originalImageMetaData.width ?? 0;
+  const originalHeight = originalImageMetaData.height ?? 0;
+
+  const processedSizesMetaInfo = await Promise.all(
+    apiConfig.imageFormats[meta.imageType].reduce(
+      (acc: Promise<ApiImageSizeInfo>[], size: ApiImageFormatInfo) => {
+        // a cropped size fills its whole box, so it would enlarge the image in a
+        // dimension where the box is bigger than the original; a size that is
+        // fitted inside its box is enlarged only when both dimensions are bigger
+        const enlarges = size.crop
+          ? size.width > originalWidth || size.height > originalHeight
+          : size.width > originalWidth && size.height > originalHeight;
+        if (enlarges) return acc;
+
+        if (size.asJpg) acc.push(createImageSizeJpg(size, image.nanoid, meta));
+
+        if (size.asWebP)
+          acc.push(createImageSizeWebP(size, image.nanoid, meta));
+
+        return acc;
+      },
+      [] as Promise<ApiImageSizeInfo>[]
+    )
+  );
+
+  const newMeta = {
+    ...meta,
+    availableSizes: {
+      original: {
+        width: originalWidth,
+        height: originalHeight,
+        url: meta.originalFileUrl,
+        isJpg: originalImageMetaData.format === "jpeg",
+        isWebP: originalImageMetaData.format === "webp",
+      },
+      ...processedSizesMetaInfo.reduce(
+        (acc: object, sizeMetaInfo: ApiImageSizeInfo) => ({
+          ...acc,
+          [`${sizeMetaInfo.width}-${sizeMetaInfo.height}-${
+            sizeMetaInfo.isWebP ? "webp" : "jpg"
+          }`]: sizeMetaInfo,
+        }),
+        {}
+      ),
+    },
+  };
+
+  await prisma.image.update({
+    data: {
+      meta: newMeta,
+      status: ImageStatus.READY,
+    },
+    where: {
+      id: image.id,
+    },
+  });
+};
+
+const doChores = async () => {
   // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
   logger.info("Creating prisma client");
   const prisma = createPrismaClient({ connectionLimit: 1 });
@@ -121,108 +197,42 @@ const doChores = async () => {
           },
         },
       });
+      // each image is handled on its own: one that cannot be converted ends in ERROR
+      // and the others of the batch go on
       await Promise.all(
         images.map(async (image) => {
-          if (!image.meta) throw Error("Faulty meta data (no meta)");
-
-          const meta = image.meta as ApiImageMetaInformation;
-
-          if (!meta.originalFilePath)
-            throw Error("Faulty meta data (no originalFileName)");
-
-          const originalImageMetaData = await sharp(
-            meta.originalFilePath
-          ).metadata();
-
-          if (!originalImageMetaData)
-            throw Error("Original image meta data read error");
-
-          const processedSizesMetaInfo = await Promise.all(
-            apiConfig.imageFormats[meta.imageType].reduce(
-              (acc: Promise<ApiImageSizeInfo>[], size: ApiImageFormatInfo) => {
-                if (
-                  size.width > (originalImageMetaData?.width ?? 0) &&
-                  size.height > (originalImageMetaData?.height ?? 0)
-                )
-                  return acc;
-
-                if (size.asJpg)
-                  acc.push(createImageSizeJpg(size, image.nanoid, meta));
-
-                if (size.asWebP)
-                  acc.push(createImageSizeWebP(size, image.nanoid, meta));
-
-                return acc;
-              },
-              [] as Promise<ApiImageSizeInfo>[]
-            )
-          );
-
-          const newMeta = {
-            ...meta,
-            availableSizes: {
-              original: {
-                width: originalImageMetaData.width ?? 0,
-                height: originalImageMetaData.height ?? 0,
-                url: meta.originalFileUrl,
-                isJpg: originalImageMetaData.format === "jpeg",
-                isWebP: originalImageMetaData.format === "webp",
-              },
-              ...processedSizesMetaInfo.reduce(
-                (acc: object, sizeMetaInfo: ApiImageSizeInfo) => ({
-                  ...acc,
-                  [`${sizeMetaInfo.width}-${sizeMetaInfo.height}-${
-                    sizeMetaInfo.isWebP ? "webp" : "jpg"
-                  }`]: sizeMetaInfo,
-                }),
-                {}
-              ),
-            },
-          };
-
           try {
-            await prisma.image.update({
-              data: {
-                meta: newMeta,
-                status: ImageStatus.READY,
-              },
-              where: {
-                id: image.id,
-              },
-            });
-          } catch (dbError) {
-            logger.error(JSON.stringify(dbError));
+            await convertImage(prisma, image);
+            count += 1;
+          } catch (err: any) {
+            logger.error(
+              `[WORKER:DbConvertImages]: Image ${image.id} could not be converted. ${err?.name} ${err?.message}`
+            );
+            try {
+              await prisma.image.update({
+                data: { status: ImageStatus.ERROR },
+                where: { id: image.id },
+              });
+            } catch (dbError) {
+              logger.error(JSON.stringify(dbError));
+            }
           }
-
-          count += 1;
         })
       );
     }
 
     logger.info(`[WORKER:DbConvertImages]: Processed ${count} images`);
+    logger.info("DbConvertImages: done");
   } catch (Err: any) {
     logger.error(
       `[WORKER:DbConvertImages]: Failed to run worker. ${Err.name} ${Err.message}`
     );
+    throw Err;
   } finally {
-    if (prisma) {
-      await prisma.$disconnect();
-      logger.info("Prisma client disconnected");
-    }
+    await prisma.$disconnect();
+    logger.info("Prisma client disconnected");
   }
 };
 
-export { doChores as convertImages, doChores as run };
-
-if (isMainModule(import.meta.url)) {
-  doChores()
-    .then(async () => {
-      logger.info("DbConvertImages: done");
-      process.exit(0);
-    })
-    .catch((err: any) => {
-      logger.error(`DbConvertImages: ${err.name} ${err.message}`);
-      logger.debug(JSON.stringify(err));
-      process.exit(1);
-    });
-}
+export const run = runJobCli(import.meta.url, "dbConvertImages", doChores);
+export { run as convertImages };

@@ -1,8 +1,8 @@
 /**
  * Sitemap generation (`src/scripts/generateSitemaps.ts`) run in-process through
  * `runScript("generateSitemaps")`. It writes `<baseDir>/public/sitemap/` (baseDir = the
- * sandbox cwd). A build failure is injected with a refused `db.url`: the delete step runs,
- * then the build cannot reach the database (the script logs the error and resolves).
+ * sandbox cwd). A build failure is injected with a refused `db.url`: the build cannot reach the
+ * database and run() rejects (the sitemaps in place stay).
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -25,7 +25,7 @@ const deadDbUrl = async () =>
   `postgresql://cm:cm@${new URL(await refusedUrl()).host}/cm_test_dead`;
 
 describe("sitemap index", () => {
-  it("[BUG] F5 sitemap_index.xml lists its entries without separators between them", async () => {
+  it("sitemap_index.xml lists its entries without separators between them", async () => {
     const f = getFactories();
     await f.event({ title: "Sitemap event", status: PublishStatus.PUBLISHED });
     await f.location({
@@ -66,7 +66,7 @@ describe("sitemap index", () => {
 });
 
 describe("sitemap rebuild", () => {
-  it("[BUG] F25 a failing build keeps the previous sitemaps", async () => {
+  it("a failing build keeps the previous sitemaps", async () => {
     mkdirSync(sitemapDir(), { recursive: true });
     writeFileSync(
       join(sitemapDir(), "sitemap_index.xml"),
@@ -77,16 +77,38 @@ describe("sitemap rebuild", () => {
       "<urlset>previous</urlset>"
     );
 
-    await runScript("generateSitemaps", [], {
+    const outcome = await runScript("generateSitemaps", [], {
       config: { db: { url: await deadDbUrl() } },
-    });
+    }).then(
+      () => "resolved",
+      () => "rejected"
+    );
 
+    expect(outcome).toBe("rejected");
+    expect(existsSync(`${sitemapDir()}.building`)).toBe(false);
     expect(readdirSync(sitemapDir()).sort()).toEqual(
       expect.arrayContaining(["sitemap_events_1.xml", "sitemap_index.xml"])
     );
     expect(readFileSync(join(sitemapDir(), "sitemap_index.xml"), "utf8")).toBe(
       "<sitemapindex>previous</sitemapindex>"
     );
+  }, 30_000);
+
+  it("the backup of an interrupted swap is restored when the next build fails", async () => {
+    mkdirSync(`${sitemapDir()}.replaced`, { recursive: true });
+    writeFileSync(
+      join(`${sitemapDir()}.replaced`, "sitemap_index.xml"),
+      "<sitemapindex>previous</sitemapindex>"
+    );
+
+    await runScript("generateSitemaps", [], {
+      config: { db: { url: await deadDbUrl() } },
+    }).catch(() => undefined);
+
+    expect(readFileSync(join(sitemapDir(), "sitemap_index.xml"), "utf8")).toBe(
+      "<sitemapindex>previous</sitemapindex>"
+    );
+    expect(existsSync(`${sitemapDir()}.replaced`)).toBe(false);
   }, 30_000);
 
   it("a successful build replaces the previous sitemaps", async () => {
@@ -106,20 +128,5 @@ describe("sitemap rebuild", () => {
       readFileSync(join(sitemapDir(), "sitemap_index.xml"), "utf8")
     ).not.toContain("previous");
     expect(existsSync(join(sitemapDir(), "sitemap_tours_1.xml"))).toBe(false);
-  });
-
-  it("[BUG] KB-503 sitemaps are generated when <baseDir>/public does not exist yet", async () => {
-    await getFactories().event({
-      title: "Sitemap event",
-      status: PublishStatus.PUBLISHED,
-    });
-    const baseDir = sandboxPath(`sitemap-fresh-${Date.now().toString(36)}`);
-    mkdirSync(baseDir, { recursive: true });
-
-    await runScript("generateSitemaps", [], { config: { baseDir } });
-
-    expect(existsSync(join(baseDir, "public/sitemap/sitemap_index.xml"))).toBe(
-      true
-    );
   });
 });

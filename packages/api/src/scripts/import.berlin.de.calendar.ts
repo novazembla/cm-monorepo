@@ -17,17 +17,18 @@ import type * as Prisma from "../generated/prisma/client.js";
 import type { DataImport } from "../generated/prisma/client.js";
 
 import { getApiConfig } from "../config/index.js";
+import { berlinWallTime, daoEventsDeleteForGood } from "../dao/index.js";
 import { retryAfterDelay } from "../utils/retryDelay.js";
 import type { ApiPrismaClient } from "../db/client.js";
 import { createPrismaClient } from "../db/client.js";
 
+import { slugify, convertToHtml, isObject } from "../utils/index.js";
 import {
-  slugify,
-  convertToHtml,
-  isObject,
-  parseSettings,
-} from "../utils/index.js";
-import { isMainModule } from "../utils/isMainModule.js";
+  JobSetupError,
+  loadMappedTaxonomies,
+  runJobCli,
+} from "./lib/jobRun.js";
+import type { TaxMappingKey } from "./lib/jobRun.js";
 
 const getTodayInCurrentTZ = () => {
   let today = new Date();
@@ -36,21 +37,26 @@ const getTodayInCurrentTZ = () => {
   return today;
 };
 
-const isDSTApplied = (d: Date) => {
-  let jan = new Date(d.getFullYear(), 0, 1).getTimezoneOffset();
-  let jul = new Date(d.getFullYear(), 6, 1).getTimezoneOffset();
-  return Math.max(jan, jul) !== d.getTimezoneOffset();
+/** A wall time of the feed as an instant; a missing or malformed value is an error naming the day and the field, before anything is written. */
+const wallTimeOrThrow = (day: string, field: string, time?: string) => {
+  const at = berlinWallTime(day, time ?? "");
+  if (Number.isNaN(at.getTime()))
+    throw new Error(`Termin am ${day}: ${field} fehlt oder ist ungültig`);
+
+  return at;
 };
 
+/** Berlin wall time to an instant, one conversion per timestamp. */
 const prepareDatesForDb = (dates: any[]) => {
   if (Array.isArray(dates))
     return dates.map((d) => {
-      const dateTest = new Date(`${d.tag_von}T12:00:00`);
-      const offset = isDSTApplied(dateTest) ? "" : "+01:00";
-
-      const date = new Date(`${d.tag_von}T00:00:00${offset}`);
-      const begin = new Date(`${d.tag_von}T${d.uhrzeit_von}${offset}`);
-      const end = new Date(`${d.tag_von}T${d.uhrzeit_bis}${offset}`);
+      const date = wallTimeOrThrow(d.tag_von, "tag_von", "00:00:00");
+      const begin = wallTimeOrThrow(d.tag_von, "uhrzeit_von", d.uhrzeit_von);
+      // an end time that the feed marks as unused is no end: the date ends where it begins
+      const end =
+        String(d.uhrzeit_bis_nutzen) === "0"
+          ? begin
+          : wallTimeOrThrow(d.tag_von, "uhrzeit_bis", d.uhrzeit_bis);
 
       return {
         date: date.toISOString(),
@@ -61,14 +67,26 @@ const prepareDatesForDb = (dates: any[]) => {
   return dates;
 };
 
-let settings: any = {};
-let eventCategories: any = {};
-let accessibitilyTerms: any = {};
-let log: string[] = [];
-let errors: string[] = [];
-let warnings: string[] = [];
+/** The state of one run; nothing of it is kept for the next run in the same process. */
+interface RunState {
+  eventCategories: Record<string, number>;
+  accessibilityTerms: Record<string, any>;
+  log: string[];
+  errors: string[];
+  warnings: string[];
+  importLog: DataImport | null;
+  locations: Record<string, Prisma.Location | null>;
+}
 
-let importLog: DataImport;
+const newRunState = (): RunState => ({
+  eventCategories: {},
+  accessibilityTerms: {},
+  log: [],
+  errors: [],
+  warnings: [],
+  importLog: null,
+  locations: {},
+});
 
 const getValue = (val: any) => {
   if (val) return `${val}`.trim() ?? "";
@@ -77,11 +95,19 @@ const getValue = (val: any) => {
 
 const saveDataImportLog = async (
   prisma: ApiPrismaClient,
+  run: RunState,
   status: DataImportStatus,
   owner?: Omit<Prisma.User, "password">
 ) => {
-  if (!importLog) {
-    importLog = await prisma.dataImport.create({
+  const data = {
+    log: run.log,
+    warnings: run.warnings,
+    errors: run.errors,
+    status,
+  };
+
+  if (!run.importLog) {
+    run.importLog = await prisma.dataImport.create({
       data: {
         title: "Berlin.de Kalender Import",
         type: "event",
@@ -90,38 +116,27 @@ const saveDataImportLog = async (
             id: owner?.id ?? 0,
           },
         },
-        log,
-        warnings,
-        errors,
-        status,
+        ...data,
       },
     });
   }
 
-  if (importLog) {
-    importLog = await prisma.dataImport.update({
-      data: {
-        log,
-        warnings,
-        errors,
-        status,
-      },
-      where: {
-        id: importLog.id,
-      },
-    });
-  }
+  run.importLog = await prisma.dataImport.update({
+    data,
+    where: {
+      id: run.importLog.id,
+    },
+  });
 };
-
-const locations: Record<string, Prisma.Location | null> = {};
 
 const findLocationByEventLocationId = async (
   prisma: ApiPrismaClient,
+  run: RunState,
   eventLocationId: number,
   name: string
 ): Promise<Prisma.Location | null> => {
-  if (eventLocationId.toString() in locations)
-    return locations[eventLocationId.toString()];
+  if (eventLocationId.toString() in run.locations)
+    return run.locations[eventLocationId.toString()];
 
   const location = await prisma.location.findFirst({
     where: {
@@ -130,12 +145,12 @@ const findLocationByEventLocationId = async (
   });
 
   if (!location) {
-    warnings.push(
+    run.warnings.push(
       `Fehlender Kartenpunkt für berlin.de Veranstaltungsort ID: ${eventLocationId}, Name: "${name}"`
     );
   }
 
-  locations[eventLocationId.toString()] = location;
+  run.locations[eventLocationId.toString()] = location;
   return location;
 };
 
@@ -190,101 +205,78 @@ const eventUpdateBeginAndEnd = async (prisma: ApiPrismaClient, id: number) => {
 
 const registerEventCategories = async (
   prisma: ApiPrismaClient,
-  categories: any
+  run: RunState,
+  categories: any,
+  taxonomyId: number
 ) => {
-  const settingsInDb = await prisma.setting.findMany({
-    where: {
-      scope: "settings",
-    },
-    orderBy: {
-      key: "asc",
-    },
-  });
+  const checkTerm = async (key: string) => {
+    try {
+      const category = categories[key];
+      const termDE = category?.DE ? category.DE.trim() : "";
 
-  settings = parseSettings(settingsInDb);
+      if (termDE !== "") {
+        // only the terms of the event-type taxonomy count: a term of the same name
+        // in another taxonomy is no event type
+        let term: any = await prisma.term.findFirst({
+          where: {
+            name_de: termDE,
+            taxonomyId,
+          },
+        });
 
-  let taxonomy = await prisma.taxonomy.findUnique({
-    where: {
-      id: parseInt(settings?.taxMapping?.eventType ?? "0"),
-    },
-  });
-
-  if (taxonomy) {
-    const checkTerm = async (key: string) => {
-      try {
-        const category = categories[key];
-        const termDE = category?.DE ? category.DE.trim() : "";
-
-        if (termDE !== "") {
-          let term: any = await prisma.term.findFirst({
-            where: {
-              name_de: termDE,
-            },
-          });
-
-          if (!term && taxonomy) {
-            let termEN = category?.EN ? category.EN.trim() : "";
-            if (termEN === "") {
-              termEN = termDE;
-              warnings.push(
-                `Fehlende englische Übersetzung, nutze deutschen Namen: ${termDE}`
-              );
-            }
-
-            term = await prisma.term.create({
-              data: {
-                slug_de: `ecat-${slugify(termDE)}`,
-                slug_en: `ecat-en-${slugify(termEN)}`,
-                name_de: termDE,
-                name_en: termEN,
-                fullText: `ecat-${slugify(termDE)} ecat-en-${slugify(
-                  termDE
-                )} ${termDE} ${termEN}`,
-                taxonomy: {
-                  connect: {
-                    id: taxonomy.id,
-                  },
-                },
-              },
-            });
-            logger.info(
-              `import.berlin.de: Neuer Begriff erstellt ${termDE}/${termEN}`
+        if (!term) {
+          let termEN = category?.EN ? category.EN.trim() : "";
+          if (termEN === "") {
+            termEN = termDE;
+            run.warnings.push(
+              `Fehlende englische Übersetzung, nutze deutschen Namen: ${termDE}`
             );
-            log.push(`Neuer Begriff erstellt ${termDE}/${termEN}`);
           }
 
-          if (term?.id) eventCategories[`${key}`] = term.id;
+          term = await prisma.term.create({
+            data: {
+              slug_de: `ecat-${slugify(termDE)}`,
+              slug_en: `ecat-en-${slugify(termEN)}`,
+              name_de: termDE,
+              name_en: termEN,
+              fullText: `ecat-${slugify(termDE)} ecat-en-${slugify(
+                termDE
+              )} ${termDE} ${termEN}`,
+              taxonomy: {
+                connect: {
+                  id: taxonomyId,
+                },
+              },
+            },
+          });
+          logger.info(
+            `import.berlin.de: Neuer Begriff erstellt ${termDE}/${termEN}`
+          );
+          run.log.push(`Neuer Begriff erstellt ${termDE}/${termEN}`);
         }
-      } catch (err: any) {
-        logger.error(err);
-        errors.push(`${err.name} ${err.message}`);
-      }
-    };
 
-    await pMap(Object.keys(categories), checkTerm, {
-      concurrency: 1,
-    });
-  }
+        if (term?.id) run.eventCategories[`${key}`] = term.id;
+      }
+    } catch (err: any) {
+      logger.error(err);
+      run.errors.push(`${err.name} ${err.message}`);
+    }
+  };
+
+  await pMap(Object.keys(categories), checkTerm, {
+    concurrency: 1,
+  });
 };
 
 const registerAccessibilityTerms = async (
   prisma: ApiPrismaClient,
-  terms: any
+  run: RunState,
+  terms: any,
+  taxonomyId: number
 ) => {
-  const settingsInDb = await prisma.setting.findMany({
+  const taxonomy = await prisma.taxonomy.findUnique({
     where: {
-      scope: "settings",
-    },
-    orderBy: {
-      key: "asc",
-    },
-  });
-
-  settings = parseSettings(settingsInDb);
-
-  let taxonomy = await prisma.taxonomy.findUnique({
-    where: {
-      id: parseInt(settings?.taxMapping?.accessibility ?? "0"),
+      id: taxonomyId,
     },
     select: {
       id: true,
@@ -306,18 +298,18 @@ const registerAccessibilityTerms = async (
           (term: any) => term.berlinDeKey === key
         );
         if (termInTax) {
-          accessibitilyTerms[key] = termInTax;
-          log.push(
+          run.accessibilityTerms[key] = termInTax;
+          run.log.push(
             `Berlin.de Barrierefreiheit Begriff "${terms[key].name}" ID:${key} dem Bergriff "${termInTax.name_de}" zugewiesen`
           );
         } else {
-          warnings.push(
+          run.warnings.push(
             `Berlin.de Barrierefreiheit Begriff ${terms[key].name} ID:${key} konnte nicht zugewiesen werden`
           );
         }
       } catch (err: any) {
         logger.error(err);
-        errors.push(`${err.name} ${err.message}`);
+        run.errors.push(`${err.name} ${err.message}`);
       }
     };
 
@@ -327,17 +319,63 @@ const registerAccessibilityTerms = async (
   }
 };
 
-function mapBarrierefreiheitIDsToTermIds(ids: string[]) {
+function mapBarrierefreiheitIDsToTermIds(run: RunState, ids: string[]) {
   return ids.reduce((acc, id) => {
-    if (id in accessibitilyTerms) {
-      acc.push(accessibitilyTerms[id].id);
+    if (id in run.accessibilityTerms) {
+      acc.push(run.accessibilityTerms[id].id);
     }
     return acc;
   }, [] as any);
 }
 
+/**
+ * What the response is: a feed (its events may be none: an empty list arrives as `[]`
+ * from PHP's empty map) or something else, which is an error and changes nothing.
+ */
+const feedEventsOf = (data: any): Record<string, any> => {
+  if (isObject(data) && isObject(data.events)) return data.events;
+  if (isObject(data) && Array.isArray(data.events) && data.events.length === 0)
+    return {};
+
+  throw new Error(
+    "Die Antwort enthält keine Liste von Veranstaltungen (kein Kalender)"
+  );
+};
+
+/** The event is identified by its id whatever the JSON type of the id is. */
+const eventHashOf = (eventId: any) =>
+  hash({
+    id: /^\d+$/.test(`${eventId}`) ? Number(eventId) : eventId,
+  });
+
+/** `CALENDAR_UPDATE_ALL` is off when it is empty or "0". */
+const updateAllEvents = () => {
+  const value = `${process.env.CALENDAR_UPDATE_ALL ?? ""}`.trim();
+  return value !== "" && value !== "0";
+};
+
+/**
+ * The taxonomies the sync needs, checked before anything is read from the feed: the
+ * event-type mapping always, the accessibility mapping when it is set.
+ */
+const loadTaxonomies = async (prisma: ApiPrismaClient) => {
+  const setting = await prisma.setting.findFirst({
+    where: { scope: "settings", key: "taxMapping" },
+  });
+  const accessibility = (setting?.value as any)?.json?.accessibility;
+
+  const keys: TaxMappingKey[] = ["eventType"];
+  if (`${accessibility ?? ""}`.trim() !== "") keys.push("accessibility");
+
+  return (await loadMappedTaxonomies(prisma, keys, "de")) as Partial<
+    Record<TaxMappingKey, { id: number }>
+  > &
+    Record<"eventType", { id: number }>;
+};
+
 const doChores = async () => {
   const apiConfig = getApiConfig();
+  const run = newRunState();
 
   const prisma = createPrismaClient({ connectionLimit: 1 });
 
@@ -345,7 +383,7 @@ const doChores = async () => {
     const client = axios.create();
     axiosRetry(client, { retries: 3, retryDelay: retryAfterDelay });
 
-    log.push("Beginne DataImport Prozess");
+    run.log.push("Beginne DataImport Prozess");
 
     const eventOwner = await findEventOwner(prisma);
     if (!eventOwner || !eventOwner?.id)
@@ -353,414 +391,413 @@ const doChores = async () => {
         "Konnte die KartenpunktautorIn nicht bestimmen. Bitte setzen Sie bei einer NutzerIn das Attribut: DataImportBesitzerIn"
       );
 
-    try {
-      await saveDataImportLog(prisma, DataImportStatus.PROCESSING, eventOwner);
-      await client
-        .get(apiConfig.eventDataImportUrl, {
-          headers: { "User-Agent": "CultureMap 1.0" },
-        })
-        .then(async (response: AxiosResponse<any>) => {
-          if (response.data && isObject(response?.data?.events)) {
-            log.push(`Kalender von ${apiConfig.eventDataImportUrl} eingelesen`);
-            await saveDataImportLog(prisma, DataImportStatus.PROCESSING);
+    await saveDataImportLog(
+      prisma,
+      run,
+      DataImportStatus.PROCESSING,
+      eventOwner
+    );
 
-            if (isObject(response?.data?.kategorien)) {
-              await registerEventCategories(prisma, response?.data?.kategorien);
-              await saveDataImportLog(prisma, DataImportStatus.PROCESSING);
-            }
+    const taxonomies = await loadTaxonomies(prisma);
 
-            if (isObject(response?.data?.barrierefreiheit)) {
-              await registerAccessibilityTerms(
-                prisma,
-                response?.data?.barrierefreiheit
-              );
-              await saveDataImportLog(prisma, DataImportStatus.PROCESSING);
-            }
+    const response: AxiosResponse<any> = await client.get(
+      apiConfig.eventDataImportUrl,
+      {
+        headers: { "User-Agent": "CultureMap 1.0" },
+      }
+    );
 
-            let today = getTodayInCurrentTZ();
-            const count = Object.values(response?.data?.events ?? {}).reduce(
-              (
-                cnt: {
-                  events: number;
-                  datesAll: number;
-                  datesCurrent: number;
+    const feedEvents = feedEventsOf(response.data);
+
+    run.log.push(`Kalender von ${apiConfig.eventDataImportUrl} eingelesen`);
+    await saveDataImportLog(prisma, run, DataImportStatus.PROCESSING);
+
+    if (isObject(response?.data?.kategorien)) {
+      await registerEventCategories(
+        prisma,
+        run,
+        response?.data?.kategorien,
+        taxonomies.eventType.id
+      );
+      await saveDataImportLog(prisma, run, DataImportStatus.PROCESSING);
+    }
+
+    if (
+      isObject(response?.data?.barrierefreiheit) &&
+      taxonomies.accessibility
+    ) {
+      await registerAccessibilityTerms(
+        prisma,
+        run,
+        response?.data?.barrierefreiheit,
+        taxonomies.accessibility.id
+      );
+      await saveDataImportLog(prisma, run, DataImportStatus.PROCESSING);
+    }
+
+    let today = getTodayInCurrentTZ();
+    const count = Object.values(feedEvents).reduce(
+      (
+        cnt: {
+          events: number;
+          datesAll: number;
+          datesCurrent: number;
+        },
+        event: any
+      ) => {
+        const dates = Object.values(event?.termine ?? {});
+        return {
+          events: cnt.events + 1,
+          datesAll: cnt.datesAll + dates.length,
+          datesCurrent:
+            cnt.datesCurrent +
+            dates.filter((dF: any) => new Date(dF.tag_von) >= today).length,
+        };
+      },
+      {
+        events: 0,
+        datesAll: 0,
+        datesCurrent: 0,
+      }
+    );
+
+    run.log.push(
+      `${count.events} Veranstaltungen mit ${count.datesCurrent} Terminen gefunden`
+    );
+    run.log.push(`Beginne den import dieser ....`);
+    await saveDataImportLog(prisma, run, DataImportStatus.PROCESSING);
+
+    const updateAll = updateAllEvents();
+
+    const processEvent = async (event: any) => {
+      try {
+        const eventHash = eventHashOf(event.event_id);
+
+        let eventInDb: any = await prisma.event.findFirst({
+          where: {
+            importedEventHash: eventHash,
+          },
+          include: {
+            locations: true,
+          },
+        });
+
+        const location = await findLocationByEventLocationId(
+          prisma,
+          run,
+          event?.event_veranstaltungsort_id ?? 0,
+          response?.data?.veranstaltungsorte?.[event.event_veranstaltungsort_id]
+            ?.name
+        );
+
+        today = getTodayInCurrentTZ();
+        const dates = Object.values(event?.termine ?? {}).filter(
+          (dF: any) => new Date(dF.tag_von) >= today
+        );
+
+        const veranstalter =
+          response?.data?.veranstalter?.[event?.event_veranstalter_id] ?? null;
+
+        const veranstaltungsort =
+          response?.data?.veranstaltungsorte?.[
+            event?.event_veranstaltungsort_id
+          ] ?? null;
+
+        let mappedIds = [];
+
+        if (Object.keys(event?.kategorie_ids ?? {}).length) {
+          mappedIds = Object.keys(event.kategorie_ids).reduce(
+            (agg: any[], kKey: string) => {
+              if (run.eventCategories[kKey])
+                agg.push(run.eventCategories[kKey]);
+              return agg;
+            },
+            []
+          );
+        }
+
+        const mappedBarriereFreiheitTerms =
+          typeof veranstaltungsort?.barrierefreiheit === "object" &&
+          Object.keys(veranstaltungsort?.barrierefreiheit)?.length
+            ? mapBarrierefreiheitIDsToTermIds(
+                run,
+                Object.keys(veranstaltungsort?.barrierefreiheit)
+              )
+            : [];
+        mappedIds = [...mappedIds, ...mappedBarriereFreiheitTerms];
+
+        const titleEn =
+          event.event_titel_en !== ""
+            ? event.event_titel_en
+            : event.event_titel_de;
+        const sharedData = {
+          description_de: convertToHtml(event.event_beschreibung_de),
+          description_en: convertToHtml(event.event_beschreibung_en ?? ""),
+          title_de: event.event_titel_de,
+          title_en: titleEn,
+          slug_de: `veranstaltung-${slugify(event.event_titel_de)}-${
+            event.event_id
+          }`,
+          slug_en: `event-${slugify(titleEn)}-${event.event_id}`,
+
+          organiser: convertToHtml(
+            [
+              getValue(veranstalter?.name),
+              `${getValue(veranstalter?.strasse)} ${getValue(veranstalter?.hausnummer)}`,
+              `${getValue(veranstalter?.plz)} ${getValue(veranstalter?.ort)}`,
+            ]
+              .join("\n")
+              .trim()
+          ),
+          address: convertToHtml(
+            [
+              getValue(veranstaltungsort?.name),
+              `${getValue(veranstaltungsort?.strasse)} ${getValue(veranstaltungsort?.hausnummer)}`,
+              `${getValue(veranstaltungsort?.plz)} ${getValue(veranstaltungsort?.ort)}`,
+            ]
+              .join("\n")
+              .trim()
+          ),
+          socialMedia: {
+            website: event.event_homepage,
+          },
+          meta: {
+            event,
+            veranstalter,
+            veranstaltungsort,
+            lastUpdate: new Date().toUTCString(),
+          } as any,
+          // the feed sends 1 as a number, an older one as the text "1"
+          isFree: `${event?.event_ist_gratis}` === "1",
+          isImported: true,
+        };
+
+        const datesForDb = prepareDatesForDb(dates);
+
+        let terms = {};
+
+        if (!eventInDb) {
+          if (dates.length > 0) {
+            if (mappedIds.length > 0) {
+              terms = {
+                terms: {
+                  connect: mappedIds.map((id: number) => ({
+                    id,
+                  })),
                 },
-                event: any
-              ) => {
-                const dates = Object.values(event?.termine ?? {});
-                return {
-                  events: cnt.events + 1,
-                  datesAll: cnt.datesAll + dates.length,
-                  datesCurrent:
-                    cnt.datesCurrent +
-                    dates.filter((dF: any) => new Date(dF.tag_von) >= today)
-                      .length,
-                };
+              };
+            }
+
+            const data = {
+              ...sharedData,
+              ...terms,
+              dates: {
+                createMany: { data: datesForDb },
               },
-              {
-                events: 0,
-                datesAll: 0,
-                datesCurrent: 0,
-              }
-            );
-
-            log.push(
-              `${count.events} Veranstaltungen mit ${count.datesCurrent} Terminen gefunden`
-            );
-            log.push(`Beginne den import dieser ....`);
-            await saveDataImportLog(prisma, DataImportStatus.PROCESSING);
-
-            const processEvent = async (event: any) => {
-              try {
-                const eventHash = hash({
-                  id: event.event_id,
-                });
-
-                let eventInDb: any = await prisma.event.findFirst({
-                  where: {
-                    importedEventHash: eventHash,
-                  },
-                  include: {
-                    locations: true,
-                  },
-                });
-
-                const location = await findLocationByEventLocationId(
-                  prisma,
-                  event?.event_veranstaltungsort_id ?? 0,
-                  response?.data?.veranstaltungsorte[
-                    event.event_veranstaltungsort_id
-                  ]?.name
-                );
-
-                today = getTodayInCurrentTZ();
-                const dates = Object.values(event?.termine ?? {}).filter(
-                  (dF: any) => new Date(dF.tag_von) >= today
-                );
-
-                const veranstalter =
-                  response?.data?.veranstalter?.[
-                    event?.event_veranstalter_id
-                  ] ?? null;
-
-                const veranstaltungsort =
-                  response?.data?.veranstaltungsorte?.[
-                    event?.event_veranstaltungsort_id
-                  ] ?? null;
-
-                let mappedIds = [];
-
-                if (Object.keys(event?.kategorie_ids ?? {}).length) {
-                  mappedIds = Object.keys(event.kategorie_ids).reduce(
-                    (agg: any[], kKey: string) => {
-                      if (eventCategories[kKey])
-                        agg.push(eventCategories[kKey]);
-                      return agg;
+              importedEventHash: eventHash,
+              status: PublishStatus.PUBLISHED,
+              owner: {
+                connect: {
+                  id: eventOwner.id,
+                },
+              },
+              ...(location
+                ? {
+                    locations: {
+                      connect: {
+                        id: location.id,
+                      },
                     },
-                    []
-                  );
-                }
-
-                const mappedBarriereFreiheitTerms =
-                  typeof veranstaltungsort?.barrierefreiheit === "object" &&
-                  Object.keys(veranstaltungsort?.barrierefreiheit)?.length
-                    ? mapBarrierefreiheitIDsToTermIds(
-                        Object.keys(veranstaltungsort?.barrierefreiheit)
-                      )
-                    : [];
-                mappedIds = [...mappedIds, ...mappedBarriereFreiheitTerms];
-
-                const titleEn =
-                  event.event_titel_en !== ""
-                    ? event.event_titel_en
-                    : event.event_titel_de;
-                const sharedData = {
-                  description_de: convertToHtml(event.event_beschreibung_de),
-                  description_en: convertToHtml(event.event_beschreibung_en),
-                  title_de: event.event_titel_de,
-                  title_en: titleEn,
-                  slug_de: `veranstaltung-${slugify(event.event_titel_de)}-${
-                    event.event_id
-                  }`,
-                  slug_en: `event-${slugify(titleEn)}-${event.event_id}`,
-
-                  organiser: convertToHtml(
-                    [
-                      getValue(veranstalter?.name),
-                      `${getValue(veranstalter?.strasse)} ${getValue(veranstalter?.hausnummer)}`,
-                      `${getValue(veranstalter?.plz)} ${getValue(veranstalter?.ort)}`,
-                    ]
-                      .join("\n")
-                      .trim()
-                  ),
-                  address: convertToHtml(
-                    [
-                      getValue(veranstaltungsort?.name),
-                      `${getValue(veranstaltungsort?.strasse)} ${getValue(veranstaltungsort?.hausnummer)}`,
-                      `${getValue(veranstaltungsort?.plz)} ${getValue(veranstaltungsort?.ort)}`,
-                    ]
-                      .join("\n")
-                      .trim()
-                  ),
-                  socialMedia: {
-                    website: event.event_homepage,
-                  },
-                  meta: {
-                    event,
-                    veranstalter,
-                    veranstaltungsort,
-                    lastUpdate: new Date().toUTCString(),
-                  } as any,
-                  isFree: event?.event_ist_gratis === "1",
-                  isImported: true,
-                };
-
-                const datesForDb = prepareDatesForDb(dates);
-
-                let terms = {};
-
-                if (!eventInDb) {
-                  if (dates.length > 0) {
-                    if (mappedIds.length > 0) {
-                      terms = {
-                        terms: {
-                          connect: mappedIds.map((id: number) => ({
-                            id,
-                          })),
-                        },
-                      };
-                    }
-
-                    const data = {
-                      ...sharedData,
-                      ...terms,
-                      dates: {
-                        createMany: { data: datesForDb },
-                      },
-                      importedEventHash: eventHash,
-                      status: PublishStatus.PUBLISHED,
-                      owner: {
-                        connect: {
-                          id: eventOwner.id,
-                        },
-                      },
-                      ...(location
-                        ? {
-                            locations: {
-                              connect: {
-                                id: location.id,
-                              },
-                            },
-                          }
-                        : {}),
-                    };
-
-                    eventInDb = await prisma.event.create({
-                      data: {
-                        ...data,
-                        fullText: extractFullText(data),
-                      },
-                    });
-
-                    if (eventInDb) {
-                      await eventUpdateBeginAndEnd(prisma, eventInDb.id);
-
-                      log.push(
-                        `Neue Veranstaltung mit der ID: ${eventInDb?.id} erstellt`
-                      );
-                    }
-                  } else {
-                    log.push(
-                      `Überspringe die Veranstaltung (berlin.de ID: ${event?.event_id}) da diese keine zukünftigen Termine hat`
-                    );
                   }
-                } else {
-                  if (!eventInDb.isImported) {
-                    log.push(
-                      `Überspringe Veranstaltung ID: ${eventInDb?.id} (berlin.de id: ${event.event_id}) da sie vom DataImport ausgenommen wurde`
-                    );
-                  } else {
-                    if (dates.length > 0) {
-                      let skip = false;
-                      if (eventInDb.meta.lastUpdate) {
-                        const updated = new Date(eventInDb.meta.lastUpdate);
-                        const modified = new Date(
-                          new Date().setTime(
-                            parseInt(event.event_last_mod) * 1000
-                          )
-                        );
-                        skip =
-                          modified < updated &&
-                          !process.env.CALENDAR_UPDATE_ALL;
-                      }
-
-                      if (
-                        location &&
-                        (!eventInDb.locations ||
-                          eventInDb.locations.length === 0 ||
-                          (eventInDb.locations.length &&
-                            !eventInDb.locations.find(
-                              (l: any) => l.id === location.id
-                            )))
-                      ) {
-                        // location needs update
-                        skip = false;
-                      }
-
-                      if (!skip) {
-                        await prisma.eventDate.deleteMany({
-                          where: {
-                            event: {
-                              id: eventInDb.id,
-                            },
-                          },
-                        });
-
-                        if (mappedIds.length > 0) {
-                          terms = {
-                            terms: {
-                              set: mappedIds.map((id: number) => ({
-                                id,
-                              })),
-                            },
-                          };
-                        }
-
-                        const data = {
-                          ...sharedData,
-                          ...terms,
-                          dates: {
-                            createMany: { data: datesForDb },
-                          },
-                          locations: {
-                            set: location
-                              ? [
-                                  {
-                                    id: location.id,
-                                  },
-                                ]
-                              : [],
-                          },
-                        };
-
-                        eventInDb = await prisma.event.update({
-                          data: {
-                            ...data,
-                            fullText: extractFullText(data),
-                          },
-                          where: {
-                            id: eventInDb.id,
-                          },
-                        });
-
-                        await eventUpdateBeginAndEnd(prisma, eventInDb.id);
-
-                        // TODO: that next.js trigger updates on frontend via get request
-                        log.push(
-                          `Veranstaltung : ${eventInDb?.id} (berlin.de id: ${event.event_id}) aktualisiert`
-                        );
-                      } else {
-                        log.push(
-                          `Überspringe Veranstaltung ID: ${eventInDb?.id} (berlin.de id: ${event.event_id}) da die Daten in der Datenbank aktuell sind`
-                        );
-                      }
-                    } else {
-                      // TODO: that next.js trigger updates on frontend via get request
-                      await prisma.event.delete({
-                        where: {
-                          id: eventInDb.id,
-                        },
-                      });
-                      log.push(
-                        `Lösche Veranstaltung ID: ${eventInDb?.id} (berlin.de id: ${event.event_id}) da keine zukünftigen Termine mehr vorhanden sind`
-                      );
-                    }
-                  }
-                }
-              } catch (err: any) {
-                logger.error(err);
-                errors.push(`${err.name} ${err.message}`);
-              }
-              await saveDataImportLog(prisma, DataImportStatus.PROCESSING);
+                : {}),
             };
 
-            await pMap(Object.values(response?.data?.events), processEvent, {
-              concurrency: 1,
+            eventInDb = await prisma.event.create({
+              data: {
+                ...data,
+                fullText: extractFullText(data),
+              },
             });
 
-            const toBeDeleted = await prisma.event.findMany({
-              select: {
-                id: true,
-                slug_de: true,
-                slug_en: true,
-              },
-              where: {
-                isImported: true,
-                importedEventHash: {
-                  not: {
-                    in: Object.values(response?.data?.events ?? {}).map(
-                      (event: any) =>
-                        hash({
-                          id: event.event_id,
-                        })
-                    ),
+            if (eventInDb) {
+              await eventUpdateBeginAndEnd(prisma, eventInDb.id);
+
+              run.log.push(
+                `Neue Veranstaltung mit der ID: ${eventInDb?.id} erstellt`
+              );
+            }
+          } else {
+            run.log.push(
+              `Überspringe die Veranstaltung (berlin.de ID: ${event?.event_id}) da diese keine zukünftigen Termine hat`
+            );
+          }
+        } else {
+          if (!eventInDb.isImported) {
+            run.log.push(
+              `Überspringe Veranstaltung ID: ${eventInDb?.id} (berlin.de id: ${event.event_id}) da sie vom DataImport ausgenommen wurde`
+            );
+          } else {
+            if (dates.length > 0) {
+              let skip = false;
+              if (eventInDb.meta.lastUpdate) {
+                const updated = new Date(eventInDb.meta.lastUpdate);
+                const modified = new Date(
+                  new Date().setTime(parseInt(event.event_last_mod) * 1000)
+                );
+                skip = modified < updated && !updateAll;
+              }
+
+              if (
+                location &&
+                (!eventInDb.locations ||
+                  eventInDb.locations.length === 0 ||
+                  (eventInDb.locations.length &&
+                    !eventInDb.locations.find(
+                      (l: any) => l.id === location.id
+                    )))
+              ) {
+                // location needs update
+                skip = false;
+              }
+
+              if (!skip) {
+                await prisma.eventDate.deleteMany({
+                  where: {
+                    event: {
+                      id: eventInDb.id,
+                    },
                   },
-                },
-              },
-            });
+                });
 
-            if (toBeDeleted && toBeDeleted.length > 0) {
+                // an event that lost all its categories loses its terms too
+                terms = {
+                  terms: {
+                    set: mappedIds.map((id: number) => ({
+                      id,
+                    })),
+                  },
+                };
+
+                const data = {
+                  ...sharedData,
+                  ...terms,
+                  dates: {
+                    createMany: { data: datesForDb },
+                  },
+                  locations: {
+                    set: location
+                      ? [
+                          {
+                            id: location.id,
+                          },
+                        ]
+                      : [],
+                  },
+                };
+
+                eventInDb = await prisma.event.update({
+                  data: {
+                    ...data,
+                    fullText: extractFullText(data),
+                  },
+                  where: {
+                    id: eventInDb.id,
+                  },
+                });
+
+                await eventUpdateBeginAndEnd(prisma, eventInDb.id);
+
+                // TODO: that next.js trigger updates on frontend via get request
+                run.log.push(
+                  `Veranstaltung : ${eventInDb?.id} (berlin.de id: ${event.event_id}) aktualisiert`
+                );
+              } else {
+                run.log.push(
+                  `Überspringe Veranstaltung ID: ${eventInDb?.id} (berlin.de id: ${event.event_id}) da die Daten in der Datenbank aktuell sind`
+                );
+              }
+            } else {
               // TODO: that next.js trigger updates on frontend via get request
-              const deleteResult = await prisma.event.deleteMany({
-                where: {
-                  id: {
-                    in: toBeDeleted.map((e) => e.id),
-                  },
-                },
-              });
-              log.push(
-                `Löschte ${deleteResult.count} nicht mehr im Kalender vorhandene Veranstaltungen.`
+              await daoEventsDeleteForGood(prisma, [eventInDb.id]);
+              run.log.push(
+                `Lösche Veranstaltung ID: ${eventInDb?.id} (berlin.de id: ${event.event_id}) da keine zukünftigen Termine mehr vorhanden sind`
               );
             }
           }
-        })
-        .catch((err) => {
-          throw err;
-        });
-      log.push("Importierung beendet");
-      await saveDataImportLog(prisma, DataImportStatus.PROCESSED);
-    } catch (err: any) {
-      logger.error(`import.berlin.de: ${err.name} ${err.message}`);
-      errors.push(`import.berlin.de: ${err.name} ${err.message}`);
-      logger.debug(JSON.stringify(err));
-      await saveDataImportLog(prisma, DataImportStatus.ERROR);
+        }
+      } catch (err: any) {
+        logger.error(err);
+        run.errors.push(`${err.name} ${err.message}`);
+      }
+      await saveDataImportLog(prisma, run, DataImportStatus.PROCESSING);
+    };
+
+    await pMap(Object.values(feedEvents), processEvent, {
+      concurrency: 1,
+    });
+
+    const toBeDeleted = await prisma.event.findMany({
+      select: {
+        id: true,
+        slug_de: true,
+        slug_en: true,
+      },
+      where: {
+        isImported: true,
+        importedEventHash: {
+          not: {
+            in: Object.values(feedEvents).map((event: any) =>
+              eventHashOf(event.event_id)
+            ),
+          },
+        },
+      },
+    });
+
+    if (toBeDeleted && toBeDeleted.length > 0) {
+      // TODO: that next.js trigger updates on frontend via get request
+      const deleted = await daoEventsDeleteForGood(
+        prisma,
+        toBeDeleted.map((e) => e.id)
+      );
+      run.log.push(
+        `Löschte ${deleted} nicht mehr im Kalender vorhandene Veranstaltungen.`
+      );
     }
+
+    run.log.push("Importierung beendet");
+    await saveDataImportLog(prisma, run, DataImportStatus.PROCESSED);
+
+    logger.info(
+      `import.berlin.de: errors: ${run.errors.length}, warnings: ${run.warnings.length}, log: ${run.log.length}`
+    );
+    logger.info("import.berlin.de: done");
   } catch (err: any) {
-    logger.error(`import.berlin.de: ${err.name} ${err.message}`);
-    errors.push(`import.berlin.de: ${err.name} ${err.message}`);
+    // a mapping that is not set is a message for the admin, not an error with a stack
+    const message =
+      err instanceof JobSetupError ? err.message : `${err.name} ${err.message}`;
+    logger.error(`import.berlin.de: ${message}`);
+    run.errors.push(`import.berlin.de: ${message}`);
     logger.debug(JSON.stringify(err));
-  } finally {
-    if (prisma) {
-      await prisma.$disconnect();
-      console.log("Prisma client disconnected");
+
+    // the import is recorded as failed once its record exists
+    if (run.importLog) {
+      try {
+        await saveDataImportLog(prisma, run, DataImportStatus.ERROR);
+      } catch (saveErr: any) {
+        logger.error(`import.berlin.de: ${saveErr.name} ${saveErr.message}`);
+      }
     }
+
+    throw err;
+  } finally {
+    await prisma.$disconnect();
+    console.log("Prisma client disconnected");
   }
 };
 
-export { doChores as run };
-
-if (isMainModule(import.meta.url)) {
-  doChores()
-    .then(async () => {
-      logger.info(
-        `import.berlin.de: errors: ${errors.length}, warnings: ${warnings.length}, log: ${log.length}`
-      );
-      logger.info("import.berlin.de: done");
-      process.exit(0);
-    })
-    .catch((err: any) => {
-      logger.error(`import.berlin.de: ${err.name} ${err.message}`);
-      logger.debug(JSON.stringify(err));
-      process.exit(1);
-    });
-}
+export const run = runJobCli(
+  import.meta.url,
+  "import.berlin.de.calendar",
+  doChores
+);

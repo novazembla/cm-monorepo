@@ -178,7 +178,7 @@ describe("quickSearch", () => {
 describe("quickSearch on the morning of the last day of an event (Europe/Berlin)", () => {
   useTimeZone("Europe/Berlin");
 
-  it("[BUG] KB-817 quickSearch still finds an event on the last day of the event", async () => {
+  it("quickSearch still finds an event on the last day of the event", async () => {
     const api = await startApi();
     const f = getFactories();
     const event = await f.event({
@@ -199,6 +199,28 @@ describe("quickSearch on the morning of the last day of an event (Europe/Berlin)
         r.items.map((i) => i.id)
       )
     ).toEqual([event.id]);
+  });
+
+  it("quickSearch does not find an event on the day after its last day", async () => {
+    const api = await startApi();
+    await getFactories().event({
+      title: "Quokkanacht",
+      dates: [{ day: "2030-04-01", begin: "20:00", end: "23:00" }],
+    });
+    freezeDate(berlin("2030-04-02 00:30"));
+
+    const res = await api.gql(QUICK_SEARCH, {
+      search: "quokkanacht",
+      lang: "de",
+      modules: ["event"],
+    });
+
+    expect(res.errors).toBeUndefined();
+    expect(
+      res.data.quickSearch.flatMap((r: { items: { id: number }[] }) =>
+        r.items.map((i) => i.id)
+      )
+    ).toEqual([]);
   });
 });
 

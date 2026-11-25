@@ -1,7 +1,10 @@
 import fs from "fs";
+import path from "path";
+import { pathToFileURL } from "url";
 
 import type { Term } from "../../generated/prisma/client.js";
 import type { ApiPrismaClient } from "../../db/client.js";
+import { getApiConfig, updateApiConfig } from "../../config/index.js";
 import logger from "../../services/serviceLogging.js";
 import { isMainModule } from "../../utils/isMainModule.js";
 
@@ -9,9 +12,25 @@ import { isMainModule } from "../../utils/isMainModule.js";
 type JobRun = (argv?: string[]) => Promise<unknown>;
 
 /**
+ * Merges the site configuration (`apps/api/culturemap.js` below the base directory, which is
+ * not in git) into the configuration, as the API does at start-up. A job runs in a process of
+ * its own that does not start the API, so without this it would work with the defaults. An
+ * install without that file keeps the defaults.
+ */
+const loadSiteConfig = async () => {
+  const file = path.join(getApiConfig().baseDir, "apps/api/culturemap.js");
+  if (!fs.existsSync(file)) return;
+
+  const module = await import(pathToFileURL(file).href);
+  updateApiConfig(module.default ?? {});
+};
+
+/**
  * Wraps a job body into the script's exported `run()` and, when the file is executed
  * directly (`isMainModule(metaUrl)`), runs it: exit code 0 when `run()` resolves, 1 when
  * it rejects. `metaUrl` is the script's own `import.meta.url`, never this file's.
+ *
+ * The site configuration is loaded once per run, before the body starts.
  *
  * Call it as the last statement of the script, after the body and every module-level
  * constant the body reads: on a direct run the body starts at once.
@@ -26,7 +45,7 @@ export const runJobCli = (
   });
 
   const run: JobRun = async (argv = process.argv.slice(2)) => {
-    // hook: the site config is loaded here, once, before the body runs
+    await loadSiteConfig();
     return body(argv);
   };
   Object.defineProperty(run, "name", { value: name });

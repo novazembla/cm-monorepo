@@ -1,8 +1,6 @@
 /**
- * The import and export scripts share their run skeleton (`scripts/lib/jobRun.ts`,
- * `scripts/lib/importRun.ts`): one table per rule, one row per script. A row that is not
- * listed has no copy of the rule. Rows for the berlin.de sync and the sitemap job are
- * added by the step that fixes them.
+ * The job scripts share their run skeleton (`scripts/lib/jobRun.ts`, `scripts/lib/importRun.ts`):
+ * one table per rule, one row per script. A row that is not listed has no copy of the rule.
  *
  * Setup problems throw plain Errors, never expect failures.
  */
@@ -20,7 +18,24 @@ import {
   testDbUrl,
 } from "../../support/db";
 import { geocoderConfig } from "../../support/geocoder";
+import { refusedUrl, startFixtureServer } from "../../support/fixture-server";
+import { runScript } from "../../support/scripts";
 import { listSandboxFiles, sandboxDir } from "../../support/sandbox";
+import {
+  dropSection,
+  pick,
+  setLastMod,
+  variant,
+} from "../../fixtures/berlin-de/variants";
+import {
+  at,
+  base as berlinBase,
+  freezeAt,
+  importOwner,
+  importRows,
+  role,
+  syncSettled,
+} from "../berlin-de/sync-helpers";
 import * as ev from "../csv-import/helpers";
 import * as lo from "../location-import/helpers";
 import * as xl from "../xlsx-export/helpers";
@@ -205,6 +220,35 @@ const LOG_ROWS: LogRow[] = [
         [[`--exportId=${a.id}`], [`--exportId=${b.id}`]]
       );
       return exportLogs(a.id, b.id);
+    },
+  },
+  {
+    label: "berlin.de sync",
+    run: async () => {
+      await importOwner();
+      freezeAt("08:00");
+      const feed = variant(
+        berlinBase(),
+        pick([role("paid")]),
+        dropSection("kategorien"),
+        dropSection("barrierefreiheit"),
+        setLastMod("all", at("07:00"))
+      );
+      const server = await startFixtureServer({ body: feed });
+      try {
+        await runInOneModule(
+          () => import("../../../src/scripts/import.berlin.de.calendar") as any,
+          [[], []],
+          { config: { eventDataImportUrl: server.url } }
+        );
+      } finally {
+        await server.close();
+      }
+      const rows = await importRows();
+      return {
+        first: (rows[0]?.log as unknown[]) ?? [],
+        second: (rows[1]?.log as unknown[]) ?? [],
+      };
     },
   },
 ];
@@ -420,6 +464,112 @@ describe("failed import rejects", () => {
 });
 
 // ---------------------------------------------------------------------------------------
+// a failed run of the other job scripts rejects (the CLI exits non-zero)
+// ---------------------------------------------------------------------------------------
+
+interface FailedRunRow {
+  label: string;
+  /** Makes the run fail; returns how run() settled and what the run left in the DB. */
+  run: () => Promise<{ outcome: "resolved" | "rejected"; stored: unknown }>;
+  /** What the failed run may have stored. */
+  stored: unknown;
+}
+
+const deadDbUrl = async () =>
+  `postgresql://cm:cm@${new URL(await refusedUrl()).host}/cm_test_dead`;
+
+/** Runs a script against a refused database; the run cannot read anything. */
+const settleOnDeadDb = async (
+  name:
+    | "settings.homepage.highlights.clear"
+    | "generateSitemaps"
+    | "dbConvertImages"
+) => ({
+  outcome: await runScript(name, [], {
+    config: { db: { url: await deadDbUrl() } },
+  }).then(
+    () => "resolved" as const,
+    () => "rejected" as const
+  ),
+  stored: null,
+});
+
+/** The berlin.de sync against a failing feed; the DataImport rows it wrote. */
+const berlinFailure =
+  (input: () => Promise<Parameters<typeof syncSettled>[0]>) => async () => {
+    freezeAt("08:00");
+    await importOwner();
+    const r = await syncSettled(await input());
+    return {
+      outcome: r.outcome,
+      stored: (await importRows()).map((row) => row.status),
+    };
+  };
+
+const FAILED_RUN_ROWS: FailedRunRow[] = [
+  {
+    label: "berlin.de sync, HTTP 500 after retries",
+    run: berlinFailure(async () => ({
+      response: { status: 500, body: { error: "server" } },
+    })),
+    stored: [DataImportStatus.ERROR],
+  },
+  {
+    label: "berlin.de sync, HTTP 404",
+    run: berlinFailure(async () => ({
+      response: { status: 404, raw: "Not Found", contentType: "text/plain" },
+    })),
+    stored: [DataImportStatus.ERROR],
+  },
+  {
+    label: "berlin.de sync, connection refused",
+    run: berlinFailure(async () => ({ url: await refusedUrl() })),
+    stored: [DataImportStatus.ERROR],
+  },
+  {
+    label: "berlin.de sync, no import owner",
+    run: async () => {
+      freezeAt("08:00");
+      const r = await syncSettled({
+        response: { body: variant(berlinBase(), pick([role("paid")])) },
+      });
+      return {
+        outcome: r.outcome,
+        stored: (await testDb().event.count()) + (await importRows()).length,
+      };
+    },
+    stored: 0,
+  },
+  {
+    label: "highlights script, setting unreadable",
+    run: () => settleOnDeadDb("settings.homepage.highlights.clear"),
+    stored: null,
+  },
+  {
+    label: "sitemap generation, database unreadable",
+    run: () => settleOnDeadDb("generateSitemaps"),
+    stored: null,
+  },
+  {
+    label: "image conversion, database unreadable",
+    run: () => settleOnDeadDb("dbConvertImages"),
+    stored: null,
+  },
+];
+
+describe("failed run rejects", () => {
+  it.each(FAILED_RUN_ROWS)(
+    "$label: run() rejects (CLI exit 1) and the run leaves only what it is meant to",
+    async (row) => {
+      const res = await row.run();
+
+      expect(res).toEqual({ outcome: "rejected", stored: row.stored });
+    },
+    30_000
+  );
+});
+
+// ---------------------------------------------------------------------------------------
 // A5 – an import stays PROCESSING while a later row is in progress
 // ---------------------------------------------------------------------------------------
 
@@ -584,13 +734,25 @@ describe("status during a run", () => {
 
 interface DirRow {
   label: string;
-  /** Seeds an export and runs it with `baseDir` as the base directory. */
+  /** What the run is expected to create, for the title. */
+  created: string;
+  /** Seeds the job and runs it with `baseDir` as the base directory. */
   run: (baseDir: string) => Promise<{ err: unknown; status?: number }>;
+  /** The status the record of the job ends in (none for a job without record). */
+  status?: number;
+  /** How many output files the run wrote below `baseDir`. */
+  written: (baseDir: string) => number;
 }
+
+const filesIn = (dir: string) =>
+  existsSync(dir) ? readdirSync(dir).length : 0;
 
 const DIR_ROWS: DirRow[] = [
   {
     label: "event export",
+    created: "export directory is created",
+    status: DataExportStatus.PROCESSED,
+    written: (baseDir) => filesIn(join(baseDir, "public/exports")),
     run: async (baseDir) => {
       await getFactories().event();
       const id = await xl.createExport({ as: "editor" });
@@ -600,6 +762,9 @@ const DIR_ROWS: DirRow[] = [
   },
   {
     label: "location export",
+    created: "export directory is created",
+    status: DataExportStatus.PROCESSED,
+    written: (baseDir) => filesIn(join(baseDir, "public/exports")),
     run: async (baseDir) => {
       await le.locationTaxonomies();
       const f = getFactories();
@@ -613,22 +778,36 @@ const DIR_ROWS: DirRow[] = [
       return { err, status: (await le.exportRow(exp.id))?.status };
     },
   },
+  {
+    label: "sitemap generation",
+    created: "sitemap directory is created",
+    written: (baseDir) =>
+      existsSync(join(baseDir, "public/sitemap/sitemap_index.xml")) ? 1 : 0,
+    run: async (baseDir) => {
+      const err = await runScript("generateSitemaps", [], {
+        config: { baseDir },
+      }).then(
+        () => null,
+        (e: unknown) => e
+      );
+      return { err };
+    },
+  },
 ];
 
 describe("output directory", () => {
   it.each(DIR_ROWS)(
-    "$label succeeds when <baseDir>/public does not exist (export directory is created)",
+    "$label succeeds when <baseDir>/public does not exist ($created)",
     async (row) => {
       const baseDir = mkdtempSync(join(sandboxDir(), "no-public-"));
 
       const res = await row.run(baseDir);
 
-      expect({ err: res.err, status: res.status }).toEqual({
-        err: null,
-        status: DataExportStatus.PROCESSED,
-      });
-      const dir = join(baseDir, "public/exports");
-      expect(existsSync(dir) ? readdirSync(dir) : []).toHaveLength(1);
+      expect({
+        err: res.err,
+        status: res.status,
+        written: row.written(baseDir),
+      }).toEqual({ err: null, status: row.status, written: 1 });
     }
   );
 });
@@ -897,6 +1076,30 @@ const MAPPING_ROWS: MappingRow[] = [
         written: async () =>
           listSandboxFiles("public/exports").length +
           ((await exportRowOf(id))?.fileId ? 1 : 0),
+      };
+    },
+  },
+  {
+    label: "berlin.de sync, eventType missing",
+    names: [NAMES_EVENT_KEY],
+    run: async () => {
+      freezeAt("08:00");
+      await importOwner();
+      await testDb().setting.deleteMany({ where: { key: "taxMapping" } });
+      await syncSettled({
+        response: {
+          body: variant(berlinBase(), pick([role("paid"), role("free")])),
+        },
+      });
+      const rows = await importRows();
+      return {
+        kind: "import",
+        id: rows[rows.length - 1]?.id ?? 0,
+        written: async () =>
+          (await testDb().event.count()) +
+          (await testDb().term.count({
+            where: { slug_de: { startsWith: "ecat-" } },
+          })),
       };
     },
   },

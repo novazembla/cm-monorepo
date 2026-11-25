@@ -68,6 +68,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
   owner: { relation: "owner", column: "ownerId" },
   createDefaults: { isImported: false },
   reviewOnSave: true,
+  contentImages: { gallery: true },
 
   // a caller whose rules decide `status` or `owner` cannot narrow those keys
   // with the client filter: the client key is dropped and the rules apply

@@ -176,3 +176,22 @@
   - OPEN-12: a non-number gets a new "Please enter a number" message.
 - **Who:** orchestrator with the design note (Opus)
 - **Undo:** per item, a follow-up fix.
+
+### D22 WP2 judgement calls (orchestrator, overnight, for owner review) – round
+- **What:**
+  - Normal assertions reversed by their entries, approved by the orchestrator: `events/event-delete.test.ts › E32` (KB-818: the hero image is marked DELETED), `unit/smoke/seams-r2.test.ts › N1` (KB-9704: a failed sitemap run exits 1), `unit/smoke/loc-seams.test.ts` highlights direct run (KB-814: exits 1).
+  - BD-c13 pinned "without `taxMapping.eventType` the berlin.de events are created without category terms". D14 reverses it; the test keeps its setup and now asserts the up-front failure.
+  - berlin.de `taxMapping`: `eventType` is required up front; `accessibility` is checked only when it is set (sites may run without accessibility terms; the baseline maps only `eventType`).
+  - F7/D12: `runJobCli` loads `<baseDir>/apps/api/culturemap.js` once per run; an install without the file keeps the defaults.
+  - F26: only cropped sizes are skipped when the original is smaller in either dimension; fitted sizes behave as before.
+  - KB-817: events whose `lastEventDate` is null stay in the sitemap.
+- **Who:** orchestrator
+- **Undo:** per item, a follow-up fix.
+
+### D23 WP6 judgement calls (orchestrator, overnight, for owner review) – round
+- **What:**
+  - KB-602: the English filter apply button reads "Apply filter" (German keeps "Filtern"), so the toggle ("Filter") and the apply button keep distinct accessible names. `e2e/tests/events/helpers.ts › filterApply` follows.
+  - A8 stays open for its API part: a contributor cannot delete their own export or import, because `DataExport`/`DataImport` expose no `ownerId`. The refetch variables and the disabled "View import" are fixed.
+  - A failed list delete shows the general write error inline above each of the 11 lists (not as a toast).
+- **Who:** orchestrator
+- **Undo:** per item, a follow-up fix.

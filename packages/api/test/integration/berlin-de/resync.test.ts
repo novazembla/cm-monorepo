@@ -100,7 +100,7 @@ describe("berlin.de sync – second run", () => {
     }
   });
 
-  it("[BUG] BD-6 CALENDAR_UPDATE_ALL=0 is treated as off: unchanged events are skipped", async () => {
+  it("CALENDAR_UPDATE_ALL=0 is treated as off: unchanged events are skipped", async () => {
     const feed = unchangedFeed();
     await sync(feed);
     const before = await events();
@@ -321,7 +321,7 @@ describe("berlin.de sync – second run", () => {
     expect(after).toEqual(before);
   });
 
-  it("[BUG] BD-8 an event whose event_id arrives as a string on the second run is updated in place (id stable), not deleted and re-created", async () => {
+  it("an event whose event_id arrives as a string on the second run is updated in place (id stable), not deleted and re-created", async () => {
     const id = role("paid");
     await sync(variant(base(), pick([id]), setLastMod("all", UNCHANGED())));
     const first = await eventFor(id);

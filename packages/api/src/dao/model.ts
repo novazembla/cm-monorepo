@@ -2,6 +2,7 @@ import httpStatus from "http-status";
 import lodash from "lodash";
 import { Prisma } from "../generated/prisma/client.js";
 import {
+  ImageStatus,
   PublishStatus,
   caslSubject,
   filteredOutputByBlacklist,
@@ -95,6 +96,8 @@ export interface ModelDeclaration<R extends Row = Row> {
   >;
   /** follow-up work after a create or update; a returned row replaces the written one in the answer */
   afterWrite?: (row: R, action: "create" | "update") => Promise<R | void>;
+  /** a delete marks the record's hero image, and with `gallery` its gallery images too, as DELETED in the same transaction, so housekeeping removes their files */
+  contentImages?: { gallery: boolean };
   /** runs in the same transaction as the delete: a refused delete leaves its work undone */
   beforeDelete?: (id: number, tx: any) => Promise<void>;
   /** runs after the row is gone, e.g. to remove its files; the deleted row is passed */
@@ -102,6 +105,70 @@ export interface ModelDeclaration<R extends Row = Row> {
   /** the answer when the database refuses the delete because another row still points here (a row added after `beforeDelete` looked) */
   inUseMessage?: string;
 }
+
+type ContentModelKey = "event" | "location" | "tour" | "page" | "tourStop";
+
+/** the name of a Prisma model on the client: `TourStop` is `tourStop` */
+const modelKey = (model: string) =>
+  (model.charAt(0).toLowerCase() + model.slice(1)) as ContentModelKey;
+
+/** The records that are deleted together: per kind their ids, and whether their gallery images go too. */
+export type ContentImageTargets = Partial<
+  Record<ContentModelKey, { ids: number[]; gallery: boolean }>
+>;
+
+/**
+ * Marks the hero images, and where asked the gallery images, of the records that are about to
+ * be deleted as DELETED. The housekeeping deletes the rows marked so with their files. An image
+ * that any other record still uses (as hero image, in a gallery, or as a profile image) is left
+ * alone. Called with the client of the transaction that deletes the records, before they go.
+ */
+export const markContentImagesDeleted = async (
+  tx: any,
+  targets: ContentImageTargets
+): Promise<number> => {
+  const imageIds = new Set<number>();
+  for (const [model, target] of Object.entries(targets)) {
+    if (!target || target.ids.length === 0) continue;
+
+    const rows: { heroImageId: number | null; images?: { id: number }[] }[] =
+      await tx[model].findMany({
+        where: { id: { in: target.ids } },
+        select: {
+          heroImageId: true,
+          ...(target.gallery ? { images: { select: { id: true } } } : {}),
+        },
+      });
+    for (const row of rows) {
+      if (row.heroImageId !== null) imageIds.add(row.heroImageId);
+      for (const image of row.images ?? []) imageIds.add(image.id);
+    }
+  }
+  if (imageIds.size === 0) return 0;
+
+  // a record outside the deleted ones that points at the image keeps it
+  const unused = (model: ContentModelKey) => ({
+    none: { id: { notIn: targets[model]?.ids ?? [] } },
+  });
+
+  const result = await tx.image.updateMany({
+    where: {
+      id: { in: [...imageIds] },
+      heroImageEvents: unused("event"),
+      events: unused("event"),
+      heroImageLocations: unused("location"),
+      locations: unused("location"),
+      heroImageTours: unused("tour"),
+      heroImagePages: unused("page"),
+      heroImageTourStops: unused("tourStop"),
+      tourStops: unused("tourStop"),
+      profileImageUsers: { none: {} },
+    },
+    data: { status: ImageStatus.DELETED },
+  });
+
+  return result.count;
+};
 
 /**
  * Nullable Json columns take `Prisma.DbNull` for SQL NULL; a plain `null` is a
@@ -677,13 +744,22 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       let row;
       try {
-        row = d.beforeDelete
-          ? await getPrismaClient().$transaction(async (tx: any) => {
-              await d.beforeDelete!(id, tx);
+        row =
+          d.beforeDelete || d.contentImages
+            ? await getPrismaClient().$transaction(async (tx: any) => {
+                await d.beforeDelete?.(id, tx);
 
-              return d.delegate(tx).delete({ where });
-            })
-          : await d.delegate().delete({ where });
+                if (d.contentImages)
+                  await markContentImagesDeleted(tx, {
+                    [modelKey(d.prismaModel)]: {
+                      ids: [id],
+                      gallery: d.contentImages.gallery,
+                    },
+                  });
+
+                return d.delegate(tx).delete({ where });
+              })
+            : await d.delegate().delete({ where });
       } catch (err) {
         if (isRecordNotFound(err)) return refusedOrMissing(d.delegate(), id);
         if (d.inUseMessage && (err as { code?: string })?.code === "P2003")

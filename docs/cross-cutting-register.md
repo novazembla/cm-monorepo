@@ -58,19 +58,19 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - images-files – checked: bug (S2 closed, S3 closed, F37 closed, S11 closed, S13 closed, S6 closed, KB-13302 closed)
 - suggestions – checked: bug (KB-819, S3 closed, S11 closed, KB-801 closed)
 - search-geojson – checked: bug (F41 closed, F35 closed, F38)
-- scripts-jobs – checked: bug (BD-1, BD-7, BD-8, BD-9, BD-10, BD-12)
+- scripts-jobs – checked: bug (BD-1 closed, BD-7 closed, BD-8 closed, BD-9 closed, BD-10 closed, BD-12 closed)
 - admin-app – not applicable (client; raw input is checked in the API module cells)
 
 ## DATETIME
 
 - events – checked: bug (EV-1, D5)
-- locations – checked: bug (KB-817)
+- locations – checked: bug (KB-817 closed)
 - tours – not applicable (no date fields except timestamps)
 - pages – not applicable (no date fields except timestamps)
 - users – checked: correct (packages/api/test/unit/regression/token-expiry.test.ts › token expiry › a token whose expiry was one second ago is rejected with 401)
 - taxonomies – not applicable (no date fields except timestamps)
 - settings – not applicable (no dates in setting values)
-- homepage – checked: bug (KB-817)
+- homepage – checked: bug (KB-817 closed)
 - import-export – checked: bug (CSV-8 closed)
 - images-files – not applicable (only timestamps; housekeeping ages are scripts-jobs)
 - suggestions – checked: bug (KB-819)
@@ -106,7 +106,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - settings – checked: bug (F30)
 - homepage – checked: correct (packages/api/test/integration/regression/async/homepage-highlights-cleanup.test.ts › cronDbClearItems: homepage highlights (process time zone Europe/Berlin) › keeps the highlights of events that end tomorrow or later, in their order)
 - import-export – checked: bug (D12 closed, D14 closed, CSV-3 closed, D4 closed, KB-806 closed)
-- images-files – checked: bug (F4, KB-203 closed) | not checked (gallery `orderNumber` written without a lock) – from KB-10204
+- images-files – checked: bug (F4 closed, KB-203 closed) | not checked (gallery `orderNumber` written without a lock) – from KB-10204
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-mail-failure.test.ts › eventSuggestion with a failing mail transport › an eventSuggestion with a failing mail transport still returns the created suggestion)
 - search-geojson – checked: correct (packages/api/test/integration/regression/async/geojson-parallel.test.ts › GET /geojson: two overlapping unfiltered requests › return the same feature list)
 - scripts-jobs – checked: bug (F10 closed, D4 closed, F4, F25, F27 closed, KB-504 closed, KB-10901 closed)
@@ -121,9 +121,9 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - users – not applicable (no job)
 - taxonomies – not applicable (no job)
 - settings – not applicable (no job)
-- homepage – checked: bug (KB-814)
+- homepage – checked: bug (KB-814 closed)
 - import-export – checked: bug (D14 closed, CSV-2 closed, CSV-4 closed, F18 closed, KB-4 closed, XLS-1 closed, XLS-2 closed, F23 closed, D4 closed, KB-405 closed, KB-806 closed, KB-807 closed, KB-9303 closed, KB-9306 closed, KB-9401 closed)
-- images-files – checked: bug (F4, KB-9705)
+- images-files – checked: bug (F4 closed, KB-9705 closed)
 - suggestions – not applicable (no job)
 - search-geojson – not applicable (no job)
 - scripts-jobs – checked: bug (BD-10, BD-11, BD-12, F10 closed, D3, D4 closed, F4, F27 closed, KB-504 closed, KB-814, KB-9704, KB-9705, KB-10901 closed)
@@ -131,31 +131,31 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 ## FILES
 
-- events – checked: bug (KB-818)
-- locations – checked: bug (KB-506 closed, XLS-6 closed, KB-9101)
-- tours – checked: bug (KB-818, KB-10301)
-- pages – checked: bug (KB-818) | suspected (packages/api/src/dao/model.ts › defineModelDao, delete of pages; cronDbClearItems page purge; same cause as KB-818) – from KB-10301
+- events – checked: bug (KB-818 closed)
+- locations – checked: bug (KB-506 closed, XLS-6 closed, KB-9101 closed)
+- tours – checked: bug (KB-818 closed, KB-10301 closed)
+- pages – checked: bug (KB-818 closed) | checked: correct (page delete and page purge mark the hero image DELETED; content-delete-images.test.ts)
 - users – checked: correct (packages/api/test/integration/regression/users-mail/profile-image-delete.test.ts › userProfileImageDelete › after a user deletes their own profile image, the image is DELETED and the user's profileImageId is null)
 - taxonomies – not applicable (no files)
 - settings – not applicable (no files)
 - homepage – not applicable (no files of its own)
 - import-export – checked: bug (IO-5 closed, S3 closed, D12 closed, F37 closed, XLS-2 closed, XLS-6 closed, F24 closed)
-- images-files – checked: bug (S1 closed, S3 closed, F37 closed, D2 closed, F26, KB-201 closed, KB-202 closed, KB-203 closed, KB-13302 closed)
+- images-files – checked: bug (S1 closed, S3 closed, F37 closed, D2 closed, F26 closed, KB-201 closed, KB-202 closed, KB-203 closed, KB-13302 closed)
 - suggestions – checked: bug (S3 closed)
 - search-geojson – not applicable (GeoJSON built in memory)
-- scripts-jobs – checked: bug (F25, F26, KB-503, KB-9101, KB-10301)
+- scripts-jobs – checked: bug (F25 closed, F26 closed, KB-503 closed, KB-9101 closed, KB-10301 closed)
 - admin-app – not applicable (uploads and downloads go through the API routes)
 
 ## DERIVED-DATA
 
 - events – checked: bug (EV-1, EV-4 closed, KB-305 closed, KB-841) | not applicable – from KB-10302 (event dates cascade on purge; schema, no test)
 - locations – checked: bug (KB-315 closed, KB-305 closed, KB-9301 closed, KB-9304 closed, KB-9305 closed, KB-9306 closed)
-- tours – checked: bug (KB-316 closed, KB-305 closed, KB-812, KB-10205, KB-10206 closed, KB-10302)
+- tours – checked: bug (KB-316 closed, KB-305 closed, KB-812, KB-10205, KB-10206 closed, KB-10302 closed)
 - pages – checked: bug (KB-317 closed, KB-305 closed) | not checked – from KB-10205 | not applicable (no child rows) – from KB-10302
 - users – checked: bug (D13 closed)
 - taxonomies – checked: bug (KB-305 closed)
 - settings – not applicable (no derived fields)
-- homepage – checked: bug (KB-9702, KB-9703) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title) | checked: correct (packages/api/src/schema/homepage.ts › builder.queryFields filters PUBLISHED; no test) – from KB-9702
+- homepage – checked: bug (KB-9702 closed, KB-9703 closed) | checked: correct (packages/api/test/integration/regression/content/homepage.test.ts › homepage highlights (anonymous) › renaming a highlighted location changes its highlight title) | checked: correct (packages/api/src/schema/homepage.ts › builder.queryFields filters PUBLISHED; no test) – from KB-9702
 - import-export – checked: bug (CSV-6 closed, CSV-8 closed, KB-9301 closed, KB-9304 closed, KB-9305 closed, KB-9306 closed)
 - images-files – checked: bug (D2 closed)
 - suggestions – checked: bug (KB-305 closed)
@@ -170,7 +170,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - tours – checked: bug (IO-9, F29 closed, S6 closed, F34 closed, F33 closed, KB-813, KB-10104, KB-10105, KB-10304)
 - pages – checked: bug (S6 closed, F34 closed, F33 closed, KB-303 closed)
 - users – checked: bug (IO-9, F39 closed, F33 closed, KB-10408 closed, KB-10801 closed, KB-10803, KB-10806 closed, KB-13801)
-- taxonomies – checked: bug (BD-4, F31 closed, S6 closed, KB-304 closed, F33 closed)
+- taxonomies – checked: bug (BD-4 closed, F31 closed, S6 closed, KB-304 closed, F33 closed)
 - settings – checked: bug (F30, KB-815)
 - homepage – checked: bug (F8, KB-813, KB-10305 closed) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
 - import-export – checked: bug (KB-816, IO-2 closed, F24 closed, IO-9, F33 closed, KB-13401 closed)
@@ -234,7 +234,7 @@ Some entries fit none of the eleven classes, so two classes were added (plan §3
 - images-files – checked: bug (F36 closed)
 - suggestions – checked: correct (packages/api/test/integration/regression/users-mail/suggestion-contact-email.test.ts › eventSuggestion notification mail and the contactEmail setting › with contactEmail unset, an eventSuggestion is stored and no mail is sent)
 - search-geojson – checked: correct (packages/api/test/integration/regression/content/geojson-pin-color.test.ts › GET /geojson pin colour › a location without term colour gets the configured defaultPinColor)
-- scripts-jobs – checked: bug (BD-6, F6, F7)
+- scripts-jobs – checked: bug (BD-6 closed, F6, F7 closed)
 - admin-app – checked: correct (apps/backend/test/unit/regression/app-config.test.ts › admin app config › defaultPageSize is the value set in tmpappconfig)
 
 ## TOOLING
@@ -291,11 +291,7 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - F8 – QUERY – module: homepage
 - F30 – ASYNC – module: settings
 - F38 – QUERY, RAW-INPUT – module: search-geojson
-- D3 – DATETIME, JOB-STATUS – module: scripts-jobs
-- F4 – JOB-STATUS, ASYNC – module: images-files, scripts-jobs
-- F5 – OUTPUT – module: scripts-jobs
 - F6 – CONFIG – module: scripts-jobs, locations
-- F7 – CONFIG – module: scripts-jobs
 - KB-702 – TOOLING – module: scripts-jobs
 - F21 – QUERY – module: locations
 - F22 – RAW-INPUT, OUTPUT – module: locations
@@ -308,7 +304,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-819 – DATETIME, RAW-INPUT – module: suggestions
 - KB-841 – ASYNC, DERIVED-DATA – module: events
 - KB-842 – ASYNC – module: events
-- KB-9101 – FILES – module: locations, scripts-jobs
 - KB-9104 – OUTPUT – module: search-geojson
 - KB-9105 – OUTPUT – module: search-geojson
 - KB-9502 – FORM-UI – module: admin-app
@@ -331,8 +326,6 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 - KB-10207 – OUTPUT – module: tours
 - KB-10208 – OUTPUT – module: tours
 - KB-10209 – ASYNC – module: tours
-- KB-10301 – FILES – module: tours, scripts-jobs
-- KB-10302 – DERIVED-DATA – module: tours, scripts-jobs
 - KB-10303 – OUTPUT – module: tours, homepage
 - KB-10304 – QUERY, OUTPUT – module: tours, scripts-jobs
 - KB-10402 – FORM-UI – module: admin-app

@@ -15,7 +15,7 @@
  *   await runScript("dbConvertImages");       // N3 – converts up to 10 UPLOADED images
  *   await runScript("settings.homepage.highlights.clear");   // homepage highlights clean-up (no argv)
  *   await runScript("dev-seed", ["--reset"]); // dev seed src/db/seed/dev/index.ts (empties the DB first)
- * generateSitemaps and dbConvertImages catch their own errors and resolve (like the CLI, exit 0).
+ * generateSitemaps, dbConvertImages and the other job scripts reject when the run failed (the CLI exits 1).
  *
  * The promise settles like `run()`: it rejects when the CLI would exit 1
  * (the CLI wrapper exits 0 when run() resolves, 1 when it rejects).

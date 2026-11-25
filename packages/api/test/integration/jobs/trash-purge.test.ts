@@ -81,7 +81,7 @@ describe("trash purge", () => {
     useClock(new Date());
   });
 
-  it("[BUG] D3 content trashed 8 days ago still exists after a purge run (purge after 90 days)", async () => {
+  it("content trashed 8 days ago still exists after a purge run (purge after 90 days)", async () => {
     const ids = await trashedContent(days(8));
     await clearItems();
     expect(await exists(ids)).toEqual({
@@ -92,7 +92,7 @@ describe("trash purge", () => {
     });
   });
 
-  it("[BUG] D3 an expired event trashed today is kept although its last date was 8 days ago", async () => {
+  it("an expired event trashed today is kept although its last date was 8 days ago", async () => {
     const day = toBerlinDay(ago(days(8)));
     const ev = await getFactories().event({
       title: "Expired",

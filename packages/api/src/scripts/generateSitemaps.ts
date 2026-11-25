@@ -2,14 +2,17 @@
 import { PublishStatus } from "@culturemap/core";
 import { sitemap } from "xast-util-sitemap";
 import { toXml } from "xast-util-to-xml";
-import { daoSharedGetTranslatedSelectColumns } from "../dao/index.js";
+import {
+  daoSharedGetTranslatedSelectColumns,
+  startOfBerlinDay,
+} from "../dao/index.js";
 import path from "path";
 import fs from "fs";
 
 import { getApiConfig } from "../config/index.js";
 import type { ApiPrismaClient } from "../db/client.js";
 import { createPrismaClient } from "../db/client.js";
-import { isMainModule } from "../utils/isMainModule.js";
+import { ensureDir, runJobCli } from "./lib/jobRun.js";
 
 const SITEMAP_SIZE = 1000;
 
@@ -159,10 +162,17 @@ export const buildSitemaps = async (
     console.log(`Sitemap(s): created sitemap(s) for ${count} locations`);
   }
 
+  // an event is listed until its last day is over in Berlin
+  const eventsListed = {
+    status: PublishStatus.PUBLISHED,
+    OR: [
+      { lastEventDate: null },
+      { lastEventDate: { gte: startOfBerlinDay() } },
+    ],
+  };
+
   count = await prisma.event.count({
-    where: {
-      status: PublishStatus.PUBLISHED,
-    },
+    where: eventsListed,
   });
 
   if (count > 0) {
@@ -174,7 +184,7 @@ export const buildSitemaps = async (
       const items: any[] = await prisma.event.findMany({
         take: SITEMAP_SIZE,
         where: {
-          status: PublishStatus.PUBLISHED,
+          ...eventsListed,
           id: {
             gt: lastId,
           },
@@ -374,7 +384,7 @@ export const buildSitemaps = async (
         <lastmod>${new Date().toISOString()}</lastmod>
       </sitemap>`
       )
-      .join()}
+      .join("")}
     </sitemapindex>`;
 
   console.log("Sitemap(s): writing sitemaps_index.xml");
@@ -388,23 +398,47 @@ const doChores = async () => {
   const apiConfig = getApiConfig();
   let prisma: ApiPrismaClient | null = null;
 
+  const folder = `${apiConfig.baseDir}/${apiConfig.publicDir}/sitemap`;
+  // the new sitemaps are built next to the old ones and swapped in when they are complete
+  const building = `${folder}.building`;
+  const replaced = `${folder}.replaced`;
+
   try {
-    const folder = `${apiConfig.baseDir}/${apiConfig.publicDir}/sitemap`;
-
-    if (fs.existsSync(folder) === false) {
-      fs.mkdirSync(folder);
-    }
-
     console.log("Sitemap(s): starting generation");
-    removeOldSitemaps(folder);
+    ensureDir(path.dirname(folder));
+    // a run that died during the swap left the old sitemaps as the backup: they come back
+    // when the folder is gone, else the backup is no longer needed
+    if (!fs.existsSync(folder) && fs.existsSync(replaced))
+      fs.renameSync(replaced, folder);
+    fs.rmSync(replaced, { recursive: true, force: true });
+    fs.rmSync(building, { recursive: true, force: true });
+    ensureDir(building);
+    removeOldSitemaps(building);
 
     prisma = createPrismaClient({ connectionLimit: 1 });
 
-    await buildSitemaps(folder, prisma);
+    await buildSitemaps(building, prisma);
+
+    // the folder also holds files that are not sitemaps (index.html)
+    const kept = path.join(folder, "index.html");
+    if (fs.existsSync(kept))
+      fs.copyFileSync(kept, path.join(building, "index.html"));
+
+    if (fs.existsSync(folder)) fs.renameSync(folder, replaced);
+    try {
+      fs.renameSync(building, folder);
+    } catch (err) {
+      if (fs.existsSync(replaced)) fs.renameSync(replaced, folder);
+      throw err;
+    }
+    fs.rmSync(replaced, { recursive: true, force: true });
 
     console.log("Sitemap(s): generated");
   } catch (err: any) {
     console.error(err);
+    // a build that failed leaves the sitemaps in place; its half-built copy goes
+    fs.rmSync(building, { recursive: true, force: true });
+    throw err;
   } finally {
     if (prisma) {
       await prisma.$disconnect();
@@ -413,15 +447,5 @@ const doChores = async () => {
   }
 };
 
-export { doChores as generateSitemaps, doChores as run };
-
-if (isMainModule(import.meta.url)) {
-  doChores()
-    .then(async () => {
-      process.exit(0);
-    })
-    .catch((err: any) => {
-      console.error(err);
-      process.exit(1);
-    });
-}
+export const run = runJobCli(import.meta.url, "generateSitemaps", doChores);
+export { run as generateSitemaps };

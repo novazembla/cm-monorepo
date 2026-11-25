@@ -3,9 +3,9 @@
  * per-event failures (plan Appendix C: BD-c24–c24b, c27–c29b, c31, c35; owner decisions Q2, Q5, Q6, Q20).
  *
  * How run() is observed (Q6/Q20): the CLI wrapper exits 0 when run() resolves and 1 when it
- * rejects, so "the CLI exits non-zero" is asserted as "run() rejects" – only in the [BUG] tests
- * (BD-11, BD-12). The normal tests of the same situations assert DB state only and accept either
- * outcome of run(), so they stay green once BD-11/BD-12 are fixed.
+ * rejects, so "the CLI exits non-zero" is asserted as "run() rejects". A total failure rejects
+ * in `jobs/job-run.test.ts` (one row per job script); an unusable body rejects below. The other
+ * tests of the same situations assert DB state only and accept either outcome of run().
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDb } from "../../support/db";
@@ -54,28 +54,6 @@ const unusableBodies: { name: string; response: () => FixtureResponse }[] = [
   },
 ];
 
-const totalFailures: {
-  name: string;
-  input: () => Promise<Parameters<typeof syncSettled>[0]>;
-}[] = [
-  {
-    name: "HTTP 500 after retries",
-    input: async () => ({
-      response: { status: 500, body: { error: "server" } },
-    }),
-  },
-  {
-    name: "HTTP 404",
-    input: async () => ({
-      response: { status: 404, raw: "Not Found", contentType: "text/plain" },
-    }),
-  },
-  {
-    name: "connection refused",
-    input: async () => ({ url: await refusedUrl() }),
-  },
-];
-
 describe("berlin.de sync – failures (import owner present)", () => {
   let owner: { id: number };
 
@@ -103,7 +81,7 @@ describe("berlin.de sync – failures (import owner present)", () => {
     expect(asStrings(rows[0].errors)).toEqual([]);
   });
 
-  it("[BUG] BD-10 a 2xx feed with events: [] (PHP's empty map) is treated like events: {} – imported events deleted, others untouched, PROCESSED", async () => {
+  it("a 2xx feed with events: [] (PHP's empty map) is treated like events: {} – imported events deleted, others untouched, PROCESSED", async () => {
     const seeded = await seedMixedEvents();
     const keep = (await events()).filter((e) =>
       [seeded.takenOver.id, seeded.manual.id].includes(e.id)
@@ -195,7 +173,7 @@ describe("berlin.de sync – failures (import owner present)", () => {
   );
 
   it.each(unusableBodies)(
-    "[BUG] BD-12 2xx with an unusable body ($name) is recorded as ERROR with an import.berlin.de error and run() rejects (CLI exits non-zero)",
+    "2xx with an unusable body ($name) is recorded as ERROR with an import.berlin.de error and run() rejects (CLI exits non-zero)",
     async ({ response }) => {
       const r = await syncSettled({ response: response() });
 
@@ -221,20 +199,6 @@ describe("berlin.de sync – failures (import owner present)", () => {
     );
     expect(await snapshot()).toEqual(before);
   });
-
-  it.each(totalFailures)(
-    "[BUG] BD-11 total failure ($name): DataImport ERROR and run() rejects (CLI exits non-zero)",
-    async ({ input }) => {
-      const r = await syncSettled(await input());
-
-      const rows = await importRows();
-      expect(rows.map((x) => x.status)).toEqual([DataImportStatus.ERROR]);
-      expect(asStrings(rows[0].errors).some((e) => BERLIN_ERROR.test(e))).toBe(
-        true
-      );
-      expect(r.outcome).toBe("rejected");
-    }
-  );
 
   it("BD-c31 a per-event DB failure is recorded in errors, the loop continues and the run ends PROCESSED (Q5)", async () => {
     // feed order is by event_id (integer-like keys): the broken event sits between two good ones
@@ -268,13 +232,6 @@ describe("berlin.de sync – failures (import owner present)", () => {
 describe("berlin.de sync – no import owner (Q20)", () => {
   beforeEach(() => {
     freezeAt("08:00");
-  });
-
-  it("[BUG] BD-11 without an ownsEventImports user nothing is written and run() rejects (CLI exits non-zero)", async () => {
-    const r = await syncSettled(variant(base(), pick([role("paid")])));
-
-    expect(await testDb().event.count()).toBe(0);
-    expect(r.outcome).toBe("rejected");
   });
 
   it("BD-c29b without an ownsEventImports user the error is logged; nothing created, changed or deleted; no PROCESSING/PROCESSED DataImport", async () => {

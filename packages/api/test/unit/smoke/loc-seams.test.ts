@@ -14,7 +14,7 @@ import { sandboxDir } from "../../support/sandbox";
 const TSX = resolve(REPO_ROOT, "node_modules/.bin/tsx");
 
 describe("Locations WP0 smoke: highlights clean-up script keeps its direct-run path", () => {
-  it("run directly it still runs the job, logs the failed read and exits 0 as before", () => {
+  it("run directly it still runs the job, logs the failed read and exits 1", () => {
     const r = spawnSync(
       TSX,
       [
@@ -35,13 +35,9 @@ describe("Locations WP0 smoke: highlights clean-up script keeps its direct-run p
       }
     );
     const out = `${r.stdout}\n${r.stderr}`;
-    // the dummy DB is unreachable: the job catches the error, logs it and the CLI still exits 0
+    // the dummy DB is unreachable: the run failed, so the job logs it and the CLI exits 1
     expect(out).toMatch(/settings highlights clear: \w+/);
-    expect(out).toContain(
-      "settings highlights clear: errors: 1, warnings: 0, log: 0"
-    );
-    expect(out).toContain("settings highlights clear: done");
-    expect(r.status).toBe(0);
+    expect(r.status).toBe(1);
   }, 60_000);
 
   it("importing the script runs nothing and exits nothing; run is exported", async () => {
