@@ -65,9 +65,11 @@ Config coupling to re-check on the next bumps:
 - no react-router entry in `apps/backend/tsconfig*.json` `paths`.
 
 ## 8. Rule decisions
-- **D3:** a settings reload no longer resets the tour update form; unsaved edits and the local stop list stay.
-- **D4:** the tour path editor's drawing toolbar switches language live with the UI. The map is never rebuilt on a language switch, and an active drawing mode keeps its button and actions.
-- Neither is a contract rule; `docs/constitution.md` is unchanged.
+`docs/constitution.md` was changed at the round's close:
+- **Admin UI › "Background reloads keep unsaved edits"** (D3): a settings reload after load no longer resets a form.
+- **Admin UI › "Tour path editor and the UI language"** (D4): the map is never rebuilt on a language switch; the toolbar follows the language live, and an active drawing mode keeps its button and actions.
+- **Admin UI › "Lists, links and forms":** AD-R8 (back on a dirty form) added to its pins.
+- **Code › "Style and lint"** (D5, D8 and the owner's lint rule): warnings fail like errors; admin components are named exports only, with unique names; Fast Refresh's export rule does not apply to admin test files.
 
 ## 9. Review list of test changes (runbook §10)
 - `[BUG] ID` removed on closure: none.

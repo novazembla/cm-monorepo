@@ -30,12 +30,13 @@
 - **Who:** owner
 - **Undo:** remove the language effect and its test.
 
-### D5 `useComponentExportOnlyModules` is off for `apps/backend/test/**` (orchestrator, 2026-11-25) – process
+### D5 `useComponentExportOnlyModules` is off for `apps/backend/test/**` (orchestrator, 2026-11-25) – rule
 - **What:** an override in `biome.json` turns the rule off for admin test files.
 - **Why:** Fast Refresh never runs on test files, and the 10 warnings came from test harness components that nothing imports.
 - **Alternatives:** export each harness component.
 - **Who:** orchestrator; reported to the owner.
 - **Undo:** remove the override block.
+- **Constitution:** "Style and lint" (with the named-export rule of D8 and the lint-warning rule), at the round's close.
 
 ### D6 WP0 gets the targeted gate tier; the baseline is the lint2 gate (orchestrator, 2026-11-25) – round
 - **What:**

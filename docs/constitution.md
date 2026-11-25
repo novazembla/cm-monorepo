@@ -184,7 +184,15 @@ The admin app supports Chrome and Edge 112, Firefox 116 and Safari 17 and newer 
 
 **Lists, links and forms**
 List screens keep the last loaded rows on screen while a new request loads. Navigation links are "current" by the router's exact match. Leaving a form with unsaved changes asks first, inside the app and through the browser's own warning. Map screens without WebGL2 show a warning notice and keep their other tools.
-Pinned by: `apps/backend/test/browser/tours/index.browser.test.tsx` (rows stay while loading); `e2e/tests/admin/routing.spec.ts › Admin routing @admin AD-R7 leaving a dirty update form through the Sidebar asks first; dismissing keeps the screen and the text`; `apps/backend/test/browser/components/map-libraries.browser.test.tsx`
+Pinned by: `apps/backend/test/browser/tours/index.browser.test.tsx` (rows stay while loading); `e2e/tests/admin/routing.spec.ts › Admin routing @admin AD-R7 leaving a dirty update form through the Sidebar asks first; dismissing keeps the screen and the text`; `… › Admin routing @admin AD-R8 back on a dirty update form asks first; dismissing keeps the screen, the URL and the text`; `apps/backend/test/browser/components/map-libraries.browser.test.tsx`
+
+**Background reloads keep unsaved edits**
+A settings reload after a form has loaded (first load, or the refetch after a logout in another tab) does not reset the form: unsaved edits and a locally changed tour stop list stay.
+Pinned by: `apps/backend/test/browser/tours/update.browser.test.tsx › Tours Update: settings arriving after the tour a modules update in the store after loading keeps the unsaved edits and the local stop list`
+
+**Tour path editor and the UI language**
+The path map is built once per screen and is never rebuilt on a language switch, so an unsaved drawn path stays. Its drawing toolbar follows the UI language live, and an active drawing mode keeps its button and actions across the switch.
+Pinned by: `apps/backend/test/browser/smoke/tours-geoman-language.browser.test.tsx › Tours path editor: language switch the drawing toolbar switches to German when the admin language changes`; `… › a drawn path that is not saved yet stays after a language switch, and the map is not rebuilt`; `… › a path being drawn keeps its active toolbar button and its Finish action after a language switch`
 
 **Languages in the admin**
 Only the active languages are accepted. An empty translation is shown empty, not replaced by the other language.
@@ -230,7 +238,7 @@ A generic data layer is the only path to the database. It applies the caller's a
 `apps/api/culturemap.js` is not in git. Each server keeps its own copy, which a deploy never overwrites. Tests and the e2e stack use `packages/api/test/fixtures/site-config/culturemap.js`. A failed start-up exits with code 1.
 
 **Style and lint**
-The Biome formatter uses double quotes, 80 columns and trailing commas `es5`. Biome lint covers `packages/*/src`, `apps/*/src`, `apps/backend`, `scripts/` and `e2e/`. `npm run lint` also checks the formatting. A pre-commit hook (`.githooks/pre-commit`, registered as `core.hooksPath` by `npm install`) runs `biome check --staged`. The admin app renders in React `StrictMode`, and its styles live in the Chakra theme, not in Sass.
+The Biome formatter uses double quotes, 80 columns and trailing commas `es5`. Biome lint covers `packages/*/src`, `apps/*/src`, `apps/backend`, `scripts/` and `e2e/`. `npm run lint` also checks the formatting. A pre-commit hook (`.githooks/pre-commit`, registered as `core.hooksPath` by `npm install`) runs `biome check --staged`. The admin app renders in React `StrictMode`, and its styles live in the Chakra theme, not in Sass. Lint warnings fail like errors in every lint script (`--error-on-warnings`); a warning is fixed, never silenced to get the count down. Admin components are named exports only, each with a unique name after its module and file (e.g. `EventsIndex`); `React.lazy` picks the named export. Fast Refresh's export rule (`useComponentExportOnlyModules`) does not apply to admin test files.
 
 **Admin app libraries**
 Forms validate with yup; the admin app takes no Zod. Tables use `@tanstack/react-table`. The page title and meta tags are React's own elements. Browser tests use the production route module; e2e tests navigate by literal URLs.
