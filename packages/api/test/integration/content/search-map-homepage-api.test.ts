@@ -414,7 +414,7 @@ describe("homepage", () => {
             slug: locSlug,
             description: { de: "Alt und schön", en: "Old" },
             primaryTerms: [],
-            terms: [],
+            terms: [{ id: term.id, name: term.name, slug: term.slug }],
           },
           {
             id: tour.id,

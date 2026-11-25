@@ -8,7 +8,9 @@ import type { AppAbility } from "@culturemap/core";
 
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import httpStatus from "http-status";
 import { authorizationRejected } from "../errors/index.js";
+import { ApiError } from "../utils/index.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { abilityWhere, readShape } from "./ability.js";
@@ -29,11 +31,16 @@ export const daoEventTranslatedColumns = [
   "metaDesc",
 ];
 
-/** firstEventDate and lastEventDate follow the dates of the event */
-export const daoEventUpdateBeginAndEnd = async (id: number) => {
-  const prisma = getPrismaClient();
-
-  const eventDates: EventDate[] = await prisma.eventDate.findMany({
+/**
+ * firstEventDate and lastEventDate follow the dates of the event: the first
+ * and the last stored date, or none when the event has no dates left. `client`
+ * is the transaction's client when the call is part of one.
+ */
+export const daoEventUpdateBeginAndEnd = async (
+  id: number,
+  client: any = getPrismaClient()
+) => {
+  const eventDates: EventDate[] = await client.eventDate.findMany({
     where: {
       eventId: id,
     },
@@ -42,18 +49,50 @@ export const daoEventUpdateBeginAndEnd = async (id: number) => {
     },
   });
 
-  if (eventDates?.length > 0) {
-    await prisma.event.update({
-      data: {
-        firstEventDate: eventDates[0].date,
-        lastEventDate: eventDates[eventDates.length - 1].date,
-      },
-      where: {
-        id,
-      },
-    });
-  }
+  await client.event.update({
+    data: {
+      firstEventDate: eventDates[0]?.date ?? null,
+      lastEventDate: eventDates[eventDates.length - 1]?.date ?? null,
+    },
+    where: {
+      id,
+    },
+  });
 };
+
+const sameDates = (a: EventDate[], b: EventDate[]) => {
+  if (a.length !== b.length) return false;
+
+  const byId = new Map(b.map((d) => [d.id, d]));
+
+  return a.every((d) => {
+    const other = byId.get(d.id);
+
+    return (
+      !!other &&
+      other.date.getTime() === d.date.getTime() &&
+      other.begin.getTime() === d.begin.getTime() &&
+      other.end.getTime() === d.end.getTime()
+    );
+  });
+};
+
+/**
+ * The check of an event update that was based on `expected` dates: it refuses
+ * the update when another save changed the dates since they were read.
+ */
+export const daoEventExpectDates =
+  (id: number, expected: EventDate[]) => async (tx: any) => {
+    const stored: EventDate[] = await tx.eventDate.findMany({
+      where: { eventId: id },
+    });
+
+    if (!sameDates(stored, expected))
+      throw new ApiError(
+        httpStatus.CONFLICT,
+        "The record is being changed by someone else, please try again"
+      );
+  };
 
 const eventDeclaration: ModelDeclaration<Event> = {
   model: "Event",
@@ -107,6 +146,21 @@ const eventDeclaration: ModelDeclaration<Event> = {
         };
       }
 
+      if (fields.has("heroImage")) {
+        include = {
+          ...include,
+          heroImage: {
+            select: {
+              id: true,
+              status: true,
+              meta: true,
+              cropPosition: true,
+              ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+            },
+          },
+        };
+      }
+
       if (fields.has("dates")) {
         include = {
           ...include,
@@ -137,7 +191,11 @@ const eventDeclaration: ModelDeclaration<Event> = {
               : {}),
             select: {
               id: true,
-              ...daoSharedGetTranslatedSelectColumns(["title", "description"]),
+              ...daoSharedGetTranslatedSelectColumns([
+                "title",
+                "description",
+                "slug",
+              ]),
               lat: true,
               lng: true,
             },
@@ -239,7 +297,13 @@ const eventDeclaration: ModelDeclaration<Event> = {
     },
   },
 
-  afterWrite: (event) => daoEventUpdateBeginAndEnd(event.id),
+  afterWrite: async (event, action) => {
+    if (action === "create") await daoEventUpdateBeginAndEnd(event.id);
+  },
+
+  lockOnUpdate: true,
+  afterUpdateInTransaction: (event, tx) =>
+    daoEventUpdateBeginAndEnd(event.id, tx),
 
   beforeDelete: async (id, tx) => {
     await tx.eventDate.deleteMany({
@@ -282,12 +346,13 @@ export const daoEventGetDatesById = async (
 export const daoEventChangeOwner = async (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
+  newOwnerId: number,
+  client: any = getPrismaClient()
 ): Promise<number> => {
   const updateWhere = abilityWhere(ability, "update", "Event");
   if (updateWhere === null) throw authorizationRejected();
 
-  const result = await getPrismaClient().event.updateMany({
+  const result = await client.event.updateMany({
     data: {
       ownerId: newOwnerId,
     },
@@ -305,6 +370,7 @@ const defaults = {
   daoEvent,
   daoEventChangeOwner,
   daoEventGetDatesById,
+  daoEventExpectDates,
 };
 
 export default defaults;

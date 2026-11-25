@@ -151,6 +151,9 @@ const locationDeclaration: ModelDeclaration<Location> = {
               ]),
               firstEventDate: true,
               lastEventDate: true,
+              // the dates answer the timestamps of their event
+              createdAt: true,
+              updatedAt: true,
               dates: {
                 select: {
                   date: true,
@@ -211,8 +214,10 @@ export const daoLocation = defineModelDao<Location>(locationDeclaration);
 export const daoLocationChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
-): Promise<number> => daoLocation.changeOwner(ability, oldOwnerId, newOwnerId);
+  newOwnerId: number,
+  client?: unknown
+): Promise<number> =>
+  daoLocation.changeOwner(ability, oldOwnerId, newOwnerId, client);
 
 const defaults = {
   daoLocation,

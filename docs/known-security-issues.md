@@ -29,18 +29,6 @@ None.
 
 ## Low
 
-### SEC-12902 An unexpected server error reaches the client with its own text
-- **Bug entry:** KB-12902
-- **Attacker can:** a caller who can make a resolver fail (for example while the database is unreachable) reads the internal error's class and message, which can name hosts, tables or library internals.
-- **Test:** 2 failing `[BUG] KB-12902` tests in `packages/api/test/integration/auth/error-leaks.test.ts` (1), `packages/api/test/integration/auth/context-failure.test.ts` (1)
-- **Fix:** intended behaviour: an error that is not an API, authentication, validation or Prisma error is answered with a generic message and code `INTERNAL_SERVER_ERROR`; the text goes to the log only. (A query that does not parse keeps its syntax message.)
-
-### SEC-12903 An error inside an `authorize` callback is answered as UNAUTHENTICATED with its raw text
-- **Bug entry:** KB-12903
-- **Attacker can:** the raw text of a failing authorization check (for example a database failure) reaches the client; the code `UNAUTHENTICATED` also makes the admin app start a token refresh for a server fault.
-- **Test:** 1 failing `[BUG] KB-12903` test in `packages/api/test/integration/auth/error-leaks.test.ts` (1)
-- **Fix:** intended behaviour: only the known refusals (refresh hint, rejected, `false`) are answered as authentication errors; any other error is answered as an internal error with a generic message and no authentication code.
-
 ### SEC-13301 A public suggestion can take over the pending suggestion image of another visitor
 - **Bug entry:** KB-13301
 - **Attacker can:** without logging in, call `eventSuggestion` or the location `suggestion` with `heroImage.connect.id` of an image that another visitor has just uploaded through `/suggestionImage` and not yet used (ids are sequential and guessable). The image becomes the hero image of the attacker's suggestion and its alt text, credits and crop are overwritten; the other visitor's suggestion is then refused, because the image is no longer a suggestion image. No other image can be reached: any image that is not a pending suggestion image is refused.
@@ -48,11 +36,16 @@ None.
 - **Test:** 2 failing `[BUG] KB-13301` tests in `packages/api/test/integration/images/event-suggestion-image.test.ts` (1), `packages/api/test/integration/images/location-suggestion-image.test.ts` (1)
 - **Fix:** intended behaviour: a suggestion can take over only the suggestion image that its own visitor uploaded; knowing the numeric id is not enough. How the upload is proven (for example the `nanoid` the upload route returns) is for the owner to decide.
 
+### SEC-20301 The error handler of the Express app answers the raw text of a route error, in every environment
+- **Bug entry:** KB-20301
+- **Attacker can:** a caller who makes a REST route fail with an error of the server's own reads that error's class name and text in the HTTP answer, in production too. The paths that reach it today: the export download (`/exports/:fileName`) answers every file-system error except "file not found" with Node's own text (which can carry the server path of the exports folder), and the static file middleware does the same for its file-system errors. The export path needs a valid signed link, and both need a fault of the file system that the caller cannot cause at will; the text shows server paths and library wording, not stored data. The upload routes and `/geojson` already replace their internal errors with fixed texts, and body-parser texts only describe the caller's own request. Rated low for those reasons, not because production masks the text: it does not.
+- **Test:** 1 failing `[BUG] KB-20301` test in `packages/api/test/integration/uploads/route-error-answer.test.ts` (1)
+- **Fix:** intended behaviour: an error that is not an `ApiError` is answered with the generic status text (`Internal Server Error`, status 500) in every environment; the text goes to the log only. Errors of the API keep their message and status. Best done by letting the route errors reach the terminating handlers of `middlewares/error.ts` and dropping the inline handler.
+
 ---
 
 ## Reviewed, not security issues
 
 Checked for security impact and judged harmless; they stay plain bugs in `docs/known-bugs/`.
 
-- **KB-815 `frontendSettings` term counts include unpublished events and locations:** only the number of unpublished records per term is revealed, no content.
-- **KB-819 Event suggestions accept dates that end before they start:** an anonymous caller can store an inconsistent suggestion, which an editor reviews before publishing.
+None.

@@ -96,6 +96,14 @@ export interface ModelDeclaration<R extends Row = Row> {
   >;
   /** follow-up work after a create or update; a returned row replaces the written one in the answer */
   afterWrite?: (row: R, action: "create" | "update") => Promise<R | void>;
+  /**
+   * An update of a row of this model locks the row and runs in one transaction
+   * with `afterUpdateInTransaction`, so what that step derives from the stored
+   * rows is derived from the rows the update left.
+   */
+  lockOnUpdate?: true;
+  /** runs in the transaction of an update, after the row is written; the transaction's client is passed */
+  afterUpdateInTransaction?: (row: R, tx: any) => Promise<void>;
   /** a delete marks the record's hero image, and with `gallery` its gallery images too, as DELETED in the same transaction, so housekeeping removes their files */
   contentImages?: { gallery: boolean };
   /** runs in the same transaction as the delete: a refused delete leaves its work undone */
@@ -104,6 +112,16 @@ export interface ModelDeclaration<R extends Row = Row> {
   afterDelete?: (row: R) => Promise<void>;
   /** the answer when the database refuses the delete because another row still points here (a row added after `beforeDelete` looked) */
   inUseMessage?: string;
+}
+
+/** what a caller may add to an update */
+export interface UpdateOptions {
+  /**
+   * Runs in the transaction of the update, after the row is locked and before
+   * it is written (models with `lockOnUpdate` only): it throws to refuse the
+   * update when what the caller based its input on is no longer stored.
+   */
+  check?: (tx: any) => Promise<void>;
 }
 
 type ContentModelKey = "event" | "location" | "tour" | "page" | "tourStop";
@@ -625,7 +643,12 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       return outputOrNotFound(row);
     },
 
-    async update(ability: AppAbility, id: number, data: Row): Promise<R> {
+    async update(
+      ability: AppAbility,
+      id: number,
+      data: Row,
+      options: UpdateOptions = {}
+    ): Promise<R> {
       const ownerId = d.owner
         ? data[d.owner.relation] === undefined
           ? undefined
@@ -694,13 +717,26 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
         await checkSlug(input, id);
 
-        try {
-          return await d.delegate().update({
+        const write = (client?: any) =>
+          d.delegate(client).update({
             where: {
               ...writeWhere(ability, "update", id),
               ...(d.fullTextKeys ? { fullText: stored.fullText } : {}),
             },
             data: prepareData(input, stored),
+          });
+
+        try {
+          if (!d.lockOnUpdate) return await write();
+
+          return await getPrismaClient().$transaction(async (tx: any) => {
+            await tx.$queryRaw`SELECT "id" FROM ${Prisma.raw(`"${d.prismaModel}"`)} WHERE "id" = ${id} FOR UPDATE`;
+            await options.check?.(tx);
+
+            const row = await write(tx);
+            await d.afterUpdateInTransaction?.(row, tx);
+
+            return row;
           });
         } catch (err) {
           if (!isRecordNotFound(err)) throw err;
@@ -734,7 +770,8 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       return outputOrNotFound(row);
     },
 
-    async delete(ability: AppAbility, id: number): Promise<R> {
+    /** `client` is the transaction's client when the delete is one step of a larger transaction */
+    async delete(ability: AppAbility, id: number, client?: any): Promise<R> {
       const before = await policyRowOf(await loadBefore(id));
 
       if (!ability.can("delete", caslSubject(d.model, before)))
@@ -742,24 +779,33 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       const where = writeWhere(ability, "delete", id);
 
+      const inTransaction = async (tx: any) => {
+        // the row is locked first, as an update does, so a delete and an
+        // update of one record never wait for each other's rows
+        if (d.lockOnUpdate)
+          await tx.$queryRaw`SELECT "id" FROM ${Prisma.raw(`"${d.prismaModel}"`)} WHERE "id" = ${id} FOR UPDATE`;
+
+        await d.beforeDelete?.(id, tx);
+
+        if (d.contentImages)
+          await markContentImagesDeleted(tx, {
+            [modelKey(d.prismaModel)]: {
+              ids: [id],
+              gallery: d.contentImages.gallery,
+            },
+          });
+
+        return d.delegate(tx).delete({ where });
+      };
+
       let row;
       try {
         row =
           d.beforeDelete || d.contentImages
-            ? await getPrismaClient().$transaction(async (tx: any) => {
-                await d.beforeDelete?.(id, tx);
-
-                if (d.contentImages)
-                  await markContentImagesDeleted(tx, {
-                    [modelKey(d.prismaModel)]: {
-                      ids: [id],
-                      gallery: d.contentImages.gallery,
-                    },
-                  });
-
-                return d.delegate(tx).delete({ where });
-              })
-            : await d.delegate().delete({ where });
+            ? client
+              ? await inTransaction(client)
+              : await getPrismaClient().$transaction(inTransaction)
+            : await d.delegate(client).delete({ where });
       } catch (err) {
         if (isRecordNotFound(err)) return refusedOrMissing(d.delegate(), id);
         if (d.inUseMessage && (err as { code?: string })?.code === "P2003")
@@ -776,13 +822,14 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     async changeOwner(
       ability: AppAbility,
       oldOwnerId: number,
-      newOwnerId: number
+      newOwnerId: number,
+      client?: any
     ): Promise<number> {
       const where = policyWhere(ability, "update");
       if (where === null) throw authorizationRejected();
 
       const column = d.owner?.column ?? "ownerId";
-      const result = await d.delegate().updateMany({
+      const result = await d.delegate(client).updateMany({
         data: { [column]: newOwnerId },
         where: { [column]: oldOwnerId, AND: [where] },
       });

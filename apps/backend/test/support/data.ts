@@ -1227,7 +1227,7 @@ export const termFixture = (
  * - `taxonomy` – `taxonomyFixture(v.id)` (null for an unknown id);
  * - `terms` – `{ taxonomy: { id, name, slug, hasColor }, terms: { terms, totalCount } }` of `v.taxonomyId`;
  * - `term` – `termFixture(v.id)` (null for an unknown id);
- * - `modules` – core `modulesQueryGQL` (moduleRows());
+ * - `modules` – the `modules` field of the core settings queries (moduleRows());
  * - `taxonomyCreate` (→ id 99), `taxonomyUpdate` (echoes id), `termCreate` (→ id 98 with the sent taxonomyId),
  *   `termUpdate` (echoes id), `taxonomyDelete`/`termDelete` (→ `{ result: true }`).
  * The module checkboxes come from the Redux `modules` (renderWithProviders' `defaultModules`: location and event

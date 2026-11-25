@@ -232,8 +232,10 @@ export const daoTourGetForStopWork = async (
 export const daoTourChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
-): Promise<number> => daoTour.changeOwner(ability, oldOwnerId, newOwnerId);
+  newOwnerId: number,
+  client?: unknown
+): Promise<number> =>
+  daoTour.changeOwner(ability, oldOwnerId, newOwnerId, client);
 
 const defaults = {
   daoTour,

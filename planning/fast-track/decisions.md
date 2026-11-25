@@ -198,3 +198,21 @@
   - Location agency: an emptied agency is sent as NULL; a stored `""` also becomes NULL on the next save (same meaning, D5).
 - **Who:** orchestrator
 - **Undo:** per item, a follow-up fix.
+
+### D24 The CP2 repeat is folded into WP7 (orchestrator, overnight, for owner review) – round
+- **What:** the plan repeats a checkpoint after its follow-up steps. WP3 was already working in the tree when WP8a/WP8b were committed, so a repeated full gate could not run alone. Each CP2 failure is green again in a targeted run (the three API files, the whole browser project, both import-export e2e specs), and WP3 runs the whole integration and unit projects. The next full gate is WP7.
+- **Who:** orchestrator
+- **Undo:** none needed.
+
+### D25 WP3 judgement calls (orchestrator, overnight, for owner review) – round
+- **What:**
+  - Normal assertions changed by their entries: `event-location-api.test.ts` (`EventDate.createdAt/updatedAt` return values, D5/F28; the events list includes `heroImage`, F28), `search-map-homepage-api.test.ts` (the location highlight carries its term, F8), `core-documents.test.ts` (fewer documents after the stale ones are deleted, IO-9), `format-client-error.test.ts` (an unknown error inside `authorize` answers the generic internal error, KB-12903).
+  - KB-13301: the review found that an image's `nanoid` is readable (anonymous `imageStatus` meta, the `Image.nanoid` field), so the D10 design alone does not prove the upload. The entry now names the open choice for the frontend round: a separate claim secret that only `/suggestionImage` returns, or hiding meta and nanoid of suggestion images; the claim runs before the suggestion is stored.
+  - The REST error middleware shows raw error text outside production: recorded as a new entry with a `[BUG]` test (WP3's block), not fixed.
+- **Who:** orchestrator
+- **Undo:** per item.
+
+### D26 Concurrent event saves: the stale save is refused (orchestrator, overnight, for owner review) – contract
+- **What:** KB-842 is fixed by refusing a save whose dates were read before another save changed them: the save that commits first wins, and the stale one answers the existing "being changed by someone else" error (`INTERNAL_SERVER_ERROR`). This is not "the save sent second wins" in every ordering: when the first-sent save commits first, the event keeps its dates and the second-sent save is refused. Last-writer-wins inside the lock was the alternative; it silently drops the other editor's dates. Tests pin both orderings and the refused save's answer. The admin app shows its generic save error for the refusal; a dedicated message is a follow-up.
+- **Who:** orchestrator
+- **Undo:** switch to last-writer-wins in `eventUpdate` and re-pin the tests.

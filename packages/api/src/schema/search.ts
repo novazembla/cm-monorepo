@@ -13,6 +13,7 @@ import {
 import { getApiConfig } from "../config/index.js";
 import { parseOrReject } from "../dao/allowlist.js";
 import { htmlToTrimmedString } from "../utils/index.js";
+import { locationMapPoint } from "../utils/geocoding/index.js";
 
 import { builder } from "./builder.js";
 import { Image } from "./image.js";
@@ -220,34 +221,40 @@ builder.queryFields((t) => ({
         });
 
         if (locations && locations.length > 0) {
-          const items = locations.map((loc: any) => ({
-            id: loc.id,
-            type: "location",
-            title: daoSharedMapTranslatedColumnsInRowToJson(loc, "title"),
-            // TODO: howto trim to 200 chars ...
-            // excerpt: daoSharedMapTranslatedColumnsInRowToJson(
-            //   loc,
-            //   "description",
-            //   asTrimmedText
-            // ),
-            slug: daoSharedMapTranslatedColumnsInRowToJson(loc, "slug"),
-            geopoint: {
-              lng: loc.lng ?? 0,
-              lat: loc.lat ?? 0,
-            },
-            // primaryTerms: loc.primaryTerms,
-            // terms: loc.terms,
-            // heroImage:
-            //   loc?.heroImage?.id && loc?.heroImage?.status === ImageStatus.READY
-            //     ? loc?.heroImage
-            //     : undefined,
-          }));
+          const items = locations.flatMap((loc: any) => {
+            // a location without coordinates is left out, as from the map data
+            const point = locationMapPoint(loc);
+            if (!point) return [];
 
-          result.push({
-            module: "location",
-            items,
-            totalCount: items.length,
+            return [
+              {
+                id: loc.id,
+                type: "location",
+                title: daoSharedMapTranslatedColumnsInRowToJson(loc, "title"),
+                // TODO: howto trim to 200 chars ...
+                // excerpt: daoSharedMapTranslatedColumnsInRowToJson(
+                //   loc,
+                //   "description",
+                //   asTrimmedText
+                // ),
+                slug: daoSharedMapTranslatedColumnsInRowToJson(loc, "slug"),
+                geopoint: point,
+                // primaryTerms: loc.primaryTerms,
+                // terms: loc.terms,
+                // heroImage:
+                //   loc?.heroImage?.id && loc?.heroImage?.status === ImageStatus.READY
+                //     ? loc?.heroImage
+                //     : undefined,
+              },
+            ];
           });
+
+          if (items.length > 0)
+            result.push({
+              module: "location",
+              items,
+              totalCount: items.length,
+            });
         }
       }
       if (modules.includes("event")) {

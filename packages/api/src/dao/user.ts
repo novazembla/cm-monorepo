@@ -97,6 +97,26 @@ export const daoUserCheckIsEmailTaken = async (
   return count > 0;
 };
 
+/** runs the steps in one database transaction; the transaction's client is passed on */
+export const daoUserTransaction = <T>(
+  steps: (tx: unknown) => Promise<T>
+): Promise<T> => getPrismaClient().$transaction((tx: any) => steps(tx));
+
+/**
+ * The database refuses a second address that differs only in letter case
+ * (unique index on the lower-case address): a write that passed the read check
+ * at the same time as another is answered like the check answers.
+ */
+const asEmailTaken = async <T>(write: () => Promise<T>): Promise<T> => {
+  try {
+    return await write();
+  } catch (err) {
+    if ((err as { code?: string })?.code === "P2002")
+      throw new ApiError(httpStatus.BAD_REQUEST, "Email already taken");
+    throw err;
+  }
+};
+
 /** a new user: the email is free and the password is stored as a hash */
 export const daoUserCreate = async (
   ability: AppAbility,
@@ -109,10 +129,12 @@ export const daoUserCreate = async (
     throw new ApiError(httpStatus.BAD_REQUEST, "Email already taken");
   }
 
-  return daoUser.create(ability, {
-    ...data,
-    password,
-  });
+  return asEmailTaken(() =>
+    daoUser.create(ability, {
+      ...data,
+      password,
+    })
+  );
 };
 
 /** the first user that matches, or null */
@@ -165,13 +187,12 @@ export const daoUserUpdate = async (
 ): Promise<User> => {
   checkAccountInput(data);
 
-  return daoUser.update(
-    ability,
-    id,
+  const input =
     data.password !== undefined
       ? { ...data, password: await hashPassword(data.password as string) }
-      : data
-  );
+      : data;
+
+  return asEmailTaken(() => daoUser.update(ability, id, input));
 };
 
 /** Ends every access and refresh token of the user that was issued before now. */
@@ -200,7 +221,6 @@ export const daoUserQueryAuthors = async (
   const users: User[] = await delegate().findMany({
     where: isUnrestricted(policy) ? { role: { in: roles } } : policy,
     orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-    take: Math.min(10000, getApiConfig().db.maxPageSize),
   });
 
   return filteredOutputByBlacklist(users, privateKeys());
@@ -257,5 +277,6 @@ const defaults = {
   daoUserQueryAuthors,
   daoUserProfileImageDelete,
   daoUserCheckIsEmailTaken,
+  daoUserTransaction,
 };
 export default defaults;

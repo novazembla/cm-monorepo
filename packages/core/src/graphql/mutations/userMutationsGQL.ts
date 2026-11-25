@@ -50,21 +50,6 @@ export const userProfileUpdateMutationGQL = gql`
   }
 `;
 
-export const userProfileImageUpdateMutationGQL = gql`
-  mutation userProfileImageUpdate(
-    $scope: String!
-    $id: Int!
-    $data: UserProfileImageUpdateInput!
-  ) {
-    userProfileImageUpdate(scope: $scope, id: $id, data: $data) {
-      id
-      firstName
-      lastName
-      email
-    }
-  }
-`;
-
 export const userProfileImageDeleteMutationGQL = gql`
   mutation userProfileImageDelete($scope: String!, $id: Int!) {
     userProfileImageDelete(scope: $scope, id: $id) {

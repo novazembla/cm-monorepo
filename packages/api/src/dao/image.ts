@@ -144,8 +144,10 @@ export const daoImageSetToDelete = async (
 export const daoImageChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
-): Promise<number> => daoImage.changeOwner(ability, oldOwnerId, newOwnerId);
+  newOwnerId: number,
+  client?: unknown
+): Promise<number> =>
+  daoImage.changeOwner(ability, oldOwnerId, newOwnerId, client);
 
 const defaults = {
   daoImage,

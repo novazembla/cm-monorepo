@@ -172,22 +172,22 @@ describe("reading events", () => {
         berlin(`${day} 18:00`).toISOString(),
       ])
     );
-    // the table has no timestamps for a date: the type declares them and they answer null
+    // the table has no timestamps for a date: the type answers those of its event
     expect(
       dates.map((d: { createdAt: unknown; updatedAt: unknown }) => [
         d.createdAt,
         d.updatedAt,
       ])
     ).toEqual([
-      [null, null],
-      [null, null],
+      [expect.any(String), expect.any(String)],
+      [expect.any(String), expect.any(String)],
     ]);
-    // a list never includes the hero image; the single read does
-    expect(row.heroImage).toBeNull();
-    const single = await api.gql(EVENT, { id: ev.id });
-    expect(single.errors).toBeUndefined();
+    // the list and the single read both include the hero image
     const stored = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(stored?.heroImageId).toEqual(expect.any(Number));
+    expect(row.heroImage).toEqual({ id: stored?.heroImageId });
+    const single = await api.gql(EVENT, { id: ev.id });
+    expect(single.errors).toBeUndefined();
     expect(single.data.event.heroImage).toEqual({ id: stored?.heroImageId });
     expect(typeof row.firstEventDate).toBe("string");
     expect(typeof row.lastEventDate).toBe("string");

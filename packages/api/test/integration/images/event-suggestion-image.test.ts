@@ -218,7 +218,7 @@ describe("eventSuggestion hero image: what a suggestion may name", () => {
 });
 
 describe("eventSuggestion dates", () => {
-  it("[BUG] KB-819 an anonymous eventSuggestion with a date that ends before it begins is rejected, no event stored", async () => {
+  it("an anonymous eventSuggestion with a date that ends before it begins is rejected, no event stored", async () => {
     const api = await startTestApi();
     await getFactories().user({
       role: "editor",
@@ -243,5 +243,40 @@ describe("eventSuggestion dates", () => {
 
     expect(res.errors?.[0]).toBeDefined();
     expect(await testDb().event.count()).toBe(0);
+  });
+
+  it("a refused date leaves the suggestion image it names unclaimed", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const { id } = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+      alt: { de: "Hochgeladen", en: "Uploaded" },
+    });
+    const before = await testDb().image.findUnique({ where: { id } });
+
+    const res = await api.gql(EVENT_SUGGESTION, {
+      data: {
+        ...suggestion({ connect: { id }, update: { alt_de: "Übernommen" } }),
+        dates: {
+          create: [
+            {
+              date: berlin("2030-07-01 00:00").toISOString(),
+              begin: berlin("2030-07-01 19:00").toISOString(),
+              end: berlin("2030-07-01 17:00").toISOString(),
+            },
+          ],
+        },
+      },
+    });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+    expect(await testDb().event.count()).toBe(0);
+    expect(await testDb().image.findUnique({ where: { id } })).toEqual(before);
   });
 });

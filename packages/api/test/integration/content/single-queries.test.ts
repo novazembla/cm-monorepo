@@ -148,7 +148,7 @@ describe("term(id)", () => {
 });
 
 describe("setting(id)", () => {
-  it("[BUG] F30 setting(id) gives an administrator the stored setting", async () => {
+  it("setting(id) gives an administrator the stored setting", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const row = await testDb().setting.findUnique({

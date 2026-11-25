@@ -112,7 +112,7 @@ export const FieldSingleSelectAutocomplete = ({
           if (item.label < item2.label) {
             return -1;
           }
-          if (item2.label > item.label) {
+          if (item.label > item2.label) {
             return 1;
           }
           return 0;

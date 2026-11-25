@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
-import { apiPrisma, holdCall } from "../../support/interleave";
+import { apiModule, apiPrisma, holdCall } from "../../support/interleave";
 import { eventUpdateMutationGQL, updatePayload } from "../events/documents";
 import { formStateOf } from "../events/helpers";
 
@@ -37,7 +37,7 @@ describe("eventUpdate: matching sent dates with stored dates", () => {
     expect(await sortedDateIds(ev.id)).toEqual(before);
   });
 
-  it("[BUG] D5 a kept date sent with a string id keeps its row (ids match regardless of number or string)", async () => {
+  it("a kept date sent with a string id keeps its row (ids match regardless of number or string)", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ dates: 2 });
     const editor = await api.loginAs("editor");
@@ -55,21 +55,26 @@ describe("eventUpdate: matching sent dates with stored dates", () => {
     expect(await sortedDateIds(ev.id)).toEqual(before);
   });
 
-  it("[BUG] D5 dates sent back unchanged are not rewritten (only changed dates are updated)", async () => {
+  it("dates sent back unchanged are not rewritten (only changed dates are updated)", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ dates: 2 });
     const editor = await api.loginAs("editor");
-    const prisma = await apiPrisma();
-    const hold = holdCall(prisma.event, "update");
+    const eventDao =
+      await apiModule<typeof import("../../../src/dao/event")>("dao/event");
+    const hold = holdCall(eventDao.daoEvent, "update");
 
     const pending = api.gql(
       eventUpdateMutationGQL,
       { id: ev.id, data: updatePayload(await formStateOf(ev.id)) },
       { as: editor }
     );
-    const [args] = (await hold.reached) as [
-      { data: { dates?: { update?: unknown[] } } },
+    // the arguments of the data layer's update: ability, id, data
+    const [, , data] = (await hold.reached) as [
+      unknown,
+      number,
+      { dates?: { update?: unknown[] } },
     ];
+    const args = { data };
     hold.release();
     const res = await pending;
     await hold.settled;
@@ -161,14 +166,14 @@ describe("event queries: declared types and nested fields", () => {
     }[];
   };
 
-  it("[BUG] F28 eventSuggestion is declared to return Event", async () => {
+  it("eventSuggestion is declared to return Event", async () => {
     const mutation = await typeOf("Mutation");
     const field = mutation.find((f) => f.name === "eventSuggestion");
     expect(field).toBeDefined();
     expect(field?.type.name ?? field?.type.ofType?.name).toBe("Event");
   });
 
-  it("[BUG] F28 events returns the heroImage of a listed event", async () => {
+  it("events returns the heroImage of a listed event", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ heroImage: true });
     const { heroImageId } = (await testDb().event.findUnique({
@@ -184,7 +189,7 @@ describe("event queries: declared types and nested fields", () => {
     ]);
   });
 
-  it("[BUG] F28 events returns the slug of an event's locations", async () => {
+  it("events returns the slug of an event's locations", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const loc = await f.location({ title: "Galerie" });
@@ -205,7 +210,7 @@ describe("event queries: declared types and nested fields", () => {
     ]);
   });
 
-  it("[BUG] F28 EventDate timestamp fields, where the type declares them, carry a value", async () => {
+  it("EventDate timestamp fields, where the type declares them, carry a value", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ dates: 1 });
     const declared = (await typeOf("EventDate"))
@@ -222,5 +227,23 @@ describe("event queries: declared types and nested fields", () => {
       expect({ [name]: date[name] ?? null }).toEqual({
         [name]: expect.any(String),
       });
+  });
+
+  it("EventDate timestamps carry a value also on the dates of Location.events", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const loc = await f.location();
+    await f.event({ locationIds: [loc.id], dates: 1 });
+
+    const res = await api.gql(
+      `query ($id: Int!) { location(id: $id) { events { dates { createdAt updatedAt } } } }`,
+      { id: loc.id }
+    );
+    expect(res.errors).toBeUndefined();
+    const date = res.data?.location?.events?.[0]?.dates?.[0];
+    expect(date).toEqual({
+      createdAt: expect.any(String),
+      updatedAt: expect.any(String),
+    });
   });
 });

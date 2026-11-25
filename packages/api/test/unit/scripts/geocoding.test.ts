@@ -84,7 +84,7 @@ describe("geocodingGetAddressCandidates distance sort", () => {
     expect(res.geojson.features[0].properties.title).toBe("d0.01");
   });
 
-  it("[BUG] F21 the distance comparator orders a farther candidate after a nearer one", async () => {
+  it("the distance comparator orders a farther candidate after a nearer one", async () => {
     const b = getApiConfig().mapOuterBounds;
     const center = {
       lat: (b[0].lat! + b[1].lat!) / 2,

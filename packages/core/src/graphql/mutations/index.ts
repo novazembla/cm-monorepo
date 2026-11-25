@@ -9,4 +9,3 @@ export * from "./locationMutationsGQL.js";
 export * from "./dataImportMutationsGQL.js";
 export * from "./dataExportMutationsGQL.js";
 export * from "./eventMutationsGQL.js";
-export * from "./fileMutationsGQL.js";

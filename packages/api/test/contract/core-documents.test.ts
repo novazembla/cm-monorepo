@@ -1,9 +1,6 @@
 /**
  * C2 (test plan Appendix B): every DocumentNode exported by @culturemap/core is
  * valid against the schema the API serves (`validate(schema, doc)` → no errors).
- *
- * Documents listed in KNOWN_INVALID are known defects; they are checked by the
- * `[BUG]` test below instead of the `it.each` (so the gate stays meaningful).
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import type { GraphQLSchema } from "graphql";
@@ -17,15 +14,10 @@ import {
 const { validate } = graphql;
 
 /**
- * IO-9: stale core documents the schema cannot serve (none of them is imported by
- * the admin SPA, doc 05 §2.6). Measured 2026-11-18:
- * - dataExportUpdateMutationGQL: there is no `dataExportUpdate` mutation (doc 02 §4.4)
- * - fileDeleteMutationGQL: there is no `fileDelete` mutation
- * - modulesQueryGQL: `Module` has no `createdAt` / `updatedAt`
- * - tourStopsQueryGQL: there is no `tourStops` query; `Taxonomy` has no `title`
- * - userProfileImageUpdateMutationGQL: no `userProfileImageUpdate` mutation / `UserProfileImageUpdateInput`
+ * Five documents that the schema cannot serve were deleted from core: dataExportUpdate, fileDelete,
+ * modules, tourStops and userProfileImageUpdate. A document by one of these names must not come back.
  */
-const KNOWN_INVALID = [
+const DELETED = [
   "dataExportUpdateMutationGQL",
   "fileDeleteMutationGQL",
   "modulesQueryGQL",
@@ -34,7 +26,6 @@ const KNOWN_INVALID = [
 ];
 
 const all = collectCoreDocuments(core as Record<string, unknown>);
-const checked = all.filter((d) => !KNOWN_INVALID.includes(d.name));
 
 let schema: GraphQLSchema;
 beforeAll(async () => {
@@ -47,20 +38,21 @@ const messages = (name: string) => {
 };
 
 describe("contract: @culturemap/core documents (C2)", () => {
-  it("C2 the collector finds every core document (27 queries + 47 mutations, doc 05 §2.6)", () => {
-    expect(all.length).toBeGreaterThanOrEqual(74);
+  it("C2 the collector finds every core document (25 queries + 44 mutations, doc 05 §2.6)", () => {
+    expect(all.length).toBeGreaterThanOrEqual(69);
   });
 
-  it.each(checked.map((d) => [d.name]))(
+  it.each(all.map((d) => [d.name]))(
     "C2 %s is valid against the schema",
     (name) => {
       expect(messages(name)).toEqual([]);
     }
   );
 
-  it("[BUG] IO-9 every core document is valid against the schema, including the stale dataExportUpdate, fileDelete, modules, tourStops and userProfileImageUpdate documents", () => {
-    const invalid = KNOWN_INVALID.filter((n) => all.some((d) => d.name === n))
-      .map((n) => ({ name: n, errors: messages(n) }))
+  it("C2 every core document is valid against the schema, and the stale dataExportUpdate, fileDelete, modules, tourStops and userProfileImageUpdate documents are gone", () => {
+    expect(all.filter((d) => DELETED.includes(d.name))).toEqual([]);
+    const invalid = all
+      .map((d) => ({ name: d.name, errors: messages(d.name) }))
       .filter((r) => r.errors.length > 0);
     expect(invalid).toEqual([]);
   });

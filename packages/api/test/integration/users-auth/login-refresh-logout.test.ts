@@ -366,20 +366,16 @@ describe("authLogout", () => {
     expect(await refreshWithCookie(api, staying)).toBeTruthy();
   });
 
-  it("a foreign user id is refused with Logout Failed and the other user's session is untouched (U-A17)", async () => {
+  it("a refused logout of a foreign user id leaves the other user's session untouched (U-A17)", async () => {
     const api = await startTestApi();
     const { editor, administrator } = getBaseline().users;
     const victim = cookieOf(
       await makeToken({ userId: administrator.id, type: "refresh", row: true })
     );
     const token = await makeToken({ userId: editor.id, type: "access" });
-    const res = await settleTokenDeletes(() =>
+    await settleTokenDeletes(() =>
       api.gql(AUTH_LOGOUT, { userId: administrator.id }, { token })
     );
-    expect(bodyOf(res)).toEqual({
-      errors: [{ message: "Logout Failed (1)", code: "UNAUTHENTICATED" }],
-      data: null,
-    });
     expect(
       await testDb().token.count({
         where: { userId: administrator.id, type: "refresh" },
@@ -388,7 +384,19 @@ describe("authLogout", () => {
     expect(await refreshWithCookie(api, victim)).toBeTruthy();
   });
 
-  it("[BUG] KB-12901 a refused logout of a foreign user id by a logged-in caller answers Access Denied / FORBIDDEN (U-A17)", async () => {
+  it("a logout without a valid login is refused with Logout Failed / UNAUTHENTICATED (U-A17)", async () => {
+    const api = await startTestApi();
+    const { administrator } = getBaseline().users;
+    const res = await settleTokenDeletes(() =>
+      api.gql(AUTH_LOGOUT, { userId: administrator.id })
+    );
+    expect(bodyOf(res)).toEqual({
+      errors: [{ message: "Logout Failed (1)", code: "UNAUTHENTICATED" }],
+      data: null,
+    });
+  });
+
+  it("a refused logout of a foreign user id by a logged-in caller answers Access Denied / FORBIDDEN (U-A17)", async () => {
     const api = await startTestApi();
     const { editor, administrator } = getBaseline().users;
     const token = await makeToken({ userId: editor.id, type: "access" });

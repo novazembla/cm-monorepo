@@ -26,7 +26,10 @@ import type { LocationShape } from "./location.js";
 import { Term } from "./term.js";
 import type { TermShape } from "./term.js";
 
-/** An event date row; the type also declares timestamps the table does not have. */
+/**
+ * An event date row. The table has no timestamps of its own: the type answers
+ * those of its event, because the dates are written with the event.
+ */
 export type EventDateShape = EventDateRow & {
   createdAt?: Date | null;
   updatedAt?: Date | null;
@@ -91,7 +94,12 @@ Event.implement({
     dates: t.field({
       type: [EventDate],
       nullable: { list: true, items: true },
-      resolve: (p) => p.dates,
+      resolve: (p) =>
+        p.dates?.map((date) => ({
+          ...date,
+          createdAt: date.createdAt ?? p.createdAt,
+          updatedAt: date.updatedAt ?? p.updatedAt,
+        })),
     }),
     terms: t.field({
       type: [Term],
@@ -238,18 +246,18 @@ builder.queryFields((t) => ({
 
 builder.mutationFields((t) => ({
   eventSuggestion: t.field({
-    type: Location,
+    type: Event,
     nullable: false,
     args: {
       data: t.arg({ type: EventSuggestionInput, required: true }),
     },
     resolve: async (_root, args) => {
-      const location = await eventSuggestionCreate(args.data);
+      const event = await eventSuggestionCreate(args.data);
 
-      if (!location)
+      if (!event)
         throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Creation failed");
 
-      return location;
+      return event;
     },
   }),
 

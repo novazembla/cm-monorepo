@@ -250,8 +250,10 @@ export const daoTourStopDelete = async (
 export const daoTourStopChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
-): Promise<number> => daoTourStop.changeOwner(ability, oldOwnerId, newOwnerId);
+  newOwnerId: number,
+  client?: unknown
+): Promise<number> =>
+  daoTourStop.changeOwner(ability, oldOwnerId, newOwnerId, client);
 
 const defaults = {
   daoTourStop,

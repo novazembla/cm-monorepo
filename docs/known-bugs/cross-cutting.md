@@ -2,22 +2,6 @@
 
 Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/bug-policy.md`.
 
-## Event API
-
-### F28 Event query and type inconsistencies (rest)
-- **Severity:** low
-- **What the code does:** `eventSuggestion` is declared as returning `Location!`. `events` never includes `heroImage`. Event locations lack `slug`. `EventDate.createdAt`/`updatedAt` are always null.
-- **What it should do:** `eventSuggestion` returns `Event`. The list and nested fields return the data their types declare. `EventDate` has no timestamp columns: the type either stops declaring `createdAt`/`updatedAt` or returns a value (the test accepts both).
-- **Class:** QUERY, OUTPUT
-- **Module:** events, suggestions
-- **Where:** `packages/api/src/schema/event.ts › builder.mutationFields` (`eventSuggestion` type), `› builder.queryFields` (`events` includes), `› EventDate`
-- **Proven by:**
-  - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 eventSuggestion is declared to return Event`
-  - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 events returns the heroImage of a listed event`
-  - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 events returns the slug of an event's locations`
-  - `packages/api/test/integration/content/event-api.test.ts › [BUG] F28 EventDate timestamp fields, where the type declares them, carry a value`
-- **Note:** the part "`event` with no args returns the first published event" is fixed.
-
 ## Admin SPA
 
 ### A8 A contributor cannot delete their own export or import: the lists get no `ownerId`
@@ -30,17 +14,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Proven by:**
   - `apps/backend/test/browser/admin/lists.browser.test.tsx › [BUG] A8 a contributor can delete their own export on the events exports list`
   - `apps/backend/test/browser/locations/import-export.browser.test.tsx › [BUG] A8 a contributor can delete their own export on the locations exports list (L-UI32)`
-
-## Contract / core
-
-### IO-9 `@culturemap/core` exports stale GraphQL documents the schema cannot serve
-- **Severity:** low
-- **Class:** QUERY, TOOLING
-- **Module:** import-export, tours, users, images-files
-- **What the code does:** five exported documents fail validation against the schema the API serves: `dataExportUpdateMutationGQL`, `fileDeleteMutationGQL`, `modulesQueryGQL`, `tourStopsQueryGQL`, `userProfileImageUpdateMutationGQL`. None is used by the admin SPA today, but any future use fails at runtime.
-- **What it should do:** every document exported by core is valid against the schema: the five stale documents are deleted (owner default Q3, plan round two §4.3).
-- **Where:** `packages/core/src/graphql/mutations/dataExportMutationsGQL.ts › dataExportUpdateMutationGQL`, `packages/core/src/graphql/mutations/fileMutationsGQL.ts › fileDeleteMutationGQL`, `packages/core/src/graphql/queries/modulesQueriesGQL.ts › modulesQueryGQL`, `packages/core/src/graphql/queries/tourQueriesGQL.ts › tourStopsQueryGQL`, `packages/core/src/graphql/mutations/userMutationsGQL.ts › userProfileImageUpdateMutationGQL`
-- **Proven by:** `packages/api/test/contract/core-documents.test.ts › [BUG] IO-9 every core document is valid against the schema, including the stale dataExportUpdate, fileDelete, modules, tourStops and userProfileImageUpdate documents`
 
 ## Other API areas
 
@@ -75,16 +48,17 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/schema/homepage.ts › builder.queryFields` (tour highlights, `tourStops` mapping)
 - **Proven by:** `packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › [BUG] KB-10303 highlight stop numbers equal the public tour numbering 1..n after unpublished locations are left out (T-H8)`
 
-## Scripts and jobs
+### KB-20301 The error handler of the Express app answers the raw text of a route error, in every environment
+- **Severity:** low
+- **Class:** OUTPUT
+- **Module:** images-files, import-export
+- **Security:** SEC-20301 – low – a caller who makes a REST route fail with an error of the server's own reads that error's class name and text in the HTTP answer, in production too. The paths that reach it today: the export download (`/exports/:fileName`) answers every file-system error except "file not found" with Node's own text (which can carry the server path of the exports folder), and the static file middleware does the same for its file-system errors. The export path needs a valid signed link, and both need a fault of the file system that the caller cannot cause at will; the text shows server paths and library wording, not stored data. The upload routes and `/geojson` already replace their internal errors with fixed texts, and body-parser texts only describe the caller's own request. Rated low for those reasons, not because production masks the text: it does not.
+- **What the code does:** `initializeExpressApp` registers an error handler after the routes that answers `{ error: { name, message } }` with the raw `err.message` (and, for an `ApiError`, its status and message), whatever the environment. The handlers of `middlewares/error.ts` (`errorProcessErrors`, `errorDisplayInResponse`, which mask a non-operational error in production) are registered later, so they only ever answer the 404 converter's error; an error that a route passes to `next(err)` never reaches them.
+- **What it should do:** an error that is not an `ApiError` is answered with the generic status text (`Internal Server Error`, status 500) in every environment; the text goes to the log only. Errors of the API keep their message and status. Best done by letting the route errors reach the terminating handlers of `middlewares/error.ts` and dropping the inline handler.
+- **Where:** `packages/api/src/app.ts › initializeExpressApp` (the inline error handler after the upload routes); `packages/api/src/middlewares/error.ts › errorDisplayInResponse` (only reached by 404s); `packages/api/src/uploads/exportDownload.ts › getExportDownload` (passes the file-system error on)
+- **Proven by:** `packages/api/test/integration/uploads/route-error-answer.test.ts › a REST route that fails with an error of the server's own [BUG] KB-20301 the answer does not show the text of the error or the server path`
 
-### F6 Import geocoding uses the autocomplete provider setting
-- **Severity:** medium
-- **What the code does:** the provider is chosen from `geoCodingProvider.autocomplete`, not `.import`.
-- **Class:** CONFIG
-- **Module:** scripts-jobs, locations
-- **What it should do:** use `geoCodingProvider.import`.
-- **Where:** `packages/api/src/utils/geocoding/import.ts › geocodingGetAddressCandidates`
-- **Proven by:** `packages/api/test/integration/jobs/geocoding.test.ts › [BUG] F6 import geocoding uses the provider configured for imports`
+## Scripts and jobs
 
 ### KB-10304 Sitemap tour stop URLs ignore the location status and use the raw stop numbers
 - **Severity:** low

@@ -14,6 +14,7 @@ import {
   daoSharedGetTranslatedSelectColumns,
 } from "../dao/index.js";
 import {
+  ApiError,
   htmlToTrimmedString,
   htmlToText,
   toPublicImageMeta,
@@ -57,7 +58,7 @@ builder.queryFields((t) => ({
         return {
           highlights: [],
           missionStatementPage: null,
-          missionStatment: null,
+          missionStatement: null,
         };
 
       let highlights: any[] = [];
@@ -184,16 +185,16 @@ builder.queryFields((t) => ({
                           ]
                         : [],
                     terms:
-                      loc?.term?.length > 0
+                      loc?.terms?.length > 0
                         ? [
                             {
-                              id: loc?.term[0].id,
+                              id: loc?.terms[0].id,
                               name: daoSharedMapTranslatedColumnsInRowToJson(
-                                loc?.term[0],
+                                loc?.terms[0],
                                 "name"
                               ),
                               slug: daoSharedMapTranslatedColumnsInRowToJson(
-                                loc?.term[0],
+                                loc?.terms[0],
                                 "slug"
                               ),
                             },
@@ -629,13 +630,18 @@ builder.queryFields((t) => ({
 
       let missionStatementPage: any;
       if (settingsHomepage?.missionStatementPage?.id) {
-        // the page is read with the system ability so that a page that does
-        // not exist still stops the query, while one that is not published is
-        // only left out (checked below)
-        const page = await daoPage.getById(
-          defineSystemAbility(),
-          settingsHomepage?.missionStatementPage?.id
-        );
+        // the page is read with the system ability: one that does not exist
+        // or is not published is left out (checked below)
+        const page = await daoPage
+          .getById(
+            defineSystemAbility(),
+            settingsHomepage?.missionStatementPage?.id
+          )
+          .catch((err) => {
+            // a page that was deleted is left out, the rest of the homepage is served
+            if (err instanceof ApiError && err.statusCode === 404) return null;
+            throw err;
+          });
         if (page && page?.status === PublishStatus.PUBLISHED) {
           missionStatementPage = {
             id: page.id,

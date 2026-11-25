@@ -104,8 +104,10 @@ export const daoFileSetManyToDelete = async (
 export const daoFileChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
-): Promise<number> => daoFile.changeOwner(ability, oldOwnerId, newOwnerId);
+  newOwnerId: number,
+  client?: unknown
+): Promise<number> =>
+  daoFile.changeOwner(ability, oldOwnerId, newOwnerId, client);
 
 const defaults = {
   daoFile,

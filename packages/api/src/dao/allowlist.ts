@@ -38,11 +38,40 @@ const imageMetaUpdate = z
 
 const dateValue = z.union([z.string(), z.date()]);
 
-const newDate = z.strictObject({
+const dateFields = {
   date: dateValue,
   begin: dateValue,
   end: dateValue,
-});
+};
+
+/** the answer for a date that ends before it begins: the caller sees this text */
+export const DATE_ORDER_MESSAGE =
+  "The end of a date must not lie before its begin";
+
+/** a date whose end lies before its begin; a value that is no date is left to the other checks */
+const endBeforeBegin = (d: { begin?: unknown; end?: unknown }) => {
+  if (d.begin === undefined || d.end === undefined) return false;
+
+  const begin = new Date(d.begin as string | Date).getTime();
+  const end = new Date(d.end as string | Date).getTime();
+
+  return end < begin;
+};
+
+const orderedDate = {
+  error: DATE_ORDER_MESSAGE,
+  params: { answer: true },
+};
+
+const newDate = z
+  .strictObject(dateFields)
+  .refine((d) => !endBeforeBegin(d), orderedDate);
+
+/** the changed columns of a stored date */
+const dateChange = z
+  .strictObject(dateFields)
+  .partial()
+  .refine((d) => !endBeforeBegin(d), orderedDate);
 
 /** the shapes of the relation inputs, shared by the models that have the relation */
 export const relation = {
@@ -88,9 +117,7 @@ export const relation = {
     z
       .strictObject({
         create: z.array(newDate),
-        update: z.array(
-          z.strictObject({ where: ref, data: newDate.partial() })
-        ),
+        update: z.array(z.strictObject({ where: ref, data: dateChange })),
         deleteMany: z.array(ref),
       })
       .partial(),
@@ -211,6 +238,16 @@ export const parseOrReject = (
   if (result.success) return;
 
   logger.debug(`input refused for ${field}: ${result.error.message}`);
+
+  // a rule whose text the caller is meant to read
+  const answer = result.error.issues.find(
+    (issue) =>
+      issue.code === "custom" &&
+      (issue as { params?: { answer?: boolean } }).params?.answer
+  );
+  if (answer)
+    throw new ApiError(httpStatus.UNPROCESSABLE_ENTITY, answer.message);
+
   throw invalidInput(field);
 };
 

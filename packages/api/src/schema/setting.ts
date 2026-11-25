@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import { filteredOutputByWhitelist } from "@culturemap/core";
+import { PublishStatus, filteredOutputByWhitelist } from "@culturemap/core";
 
 import {
   daoSettingQuery,
@@ -108,9 +108,10 @@ builder.queryFields((t) => ({
     },
     authScopes: { permission: "settingRead" },
     resolve: async (_root, args, ctx) => {
-      const setting = daoSetting.getById(ctx.ability, args.id);
+      const setting = await daoSetting.getById(ctx.ability, args.id);
 
-      return filteredOutputByWhitelist(setting, FIELD_KEYS_SETTING, "value");
+      // the field is declared as a list: it holds the one requested setting
+      return filteredOutputByWhitelist([setting], FIELD_KEYS_SETTING, "value");
     },
   }),
 
@@ -150,8 +151,13 @@ builder.queryFields((t) => ({
               colorDark: true,
               taxonomyId: true,
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-              events: true,
-              locations: true,
+              // the public site counts what the public site lists
+              _count: {
+                select: {
+                  events: { where: { status: PublishStatus.PUBLISHED } },
+                  locations: { where: { status: PublishStatus.PUBLISHED } },
+                },
+              },
             },
           },
         },
@@ -173,8 +179,8 @@ builder.queryFields((t) => ({
                   ? tax?.terms.map((tt: any) => ({
                       ...tt,
                       _count: {
-                        locations: tt?.locations?.length ?? 0,
-                        events: tt?.events?.length ?? 0,
+                        locations: tt?._count?.locations ?? 0,
+                        events: tt?._count?.events ?? 0,
                       },
                     }))
                   : [],

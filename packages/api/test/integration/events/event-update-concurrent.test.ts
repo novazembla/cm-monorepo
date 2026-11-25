@@ -26,7 +26,8 @@ describe("concurrent partial updates of one event", () => {
     // The first update is held when it asks for the slug check, after it has read the row. The second
     // one runs up to its write and waits there; then the first one is let go and writes first.
     const first = holdCall(prisma.event, "findMany");
-    const secondWrite = holdCall(prisma.event, "update");
+    // the write of an event update runs in a transaction: the call that opens it is the point before the write
+    const secondWrite = holdCall(prisma, "$transaction");
 
     const a = api.gql(
       eventUpdateMutationGQL,

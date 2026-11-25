@@ -1,7 +1,6 @@
 export * from "./userReadQueryGQL.js";
 export * from "./userProfileReadQueryGQL.js";
 export * from "./settingsQueriesGQL.js";
-export * from "./modulesQueriesGQL.js";
 export * from "./usersQueryGQL.js";
 export * from "./taxonomyQueriesGQL.js";
 export * from "./tourQueriesGQL.js";

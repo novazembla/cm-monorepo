@@ -95,9 +95,10 @@ export const daoDataImportDeleteExpired = async (
 export const daoDataImportChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
+  newOwnerId: number,
+  client?: unknown
 ): Promise<number> =>
-  daoDataImport.changeOwner(ability, oldOwnerId, newOwnerId);
+  daoDataImport.changeOwner(ability, oldOwnerId, newOwnerId, client);
 
 const defaults = {
   daoDataImport,

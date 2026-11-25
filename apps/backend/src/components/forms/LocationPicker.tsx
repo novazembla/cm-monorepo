@@ -316,7 +316,7 @@ export const LocationPicker = ({
                       if (item.distance < item2.distance) {
                         return -1;
                       }
-                      if (item2.distance > item.distance) {
+                      if (item.distance > item2.distance) {
                         return 1;
                       }
                       return 0;

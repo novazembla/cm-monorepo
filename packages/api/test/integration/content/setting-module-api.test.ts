@@ -244,7 +244,7 @@ describe("settings", () => {
     });
   });
 
-  it("[BUG] KB-815 frontendSettings term counts include only published events and locations", async () => {
+  it("frontendSettings term counts include only published events and locations", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const tax = await f.taxonomy({

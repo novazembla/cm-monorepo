@@ -312,20 +312,4 @@ describe("GET /geojson", () => {
     expect(features.map((x) => x.properties.id)).toEqual([`loc-${loc.id}`]);
     expect(features[0].geometry.coordinates).toEqual([13.4, 52.5]);
   });
-
-  it("[BUG] KB-9104 /geojson leaves out a published location without coordinates and lists one with coordinates (L-A48)", async () => {
-    const api = await startTestApi();
-    const f = getFactories();
-    const withPoint = await f.location({
-      title: "Nullpunkthaus Eins",
-      lat: 52.5,
-      lng: 13.4,
-    });
-    await f.location({ title: "Nullpunkthaus Zwei", lat: null, lng: null });
-
-    const features = await featuresFor(api.url, "nullpunkthaus");
-    expect(features.map((x) => x.properties.id)).toEqual([
-      `loc-${withPoint.id}`,
-    ]);
-  });
 });

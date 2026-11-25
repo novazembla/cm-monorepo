@@ -6,8 +6,10 @@
  * Both payloads are built from the same form state (both editors opened the form before
  * either saved). Each payload replaces the factory date with one new date (no `id`), so
  * the event always keeps at least one date. The first two tests assert that the derived
- * `firstEventDate`/`lastEventDate` match the date rows stored at the end; the last one
- * asserts which dates survive (owner decision: only those of the save sent second).
+ * `firstEventDate`/`lastEventDate` match the date rows stored at the end. The last two
+ * assert which dates survive: the save that commits first keeps its dates, and a save that
+ * read the dates before the other one changed them is refused ("being changed by someone
+ * else"), whichever of the two was sent first. The event never holds the dates of both saves.
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../../support/api";
@@ -77,34 +79,30 @@ describe("eventUpdate: two overlapping saves of one event", () => {
     expect(derived).toEqual(expected);
   });
 
-  it("[BUG] KB-841 firstEventDate and lastEventDate match the stored dates when another save runs between an update's date read and its date write", async () => {
+  it("firstEventDate and lastEventDate match the stored dates when another save runs between an update's date read and its date write", async () => {
     const { ev, save, first, second } = await twoSaves();
+    // the first save has read the dates; it waits at the call that opens its write
     const prisma = await apiPrisma();
-    // 1st event.update = the first save's row update, 2nd = its write of the derived first/last date
-    const hold = holdCall(prisma.event, "update", { call: 2 });
+    const hold = holdCall(prisma, "$transaction");
 
     const firstSave = save(first);
-    const reached = await Promise.race([
-      hold.reached,
-      firstSave.then(() => null),
-    ]);
-    const args = reached?.[0];
-    if (
-      reached &&
-      (!(args as any)?.data || !("firstEventDate" in (args as any).data))
-    )
-      throw new Error("setup: the held call is not the first/last date write");
+    await hold.reached; // a hold that is not reached fails the test (it times out), it never passes silently
     const secondRes = await save(second);
     expect(secondRes.errors).toBeUndefined();
     hold.release();
-    await firstSave; // whether the waiting save is accepted or rejected is not pinned
+    await firstSave; // refused as stale, see the next tests
 
     const { rows, derived, expected } = await storedAndDerived(ev.id);
     expect(rows.length).toBeGreaterThan(0);
     expect(derived).toEqual(expected);
   });
 
-  it("[BUG] KB-842 when two saves overlap, the event keeps only the dates of the save sent second", async () => {
+  const STALE = {
+    message: "The record is being changed by someone else, please try again",
+    code: "INTERNAL_SERVER_ERROR",
+  };
+
+  it("when the save sent second commits first, the event keeps its dates and the stale first-sent save is refused as being changed by someone else", async () => {
     const { ev, save, first, second } = await twoSaves();
     const eventDao =
       await apiModule<typeof import("../../../../src/dao/event")>("dao/event");
@@ -115,12 +113,50 @@ describe("eventUpdate: two overlapping saves of one event", () => {
     const secondRes = await save(second);
     expect(secondRes.errors).toBeUndefined();
     hold.release();
-    await firstSave; // the waiting save may be rejected; it must not leave its dates behind
+    const firstRes = await firstSave;
 
+    expect(firstRes.errors).toHaveLength(1);
+    expect({
+      message: firstRes.errors?.[0]?.message,
+      code: firstRes.errors?.[0]?.extensions?.code,
+    }).toEqual(STALE);
     const { rows } = await storedAndDerived(ev.id);
     // the second save's only date: 2030-07-20, 19:00–22:00 Berlin (CEST, UTC+2)
     expect(
       rows.map((r) => [r.begin.toISOString(), r.end.toISOString()])
     ).toEqual([["2030-07-20T17:00:00.000Z", "2030-07-20T20:00:00.000Z"]]);
+  });
+
+  it("when the save sent first commits first, the event keeps its dates and the stale second-sent save is refused as being changed by someone else", async () => {
+    const { ev, save, first, second } = await twoSaves();
+    const prisma = await apiPrisma();
+    const eventDao =
+      await apiModule<typeof import("../../../../src/dao/event")>("dao/event");
+    // both saves read the stored dates before either writes: the first waits where its write opens,
+    // the second waits at the data layer's update (it has read the dates by then)
+    const firstWrite = holdCall(prisma, "$transaction");
+    const secondWrite = holdCall(eventDao.daoEvent, "update", { call: 2 });
+
+    const firstSave = save(first);
+    await firstWrite.reached;
+    const secondSave = save(second);
+    await secondWrite.reached;
+    firstWrite.release();
+    const firstRes = await firstSave;
+    secondWrite.release();
+    const secondRes = await secondSave;
+
+    expect(firstRes.errors).toBeUndefined();
+    expect(secondRes.errors).toHaveLength(1);
+    expect({
+      message: secondRes.errors?.[0]?.message,
+      code: secondRes.errors?.[0]?.extensions?.code,
+    }).toEqual(STALE);
+    const { rows, derived, expected } = await storedAndDerived(ev.id);
+    // the first save's only date: 2030-06-10, 10:00–12:00 Berlin (CEST, UTC+2)
+    expect(
+      rows.map((r) => [r.begin.toISOString(), r.end.toISOString()])
+    ).toEqual([["2030-06-10T08:00:00.000Z", "2030-06-10T10:00:00.000Z"]]);
+    expect(derived).toEqual(expected);
   });
 });

@@ -52,7 +52,7 @@ describe("userDelete: content handed over to another owner", () => {
     ).toBe(adminId);
   });
 
-  it("[BUG] D11 a failing owner change during userDelete changes nothing (all owners or none)", async () => {
+  it("a failing owner change during userDelete changes nothing (all owners or none)", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
     const { victim, location, event, tour, page } = await victimWithContent();

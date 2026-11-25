@@ -117,9 +117,10 @@ export const daoDataExportCheckFilters = (
 export const daoDataExportChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
+  newOwnerId: number,
+  client?: unknown
 ): Promise<number> =>
-  daoDataExport.changeOwner(ability, oldOwnerId, newOwnerId);
+  daoDataExport.changeOwner(ability, oldOwnerId, newOwnerId, client);
 
 const defaults = {
   daoDataExport,

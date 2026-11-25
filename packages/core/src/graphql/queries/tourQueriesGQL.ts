@@ -67,37 +67,6 @@ export const tourQueryGQL = gql`
   }
 `;
 
-export const tourStopsQueryGQL = gql`
-  query tourStops(
-    $taxonomyId: Int!
-    $where: JSON
-    $orderBy: JSON
-    $pageIndex: Int
-    $pageSize: Int
-  ) {
-    taxonomy(id: $taxonomyId) {
-      id
-      title
-      slug
-      hasColor
-    }
-    tourStops(
-      taxonomyId: $taxonomyId
-      where: $where
-      orderBy: $orderBy
-      pageIndex: $pageIndex
-      pageSize: $pageSize
-    ) {
-      tourStops {
-        id
-        title
-        number
-      }
-      totalCount
-    }
-  }
-`;
-
 export const tourStopReadQueryGQL = gql`
   query tourStopRead($id: Int!) {
     tourStopRead(id: $id) {

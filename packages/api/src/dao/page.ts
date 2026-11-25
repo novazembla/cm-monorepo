@@ -88,8 +88,10 @@ export const daoPage = defineModelDao<Page>(pageDeclaration);
 export const daoPageChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
-  newOwnerId: number
-): Promise<number> => daoPage.changeOwner(ability, oldOwnerId, newOwnerId);
+  newOwnerId: number,
+  client?: unknown
+): Promise<number> =>
+  daoPage.changeOwner(ability, oldOwnerId, newOwnerId, client);
 
 const defaults = {
   daoPage,

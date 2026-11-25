@@ -45,7 +45,7 @@ describe("GET /geojson", () => {
     expect(featureIds(await res.json())).toEqual([`loc-${alpha.id}`]);
   });
 
-  it("[BUG] F38 AND mode keeps the s filter (term and search text both apply)", async () => {
+  it("AND mode keeps the s filter (term and search text both apply)", async () => {
     const api = await startTestApi();
     const { alpha, kunst } = await twoLocationsWithTerm();
 
@@ -56,7 +56,29 @@ describe("GET /geojson", () => {
     expect(featureIds(await res.json())).toEqual([`loc-${alpha.id}`]);
   });
 
-  it("[BUG] F38 a non-numeric term id is answered with 400", async () => {
+  it.each(["12abc", "1.5", "1,x", "-"])(
+    "a term id that is not a whole number (%s) is answered with 400",
+    async (terms) => {
+      const api = await startTestApi();
+      await twoLocationsWithTerm();
+
+      const res = await fetch(`${api.url}/geojson?terms=${terms}`);
+      expect(res.status).toBe(400);
+    }
+  );
+
+  it("empty parts of the term list are ignored", async () => {
+    const api = await startTestApi();
+    const { alpha, kunst } = await twoLocationsWithTerm();
+
+    const res = await fetch(
+      `${api.url}/geojson?and=1&terms=${kunst},,&s=alphagalerie`
+    );
+    expect(res.status).toBe(200);
+    expect(featureIds(await res.json())).toEqual([`loc-${alpha.id}`]);
+  });
+
+  it("a non-numeric term id is answered with 400", async () => {
     const api = await startTestApi();
     await twoLocationsWithTerm();
 

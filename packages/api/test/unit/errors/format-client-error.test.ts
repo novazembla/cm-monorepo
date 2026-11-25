@@ -126,6 +126,73 @@ describe("formatClientError", () => {
   });
 });
 
+/** The error of a refused field as graphql-js wraps it: a located error around the error the check raised. */
+const wrappedRefusal = (cause: Error) =>
+  new GraphQLError("Not authorized", {
+    path: ["events"],
+    originalError: new GraphQLError("Not authorized", { originalError: cause }),
+  });
+
+describe("formatClientError: errors that are not the API's own", () => {
+  it.each([
+    ["a plain error raised by a resolver", new Error("db-host-17 lost")],
+    ["a type error raised by a resolver", new TypeError("db-host-17 lost")],
+  ])("%s is answered generically, without its text", (_name, original) => {
+    const console_ = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const out = formatClientError(located(original, ["events"]), {
+      development: false,
+    });
+    expect(JSON.stringify(out)).not.toContain("db-host-17");
+    expect(out.extensions?.code).toBe("INTERNAL_SERVER_ERROR");
+    console_.mockRestore();
+  });
+
+  it.each([
+    [
+      "a plain error that only starts like a scalar refusal",
+      new Error("Value is not reachable: db-host-17"),
+    ],
+    [
+      "a type error with the text of a scalar refusal",
+      new TypeError("Value is not a valid JWT: db-host-17"),
+    ],
+  ])("%s is answered generically, without its text", (_name, original) => {
+    const console_ = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const out = formatClientError(located(original, ["events"]), {
+      development: false,
+    });
+    expect(JSON.stringify(out)).not.toContain("db-host-17");
+    expect(out.extensions?.code).toBe("INTERNAL_SERVER_ERROR");
+    console_.mockRestore();
+  });
+
+  it('answers the plain "Not authorized" error without the text of the error that caused it', () => {
+    const out = formatClientError(
+      wrappedRefusal(new Error("db-host-17 lost")),
+      { development: false }
+    );
+    expect(JSON.stringify(out)).not.toContain("db-host-17");
+    expect(out.extensions?.code).toBe("INTERNAL_SERVER_ERROR");
+  });
+
+  it('keeps the two known texts of the plain "Not authorized" error', () => {
+    const rejected = wrappedRefusal(new Error("GQL authorization rejected"));
+    expect(formatClientError(rejected, { development: false })).toEqual({
+      message: "Access Denied",
+      extensions: { code: "FORBIDDEN" },
+    });
+    const refused = wrappedRefusal(new Error("Not authorized"));
+    expect(formatClientError(refused, { development: false })).toEqual({
+      message: "Not authorized",
+      extensions: { code: "UNAUTHENTICATED" },
+    });
+  });
+});
+
 describe("formatClientError: errors of the request itself", () => {
   const request = (message: string, extensions: Record<string, unknown>) =>
     new GraphQLError(message, { extensions });
@@ -229,7 +296,7 @@ describe("authorizeRefusal", () => {
     expect((err as any).extensions.code).toBe("UNAUTHENTICATED");
   });
 
-  it("maps a thrown helper error to its code and any other thrown error to UNAUTHENTICATED", () => {
+  it("maps a thrown helper error to its code", () => {
     expect(
       (
         authorizeRefusal({
@@ -246,12 +313,15 @@ describe("authorizeRefusal", () => {
         }) as any
       ).extensions.code
     ).toBe("UNAUTHENTICATED");
+  });
+
+  it("answers any other thrown error as a generic internal error without its text", () => {
     const other = authorizeRefusal({
-      error: new Error("something"),
+      error: new Error("something with db-host-17"),
       ctx: ctx(true),
     });
-    expect(other.message).toBe("something");
-    expect((other as any).extensions.code).toBe("UNAUTHENTICATED");
+    expect(other.message).not.toContain("db-host-17");
+    expect((other as any).extensions.code).toBe("INTERNAL_SERVER_ERROR");
   });
 });
 

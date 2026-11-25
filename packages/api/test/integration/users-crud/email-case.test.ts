@@ -12,6 +12,7 @@
  * file passes the Mailpit config.
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import { apiModule, holdCall } from "../../support/interleave";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startMailCapture } from "../../support/mail";
@@ -141,7 +142,7 @@ describe("e-mail addresses that differ only in case", () => {
     expect(res.data?.authLogin ?? null).toBeNull();
   });
 
-  it("[BUG] KB-13801 the database refuses a second user whose address differs from a stored one only in letter case", async () => {
+  it("the database refuses a second user whose address differs from a stored one only in letter case", async () => {
     const base = getBaseline().users.editor;
     const row = {
       firstName: "Zwei",
@@ -153,5 +154,69 @@ describe("e-mail addresses that differ only in case", () => {
     };
     expect(base.email).toBe("editor@test.local");
     await expect(testDb().user.create({ data: row })).rejects.toThrow();
+  });
+
+  it("two userCreate calls that differ only in case and pass the check together: the second to write is answered as taken", async () => {
+    const api = await startTestApi();
+    const admin = await api.loginAs("administrator");
+    const userDao =
+      await apiModule<typeof import("../../../src/dao/user")>("dao/user");
+    // the first call has passed the read of the address and waits to write
+    const hold = holdCall(userDao.daoUser, "create");
+
+    const first = api.gql(
+      USER_CREATE,
+      { scope: SCOPE, data: createInput({ email: "Wettlauf@test.local" }) },
+      { as: admin }
+    );
+    await hold.reached;
+    const second = await api.gql(
+      USER_CREATE,
+      { scope: SCOPE, data: createInput({ email: "wettlauf@test.local" }) },
+      { as: admin }
+    );
+    hold.release();
+    const firstRes = await first;
+
+    expect(second.errors).toBeUndefined();
+    expect(firstRes.errors?.[0]?.message).toBe("Email already taken");
+    expect(await countIgnoringCase("wettlauf@test.local")).toBe(1);
+  });
+
+  it("two userUpdate calls that change an address to variants of one address and pass the check together: the second to write is answered as taken", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const admin = await api.loginAs("administrator");
+    const one = await f.user({ role: "contributor" });
+    const two = await f.user({ role: "contributor" });
+    const userDao =
+      await apiModule<typeof import("../../../src/dao/user")>("dao/user");
+    const hold = holdCall(userDao.daoUser, "update");
+
+    const first = api.gql(
+      USER_UPDATE,
+      {
+        scope: SCOPE,
+        id: one.id,
+        data: updateInput({ email: "Gleich@test.local", role: "contributor" }),
+      },
+      { as: admin }
+    );
+    await hold.reached;
+    const second = await api.gql(
+      USER_UPDATE,
+      {
+        scope: SCOPE,
+        id: two.id,
+        data: updateInput({ email: "gleich@test.local", role: "contributor" }),
+      },
+      { as: admin }
+    );
+    hold.release();
+    const firstRes = await first;
+
+    expect(second.errors).toBeUndefined();
+    expect(firstRes.errors?.[0]?.message).toBe("Email already taken");
+    expect(await countIgnoringCase("gleich@test.local")).toBe(1);
   });
 });

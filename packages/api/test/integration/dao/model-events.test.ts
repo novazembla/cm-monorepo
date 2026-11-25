@@ -190,7 +190,8 @@ describe("the owner changes between the rule check and the write", () => {
     });
     const contributor = await api.loginAs("contributor");
     const prisma = await apiPrisma();
-    const hold = holdCall(prisma.event, "update"); // the rule check has passed, the write waits
+    // the rule check has passed; the write of an event update runs in a transaction, opened by this call
+    const hold = holdCall(prisma, "$transaction");
     const data = updatePayload({
       ...(await formStateOf(ev.id)),
       title: { de: "Nachher", en: "After" },

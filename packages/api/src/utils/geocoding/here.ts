@@ -41,10 +41,10 @@ export class GeoCoderHere {
       const streetParts = [];
 
       if (address.street1 && address.street1.trim() !== "")
-        streetParts.push(encodeURIComponent(address.street1.trim()));
+        streetParts.push(address.street1.trim());
 
       if (address.street2 && address.street2.trim() !== "")
-        streetParts.push(encodeURIComponent(address.street2.trim()));
+        streetParts.push(address.street2.trim());
 
       if (streetParts.length > 0)
         queryParams.push(
@@ -118,7 +118,7 @@ export class GeoCoderHere {
       }
     } catch (err: any) {
       if (err.response) {
-        const status = parseInt(err.response.stauts);
+        const status = parseInt(err.response.status);
 
         if (status >= 400) logger.error(err);
       }
@@ -126,9 +126,6 @@ export class GeoCoderHere {
       logger.debug(err);
     }
 
-    return {
-      geojson: { features: [], type: "FeatureCollection" },
-      count: 0,
-    } as any;
+    return { features: [], type: "FeatureCollection" } as any;
   }
 }

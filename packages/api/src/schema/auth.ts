@@ -1,6 +1,6 @@
 import type { AppScopes } from "@culturemap/core";
 
-import { apiGraphQLError } from "../errors/index.js";
+import { apiGraphQLError, authorizationRejected } from "../errors/index.js";
 import {
   authLoginUserWithEmailAndPassword,
   authLogout,
@@ -126,11 +126,16 @@ builder.mutationFields((t) => ({
     args: {
       userId: t.arg.int({ required: true }),
     },
-    resolve: async (_root, args, { res, req, apiUser, auth }) => {
+    resolve: async (_root, args, { res, req, apiUser, auth, tokenInfo }) => {
       // only the user who logs out ends the session, and a refused call
       // leaves the cookie alone
-      if (!apiUser || apiUser.id !== args.userId)
+      if (!apiUser || apiUser.id !== args.userId) {
+        // a caller with a valid login who is refused is "forbidden"; the
+        // admin app starts a token refresh on "unauthenticated"
+        if (apiUser && tokenInfo.validAccessTokenProvided)
+          throw authorizationRejected();
         throw apiGraphQLError("Logout Failed (1)", "UNAUTHENTICATED");
+      }
 
       // okay then log the user out: end this session, then clear the cookie
       const result = await authLogout(args.userId, {

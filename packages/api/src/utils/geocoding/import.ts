@@ -36,11 +36,11 @@ export const geocodingGetAddressCandidates = async (
 ) => {
   const apiConfig = getApiConfig();
   let result = { features: [], type: "FeatureCollection" };
-  if (apiConfig.geoCodingProvider.autocomplete === "here") {
+  if (apiConfig.geoCodingProvider.import === "here") {
     result = await new GeoCoderHere().query(address, "import");
-  } else if (apiConfig.geoCodingProvider.autocomplete === "komoot") {
+  } else if (apiConfig.geoCodingProvider.import === "komoot") {
     result = await new GeoCoderKomoot().query(address, prisma);
-  } else if (apiConfig.geoCodingProvider.autocomplete === "nominatim") {
+  } else if (apiConfig.geoCodingProvider.import === "nominatim") {
     result = await new GeoCoderNominatim().query(address, "import");
   }
 
@@ -95,7 +95,7 @@ export const geocodingGetAddressCandidates = async (
         if (item.properties.distance < item2.properties.distance) {
           return -1;
         }
-        if (item2.properties.distance > item.properties.distance) {
+        if (item.properties.distance > item2.properties.distance) {
           return 1;
         }
         return 0;

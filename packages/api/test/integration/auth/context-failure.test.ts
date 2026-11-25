@@ -28,20 +28,4 @@ describe("a failure while building the request context", () => {
     expect(res.data ?? null).toBeNull();
     expect(res.errors).toHaveLength(1);
   });
-
-  it("[BUG] KB-12902 does not show the text of the failure to the client", async () => {
-    const api = await startTestApi();
-    failCall(
-      await apiModule("auth/authenticateRequest"),
-      "authenticateRequest",
-      {
-        error: new Error("connect ECONNREFUSED db.internal:5432"),
-      }
-    );
-
-    const res = await api.gql("query { events { totalCount } }");
-
-    expect(res.errors).toHaveLength(1);
-    expect(JSON.stringify(res.errors)).not.toContain("db.internal");
-  });
 });

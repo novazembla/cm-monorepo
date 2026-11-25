@@ -335,7 +335,7 @@ describe("adminUsers (list of staff names)", () => {
     expect(isRefused(res, "adminUsers")).toBe(true);
   });
 
-  it("[BUG] KB-10803 with 501 staff users the list holds all of them plus the baseline users (U-B7)", async () => {
+  it("with 501 staff users the list holds all of them plus the baseline users (U-B7)", async () => {
     const api = await startTestApi();
     const prisma = await apiPrisma();
     const rows = Array.from({ length: 501 }, (_, i) => ({

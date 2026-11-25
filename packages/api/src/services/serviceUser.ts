@@ -11,6 +11,7 @@ import {
   daoUserGetById,
   daoUserCheckIsEmailTaken,
   daoUserQueryFirst,
+  daoUserTransaction,
   daoLocationChangeOwner,
   daoEventChangeOwner,
   daoTourChangeOwner,
@@ -184,19 +185,23 @@ export const userDelete = async (
       "Could not find content takover user"
     );
 
-  await daoLocationChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoEventChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoTourChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoTourStopChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoPageChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoImageChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoDataImportChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoDataExportChangeOwner(defineSystemAbility(), userId, contentOwnerId);
-  await daoFileChangeOwner(defineSystemAbility(), userId, contentOwnerId);
+  const system = defineSystemAbility();
 
-  await tokenEndUserTokens(userId, Object.values(TokenTypes));
+  // the content changes owner and the user goes in one step: a failure leaves
+  // everything with its old owner. The user's tokens go with the user.
+  return daoUserTransaction(async (tx) => {
+    await daoLocationChangeOwner(system, userId, contentOwnerId, tx);
+    await daoEventChangeOwner(system, userId, contentOwnerId, tx);
+    await daoTourChangeOwner(system, userId, contentOwnerId, tx);
+    await daoTourStopChangeOwner(system, userId, contentOwnerId, tx);
+    await daoPageChangeOwner(system, userId, contentOwnerId, tx);
+    await daoImageChangeOwner(system, userId, contentOwnerId, tx);
+    await daoDataImportChangeOwner(system, userId, contentOwnerId, tx);
+    await daoDataExportChangeOwner(system, userId, contentOwnerId, tx);
+    await daoFileChangeOwner(system, userId, contentOwnerId, tx);
 
-  return daoUser.delete(ability, userId);
+    return daoUser.delete(ability, userId, tx);
+  });
 };
 
 export const userProfileUpdate = async (

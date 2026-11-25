@@ -30,6 +30,9 @@ export const AUTH_MESSAGES = {
   notAuthorized: "Not authorized",
 } as const;
 
+/** What a client reads about a failure it must not learn the details of. */
+export const INTERNAL_ERROR_MESSAGE = "Internal server error";
+
 /** The answer code of an ApiError with this HTTP status. */
 export const codeForStatus = (status: number | undefined): ErrorCode => {
   switch (status) {
@@ -93,7 +96,10 @@ export const authorizeRefusal = ({
     return apiGraphQLError(AUTH_MESSAGES.notAuthorized, "UNAUTHENTICATED");
   }
 
-  return apiGraphQLError(error.message, "UNAUTHENTICATED");
+  // any other error is a fault of the server (a failing lookup, a bug), not a
+  // refusal: the text goes to the log, the client gets the generic answer
+  logger.error(`authorization check failed: ${error.name} ${error.message}`);
+  return apiGraphQLError(INTERNAL_ERROR_MESSAGE, "INTERNAL_SERVER_ERROR");
 };
 
 // `extensions` and `originalError` are re-typed loosely: the raised error may
@@ -120,6 +126,11 @@ export interface ClientError {
   path?: ReadonlyArray<string | number>;
   extensions?: Record<string, unknown>;
 }
+
+const internalAnswer = (): ClientError => ({
+  message: INTERNAL_ERROR_MESSAGE,
+  extensions: { code: "INTERNAL_SERVER_ERROR" },
+});
 
 const codeOf = (err: RaisedError): string | undefined => {
   const own = err.extensions?.code;
@@ -222,7 +233,13 @@ export const formatClientError = (
         extensions: { code: "FORBIDDEN" },
       };
 
-    return { message: originalMsg, extensions: { code: "UNAUTHENTICATED" } };
+    if (
+      originalMsg === AUTH_MESSAGES.refresh ||
+      originalMsg === AUTH_MESSAGES.notAuthorized
+    )
+      return { message: originalMsg, extensions: { code: "UNAUTHENTICATED" } };
+
+    return internalAnswer();
   }
 
   // 3. validation
@@ -287,8 +304,8 @@ export const formatClientError = (
   }
 
   // 5. finally make sure to only return api errors
-  const name =
-    err.extensions?.code === "GRAPHQL_PARSE_FAILED" ? "SyntaxError" : err.name;
+  const parseFailed = err.extensions?.code === "GRAPHQL_PARSE_FAILED";
+  const name = parseFailed ? "SyntaxError" : err.name;
 
   // TODO: remove this one once error handling is stable ..
   console.error(
@@ -296,12 +313,35 @@ export const formatClientError = (
     err
   );
 
-  const answer: ClientError = { message: `${name} ${err.message}` };
+  // only errors of GraphQL itself keep their text (a query that does not
+  // parse, a value a scalar refuses); an error raised by the server's own code
+  // is answered generically, the text stays in the log
+  const raised = err.originalError;
+  const alreadyGeneric =
+    err.message === INTERNAL_ERROR_MESSAGE ||
+    raised?.message === INTERNAL_ERROR_MESSAGE;
+  // the server's executor hands a refusal of a scalar (a value that the
+  // scalars of the schema do not accept) on as a plain `Error` with the
+  // scalar's text; only that exact class and those texts keep their message
+  const scalarRefusal =
+    raised?.constructor === Error &&
+    /^Value is not (string|a valid (JWT|DateTime|email address))\b/.test(
+      raised.message
+    );
+  const raisedByServerCode =
+    !parseFailed &&
+    !scalarRefusal &&
+    !!raised &&
+    raised.name !== "GraphQLError";
+  const answer: ClientError =
+    alreadyGeneric || raisedByServerCode
+      ? internalAnswer()
+      : { message: `${name} ${err.message}` };
 
   if (development) {
     logger.debug(`${msg} ${stackTrace}`);
   } else {
-    logger.warn(`${msg} ApiError ${answer.message}`);
+    logger.warn(`${msg} ApiError ${raised?.message ?? err.message}`);
   }
   return answer;
 };

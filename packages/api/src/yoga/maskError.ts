@@ -1,6 +1,6 @@
 import { GraphQLError } from "graphql";
 
-import { formatClientError } from "../errors/index.js";
+import { INTERNAL_ERROR_MESSAGE, formatClientError } from "../errors/index.js";
 
 /**
  * Yoga's hook for every error that is about to leave the server: it turns the
@@ -20,12 +20,10 @@ export const maskError = (
   // because a second copy of graphql would fail an instanceof test.
   const contextFailure = (error as Error | undefined)?.name !== "GraphQLError";
   const raised = contextFailure
-    ? new GraphQLError(
-        `Context creation failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-        { originalError: error instanceof Error ? error : undefined }
-      )
+    ? new GraphQLError(INTERNAL_ERROR_MESSAGE, {
+        originalError:
+          error instanceof Error ? error : new Error(String(error)),
+      })
     : (error as GraphQLError);
 
   const answer = formatClientError(raised, {

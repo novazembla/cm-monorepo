@@ -48,7 +48,7 @@ export class GeoCoderKomoot {
 
     let latLon = "";
     if (centerOfGravity)
-      latLon = `&lat=${centerOfGravity.lat}&lng=${centerOfGravity.lng}`;
+      latLon = `&lat=${centerOfGravity.lat}&lon=${centerOfGravity.lng}`;
 
     try {
       await client
@@ -88,7 +88,7 @@ export class GeoCoderKomoot {
         });
     } catch (err: any) {
       if (err.response) {
-        const status = parseInt(err.response.stauts);
+        const status = parseInt(err.response.status);
 
         if (status >= 400) logger.error(err);
       }

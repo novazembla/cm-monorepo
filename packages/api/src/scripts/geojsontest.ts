@@ -5,6 +5,7 @@ import { createPrismaClient } from "../db/client.js";
 // import { geocodingGetCenterOfGravity } from "../utils/geocoding";
 
 import { PublishStatus } from "@culturemap/core";
+import { locationMapPoint } from "../utils/geocoding/mapPoint.js";
 
 const doChores = async () => {
   let prisma: ApiPrismaClient | undefined;
@@ -65,7 +66,11 @@ const doChores = async () => {
       type: "FeatureCollection",
       features:
         locations?.length > 0
-          ? locations.map((loc: any) => {
+          ? locations.flatMap((loc: any) => {
+              // a location without coordinates is left off the map
+              const point = locationMapPoint(loc);
+              if (!point) return [];
+
               let color = null;
               let termId = null;
 
@@ -84,20 +89,22 @@ const doChores = async () => {
                   : "#ddd";
               }
 
-              return {
-                type: "Feature",
-                geometry: {
-                  coordinates: [loc?.lng ?? 0.0, loc?.lat ?? 0.0],
-                  type: "Point",
+              return [
+                {
+                  type: "Feature",
+                  geometry: {
+                    coordinates: [point.lng, point.lat],
+                    type: "Point",
+                  },
+                  properties: {
+                    id: `loc-${loc?.id}`,
+                    color: color,
+                    primaryTermId: termId,
+                    slug: loc.slug_de,
+                    title: loc.title_de,
+                  },
                 },
-                properties: {
-                  id: `loc-${loc?.id}`,
-                  color: color,
-                  primaryTermId: termId,
-                  slug: loc.slug_de,
-                  title: loc.title_de,
-                },
-              };
+              ];
             })
           : [],
     };

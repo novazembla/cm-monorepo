@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe("import geocoding provider", () => {
-  it("[BUG] F6 import geocoding uses the provider configured for imports", async () => {
+  it("import geocoding uses the provider configured for imports", async () => {
     useStubs({ autocomplete: "here", import: "nominatim" });
     await geo.geocodingGetAddressCandidates(
       ADDRESS,
@@ -99,7 +99,7 @@ describe("import geocoding provider", () => {
 });
 
 describe("geocoder requests", () => {
-  it("[BUG] F22 Nominatim receives the street URL-encoded once", async () => {
+  it("Nominatim receives the street URL-encoded once", async () => {
     useStubs();
     await new geo.GeoCoderNominatim().query(ADDRESS, "import");
     expect(stubs.nominatim.requests[0].query.get("street")).toBe(
@@ -107,20 +107,20 @@ describe("geocoder requests", () => {
     );
   });
 
-  it("[BUG] F22 Nominatim receives the post code as postalcode", async () => {
+  it("Nominatim receives the post code as postalcode", async () => {
     useStubs();
     await new geo.GeoCoderNominatim().query(ADDRESS, "import");
     expect(stubs.nominatim.requests[0].query.get("postalcode")).toBe("10117");
   });
 
-  it("[BUG] F22 HERE receives the street URL-encoded once", async () => {
+  it("HERE receives the street URL-encoded once", async () => {
     useStubs();
     await new geo.GeoCoderHere().query(ADDRESS, "import");
     const qq = stubs.here.requests[0].query.get("qq") ?? "";
     expect(qq.split(";")).toContain("street=Unter den Linden");
   });
 
-  it("[BUG] F22 Photon receives the location bias as lat and lon", async () => {
+  it("Photon receives the location bias as lat and lon", async () => {
     useStubs();
     await new geo.GeoCoderKomoot().query(
       ADDRESS,
@@ -161,7 +161,7 @@ describe("geocoder requests", () => {
 });
 
 describe("geocoder error handling", () => {
-  it("[BUG] F22 HERE answers a failed request with an empty FeatureCollection like the other providers", async () => {
+  it("HERE answers a failed request with an empty FeatureCollection like the other providers", async () => {
     useStubs();
     stubs.here.respondWith({ status: 400, body: { error: "bad request" } });
     stubs.nominatim.respondWith({
@@ -177,7 +177,7 @@ describe("geocoder error handling", () => {
     expect(here).toEqual({ type: "FeatureCollection", features: [] });
   });
 
-  it("[BUG] F22 a 4xx answer from HERE is logged as an error", async () => {
+  it("a 4xx answer from HERE is logged as an error", async () => {
     useStubs();
     stubs.here.respondWith({ status: 403, body: { error: "forbidden" } });
     const error = vi
@@ -191,7 +191,7 @@ describe("geocoder error handling", () => {
     expect(error.mock.calls.some(logged403)).toBe(true);
   });
 
-  it("[BUG] F22 a 4xx answer from Photon is logged as an error", async () => {
+  it("a 4xx answer from Photon is logged as an error", async () => {
     useStubs();
     stubs.komoot.respondWith({ status: 403, body: { error: "forbidden" } });
     const error = vi

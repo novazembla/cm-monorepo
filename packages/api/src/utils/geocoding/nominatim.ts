@@ -29,17 +29,17 @@ export class GeoCoderNominatim {
       let houseNumber = "";
 
       if (address.houseNumber && address.houseNumber.trim() !== "") {
-        houseNumber = `${encodeURIComponent(address.houseNumber.trim())}`;
+        houseNumber = address.houseNumber.trim();
       }
 
       if (address.street1 && address.street1.trim() !== "") {
-        street = `${encodeURIComponent(address.street1.trim())}`;
+        street = address.street1.trim();
       }
 
       if (address.street2 && address.street2.trim() !== "") {
         street = `${street}${
           street.length > 0 ? ", " : ""
-        } ${encodeURIComponent(address.street2.trim())}`;
+        } ${address.street2.trim()}`;
       }
 
       if (street.length > 0) {
@@ -49,7 +49,7 @@ export class GeoCoderNominatim {
       }
 
       if (address.postCode && address.postCode.trim() !== "") {
-        queryParams.postalCode = address.postCode.trim();
+        queryParams.postalcode = address.postCode.trim();
       }
 
       if (address.city && address.city.trim() !== "") {

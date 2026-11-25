@@ -1,5 +1,9 @@
 import type { Event, Prisma } from "../generated/prisma/client.js";
-import { daoEvent, daoEventGetDatesById } from "../dao/index.js";
+import {
+  daoEvent,
+  daoEventExpectDates,
+  daoEventGetDatesById,
+} from "../dao/index.js";
 import {
   daoUserQueryFirst,
   daoImage,
@@ -20,6 +24,12 @@ import { getApiConfig } from "../config/index.js";
 import { sendEmail } from "./serviceEmail.js";
 import { getSettings } from "./serviceSetting.js";
 
+/** an id as the form sends it (a number or its text) against a stored id */
+const sameId = (sent: unknown, stored: number) =>
+  sent !== null && sent !== undefined && sent !== "" && Number(sent) === stored;
+
+const time = (value: unknown) => new Date(value as string | Date).getTime();
+
 export const eventUpdate = async (
   ability: AppAbility,
   id: number,
@@ -27,7 +37,13 @@ export const eventUpdate = async (
 ): Promise<Event> => {
   const currentEventDates = await daoEventGetDatesById(ability, id);
 
-  // TODO: ANY!
+  // `null` means "not given", as it does when an event is created
+  const { isImported, ...rest } = data;
+
+  const sentDates: any[] | undefined = Array.isArray(data.dates)
+    ? data.dates
+    : undefined;
+
   const updateArgs: Prisma.EventUpdateInput = {
     dates: {
       update: [],
@@ -35,63 +51,65 @@ export const eventUpdate = async (
       deleteMany: [],
     },
   };
+  const dateArgs = updateArgs.dates as {
+    update: Prisma.EventDateUpdateWithWhereUniqueWithoutEventInput[];
+    create: Prisma.EventDateCreateWithoutEventInput[];
+    deleteMany: { id: number }[];
+  };
 
-  if (currentEventDates)
-    // first compile the id list of the event dates that have been removed
-    updateArgs.dates = currentEventDates.reduce((acc, date) => {
-      if (!acc) return acc;
+  // the stored dates that were not sent back are removed
+  for (const date of currentEventDates)
+    if (!sentDates?.some((d) => sameId(d.id, date.id)))
+      dateArgs.deleteMany.push({ id: date.id });
 
-      if (
-        Array.isArray(data.dates) &&
-        data.dates.find((d: any) => d.id === date.id)
-      )
-        return acc;
-      if (acc.deleteMany)
-        (acc.deleteMany as any[]).push({
-          id: date.id,
-        });
-      return acc;
-    }, updateArgs.dates);
+  for (const date of sentDates ?? []) {
+    const stored = currentEventDates.find((d) => sameId(date.id, d.id));
 
-  if (data.dates)
-    // now fill updates and deletes
-    updateArgs.dates = data.dates.reduce((acc: any, date: any) => {
-      if (!acc) return acc;
+    if (!stored) {
+      dateArgs.create.push({
+        date: date.date,
+        begin: date.begin,
+        end: date.end,
+      });
+      continue;
+    }
 
-      const dateInDb = currentEventDates.find((d: any) => d.id === date.id);
-      if (dateInDb) {
-        // found let's update if needed
-        if (
-          dateInDb.date !== date.date ||
-          dateInDb.begin ||
-          dateInDb.end !== date.end
-        )
-          // something has changed update the entry
-          acc.update.push({
-            data: {
-              date: date.date,
-              begin: date.begin,
-              end: date.end,
-            },
-            where: {
-              id: date.id,
-            },
-          });
-      } else if (acc.create) {
-        // create new event date
-        acc.create.push({
-          date: date.date,
-          begin: date.begin,
-          end: date.end,
-        });
-      }
-      return acc;
-    }, updateArgs.dates);
+    // a row that leaves out a value keeps the stored one, so the rule that the
+    // end does not lie before the begin sees both values
+    const changed = {
+      date: date.date ?? stored.date,
+      begin: date.begin ?? stored.begin,
+      end: date.end ?? stored.end,
+    };
 
-  const event: Event = await daoEvent.update(ability, id, {
-    ...data,
-    ...updateArgs,
-  });
+    // only a date that changed is written
+    if (
+      time(stored.date) !== time(changed.date) ||
+      time(stored.begin) !== time(changed.begin) ||
+      time(stored.end) !== time(changed.end)
+    )
+      dateArgs.update.push({
+        data: changed,
+        where: {
+          id: stored.id,
+        },
+      });
+  }
+
+  const event: Event = await daoEvent.update(
+    ability,
+    id,
+    {
+      ...rest,
+      ...(isImported === null || isImported === undefined
+        ? {}
+        : { isImported }),
+      ...updateArgs,
+    },
+    // the dates above were worked out from the stored ones: another save
+    // that changed them in the meantime must not be overwritten silently
+    { check: daoEventExpectDates(id, currentEventDates) }
+  );
 
   return event;
 };

@@ -56,7 +56,7 @@ describe("homepage", () => {
     ]);
   });
 
-  it("[BUG] F8 a missing mission statement page leaves it out and still returns the homepage", async () => {
+  it("a missing mission statement page leaves it out and still returns the homepage", async () => {
     const api = await startTestApi();
     const { loc } = await locationHighlight();
     await contentSetting("homepage", "missionStatementPage", { id: 999999 });
@@ -69,7 +69,7 @@ describe("homepage", () => {
     ]);
   });
 
-  it("[BUG] F8 a location highlight lists the location's term of the type-of-institution taxonomy", async () => {
+  it("a location highlight lists the location's term of the type-of-institution taxonomy", async () => {
     const api = await startTestApi();
     const { loc, term } = await locationHighlight();
 

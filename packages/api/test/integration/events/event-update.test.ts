@@ -273,7 +273,7 @@ describe("eventUpdate: fields and relations", () => {
 });
 
 describe("eventUpdate: known defects", () => {
-  it("[BUG] EV-1 removing all dates clears firstEventDate and lastEventDate", async () => {
+  it("removing all dates clears firstEventDate and lastEventDate", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ dates: 2 });
     const before = await testDb().event.findUnique({ where: { id: ev.id } });
@@ -359,7 +359,7 @@ describe("eventUpdate: known defects", () => {
     expect(idsOf(after.data?.events?.events)).toEqual([ev.id]);
   });
 
-  it("[BUG] KB-12301 eventUpdate with isImported: null leaves isImported unchanged", async () => {
+  it("eventUpdate with isImported: null leaves isImported unchanged", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ isImported: true });
     const editor = await api.loginAs("editor");

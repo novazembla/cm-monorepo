@@ -13,6 +13,7 @@ import {
   daoSharedMapTranslatedColumnsInRowToJson,
 } from "../dao/index.js";
 import { getApiConfig } from "../config/index.js";
+import { locationMapPoint } from "../utils/geocoding/index.js";
 
 // as the creation of the GEOJSON containing all for 10 minutes
 const GEOJSON_CACHE_KEY = "geojson-cache";
@@ -38,65 +39,66 @@ export const getGeoJson = async (
         },
       ];
 
-      try {
-        const and = req?.query?.and === "1" ? true : false;
-        const s = req?.query?.s ?? "";
-        let terms: any[] =
-          typeof req?.query?.terms === "string" &&
-          req?.query?.terms.trim() !== ""
-            ? req?.query?.terms.trim().split(",")
-            : [];
-        let subWhere: any[] = [];
+      const and = req?.query?.and === "1" ? true : false;
+      const s = req?.query?.s ?? "";
+      const termTexts =
+        typeof req?.query?.terms === "string"
+          ? req.query.terms
+              .split(",")
+              .map((t: string) => t.trim())
+              .filter((t: string) => t !== "")
+          : [];
+      const terms: number[] = termTexts.map((t: string) => Number(t));
 
-        terms = terms.map((t: string) => parseInt(t.trim()));
+      if (!terms.every((t) => Number.isInteger(t)))
+        throw new ApiError(httpStatus.BAD_REQUEST, "Invalid term id");
 
-        if (typeof s === "string" && s.trim() !== "") {
-          isDrillDown = true;
+      const subWhere: any[] = [];
+
+      if (typeof s === "string" && s.trim() !== "") {
+        isDrillDown = true;
+        subWhere.push({
+          fullText: {
+            contains: s.trim(),
+            mode: "insensitive",
+          },
+        });
+      }
+
+      if (terms.length > 0) {
+        if (and) {
+          // every term has to be on the location
+          subWhere.push(
+            ...terms.map((t) => ({
+              terms: {
+                some: {
+                  id: t,
+                },
+              },
+            }))
+          );
+        } else {
           subWhere.push({
-            fullText: {
-              contains: typeof s === "string" ? s.trim() : s,
-              mode: "insensitive",
+            terms: {
+              some: {
+                id: {
+                  in: terms,
+                },
+              },
             },
           });
         }
+      }
 
-        if (terms?.length > 0) {
-          if (and) {
-            subWhere = [
-              ...where,
-              ...terms.map((t: any) => ({
-                terms: {
-                  some: {
-                    id: t,
-                  },
-                },
-              })),
-            ];
-          } else {
-            subWhere.push({
-              terms: {
-                some: {
-                  id: {
-                    in: terms,
-                  },
-                },
-              },
-            });
-          }
+      if (subWhere.length) {
+        isDrillDown = true;
+        if (and) {
+          where = [...where, ...subWhere];
+        } else {
+          where.push({
+            OR: subWhere,
+          });
         }
-
-        if (subWhere?.length) {
-          isDrillDown = true;
-          if (and) {
-            where = [...where, ...subWhere];
-          } else {
-            where.push({
-              OR: subWhere,
-            });
-          }
-        }
-      } catch (err) {
-        // nothing to be done ...
       }
 
       res.set("Cache-control", `public, max-age=${GEOJSON_CACHE_EXPIRATION}`);
@@ -144,7 +146,11 @@ export const getGeoJson = async (
           type: "FeatureCollection",
           features:
             locations?.length > 0
-              ? locations.map((loc: any) => {
+              ? locations.flatMap((loc: any) => {
+                  // a location without coordinates is left off the map
+                  const point = locationMapPoint(loc);
+                  if (!point) return [];
+
                   let color = null;
                   let termId = null;
 
@@ -161,26 +167,28 @@ export const getGeoJson = async (
                       : config.defaultPinColor;
                   }
 
-                  return {
-                    type: "Feature",
-                    geometry: {
-                      coordinates: [loc?.lng ?? 0.0, loc?.lat ?? 0.0],
-                      type: "Point",
+                  return [
+                    {
+                      type: "Feature",
+                      geometry: {
+                        coordinates: [point.lng, point.lat],
+                        type: "Point",
+                      },
+                      properties: {
+                        id: `loc-${loc?.id}`,
+                        color: color ?? config.defaultPinColor,
+                        primaryTermId: termId,
+                        slug: daoSharedMapTranslatedColumnsInRowToJson(
+                          loc,
+                          "slug"
+                        ),
+                        title: daoSharedMapTranslatedColumnsInRowToJson(
+                          loc,
+                          "title"
+                        ),
+                      },
                     },
-                    properties: {
-                      id: `loc-${loc?.id}`,
-                      color: color ?? config.defaultPinColor,
-                      primaryTermId: termId,
-                      slug: daoSharedMapTranslatedColumnsInRowToJson(
-                        loc,
-                        "slug"
-                      ),
-                      title: daoSharedMapTranslatedColumnsInRowToJson(
-                        loc,
-                        "title"
-                      ),
-                    },
-                  };
+                  ];
                 })
               : [],
         };
@@ -189,6 +197,9 @@ export const getGeoJson = async (
         res.json(geoJson);
       }
     } catch (err) {
+      // a refused request keeps its own answer
+      if (err instanceof ApiError && err.statusCode < 500) throw err;
+
       logger.error(err);
       throw new ApiError(
         httpStatus.INTERNAL_SERVER_ERROR,
