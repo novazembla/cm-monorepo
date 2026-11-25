@@ -60,6 +60,7 @@ The rules are in runbook §10. In addition:
 
 ## 6. Known traps (check them when the area is touched)
 - **Path coupling:** `apps/backend/tsconfig*.json` uses `moduleResolution: "bundler"` plus `paths` entries into `node_modules/…/dist`. Every bump of a package named there must re-check them, and a removed package must leave the list.
+- **Speed and memory of an upgrade show only under load:** a light per-step gate passes a library that is several times slower or heavier; the full run then times out. When a long test's duration grows from step to step (check the ledger runs' file times), measure that library alone before blaming load. Example: jsdom 31 made the API's HTML-to-text helper about 3× slower and ran out of memory over a whole export; parse5 replaced it.
 - **Language in tests:** browser tests run in English. The test setup resets the language after each test; a test switches with `await i18n.changeLanguage("de")`. The app's default language is German.
 - **Locale-dependent UI** (date formats, separators, day names) is decided by the owner per language. Tests pin both languages.
 - **Text reads on non-input controls:** `expect.poll(() => el.textContent).toBe("…")` was more reliable than `toHaveTextContent(/^…$/)` in full forms.
