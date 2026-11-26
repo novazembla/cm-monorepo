@@ -224,7 +224,7 @@ A behaviour change can make a `[BUG]` test's scenario impossible (the owner chos
   - A multi-major step that fails its gate is split, not retried blindly.
 - **Installs** (`npm install`) run alone; the lockfile changes only in that step. After a dependency, build or toolchain change, `npm run verify:build`, alone.
 - **Migrations:** generated migrations are read in the report; `npm run verify:migrations` passes; nothing runs against a developer database; deploy steps go into the handover's deploy notes.
-- **Removing dependencies:** with the last use, in the same step; then `npm run fallow:dead-code` must report no finding the step left behind.
+- **Removing dependencies:** with the last use, in the same step; then `npm run fallow:dead-code`.
 - **Docker images** stay pinned. Changing one is its own step with its own baseline.
 
 ## 12. Running things in parallel, visual specs, flakiness

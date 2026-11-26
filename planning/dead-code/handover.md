@@ -10,16 +10,16 @@ This file is self-contained: it cites nothing in `work/`. After the round closes
 | Normal tests passed | 3928 (+1 failing for an environment reason, see §11) | 3929 |
 | `[BUG]` tests failing by assertion | 12 | 12 (same tests) |
 | Regressions | – | 0 |
-| Visual screenshots | not run | events and locations visual specs: 15 of 15 pass, no snapshot changed |
+| Visual screenshots | not run | events and locations visual specs (run `dead-code-wp1`): 15 of 15 pass within the Playwright threshold, no PNG written (a pass, not a byte comparison) |
 | `check-bugs --final` | 0 errors | 0 errors, 0 warnings |
-| `verify`, `verify:build` | `verify:build` OK | `verify:step` RESULT OK, `verify:build` OK |
+| `verify`, `verify:build` | `verify:build` OK | `verify:step` RESULT OK (run `dead-code-wp1b`), `verify:build` OK (run `dead-code-wp1`) |
 | `fallow:dead-code` | 64 issues (full), 11 (`--production`) | 0 and 0 |
 
 Count check:
 - `[BUG]`: 12 − 0 + 0 = 12;
 - passed: 3928 + 1 (the build smoke test is green again once the local config file is back) + 0 new − 0 deleted = 3929. No test was added, deleted or skipped.
 
-Commits after the last full run, and what was re-run for them: none. `6f9abb4c` is the tree of the full run `dead-code-wp1b`.
+Commits after the last full run, and what was re-run for them: none. `6f9abb4c` is the tree of the full run `dead-code-wp1b`. `verify:build` and the visual specs ran in `dead-code-wp1`; the tree then differed only by the FLAKE-15 line in `docs/testing/flaky-tests.md` and the restored gitignored `apps/api/culturemap.js`, so neither needed a re-run. After the handover was first written, one runbook sentence was reverted to a plain pointer removal (docs only, see §12).
 
 ## 2. Security
 ### Closed
@@ -84,15 +84,23 @@ To confirm by the owner: the two retitled tests (CSV-c3, L-CSV3) now say `unknow
   - `upload-config.test.ts`, which is FLAKE-15;
   - `unit/smoke/infrastructure.test.ts › … the whole API barrel …`, a new sighting, recorded under FLAKE-15.
 
-  Both files passed alone, three times in a row. The re-run `dead-code-wp1b` was clean.
+  Both files passed alone, three times in a row. The full re-run `dead-code-wp1b` was made because the owner had restored the config file (the build smoke test needed a run on the real setup), not to turn the timeouts green; it was clean.
 
 ## 12. Open points for the owner
-None.
+### Q4 Root listing of `@prisma/adapter-pg` (deviation from D2 as approved)
+- **Context:** D2 said "move `@prisma/adapter-pg` from the root to `packages/api`". `e2e/support/db.ts` imports it at the root, so a strict move left fallow reporting it as unlisted. The step lists it in `packages/api` `dependencies` and keeps it at the root under `devDependencies` (like `pg`). D2 in `decisions.md` was reworded to say so.
+- **Options:** (a) accept as committed; (b) a strict move, with the e2e support reaching the adapter another way (a follow-up step).
+- **Recommendation:** (a). The versions are the same, production installs get it through `packages/api`, and the e2e import stays plain.
+### Q5 Runbook sentence on removing dependencies
+- **Context:** `docs/runbook.md` §12 pointed at the deleted backlog file. The pointer clause is now removed, and the sentence reads "…in the same step; then `npm run fallow:dead-code`." An earlier wording in this round added a new rule ("must report no finding the step left behind"); it was reverted, because a runbook rule change is a process decision.
+- **Options:** (a) keep the plain removal; (b) adopt the stricter sentence as a process rule.
+- **Recommendation:** (a), unless you want fallow at zero to become a standing gate.
 
 ## 13. Leads for the next round
 - Import column assignment (in `planning/backlog/leads.md`): a CSV with an extra column the user does not want can never be processed, because "Schedule" requires every column to be assigned.
 
 ## 14. Not verified for this handover
 - The full visual suite (only the events and locations visual specs ran).
+- Local `.env` files: `packages/api/.env` and `apps/api/.env` were found missing (checked by name only) after the same branch reset. The gates passed without them; whether they existed before is for the owner to say.
 - The deploy script itself (not run; read only).
 - The dead-code delta in a worktree at the round start was not run separately. The baseline fallow reports were taken on the start commit, with the generated client present.
