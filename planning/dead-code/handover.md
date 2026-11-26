@@ -91,16 +91,18 @@ To confirm by the owner: the two retitled tests (CSV-c3, L-CSV3) now say `unknow
 - **Context:** D2 said "move `@prisma/adapter-pg` from the root to `packages/api`". `e2e/support/db.ts` imports it at the root, so a strict move left fallow reporting it as unlisted. The step lists it in `packages/api` `dependencies` and keeps it at the root under `devDependencies` (like `pg`). D2 in `decisions.md` was reworded to say so.
 - **Options:** (a) accept as committed; (b) a strict move, with the e2e support reaching the adapter another way (a follow-up step).
 - **Recommendation:** (a). The versions are the same, production installs get it through `packages/api`, and the e2e import stays plain.
+- **Answer:** (a), owner 2026-11-26 (D5).
 ### Q5 Runbook sentence on removing dependencies
 - **Context:** `docs/runbook.md` §12 pointed at the deleted backlog file. The pointer clause is now removed, and the sentence reads "…in the same step; then `npm run fallow:dead-code`." An earlier wording in this round added a new rule ("must report no finding the step left behind"); it was reverted, because a runbook rule change is a process decision.
 - **Options:** (a) keep the plain removal; (b) adopt the stricter sentence as a process rule.
 - **Recommendation:** (a), unless you want fallow at zero to become a standing gate.
+- **Answer:** (a), owner 2026-11-26 (D6).
 
 ## 13. Leads for the next round
 - Import column assignment (in `planning/backlog/leads.md`): a CSV with an extra column the user does not want can never be processed, because "Schedule" requires every column to be assigned.
 
 ## 14. Not verified for this handover
 - The full visual suite (only the events and locations visual specs ran).
-- Local `.env` files: `packages/api/.env` and `apps/api/.env` were found missing (checked by name only) after the same branch reset. The gates passed without them; whether they existed before is for the owner to say.
+- Local `.env` files: `packages/api/.env` and `apps/api/.env` were found missing (checked by name only) after the same branch reset. The gates passed without them; the owner says they are not meant to exist.
 - The deploy script itself (not run; read only).
 - The dead-code delta in a worktree at the round start was not run separately. The baseline fallow reports were taken on the start commit, with the generated client present.

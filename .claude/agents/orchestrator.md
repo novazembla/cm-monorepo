@@ -80,6 +80,7 @@ Contents: runbook §6. In practice:
 - **Security guards** in UI components (e.g. disabled options a role must not reach) must hold on every input path: click, keys, typeahead, programmatic. Pin them with a green test when the component changes.
 - **`check-bugs` and `.rejects`:** a Vitest `.rejects` mismatch may be classified as a crash; the workaround `.then(() => "resolved", () => "rejected")` plus `toBe("rejected")` always works.
 - **Type checks of tests:** only the admin tests are in a checked project (`verify:types:admin-tests`). API, core, script and e2e test files are not; type-check new ones separately.
+- **Ignored files gone after a branch reset:** moving the checkout from an old commit that still tracked a now-ignored file deletes it (round `dead-code`: `apps/api/culturemap.js` and the generated Prisma client). The baseline then fails on types or the build smoke test. Before the baseline, check `git reflog` for resets and that `apps/api/culturemap.js` and `packages/api/src/generated/prisma/client.ts` exist; regenerate the client with `npm run package:api:db:generate`, and ask the owner for the config file.
 - **Expected noise:** thousands of Emotion `:first-child` SSR warnings in test logs (harmless). Known flakes: `docs/testing/flaky-tests.md`.
 
 ## 8. Talking to the owner

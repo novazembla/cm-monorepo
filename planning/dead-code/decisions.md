@@ -48,3 +48,19 @@
 - **Who:** owner, 2026-11-26 (Q3 a).
 - **Kind:** rule.
 - **Undo:** revert the WP1 commit.
+
+### D5 `@prisma/adapter-pg` stays listed at the root as a dev dependency
+- **What:** listed in `packages/api` `dependencies` and in the root `devDependencies` (the e2e support imports it), instead of the strict move D2 described.
+- **Alternatives:** a strict move, with the e2e support reaching the adapter another way.
+- **Who:** owner, 2026-11-26 (handover Q4 a).
+- **Kind:** round.
+- **Undo:** move the root entry back, or remove it.
+
+### D6 Runbook: the dependency-removal sentence loses only its backlog pointer
+- **What:** `docs/runbook.md` reads "…in the same step; then `npm run fallow:dead-code`." No new rule that fallow must be at zero.
+- **Alternatives:** make fallow at zero a standing rule.
+- **Who:** owner, 2026-11-26 (handover Q5 a).
+- **Kind:** process (no change beyond the pointer removal).
+- **Undo:** none needed.
+
+Environment note (owner, 2026-11-26): `packages/api/.env` and `apps/api/.env` are not meant to exist.
