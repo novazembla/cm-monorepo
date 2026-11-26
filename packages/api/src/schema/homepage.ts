@@ -10,6 +10,9 @@ import {
   daoTour,
   daoEvent,
   daoPage,
+  publicTourStops,
+  publicTourStopsWhere,
+  tourStopOrderBy,
   daoSharedMapTranslatedColumnsInRowToJson,
   daoSharedGetTranslatedSelectColumns,
 } from "../dao/index.js";
@@ -271,6 +274,7 @@ builder.queryFields((t) => ({
                   location: {
                     select: {
                       id: true,
+                      status: true,
                       lat: true,
                       lng: true,
                       ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
@@ -309,11 +313,8 @@ builder.queryFields((t) => ({
                     },
                   },
                 },
-                where: {
-                  location: {
-                    status: PublishStatus.PUBLISHED,
-                  },
-                },
+                where: publicTourStopsWhere,
+                orderBy: tourStopOrderBy,
               },
             },
             orderBy: {
@@ -344,7 +345,7 @@ builder.queryFields((t) => ({
                       asTrimmedText
                     ),
                     tourStops:
-                      item?.tourStops.map((ts: any) => ({
+                      publicTourStops(item?.tourStops ?? []).map((ts: any) => ({
                         id: ts.id,
                         number: ts.number,
                         title: daoSharedMapTranslatedColumnsInRowToJson(

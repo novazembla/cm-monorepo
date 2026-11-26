@@ -128,7 +128,7 @@ describe("sitemap: tours", () => {
 });
 
 describe("sitemap: tour stop numbering", () => {
-  it("[BUG] KB-10304 a stop whose location is unpublished is not listed and the other stop URLs use the public numbering 1..n (T-H12)", async () => {
+  it("a stop whose location is unpublished is not listed and the other stop URLs use the public numbering 1..n (T-H12)", async () => {
     const { tour } = await tourWithStops([
       PublishStatus.PUBLISHED,
       PublishStatus.DRAFT,
@@ -140,7 +140,7 @@ describe("sitemap: tour stop numbering", () => {
     expect(stopPaths(tour.slug)).toEqual(expectedStopPaths(tour.slug, [1, 2]));
   });
 
-  it("[BUG] KB-10304 stop URLs use the public numbering 1..n when the stored numbers have a gap (T-H13)", async () => {
+  it("stop URLs use the public numbering 1..n when the stored numbers have a gap (T-H13)", async () => {
     const f = getFactories();
     const tour = await f.tour();
     for (const number of [1, 3]) {

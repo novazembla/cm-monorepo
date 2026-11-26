@@ -44,9 +44,8 @@ Shared causes in code (rules above). `check-bugs --pattern <slug>` lists the bug
 
 | Pattern | What goes wrong | Code (every copy) | Generic fix |
 |---|---|---|---|
-| `tour-stop-numbering` | a stop's number is counted and written without a lock, and the tour is then renumbered from a stale read, or not at all because the lookup uses the deleted stop's id | `packages/api/src/dao/tourStop.ts › tourStopDeclaration` (`afterWrite`), `› daoTourStopForceReorder`, `› daoTourStopDelete` | renumber by tour id inside one locked (or serializable) transaction after every create, delete and reorder, and return the row as stored afterwards |
-| `tour-stop-public-numbering` | public lists of a tour's stops use the stored numbers and skip the location-status filter, instead of the public numbering 1..n after filtering | correct logic only in `packages/api/src/schema/tour.ts › Tour` (`tourStops` resolver); copies without it `packages/api/src/schema/homepage.ts › builder.queryFields` (tour highlights: filter, stored numbers), `packages/api/src/scripts/generateSitemaps.ts › buildSitemaps` (stop URLs: no filter, stored numbers) | one shared "public stops of a tour" helper (filter by location status, order by number, renumber 1..n) used by all three |
 | `star-hardcoded-not-schema` | the required star comes from a hard-coded prop (`isRequired`) instead of the schema, so star and rule disagree | `apps/backend/src/modules/Settings/forms/UpdateForm.tsx` (hand-set stars) | derive the star from the schema (`yupIsFieldRequired`) everywhere |
+| `tour-stop-public-numbering` | a public read of a tour's stops uses the stored number, or no stops at all, instead of the public numbering 1..n after the location filter | `packages/api/src/dao/tourStop.ts › daoTourStopRead` (stop number and its `tour`), the correct logic is `› publicTourStops` | `daoTourStopRead` numbers the stop and loads its tour's stops through `publicTourStops` |
 
 ## Area notes
 

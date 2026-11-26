@@ -181,7 +181,7 @@ describe("tourStopRead: anonymous", () => {
 });
 
 describe("tourStopRead: locationId", () => {
-  it("[BUG] KB-10202 tourStopRead returns the id of the stop's location as locationId (T-S5)", async () => {
+  it("tourStopRead returns the id of the stop's location as locationId (T-S5)", async () => {
     const api = await startTestApi();
     const { stop, loc } = await stopIn();
     const editor = await api.loginAs("editor");
@@ -194,5 +194,60 @@ describe("tourStopRead: locationId", () => {
 
     expect(res.errors).toBeUndefined();
     expect(res.data.tourStopRead.locationId).toBe(loc.id);
+  });
+});
+
+describe("tourStopRead: public numbering of the stop and of its tour", () => {
+  /** stops 1, 2, 3 of a published tour; the location of stop 2 is a draft */
+  async function tourWithDraftMiddleStop() {
+    const f = getFactories();
+    const tour = await f.tour();
+    const stops: number[] = [];
+    for (const [k, status] of [
+      PublishStatus.PUBLISHED,
+      PublishStatus.DRAFT,
+      PublishStatus.PUBLISHED,
+    ].entries())
+      stops.push(
+        (
+          await f.tourStop({
+            tourId: tour.id,
+            locationId: (await f.location({ status })).id,
+            ownerFromTour: true,
+            number: k + 1,
+          })
+        ).id
+      );
+    return { tour, stops };
+  }
+
+  it("[BUG] KB-20401 an anonymous tourStopRead answers the public number of the stop, as tour does (T-S25)", async () => {
+    const api = await startTestApi();
+    const { stops } = await tourWithDraftMiddleStop();
+
+    const res = await api.gql(
+      "query ($id: Int!) { tourStopRead(id: $id) { id number } }",
+      { id: stops[2] }
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect(res.data.tourStopRead.number).toBe(2);
+  });
+
+  it("[BUG] KB-20401 an anonymous tourStopRead answers the tour with its public stops and their count, as tour does (T-S26)", async () => {
+    const api = await startTestApi();
+    const { stops } = await tourWithDraftMiddleStop();
+
+    const res = await api.gql(
+      "query ($id: Int!) { tourStopRead(id: $id) { tour { tourStopCount tourStops { id number } } } }",
+      { id: stops[2] }
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect(res.data.tourStopRead.tour.tourStopCount).toBe(2);
+    expect(res.data.tourStopRead.tour.tourStops).toEqual([
+      { id: stops[0], number: 1 },
+      { id: stops[2], number: 2 },
+    ]);
   });
 });

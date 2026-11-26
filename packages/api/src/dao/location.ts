@@ -197,7 +197,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
 
   // a location that a tour stop uses stays; the check and the delete are one transaction
   beforeDelete: async (id, tx) => {
-    const stopCount = await tx.tourStop.count({ where: { loactionId: id } });
+    const stopCount = await tx.tourStop.count({ where: { locationId: id } });
 
     if (stopCount > 0)
       throw new ApiError(

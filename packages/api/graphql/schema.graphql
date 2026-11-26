@@ -621,7 +621,7 @@ type TourStop {
   id: Int!
   images: [Image]
   location: Location
-  locationId: Int
+  locationId: Int!
   metaDesc: JSON
   number: Int
   teaser: JSON
@@ -633,7 +633,6 @@ type TourStop {
 
 input TourStopCreateInput {
   description: JSON!
-  images: JSON
   locationId: Int!
   metaDesc: JSON
   teaser: JSON!

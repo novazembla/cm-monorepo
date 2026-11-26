@@ -112,7 +112,7 @@ describe("locationDelete", () => {
         null,
       stop:
         (await testDb().tourStop.findUnique({ where: { id: stop.id } }))
-          ?.loactionId ?? null,
+          ?.locationId ?? null,
     }).toEqual({ refused: true, location: loc.id, stop: loc.id });
   });
 
@@ -144,7 +144,7 @@ describe("locationDelete", () => {
         null,
       stop:
         (await testDb().tourStop.findUnique({ where: { id: stop.id } }))
-          ?.loactionId ?? null,
+          ?.locationId ?? null,
     }).toEqual({ location: own.id, stop: own.id });
   });
 });

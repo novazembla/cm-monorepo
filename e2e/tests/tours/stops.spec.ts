@@ -114,7 +114,7 @@ test.describe("Tour stops @tours", () => {
       where: { tourId: t.tour.id },
       orderBy: { number: "asc" },
     });
-    expect(rows.map((r) => [r.id, r.loactionId])).toEqual([
+    expect(rows.map((r) => [r.id, r.locationId])).toEqual([
       [domStop, dom.id],
       [turmStop, turm.id],
     ]);
@@ -183,7 +183,7 @@ test.describe("Tour stops @tours", () => {
     await expect(stopMarkers(page)).toHaveText(["1", "2", "3"]);
   });
 
-  test("[BUG] KB-812 after deleting stop 2 of 3 the path editor's stop markers show the remaining stops as 1 and 2 (T-P7)", async ({
+  test("after deleting stop 2 of 3 the path editor's stop markers show the remaining stops as 1 and 2 (T-P7)", async ({
     page,
   }) => {
     const t = await editableTour(f, {

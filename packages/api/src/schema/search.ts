@@ -8,6 +8,7 @@ import {
   daoSharedGetTranslatedSelectColumns,
   daoSharedMapTranslatedColumnsInRowToJson,
   daoTour,
+  publicTourStopsWhere,
   startOfBerlinDay,
 } from "../dao/index.js";
 import { getApiConfig } from "../config/index.js";
@@ -402,7 +403,6 @@ builder.queryFields((t) => ({
           });
         }
       }
-      /// tour stop count ... TODO:
       if (modules.includes("tour")) {
         const tours = await daoTour.query(defineAbilityFor(null), {
           where: {
@@ -421,9 +421,9 @@ builder.queryFields((t) => ({
             //   },
             // },
             // orderNumber: true,
-            // _count: {
-            //   select: { tourStops: true },
-            // },
+            _count: {
+              select: { tourStops: { where: publicTourStopsWhere } },
+            },
           },
           orderBy: {
             orderNumber: "asc",

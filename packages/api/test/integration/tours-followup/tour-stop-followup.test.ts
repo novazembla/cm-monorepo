@@ -10,7 +10,7 @@ import { startTestApi } from "../../support/api";
 import { testDb } from "../../support/db";
 
 describe("tour stop table", () => {
-  it("[BUG] KB-10202 the tour stop table's location column is named locationId", async () => {
+  it("the tour stop table's location column is named locationId", async () => {
     const rows = await testDb().$queryRawUnsafe<{ column_name: string }[]>(
       `SELECT column_name FROM information_schema.columns WHERE table_name = 'TourStop'`
     );
@@ -23,7 +23,7 @@ describe("tour stop table", () => {
 });
 
 describe("tour stop create input", () => {
-  it("[BUG] KB-10203 the tour stop create input has no images field", async () => {
+  it("the tour stop create input has no images field", async () => {
     const api = await startTestApi();
 
     const res = await api.gql(

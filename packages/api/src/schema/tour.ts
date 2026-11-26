@@ -1,5 +1,4 @@
 import { parseResolveInfo } from "graphql-parse-resolve-info";
-import { PublishStatus } from "@culturemap/core";
 import httpStatus from "http-status";
 import type { Tour as TourRow } from "../generated/prisma/client.js";
 
@@ -13,6 +12,7 @@ import {
   daoTour,
   daoTourGetForStopWork,
   daoTourStopReorder,
+  publicTourStops,
 } from "../dao/index.js";
 
 import { builder } from "./builder.js";
@@ -53,48 +53,26 @@ Tour.implement({
     orderNumber: t.exposeInt("orderNumber"),
     tourStopCount: t.int({
       resolve: (parent, _args, ctx) => {
-        if (apiUserCan(ctx, "tourReadOwn")) {
-          if ((parent as any)?._count?.tourStops)
-            return (parent as any)?._count?.tourStops;
+        // a list query counts in the database, for the caller's own view
+        const counted = parent._count?.tourStops;
+        if (typeof counted === "number") return counted;
 
-          return (parent as any)?.tourStops?.length ?? 0;
-        }
+        const stops = parent.tourStops;
+        if (!Array.isArray(stops)) return 0;
 
-        if (
-          !Array.isArray((parent as any)?.tourStops) ||
-          !(parent as any)?.tourStops?.length
-        )
-          return 0;
-
-        return (parent as any)?.tourStops.reduce((count: number, stop: any) => {
-          if (stop?.location?.status === PublishStatus.PUBLISHED)
-            return ++count;
-          return count;
-        }, 0);
+        return apiUserCan(ctx, "tourReadOwn")
+          ? stops.length
+          : publicTourStops(stops).length;
       },
     }),
     tourStops: t.field({
       type: [TourStop],
       nullable: { list: true, items: true },
       resolve: (parent, _args, ctx) => {
-        if (apiUserCan(ctx, "tourReadOwn")) return (parent as any)?.tourStops;
+        // the include loads the stops in the order of their numbers
+        if (apiUserCan(ctx, "tourReadOwn")) return parent.tourStops;
 
-        if (
-          !Array.isArray((parent as any)?.tourStops) ||
-          !(parent as any)?.tourStops?.length
-        )
-          return [];
-
-        const stops = (parent as any)?.tourStops.filter(
-          (stop: any) => stop?.location?.status === PublishStatus.PUBLISHED
-        );
-
-        return stops.map((stop: any, index: number) => {
-          return {
-            ...stop,
-            number: index + 1,
-          };
-        });
+        return publicTourStops(parent.tourStops ?? []);
       },
     }),
     modules: t.field({
@@ -257,18 +235,24 @@ builder.mutationFields((t) => ({
     },
     // the tour is checked in the resolver, before its stops are touched
     authScopes: { permission: "tourUpdateOwn" },
-    resolve: async (_root, args, ctx) => {
+    resolve: async (_root, args, ctx, info) => {
       const currentTour = await daoTourGetForStopWork(ctx.ability, args.id);
 
-      if (!currentTour || !Array.isArray(args.data) || args.data.length <= 1)
+      if (!currentTour || !Array.isArray(args.data) || args.data.length < 1)
         throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
 
-      const count = await daoTourStopReorder(args.id, args.data);
+      await daoTourStopReorder(args.id, args.data);
 
-      if (count !== args.data.length)
-        throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
+      // the answer is the tour as the reorder left it
+      const fields = new Set(
+        Object.keys(parseResolveInfo(info)?.fieldsByTypeName?.Tour ?? {})
+      );
 
-      return currentTour;
+      return daoTour.getFirst(
+        ctx.ability,
+        { id: args.id },
+        { include: daoTour.includeFor("single", ctx.ability, fields) }
+      );
     },
   }),
 

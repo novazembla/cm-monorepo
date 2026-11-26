@@ -220,3 +220,114 @@ describe("tour: single record", () => {
     ).toEqual(line);
   });
 });
+
+describe("tour: the stops of a tour carry their location id and the stop count follows the caller's view", () => {
+  async function tourWithDraftLocationStop() {
+    const f = getFactories();
+    const tour = await f.tour();
+    const places = [
+      await f.location(),
+      await f.location({ status: DRAFT }),
+      await f.location(),
+    ];
+    const stops: number[] = [];
+    for (const [k, place] of places.entries())
+      stops.push(
+        (
+          await f.tourStop({
+            tourId: tour.id,
+            locationId: place.id,
+            ownerFromTour: true,
+            number: k + 1,
+          })
+        ).id
+      );
+    return { tour, places, stops };
+  }
+
+  const callers = [
+    { caller: "editor", visible: [0, 1, 2] },
+    { caller: "anonymous", visible: [0, 2] },
+  ];
+
+  it.each(callers)(
+    "tour(id) answers locationId on every stop and the stop count alone ($caller)",
+    async ({ caller, visible }) => {
+      const api = await startTestApi();
+      const { tour, places } = await tourWithDraftLocationStop();
+      const as = caller === "editor" ? await api.loginAs("editor") : undefined;
+      const opts = as ? { as } : undefined;
+
+      const stops = await api.gql(
+        `query ($id: Int) { tour(id: $id) { tourStops { locationId } } }`,
+        { id: tour.id },
+        opts
+      );
+      const count = await api.gql(
+        `query ($id: Int) { tour(id: $id) { tourStopCount } }`,
+        { id: tour.id },
+        opts
+      );
+
+      expect(stops.errors).toBeUndefined();
+      expect(stops.data.tour.tourStops).toEqual(
+        visible.map((k) => ({ locationId: places[k].id }))
+      );
+      expect(count.errors).toBeUndefined();
+      expect(count.data.tour.tourStopCount).toBe(visible.length);
+    }
+  );
+
+  it.each(callers)(
+    "tours answers locationId on every stop ($caller)",
+    async ({ caller, visible }) => {
+      const api = await startTestApi();
+      const { tour, places } = await tourWithDraftLocationStop();
+      const as = caller === "editor" ? await api.loginAs("editor") : undefined;
+
+      const res = await api.gql(
+        `query ($where: JSON) { tours(where: $where) { tours { tourStops { locationId } } } }`,
+        { where: { id: tour.id } },
+        as ? { as } : undefined
+      );
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data.tours.tours[0].tourStops).toEqual(
+        visible.map((k) => ({ locationId: places[k].id }))
+      );
+    }
+  );
+
+  it("tourReorderTourStops answers the stops with their location id and the stop count alone", async () => {
+    const api = await startTestApi();
+    const { tour, places, stops } = await tourWithDraftLocationStop();
+    const editor = await api.loginAs("editor");
+    const mutation = (fields: string) => `
+      mutation ($id: Int!, $data: [TourStopOrderInput]!) {
+        tourReorderTourStops(id: $id, data: $data) { ${fields} }
+      }`;
+    const data = [
+      { id: stops[2], number: 1 },
+      { id: stops[1], number: 2 },
+      { id: stops[0], number: 3 },
+    ];
+
+    const withStops = await api.gql(
+      mutation("tourStops { locationId }"),
+      { id: tour.id, data },
+      { as: editor }
+    );
+    const countOnly = await api.gql(
+      mutation("tourStopCount"),
+      { id: tour.id, data },
+      { as: editor }
+    );
+
+    expect(withStops.errors).toBeUndefined();
+    expect(withStops.data.tourReorderTourStops.tourStops).toEqual(
+      [2, 1, 0].map((k) => ({ locationId: places[k].id }))
+    );
+    expect(countOnly.errors).toBeUndefined();
+    expect(countOnly.data.tourReorderTourStops.tourStopCount).toBe(3);
+  });
+});

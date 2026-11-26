@@ -334,8 +334,8 @@ model TourStop {
   number Int? @default(1)
   images Image[]
 
-  loactionId Int
-  location   Location? @relation(fields: [loactionId], references: [id], onDelete: Restrict)
+  locationId Int
+  location   Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
 
 
   tourId Int?

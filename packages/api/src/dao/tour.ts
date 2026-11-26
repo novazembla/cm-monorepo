@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { type Tour, Prisma } from "../generated/prisma/client.js";
-import { PublishStatus, caslSubject } from "@culturemap/core";
+import { caslSubject } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
 import { ApiError } from "../utils/index.js";
@@ -10,6 +10,7 @@ import { getPrismaClient } from "../db/client.js";
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
 import { defineModelDao } from "./model.js";
+import { publicTourStopsWhere, tourStopOrderBy } from "./tourStop.js";
 import type { ModelDeclaration } from "./model.js";
 
 export const daoTourFullTextKeys = [
@@ -42,6 +43,13 @@ const heroImageSelect = {
   },
 };
 
+/** the stop count of a tour as the caller sees it: a reader of published locations counts the stops at them */
+const stopCountSelect = (publicOnly: boolean) => ({
+  select: {
+    tourStops: publicOnly ? { where: publicTourStopsWhere } : true,
+  },
+});
+
 const tourDeclaration: ModelDeclaration<Tour> = {
   model: "Tour",
   prismaModel: "Tour",
@@ -68,18 +76,14 @@ const tourDeclaration: ModelDeclaration<Tour> = {
   },
 
   includes: {
-    list: (fields) => {
+    list: (fields, _view, ability) => {
       let include: Prisma.TourInclude = {};
 
+      // a reader of published locations only counts and lists the stops at them
+      const publicOnly = readShape(ability, "Location").publishedOnly;
+
       if (fields.has("tourStopCount"))
-        include = {
-          ...include,
-          _count: {
-            select: {
-              tourStops: true,
-            },
-          },
-        };
+        include = { ...include, _count: stopCountSelect(publicOnly) };
 
       if (fields.has("heroImage"))
         include = { ...include, heroImage: heroImageSelect };
@@ -90,6 +94,7 @@ const tourDeclaration: ModelDeclaration<Tour> = {
           tourStops: {
             select: {
               id: true,
+              locationId: true,
               ...daoSharedGetTranslatedSelectColumns([
                 "title",
                 "teaser",
@@ -108,6 +113,8 @@ const tourDeclaration: ModelDeclaration<Tour> = {
                 },
               },
             },
+            where: publicOnly ? publicTourStopsWhere : undefined,
+            orderBy: tourStopOrderBy,
           },
         };
 
@@ -117,12 +124,19 @@ const tourDeclaration: ModelDeclaration<Tour> = {
     single: (fields, _view, ability) => {
       let include: Prisma.TourInclude = {};
 
+      if (fields.has("tourStopCount"))
+        include = {
+          ...include,
+          _count: stopCountSelect(readShape(ability, "Location").publishedOnly),
+        };
+
       if (fields.has("tourStops"))
         include = {
           ...include,
           tourStops: {
             select: {
               id: true,
+              locationId: true,
               number: true,
               ...daoSharedGetTranslatedSelectColumns([
                 "title",
@@ -171,18 +185,10 @@ const tourDeclaration: ModelDeclaration<Tour> = {
             },
             // the stops of a caller who reads published locations only leave
             // out the stops at locations that are not published
-            where: {
-              ...(readShape(ability, "Location").publishedOnly
-                ? {
-                    location: {
-                      status: PublishStatus.PUBLISHED,
-                    },
-                  }
-                : {}),
-            },
-            orderBy: {
-              number: "asc",
-            },
+            where: readShape(ability, "Location").publishedOnly
+              ? publicTourStopsWhere
+              : undefined,
+            orderBy: tourStopOrderBy,
           },
         };
 
@@ -203,7 +209,7 @@ const tourDeclaration: ModelDeclaration<Tour> = {
     if (count > 0)
       throw new ApiError(
         httpStatus.BAD_REQUEST,
-        `You cannot delete the tour as it still has ${count} terms`
+        `You cannot delete the tour as it still has ${count} stops`
       );
   },
 };

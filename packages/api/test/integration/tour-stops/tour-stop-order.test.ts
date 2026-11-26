@@ -82,7 +82,7 @@ describe("tourReorderTourStops", () => {
     ]);
   });
 
-  it("[BUG] KB-10207 reordering a tour with exactly one stop succeeds and keeps number 1 (T-S16)", async () => {
+  it("reordering a tour with exactly one stop succeeds and keeps number 1 (T-S16)", async () => {
     const api = await startTestApi();
     const { tour, stops } = await tourWithStops(1);
     const editor = await api.loginAs("editor");
@@ -97,7 +97,7 @@ describe("tourReorderTourStops", () => {
     expect(await storedNumbers(tour.id)).toEqual({ [stops[0]]: 1 });
   });
 
-  it("[BUG] KB-10208 tourReorderTourStops answers the tour with its stops in the new order (T-S17)", async () => {
+  it("tourReorderTourStops answers the tour with its stops in the new order (T-S17)", async () => {
     const api = await startTestApi();
     const { tour, stops } = await tourWithStops(3);
     const [a, b, c] = stops;
@@ -157,34 +157,25 @@ describe("tourReorderTourStops", () => {
 });
 
 describe("order of the stops in tour queries", () => {
-  it("[BUG] KB-813 the tours list returns a tour's stops ordered by number (editor) (T-S23)", async () => {
-    const api = await startTestApi();
-    const { tour, inOrder } = await tourWithStopsInsertedBackwards();
-    const editor = await api.loginAs("editor");
+  it.each([["editor"], ["anonymous"]])(
+    "the tours list returns a tour's stops ordered by number (%s) (T-S23)",
+    async (caller) => {
+      const api = await startTestApi();
+      const { tour, inOrder } = await tourWithStopsInsertedBackwards();
+      const as = caller === "editor" ? await api.loginAs("editor") : undefined;
 
-    const res = await api.gql(
-      TOURS_STOPS,
-      { where: { id: tour.id } },
-      { as: editor }
-    );
+      const res = await api.gql(
+        TOURS_STOPS,
+        { where: { id: tour.id } },
+        as ? { as } : undefined
+      );
 
-    expect(res.errors).toBeUndefined();
-    expect(res.data.tours.tours[0].tourStops).toEqual(
-      inOrder.map((id, k) => ({ id, number: k + 1 }))
-    );
-  });
-
-  it("[BUG] KB-813 the tours list returns a tour's stops ordered by number (anonymous) (T-S23)", async () => {
-    const api = await startTestApi();
-    const { tour, inOrder } = await tourWithStopsInsertedBackwards();
-
-    const res = await api.gql(TOURS_STOPS, { where: { id: tour.id } });
-
-    expect(res.errors).toBeUndefined();
-    expect(res.data.tours.tours[0].tourStops).toEqual(
-      inOrder.map((id, k) => ({ id, number: k + 1 }))
-    );
-  });
+      expect(res.errors).toBeUndefined();
+      expect(res.data.tours.tours[0].tourStops).toEqual(
+        inOrder.map((id, k) => ({ id, number: k + 1 }))
+      );
+    }
+  );
 
   it("tour(id) returns the stops ordered by number (T-S24)", async () => {
     const api = await startTestApi();

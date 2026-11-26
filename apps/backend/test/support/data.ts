@@ -567,7 +567,7 @@ export const tourWithoutStopsFixture = (
 
 /**
  * One stop as returned by `tourStopRead` (UpdateTourStop). Default: id 51, number 1, tour 31,
- * location 21, hero image 321, gallery images 322/323. `locationId` is null as the API returns it
+ * location 21, hero image 321, gallery images 322/323. `locationId` is the id of the location
  * (the screen reads `location.id`).
  */
 export const tourStopFixture = (overrides: Record<string, unknown> = {}) => ({
@@ -577,7 +577,7 @@ export const tourStopFixture = (overrides: Record<string, unknown> = {}) => ({
   teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
   description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },
   metaDesc: { de: "Meta", en: "Meta en" },
-  locationId: null,
+  locationId: 21,
   createdAt: "2030-01-01T00:00:00.000Z",
   updatedAt: "2030-01-02T00:00:00.000Z",
   location: { id: 21, title: { de: "Ort 1", en: "Place 1" } },

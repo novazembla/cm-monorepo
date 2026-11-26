@@ -243,7 +243,7 @@ describe("tours: tourStopCount and stops", () => {
     });
   });
 
-  it("[BUG] KB-10104 an anonymous tours query selecting tourStopCount without tourStops returns the number of stops at published locations (T-A7)", async () => {
+  it("an anonymous tours query selecting tourStopCount without tourStops returns the number of stops at published locations (T-A7)", async () => {
     const api = await startTestApi();
     const { tour } = await tourWithMixedStops({ de: "rundgang", en: "walk" });
 

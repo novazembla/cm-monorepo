@@ -303,7 +303,7 @@ describe("tourDelete", () => {
     expect(after?.tourStops.map((s) => s.id)).toEqual(stops.map((s) => s.id));
   });
 
-  it("[BUG] KB-10103 the tourDelete refusal names the stops the tour still has (T-A22)", async () => {
+  it("the tourDelete refusal names the stops the tour still has (T-A22)", async () => {
     const api = await startTestApi();
     const { tour } = await tourWithTwoStops();
     const editor = await api.loginAs("editor");

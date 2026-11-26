@@ -94,8 +94,16 @@ export interface ModelDeclaration<R extends Row = Row> {
     string,
     (fields: Set<string>, view: IncludeView, ability: AppAbility) => any
   >;
-  /** follow-up work after a create or update; a returned row replaces the written one in the answer */
-  afterWrite?: (row: R, action: "create" | "update") => Promise<R | void>;
+  /**
+   * follow-up work after a create or update; a returned row replaces the written
+   * one in the answer. `client` is the transaction's client when the caller
+   * passed one to `create`.
+   */
+  afterWrite?: (
+    row: R,
+    action: "create" | "update",
+    client?: any
+  ) => Promise<R | void>;
   /**
    * An update of a row of this model locks the row and runs in one transaction
    * with `afterUpdateInTransaction`, so what that step derives from the stored
@@ -440,10 +448,14 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
   };
 
   /** runs the follow-up work of a write; its row, when it returns one, is the answer */
-  const finish = async (row: any, action: "create" | "update") => {
+  const finish = async (
+    row: any,
+    action: "create" | "update",
+    client?: any
+  ) => {
     if (!row || !d.afterWrite) return row;
 
-    return (await d.afterWrite(row, action)) ?? row;
+    return (await d.afterWrite(row, action, client)) ?? row;
   };
 
   const loadBefore = async (id: number): Promise<Row> => {
@@ -599,12 +611,13 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
      * `server` holds values the calling service sets itself: they are merged
      * after the client's data and may set `serverWritten` columns. The caller's
      * rights are checked on the merged row; a `serverWritten` column inside
-     * `clientData` is refused as before.
+     * `clientData` is refused as before. `client` is the transaction's client
+     * when the create is one step of a larger transaction.
      */
     async create(
       ability: AppAbility,
       clientData: Row,
-      options: { server?: Row } = {}
+      options: { server?: Row; client?: any } = {}
     ): Promise<R> {
       const data: Row = { ...clientData, ...options.server };
       const ownerId = d.owner ? ownerIdOf(data[d.owner.relation]) : undefined;
@@ -636,9 +649,11 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       await checkSlug(input);
 
-      const created = await d.delegate().create({ data: prepareData(input) });
+      const created = await d
+        .delegate(options.client)
+        .create({ data: prepareData(input) });
 
-      const row = await finish(created, "create");
+      const row = await finish(created, "create", options.client);
 
       return outputOrNotFound(row);
     },

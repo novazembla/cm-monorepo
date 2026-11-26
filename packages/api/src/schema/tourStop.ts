@@ -6,6 +6,7 @@ import type { TourStop as TourStopRow } from "../generated/prisma/client.js";
 import { ApiError } from "../utils/index.js";
 import {
   daoTourStop,
+  daoTourStopCreate,
   daoTourStopRead,
   daoTourStopDelete,
 } from "../dao/index.js";
@@ -24,7 +25,6 @@ const { pick } = lodash;
 /** A tour stop row as the data layer returns it, with what a query included. */
 export type TourStopShape = TourStopRow & {
   number?: number | null;
-  locationId?: number | null;
   heroImage?: Record<string, unknown> | null;
   images?: Record<string, unknown>[];
   location?: LocationShape | null;
@@ -37,8 +37,7 @@ TourStop.implement({
   fields: (t) => ({
     id: t.exposeInt("id", { nullable: false }),
     tourId: t.exposeInt("tourId"),
-    // the column is named differently, so the row never carries this value
-    locationId: t.exposeInt("locationId"),
+    locationId: t.exposeInt("locationId", { nullable: false }),
     number: t.exposeInt("number"),
     location: t.field({ type: Location, resolve: (p) => p.location }),
     title: translatedField(t, "title"),
@@ -82,7 +81,6 @@ const TourStopCreateInput = builder.inputType("TourStopCreateInput", {
     description: t.field({ type: "JSON", required: true }),
     metaDesc: t.field({ type: "JSON" }),
     locationId: t.int({ required: true }),
-    images: t.field({ type: "JSON" }),
   }),
 });
 
@@ -139,7 +137,7 @@ builder.mutationFields((t) => ({
         },
       };
 
-      const tourStop = await daoTourStop.create(ctx.ability, {
+      const tourStop = await daoTourStopCreate(ctx.ability, args.data.tourId, {
         ...pick(args.data, ["title", "teaser", "description", "metaDesc"]),
         ...connect,
       });

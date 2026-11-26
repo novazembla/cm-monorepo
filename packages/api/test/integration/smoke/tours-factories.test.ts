@@ -101,7 +101,7 @@ describe("Tours helpers smoke: f.tourStop options", () => {
     const stop = await f.tourStop({ tourId: null, locationId: loc.id });
     expect(
       await testDb().tourStop.findUnique({ where: { id: stop.id } })
-    ).toMatchObject({ tourId: null, loactionId: loc.id, number: 1 });
+    ).toMatchObject({ tourId: null, locationId: loc.id, number: 1 });
   });
 
   it("conflicting options are refused before anything is written", async () => {

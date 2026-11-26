@@ -142,3 +142,53 @@ export const idsByNumber = async (tourId: number): Promise<number[]> =>
       orderBy: [{ number: "asc" }, { id: "asc" }],
     })
   ).map((s) => s.id);
+
+/**
+ * Holds the lock of a tour (the one the API takes before it renumbers the stops) in a transaction
+ * of the test's own client, so an API call that needs the lock waits behind it. `tx` is the held
+ * transaction's client: what the test writes through it stays uncommitted until `release()`, which
+ * commits and resolves when the transaction is over.
+ */
+export async function holdTourLock(tourId: number) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let locked!: (tx: any) => void;
+  const ready = new Promise<any>((resolve) => {
+    locked = resolve;
+  });
+  const done = testDb().$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Tour" WHERE "id" = ${tourId} FOR NO KEY UPDATE`;
+      locked(tx);
+      await gate;
+    },
+    { timeout: 60_000 }
+  );
+  const tx = await ready;
+
+  return { tx, release: () => (release(), done) };
+}
+
+/**
+ * Resolves with the number of database sessions that wait for a tour lock once `expected` of them
+ * do, or after two seconds with the number then waiting: the test asserts on it. It reads the
+ * database's own wait state, so no call is guessed to have arrived.
+ */
+export async function blockedOnTourLock(expected: number): Promise<number> {
+  const deadline = Date.now() + 2_000;
+  let waiting = 0;
+  do {
+    waiting = (
+      await testDb().$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_stat_activity
+         WHERE datname = current_database()
+           AND wait_event_type = 'Lock'
+           AND query LIKE '%FOR NO KEY UPDATE%'`
+    )[0].n;
+    if (waiting >= expected) return waiting;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } while (Date.now() < deadline);
+  return waiting;
+}

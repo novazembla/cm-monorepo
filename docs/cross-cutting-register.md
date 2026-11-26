@@ -99,7 +99,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 - events – checked: bug (KB-841 closed, KB-842 closed)
 - locations – checked: bug (KB-806 closed)
-- tours – checked: bug (KB-10204, KB-10209) | checked: correct (packages/api/test/integration/regression/async/tour-reorder.test.ts › tourReorderTourStops › swaps the numbers of two stops of the same tour)
+- tours – checked: bug (KB-10204 closed, KB-10209 closed) | checked: correct (packages/api/test/integration/regression/async/tour-reorder.test.ts › tourReorderTourStops › swaps the numbers of two stops of the same tour)
 - pages – checked: correct (packages/api/test/integration/regression/async/page-delete.test.ts › pageDelete › answers only after the page row is gone)
 - users – checked: bug (KB-1 closed, F39 closed, D11 closed, KB-103 closed, KB-10807 closed)
 - taxonomies – checked: bug (CSV-3 closed)
@@ -150,7 +150,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 - events – checked: bug (EV-1 closed, EV-4 closed, KB-305 closed, KB-841 closed) | not applicable – from KB-10302 (event dates cascade on purge; schema, no test)
 - locations – checked: bug (KB-315 closed, KB-305 closed, KB-9301 closed, KB-9304 closed, KB-9305 closed, KB-9306 closed)
-- tours – checked: bug (KB-316 closed, KB-305 closed, KB-812, KB-10205, KB-10206 closed, KB-10302 closed)
+- tours – checked: bug (KB-316 closed, KB-305 closed, KB-812 closed, KB-10205 closed, KB-10206 closed, KB-10302 closed)
 - pages – checked: bug (KB-317 closed, KB-305 closed) | not checked – from KB-10205 | not applicable (no child rows) – from KB-10302
 - users – checked: bug (D13 closed)
 - taxonomies – checked: bug (KB-305 closed)
@@ -167,34 +167,34 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 
 - events – checked: bug (EV-3 closed, F28 closed, S6 closed, F33 closed, F34 closed, KB-305 closed, KB-10305 closed) | not checked – from KB-9103
 - locations – checked: bug (F21 closed, S6 closed, F34 closed, F33 closed, KB-302 closed, KB-9103 closed)
-- tours – checked: bug (IO-9 closed, F29 closed, S6 closed, F34 closed, F33 closed, KB-813, KB-10104, KB-10105, KB-10304)
+- tours – checked: bug (IO-9 closed, F29 closed, S6 closed, F34 closed, F33 closed, KB-813 closed, KB-10104 closed, KB-10105 closed, KB-10304 closed)
 - pages – checked: bug (S6 closed, F34 closed, F33 closed, KB-303 closed)
 - users – checked: bug (IO-9 closed, F39 closed, F33 closed, KB-10408 closed, KB-10801 closed, KB-10803 closed, KB-10806 closed, KB-13801 closed)
 - taxonomies – checked: bug (BD-4 closed, F31 closed, S6 closed, KB-304 closed, F33 closed)
 - settings – checked: bug (F30 closed, KB-815 closed)
-- homepage – checked: bug (F8 closed, KB-813, KB-10305 closed) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
+- homepage – checked: bug (F8 closed, KB-813 closed, KB-10305 closed) | not checked – from KB-9103 | checked: correct (packages/api/test/integration/tours-housekeeping/tour-highlights.test.ts › a highlighted draft tour is not returned, and stops whose location is unpublished are left out of a published one (T-H6))
 - import-export – checked: bug (A8, KB-816 closed, IO-2 closed, F24 closed, IO-9 closed, F33 closed, KB-13401 closed)
 - images-files – checked: bug (IO-9 closed, S6 closed, F33 closed)
 - suggestions – checked: bug (F28 closed)
-- search-geojson – checked: bug (F35 closed, F38 closed, KB-10105) | not checked (the other quickSearch item fields) – from KB-10105
-- scripts-jobs – checked: bug (BD-4 closed, KB-9701 closed, KB-10304)
+- search-geojson – checked: bug (F35 closed, F38 closed, KB-10105 closed) | not checked (the other quickSearch item fields) – from KB-10105
+- scripts-jobs – checked: bug (BD-4 closed, KB-9701 closed, KB-10304 closed)
 - admin-app – checked: bug (KB-816 closed, UI-20 closed, UI-22 closed, A8, KB-605 closed)
 
 ## OUTPUT
 
 - events – checked: bug (F28 closed, KB-2 closed, KB-101 closed) | suspected (`event` with an unknown id: "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - locations – checked: bug (F22 closed, KB-2 closed, KB-406 closed, KB-808 closed, KB-809 closed, KB-810 closed, KB-9306 closed) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301 | checked: correct (packages/api/test/integration/auth/public-output.test.ts › anonymous locations do not return the location's meta (suggestion data))
-- tours – checked: bug (KB-2 closed, KB-10103, KB-10202, KB-10207, KB-10208, KB-10303, KB-10304) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
+- tours – checked: bug (KB-2 closed, KB-10103 closed, KB-10202 closed, KB-10207 closed, KB-10208 closed, KB-10303 closed, KB-10304 closed) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - pages – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous pages returns fullText: null) | suspected (404 "Not found" with code INTERNAL_SERVER_ERROR) – from KB-11301
 - users – checked: bug (S18 closed, S16 closed, KB-102 closed, KB-11301 closed, KB-12902 closed)
 - taxonomies – checked: correct (packages/api/test/integration/regression/content/output-fulltext.test.ts › fullText in anonymous output › anonymous terms return none of the stored fullText)
 - settings – checked: bug (KB-102 closed, KB-815 closed)
-- homepage – checked: bug (KB-805 closed, KB-10303)
+- homepage – checked: bug (KB-805 closed, KB-10303 closed)
 - import-export – checked: bug (XLS-3 closed, XLS-4 closed, XLS-5 closed, F24 closed, KB-403 closed, KB-404 closed, KB-808 closed, KB-809 closed, KB-810 closed, KB-9306 closed)
 - images-files – checked: bug (S13 closed) | checked: correct (packages/api/test/integration/auth/public-output.test.ts › an anonymous event's hero image returns only the safe image meta keys)
 - suggestions – checked: bug (KB-101 closed)
 - search-geojson – checked: bug (KB-9104 closed, KB-9105 closed) | checked: correct (packages/api/test/integration/regression/content/search-geojson.test.ts › quickSearch and /geojson output › anonymous quickSearch items contain no meta (no location meta, no image meta))
-- scripts-jobs – checked: bug (F40 closed, F5 closed, KB-10304)
+- scripts-jobs – checked: bug (F40 closed, F5 closed, KB-10304 closed)
 - admin-app – checked: bug (KB-11303 closed) | not applicable (API output is checked per API module)
 
 ## FORM-UI
@@ -212,7 +212,7 @@ When you check a module outside your WP, change its line to `suspected (…) | n
 - suggestions – not applicable (submitted by the public frontend, not in this repository; reviewed in admin-app)
 - search-geojson – not applicable (no form)
 - scripts-jobs – not applicable (no form)
-- admin-app – checked: bug (UI-1 closed, UI-2 closed, UI-3 closed, UI-4 closed, UI-5 closed, UI-6 closed, UI-7 closed, UI-9 closed, UI-10 closed, UI-11 closed, UI-12 closed, UI-13 closed, UI-20 closed, A5 closed, A9 closed, A11 closed, KB-3 closed, KB-5 closed, KB-601 closed, KB-603 closed, KB-604 closed, KB-605 closed, KB-606 closed, KB-9502 closed, KB-9503 closed, KB-9504 closed, KB-9505 closed, KB-9506 closed, KB-9601 closed, KB-10401 closed, KB-10402 closed, KB-10403 closed, KB-10404 closed, KB-11005 closed, KB-11007 closed, KB-11009 closed, KB-11101 closed, KB-11501 closed, KB-11502 closed, KB-11601 closed, KB-11602 closed, KB-11801 closed, KB-11802 closed, KB-11803 closed, KB-11901 closed, KB-11902 closed, KB-11903 closed, KB-12001 closed, KB-12002 closed, KB-12003 closed, KB-12004 closed, KB-12005 closed, KB-12006 closed, KB-12101 closed, KB-12102 closed, KB-12103 closed, KB-12104 closed, KB-13601 closed) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404 closed | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
+- admin-app – checked: bug (UI-1 closed, UI-2 closed, UI-3 closed, UI-4 closed, UI-5 closed, UI-6 closed, UI-7 closed, UI-9 closed, UI-10 closed, UI-11 closed, UI-12 closed, UI-13 closed, UI-20 closed, A5 closed, A9 closed, A11 closed, KB-3 closed, KB-5 closed, KB-601 closed, KB-603 closed, KB-604 closed, KB-605 closed, KB-606 closed, KB-9502 closed, KB-9503 closed, KB-9504 closed, KB-9505 closed, KB-9506 closed, KB-9601 closed, KB-10401 closed, KB-10402 closed, KB-10403 closed, KB-10404 closed, KB-11005 closed, KB-11007 closed, KB-11009 closed, KB-11101 closed, KB-11501 closed, KB-11502 closed, KB-11601 closed, KB-11602 closed, KB-11801 closed, KB-11802 closed, KB-11803 closed, KB-11901 closed, KB-11902 closed, KB-11903 closed, KB-12001 closed, KB-12002 closed, KB-12003 closed, KB-12004 closed, KB-12005 closed, KB-12006 closed, KB-12101 closed, KB-12102 closed, KB-12103 closed, KB-12104 closed, KB-13601 closed) | suspected (apps/backend/src/modules/Events/Create.tsx, Events/Update.tsx, Locations/Create.tsx › buttonList, back button needs the full read permission) – from KB-10404 | suspected (apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx › Update; apps/backend/src/modules/Profile/Update.tsx › Update; the CSV or profile image upload does not disable Update while it runs) – from KB-12002
 
 ## Classes added in round two
 
@@ -260,16 +260,4 @@ The bug-list step copies these as `**Class:**` and `**Module:**` bullets into `d
 
 - A8 – QUERY, ACCESS – module: admin-app, import-export
 - KB-702 – TOOLING – module: scripts-jobs
-
-- KB-10103 – OUTPUT – module: tours
-- KB-10104 – QUERY – module: tours
-- KB-10105 – QUERY – module: tours, search-geojson
-- KB-10202 – OUTPUT – module: tours
-- KB-10204 – ASYNC – module: tours
-- KB-10205 – DERIVED-DATA – module: tours
-- KB-10207 – OUTPUT – module: tours
-- KB-10208 – OUTPUT – module: tours
-- KB-10209 – ASYNC – module: tours
-- KB-10303 – OUTPUT – module: tours, homepage
-- KB-10304 – QUERY, OUTPUT – module: tours, scripts-jobs
 - KB-13301 – ACCESS – module: suggestions

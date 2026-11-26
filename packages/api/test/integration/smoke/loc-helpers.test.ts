@@ -187,7 +187,7 @@ describe("Locations helpers smoke: factories", () => {
     });
     expect(
       await db.tourStop.findUnique({ where: { id: stop.id } })
-    ).toMatchObject({ tourId: tour.id, loactionId: loc.id, number: 2 });
+    ).toMatchObject({ tourId: tour.id, locationId: loc.id, number: 2 });
     expect(
       await db.token.findUnique({ where: { id: token.id } })
     ).toMatchObject({

@@ -4,7 +4,10 @@ import { sitemap } from "xast-util-sitemap";
 import { toXml } from "xast-util-to-xml";
 import {
   daoSharedGetTranslatedSelectColumns,
+  publicTourStops,
+  publicTourStopsWhere,
   startOfBerlinDay,
+  tourStopOrderBy,
 } from "../dao/index.js";
 import path from "path";
 import fs from "fs";
@@ -305,73 +308,77 @@ export const buildSitemaps = async (
     console.log(`Sitemap(s): created sitemap(s) for ${count} tours`);
   }
 
-  count = await prisma.tourStop.count({
-    where: {
-      tour: {
+  // the stop URLs follow the public numbering of a tour: stops at published
+  // locations only, numbered 1..n
+  const stopUrls: { de: string; en: string }[] = [];
+  let lastTourId = 0;
+
+  for (;;) {
+    const tours: any[] = await prisma.tour.findMany({
+      take: SITEMAP_SIZE,
+      where: {
         status: PublishStatus.PUBLISHED,
+        id: {
+          gt: lastTourId,
+        },
       },
-    },
-  });
-
-  if (count > 0) {
-    let processedCount = 0;
-    let lastId = 0;
-    let currentFileIndex = 1;
-
-    while (processedCount < count) {
-      const items: any[] = await prisma.tourStop.findMany({
-        take: SITEMAP_SIZE,
-        where: {
-          tour: {
-            status: PublishStatus.PUBLISHED,
-          },
-          id: {
-            gt: lastId,
+      orderBy: [
+        {
+          id: "asc",
+        },
+      ],
+      select: {
+        id: true,
+        ...daoSharedGetTranslatedSelectColumns(["slug"]),
+        tourStops: {
+          where: publicTourStopsWhere,
+          orderBy: tourStopOrderBy,
+          select: {
+            id: true,
+            number: true,
+            location: { select: { status: true } },
           },
         },
-        orderBy: [
-          {
-            id: "asc",
-          },
-        ],
-        select: {
-          id: true,
-          number: true,
-          tour: {
-            select: {
-              ...daoSharedGetTranslatedSelectColumns(["slug"]),
-            },
-          },
-        },
-      });
+      },
+    });
 
-      if (items?.length) {
-        processedCount += items.length;
+    if (!tours.length) break;
 
-        const filename = `sitemap_tours_stops_${currentFileIndex}.xml`;
-        const fullpath = `${folder}/${filename}`;
-
-        const tree = sitemap(
-          items.map((item) => ({
-            url: `${apiConfig.baseUrl.frontend}/tour/${item.tour.slug_de}/${item.number}`,
-            lang: "de",
-            alternate: {
-              en: `${apiConfig.baseUrl.frontend}/en/tour/${item.tour.slug_en}/${item.number}`,
-            },
-          }))
-        );
-
-        fs.writeFileSync(fullpath, toXml(tree));
-
-        sitemapIndexUrls.push(`${apiConfig.baseUrl.api}/sitemap/${filename}`);
-        currentFileIndex += 1;
-        lastId = items[items.length - 1].id;
-      } else {
-        break;
+    for (const tour of tours) {
+      for (const stop of publicTourStops(tour.tourStops)) {
+        stopUrls.push({
+          de: `${apiConfig.baseUrl.frontend}/tour/${tour.slug_de}/${stop.number}`,
+          en: `${apiConfig.baseUrl.frontend}/en/tour/${tour.slug_en}/${stop.number}`,
+        });
       }
     }
-    console.log(`Sitemap(s): created sitemap(s) for ${count} tour stops`);
+
+    lastTourId = tours[tours.length - 1].id;
   }
+
+  for (let from = 0; from < stopUrls.length; from += SITEMAP_SIZE) {
+    const filename = `sitemap_tours_stops_${from / SITEMAP_SIZE + 1}.xml`;
+    const fullpath = `${folder}/${filename}`;
+
+    const tree = sitemap(
+      stopUrls.slice(from, from + SITEMAP_SIZE).map((url) => ({
+        url: url.de,
+        lang: "de",
+        alternate: {
+          en: url.en,
+        },
+      }))
+    );
+
+    fs.writeFileSync(fullpath, toXml(tree));
+
+    sitemapIndexUrls.push(`${apiConfig.baseUrl.api}/sitemap/${filename}`);
+  }
+
+  if (stopUrls.length)
+    console.log(
+      `Sitemap(s): created sitemap(s) for ${stopUrls.length} tour stops`
+    );
 
   const sitemapIndexXml = `
     <?xml version="1.0" encoding="UTF-8"?>

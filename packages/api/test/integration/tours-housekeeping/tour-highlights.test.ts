@@ -3,8 +3,8 @@
  * `highlights` (`[{ type, id, item: { id } }]`, as the admin settings form stores it); the
  * resolver keeps a highlight only when `item.id` is set.
  *
- * The stops of a highlight tour are not ordered by the query, so normal tests assert sets of
- * stops and no numbers. The hero image `meta` is not asserted here.
+ * The stops of a highlight tour come in the public order and numbering of the `tour` query. The
+ * hero image `meta` is not asserted here.
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
@@ -150,49 +150,28 @@ describe("homepage tour highlights", () => {
     );
   });
 
-  it("[BUG] KB-813 the stops of a highlighted tour are ordered by number (T-H7)", async () => {
-    const { tour, byNumber } = await tourWithStops({
-      locationStatus: [
-        PublishStatus.PUBLISHED,
-        PublishStatus.PUBLISHED,
-        PublishStatus.PUBLISHED,
-      ],
-      insertOrder: [3, 2, 1],
-    });
-    await highlightTours([tour.id]);
-
-    const highlights = await homepageHighlights();
-
-    expect(highlights[0].tourStops.map((s: Stop) => s.id)).toEqual([
-      byNumber[1],
-      byNumber[2],
-      byNumber[3],
-    ]);
-  });
-
-  it("[BUG] KB-10303 highlight stop numbers equal the public tour numbering 1..n after unpublished locations are left out (T-H8)", async () => {
+  it("the stops of a highlighted tour are the public stops of the tour: ordered by number and numbered 1..n after unpublished locations are left out (T-H7, T-H8)", async () => {
     const { tour, byNumber } = await tourWithStops({
       locationStatus: [
         PublishStatus.PUBLISHED,
         PublishStatus.DRAFT,
         PublishStatus.PUBLISHED,
       ],
+      insertOrder: [3, 2, 1],
     });
     await highlightTours([tour.id]);
     const api = await startTestApi();
     const pub = await api.gql(PUBLIC_TOUR, { id: tour.id });
     expect(pub.errors).toBeUndefined();
-    const publicNumbers = Object.fromEntries(
-      pub.data.tour.tourStops.map((s: Stop) => [s.id, s.number])
-    );
-    expect(publicNumbers).toEqual({ [byNumber[1]]: 1, [byNumber[3]]: 2 });
+    expect(pub.data.tour.tourStops.map((s: Stop) => [s.id, s.number])).toEqual([
+      [byNumber[1], 1],
+      [byNumber[3], 2],
+    ]);
 
     const highlights = await homepageHighlights();
 
-    expect(
-      Object.fromEntries(
-        highlights[0].tourStops.map((s: Stop) => [s.id, s.number])
-      )
-    ).toEqual(publicNumbers);
+    expect(highlights[0].tourStops.map((s: Stop) => [s.id, s.number])).toEqual(
+      pub.data.tour.tourStops.map((s: Stop) => [s.id, s.number])
+    );
   });
 });

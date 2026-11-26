@@ -89,7 +89,7 @@ Smoke tests show each one in use: `packages/api/test/integration/smoke/loc-helpe
   - `heroImage: true | { alt, credits, cropPosition, ownerId, status }`, `images: 2 | [{ … }, …]` create **READY images with real files** (gallery `orderNumber` = index).
 - `f.image({ withFiles: true, orderNumber, alt, credits, cropPosition })` → `{ id, nanoid, files }`. Without `withFiles` the image is as before (meta only, no file). With it: two files (original + one size, a valid 1×1 JPEG) in `<filesRoot>/public/img/factory/`, `meta.uploadFolder` `/img/factory`, `meta.availableSizes` naming both – exactly where `cronDbHouseKeepingRun` unlinks them. So a test can set the image DELETED (or let the code under test do it), run housekeeping and assert `existsSync(file) === false`.
 - `f.page({ title, slug, status, ownerId, heroImage, updatedAt })`, `f.tour({ title, slug, status, ownerId, heroImage, path, updatedAt })` → `{ id, slug, heroImage? }`; defaults PUBLISHED, owner editor, `Page <n>`/`page-<n>`, `Tour <n>`/`tour-<n>`, tour `path: {}`.
-- `f.tourStop({ tourId, locationId, number, title, ownerId })` (note: the column is `loactionId` in the schema).
+- `f.tourStop({ tourId, locationId, number, title, ownerId })`.
 - `f.token({ userId, type, expires, token })` – default `access` token of the editor, expiring in 1 h.
 - `f.setting({ scope, key, json })` – stored as `value: { json }`; **upsert by key** (`key` is unique; the baseline already has `taxMapping`).
 - `createFactories(db, base, { filesRoot, baseUrl })`: file root defaults to `process.cwd()` (the sandbox in unit/integration), `baseUrl` (image URLs) to `http://localhost`. e2e passes `e2e/.cwd` and the e2e API URL, so factory images are served by the e2e API.

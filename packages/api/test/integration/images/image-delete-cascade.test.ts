@@ -73,7 +73,7 @@ async function contentWithHeroImages() {
   const tourStop = await db.tourStop.create({
     data: {
       title_de: "Halt",
-      loactionId: location.id,
+      locationId: location.id,
       tourId: tour.id,
       ownerId: editor.id,
       heroImageId: tourStopImage,

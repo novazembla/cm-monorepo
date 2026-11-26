@@ -56,7 +56,7 @@ describe("tourStopCreate", () => {
       {
         tourId: tour.id,
         ownerId: base.users.contributor.id,
-        loactionId: target.id,
+        locationId: target.id,
         title_de: "Neuer Halt",
         teaser_de: "Neuer Halt Intro",
         number: 3,
@@ -126,7 +126,7 @@ describe("tourStopUpdate", () => {
     expect(row).toMatchObject({
       title_de: "Halt neu",
       teaser_en: "Halt neu Intro",
-      loactionId: target.id,
+      locationId: target.id,
       tourId: tour.id,
       number: 2,
     });

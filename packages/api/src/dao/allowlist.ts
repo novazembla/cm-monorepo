@@ -796,11 +796,11 @@ export const allowlist: Record<Prisma.ModelName, ModelAllowlist> = {
           target: "Location",
           subject: "Location",
           action: "read",
-          column: "loactionId",
+          column: "locationId",
         },
       },
     },
-    foreignKeys: ["heroImageId", "loactionId"],
+    foreignKeys: ["heroImageId", "locationId"],
   },
   Page: {
     filters: filtersOf(pagePublic, pageEditorial),

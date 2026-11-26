@@ -66,7 +66,7 @@ describe("quickSearch: tours", () => {
     ).toBe(3);
   });
 
-  it("[BUG] KB-10105 quickSearch tour items carry countTourStops, the number of the tour's stops (T-A26)", async () => {
+  it("quickSearch tour items carry countTourStops, the number of the tour's stops (T-A26)", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const loc = await f.location();

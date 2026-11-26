@@ -139,6 +139,7 @@ describe("quickSearch", () => {
           items: [
             {
               ...ITEM_NONE,
+              countTourStops: 0,
               id: tour.id,
               type: "tour",
               title: { de: "Zebratour", en: "Zebratour" },

@@ -1,5 +1,6 @@
 import httpStatus from "http-status";
 import { type TourStop, Prisma } from "../generated/prisma/client.js";
+import { PublishStatus } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
 import { ApiError } from "../utils/index.js";
@@ -25,17 +26,91 @@ export const daoTourStopTranslatedColumns = [
   "teaser",
 ];
 
+/** the order of a tour's stops: by number; a stop without a number (just created) goes last */
+export const tourStopOrderBy: Prisma.TourStopOrderByWithRelationInput[] = [
+  { number: "asc" },
+  { id: "asc" },
+];
+
+/** the stops of a tour that a public reader sees: the stops at published locations */
+export const publicTourStopsWhere: Prisma.TourStopWhereInput = {
+  location: { status: PublishStatus.PUBLISHED },
+};
+
+interface PublicStopRow {
+  id: number;
+  number?: number | null;
+  location?: { status?: number | null } | null;
+}
+
 /**
- * Renumbers stops of the tour `id`. Every stop of the list must belong to that
- * tour, else nothing changes; the update names the tour as well, so a stop
- * that moved to another tour in the meantime fails the whole batch.
+ * The public stops of a tour: the stops at published locations, in the order
+ * of their numbers, numbered 1..n. The stops need `id`, `number` and
+ * `location.status`. The tour, its stop count, the homepage highlights and the
+ * sitemaps all use it, so they agree on the stop a number names.
+ */
+export const publicTourStops = <S extends PublicStopRow>(stops: S[]): S[] =>
+  stops
+    .filter((stop) => stop.location?.status === PublishStatus.PUBLISHED)
+    .sort(
+      (a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.id - b.id
+    )
+    .map((stop, index) => ({ ...stop, number: index + 1 }));
+
+/**
+ * Runs `work` in one transaction that holds the lock of the tour: the
+ * renumberings of one tour (after a create, a delete or a reorder) wait for
+ * each other. A create inserts its stop inside the same transaction.
+ */
+const withLockedTour = async <T>(
+  tourId: number,
+  work: (tx: any) => Promise<T>
+): Promise<T> =>
+  getPrismaClient().$transaction(async (tx: any) => {
+    await tx.$queryRaw`SELECT "id" FROM "Tour" WHERE "id" = ${tourId} FOR NO KEY UPDATE`;
+
+    return work(tx);
+  });
+
+/**
+ * Numbers the stops of the tour 1..n in the order of their stored numbers (a
+ * stop without a number last, ties by id) and answers the stored rows. Runs
+ * inside the transaction that holds the lock of the tour.
+ */
+const renumberTourStops = async (
+  tx: any,
+  tourId: number
+): Promise<TourStop[]> => {
+  const stops: TourStop[] = await tx.tourStop.findMany({
+    where: { tourId },
+    orderBy: tourStopOrderBy,
+  });
+
+  const stored: TourStop[] = [];
+
+  for (const [index, stop] of stops.entries())
+    stored.push(
+      stop.number === index + 1
+        ? stop
+        : await tx.tourStop.update({
+            data: { number: index + 1 },
+            where: { id: stop.id },
+          })
+    );
+
+  return stored;
+};
+
+/**
+ * Sets the numbers the caller sent for stops of the tour `id`, then numbers all
+ * its stops 1..n. Every stop of the list must belong to that tour, else
+ * nothing changes; the update names the tour as well, so a stop that moved to
+ * another tour in the meantime fails the whole change.
  */
 export const daoTourStopReorder = async (
   id: number,
   data: any
 ): Promise<number> => {
-  const prisma = getPrismaClient();
-
   await assertChildrenOf(
     "TourStop",
     "tourId",
@@ -44,61 +119,17 @@ export const daoTourStopReorder = async (
     "tourStops"
   );
 
-  const promises = await prisma.$transaction(
-    data.map((tS: any) => {
-      return prisma.tourStop.update({
-        data: {
-          number: tS.number,
-        },
-        where: {
-          id: tS.id,
-          tourId: id,
-        },
+  return withLockedTour(id, async (tx) => {
+    for (const tS of data)
+      await tx.tourStop.update({
+        data: { number: tS.number },
+        where: { id: tS.id, tourId: id },
       });
-    })
-  );
 
-  return promises.length;
-};
+    await renumberTourStops(tx, id);
 
-const daoTourStopForceReorder = async (tourStopId: number): Promise<number> => {
-  const prisma = getPrismaClient();
-
-  let tourStopInDb = await prisma.tourStop.findFirst({
-    where: { id: tourStopId },
-    select: { tour: true },
+    return data.length;
   });
-
-  if (!tourStopInDb?.tour?.id) return 0;
-
-  const tourStops = await prisma.tourStop.findMany({
-    where: {
-      tour: {
-        id: tourStopInDb?.tour?.id,
-      },
-    },
-    orderBy: {
-      number: "asc",
-    },
-  });
-
-  if (tourStops) {
-    const promises = await prisma.$transaction(
-      tourStops.map((tS: any, index: number) => {
-        return prisma.tourStop.update({
-          data: {
-            number: index + 1,
-          },
-          where: {
-            id: tS.id,
-          },
-        });
-      })
-    );
-    return promises?.length;
-  }
-
-  return 0;
 };
 
 const heroImageSelect = {
@@ -131,32 +162,14 @@ const tourStopDeclaration: ModelDeclaration<TourStop> = {
     load: (id) => getPrismaClient().tour.findUnique({ where: { id } }),
   },
 
-  afterWrite: async (stop, action) => {
-    const prisma = getPrismaClient();
-    let written = stop;
+  // a new stop has no number yet (see `daoTourStopCreate`): it goes last, in
+  // the transaction that inserted it
+  afterWrite: async (stop, action, tx) => {
+    if (action !== "create" || stop.tourId === null || !tx) return stop;
 
-    if (action === "create") {
-      const count = await prisma.tourStop.count({
-        where: {
-          tourId: stop.tourId,
-        },
-      });
+    const stored = await renumberTourStops(tx, stop.tourId);
 
-      if (count > 1) {
-        written = await prisma.tourStop.update({
-          data: {
-            number: count,
-          },
-          where: {
-            id: stop.id,
-          },
-        });
-      }
-    }
-
-    await daoTourStopForceReorder(stop.id);
-
-    return written;
+    return stored.find((row) => row.id === stop.id) ?? stop;
   },
 };
 
@@ -226,24 +239,44 @@ export const daoTourStopRead = async (
   );
 };
 
-/** deletes a stop of a tour the caller may delete from */
+/**
+ * Creates a stop at the end of the tour `tourId`. The insert and the
+ * renumbering are one transaction under the tour's lock: a failure leaves no
+ * stop without a number, and the answer carries the stored number.
+ */
+export const daoTourStopCreate = (
+  ability: AppAbility,
+  tourId: number,
+  data: Record<string, unknown>
+): Promise<TourStop> =>
+  withLockedTour(tourId, (tx) =>
+    daoTourStop.create(ability, { ...data, number: null }, { client: tx })
+  );
+
+/** deletes a stop of a tour the caller may delete from and numbers the remaining stops 1..n */
 export const daoTourStopDelete = async (
   ability: AppAbility,
   id: number
 ): Promise<TourStop> => {
   const tourStopInDb = await getPrismaClient().tourStop.findFirst({
     where: { id },
-    select: { tour: true },
+    select: { tourId: true },
   });
 
   if (!tourStopInDb)
     throw new ApiError(httpStatus.BAD_REQUEST, `Tour stop not found`);
 
-  const tourStop = await daoTourStop.delete(ability, id);
+  const { tourId } = tourStopInDb;
 
-  await daoTourStopForceReorder(id);
+  if (tourId === null) return daoTourStop.delete(ability, id);
 
-  return tourStop;
+  return withLockedTour(tourId, async (tx) => {
+    const tourStop = await daoTourStop.delete(ability, id, tx);
+
+    await renumberTourStops(tx, tourId);
+
+    return tourStop;
+  });
 };
 
 /** hands the tour stops of one user to another; the caller needs the right to update them */
@@ -258,6 +291,7 @@ export const daoTourStopChangeOwner = (
 const defaults = {
   daoTourStop,
   daoTourStopRead,
+  daoTourStopCreate,
   daoTourStopDelete,
   daoTourStopChangeOwner,
   daoTourStopReorder,
