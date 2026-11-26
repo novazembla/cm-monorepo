@@ -212,10 +212,11 @@
 - **Who:** orchestrator
 - **Undo:** per item.
 
-### D26 Concurrent event saves: the stale save is refused (orchestrator, overnight, for owner review) – contract
+### D26 Concurrent event saves: the stale save is refused (orchestrator, overnight, for owner review) – rule
 - **What:** KB-842 is fixed by refusing a save whose dates were read before another save changed them: the save that commits first wins, and the stale one answers the existing "being changed by someone else" error (`INTERNAL_SERVER_ERROR`). This is not "the save sent second wins" in every ordering: when the first-sent save commits first, the event keeps its dates and the second-sent save is refused. Last-writer-wins inside the lock was the alternative; it silently drops the other editor's dates. Tests pin both orderings and the refused save's answer. The admin app shows its generic save error for the refusal; a dedicated message is a follow-up.
 - **Who:** orchestrator
-- **Undo:** switch to last-writer-wins in `eventUpdate` and re-pin the tests.
+- **Constitution:** "Concurrent event saves" in "Content workflow and status".
+- **Undo:** switch to last-writer-wins in `eventUpdate`, re-pin the tests and change the constitution paragraph.
 
 ### D27 WP7 follow-up: three older tests aligned with WP4 (orchestrator, overnight, for owner review) – round
 - **What:** the WP7 gate found three normal tests outside WP4's directories that pinned the fixed behaviour: `content/tour-api.test.ts` (the stop's `locationId` answered null because of the misspelt column, KB-10202; now the location id) and `unit/schema/field-order.test.ts` (`TourStopCreateInput` listed `images`, KB-10203; now without it). Only those assertions changed.

@@ -1,6 +1,6 @@
 # Handover: round `fast-track`
 
-Range: `a3bfbb61` to `f7f9c71e`, branch `chore/upgrade-api`.
+Range: `a3bfbb61` to the commit that holds this handover (tagged `round/fast-track`), branch `chore/upgrade-api`.
 Kind: test (bug-fix round, unattended overnight, D18). Plan and decisions: `planning/fast-track/`. Runbook: `docs/runbook.md` §4 step 10.
 This file is self-contained: it cites nothing in `work/`. After the round closes it is read from the tag `round/fast-track`.
 
@@ -10,7 +10,7 @@ This file is self-contained: it cites nothing in `work/`. After the round closes
 | Normal tests passed | 3446 | 3916 |
 | `[BUG]` tests failing by assertion | 316 | 12 |
 | Regressions | – | 0 (`RESULT: OK`) |
-| Visual screenshots | 72/72 | 52/72; 20 changed shots wait for owner approval (§12 Q1) |
+| Visual screenshots | 72/72 | 52/72; 20 changed shots wait for owner approval (§12 Q14) |
 | `check-bugs --final` | – | 0 errors, 0 warnings (9 entries, 12 tests) |
 | `verify:step`, `verify:build` | OK | OK, OK |
 | `npm run lint` | OK | OK (0 warnings) |
@@ -23,7 +23,7 @@ Count check (mechanical, from the two ledgers):
 
 Gate history of WP7: `fast-track-wp7` (3 regressions: three older tour tests pinned the WP4 bugs; aligned in WP7a, D27), `fast-track-wp7b` (only known flakes FLAKE-11, FLAKE-14, FLAKE-15; recorded in WP7b), `fast-track-wp7c` OK.
 
-Commits after the last full run, and what was re-run for them: WP7b `f11f821f` is the gate commit. WP7c `f7f9c71e` changes one visual spec only (U-V7 waits for the email-taken field error); re-run: that visual test (screenshot differs from the old baseline as expected).
+Commits after the last full run, and what was re-run for them: WP7b `f11f821f` is the gate commit. WP7c `f7f9c71e` changes one visual spec only (U-V7 waits for the email-taken field error); re-run: that visual test (screenshot differs from the old baseline as expected). After it only documents changed (handover, D26 constitution paragraph, decisions); nothing re-run.
 
 ## 2. Security
 ### Closed
@@ -271,6 +271,8 @@ All open, each red by assertion:
 | WP7a | 630d9224 | three older tour tests aligned with WP4 (D27) |
 | WP7b | f11f821f | flake sightings of the second WP7 gate |
 | WP7c | f7f9c71e | U-V7 visual spec waits for the email-taken field error |
+| WP7 | f2fc1d54 | handover |
+| WP7d | (this commit) | D26 as a rule: constitution "Concurrent event saves"; questions Q14–Q16 |
 
 ## 7. Dependency versions
 None changed. No package added or removed.
@@ -279,10 +281,10 @@ Config coupling to re-check on the next bumps: unchanged.
 
 ## 8. Rule decisions
 Constitution changes (same commits as the code): "Mapped taxonomies" (WP1), "Required fields" (WP5, D8), end after begin for event dates including partial date rows and the scope note that CSV and berlin.de imports write directly (WP3, D13), public tour stop numbering 1..n and stored numbering per tour (WP4).
-Contract changes: `eventSuggestion: Event!`, `TourStop.locationId: Int!`, `TourStopCreateInput` without `images` (D17); a stale concurrent event save is refused with the existing "being changed by someone else" error (D26, orchestrator, **for owner review**); a REST/GraphQL unknown error answers the generic internal error (KB-12902/3).
+Contract changes: `eventSuggestion: Event!`, `TourStop.locationId: Int!`, `TourStopCreateInput` without `images` (D17); a stale concurrent event save is refused with the existing "being changed by someone else" error (D26, orchestrator, **for owner review**; constitution "Concurrent event saves", added after the handover's first commit); a REST/GraphQL unknown error answers the generic internal error (KB-12902/3).
 
 ## 9. Review list of test changes (runbook §10)
-169 test files modified, 22 new, 5 deleted (their tests moved); 0 tests deleted without a successor; 0 skips; 1 snapshot update (`contract/__snapshots__/schema.graphql`, the three D17 lines); 0 visual baselines updated (20 wait, §12 Q1); 3 visual specs edited (locations and events under D17, tours under D21 OPEN-9); 1 visual spec edited in WP7c (U-V7).
+169 test files modified, 22 new, 5 deleted (their tests moved); 0 tests deleted without a successor; 0 skips; 1 snapshot update (`contract/__snapshots__/schema.graphql`, the three D17 lines); 0 visual baselines updated (20 wait, §12 Q14); 3 visual specs edited (locations and events under D17, tours under D21 OPEN-9); 1 visual spec edited in WP7c (U-V7).
 
 ### 4.2 Buckets
 1. **`[BUG]` removed on closure, nothing else changed (49 files).**
@@ -362,7 +364,7 @@ Contract changes: `eventSuggestion: Event!`, `TourStop.locationId: Int!`, `TourS
 - KB-9301 was closed with a decided exception: an address change still sets the warning status (D20 OP1).
 - Coverage note on KB-10209: the `[BUG]` test (a reorder that commits while a create's renumbering waits) merged into T-S22, "a create that waits for a reorder in progress". No test covers a reorder waiting for a create. The WP4 reviewer accepted this coverage (the lock is proven for create, delete and reorder).
 
-To confirm by the owner: the orchestrator decisions listed in §12 Q2 (they back changed normal assertions, runbook §10 asks for the owner).
+To confirm by the owner: the orchestrator decisions listed in §12 Q15 (they back changed normal assertions, runbook §10 asks for the owner).
 
 ## 10. Deploy notes for the owner
 - `npm ci`: not needed (lockfile unchanged).
@@ -394,19 +396,21 @@ To confirm by the owner: the orchestrator decisions listed in §12 Q2 (they back
 - Another session is analysing the open flakes (`planning/backlog/plan-open-flakes.md`, not part of this round).
 
 ## 12. Open points for the owner
-### Q1 Approve the 20 changed visual shots
+Copied from the question file of the round (Q14–Q16); the question file wins when they differ.
+
+### Q14 Approve the 20 changed visual shots
 - **Context:** the WP7 visual run failed 20 of 72 shots; a Sonnet review opened every expected/actual/diff image. All changes come from the round's fixes: "Publication status"/"Apply filter" (D23), generic delete-dialog text, required stars and messages from the schema (D8, D21 OPEN-3: star on the default language, which the e2e stack sets to `en`), the import mapping alerts now shown (WP6), the mobile homepage fitting 390 px, Settings stars and placeholders, the users create messages, and U-V7 "e-mail taken" (new field error; spec fixed in WP7c). No broken layout, missing text or wrong language found. Review page: `node scripts/visual-review/build-page.mjs` after a visual run. Three remarks: (1) H-V3/H-V4: a freshly added homepage highlight row shows "required" as soon as its search field is touched, before any submit; (2) U-V7 empty submit: the admin's create-user form uses the Signup texts ("Please enter your first name"); (3) a 2–5 px drift of the pagination controls on the list shots, with no code change found that explains it.
 - **Options:** (a) approve all 20; (b) approve all but H-V3/H-V4 and U-V7 empty, and open entries for remarks 1 and 2; (c) review shot by shot.
 - **Recommendation:** (b) if remarks 1 or 2 are unwanted, otherwise (a). Approved shots: `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual --update-snapshots=changed <spec>`; commit the PNGs alone.
 - **Answer:**
 
-### Q2 Review the orchestrator's overnight decisions
-- **Context:** D19–D27 were taken without the owner (D18). Most are judgement calls inside the entries; they back changed normal assertions (§9). One is a contract decision: D26 (two concurrent saves of an event: the first to commit wins, the stale one is refused with the existing "being changed by someone else" error; the admin app shows its generic save error). Also without a D: the quickSearch `countTourStops: 0` for a tour without stops (entry KB-10105).
+### Q15 Review the orchestrator's overnight decisions
+- **Context:** D19–D27 were taken without the owner (D18). Most are judgement calls inside the entries; they back changed normal assertions (§9). One is a contract decision: D26 (two concurrent saves of an event: the first to commit wins, the stale one is refused with the existing "being changed by someone else" error; the admin app shows its generic save error; constitution "Concurrent event saves"). Also without a D: the quickSearch `countTourStops: 0` for a tour without stops (entry KB-10105).
 - **Options:** (a) accept all; (b) accept and change D26 to last-writer-wins; (c) name the ones to undo.
 - **Recommendation:** (a). D26 keeps both editors' work safe; a dedicated admin message for the refusal is a small follow-up.
 - **Answer:**
 
-### Q3 Admin app message for a refused stale save
+### Q16 Admin app message for a refused stale save
 - **Context:** with D26 the admin app shows its generic save error when another editor saved the event first.
 - **Options:** (a) a follow-up entry for a dedicated message ("someone else changed this event, reload"); (b) leave as is.
 - **Recommendation:** (a).
