@@ -160,11 +160,15 @@ kbd{background:#3f3f46;border-radius:3px;padding:0 4px}
 #drop figure img{height:120px;border:1px solid #ccc;cursor:zoom-in;display:block}
 #drop figure button{position:absolute;top:2px;right:2px}
 #saved{font-size:12px;color:#71717a}
-#big{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:9;overflow:auto;cursor:zoom-out}
+#big{position:fixed;inset:0;background:#000;display:none;z-index:9;overflow:auto;cursor:zoom-out}
 #big img{display:block;margin:20px auto;max-width:none}
+#big .bignav{position:fixed;top:50%;transform:translateY(-50%);font:32px system-ui,sans-serif;width:48px;height:72px;border:0;border-radius:6px;background:rgba(255,255,255,.2);color:#fff;cursor:pointer}
+#big .bignav:hover{background:rgba(255,255,255,.4)}
+#bigprev{left:12px}#bignext{right:12px}
+#bigpos{position:fixed;top:8px;left:50%;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:4px}
 </style>
 <header>
- <select id="nav"></select>
+ <button id="prev" title="previous shot (←)">‹</button><select id="nav"></select><button id="next" title="next shot (→)">›</button>
  <span id="pos"></span>
  <label>View <select id="mode">
   <option value="side">side by side</option><option value="single">one at a time</option>
@@ -181,7 +185,7 @@ kbd{background:#3f3f46;border-radius:3px;padding:0 4px}
  <button id="togglenote">comment panel (c)</button>
  <button id="export">Download review</button>
  <span id="count"></span>
- <span style="opacity:.7"><kbd>j</kbd>/<kbd>k</kbd> or <kbd>→</kbd>/<kbd>←</kbd> shot · <kbd>a</kbd>/<kbd>r</kbd> decide and go on · <kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> zoom · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> image · <kbd>f</kbd> flip · click an image to open it full size</span>
+ <span style="opacity:.7"><kbd>j</kbd>/<kbd>k</kbd> or <kbd>→</kbd>/<kbd>←</kbd> shot · <kbd>a</kbd>/<kbd>r</kbd> decide and go on · <kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> zoom · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> image · <kbd>f</kbd> flip · click an image to open it full size · in a full-size comment image <kbd>←</kbd>/<kbd>→</kbd> loop through the images, <kbd>Esc</kbd> closes</span>
 </header>
 <div class="wrap"><div id="views" class="views"></div></div>
 <div id="note">
@@ -192,12 +196,12 @@ kbd{background:#3f3f46;border-radius:3px;padding:0 4px}
   <span id="saved"></span>
  </div>
 </div>
-<div id="big"><img id="bigimg"></div>
+<div id="big"><span id="bigpos"></span><button id="bigprev" class="bignav" title="previous image (←)">‹</button><img id="bigimg"><button id="bignext" class="bignav" title="next image (→)">›</button></div>
 <script>
 const shots=${data};
 const REVIEW_ID=${JSON.stringify(out)};
 const KINDS=["expected","actual","diff"];
-const st={i:0,mode:"side",zoom:"fit",tab:"actual",timer:null,rec:{}};
+const st={i:0,mode:"side",zoom:"fit",tab:"actual",timer:null,rec:{},big:-1};
 const $=id=>document.getElementById(id);
 shots.forEach((s,i)=>$("nav").add(new Option((i+1)+". "+s.name,i)));
 
@@ -218,8 +222,14 @@ function syncScroll(els){els.forEach(a=>a.addEventListener("scroll",()=>{els.for
 function pane(kind,src,on){return '<div class="pane'+(on?' on':'')+'"><h3>'+kind+' <a href="'+src+'" target="_blank">open full size</a></h3><div class="scroll"><a href="'+src+'" target="_blank"><img src="'+src+'"></a></div></div>'}
 function renderNote(){const r=rec();$("notehead").textContent="Comment for "+(st.i+1)+". "+shots[st.i].name;$("text").value=r.text;const d=$("drop");d.querySelectorAll("figure").forEach(f=>f.remove());
  r.images.forEach((src,k)=>{const f=document.createElement("figure");f.innerHTML='<img src="'+src+'"><button title="remove">×</button>';
-  f.querySelector("img").onclick=()=>{$("bigimg").src=src;$("big").style.display="block"};
+  f.querySelector("img").onclick=()=>openBig(k);
   f.querySelector("button").onclick=()=>{r.images.splice(k,1);persist(shots[st.i].name);renderNote()};d.appendChild(f)});}
+// full-size view of the comment images; ← / → and the buttons loop through the images of the current shot
+function openBig(k){const imgs=rec().images;if(!imgs.length)return;st.big=(k+imgs.length)%imgs.length;
+ // the previous image is blanked to black until the next one has loaded, so a stale image never shows
+ const img=$("bigimg"),src=imgs[st.big];if(img.getAttribute("src")!==src){img.style.visibility="hidden";img.onload=()=>{img.style.visibility="visible"};img.src=src}
+ $("bigpos").textContent=(st.big+1)+" / "+imgs.length;$("bigprev").hidden=$("bignext").hidden=imgs.length<2;$("big").style.display="block";$("big").scrollTop=0}
+function closeBig(){st.big=-1;$("big").style.display="none"}
 function render(){
  clearInterval(st.timer);const s=shots[st.i];$("nav").value=st.i;$("pos").textContent=(st.i+1)+" / "+shots.length;
  const v=$("views");v.className="views"+(st.mode==="single"?" single":"");
@@ -251,7 +261,9 @@ document.addEventListener("paste",e=>{if(e.target!==$("text"))pasteHandler(e)});
 const dr=$("drop");dr.addEventListener("dragover",e=>{e.preventDefault();dr.classList.add("over")});dr.addEventListener("dragleave",()=>dr.classList.remove("over"));
 dr.addEventListener("drop",e=>{e.preventDefault();dr.classList.remove("over");addFiles(e.dataTransfer.files)});
 $("pick").onchange=e=>{addFiles(e.target.files);e.target.value=""};
-$("big").onclick=()=>{$("big").style.display="none"};
+$("big").onclick=closeBig;
+$("bigprev").onclick=e=>{e.stopPropagation();openBig(st.big-1)};$("bignext").onclick=e=>{e.stopPropagation();openBig(st.big+1)};
+$("prev").onclick=()=>go(st.i-1);$("next").onclick=()=>go(st.i+1);
 $("nav").onchange=e=>go(+e.target.value);
 $("mode").onchange=e=>{st.mode=e.target.value;render()};
 $("zoom").onchange=e=>{st.zoom=e.target.value==="fit"?"fit":+e.target.value;render()};
@@ -263,7 +275,8 @@ $("export").onclick=()=>{
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(review)],{type:"application/json"}));
  a.download="visual-review-"+new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")+".json";a.click();};
 document.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
- if(e.key==="Escape"){$("big").style.display="none";return}
+ if(st.big>=0){if(e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();
+  if(e.key==="Escape")closeBig();else if(e.key==="ArrowRight"||e.key==="j")openBig(st.big+1);else if(e.key==="ArrowLeft"||e.key==="k")openBig(st.big-1);return}
  const k=e.key;if(("jk+=-0f123arc".includes(k)||k==="ArrowRight"||k==="ArrowLeft")&&!e.metaKey&&!e.ctrlKey&&!e.altKey)e.preventDefault();else return;
  if(k==="j"||k==="ArrowRight")go(st.i+1);else if(k==="k"||k==="ArrowLeft")go(st.i-1);else if(k==="+"||k==="=")zoomStep(1);else if(k==="-")zoomStep(-1);
  else if(k==="0"){st.zoom="fit";$("zoom").value="fit";render()}else if(k==="f"){st.mode=st.mode==="flip"?"side":"flip";$("mode").value=st.mode;render()}
