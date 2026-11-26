@@ -45,6 +45,8 @@ Shared causes in code (rules above). `check-bugs --pattern <slug>` lists the bug
 | Pattern | What goes wrong | Code (every copy) | Generic fix |
 |---|---|---|---|
 | `star-hardcoded-not-schema` | the required star comes from a hard-coded prop (`isRequired`) instead of the schema, so star and rule disagree | `apps/backend/src/modules/Settings/forms/UpdateForm.tsx` (hand-set stars) | derive the star from the schema (`yupIsFieldRequired`) everywhere |
+| `primary-terms-with-terms` | the include for `primaryTerms` sits inside the `terms` branch, so selecting `primaryTerms` alone loads nothing | `packages/api/src/dao/event.ts › eventDeclaration.includes` (`list`, `single`); `packages/api/src/dao/location.ts › locationDeclaration.includes` (`single`) | include `primaryTerms` on its own selection, as the `locations` list does |
+| `selection-by-alias` | the resolvers read the selected fields keyed by alias (`parseResolveInfo`), while the data layer asks by field name, so an aliased relation, `totalCount` or list field is not loaded | `packages/api/src/schema/{tour,tourStop,event,location,page,term,taxonomy,image,dataImport,dataExport}.ts` (every `parseResolveInfo` read) | one helper that reports the selected field names, used by every resolver |
 | `tour-stop-public-numbering` | a public read of a tour's stops uses the stored number, or no stops at all, instead of the public numbering 1..n after the location filter | `packages/api/src/dao/tourStop.ts › daoTourStopRead` (stop number and its `tour`), the correct logic is `› publicTourStops` | `daoTourStopRead` numbers the stop and loads its tour's stops through `publicTourStops` |
 
 ## Area notes

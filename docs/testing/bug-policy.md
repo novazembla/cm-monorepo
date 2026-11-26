@@ -73,6 +73,8 @@ Round `fast-track` (owner approval, 2026-11-25; tag `round/fast-track`), with `b
 
 Round `dead-code` (owner approval, 2026-11-26; tag `round/dead-code`), with `block(210 + n)`: WP0 KB-21001…21019 and SEC-21001…21019, WP1 KB-21101…21119 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
+Round `graphql-17` (owner approval, 2026-11-26), with `block(212 + n)`: WP0 KB-21201…21219 and SEC-21201…21219, WP1 KB-21301…21319, WP2 KB-21401…21419 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+
 Outside a round, a session takes the next free number above the highest one in use.
 
 **Editing the shared lists while agents run in parallel:**

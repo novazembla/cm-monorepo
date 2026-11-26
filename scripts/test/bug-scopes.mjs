@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now dead-code-wpN, round `dead-code`; it
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now graphql-17-wpN, round `graphql-17`; it
  * stays after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "dead-code";
+export const CURRENT_ROUND = "graphql-17";
 
 /** Module names of plan §3.5 (used in **Module:** bullets). */
 export const MODULES = [
@@ -46,7 +46,8 @@ export const MODULES = [
  * WP-V 179, WP9 180, WP10 181, the parallel WP0b agents 2 and 3 use 182 and 183; round `build-tools`: WP0 186, WP1 187;
  * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195, WP4 196;
  * round `fast-track`: n = 200 + WP number, e.g. KB-20101…20119 for WP1;
- * round `dead-code`: WP0 210, WP1 211).
+ * round `dead-code`: WP0 210, WP1 211;
+ * round `graphql-17`: WP0 212, WP1 213, WP2 214).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -756,6 +757,11 @@ export const SCOPES = {
   /* round dead-code (plan in planning/dead-code while open) */
   "dead-code-wp0": { ranges: block(210) },
   "dead-code-wp1": { ranges: block(211) },
+
+  /* round graphql-17 (plan in planning/graphql-17 while open): KB-21201, aliased fields are not loaded, is proven in WP0 and closed in WP1 */
+  "graphql-17-wp0": { ids: ["KB-21201", "KB-21202"], ranges: block(212) },
+  "graphql-17-wp1": { ids: ["KB-21201"], ranges: block(213) },
+  "graphql-17-wp2": { ranges: block(214) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */
