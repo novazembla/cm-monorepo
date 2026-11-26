@@ -46,7 +46,7 @@ import {
 } from "./mailpit";
 import { startWithRetry } from "./startup";
 
-export { MAILPIT_IMAGE, type CapturedMail } from "./mailpit";
+export type { CapturedMail } from "./mailpit";
 
 export interface MailCapture {
   smtp: { host: string; port: number };

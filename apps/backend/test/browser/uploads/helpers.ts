@@ -8,11 +8,7 @@ import { page } from "vitest/browser";
 import { ImageStatus } from "@culturemap/core";
 import type { GqlHandler } from "../../support/apollo";
 
-export {
-  BUG_ASSERT,
-  savedToasts,
-  savedToastsAddedSince,
-} from "../events/fixtures";
+export { BUG_ASSERT } from "../events/fixtures";
 export {
   NO_MAP,
   leaveGuardArmed,

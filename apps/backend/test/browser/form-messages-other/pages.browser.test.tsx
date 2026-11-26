@@ -13,14 +13,8 @@ import {
   fillPageCreate as fillCreate,
   renderPageCreate as renderCreate,
 } from "./screens";
-import {
-  INVALID_SLUG,
-  REQUIRED,
-  button,
-  fieldOf,
-  hasStar,
-  textbox,
-} from "./helpers";
+import { fieldOf } from "../form-messages-content/helpers";
+import { INVALID_SLUG, REQUIRED, button, hasStar, textbox } from "./helpers";
 
 describe("Pages Create: slug", () => {
   it("a slug with invalid characters shows the character rule", async () => {

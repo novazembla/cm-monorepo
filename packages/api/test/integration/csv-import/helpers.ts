@@ -1,3 +1,4 @@
+// fallow-ignore-file duplicate-export -- the location import helpers repeat these names on purpose: same roles, but the event and location imports use different headers and fixtures
 /**
  * WP4 helpers for the CSV event import tests (test plan Appendix D).
  *
@@ -215,7 +216,7 @@ export const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 /**
  * Mapping as the initial parse (`dataImportParseInitialCsv`) builds it: one entry per
  * header (`###` excluded), header labels matched case-insensitively against the EN/DE
- * labels of `dataImportHeadersEvent`, anything else `unkown-<n>`. Only for fixtures
+ * labels of `dataImportHeadersEvent`, anything else `unknown-<n>`. Only for fixtures
  * without quoted cells; used where an import is seeded through factories.
  */
 export function mappingForCsv(csvText: string): MappingEntry[] {
@@ -234,7 +235,7 @@ export function mappingForCsv(csvText: string): MappingEntry[] {
               (label) => label.toLowerCase() === t.toLowerCase()
             )
           );
-    const headerKey = key ?? `unkown-${(unknown += 1)}`;
+    const headerKey = key ?? `unknown-${(unknown += 1)}`;
     acc.push({ header: t, headerKey, row: values[i] ?? "", match: headerKey });
     return acc;
   }, [] as MappingEntry[]);

@@ -7,11 +7,7 @@ import { expect } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { present } from "../../support/narrow";
 
-export {
-  BUG_ASSERT,
-  savedToasts,
-  savedToastsAddedSince,
-} from "../events/fixtures";
+export { BUG_ASSERT } from "../events/fixtures";
 
 /** The general write error (`general.writeerror.desc`) the admin screens show for a failed save. */
 export const WRITE_ERROR =

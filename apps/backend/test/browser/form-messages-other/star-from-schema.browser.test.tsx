@@ -23,6 +23,7 @@ import {
   renderTourUpdate,
 } from "../form-messages-content/screens";
 import {
+  fieldOf,
   hasStar as editorHasStar,
   messageAt,
 } from "../form-messages-content/helpers";
@@ -37,14 +38,7 @@ import {
   renderTermUpdate,
   submit,
 } from "./screens";
-import {
-  REQUIRED,
-  button,
-  fieldOf,
-  hasStar,
-  labelHasStar,
-  textbox,
-} from "./helpers";
+import { REQUIRED, button, hasStar, labelHasStar, textbox } from "./helpers";
 
 const LANG = defaultLanguage.toUpperCase();
 

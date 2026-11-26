@@ -31,8 +31,6 @@ import type { Role } from "./baseline";
 import { REPO_ROOT } from "./paths";
 import { TEST_GRAPHQL_RATE_LIMIT } from "./rate-limits";
 
-export { TEST_GRAPHQL_RATE_LIMIT };
-
 export interface Session {
   accessToken: string;
   /** "refreshToken=<jwt>" – ready for a Cookie header. */

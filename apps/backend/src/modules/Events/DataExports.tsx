@@ -22,8 +22,6 @@ import {
 } from "~/hooks";
 import { listRows } from "~/utils";
 
-import { Badge } from "@chakra-ui/react";
-
 import {
   AdminTable,
   AdminTableColumn,
@@ -33,59 +31,9 @@ import {
   AdminTableActionCell,
   AdminTableDateCell,
   AdminTableSortBy,
-  AdminTableCellProps,
+  AdminTableDataExportStatusCell,
 } from "~/components/ui";
 import { config } from "~/config";
-
-export const AdminTableDataExportStatusCell = (cell: AdminTableCellProps) => {
-  const { t } = useTranslation();
-  let color = "gray";
-  const variant = "subtle";
-  let label = t("publish.status.unknown", "Unknown");
-
-  if (cell.getValue() === DataExportStatus.CREATED) {
-    color = "orange";
-    label = t("import.status.created", "Created");
-  }
-
-  if (cell.getValue() === DataExportStatus.PROCESS) {
-    color = "cyan";
-    label = t("import.status.scheduled", "Scheduled");
-  }
-
-  if (cell.getValue() === DataExportStatus.PROCESSING) {
-    color = "cyan";
-    label = t("import.status.processing", "Processing");
-  }
-
-  if (cell.getValue() === DataExportStatus.PROCESSED) {
-    color = "green";
-    label = t("import.status.published", "Processed");
-  }
-
-  if (cell.getValue() === DataExportStatus.ERROR) {
-    color = "red";
-    label = t("import.status.error", "Error");
-  }
-
-  if (cell.getValue() === DataExportStatus.DELETED) {
-    color = "red";
-    label = t("import.status.trashed", "Trashed");
-  }
-
-  return (
-    <Badge
-      minW="8rem"
-      variant={variant}
-      textAlign="center"
-      colorPalette={color}
-      p="2"
-      borderRadius="lg"
-    >
-      {label}
-    </Badge>
-  );
-};
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,

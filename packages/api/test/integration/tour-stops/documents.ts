@@ -1,8 +1,8 @@
+// fallow-ignore-file duplicate-export -- the tour documents build the payloads of the tour form with the same names; a stop has other fields
 /**
  * GraphQL documents and payload builders for the tour stop API tests.
  *
- * - `tourStopReadQueryGQL` (core, as the admin's UpdateTourStop loads a stop) is used unchanged
- *   where the admin's selection matters; the inline documents select only what a case asserts.
+ * - The inline documents select only what a case asserts.
  * - `createPayload()` builds the variables in the shape CreateTourStop.tsx (`onSubmit`) sends:
  *   `tourId`, `locationId` and the four multilingual fields, no images.
  * - `updatePayload()` builds the shape UpdateTourStop.tsx sends: the four multilingual fields,
@@ -10,10 +10,7 @@
  *   `{ set, update: [{ where, data: { orderNumber, alt_*, credits_* } }] }` and `locationId`.
  * - `storedNumbers(tourId)` reads the stored numbers of a tour's stops, keyed by stop id.
  */
-import { tourStopReadQueryGQL } from "@culturemap/core";
 import { testDb } from "../../support/db";
-
-export { tourStopReadQueryGQL };
 
 export const READ_STOP = /* GraphQL */ `
   query ($id: Int!) {

@@ -8,8 +8,7 @@
   // --production (shipped code only; tests, e2e and tooling scripts left out) is therefore the
   // informative one for src files that only tests import; no npm script runs it, call it by hand.
   // Code kept on purpose (owner decision) is marked in the code: `/** @public */` at the export or
-  // `// fallow-ignore-file unused-file`, plus the commented rules below. Open clean-up is in
-  // planning/backlog/dead-code-cleanup.md.
+  // `// fallow-ignore-file <rule>` with a one-line reason, plus the commented rules below.
   "$schema": "./node_modules/fallow/schema.json",
 
   "entry": [
@@ -26,7 +25,18 @@
     // Ambient `declare module` files, picked up by tsc and never imported.
     "packages/api/src/types/missing/*.d.ts",
     // Visual-review tools, run by hand (scripts/visual-review/README.md).
-    "scripts/visual-review/*.mjs"
+    "scripts/visual-review/*.mjs",
+    // Seed and geocoding tools, run by hand (packages/api/src/db/seed/dev/README.md, DESIGN.md).
+    "scripts/seed/*.{ts,mjs}",
+    // Ledger tool, run by hand (docs/runbook.md).
+    "scripts/test/make-ledger.mjs"
+  ],
+
+  "ignoreDependencies": [
+    // Required at the root by `node -e` in scripts/cm_api_deploy.sh, outside the import graph.
+    "dotenv",
+    // Listed in packages/api; the root script scripts/seed/fetch-images.mjs resolves the hoisted copy.
+    "sharp"
   ],
 
   "supportEntry": [
@@ -40,8 +50,6 @@
     // Templates that are copied, never loaded.
     "apps/api/culturemap.example.js",
     "apps/backend/src/config/appconfig.example.ts",
-    // Generated files.
-    "packages/api/src/generated/**",
     "packages/api/test/contract/__snapshots__/**"
   ],
 

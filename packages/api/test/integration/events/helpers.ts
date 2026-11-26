@@ -1,3 +1,4 @@
+// fallow-ignore-file duplicate-export -- formStateOf reads what the event screen loads; the location documents read what the location screen loads
 /**
  * WP1 helpers: the SPA's Update form state, read back from the test DB.
  *

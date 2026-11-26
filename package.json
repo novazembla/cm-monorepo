@@ -76,6 +76,7 @@
     "@biomejs/biome": "2.6.8",
     "@culturemap/core": "0.0.1",
     "@playwright/test": "1.65.1",
+    "@prisma/adapter-pg": "7.10.1",
     "@testcontainers/postgresql": "12.2.1",
     "@types/node": "24.19.2",
     "@types/pg": "8.23.1",
@@ -98,7 +99,6 @@
     "apps/*"
   ],
   "dependencies": {
-    "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@types/lodash.debounce": "4.0.6",
     "axios": "1.21.1",

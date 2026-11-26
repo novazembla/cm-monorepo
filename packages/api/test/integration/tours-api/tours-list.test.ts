@@ -7,12 +7,8 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
-import {
-  TOURS_IDS_QUERY,
-  TOURS_QUERY,
-  TOUR_BY_SLUG_QUERY,
-  idsOf,
-} from "./documents";
+import { TOURS_IDS_QUERY, TOURS_QUERY, TOUR_BY_SLUG_QUERY } from "./documents";
+import { idsOf } from "../events/helpers";
 
 const { DRAFT, FORREVIEW, PUBLISHED, TRASHED } = PublishStatus;
 

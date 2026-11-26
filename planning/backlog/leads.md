@@ -9,7 +9,7 @@ Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`, `
 - A bundle-size budget for the admin app; code-split the map and editor libraries.
 - Drag and drop: `plan-dnd-migration.md`.
 - `.env` `${VAR}` expansion: the `package:api:*` scripts load `.env` with Node's `--env-file`, which does not expand `${VAR}` (owner: accept, use literal values; round `build-tools` Q16). If expansion is wanted again, load the scripts' env through `dotenv` + `dotenv-expand` instead.
-- `fallow` dependency findings: `dotenv` is listed at the root but not imported there; `@prisma/adapter-pg`, `pg` and `sharp` are imported but not listed in the importing package.
+- Import column assignment: on the event and location column-assignment screens (`apps/backend/src/modules/{Events,Locations}/ImportUpdate.tsx`), "Schedule" requires every CSV column to be assigned to a known field. A CSV with one extra column the user does not want can never be processed, although the API ignores unknown columns. Whether unknown columns may stay unassigned is an owner decision (round `dead-code` kept today's behaviour, D4).
 - **Older `biome-ignore` comments in `apps/backend`:** `useExhaustiveDependencies` is silenced with a reason in `FieldSingleSelectAutocomplete`, `FieldNumberInput` and `TourPathEditor` (path and stop effects), and `noBannedTypes` in the upload fields. The admin lint cleanup left them alone. Check whether the hook ones can go like the rest (runbook §7: warnings are fixed, not silenced).
 - `packages/api/tsconfig.json` (`verify:types:api`) has no `verbatimModuleSyntax`; the build configs and Biome's `useImportType` cover the gap.
 

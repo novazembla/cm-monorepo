@@ -1,3 +1,4 @@
+// fallow-ignore-file duplicate-export -- hasStar reads the star of a field in the content forms; the other helpers file has a different lookup for the other forms
 /**
  * Small shared pieces for the field error message tests of the content forms (events, locations,
  * tours and tour stops). Not a test file: the browser project collects only *.browser.test.tsx.

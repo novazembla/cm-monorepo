@@ -5,10 +5,6 @@ import {
 import httpStatus from "http-status";
 import { ApiError } from "./ApiError.js";
 
-export type FilterableObject<K extends keyof any, T> = {
-  [P in K]?: T;
-};
-
 export const filteredOutputByBlacklistOrNotFound = (
   obj: object | object[] | null,
   keys?: string[] | undefined

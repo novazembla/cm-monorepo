@@ -9,12 +9,12 @@ import { PublishStatus } from "../../support/factories";
 import {
   LOCATIONS_IDS_QUERY,
   createPayload,
-  idsOf,
   locationCreateMutationGQL,
   locationUpdateMutationGQL,
   formStateOf,
   updatePayload,
 } from "./documents";
+import { idsOf } from "../events/helpers";
 
 const { DRAFT, PUBLISHED } = PublishStatus;
 

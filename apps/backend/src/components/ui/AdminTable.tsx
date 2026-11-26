@@ -12,7 +12,11 @@ import {
 import "regenerator-runtime";
 // import 'regenerator-runtime/runtime';
 
-import { DataImportStatus, PublishStatus } from "@culturemap/core";
+import {
+  DataExportStatus,
+  DataImportStatus,
+  PublishStatus,
+} from "@culturemap/core";
 import type { AuthenticatedAppUser } from "@culturemap/core";
 import { Link as RouterLink } from "react-router";
 import {
@@ -429,6 +433,56 @@ export const AdminTableDataImportStatusCell = (cell: AdminTableCellProps) => {
   }
 
   if (cell.getValue() === DataImportStatus.DELETED) {
+    color = "red";
+    label = t("import.status.trashed", "Trashed");
+  }
+
+  return (
+    <Badge
+      minW="8rem"
+      variant={variant}
+      textAlign="center"
+      colorPalette={color}
+      p="2"
+      borderRadius="lg"
+    >
+      {label}
+    </Badge>
+  );
+};
+
+export const AdminTableDataExportStatusCell = (cell: AdminTableCellProps) => {
+  const { t } = useTranslation();
+  let color = "gray";
+  const variant = "subtle";
+  let label = t("publish.status.unknown", "Unknown");
+
+  if (cell.getValue() === DataExportStatus.CREATED) {
+    color = "orange";
+    label = t("import.status.created", "Created");
+  }
+
+  if (cell.getValue() === DataExportStatus.PROCESS) {
+    color = "cyan";
+    label = t("import.status.scheduled", "Scheduled");
+  }
+
+  if (cell.getValue() === DataExportStatus.PROCESSING) {
+    color = "cyan";
+    label = t("import.status.processing", "Processing");
+  }
+
+  if (cell.getValue() === DataExportStatus.PROCESSED) {
+    color = "green";
+    label = t("import.status.published", "Processed");
+  }
+
+  if (cell.getValue() === DataExportStatus.ERROR) {
+    color = "red";
+    label = t("import.status.error", "Error");
+  }
+
+  if (cell.getValue() === DataExportStatus.DELETED) {
     color = "red";
     label = t("import.status.trashed", "Trashed");
   }

@@ -156,8 +156,8 @@ export const rowHasValue = (
 /**
  * Reads the file of the import: delimiter ";", at most 10000 rows. A header is matched
  * with the labels of `headers` (case-insensitive, trimmed); `###` is kept; an empty or an
- * unknown header becomes `unkown-<n>` (the admin screens of the column assignment use that
- * key). Pushes the warnings and log lines of the read onto the run state.
+ * unknown header becomes `unknown-<n>`, the same key the upload response and the stored mapping
+ * use. Pushes the warnings and log lines of the read onto the run state.
  */
 const readImportCsv = (
   file: string,
@@ -195,7 +195,7 @@ const readImportCsv = (
               if (known) return known;
 
               unknownHeadersCounter += 1;
-              return `unkown-${unknownHeadersCounter}`;
+              return `unknown-${unknownHeadersCounter}`;
             }),
           ignoreEmpty: true,
         })

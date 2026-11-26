@@ -12,6 +12,9 @@ The geocoding calls and the berlin.de calendar fetch are GET requests. They retr
 **CSV import**
 Files must be CSV in UTF-8. A row without an Event ID is skipped with a warning. CSV-imported events are not flagged `isImported`. An import run checks the import owner's rights before any row. In a location re-import, any address change sets the warning status. A failed re-geocode keeps the old coordinates.
 
+**Unknown CSV columns**
+An unknown or empty CSV header is keyed `unknown-<n>` (counting from 1) in the upload response, in the stored `DataImport.mapping` and in the import run.
+
 **Export**
 An export holds every match of its filter and ignores the list's paging. A contributor's export holds only their own records. The stored filter is checked with the list rules of its type, for the caller who created it. Zero matches end PROCESSED with no file.
 

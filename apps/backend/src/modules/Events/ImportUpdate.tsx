@@ -321,10 +321,7 @@ export const EventsImportUpdate = () => {
                       ...data?.initialParseResult?.mapping.reduce(
                         (agg: any, col: any, index: number) => ({
                           ...agg,
-                          [`mapping-col-${index}`]:
-                            col.match.indexOf("unknown-") === -1
-                              ? col.match
-                              : undefined,
+                          [`mapping-col-${index}`]: col.match,
                         }),
                         {} as any
                       ),

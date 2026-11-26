@@ -8,10 +8,6 @@ import { page } from "vitest/browser";
 export { BUG_ASSERT, reserveHeaderSpace } from "../locations/helpers";
 export { savedToasts, savedToastsAddedSince } from "../events/fixtures";
 
-export const button = (name: string) =>
-  page.getByRole("button", { name, exact: true });
-export const textbox = (name: string) =>
-  page.getByRole("textbox", { name, exact: true });
 export const byId = (id: string) =>
   page.elementLocator(document.getElementById(id) as HTMLElement);
 /** Waits until the element with this id is rendered, then returns its locator. */

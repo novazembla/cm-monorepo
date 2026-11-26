@@ -98,11 +98,8 @@ builder.mutationFields((t) => ({
       rule: () => authorizeApiUser(ctx, "canRefreshAccessToken", false, true),
     }),
     resolve: async (_root, args, { res, req }) => {
-      // throw apiGraphQLError("Access Denied", "UNAUTHENTICATED"); TODO: REmove
       logger.debug("Auth refresh #1");
       const token = req?.cookies?.refreshToken;
-
-      if (!token) throw apiGraphQLError("Access Denied", "UNAUTHENTICATED");
 
       logger.debug("Auth refresh #2");
       const authPayload = await authRefresh(args.scope, token);

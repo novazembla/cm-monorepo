@@ -11,7 +11,6 @@ export {
   sleep,
   FRONTEND,
 } from "../locations/helpers";
-export { savedToasts, savedToastsAddedSince } from "../events/fixtures";
 
 /** The 8 URLs Tours/Update.tsx requests after saving a tour that is (or was) published. */
 export const tourCacheWarmingUrls = (

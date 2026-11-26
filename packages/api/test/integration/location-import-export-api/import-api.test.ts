@@ -206,7 +206,7 @@ describe("dataImportUpdate / dataImportFileDelete / dataImportDelete type locati
       },
       {
         header: "Einrichtung",
-        headerKey: "unkown-1",
+        headerKey: "unknown-1",
         row: "Museum",
         match: "tax-type-1",
       },

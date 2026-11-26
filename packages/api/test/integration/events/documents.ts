@@ -1,3 +1,4 @@
+// fallow-ignore-file duplicate-export -- the location documents build the payloads of the other module with the same names
 /**
  * WP1 – GraphQL documents and payload builders for the Event API tests (test plan Appendix A).
  *

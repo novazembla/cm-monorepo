@@ -51,4 +51,4 @@ Only the active languages are accepted. An empty translation is shown empty, not
 A field carries the required star exactly when its form rule requires it; an empty starred field is refused with a message at that field. One exception is open: the Settings screen stars every setting although most have no required rule (see the open entry in `docs/known-bugs/admin-app.md`). The import "CSV File" is required: an import without a file is refused with its own message. Location offers and accessibility information allow 750 characters, like their counters.
 
 **CSV mapping after assignment**
-The column-mapping selects of an import are disabled once the import is past the assign stage. The mapping sent with "Schedule" always passes the required-column check.
+The column-mapping selects of an import are disabled once the import is past the assign stage. The mapping sent with "Schedule" always passes the required-column check. Every column of an uploaded file, unknown or empty headers included, has a select on the event and location column-assignment screens, and "Schedule" needs each one assigned to a known field.

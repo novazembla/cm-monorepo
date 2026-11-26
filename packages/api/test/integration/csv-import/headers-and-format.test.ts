@@ -118,7 +118,7 @@ describe("CSV import: headers and format", () => {
     await expectBasicThreeEvents(editor.user.id);
   });
 
-  it("CSV-c3 unknown and empty headers become unkown-<n> keys and their values are ignored", async () => {
+  it("CSV-c3 unknown and empty headers become unknown-<n> keys and their values are ignored", async () => {
     const a = await api();
     const editor = await a.loginAs("editor");
 
@@ -128,19 +128,19 @@ describe("CSV import: headers and format", () => {
     });
 
     expect(
-      result.mapping.filter((m) => m.headerKey.startsWith("unkown-"))
+      result.mapping.filter((m) => m.headerKey.startsWith("unknown-"))
     ).toEqual([
       {
         header: "Internal Note",
-        headerKey: "unkown-1",
+        headerKey: "unknown-1",
         row: "SECRET-NOTE-VALUE",
-        match: "unkown-1",
+        match: "unknown-1",
       },
       {
         header: "",
-        headerKey: "unkown-2",
+        headerKey: "unknown-2",
         row: "EMPTY-HEADER-VALUE",
-        match: "unkown-2",
+        match: "unknown-2",
       },
     ]);
     expect(result.status).toBe(DataImportStatus.PROCESSED);

@@ -71,6 +71,8 @@ Upgrade round `admin-deps` (2026-11-23; tag `round/admin-deps`), with `block(170
 
 Round `fast-track` (owner approval, 2026-11-25; tag `round/fast-track`), with `block(200 + n)`: WP0 KB-20001…20019 and SEC-20001…20019, WP1 KB-20101…20119, WP2 KB-20201…20219, WP3 KB-20301…20319, WP4 KB-20401…20419, WP5 KB-20501…20519, WP6 KB-20601…20619, WP7 KB-20701…20719 (SEC numbers alike). After this round the rule below continues above the highest number in use.
 
+Round `dead-code` (owner approval, 2026-11-26; tag `round/dead-code`), with `block(210 + n)`: WP0 KB-21001…21019 and SEC-21001…21019, WP1 KB-21101…21119 (SEC numbers alike). After this round the rule below continues above the highest number in use.
+
 Outside a round, a session takes the next free number above the highest one in use.
 
 **Editing the shared lists while agents run in parallel:**

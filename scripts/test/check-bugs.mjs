@@ -407,7 +407,6 @@ export function parseKnownBugs(text) {
 /* ---------------- patterns (**Pattern:** bullets and the README catalogue) ---------------- */
 
 const SLUG_SRC = "[a-z0-9]+(?:-[a-z0-9]+)*";
-export const PATTERN_SLUG_RE = new RegExp(`^${SLUG_SRC}$`);
 const BACKTICKED_SLUG = new RegExp(`^\`(${SLUG_SRC})\`$`);
 
 /** Parse a "**Pattern:**" value ("`slug-a`, `slug-b`") into { slugs[], problems[] }. */

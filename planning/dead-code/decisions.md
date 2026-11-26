@@ -17,7 +17,7 @@
 
 ### D2 Dependency findings fixed in this round
 - **What:**
-  - `@prisma/adapter-pg` moves from the root to `packages/api` `dependencies`;
+  - `@prisma/adapter-pg` is added to `packages/api` `dependencies`; at the root it moves from `dependencies` to `devDependencies`, because `e2e/support/db.ts` imports it (worker finding, accepted by the orchestrator);
   - `pg` is added to `packages/api` (the root keeps it for tests and e2e);
   - `dotenv` (root deploy script) and `sharp` (root seed script) are marked in `.fallowrc.json` `ignoreDependencies` with their reasons;
   - versions unchanged; `npm install` and `verify:build` in WP1.

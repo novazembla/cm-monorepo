@@ -9,10 +9,10 @@ import { getBaseline, getFactories, testDb } from "../../support/db";
 import { ImageStatus, PublishStatus } from "../../support/factories";
 import {
   formStateOf,
-  idsOf,
   locationUpdateMutationGQL,
   updatePayload,
 } from "./documents";
+import { idsOf } from "../events/helpers";
 
 const { DRAFT, FORREVIEW, PUBLISHED, TRASHED } = PublishStatus;
 

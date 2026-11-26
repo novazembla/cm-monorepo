@@ -2,7 +2,7 @@
  * GraphQL documents and payload builders for the Tour API tests.
  *
  * - Core documents (`tourCreateMutationGQL`, `tourUpdateMutationGQL`, `tourDeleteMutationGQL`,
- *   `toursQueryGQL`, `tourQueryGQL`) are imported from @culturemap/core unchanged.
+ *   `toursQueryGQL`) are imported from @culturemap/core unchanged.
  * - The local query of `apps/backend/src/modules/Tours/Update.tsx` is copied verbatim (keep it in
  *   sync with the SPA).
  * - `createPayload()` / `updatePayload()` build the variables in the shape Create.tsx and
@@ -16,7 +16,6 @@ import { print } from "graphql";
 import {
   tourCreateMutationGQL,
   tourDeleteMutationGQL,
-  tourQueryGQL,
   toursQueryGQL,
   tourUpdateMutationGQL,
 } from "@culturemap/core";
@@ -26,7 +25,6 @@ export const TOUR_CREATE = print(tourCreateMutationGQL);
 export const TOUR_UPDATE = print(tourUpdateMutationGQL);
 export const TOUR_DELETE = print(tourDeleteMutationGQL);
 export const TOURS_QUERY = print(toursQueryGQL);
-export const TOUR_QUERY = print(tourQueryGQL);
 
 /** Copied from apps/backend/src/modules/Tours/Update.tsx (`tourAndContentAuthorsQueryGQL`). */
 export const TOUR_UPDATE_SCREEN_QUERY = /* GraphQL */ `
@@ -224,7 +222,3 @@ export const formStateOf = async (id: number): Promise<TourForm> => {
       : {}),
   };
 };
-
-/** Ids of a GraphQL list result, sorted. */
-export const idsOf = (items: { id: number }[] | null | undefined): number[] =>
-  (items ?? []).map((i) => i.id).sort((a, b) => a - b);

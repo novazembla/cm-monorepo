@@ -1,3 +1,4 @@
+// fallow-ignore-file duplicate-export -- support/data.ts has fixtures of the same names with other shapes, built for the other tests
 /**
  * Renderers and small fixtures of the Pages, Taxonomies, Settings, DashBoard, Signup, password and
  * Users screens shared by the message test files and their `test.each` tables. Not a test file:
@@ -22,7 +23,8 @@ import { PasswordReset } from "~/pages/ChangePassword/PasswordReset";
 import { UsersCreate } from "~/modules/Users/Create";
 import { ProfilePassword } from "~/modules/Profile/Password";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import { ADMIN_USERS, textbox } from "./helpers";
+import { ADMIN_USERS } from "../events/fixtures";
+import { textbox } from "./helpers";
 
 export const never = () => new Promise<never>(() => undefined);
 export const PASSWORD = "a-long-enough-password";
@@ -192,9 +194,6 @@ export const fillNameAndSlug = async (skip: string[] = []) => {
 };
 
 /* ------------------------------------------------------- settings and homepage ---- */
-
-export const spin = (name: "Latitude" | "Longitude") =>
-  page.getByRole("spinbutton", { name });
 
 export const setting = (id: number, key: string, json: unknown) => ({
   id,

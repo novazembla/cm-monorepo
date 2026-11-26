@@ -288,7 +288,7 @@ export const importRow = (importId: number) =>
 /**
  * Mapping as the upload's initial parse builds it: one entry per header (`###`
  * excluded), labels matched case-insensitively against the EN/DE labels of
- * `dataImportHeadersLocation`, anything else `unkown-<n>`. Only for fixtures without
+ * `dataImportHeadersLocation`, anything else `unknown-<n>`. Only for fixtures without
  * quoted cells; used where an import is seeded through factories.
  */
 export function mappingForCsv(csvText: string): MappingEntry[] {
@@ -307,7 +307,7 @@ export function mappingForCsv(csvText: string): MappingEntry[] {
               (label) => label.toLowerCase() === t.toLowerCase()
             )
           );
-    const headerKey = key ?? `unkown-${(unknown += 1)}`;
+    const headerKey = key ?? `unknown-${(unknown += 1)}`;
     acc.push({ header: t, headerKey, row: values[i] ?? "", match: headerKey });
     return acc;
   }, [] as MappingEntry[]);

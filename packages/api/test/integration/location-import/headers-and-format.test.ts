@@ -160,7 +160,7 @@ describe("location CSV import: headers and format", () => {
     await expectBasicThreeLocations(editor.user.id);
   });
 
-  it("unknown and empty headers become unkown-<n> keys and their values are ignored (L-CSV3)", async () => {
+  it("unknown and empty headers become unknown-<n> keys and their values are ignored (L-CSV3)", async () => {
     const editor = await (await api()).loginAs("editor");
 
     const result = await importCsv({
@@ -169,19 +169,19 @@ describe("location CSV import: headers and format", () => {
     });
 
     expect(
-      result.mapping.filter((m) => m.headerKey.startsWith("unkown-"))
+      result.mapping.filter((m) => m.headerKey.startsWith("unknown-"))
     ).toEqual([
       {
         header: "Interne Notiz",
-        headerKey: "unkown-1",
+        headerKey: "unknown-1",
         row: "GEHEIME-NOTIZ",
-        match: "unkown-1",
+        match: "unknown-1",
       },
       {
         header: "",
-        headerKey: "unkown-2",
+        headerKey: "unknown-2",
         row: "LEERE-SPALTE",
-        match: "unkown-2",
+        match: "unknown-2",
       },
     ]);
     expect(result.status).toBe(DataImportStatus.PROCESSED);

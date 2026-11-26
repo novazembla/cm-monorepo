@@ -10,8 +10,8 @@ import {
   LOCATIONS_IDS_QUERY,
   LOCATIONS_INDEX_QUERY,
   LOCATIONS_WITH_RELATIONS_QUERY,
-  idsOf,
 } from "./documents";
+import { idsOf } from "../events/helpers";
 
 const { DRAFT, FORREVIEW, PUBLISHED, TRASHED, SUGGESTION } = PublishStatus;
 

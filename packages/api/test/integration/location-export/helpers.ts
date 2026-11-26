@@ -1,3 +1,4 @@
+// fallow-ignore-file duplicate-export -- the xlsx export helpers repeat these names on purpose: same roles, different sheets and file types
 /**
  * Helpers for the location XLSX export suites (plan Appendix D).
  *

@@ -905,6 +905,7 @@ export const FEATURES: FeatureLocation[] = [
 export const addressKey = (a: Street) =>
   `${a.street} ${a.number}${a.postCode ? `, ${a.postCode}` : ""}`;
 
+/** @public Read by the hand-run scripts/seed/geocode-locations.ts, which the shipped-code analysis does not see. */
 export const ALL_ADDRESSES: Street[] = [
   ...FILLERS.map((f) => f.address),
   ...FEATURES.flatMap((f) => (f.address ? [f.address] : [])),

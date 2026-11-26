@@ -126,8 +126,6 @@ export const isDenied = (res: GqlResult, field: string): boolean =>
 export const isRefused = (res: GqlResult, field: string): boolean =>
   (res.errors?.length ?? 0) > 0 && (res.data?.[field] ?? null) === null;
 
-export type { Session, TestApi };
-
 /** A real access token for the user without logging in. */
 export async function accessFor(userId: number): Promise<{ token: string }> {
   const { makeToken } = await import("../../support/tokens");

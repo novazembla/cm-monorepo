@@ -26,7 +26,6 @@ import {
   startWithRetry,
 } from "./startup";
 
-export { REPO_ROOT };
 export const PRISMA_SCHEMA = resolve(
   REPO_ROOT,
   "packages/api/prisma/schema.prisma"

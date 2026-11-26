@@ -90,7 +90,7 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 
 ## Location grouping and geography
 
-**Grouping (as in `seed/locations.ts`).** Every location (except `Location: minimal`) gets 1–3 Einrichtungsart terms, 1–2 Angebote-für terms and 1 Trägerart term. The first Einrichtungsart term is its **primary term**. The map colours and groups markers by the primary term (`primaryTermId` in the GeoJSON). Unlike the old seed, the assignment is planned rather than random:
+**Grouping.** Every location (except `Location: minimal`) gets 1–3 Einrichtungsart terms, 1–2 Angebote-für terms and 1 Trägerart term. The first Einrichtungsart term is its **primary term**. The map colours and groups markers by the primary term (`primaryTermId` in the GeoJSON). The assignment is planned rather than random:
 
 - every Einrichtungsart term is the primary term of at least 3 locations (each colour group exists);
 - one dominant group (Kultureinrichtungen, ~20 locations) and one rare group (Stiftungen, exactly 3);
@@ -207,4 +207,4 @@ scripts/seed/        # authoring scripts (network, run by hand): fetch-images.mj
 ## Open points
 
 - Frontend: whether its MSW seed world is exported from this data set (owner undecided).
-- Removal of the other legacy seed scripts (`init.ts`, `accessibility.ts`, `locations.ts`, `prisma/manually.*`).
+- Removal of the other legacy seed scripts (`init.ts`, `accessibility.ts`, `prisma/manually.*`).

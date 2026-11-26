@@ -404,10 +404,6 @@ export const formStateOf = async (id: number): Promise<LocationForm> => {
   };
 };
 
-/** Ids of a GraphQL list result, sorted. */
-export const idsOf = (items: { id: number }[] | null | undefined): number[] =>
-  (items ?? []).map((i) => i.id).sort((a, b) => a - b);
-
 /** "YYYY-MM-DD" of today + `offset` days in Berlin. */
 export const berlinDay = (offset: number): string =>
   new Intl.DateTimeFormat("en-CA", {

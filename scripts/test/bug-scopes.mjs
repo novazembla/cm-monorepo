@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now fast-track-wpN, round `fast-track`; it
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now dead-code-wpN, round `dead-code`; it
  * stays after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "fast-track";
+export const CURRENT_ROUND = "dead-code";
 
 /** Module names of plan §3.5 (used in **Module:** bullets). */
 export const MODULES = [
@@ -45,7 +45,8 @@ export const MODULES = [
  * n = 123 + WP number, e.g. KB-12401…12419 for WP1; WP17b uses n = 154; round `chakra`: n = 158 + WP number; round `admin-deps`: n = 170 + WP number,
  * WP-V 179, WP9 180, WP10 181, the parallel WP0b agents 2 and 3 use 182 and 183; round `build-tools`: WP0 186, WP1 187;
  * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195, WP4 196;
- * round `fast-track`: n = 200 + WP number, e.g. KB-20101…20119 for WP1).
+ * round `fast-track`: n = 200 + WP number, e.g. KB-20101…20119 for WP1;
+ * round `dead-code`: WP0 210, WP1 211).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -751,6 +752,10 @@ export const SCOPES = {
     ranges: block(206),
   },
   "fast-track-wp7": { ranges: block(207) },
+
+  /* round dead-code (plan in planning/dead-code while open) */
+  "dead-code-wp0": { ranges: block(210) },
+  "dead-code-wp1": { ranges: block(211) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

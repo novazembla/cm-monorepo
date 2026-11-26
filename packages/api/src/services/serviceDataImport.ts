@@ -118,7 +118,7 @@ export const dataImportParseInitialCsv = async (
                 if (hTrimmed === "") {
                   unknownHeadersCounter += 1;
 
-                  const uKey = `unkown-${unknownHeadersCounter}`;
+                  const uKey = `unknown-${unknownHeadersCounter}`;
                   headersUnparsed[uKey] = hTrimmed;
                   return uKey;
                 }
@@ -149,7 +149,7 @@ export const dataImportParseInitialCsv = async (
                       : `Unknown column header "${h}" please assign tagret database column`
                   );
 
-                  const uKey = `unkown-${unknownHeadersCounter}`;
+                  const uKey = `unknown-${unknownHeadersCounter}`;
                   headersUnparsed[uKey] = hTrimmed;
                   return uKey;
                 }

@@ -6,12 +6,8 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
-import {
-  TOURS_IDS_QUERY,
-  TOUR_CREATE,
-  createPayload,
-  idsOf,
-} from "./documents";
+import { TOURS_IDS_QUERY, TOUR_CREATE, createPayload } from "./documents";
+import { idsOf } from "../events/helpers";
 
 const { DRAFT, PUBLISHED } = PublishStatus;
 

@@ -46,7 +46,6 @@ export const role = (name: string): number => {
     throw new Error(`index.json: role ${name} is not a single event`);
   return v;
 };
-export const ordinary = (): number[] => INDEX.ordinary as number[];
 
 export const base = (): BerlinFeed => loadBerlinBase();
 
@@ -157,11 +156,6 @@ export async function eventFor(
 
 export const importRows = () =>
   testDb().dataImport.findMany({ orderBy: { id: "asc" } });
-
-export async function lastImport() {
-  const rows = await importRows();
-  return rows[rows.length - 1];
-}
 
 export const asStrings = (v: unknown): string[] =>
   Array.isArray(v) ? v.map(String) : [];

@@ -17,9 +17,9 @@ import {
   renderDashBoard,
   renderSettings,
   setting,
-  spin,
   submit,
 } from "./screens";
+import { spin } from "../form-messages-content/helpers";
 import { BUG_ASSERT, REQUIRED, labelHasStar, textbox } from "./helpers";
 
 const taxonomySelects = () =>

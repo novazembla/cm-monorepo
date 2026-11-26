@@ -80,7 +80,6 @@ export function createRng(seed = 20261123) {
   };
   return { next, int, pick, sample, chance: (p: number) => next() < p };
 }
-export type Rng = ReturnType<typeof createRng>;
 
 /* ------------------------------------------------------------------ dates */
 

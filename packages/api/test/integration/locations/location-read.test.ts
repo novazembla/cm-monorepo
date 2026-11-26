@@ -17,8 +17,8 @@ import {
   LOCATION_FIELDS_QUERY,
   LOCATION_UPDATE_SCREEN_QUERY,
   berlinDay,
-  idsOf,
 } from "./documents";
+import { idsOf } from "../events/helpers";
 
 const { DRAFT, PUBLISHED, TRASHED, DELETED } = PublishStatus;
 

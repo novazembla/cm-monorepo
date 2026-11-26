@@ -224,7 +224,7 @@ export function eventCsv(rows: CsvEventRow[] = DEFAULT_CSV_ROWS): string {
   return [header.join(";"), ...lines].join("\n") + "\n";
 }
 
-/** The mapping the server derives from eventCsv() headers (the unknown column comes back as "unkown-1"). */
+/** The mapping the server derives from eventCsv() headers (the unknown column comes back as "unknown-1"). */
 export function eventCsvMapping(
   o: { describe: "assigned" | "unassigned" } = { describe: "unassigned" }
 ) {
@@ -250,9 +250,9 @@ export function eventCsvMapping(
     },
     {
       header: "Beschreibung",
-      headerKey: "unkown-1",
+      headerKey: "unknown-1",
       row: rows.description,
-      match: o.describe === "assigned" ? "description-de" : "unkown-1",
+      match: o.describe === "assigned" ? "description-de" : "unknown-1",
     },
     {
       header: "Event type (1)",

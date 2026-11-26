@@ -30,7 +30,6 @@ import { berlin } from "./berlin-time";
 
 export {
   berlin,
-  berlinOffsetMinutes,
   toBerlinDay,
   addDays,
 } from "./berlin-time";
