@@ -272,7 +272,10 @@ All open, each red by assertion:
 | WP7b | f11f821f | flake sightings of the second WP7 gate |
 | WP7c | f7f9c71e | U-V7 visual spec waits for the email-taken field error |
 | WP7 | f2fc1d54 | handover |
-| WP7d | (this commit) | D26 as a rule: constitution "Concurrent event saves"; questions Q14–Q16 |
+| WP7d | 10215f27 | D26 as a rule: constitution "Concurrent event saves"; questions Q14–Q16 |
+| answers | 9bc0fc8c | owner answers Q14–Q16 (D28–D30) |
+| baselines | 25654213 | 20 visual baselines approved by the owner (D28) |
+| baselines | d5b31ca4 | V8 and L-V6 baselines approved by the owner (D28) |
 
 ## 7. Dependency versions
 None changed. No package added or removed.
