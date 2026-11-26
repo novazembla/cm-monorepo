@@ -9,7 +9,8 @@
  *     copies its -expected/-actual/-diff PNGs into <out dir>/shots/ and writes the page there;
  *   node scripts/visual-review/build-page.mjs <dir> [out.html]
  *     uses the PNGs found (recursively) in <dir>; default page <dir>/index.html;
- *   --from <dir> names the source folder explicitly (copied like the first form).
+ *   --from <dir> names the source folder explicitly (copied like the first form);
+ *   --new [out.html] takes the new (untracked) baselines under the repo's __screenshots__ folder, one image per shot.
  * The page links the PNGs relatively, so open it from the same folder tree (file://).
  * Per shot: side by side, one image at a time (tabs), flip (expected <-> actual toggling),
  * overlay slider, and a zoom (fit, 50 %–800 %) with synchronised scrolling of all panes.
@@ -27,15 +28,32 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative, dirname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { basename, join, relative, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+/** Where the baselines live: the frontend's page tests, or the monorepo's e2e tests (the same script serves both repos). */
+const SHOTS_DIRS = [
+  "test/browser/__screenshots__",
+  "e2e/tests/__screenshots__",
+];
+const SHOTS_DIR =
+  SHOTS_DIRS.find((d) => existsSync(join(REPO_ROOT, d))) ?? SHOTS_DIRS[0];
+/** A prefix that keeps shot names apart: the band folder (`visual-<band>/`), else the spec file. */
+const prefixOf = (f) =>
+  f.match(/\/visual-([^/]+)\//)?.[1] ??
+  f.match(/\/([^/]+?)(?:\.visual)?\.spec\.ts\//)?.[1] ??
+  "other";
+const VISUAL_CMD = SHOTS_DIR.startsWith("e2e/")
+  ? "npm run test:e2e:visual"
+  : "npm run test:visual";
 const USAGE = `usage:
   node scripts/visual-review/build-page.mjs                          newest run with differences -> work/review/index.html
   node scripts/visual-review/build-page.mjs <out.html>               newest run under test-results/ with screenshot differences
   node scripts/visual-review/build-page.mjs <dir> [out.html]         PNGs found in <dir> (default page: <dir>/index.html)
-  node scripts/visual-review/build-page.mjs --from <dir> <out.html>  PNGs from <dir>, copied next to the page`;
+  node scripts/visual-review/build-page.mjs --from <dir> <out.html>  PNGs from <dir>, copied next to the page
+  node scripts/visual-review/build-page.mjs --new [out.html]         new (untracked) baselines -> work/review-new/index.html`;
 
 const fail = (msg) => {
   console.error(`build-page: ${msg}\n\n${USAGE}`);
@@ -84,10 +102,40 @@ if (args.includes("-h") || args.includes("--help")) {
   console.log(USAGE);
   process.exit(0);
 }
+/** New baselines: untracked PNGs under SHOTS_DIR, copied next to the page; returns the shots folder or null. */
+const copyNewBaselines = (page) => {
+  // New baselines (untracked PNGs under test/browser/__screenshots__/): there is no expected image, so each is
+  // copied as <prefix>__<name>-actual.png (band or spec in the name, because the page keeps verdicts per shot name).
+  const listed = execFileSync(
+    "git",
+    ["ls-files", "--others", "--exclude-standard", "--", SHOTS_DIR],
+    { cwd: REPO_ROOT, encoding: "utf8" }
+  )
+    .split("\n")
+    .filter((f) => f.endsWith(".png"));
+  if (!listed.length) return null;
+  const root = join(dirname(page), "shots");
+  mkdirSync(root, { recursive: true });
+  for (const f of listed) {
+    copyFileSync(
+      join(REPO_ROOT, f),
+      join(root, `${prefixOf(f)}__${basename(f, ".png")}-actual.png`)
+    );
+  }
+  console.log(`copied ${listed.length} new baselines from ${SHOTS_DIR}`);
+  return root;
+};
+
 let root;
 let out;
 const fromAt = args.indexOf("--from");
-if (fromAt !== -1) {
+const newAt = args.indexOf("--new");
+if (newAt !== -1) {
+  const rest = args.filter((_, i) => i !== newAt);
+  out = resolve(rest[0] ?? join(REPO_ROOT, "work/review-new/index.html"));
+  root = copyNewBaselines(out);
+  if (!root) fail(`no new (untracked) PNGs under ${SHOTS_DIR}`);
+} else if (fromAt !== -1) {
   const src = args[fromAt + 1] && resolve(args[fromAt + 1]);
   const rest = args.filter((_, i) => i !== fromAt && i !== fromAt + 1);
   if (!src || !isDir(src)) fail(`--from needs an existing folder`);
@@ -103,14 +151,22 @@ if (fromAt !== -1) {
 } else if (!args[0] || args[0].endsWith(".html")) {
   out = resolve(args[0] ?? join(REPO_ROOT, "work/review/index.html"));
   const run = newestRunWithDiffs();
-  if (!run)
-    fail(
-      "no screenshot differences under test-results/ – run `npm run test:e2e:visual` first, or name the folder"
+  if (run) {
+    root = copyShots(run.d, run.files, dirname(out));
+    console.log(
+      `copied ${run.files.length} PNGs from ${relative(REPO_ROOT, run.d)}`
     );
-  root = copyShots(run.d, run.files, dirname(out));
-  console.log(
-    `copied ${run.files.length} PNGs from ${relative(REPO_ROOT, run.d)}`
-  );
+  } else {
+    // no differences: fall back to the new baselines, if there are any
+    root = copyNewBaselines(out);
+    if (!root)
+      fail(
+        `no screenshot differences under test-results/ and no new baselines – run \`${VISUAL_CMD}\` first, or name the folder`
+      );
+    console.log(
+      "no screenshot differences under test-results/; showing the new baselines instead"
+    );
+  }
 } else {
   fail(`${args[0]} is neither a folder nor an .html page`);
 }

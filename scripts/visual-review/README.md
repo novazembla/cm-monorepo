@@ -9,10 +9,14 @@ node scripts/visual-review/build-page.mjs                                 # the 
 node scripts/visual-review/build-page.mjs work/review/index.html          # the same, page named
 node scripts/visual-review/build-page.mjs --from <dir> work/review/index.html
 node scripts/visual-review/build-page.mjs <dir> [out.html]
+node scripts/visual-review/build-page.mjs --new [out.html]                # new baselines → work/review-new/index.html
 ```
 
 - With only a page name, the script takes the newest `test-results/<run>/` that holds screenshot differences (after `npm run test:e2e:visual`), copies its `<shot>-expected.png`, `-actual.png` and `-diff.png` into `shots/` next to the page and writes the page. The copy keeps the review working after the run's output is cleaned.
+- With no screenshot differences under `test-results/`, it shows the new baselines instead (as `--new`).
 - `--from <dir>` does the same with a folder you name.
+- `--new` takes the new (untracked) baselines under `e2e/tests/__screenshots__/` (`git ls-files --others`). A new baseline has no expected image, so each is copied as `<spec>__<name>-actual.png` (the spec in the name, because the page keeps verdicts per shot name) and the page shows one image per shot; flip and overlay stay empty.
+- The same script serves the frontend repo (`test/browser/__screenshots__/`, band in the name instead of the spec); it finds whichever folder exists.
 - `<dir> [out.html]` uses the PNGs where they are (no copy); the default page is `<dir>/index.html`.
 - Open the page with `file://`; generated pages belong in `work/` (not committed). `--help` prints the usage.
 
