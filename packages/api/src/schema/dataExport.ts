@@ -1,4 +1,3 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import {
   DataExportStatus,
@@ -11,7 +10,11 @@ import type {
 } from "../generated/prisma/client.js";
 
 import { ApiError } from "../utils/index.js";
-import { authorizeAbility, requestedPageSize } from "./helpers/index.js";
+import {
+  authorizeAbility,
+  requestedPageSize,
+  selectedFields,
+} from "./helpers/index.js";
 import type { ResolverContext } from "./context.js";
 import { authorizationRejected } from "../errors/index.js";
 import { daoDataExport, daoDataExportCheckFilters } from "../dao/index.js";
@@ -106,7 +109,7 @@ builder.queryFields((t) => ({
       },
     }),
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
+      const selected = selectedFields(info);
 
       let totalCount;
       let dataExports;
@@ -120,7 +123,7 @@ builder.queryFields((t) => ({
         },
       };
 
-      if ((pRI?.fieldsByTypeName?.DataExportQueryResult as any)?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoDataExport.count(ctx.ability, where);
 
         if (totalCount === 0)
@@ -130,7 +133,7 @@ builder.queryFields((t) => ({
           };
       }
 
-      if ((pRI?.fieldsByTypeName?.DataExportQueryResult as any)?.dataExports)
+      if (selected.has("dataExports"))
         dataExports = await daoDataExport.query(ctx.ability, {
           where,
           include: Object.keys(include).length > 0 ? include : undefined,

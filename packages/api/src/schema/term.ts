@@ -1,4 +1,3 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import lodash from "lodash";
 import type {
@@ -7,7 +6,7 @@ import type {
 } from "../generated/prisma/client.js";
 
 import { ApiError } from "../utils/index.js";
-import { requestedPageSize } from "./helpers/index.js";
+import { requestedPageSize, selectedFields } from "./helpers/index.js";
 import { daoTerm } from "../dao/index.js";
 
 import { builder } from "./builder.js";
@@ -89,12 +88,12 @@ builder.queryFields((t) => ({
       ...listArgs(t.arg),
     },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
+      const selected = selectedFields(info);
 
       let totalCount;
       let terms;
 
-      if ((pRI?.fieldsByTypeName?.TermQueryResult as any)?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoTerm.count(ctx.ability, {
           ...args.where,
           taxonomyId: args.taxonomyId,
@@ -107,7 +106,7 @@ builder.queryFields((t) => ({
           };
       }
 
-      if ((pRI?.fieldsByTypeName?.TermQueryResult as any)?.terms)
+      if (selected.has("terms"))
         terms = await daoTerm.query(ctx.ability, {
           where: { ...args.where, taxonomyId: args.taxonomyId },
           orderBy: args.orderBy,
@@ -129,11 +128,11 @@ builder.queryFields((t) => ({
       id: t.arg.int({ required: true }),
     },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
+      const selected = selectedFields(info);
 
       let include = {};
 
-      if ((pRI?.fieldsByTypeName?.Term as any)?.taxonomy) {
+      if (selected.has("taxonomy")) {
         include = {
           taxonomy: true,
         };

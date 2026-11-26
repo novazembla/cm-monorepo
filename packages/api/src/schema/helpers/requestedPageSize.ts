@@ -1,5 +1,6 @@
 import { Kind } from "graphql";
 import type { GraphQLResolveInfo } from "graphql";
+import { variableValue } from "./variableValue.js";
 
 /**
  * The pageSize the caller sent; undefined when the caller left it out, so the
@@ -15,10 +16,7 @@ export const requestedPageSize = (
   if (!node) return undefined;
   if (
     node.value.kind === Kind.VARIABLE &&
-    !Object.prototype.hasOwnProperty.call(
-      info.variableValues,
-      node.value.name.value
-    )
+    !variableValue(info, node.value.name.value).provided
   )
     return undefined;
   return args.pageSize;

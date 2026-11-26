@@ -1,4 +1,3 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import type {
   Event as EventRow,
@@ -9,6 +8,8 @@ import { ApiError, isObject } from "../utils/index.js";
 import {
   apiUserCan,
   requestedPageSize,
+  selectedFields,
+  selectedSubFields,
   singleRecordWhere,
 } from "./helpers/index.js";
 import { daoEvent } from "../dao/index.js";
@@ -185,13 +186,12 @@ builder.queryFields((t) => ({
     args: listArgs(t.arg),
     authScopes: { permissionOrPublic: "eventReadOwn" },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-      const resultFields = pRI?.fieldsByTypeName?.EventQueryResult as any;
+      const selected = selectedFields(info);
 
       let totalCount;
       let events;
 
-      if (resultFields?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoEvent.count(ctx.ability, args.where);
 
         if (totalCount === 0)
@@ -201,10 +201,8 @@ builder.queryFields((t) => ({
           };
       }
 
-      if (resultFields?.events) {
-        const fields = new Set(
-          Object.keys(resultFields.events.fieldsByTypeName?.Event ?? {})
-        );
+      if (selected.has("events")) {
+        const fields = selectedSubFields(info, "events") ?? new Set<string>();
 
         events = await daoEvent.query(ctx.ability, {
           where: args.where,
@@ -231,11 +229,9 @@ builder.queryFields((t) => ({
     },
     authScopes: { permissionOrPublic: "eventReadOwn" },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-
       const where = singleRecordWhere(args);
 
-      const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Event ?? {}));
+      const fields = selectedFields(info);
 
       return daoEvent.getFirst(ctx.ability, where, {
         include: daoEvent.includeFor("single", ctx.ability, fields),

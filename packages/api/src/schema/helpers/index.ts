@@ -4,3 +4,4 @@ export * from "./isNotCurrentApiUser.js";
 export * from "./apiUserCan.js";
 export * from "./requestedPageSize.js";
 export * from "./singleRecordWhere.js";
+export * from "./selectedFields.js";

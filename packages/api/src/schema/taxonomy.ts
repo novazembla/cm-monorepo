@@ -1,4 +1,3 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import type {
   Taxonomy as TaxonomyRow,
@@ -6,7 +5,11 @@ import type {
 } from "../generated/prisma/client.js";
 
 import { ApiError } from "../utils/index.js";
-import { requestedPageSize } from "./helpers/index.js";
+import {
+  requestedPageSize,
+  selectedFields,
+  selectedSubFields,
+} from "./helpers/index.js";
 import { daoTaxonomy } from "../dao/index.js";
 
 import { builder } from "./builder.js";
@@ -87,13 +90,14 @@ builder.queryFields((t) => ({
     type: TaxonomyQueryResult,
     args: listArgs(t.arg),
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
+      const selected = selectedFields(info);
 
       let totalCount;
       let taxonomies;
       let include = {};
+      const taxonomyFields = selectedSubFields(info, "taxonomies");
 
-      if ((pRI?.fieldsByTypeName?.TaxonomyQueryResult as any)?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoTaxonomy.count(ctx.ability, args.where);
 
         if (totalCount === 0)
@@ -103,10 +107,7 @@ builder.queryFields((t) => ({
           };
       }
 
-      if (
-        (pRI?.fieldsByTypeName?.TaxonomyQueryResult as any)?.taxonomies
-          ?.fieldsByTypeName?.Taxonomy?.termCount
-      )
+      if (taxonomyFields?.has("termCount"))
         include = {
           ...include,
           _count: {
@@ -116,16 +117,13 @@ builder.queryFields((t) => ({
           },
         };
 
-      if (
-        (pRI?.fieldsByTypeName?.TaxonomyQueryResult as any)?.taxonomies
-          ?.fieldsByTypeName?.Taxonomy?.terms
-      )
+      if (taxonomyFields?.has("terms"))
         include = {
           ...include,
           terms: true,
         };
 
-      if ((pRI?.fieldsByTypeName?.TaxonomyQueryResult as any)?.taxonomies)
+      if (selected.has("taxonomies"))
         taxonomies = await daoTaxonomy.query(ctx.ability, {
           where: args.where,
           include: Object.keys(include).length > 0 ? include : undefined,
@@ -148,11 +146,11 @@ builder.queryFields((t) => ({
       id: t.arg.int({ required: true }),
     },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
+      const selected = selectedFields(info);
 
       let include = {};
 
-      if ((pRI?.fieldsByTypeName?.Taxonomy as any)?.modules) {
+      if (selected.has("modules")) {
         include = {
           ...include,
           modules: true,

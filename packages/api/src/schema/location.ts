@@ -1,4 +1,3 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import type { Location as LocationRow } from "../generated/prisma/client.js";
 
@@ -6,6 +5,8 @@ import { ApiError } from "../utils/index.js";
 import {
   apiUserCan,
   requestedPageSize,
+  selectedFields,
+  selectedSubFields,
   singleRecordWhere,
 } from "./helpers/index.js";
 import { getApiConfig } from "../config/index.js";
@@ -168,13 +169,12 @@ builder.queryFields((t) => ({
     args: listArgs(t.arg),
     authScopes: { permissionOrPublic: "locationReadOwn" },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-      const resultFields = pRI?.fieldsByTypeName?.LocationQueryResult as any;
+      const selected = selectedFields(info);
 
       let totalCount;
       let locations;
 
-      if (resultFields?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoLocation.count(ctx.ability, args.where);
 
         if (totalCount === 0)
@@ -184,10 +184,9 @@ builder.queryFields((t) => ({
           };
       }
 
-      if (resultFields?.locations) {
-        const fields = new Set(
-          Object.keys(resultFields.locations.fieldsByTypeName?.Location ?? {})
-        );
+      if (selected.has("locations")) {
+        const fields =
+          selectedSubFields(info, "locations") ?? new Set<string>();
 
         locations = await daoLocation.query(ctx.ability, {
           where: args.where,
@@ -235,13 +234,9 @@ builder.queryFields((t) => ({
     },
     authScopes: { permissionOrPublic: "locationReadOwn" },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-
       const where = singleRecordWhere(args);
 
-      const fields = new Set(
-        Object.keys(pRI?.fieldsByTypeName?.Location ?? {})
-      );
+      const fields = selectedFields(info);
 
       return daoLocation.getFirst(ctx.ability, where, {
         include: daoLocation.includeFor("single", ctx.ability, fields),

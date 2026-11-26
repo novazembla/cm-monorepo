@@ -27,20 +27,6 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 - **Where:** `packages/api/src/app.ts › initializeExpressApp` (the inline error handler after the upload routes); `packages/api/src/middlewares/error.ts › errorDisplayInResponse` (only reached by 404s); `packages/api/src/uploads/exportDownload.ts › getExportDownload` (passes the file-system error on)
 - **Proven by:** `packages/api/test/integration/uploads/route-error-answer.test.ts › a REST route that fails with an error of the server's own [BUG] KB-20301 the answer does not show the text of the error or the server path`
 
-### KB-21201 A field the query renames with an alias is not loaded: aliased relations, `totalCount` and list fields answer `null`
-- **Severity:** medium
-- **Class:** QUERY
-- **Module:** events, locations, tours, pages, taxonomies, images-files, import-export
-- **Pattern:** `selection-by-alias`
-- **What the code does:** the resolvers of the list and single reads decide what to load from `parseResolveInfo(info)`, which keys the selected fields by their response key (the alias) and not by the field name. The data layer then asks for `heroImage`, `terms`, `tourStops`, `totalCount` and so on by field name, so an aliased field is not found: `tour(id) { h: heroImage { id } }` answers `h: null`, `locations { locations { t: terms { id } } }` answers `t: null`, `tours { n: totalCount }` answers `n: null` (the count is not run) and `events { e: events { id } }` answers `e: null` (the query is not run). Without the alias the same fields are answered.
-- **What it should do:** a field that the query renames answers like the same field without the alias: the relation is loaded, the count is counted and the list is read. Whatever reads the selection works on field names.
-- **Where:** `packages/api/src/schema/tour.ts › tours`, `tour`, `tourReorderTourStops`; `packages/api/src/schema/tourStop.ts › tourStopRead`; `packages/api/src/schema/event.ts › events`, `event`; `packages/api/src/schema/location.ts › locations`, `location`; `packages/api/src/schema/page.ts › pages`, `page`; `packages/api/src/schema/term.ts › terms`, `term`; `packages/api/src/schema/taxonomy.ts › taxonomies`, `taxonomy`; `packages/api/src/schema/image.ts › images`; `packages/api/src/schema/dataImport.ts › dataImports`; `packages/api/src/schema/dataExport.ts › dataExports`
-- **Proven by:**
-  - `packages/api/test/integration/field-selection/aliases.test.ts › an alias on a field that decides what is loaded [BUG] KB-21201 an aliased relation on a single read answers like the unaliased one`
-  - `packages/api/test/integration/field-selection/aliases.test.ts › an alias on a field that decides what is loaded [BUG] KB-21201 an aliased relation in a list answers like the unaliased one`
-  - `packages/api/test/integration/field-selection/aliases.test.ts › an alias on a field that decides what is loaded [BUG] KB-21201 an aliased totalCount answers the count`
-  - `packages/api/test/integration/field-selection/aliases.test.ts › an alias on a field that decides what is loaded [BUG] KB-21201 an aliased list field answers the rows`
-
 ### KB-21202 `primaryTerms` selected without `terms` answers an empty list on an event and on a location
 - **Severity:** medium
 - **Class:** QUERY

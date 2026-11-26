@@ -1,8 +1,7 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 
 import { ApiError, toPublicImageMeta } from "../utils/index.js";
-import { requestedPageSize } from "./helpers/index.js";
+import { requestedPageSize, selectedFields } from "./helpers/index.js";
 import {
   daoImage,
   daoImageGetStatusById,
@@ -80,12 +79,12 @@ builder.queryFields((t) => ({
       ...listArgs(t.arg),
     },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
+      const selected = selectedFields(info);
 
       let totalCount;
       let images;
 
-      if ((pRI?.fieldsByTypeName?.ImageQueryResult as any)?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoImage.count(ctx.ability, args.where);
 
         if (totalCount === 0)
@@ -95,7 +94,7 @@ builder.queryFields((t) => ({
           };
       }
 
-      if ((pRI?.fieldsByTypeName?.ImageQueryResult as any)?.images)
+      if (selected.has("images"))
         images = await daoImage.query(ctx.ability, {
           where: args.where,
           orderBy: args.orderBy,

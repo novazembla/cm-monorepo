@@ -1,4 +1,3 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import lodash from "lodash";
 import type { TourStop as TourStopRow } from "../generated/prisma/client.js";
@@ -11,6 +10,7 @@ import {
   daoTourStopDelete,
 } from "../dao/index.js";
 
+import { selectedFields } from "./helpers/index.js";
 import { builder } from "./builder.js";
 import { translatedField } from "./fields.js";
 import { Image } from "./image.js";
@@ -106,11 +106,7 @@ builder.queryFields((t) => ({
     },
     authScopes: { permissionOrPublic: "tourReadOwn" },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-
-      const fields = new Set(
-        Object.keys(pRI?.fieldsByTypeName?.TourStop ?? {})
-      );
+      const fields = selectedFields(info);
 
       // a stop is visible when its tour is visible to the caller
       return daoTourStopRead(ctx.ability, args.id, fields);

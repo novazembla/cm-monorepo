@@ -1,9 +1,13 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import type { Page as PageRow } from "../generated/prisma/client.js";
 
 import { ApiError } from "../utils/index.js";
-import { requestedPageSize, singleRecordWhere } from "./helpers/index.js";
+import {
+  requestedPageSize,
+  selectedFields,
+  selectedSubFields,
+  singleRecordWhere,
+} from "./helpers/index.js";
 import { daoPage } from "../dao/index.js";
 
 import { builder } from "./builder.js";
@@ -68,13 +72,12 @@ builder.queryFields((t) => ({
     args: listArgs(t.arg),
     authScopes: { permissionOrPublic: "pageReadOwn" },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-      const resultFields = pRI?.fieldsByTypeName?.PageQueryResult as any;
+      const selected = selectedFields(info);
 
       let totalCount;
       let pages;
 
-      if (resultFields?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoPage.count(ctx.ability, args.where ?? {});
 
         if (totalCount === 0)
@@ -84,10 +87,8 @@ builder.queryFields((t) => ({
           };
       }
 
-      if (resultFields?.pages) {
-        const fields = new Set(
-          Object.keys(resultFields.pages.fieldsByTypeName?.Page ?? {})
-        );
+      if (selected.has("pages")) {
+        const fields = selectedSubFields(info, "pages") ?? new Set<string>();
 
         pages = await daoPage.query(ctx.ability, {
           where: args.where ?? {},
@@ -114,11 +115,9 @@ builder.queryFields((t) => ({
     },
     authScopes: { permissionOrPublic: "pageReadOwn" },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-
       const where = singleRecordWhere(args);
 
-      const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Page ?? {}));
+      const fields = selectedFields(info);
 
       return daoPage.getFirst(ctx.ability, where, {
         include: daoPage.includeFor("single", ctx.ability, fields),

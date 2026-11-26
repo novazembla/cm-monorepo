@@ -1,4 +1,3 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import type { Tour as TourRow } from "../generated/prisma/client.js";
 
@@ -6,6 +5,8 @@ import { ApiError } from "../utils/index.js";
 import {
   apiUserCan,
   requestedPageSize,
+  selectedFields,
+  selectedSubFields,
   singleRecordWhere,
 } from "./helpers/index.js";
 import {
@@ -127,13 +128,12 @@ builder.queryFields((t) => ({
     type: TourQueryResult,
     args: listArgs(t.arg),
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-      const resultFields = pRI?.fieldsByTypeName?.TourQueryResult as any;
+      const selected = selectedFields(info);
 
       let totalCount;
       let tours;
 
-      if (resultFields?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoTour.count(ctx.ability, args.where);
 
         if (totalCount === 0)
@@ -143,10 +143,8 @@ builder.queryFields((t) => ({
           };
       }
 
-      if (resultFields?.tours) {
-        const fields = new Set(
-          Object.keys(resultFields.tours.fieldsByTypeName?.Tour ?? {})
-        );
+      if (selected.has("tours")) {
+        const fields = selectedSubFields(info, "tours") ?? new Set<string>();
 
         tours = await daoTour.query(ctx.ability, {
           where: args.where,
@@ -173,11 +171,9 @@ builder.queryFields((t) => ({
     },
     authScopes: { permissionOrPublic: "tourReadOwn" },
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
-
       const where = singleRecordWhere(args);
 
-      const fields = new Set(Object.keys(pRI?.fieldsByTypeName?.Tour ?? {}));
+      const fields = selectedFields(info);
 
       return daoTour.getFirst(ctx.ability, where, {
         include: daoTour.includeFor("single", ctx.ability, fields),
@@ -244,9 +240,7 @@ builder.mutationFields((t) => ({
       await daoTourStopReorder(args.id, args.data);
 
       // the answer is the tour as the reorder left it
-      const fields = new Set(
-        Object.keys(parseResolveInfo(info)?.fieldsByTypeName?.Tour ?? {})
-      );
+      const fields = selectedFields(info);
 
       return daoTour.getFirst(
         ctx.ability,

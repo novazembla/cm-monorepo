@@ -21,7 +21,7 @@ async function asEditor() {
 }
 
 describe("an alias on a field that decides what is loaded", () => {
-  it("[BUG] KB-21201 an aliased relation on a single read answers like the unaliased one", async () => {
+  it("an aliased relation on a single read answers like the unaliased one", async () => {
     const { api, as } = await asEditor();
     const { tour, heroImageId } = await tourWithStops(1);
 
@@ -35,7 +35,7 @@ describe("an alias on a field that decides what is loaded", () => {
     expect(res.data).toEqual({ tour: { h: { id: heroImageId } } });
   });
 
-  it("[BUG] KB-21201 an aliased relation in a list answers like the unaliased one", async () => {
+  it("an aliased relation in a list answers like the unaliased one", async () => {
     const { api, as } = await asEditor();
     const { ids } = await twoTerms();
     const location = await getFactories().location({ terms: ids });
@@ -53,7 +53,7 @@ describe("an alias on a field that decides what is loaded", () => {
     expect(sortedIds(item.t)).toEqual(ids);
   });
 
-  it("[BUG] KB-21201 an aliased totalCount answers the count", async () => {
+  it("an aliased totalCount answers the count", async () => {
     const { api, as } = await asEditor();
     const f = getFactories();
     await f.tour();
@@ -65,7 +65,7 @@ describe("an alias on a field that decides what is loaded", () => {
     expect(res.data).toEqual({ tours: { n: 2 } });
   });
 
-  it("[BUG] KB-21201 an aliased list field answers the rows", async () => {
+  it("an aliased list field answers the rows", async () => {
     const { api, as } = await asEditor();
     const event = await getFactories().event({ heroImage: true });
 

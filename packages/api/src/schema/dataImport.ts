@@ -1,4 +1,3 @@
-import { parseResolveInfo } from "graphql-parse-resolve-info";
 import httpStatus from "http-status";
 import {
   DataImportStatus,
@@ -11,7 +10,7 @@ import type {
 } from "../generated/prisma/client.js";
 
 import { ApiError } from "../utils/index.js";
-import { requestedPageSize } from "./helpers/index.js";
+import { requestedPageSize, selectedFields } from "./helpers/index.js";
 import { daoDataImport, daoFile, daoFileSetToDelete } from "../dao/index.js";
 import { authorizationRejected } from "../errors/index.js";
 import { dataImportDelete } from "../services/serviceDataImport.js";
@@ -86,7 +85,7 @@ builder.queryFields((t) => ({
       },
     }),
     resolve: async (_root, args, ctx, info) => {
-      const pRI = parseResolveInfo(info);
+      const selected = selectedFields(info);
 
       let totalCount;
       let dataImports;
@@ -100,7 +99,7 @@ builder.queryFields((t) => ({
         },
       };
 
-      if ((pRI?.fieldsByTypeName?.DataImportQueryResult as any)?.totalCount) {
+      if (selected.has("totalCount")) {
         totalCount = await daoDataImport.count(ctx.ability, where);
 
         if (totalCount === 0)
@@ -110,7 +109,7 @@ builder.queryFields((t) => ({
           };
       }
 
-      if ((pRI?.fieldsByTypeName?.DataImportQueryResult as any)?.dataImports)
+      if (selected.has("dataImports"))
         dataImports = await daoDataImport.query(ctx.ability, {
           where,
           include: Object.keys(include).length > 0 ? include : undefined,
