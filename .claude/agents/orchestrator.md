@@ -43,6 +43,7 @@ This file adds the practice: how to run a round quickly and safely, the commands
 - **Bug-list check:** `node scripts/test/check-bugs.mjs --final --run-id <id> --report test-results/<id>/vitest.json --report test-results/<id>/playwright.json`. Without the reports it checks nothing.
 - **Visual:** `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual` (never in the gate).
   - After the owner approved a shot: `--update-snapshots=changed <spec-filter> …`. `-u` takes a *mode* argument, so `-u path/spec.ts` fails with "argument is invalid". Check with `git status` that only the approved PNGs changed, and commit them as their own commit.
+  - **A failing shot hides the later shots of the same test:** the test stops at the first mismatch, so the review page never shows them, and `--update-snapshots=changed` then rewrites them unseen. Compare the number of PNGs it wrote with the number approved; show the extra ones to the owner before committing them.
   - Review page: `node scripts/visual-review/build-page.mjs` → `work/review/index.html` (failing shots only). **Delete `work/review/shots` first** with a direct `rm -rf <absolute path>`, or stale shots stay on the page.
   - If a behaviour change makes a visual spec's interaction impossible (a control became disabled), adapt the spec's steps and get the new shot approved.
 - **Dates and time zones:** run date tests with `TZ=Europe/Berlin`.
@@ -71,6 +72,7 @@ The rules are in runbook §10. In addition:
 - **Security guards** in UI components (e.g. disabled options a role must not reach) must hold on every input path: click, keys, typeahead, programmatic. Pin them with a green test when the component changes.
 - **`check-bugs` and `.rejects`:** a Vitest `.rejects` mismatch may be classified as a crash; the workaround `.then(() => "resolved", () => "rejected")` plus `toBe("rejected")` always works.
 - **Type checks of tests:** only the admin tests are in a checked project (`verify:types:admin-tests`). API, core, script and e2e test files are not (open bug KB-702); type-check new ones separately.
+- **Pre-commit hook:** it runs the Biome format and lint check on the staged files. Run `npx biome format --write <files>` and `npm run lint` on a step's files before committing, or the commit fails after the gate.
 - **Expected noise:** thousands of Emotion `:first-child` SSR warnings in test logs (harmless). Known flakes: `docs/testing/flaky-tests.md`.
 
 ## 7. Agent briefs
