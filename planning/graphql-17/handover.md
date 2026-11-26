@@ -22,7 +22,7 @@ Count check (API tests):
 - passed: 2649 + 4 turned normal + 177 new normal tests − 0 deleted = 2830.
 - The full run's 15 `[BUG]` tests are these 9 plus 6 browser `[BUG]` tests outside the API (A8 ×2, KB-18701, KB-20501, KB-20502, KB-20601), which this round did not touch.
 
-Commits after the last full run, and what was re-run for them: none (the full run ran on `577f1c37`).
+Commits after the last full run, and what was re-run for them: the full run ran on `577f1c37`; only round documents followed (this handover, the plan's status line), nothing re-run for them.
 
 ## 2. Security
 ### Closed
@@ -39,7 +39,7 @@ Pattern rows removed: `selection-by-alias` (added in WP0, removed in WP1).
 
 ## 4. Bugs found and fixed in steps
 - KB-21201 (above): `[BUG]` tests red by assertion in WP0 (`packages/api/test/integration/field-selection/aliases.test.ts`), green in WP1.
-- Found while preparing WP2, fixed in WP2 before any gate: under graphql 17 the old positional `GraphQLError` constructor in `packages/api/src/errors/index.ts › apiGraphQLError` would have dropped `extensions.code` silently. No graphql 16 bug, so no ID; the error-code tests pin it.
+- Found while preparing WP2, fixed in WP2 before any gate: under graphql 17 the old positional `GraphQLError` constructor in `packages/api/src/errors/index.ts › apiGraphQLError` would have dropped `extensions.code` silently. No graphql 16 bug, so no ID. Pinned, for example, by `packages/api/test/integration/auth/authorize-refusal.test.ts`, which expects `extensions: { code: "FORBIDDEN" }` from `authorizationRejected`, built by `apiGraphQLError`.
 
 ## 5. New IDs
 - **KB-21202** (open, `docs/known-bugs/cross-cutting.md`, pattern `primary-terms-with-terms`): on an event (single read and list) and on a single location, `primaryTerms` loads only when the query also selects `terms`; a query for `primaryTerms` alone answers `[]`. Three `[BUG]` tests in `packages/api/test/integration/field-selection/primary-terms.test.ts`, red by assertion. Fix decision: Q4 below.
@@ -63,6 +63,7 @@ Config coupling to re-check on the next bumps:
 - `vitest.config.ts` aliases `graphql` to `node_modules/graphql/index.mjs`. graphql 17's export map puts `module-sync` before `node`, so Node 24 loads `index.mjs` for both import and require. An alias to `index.js` creates a second graphql copy in the tests ("Expected … to be a GraphQL schema", 85 failures). Re-check the alias target on every graphql bump.
 - `packages/api/src/schema/helpers/variableValue.ts` is the only reader of `info.variableValues`; on 17 that is `{ sources, coerced }` (executor `@graphql-tools/executor`). A future executor change touches only this file.
 - `apps/backend/tsconfig*.json` names no graphql path.
+- Validation rules: graphql 16.15.0 already had `MaxIntrospectionDepthRule` in `specifiedRules`, so introspection limits did not change with 17.
 
 ## 8. Rule decisions
 - **D3 (rule):** the texts of GraphQL parse, validation and variable errors come from graphql-js and are not part of the contract; their error codes and HTTP statuses are (`docs/rules/contract.md`). Texts that changed with graphql 17, old → new:
@@ -109,4 +110,4 @@ None unexpected (flake history: 0 unexpected, 0 start-up retries). The usual Emo
 
 ## 14. Not verified for this handover
 - No visual run by this round (no UI change); the frontend session's `test:visual` 116/116 against `577f1c37` is its own run.
-- Nothing committed after the final run.
+- After the final run only round documents were committed (handover, plan status); no code, test or config change.
