@@ -23,6 +23,7 @@ Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`, `
 - `AlertBox.tsx` has a dead child string ("Your browser is outdated!") inside its `Icon`; it is never rendered.
 - `FieldSelectSettings` has unused props: `onChange`, `key`, `name`, `className`, `valid`.
 - `MappedTaxonomiesPicker` sets `isRequired` by hand on its five selects instead of reading it from the yup schema. It is a candidate for the `star-hardcoded-not-schema` pattern row.
+- A dedicated admin message for a refused stale event save (owner, round `fast-track` Q16): when another editor saved the event first, the API answers "The record is being changed by someone else, please try again" (`INTERNAL_SERVER_ERROR`, constitution "Concurrent event saves"); the event form shows its generic save error. Show a specific message with a way to reload the event.
 
 ## Tests and tooling
 - e2e has no type-check project. Adding one needs the owner's approval; the known error it would show is recorded in bug KB-702.

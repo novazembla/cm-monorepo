@@ -222,3 +222,18 @@
 - **What:** the WP7 gate found three normal tests outside WP4's directories that pinned the fixed behaviour: `content/tour-api.test.ts` (the stop's `locationId` answered null because of the misspelt column, KB-10202; now the location id) and `unit/schema/field-order.test.ts` (`TourStopCreateInput` listed `images`, KB-10203; now without it). Only those assertions changed.
 - **Who:** orchestrator
 - **Undo:** with WP4.
+
+### D28 The 20 changed visual shots are approved (owner, Q14 (a), 2026-11-26) – round
+- **What:** all 20 shots of the WP7 visual run get new baselines, including U-V7 "e-mail taken" (new field error), H-V3/H-V4 (a new highlight row shows "required" once touched) and U-V7 empty submit (the Signup texts).
+- **Who:** owner
+- **Undo:** restore the old PNGs from the commit before the baseline commit.
+
+### D29 The orchestrator's overnight decisions are accepted (owner, Q15 (a), 2026-11-26) – round
+- **What:** D19–D27 stand as taken, including the contract rule D26 (the first committed save wins; the stale save is refused) and the changed normal assertions they back. The quickSearch `countTourStops: 0` for a tour without stops (entry KB-10105) is accepted with them.
+- **Who:** owner
+- **Undo:** none.
+
+### D30 A dedicated admin message for a refused stale save is a follow-up (owner, Q16 (a), 2026-11-26) – round
+- **What:** recorded as a lead in `planning/backlog/leads.md` (Admin app); not part of this round.
+- **Who:** owner
+- **Undo:** none.

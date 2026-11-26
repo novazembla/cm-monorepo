@@ -402,19 +402,19 @@ Copied from the question file of the round (Q14–Q16); the question file wins w
 - **Context:** the WP7 visual run failed 20 of 72 shots; a Sonnet review opened every expected/actual/diff image. All changes come from the round's fixes: "Publication status"/"Apply filter" (D23), generic delete-dialog text, required stars and messages from the schema (D8, D21 OPEN-3: star on the default language, which the e2e stack sets to `en`), the import mapping alerts now shown (WP6), the mobile homepage fitting 390 px, Settings stars and placeholders, the users create messages, and U-V7 "e-mail taken" (new field error; spec fixed in WP7c). No broken layout, missing text or wrong language found. Review page: `node scripts/visual-review/build-page.mjs` after a visual run. Three remarks: (1) H-V3/H-V4: a freshly added homepage highlight row shows "required" as soon as its search field is touched, before any submit; (2) U-V7 empty submit: the admin's create-user form uses the Signup texts ("Please enter your first name"); (3) a 2–5 px drift of the pagination controls on the list shots, with no code change found that explains it.
 - **Options:** (a) approve all 20; (b) approve all but H-V3/H-V4 and U-V7 empty, and open entries for remarks 1 and 2; (c) review shot by shot.
 - **Recommendation:** (b) if remarks 1 or 2 are unwanted, otherwise (a). Approved shots: `TZ=Europe/Berlin npx playwright test -c e2e/playwright.config.ts --project=visual --update-snapshots=changed <spec>`; commit the PNGs alone.
-- **Answer:**
+- **Answer:** (a) all 20 approved (D28).
 
 ### Q15 Review the orchestrator's overnight decisions
 - **Context:** D19–D27 were taken without the owner (D18). Most are judgement calls inside the entries; they back changed normal assertions (§9). One is a contract decision: D26 (two concurrent saves of an event: the first to commit wins, the stale one is refused with the existing "being changed by someone else" error; the admin app shows its generic save error; constitution "Concurrent event saves"). Also without a D: the quickSearch `countTourStops: 0` for a tour without stops (entry KB-10105).
 - **Options:** (a) accept all; (b) accept and change D26 to last-writer-wins; (c) name the ones to undo.
 - **Recommendation:** (a). D26 keeps both editors' work safe; a dedicated admin message for the refusal is a small follow-up.
-- **Answer:**
+- **Answer:** (a) all orchestrator decisions D19–D27 accepted (owner, 2026-11-26).
 
 ### Q16 Admin app message for a refused stale save
 - **Context:** with D26 the admin app shows its generic save error when another editor saved the event first.
 - **Options:** (a) a follow-up entry for a dedicated message ("someone else changed this event, reload"); (b) leave as is.
 - **Recommendation:** (a).
-- **Answer:**
+- **Answer:** (a) a follow-up for a dedicated message; recorded in `planning/backlog/leads.md` (owner, 2026-11-26).
 
 ## 13. Leads for the next round
 - Fix KB-20301 by letting route errors reach `middlewares/error.ts` and dropping the inline handler in `app.ts` (small, security-relevant).
