@@ -1,7 +1,7 @@
 # Contract and consumers
 
 **The contract**
-The contract is the printed GraphQL schema, every GraphQL document of `@culturemap/core` and the admin app, the REST paths, methods, form fields and success answers, and the error codes and messages the admin app reacts to. Rejecting unauthorised or malformed input is not a contract break.
+The contract is the printed GraphQL schema, every GraphQL document of `@culturemap/core` and the admin app, the REST paths, methods, form fields and success answers, and the error codes and messages the admin app reacts to. Rejecting unauthorised or malformed input is not a contract break. The texts of GraphQL parse, validation and variable errors come from graphql-js and are not part of the contract; their error codes and HTTP statuses are.
 
 **The public frontend is a read-only consumer**
 The public frontend lives in `../frontend`. Nobody edits it from this repo. Its GraphQL documents are a committed fixture, refreshed by a script. Tests never read the sibling folder.

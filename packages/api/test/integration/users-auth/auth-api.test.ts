@@ -112,7 +112,7 @@ describe("authLogin", () => {
 
     expect(res.status).toBe(400);
     expect(res.errors?.map((e) => e.message)).toEqual([
-      'Variable "$email" got invalid value "not-an-address"; Value is not a valid email address: not-an-address',
+      'Variable "$email" has invalid value: Value is not a valid email address: not-an-address',
     ]);
     expect(res.data).toBeUndefined();
     expect(res.setCookie).toEqual([]);

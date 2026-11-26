@@ -85,7 +85,7 @@
     "@vitest/coverage-v8": "5.1.1",
     "concurrently": "10.0.7",
     "fallow": "3.48.0",
-    "graphql": "16.15.0",
+    "graphql": "17.1.0",
     "pg": "8.23.1",
     "playwright": "1.65.1",
     "testcontainers": "12.2.1",

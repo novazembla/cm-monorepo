@@ -35,9 +35,11 @@ const coreAndApiAliases = [
   { find: /^@culturemap\/core$/, replacement: r("packages/core/src/index.ts") },
   { find: /^@culturemap\/api$/, replacement: r("packages/api/src/index.ts") },
 ];
-// One copy of graphql for the API code and for GraphQL Yoga (an ES module): without it Vite loads the API's
-// `graphql` imports from index.mjs and Yoga loads index.js, so `instanceof GraphQLError` fails between them.
-const graphqlAlias = { find: /^graphql$/, replacement: r("node_modules/graphql/index.js") };
+// One copy of graphql for the API code and for GraphQL Yoga (an ES module): without it Vite resolves the API's
+// `graphql` imports on its own conditions while Node loads Yoga and Pothos from `index.mjs` (the `module-sync`
+// condition comes before `node` in graphql's export map), so `instanceof GraphQLError` and the schema check fail
+// between them. The alias names the file Node picks.
+const graphqlAlias = { find: /^graphql$/, replacement: r("node_modules/graphql/index.mjs") };
 const backendAlias = { find: /^~\//, replacement: `${r("apps/backend/src")}/` };
 
 const envDir = r("test-env");

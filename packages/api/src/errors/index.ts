@@ -52,17 +52,11 @@ export const codeForStatus = (status: number | undefined): ErrorCode => {
 };
 
 export const apiGraphQLError = (message: string, code: ErrorCode) =>
-  new GraphQLError(
-    message,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    {
+  new GraphQLError(message, {
+    extensions: {
       code,
-    }
-  );
+    },
+  });
 
 /** No usable access token, but the refresh cookie is valid: the client should refresh. */
 export const refreshRequired = () =>
@@ -104,7 +98,7 @@ export const authorizeRefusal = ({
 
 // `extensions` and `originalError` are re-typed loosely: the raised error may
 // carry fields (such as an `exception` object of an older server library) that
-// GraphQL 16's typings do not know.
+// GraphQL's typings do not know.
 type RaisedError = Omit<GraphQLError, "extensions" | "originalError"> & {
   extensions?: Record<string, any>;
   originalError?: Error & {

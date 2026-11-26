@@ -19,15 +19,11 @@ import { ApiError } from "../../../src/utils/ApiError";
 
 /** A GraphQLError as graphql-js and Apollo hand it to formatError: the raised error is the original. */
 const located = (original: Error, path: (string | number)[] = ["field"]) => {
-  const err = new GraphQLError(
-    original.message,
-    undefined,
-    undefined,
-    undefined,
+  const err = new GraphQLError(original.message, {
     path,
-    original,
-    (original as any).extensions
-  );
+    originalError: original,
+    extensions: (original as any).extensions,
+  });
   (err as any).extensions = {
     ...(original as any).extensions,
     code: (original as any).extensions?.code ?? "INTERNAL_SERVER_ERROR",

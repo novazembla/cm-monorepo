@@ -73,7 +73,7 @@ describe("userSignup", () => {
     expect(res.errors).toHaveLength(1);
     expect(res.errors![0].extensions?.code).toBe("BAD_USER_INPUT");
     expect(res.errors![0].message).toContain(
-      'Field "role" is not defined by type "UserSignupInput"'
+      'Variable "$data" has invalid value: Expected value of type "UserSignupInput" not to include unknown field "role"'
     );
     expect(await userCount("signup-new@test.local")).toBe(0);
   });

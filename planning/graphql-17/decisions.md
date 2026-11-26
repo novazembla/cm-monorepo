@@ -21,7 +21,8 @@
 - **Alternatives:** map messages back to the graphql 16 text in our error formatting.
 - **Who:** owner (plan approval, recommended answer to Q2).
 - **Undo:** revert the assertion changes and add the mapping.
-- **Kind:** rule if it applies (then `docs/rules/contract.md` states that parse and validation message texts come from graphql-js, in the WP2 commit); otherwise round.
+- **Applied in WP2:** two variable-error texts changed (`users-auth/auth-api.test.ts`, `users-auth/signup.test.ts`); the admin app reacts to neither. `docs/rules/contract.md` now states that the texts of GraphQL parse, validation and variable errors come from graphql-js and are not part of the contract, while their codes and HTTP statuses are.
+- **Kind:** rule.
 
 ### D4 A formatting-only diff of the printed schema is accepted
 - **What:** if graphql 17 prints `packages/api/graphql/schema.graphql` differently without changing any type, field, argument, default, nullability or directive, WP2 regenerates the file and the C1 snapshot and the handover lists the diff. Any other diff stops the round.

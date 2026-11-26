@@ -268,7 +268,7 @@ describe("userProfileUpdate", () => {
       );
       expect(res.data ?? null).toBeNull();
       expect(res.errors?.[0]?.message).toMatch(
-        /not defined by type|got invalid value/i
+        /^Variable "\$data" has invalid value: Expected value of type "UserProfileUpdateInput" not to include unknown field "(role|userBanned)"/
       );
     }
     expect(
