@@ -155,8 +155,7 @@ describe("reading tours", () => {
       title: { de: "Halt A", en: "Stop A" },
     });
     expect(row.modules).toBeNull();
-    // the stop's column is named differently, so its location id answers null
-    expect(row.tourStops[0].locationId).toBeNull();
+    expect(row.tourStops[0].locationId).toBe(published.id);
     expect(row.tourStops[0].heroImage).toEqual({ id: stops[0].heroImage?.id });
     // the tour list does not include the gallery images of a stop; tourStopRead does
     expect(row.tourStops[0].images).toBeNull();
@@ -211,7 +210,7 @@ describe("reading tours", () => {
       title: { de: "Halt A", en: "Stop A" },
       location: { id: published.id, title: { de: "Offen" } },
       tour: { id: tour.id },
-      locationId: null,
+      locationId: published.id,
       heroImage: { id: stops[0].heroImage?.id },
       images: stops[0].images.map((i) => ({ id: i.id })),
     });

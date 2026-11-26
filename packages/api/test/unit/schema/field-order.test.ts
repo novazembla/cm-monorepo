@@ -150,7 +150,6 @@ describe("field order of the served schema", () => {
       "description",
       "metaDesc",
       "locationId",
-      "images",
     ]);
     expect(inputKeys("TourStopUpdateInput")).toEqual([
       "title",
