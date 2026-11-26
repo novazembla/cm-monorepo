@@ -66,8 +66,8 @@ async function shoot(page: Page, name: string) {
 
 const requiredError = (page: Page) =>
   page.getByText("This field is a required field", { exact: true });
-const WRITE_ERROR =
-  "Something went wrong and the needed information could not be processed";
+const EMAIL_TAKEN =
+  "The given email address is already in use. Maybe you did forget your password?";
 
 /** A verification token of the baseline editor, asked for through the API (the stack has no mail server). */
 async function verifyTokenOfEditor(
@@ -343,7 +343,7 @@ test.describe("Users screenshots @users @visual", () => {
     await page.locator("#password").fill("neues-passwort-2026");
     await page.locator("#confirmPassword").fill("neues-passwort-2026");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText(WRITE_ERROR, { exact: false })).toBeVisible();
+    await expect(page.getByText(EMAIL_TAKEN, { exact: true })).toBeVisible();
     await shoot(page, "uv7-user-create-email-taken.png");
   });
 
