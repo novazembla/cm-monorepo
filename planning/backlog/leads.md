@@ -1,11 +1,8 @@
 # Leads for later rounds
 
-Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`, `build-tools`; the full handovers are under their `round/*` tags, see `docs/rounds.md`). A round that takes a lead on moves it into its plan and deletes it here. Bugs are not leads: they live in `docs/known-bugs/`.
+Open leads from the handovers of closed rounds (the full handovers are under their `round/*` tags, see `docs/rounds.md`). A round that takes a lead on moves it into its plan and deletes it here. Bugs are not leads: they live in `docs/known-bugs/`.
 
 ## Dependencies and build
-- react-router 8.
-- Bump lodash, deepmerge and is-plain-object in `packages/api` and `packages/core` so that one copy of each remains.
-- `npm ls` "invalid" lines outside React: the optional peers of `@hookform/resolvers` (ajv 8, effect 4), exceljs's `uuid` 11.
 - A bundle-size budget for the admin app; code-split the map and editor libraries.
 - Drag and drop: `plan-dnd-migration.md`.
 - `.env` `${VAR}` expansion: the `package:api:*` scripts load `.env` with Node's `--env-file`, which does not expand `${VAR}` (owner: accept, use literal values; round `build-tools` Q16). If expansion is wanted again, load the scripts' env through `dotenv` + `dotenv-expand` instead.
@@ -22,7 +19,6 @@ Open leads from the handovers of closed rounds (`api`, `chakra`, `admin-deps`, `
 - A service-worker token handler (owner: not now, its own round). It would give one place for every refresh across tabs and hide the access token from page code. Costs: the worker is stopped when idle (token lost or persisted), the first load before activation, private modes without service workers, test and dev-server setup, the upload paths.
 - `AlertBox.tsx` has a dead child string ("Your browser is outdated!") inside its `Icon`; it is never rendered.
 - `FieldSelectSettings` has unused props: `onChange`, `key`, `name`, `className`, `valid`.
-- `MappedTaxonomiesPicker` sets `isRequired` by hand on its five selects instead of reading it from the yup schema. It is a candidate for the `star-hardcoded-not-schema` pattern row.
 - A dedicated admin message for a refused stale event save (owner, round `fast-track` Q16): when another editor saved the event first, the API answers "The record is being changed by someone else, please try again" (`INTERNAL_SERVER_ERROR`, `docs/rules/content.md`, "Concurrent event saves"); the event form shows its generic save error. Show a specific message with a way to reload the event.
 
 ## Tests and tooling
