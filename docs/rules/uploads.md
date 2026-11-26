@@ -1,0 +1,19 @@
+# Uploads and files
+
+**Uploads are REST**
+Uploads stay REST routes (`/image`, `/profileImage`, `/suggestionImage`, `/file`, `/import`), built by one shared route factory. GraphQL takes no uploads.
+
+**Who may upload**
+`/suggestionImage` is anonymous: it reads only the `image` field and ignores the Authorization header. Every other route needs a login. Role `user` gets 403 on `/profileImage`. The owner always comes from the token, never from the form. `connectWith` may name only the caller's own records and only relation keys. Anything else is refused and nothing is stored.
+
+**Limits and types**
+Images (`/image`, `/profileImage`, `/suggestionImage`): at most 10 MiB, JPEG, PNG or WebP. Documents (`/file`): at most 10 MiB, PDF, DOC or DOCX. Data import (`/import`): at most 50 MiB, CSV in UTF-8. The type is detected from the content, never from the client's name or MIME type. A refused upload leaves no file on disk.
+
+**Limits live in the API config**
+Size limits and allowed types are API config values, overridable in the site config, and read per request. Each kind lists only types of its own family. An unknown type stops the API at start-up. A wrong type answers 415. A non-CSV file on `/import` answers 200 with `{ file: null, errors }`.
+
+**Upload rate limits**
+Each upload route has a rate limit per client, counted per IPv4 address or per IPv6 /56 network, set in the site config: 10 per minute on `/suggestionImage` and 60 per minute elsewhere. Express runs with `trust proxy = loopback`, because Apache on the same host forwards to the API.
+
+**Export downloads**
+Exports are served under `/exports/…` only through a signed link, valid for 25 hours. Export files live 24 hours after their last update. The static folder never serves them.

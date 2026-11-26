@@ -10,7 +10,7 @@ The system is cut into **modules**, and it tries to write each piece of behaviou
 
 - **A module** is a content area: events, locations, tours (with tour stops), pages, taxonomies (with terms), users, and settings. Each module has a slice in every layer: a Prisma model, a DAO declaration, a GraphQL schema file, permissions, GraphQL documents, and a folder of admin screens.
 - **Shared modules come before per-module copies.** When two modules need the same behaviour, it goes into a shared module that both use. A difference between modules is an option of the shared module, not a second copy.
-- **One generic fix per pattern.** When a bug comes from shared or copied code, it is fixed once in the shared place. Known bugs that share a cause are grouped by pattern (the `## Patterns` table in `docs/known-bugs/README.md`). Copies that are still left are listed there and in `docs/dead-duplicate-code.md`, to be merged. The import and export scripts share their run skeleton, the taxonomy mapping check and the output folder in `packages/api/src/scripts/lib/`, and the publish-state labels and the export file names in `packages/api/src/utils/dataExportRun.ts`.
+- **One generic fix per pattern.** When a bug comes from shared or copied code, it is fixed once in the shared place. Known bugs that share a cause are grouped by pattern (the `## Patterns` table in `docs/known-bugs/README.md`). Copies that are still left are listed there, to be merged; `npm run fallow:dead-code` reports duplicate exports. The import and export scripts share their run skeleton, the taxonomy mapping check and the output folder in `packages/api/src/scripts/lib/`, and the publish-state labels and the export file names in `packages/api/src/utils/dataExportRun.ts`.
 
 Where the shared code lives:
 
@@ -74,6 +74,15 @@ flowchart LR
 - Vite builds the admin app and serves it in development; Vitest and the e2e dev server use it too. There is no Babel.
 - Development: `npm run dev` runs `tsc -b --watch` and `node --watch` on the built API (plus the admin dev server).
 - Biome formats and lints (`biome.json`); GritQL plugins in `biome/` carry the Prisma boundary and a `return await` rule. The build smoke tests (`packages/api/test/integration/build`) run the compiled output under plain Node.
+
+## Code and dependency rules
+
+- **No planning IDs in production code.** `packages/*/src` and `apps/*/src` name no bug, plan, seam, WP or decision IDs. Comments explain the reason in plain words. In tests, bug IDs appear only in `[BUG]` titles.
+- **API stack.** GraphQL Yoga on Express, mounted in one place. The schema is built with Pothos, without the Prisma plugin. Server-side validation uses Zod in `packages/api`. `graphql/schema.graphql` is generated (`npm run generate:schema`) and checked by `verify:schema`. The generated Prisma client is not committed.
+- **One path to the database.** The generic data layer (the DAOs, see the request path) is the only way to the database. It applies the caller's ability (CASL `accessibleBy`), turns a deny-all ability into an empty answer, maps a GraphQL `null` on a nullable JSON column to database null, and calls the translations module explicitly. Only `src/db` creates a Prisma client, and only `src/db` and `src/dao` import Prisma values; a lint rule (a Biome plugin) enforces this. Authorization runs before validation.
+- **Site config.** `apps/api/culturemap.js` is not in git. Each server keeps its own copy, which a deploy never overwrites. Tests and the e2e stack use `packages/api/test/fixtures/site-config/culturemap.js`. A failed start-up exits with code 1.
+- **Style and lint.** The Biome formatter uses double quotes, 80 columns and trailing commas `es5`. Biome lint covers `packages/*/src`, `apps/*/src`, `apps/backend`, `scripts/` and `e2e/`. `npm run lint` also checks the formatting. A pre-commit hook (`.githooks/pre-commit`, registered as `core.hooksPath` by `npm install`) runs `biome check --staged`. Lint warnings fail like errors in every lint script (`--error-on-warnings`); a warning is fixed, never silenced to get the count down.
+- **Admin app code.** The app renders in React `StrictMode`, and its styles live in the Chakra theme, not in Sass. Components are named exports only, each with a unique name after its module and file (for example `EventsIndex`); `React.lazy` picks the named export. Fast Refresh's export rule (`useComponentExportOnlyModules`) does not apply to admin test files. Forms validate with yup; the admin app takes no Zod. Tables use `@tanstack/react-table`. The page title and meta tags are React's own elements. Browser tests use the production route module; e2e tests navigate by literal URLs.
 
 ## The request path
 

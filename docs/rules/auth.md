@@ -1,0 +1,24 @@
+# Authentication, sessions and tokens (API)
+
+The admin app's side of the session is in `docs/rules/admin-app.md`.
+
+**Token types**
+Only an access token authorises a request. A refresh token sent as a Bearer token is always refused. A preview token is accepted only on the frontend's preview reads (`event`, `location`, `tour`, `page`, `homepage`, `frontendSettings`). There it only lifts the published-only filter. An expired preview token on those reads runs them anonymously.
+
+**Bad tokens answer before execution**
+An expired, malformed, wrongly signed, revoked or wrong-type token gets `UNAUTHENTICATED` "Authentication failed (maybe refresh)" before any resolver runs, also on public operations. The same answer goes to a caller with only a refresh cookie, or with an expired access token and a valid refresh cookie. `authRefresh` is exempt from this check. Refresh-only callers may run `authLogout`. Auth helpers throw this error; they never return it.
+
+**Sessions**
+A user may have several sessions. A login, a refresh or a logout touches only its own session, and refresh tokens rotate. A password reset, a password change, a ban or a deletion ends all of the user's sessions. An access token is refused as soon as its session ends: revocation is per session plus a per-user token version. A refused logout leaves the cookie alone.
+
+**Passwords**
+The server requires at least ten characters. A password change does not ask for the current password, for now. A password request gets the same answer for a known and an unknown address, in neutral words ("If this email address is registered, …"). The answer is sent before the token and the mail are made. The mail goes to the address as typed. A banned user may reset the password but still cannot log in.
+
+**E-mail addresses**
+An e-mail address is unique whatever its letter case: the database refuses a second address that differs from a stored one only in case, and a write that loses that race is answered "Email already taken", like the check before it. The migration that built the index stops, and lists the addresses, when stored addresses differ only in case; they are cleaned up by hand before the deploy, and accounts are never renamed automatically.
+
+**Rate limits on auth**
+After 10 wrong logins for one e-mail within a minute, the next attempt is refused, even with the right password. Password and verification mails are limited per address and per user, and signups per client IP. A limited request answers HTTP 429, `TOO_MANY_REQUESTS`, with a numeric `Retry-After`. Limits live in the site config (`graphqlRateLimit`) and are read at start-up. Anyone can use up a victim's per-e-mail limit; this is accepted. Mail scopes are `frontend`, `backend` and `api`; an unknown scope is refused.
+
+**Public registration is a site-config choice**
+`enablePublicRegistration` decides whether visitors can sign up. The code default is `true`. The live site sets it to `false` in its own `culturemap.js`.

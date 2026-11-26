@@ -81,4 +81,4 @@ Details: `scripts/visual-review/README.md`.
 
 ## Further reading
 
-`docs/runbook.md` (how test and upgrade rounds run, gates), `docs/testing/bug-policy.md` (bug rules), `packages/api/test/support/README.md` (helpers), `docs/constitution.md` (the rules the tests pin), `docs/architecture.md` (how the system is built).
+`docs/runbook.md` (how test and upgrade rounds run, gates), `docs/testing/bug-policy.md` (bug rules), `packages/api/test/support/README.md` (helpers), `docs/rules/` (the product rules the tests hold), `docs/architecture.md` (how the system is built).

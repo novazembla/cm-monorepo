@@ -20,7 +20,7 @@
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
 export const CURRENT_ROUND = "fast-track";
 
-/** Module names of plan §3.5 (used in **Module:** bullets and in the cross-cutting register). */
+/** Module names of plan §3.5 (used in **Module:** bullets). */
 export const MODULES = [
   "events",
   "locations",

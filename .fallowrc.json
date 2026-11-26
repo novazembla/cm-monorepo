@@ -7,7 +7,9 @@
   // through import.meta.glob, which makes all API source "used" in the full run. A run with
   // --production (shipped code only; tests, e2e and tooling scripts left out) is therefore the
   // informative one for src files that only tests import; no npm script runs it, call it by hand.
-  // Known dead code is listed (not deleted) in docs/dead-duplicate-code.md (owner decision).
+  // Code kept on purpose (owner decision) is marked in the code: `/** @public */` at the export or
+  // `// fallow-ignore-file unused-file`, plus the commented rules below. Open clean-up is in
+  // planning/backlog/dead-code-cleanup.md.
   "$schema": "./node_modules/fallow/schema.json",
 
   "entry": [

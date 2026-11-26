@@ -246,10 +246,6 @@ export function parseProvenBy(value, subLines = []) {
   }
   if (/^no\b/i.test(v)) return { state: "none", tests: [], raw: v };
   const pend = /^pending\s*[–—-]\s*(.+)$/i.exec(v);
-  // "pending – round three …" is the listed exception for cross-cutting sweep findings (bug policy):
-  // a deliberate deferral, reported but not an error under --strict/--final.
-  if (pend && /^round three\b/i.test(pend[1].trim()))
-    return { state: "deferred", tests: [], reason: pend[1].trim(), raw: v };
   if (pend)
     return { state: "pending", tests: [], reason: pend[1].trim(), raw: v };
   const ex = /^exempt\s*[–—-]\s*(.+)$/i.exec(v);
@@ -555,7 +551,6 @@ const PROOF_STATES = {
   none: "no test yet",
   missing: "no test yet",
   pending: "pending",
-  deferred: "deferred to round three",
   exempt: "exempt",
   invalid: "unparseable",
 };
@@ -817,7 +812,6 @@ export function checkBugs(opts) {
   const provenOk = new Map(); // entry id -> true when every named test fails by assertion
   let provenTestCount = runners.size ? 0 : null;
   const unproven = { none: [], pending: [], missing: [] };
-  const deferred = []; // "pending – round three" (sweep findings), never an error
   // pending entries additionally get one warning each (plan §3.2)
 
   for (const e of scoped) {
@@ -833,7 +827,6 @@ export function checkBugs(opts) {
     if (e.fixed) continue;
     if (p.state === "none" || p.state === "missing")
       unproven[p.state].push(e.id);
-    if (p.state === "deferred") deferred.push(e.id);
     if (p.state === "pending") {
       unproven.pending.push(e.id);
       warnings.push(`${e.id}: pending – ${p.reason}`);
@@ -966,10 +959,7 @@ export function checkBugs(opts) {
       (e) => e.proven.state === "proven" && provenOk.get(e.id) === true
     );
     const exempt =
-      owners.length > 0 &&
-      owners.every(
-        (e) => e.proven.state === "exempt" || e.proven.state === "deferred"
-      );
+      owners.length > 0 && owners.every((e) => e.proven.state === "exempt");
     if (!ok && !exempt) secUnproven.push(id);
   }
 
@@ -979,10 +969,6 @@ export function checkBugs(opts) {
     ...unproven.missing,
     ...unproven.pending,
   ];
-  if (deferred.length)
-    notes.push(
-      `${deferred.length} entries deferred to round three (sweep findings, not an error): ${deferred.join(", ")}`
-    );
   // grouped: one line per kind, so --strict/--final output stays compact
   const group = (ids, msg) =>
     ids.length ? [`${ids.length} ${msg}: ${ids.join(", ")}`] : [];

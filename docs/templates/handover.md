@@ -51,7 +51,7 @@ Pattern rows removed or shrunk: <slugs>
 Config coupling to re-check on the next bumps (tsconfig `paths`, build config): <…>
 
 ## 8. Rule decisions
-<what changed for users or clients, and the constitution rule added or changed> | None.
+<what changed for users or clients, and the product rule (`docs/rules/`) added or changed> | None.
 
 ## 9. Review list of test changes (runbook §10)
 <n files (n new), n tests deleted, n skips, n snapshot or baseline updates>

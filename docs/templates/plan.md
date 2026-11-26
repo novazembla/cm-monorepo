@@ -9,7 +9,7 @@ Runbook: `docs/runbook.md`
 ## 1. Goal, non-goals, contract
 - **Goal:** <what the round delivers, one paragraph>
 - **Non-goals:** <what it does not do>
-- **Contract that stays:** the "Contract" rules in `docs/constitution.md`, plus <anything else the round must keep>
+- **Contract that stays:** the rules in `docs/rules/contract.md`, plus <anything else the round must keep>
 - **Consumers outside the repo:** <list, read-only>
 
 ## 2. Facts that overrule earlier documents
@@ -60,7 +60,7 @@ Defaults by analogy (applied unless the owner objects): <list>
 ## 7. Orchestration
 - **Order:** <WP order and why>
 - **Run alone:** dependency, lockfile, build and e2e-stack steps
-- **Agents:** Sonnet implements; Opus writes design notes for groundwork steps and reviews every step; a Sonnet subagent does the visual inspection.
+- **Agents:** `worker` implements; `design-note` before groundwork steps; one `reviewer` per behaviour-changing step; `runner` for targeted runs, log reading and visual inspection.
 - **At most** <n> working agents at a time.
 
 ## 8. Definition of done
@@ -69,5 +69,5 @@ Defaults by analogy (applied unless the owner objects): <list>
 - [ ] `verify`, `check-bugs --final`; upgrade also `verify:build`, `fallow:dead-code` (no new findings)
 - [ ] every visual shot matches an owner-approved baseline
 - [ ] every test change classified and on the handover review list
-- [ ] every **rule** decision is in `docs/constitution.md`, every **process** decision in the runbook or orchestrator file
+- [ ] every **rule** decision is in the product rules (`docs/rules/`), every **process** decision in the runbook or an agent definition
 - [ ] handover written from `docs/templates/handover.md`

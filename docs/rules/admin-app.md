@@ -1,0 +1,54 @@
+# Admin app
+
+The API side of authentication is in `docs/rules/auth.md`.
+
+## Session
+
+**Admin app session**
+A `FORBIDDEN` answer shows the error and keeps the session. Role `user` lands on `/profile`, other roles on their start page.
+
+**Client retries**
+The admin app retries queries only, on a network error without an answer or on HTTP 408, 429, 502, 503 or 504. It never retries 3xx, other 4xx or 5xx, or GraphQL errors in a 200 answer. Mutations are never retried, except `authRefresh` on a network error without an answer or a 503 (a 502 or 504 may mean the API already rotated the token). At most 3 sends; `Retry-After` (seconds or a date) is honoured up to 20 s, and the API exposes that header to the browser.
+
+**Tabs share the session**
+A tab that gets new tokens (login, signup or refresh) sends them to the other open admin tabs; nothing is stored, tokens stay in memory. A logged-out tab that receives them is logged in and goes to its start page (a tab on `/email-confirmation` stays there). Refreshes take turns across tabs through a lock, so the one-time refresh token is never used twice. A logout reloads every tab. While a page load's refresh runs, routes show the loading state, never "Access denied".
+
+**Logout**
+A logout clears the client cache without sending the open queries again.
+
+## Dates
+
+**Dates in the admin**
+German shows and accepts `dd.MM.yy`, English `dd/MM/yy`. Typed text with either separator is read in both languages. The calendar's labels and day names follow the app language.
+
+## UI
+
+**The Chakra 2 look is kept**
+The admin keeps its Chakra 2 design (colours, radii, fonts, breakpoints, line heights) on the current Chakra. A changed visual shot needs the owner's approval before its baseline changes.
+
+**Selects and comboboxes**
+A field with a short fixed list is a real select: no text input, and a letter jumps to the first matching option. These are publish status, user role, highlight type, the taxonomy mapping and crop position. Long or data-driven lists are comboboxes that filter as you type, with no free text: author, highlight item, mission page, primary term and CSV column mapping. Both keep the `combobox` role. Disabled options cannot be reached by typing either.
+
+**Supported browsers**
+The admin app supports Chrome and Edge 112, Firefox 116 and Safari 17 and newer (the build target in `apps/backend/vite.config.ts`).
+
+**Lists, links and forms**
+List screens keep the last loaded rows on screen while a new request loads. Navigation links are "current" by the router's exact match. Leaving a form with unsaved changes asks first, inside the app and through the browser's own warning. Map screens without WebGL2 show a warning notice and keep their other tools.
+
+**Event date rows and failed deletes**
+In the event form, picking a new day for a date row moves its begin and end to that day and keeps their times; cloning a row gives the next calendar day with the same wall-clock times, also across a clock change; an event without dates offers an action to add a date; a date row whose end is before its begin is refused at its End field and nothing is sent. A failed delete on an admin list leaves the list on screen and shows the general write error above it, and every delete dialog asks for the typed confirmation again.
+
+**Background reloads keep unsaved edits**
+A settings reload after a form has loaded (first load, or the refetch after a logout in another tab) does not reset the form: unsaved edits and a locally changed tour stop list stay.
+
+**Tour path editor and the UI language**
+The path map is built once per screen and is never rebuilt on a language switch, so an unsaved drawn path stays. Its drawing toolbar follows the UI language live, and an active drawing mode keeps its button and actions across the switch.
+
+**Languages in the admin**
+Only the active languages are accepted. An empty translation is shown empty, not replaced by the other language. The language chosen with the language buttons is kept in the browser (`localStorage`) and is the start language of the next visit.
+
+**Required fields**
+A field carries the required star exactly when its form rule requires it; an empty starred field is refused with a message at that field. One exception is open: the Settings screen stars every setting although most have no required rule (see the open entry in `docs/known-bugs/admin-app.md`). The import "CSV File" is required: an import without a file is refused with its own message. Location offers and accessibility information allow 750 characters, like their counters.
+
+**CSV mapping after assignment**
+The column-mapping selects of an import are disabled once the import is past the assign stage. The mapping sent with "Schedule" always passes the required-column check.

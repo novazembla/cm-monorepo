@@ -106,22 +106,18 @@ Most bugs are not specific to one module. A missing ownership check on events pr
 - **CONFIG** – site config and environment read wrongly or not at all. Example: a setting saved in the admin is ignored because the code reads an environment default instead.
 - **TOOLING** – repo scripts, lint, formatting, hooks, seed imports, stale exported documents. Example: a lint script reports success without checking any file.
 
-**Modules** that every class is checked against. Use exactly these names in `**Module:**` bullets and in the register: `events`, `locations`, `tours` (incl. tour stops), `pages`, `users` (incl. profile), `taxonomies` (incl. terms), `settings`, `homepage` (incl. highlights), `import-export`, `images-files`, `suggestions`, `search-geojson`, `scripts-jobs`, `admin-app` (admin app screens).
+**Modules** that every class is checked against. Use exactly these names in `**Module:**` bullets: `events`, `locations`, `tours` (incl. tour stops), `pages`, `users` (incl. profile), `taxonomies` (incl. terms), `settings`, `homepage` (incl. highlights), `import-export`, `images-files`, `suggestions`, `search-geojson`, `scripts-jobs`, `admin-app` (admin app screens).
 
-**The register is temporary.** `docs/cross-cutting-register.md` is a work list for rounds two and three, not a permanent document. Once round three has worked through it, it is deleted. From then on the `**Class:**` and `**Module:**` bullets on each entry are the record, and `check-bugs --module <name>` lists a module's bugs.
+The `**Class:**` and `**Module:**` bullets on each entry are the record; `check-bugs --module <name>` lists a module's bugs.
 
 **Rule for agents:**
 1. Every bug entry you add or prove gets a `**Class:**` bullet (one or more classes) and a `**Module:**` bullet (one or more modules from the list above).
 2. For each class, check the same pattern in the other modules that **your WP covers**.
    - Where it is present, it is a new bug: new entry plus `[BUG]` test (§3.1).
    - Where it is absent, write a normal test that pins the correct behaviour, if it is cheap.
-3. For modules **outside your WP**, do not write tests. Add a line to the register `docs/cross-cutting-register.md` under the class:
-   - `<module> – suspected (<file:line if seen>) | not checked – from <bug ID>`.
-   - Editing rules as in §3.3: targeted edits, only your own lines.
-4. A pattern you only suspect is not a bug yet. It becomes one only when you have checked it, and then it needs its test right away.
-5. When the bug's cause is shared or copied code, give it a `**Pattern:**` bullet (§3.1 step 2). If the pattern lists copies in your WP's scope, check those copies as in rule 2; copies outside your scope go into the register as in rule 3. Unlike the register, the Pattern bullets stay after the round: they are the record of which bugs one generic change would close.
-
-The register has one section per class. Each section lists every module as **checked: bug (IDs)**, **checked: correct (test)**, **suspected** or **not checked**.
+3. For modules **outside your WP**, do not write tests. Report the suspicion to the orchestrator, or state it in the final message of a normal session, and record it as a bullet in `planning/backlog/leads.md` (class, module, what is suspected, **Where** as `file › function`; targeted edits as in §3.3).
+4. A pattern you only suspect is not a bug yet. It becomes one only when you have checked it, and then it needs its test right away (§3.1).
+5. When the bug's cause is shared or copied code, give it a `**Pattern:**` bullet (§3.1 step 2). If the pattern lists copies in your WP's scope, check those copies as in rule 2; copies outside your scope are reported and recorded as in rule 3. The Pattern bullets stay after the round: they are the record of which bugs one generic change would close.
 
 ### 3.6 When a bug is fixed
 
@@ -138,7 +134,7 @@ The list should cost almost nothing to keep. These rules keep it that way:
 - **No stored numbers.** No counts, summary tables or line numbers in the lists. `check-bugs --summary` prints counts by severity, area, class, module, security and proof on demand.
 - **One entry per bug.** Security details live in the bug entry (`**Security:**`). `docs/known-security-issues.md` is generated from the entries by a script and is never edited by hand; `check-bugs --final` reports it as an error when it is out of date.
 - **No planning IDs in code.** Production code never mentions bug, seam, work-package or decision IDs; comments explain the reason in plain words. Tests carry a bug ID only in a `[BUG] <ID>` title.
-- **Temporary documents end.** Plans, briefs, the cross-cutting register and decisions logs belong to their round. They are not kept up to date afterwards.
+- **Temporary documents end.** Plans, briefs and decisions logs belong to their round. They are not kept up to date afterwards.
 - **Later option, not decided:** move the list to an issue tracker, with `[BUG] #<issue>` titles. Decided by the owner once the number of open bugs is falling.
 
 ---
@@ -147,8 +143,7 @@ The list should cost almost nothing to keep. These rules keep it that way:
 
 - **Pending entries** (§3.2): `**Proven by:** pending – <reason>` when a seam, an owner decision or infrastructure is missing. `check-bugs` warns; `check-bugs --strict` fails until they are proven or exempt.
 - **Exemptions** (§3.4): `**Proven by:** exempt – <reason> (owner decision <ref>)`, decided by the owner only.
-- **Cross-cutting sweep** (plan round two §5): confirmed patterns found by the read-only sweep agent become entries with `**Proven by:** pending – round three`; their tests are written in round three.
-- **Read-only agents** (reviewers, advisors, the sweep agent, any session told not to change code): they do not write tests or list entries; they report each finding (with `file:line`) to the orchestrator or in their final message, and the agent or session that acts on it applies §3.1.
+- **Read-only agents** (reviewers, advisors, any session told not to change code): they do not write tests or list entries; they report each finding (with `file:line`) to the orchestrator or in their final message, and the agent or session that acts on it applies §3.1.
 - **Found and fixed in the same upgrade step** (owner decision, 2026-11-21; `docs/runbook.md` §8). A step of an upgrade round may find a bug inside its scope and fix it in the same step. Such a bug gets no ID, no `[BUG]` title and no entry. The proof is red-first:
   - the test is written first and fails **by assertion** on the unfixed code, and the step's report shows the output;
   - the fix then makes it pass, and it is a normal test from the start;
@@ -158,4 +153,3 @@ The list should cost almost nothing to keep. These rules keep it that way:
 ## Tooling
 
 - `node scripts/test/check-bugs.mjs` checks `[BUG]` tests against `docs/known-bugs/` (all files; misplaced entries are errors) and `docs/known-security-issues.md`: default (errors only for broken links between tests and entries), `--strict` (every entry proven or exempt, every SEC issue tested), `--final` (also Class and Module bullets, generated security list up to date), `--summary` (counts on demand). Filters: `--scope`, `--wp`, `--module`, `--only`. Details: `packages/api/test/support/README.md` › "Bug policy".
-- Cross-cutting register: `docs/cross-cutting-register.md`.

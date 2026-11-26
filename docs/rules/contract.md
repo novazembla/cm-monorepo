@@ -1,0 +1,25 @@
+# Contract and consumers
+
+**The contract**
+The contract is the printed GraphQL schema, every GraphQL document of `@culturemap/core` and the admin app, the REST paths, methods, form fields and success answers, and the error codes and messages the admin app reacts to. Rejecting unauthorised or malformed input is not a contract break.
+
+**The public frontend is a read-only consumer**
+The public frontend lives in `../frontend`. Nobody edits it from this repo. Its GraphQL documents are a committed fixture, refreshed by a script. Tests never read the sibling folder.
+
+**Contract changes ship with the frontend**
+A change that the frontend must follow is collected in `planning/backlog/planned-contract-changes.md`. It is made in one step together with the fixture and the contract tests, and deployed together with the frontend change.
+
+**Error codes**
+`UNAUTHENTICATED` with "Authentication failed (maybe refresh)" makes the admin app refresh. A logged-in caller refused by the policy gets `FORBIDDEN` "Access Denied". An unknown or hidden record answers `NOT_FOUND` (404 on REST), on reads and on update, delete and reorder of locations, tours, pages, events and users, for every caller; deleting an unknown tour stop answers 400 "Tour stop not found". Bad input answers `BAD_USER_INPUT`.
+
+**GraphQL transport**
+A POST to `/graphql` must be `application/json`; other content types answer 415. GET is for queries only. Batching and unknown body parameters are refused. Stack traces reach the client only when `NODE_ENV=development`.
+
+**CORS**
+CORS reflects only configured origins, with credentials. The list comes from `CORS_ALLOWED_ORIGINS` (exact origins, comma-separated). When it is empty or unset, the origins of `BASE_URL_FRONTEND` and `BASE_URL_BACKEND` apply. No origin is written in code. An invalid entry stops the API at start-up.
+
+**Lists and filters**
+List queries keep `pageSize: Int = 50` in the schema. A query that omits `pageSize` uses the site config's `defaultPageSize`. Page size 0 gives an empty list and negative sizes are refused. `where` and `orderBy` pass a per-model allowlist that depends on the caller. Anonymous callers cannot filter on fields they cannot read.
+
+**Public output**
+Anonymous callers never get internal fields: password hashes, search text, internal image meta, or the suggestion submitter's details in `Event.meta`. `contactEmail` is public. `createdAt` and `updatedAt` stay visible. The Prisma client omits `user.password` everywhere except the login lookup. The site-configurable output blacklist stays as a second layer and also strips keys nested in arrays.

@@ -1,5 +1,5 @@
 /**
- * The Prisma boundary (constitution: a lint rule enforces it): outside `packages/api/src/db` and
+ * The Prisma boundary (docs/architecture.md, "Code and dependency rules": a lint rule enforces it): outside `packages/api/src/db` and
  * `packages/api/src/dao` no value import of `@prisma/client`, `@prisma/client/*` or `**\/generated/prisma/**`
  * (type-only imports are fine, including `import { type X }`), and `new PrismaClient` only in `src/db`.
  * Virtual snippets are linted at paths under `packages/api/src`; nothing is written to the repo.

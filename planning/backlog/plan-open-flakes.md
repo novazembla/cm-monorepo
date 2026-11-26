@@ -73,7 +73,6 @@ Not known: which module carries the syntax error (the message names only the fai
 - `flake-history.jsonl` starts on 2026-11-22. The entries FLAKE-1 to FLAKE-10 cite earlier runs ("1 of 32 recorded full runs") that are no longer in the file, although it is described as append-only.
 - Several entries still wait for a proof or a deletion that many full runs have since delivered: FLAKE-4 and FLAKE-12 ("stays one round, then deleted"), FLAKE-7 and FLAKE-8 ("proof pending"), FLAKE-16 (fixed). Only one start-up retry is in the history (Mailpit container, once).
 - `leads.md` says "the test-runner flakes share a cause: dependency re-optimisation and full-run load". The first half is not supported (FLAKE-11 above).
-- `node_modules/.vite` holds about 400 per-run cache folders, 14 GB. `clean-results.mjs` does not remove them.
 
 ## 2a. Why every full run rebuilds, and whether `dist` can be reused
 
@@ -112,12 +111,6 @@ Proof: a second full run on an unchanged tree leaves the output folders' files u
 
 **S6 – the list.** The orchestrator updates `docs/testing/flaky-tests.md` from §2: FLAKE-14 cause and guard, FLAKE-11 corrected, FLAKE-10 deleted, FLAKE-15 split, the overdue entries deleted or marked. Correct the line in `leads.md`.
 
-**S7 – the round closure also removes the round's Vite caches (owner, 2026-11-26).** `clean-results.mjs` is the cleanup step of the round closure (runbook §15, the orchestrator's close list). It removes `test-results/<round>` and `test-results/<round>-*` today; it also removes `node_modules/.vite/vitest-<round>` and `node_modules/.vite/vitest-<round>-*`, with the same matching rule, the same `--except`, and the same dry run (sizes listed) before `--yes`.
-- It leaves `node_modules/.vite/vitest` (the cache of runs without a run id), `node_modules/.vite/e2e` and every other folder in `node_modules/.vite` alone.
-- Many existing folders carry ids that name no round (`orch`, `rev`, `guard`, `named` and others). Name matching never reaches them. Proposal: an extra flag (for example `--stale-caches <days>`) that also lists `vitest-*` folders untouched for that many days; the closure runs it with a fixed number of days, so caches of runs still going in other sessions stay. Without the flag nothing beyond the round's own folders is touched.
-- Once, when S7 lands: clear the existing folders (about 400, 14 GB) with the new flag, after a dry run.
-- Update with it: the script's header (it says it never touches anything outside `test-results/`), its repo check (`scripts/test/repo-checks/clean-results.test.ts`: round folders and caches found, the default and e2e caches never), the support README line "Cleaning up a closed round", runbook §15 step 8 and the matching line in the orchestrator's agent file.
-
 ## 4. Owner answers (2026-11-26)
 
 1. upload-config: load the app once per file **and** raise the limit.
@@ -126,8 +119,7 @@ Proof: a second full run on an unchanged tree leaves the output folders' files u
 4. Overlapping heavy runs: record only. The owner also asked why every run rebuilds the project (§2a, S5).
 5. FLAKE-10: delete the entry.
 6. Build between full runs: incremental, clean only when the list of source files changed, without the admin app build (§2a, S5).
-7. Round closure: `clean-results.mjs` also removes the round's Vite caches in `node_modules/.vite` (S7). Open: whether the stale-cache flag for ids without a round is wanted.
 
 ## 5. Size and risk
 
-S1 and S2 are a handful of lines and one full run. S3 is one small plugin and one message; it pays off only at the next sighting. S4 is the largest part (four entry points and the history record). S5 is a small change to `run-suite` plus the stored file list; its risk is a stale output file the file-list check misses, which the clean build of the verification phase would still catch. S7 is a small change to `clean-results.mjs` and its repo check; its risk is deleting the cache of a run still going, which the dry run and the age limit guard against. Risk of S1: a spec that silently relied on a cron; the check in S1 covers it and the full run shows it.
+S1 and S2 are a handful of lines and one full run. S3 is one small plugin and one message; it pays off only at the next sighting. S4 is the largest part (four entry points and the history record). S5 is a small change to `run-suite` plus the stored file list; its risk is a stale output file the file-list check misses, which the clean build of the verification phase would still catch. Risk of S1: a spec that silently relied on a cron; the check in S1 covers it and the full run shows it.

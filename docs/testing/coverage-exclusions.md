@@ -6,7 +6,7 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 
 **Include** (`vitest.config.ts`): `packages/api/src/**/*.ts`, `packages/core/src/**/*.ts`, `apps/backend/src/**/*.{ts,tsx}` and `apps/api/src/processHandlers.ts` (added by owner decision). Outside the include on purpose: `packages/api/src/middlewares/rateLimiter.js` (a `.js` file, decided with the S9 and C-L10 rate-limit leads in round `site`) and `apps/api/src/index.ts` (never imported by tests).
 
-**Rules for an exclusion:** only generated, template, never-run entry, type-only or dead code. A live file with a gap is a "known gap" in its round's handover, not an exclusion. Dead code is excluded now and listed with evidence in `docs/dead-duplicate-code.md`, which is the owner's clean-up list; deleting it later makes its line here obsolete.
+**Rules for an exclusion:** only generated, template, never-run entry, type-only or dead code. A live file with a gap is a "known gap" in its round's handover, not an exclusion. Dead code is excluded from coverage and found by `npm run fallow:dead-code` (add `--production` for shipped code only); planned clean-up is in `planning/backlog/dead-code-cleanup.md`. Deleting dead code makes its line here obsolete.
 
 ## Excluded paths
 
@@ -17,7 +17,7 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 - `packages/api/src/scripts/geojsontest.ts` – dev-only experiment script, no caller.
 - `packages/api/src/scripts/base.ts` – template for new scripts, no caller.
 - `packages/api/src/scripts/generateSchema.ts` – entry script of `npm run generate:schema`, which writes `graphql/schema.graphql`; tests never run it. `verify:schema` runs it and compares the file, and `contract/schema-file.test.ts` checks the printing it uses.
-- `packages/core/src/plugins/index.ts` – the plugin registry; only commented-out lines in `apps/api/src/index.ts` mention it. Dead code list, section 3.
+- `packages/core/src/plugins/index.ts` – the plugin registry; only commented-out lines in `apps/api/src/index.ts` mention it.
 - `packages/api/src/startApi.ts` – wiring that starts the crons and the server; tests never call `startApi()` in the test process (process-lifetime tests run the built entry in a child process, which coverage does not see). The reachable parts are tested through their own functions (for example `cronDbHouseKeepingRun`).
 
 ### API seeds
@@ -39,7 +39,7 @@ Command: `CM_TEST_RUN_ID=<id> npm run test:coverage` (unit, integration and brow
 ## Not excluded (the reasons are in the round handovers, in git under the tags in `docs/rounds.md`)
 
 - **Barrels and type-only files** (`index.ts` that only re-export, `types/*.ts`) – count as "no statements" in v8 and appear as "–" in the report; no explicit exclusion needed.
-- **Dead functions inside used files** – the four `dao/token.ts` functions without callers, four `apps/backend/src/utils/htmlHelpers.ts` helpers, the `settingUpdate` reducer, the exports of `apps/backend/src/config/roles.ts`: known gaps (state "c"), listed in `docs/dead-duplicate-code.md`, sections 5 and 6.
+- **Dead functions inside used files** – the `dao/token.ts` functions without callers, the unused `apps/backend/src/utils/htmlHelpers.ts` helpers, the `settingUpdate` reducer, the exports of `apps/backend/src/config/roles.ts`: known gaps (state "c"); `npm run fallow:dead-code` and `planning/backlog/dead-code-cleanup.md` cover them.
 - **The timer wrapper `cronDbHouseKeeping`** – sits in a file whose `cronDbHouseKeepingRun` is tested; known gap.
 
-Later rounds append their exclusions to this file and their dead code to `docs/dead-duplicate-code.md`.
+Later rounds append their exclusions to this file.

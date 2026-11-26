@@ -80,7 +80,7 @@ Run as one upgrade step (its own WP, after WP12, or together with the admin app'
    - A manual check in Chrome, Firefox and Safari: mouse, keyboard, and touch via device emulation.
    - Visual shots of the tour edit screen go into the visual list for the owner, not into the baselines.
 6. **Docs and decisions.**
-   - A **rule** decision in the round's decisions file for the new library, and the library line in `docs/constitution.md` ("Admin app libraries").
+   - A **rule** decision in the round's decisions file for the new library, and the library line in `docs/architecture.md` ("Code and dependency rules", admin app code).
 
 **Size:** about 5–7 source and test files, 200–300 changed lines, plus the package files and docs.
 
