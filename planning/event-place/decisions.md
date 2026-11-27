@@ -87,3 +87,9 @@ Owner decisions on the design itself (2026-11-27) are in `design.md` §2. Answer
 - **Alternatives:** clear the hidden point on switch-off (against D3); show the hidden error next to the switch.
 - **Why:** the form and the API agree; the hidden-error case needs a typed wrong value followed by a switch-off, which is rare.
 - **Who:** orchestrator (WP4 design note). **Kind:** rule (admin app). **Undo:** drop the trim; add the message.
+
+### D14 The map reads event pins with the system's rights and its own public filter
+- **What:** `/geojson` reads the events for pins with the system ability, filtered explicitly to PUBLISHED and current events with an own place, selecting only public columns (id, point, dates, title, slug). Clients control only `s` (a value) and `terms` (integers).
+- **Alternatives:** the public ability, which needs `hasOwnPlace` and `placeTerms` in the public GraphQL filter allowlist (a client-visible contract change).
+- **Why:** keeps the public filter contract unchanged; the reviewer checked that no draft, trashed or non-public field can leak.
+- **Who:** orchestrator (WP3). **Kind:** design. **Undo:** add the two keys to the public allowlist and switch to the public ability.

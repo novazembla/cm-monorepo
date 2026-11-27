@@ -16,6 +16,11 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - `packages/api/src/dao/tourStop.ts › daoTourStopRead`: for a reader of published locations it loads the tour's public stops with images and location even when only `tour { id }` or `tour { tourStopCount }` is selected (round `graphql-17`). Load the stops only when `tour.tourStops` is selected.
 - GraphQL request limits (Pothos `plugin-complexity`, a cap on `in`/`AND`/`OR`): `plan-limits.md`.
 - The import row writes still use the shared Prisma client instead of the generic data layer.
+- `routes/geojson.ts › getGeoJson` reads a location's `terms` and `primaryTerms` with `take: 1` and no `orderBy`, so which term gives the pin colour is not fixed when a location has several (round `event-place`).
+- `schema/search.ts › quickSearch` takes an event's first venue for `geopoint` without an `orderBy`; with several published venues the point is not fixed (round `event-place`).
+- `schema/search.ts › quickSearch` answers `{lat: null, lng: null}` instead of no point for an event whose venue has no coordinates (round `event-place`; now in `docs/rules/contract.md` as today's behaviour).
+- `routes/geojson.ts`: when the setting `eventPlaceTermId` names a deleted term, `?terms=<that id>` still matches every event with an own place (harmless, untested; round `event-place`).
+- `routes/geojson.ts`: an uncached or drill-down request now runs up to three more queries in a row for the event pins; the event branch could run alongside the location query (round `event-place`).
 
 ## Admin app
 - Old location imports that still wait in the assign stage (uploaded before the Twitter column was retired): their stored mapping has `match: "twitter"`, a key that no longer exists, so "Schedule" stays blocked until the user picks a field for that column (the run ignores the column whatever is picked). Rare and harmless; users re-pick once. A one-off migration of stored mappings is the alternative (round `joint-1`, open point not answered by the owner).
