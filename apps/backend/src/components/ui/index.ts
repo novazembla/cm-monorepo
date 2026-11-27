@@ -17,3 +17,4 @@ export * from "./SortableList";
 export * from "./MappedTaxonomies";
 export * from "./NoBaseMapNotice";
 export * from "./ExportStatusAlert";
+export * from "./EventPlaceTerm";

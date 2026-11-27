@@ -25,10 +25,12 @@ import {
 vi.mock("~/components/ui", () => ({
   MapLocation: () => null,
   MappedTaxonomies: () => null,
+  EventPlaceTerm: () => null,
 }));
 vi.mock("~/components/forms", () => ({
   LocationPicker: () => null,
   MappedTaxonomiesPicker: () => null,
+  EventPlaceTermPicker: () => null,
 }));
 
 const DEF = defaultLanguage as string;
@@ -206,6 +208,27 @@ describe("Settings validation schemas: mapped taxonomies", () => {
   });
 });
 
+describe("Settings validation schema: the term for event locations", () => {
+  it("is optional text: empty, unset and an id are valid", async () => {
+    const schema = schemaOf("eventPlaceTermId");
+    expect(Object.keys(schema.fields)).toEqual(["eventPlaceTermId"]);
+    await expectField(schema, "eventPlaceTermId", {}, ROWS.optionalString);
+    expect(
+      await outcomeAt(schema, "eventPlaceTermId", { eventPlaceTermId: "17" })
+    ).toBe("valid");
+  });
+
+  it("its definition is not required and starts empty", () => {
+    const def = (settingFields as any).eventPlaceTermId;
+    expect(def.required).toBe(false);
+    expect(def.defaultValue).toBe("");
+    expect(def.getFormComponentProps(def, undefined)).toEqual({ value: "" });
+    expect(def.getFormComponentProps(def, 17)).toEqual({ value: "17" });
+    expect(def.getUpdateValue(def, { eventPlaceTermId: "17" })).toBe("17");
+    expect(def.getUpdateValue(def, {})).toBe("");
+  });
+});
+
 describe("Settings validation schema: the Settings screen's combined schema", () => {
   it("joins the fields of all settings: the multilingual ones per language", () => {
     expect(Object.keys(getSettingsValidationSchema().fields).sort()).toEqual(
@@ -227,6 +250,7 @@ describe("Settings validation schema: the Settings screen's combined schema", ()
         "targetAudience",
         "eventType",
         "accessibility",
+        "eventPlaceTermId",
       ].sort()
     );
   });

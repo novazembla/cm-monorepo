@@ -428,10 +428,20 @@
         "field": {
           "address": "Veranstaltungsort",
           "label": {
+            "directions": "Wegbeschreibung",
+            "hasOwnPlace": "Eigener Ort auf der Karte (Veranstaltungsort)",
             "isFree": "Diese Veranstaltung ist kostenfrei",
             "isImported": "Diese Veranstaltung wird automatisch importiert und aktualisiert"
           },
           "organiser": "Veranstalter"
+        },
+        "place": {
+          "fixedTerm": "Immer gesetzt: {{term}}",
+          "fullAddress": "Vollständige Adresse",
+          "legend": "Ort",
+          "noMappedTaxonomies": "Für Orte sind in den Einstellungen keine Taxonomien zugeordnet.",
+          "point": "Punkt auf der Karte",
+          "terms": "Merkmale des Ortes"
         }
       },
       "menuitem": {
@@ -1054,6 +1064,11 @@
     },
     "error": {
       "label": "Es wurde kein Übersetzungsschlüssel definiert"
+    },
+    "eventPlaceTermId": {
+      "label": "Begriff für Veranstaltungsorte",
+      "none": "Kein Begriff",
+      "noTaxonomy": "Bitte zuerst die Einrichtungsart zuordnen."
     },
     "nameofyoursetting": {
       "label": "Label"

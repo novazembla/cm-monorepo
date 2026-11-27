@@ -30,3 +30,6 @@ export * from "./FieldModuleTaxonomies";
 export * from "./FieldImageCropPositionSelect";
 export * from "./FieldTextEditor";
 export * from "./MappedTaxonomiesPicker";
+export * from "./AddressFields";
+export * from "./placeTaxonomies";
+export * from "./EventPlaceTermPicker";

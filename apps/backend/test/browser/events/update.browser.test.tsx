@@ -122,6 +122,12 @@ describe("Events Update: load and submit", () => {
         isFree: false,
         ticketFee: "10 Euro",
         isImported: false,
+        fullAddress: {},
+        directions: null,
+        hasOwnPlace: false,
+        lat: null,
+        lng: null,
+        placeTerms: { set: [] },
         dates: [
           {
             id: 101,

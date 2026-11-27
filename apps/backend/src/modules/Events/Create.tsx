@@ -38,7 +38,8 @@ import {
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { ModuleForm } from "./forms";
+import { ModuleForm, eventPlaceFromFormValues } from "./forms";
+import { usePlaceTaxonomies } from "./hooks/usePlaceTaxonomies";
 import {
   multiLangRHFormDataToJson,
   multiLangSlugUniqueError,
@@ -109,6 +110,13 @@ export const EventsCreate = () => {
     }
   }, [data]);
 
+  const {
+    taxonomies: placeTaxonomies,
+    fixedTerm: fixedPlaceTerm,
+    loading: placeLoading,
+    failed: placeFailed,
+  } = usePlaceTaxonomies();
+
   const formMethods = useForm<any>({
     mode: "onTouched",
     resolver: yupResolver(extendedValidationSchema),
@@ -167,8 +175,7 @@ export const EventsCreate = () => {
           isFree: !!newData?.isFree,
           ticketFee: newData?.ticketFee ?? "",
           isImported: false,
-          lat: newData.lat,
-          lng: newData.lng,
+          ...eventPlaceFromFormValues(newData, "create"),
           status: PublishStatus.DRAFT,
           terms: {
             connect: terms,
@@ -248,7 +255,7 @@ export const EventsCreate = () => {
         <form noValidate onSubmit={handleSubmit(onSubmit)}>
           <fieldset disabled={disableForm}>
             <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
-            <ModulePage isLoading={loading} isError={!!error}>
+            <ModulePage isLoading={loading || placeLoading} isError={!!error}>
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
@@ -259,6 +266,9 @@ export const EventsCreate = () => {
                 action="create"
                 data={data}
                 validationSchema={extendedValidationSchema}
+                placeTaxonomies={placeTaxonomies}
+                fixedPlaceTerm={fixedPlaceTerm}
+                placeTaxonomiesFailed={placeFailed}
               />
             </ModulePage>
           </fieldset>

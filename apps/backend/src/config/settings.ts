@@ -6,8 +6,11 @@ import { AppConfigSettingsFieldKeys } from "./tmpappconfig";
 
 import { MapLocation } from "~/components/ui";
 import { LocationPicker } from "~/components/forms";
-import { MappedTaxonomies } from "~/components/ui";
-import { MappedTaxonomiesPicker } from "~/components/forms";
+import { MappedTaxonomies, EventPlaceTerm } from "~/components/ui";
+import {
+  MappedTaxonomiesPicker,
+  EventPlaceTermPicker,
+} from "~/components/forms";
 import {
   defaultLanguageText,
   latitudeRule,
@@ -43,6 +46,7 @@ export type AppSettingsDefaultFieldKeys =
   | "quickSearchInfo"
   | "defaultMetaDesc"
   | "taxMapping"
+  | "eventPlaceTermId"
   | "centerOfGravity";
 
 export type AppSettingsFieldKeys =
@@ -288,6 +292,23 @@ export const settingFields: AppSettingsFieldDefinitions = {
         accessibility: newData["accessibility"],
       };
     },
+  },
+  eventPlaceTermId: {
+    defaultValue: "",
+    type: "eventPlaceTerm",
+    // t("settings.eventPlaceTermId.label", "Term for event locations")
+    label: "settings.eventPlaceTermId.label",
+    required: false,
+    validationSchema: object().shape({
+      eventPlaceTermId: string(),
+    }) as ObjectSchema<any>,
+    printComponent: EventPlaceTerm,
+    formComponent: EventPlaceTermPicker,
+    getFormComponentProps: (fieldDefs: AppSettingField, value: any) => ({
+      value: value === undefined || value === null ? "" : String(value),
+    }),
+    getUpdateValue: (fieldDefs: AppSettingField, newData: any) =>
+      newData.eventPlaceTermId ?? "",
   },
 };
 

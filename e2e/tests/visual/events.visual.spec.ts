@@ -6,7 +6,10 @@
  * below the list), V2 update form, V3 dates table, V4 delete dialog, V5 CSV import mapping,
  * V6 export detail (processed), V8 the list after submitting the empty export form (field error),
  * V9 create form after submitting it empty (field errors; the default date, today, is masked),
- * V10 create form with invalid values, V11 create form with a slug that is taken (server error).
+ * V10 create form with invalid values, V11 create form with a slug that is taken (server error),
+ * V12 the update form's "Place" section with the own place off (element shot of the fieldset),
+ * V13 the same section with an own place on: stored full address, point, directions and place terms
+ * (element shot; the map is masked).
  *
  * Create form rules pictured: required (title, slug, description: V9); description over 2000
  * characters, website / Facebook / Instagram not a URL (V10); slug not unique, set from the API
@@ -27,13 +30,14 @@
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";
-import { resetAndSeed } from "../../support/db";
+import { e2eDb, resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
-import { settle } from "../../support/visual";
+import { mapCanvas, settle } from "../../support/visual";
 import {
   csvImportReady,
   eventsList35,
   exportReady,
+  settingsSeeded,
 } from "../../support/scenarios";
 import {
   DataImportStatus,
@@ -66,6 +70,22 @@ async function scrollAtRest(page: Page) {
       return a === (await page.evaluate(() => window.scrollY));
     })
     .toBe(true);
+}
+
+/**
+ * Element shots of a tall section: the fixed app bar and the sticky page header (title, Cancel / Preview /
+ * Update) would cover the section's top or be stitched into its middle, so they are taken out of the
+ * picture (the page layout is not part of these shots).
+ */
+async function hideFixedChrome(page: Page) {
+  await page.evaluate(() => {
+    for (const el of Array.from(document.body.querySelectorAll("*"))) {
+      const position = getComputedStyle(el).position;
+      if (position === "fixed" || position === "sticky") {
+        (el as HTMLElement).style.visibility = "hidden";
+      }
+    }
+  });
 }
 
 /** Blur the focused element, let any scroll end, back to the top of the page. */
@@ -334,5 +354,97 @@ test.describe("Events screenshots @events @visual", () => {
       "v11-event-create-slug-not-unique.png",
       { ...FULL, mask: [dateField(page)] }
     );
+  });
+
+  test("V12 place section with the own place off, element shot", async ({
+    page,
+  }) => {
+    const { base, f } = await resetAndSeed();
+    await settingsSeeded(f, base);
+    const ev = await f.event({
+      title: "Sommerkonzert im Park",
+      slug: { de: "sommerkonzert-im-park", en: "summer-concert-in-the-park" },
+      address: "<p>Parkstraße 1, 10115 Berlin</p>",
+      status: PublishStatus.PUBLISHED,
+      termIds: [base.eventType.terms[0].id],
+    });
+    await e2eDb().event.update({
+      where: { id: ev.id },
+      data: { fullAddress: { street1: "Parkstraße", houseNumber: "1" } },
+    });
+    await loginAs(page, "editor");
+    await openEventsList(page, 1);
+    await openEventFromList(page, "Sommerkonzert im Park", ev.id);
+    const place = page.getByRole("group", { name: "Place", exact: true });
+    await expect(place).toBeVisible();
+    await expect(
+      place.getByRole("textbox", { name: "Street (1)" })
+    ).toHaveValue("Parkstraße");
+    await blurAtTop(page);
+    await hideFixedChrome(page);
+    await place.scrollIntoViewIfNeeded();
+    await settle(page);
+    await expect(place).toHaveScreenshot("v12-event-place-off.png", SHOT);
+  });
+
+  test("V13 place section with an own place on, stored point, directions and place terms, map masked", async ({
+    page,
+  }) => {
+    const { base, f } = await resetAndSeed();
+    const { taxonomies } = await settingsSeeded(f, base);
+    if (!taxonomies) throw new Error("the settings seed maps the taxonomies");
+    // the term every event location carries: it is shown as text, not as a checkbox
+    await f.setting({
+      key: "eventPlaceTermId",
+      json: String(taxonomies.institution.terms[0].id),
+    });
+    const ev = await f.event({
+      title: "Sommerkonzert im Park",
+      slug: { de: "sommerkonzert-im-park", en: "summer-concert-in-the-park" },
+      address: "<p>Parkstraße 1, 10115 Berlin</p>",
+      status: PublishStatus.PUBLISHED,
+      termIds: [base.eventType.terms[0].id],
+    });
+    await e2eDb().event.update({
+      where: { id: ev.id },
+      data: {
+        hasOwnPlace: true,
+        fullAddress: {
+          street1: "Parkstraße",
+          houseNumber: "1",
+          postCode: "10115",
+          city: "Berlin",
+        },
+        lat: 52.52,
+        lng: 13.405,
+        directions:
+          "Mit der U2 bis Rosenthaler Platz, dann zwei Minuten zu Fuß.",
+        placeTerms: {
+          connect: [
+            { id: taxonomies.audience.terms[0].id },
+            { id: taxonomies.organisation.terms[0].id },
+          ],
+        },
+      },
+    });
+    await loginAs(page, "editor");
+    await openEventsList(page, 1);
+    await openEventFromList(page, "Sommerkonzert im Park", ev.id);
+    const place = page.getByRole("group", { name: "Place", exact: true });
+    await expect(
+      place.getByRole("spinbutton", { name: "Latitude" })
+    ).toHaveValue("52.52000000");
+    await expect(
+      place.getByRole("textbox", { name: "Directions (de)" })
+    ).toHaveValue(/Rosenthaler Platz/);
+    await expect(place.getByRole("checkbox", { name: "Kinder" })).toBeChecked();
+    await blurAtTop(page);
+    await hideFixedChrome(page);
+    await place.scrollIntoViewIfNeeded();
+    await settle(page);
+    await expect(place).toHaveScreenshot("v13-event-place-on.png", {
+      ...SHOT,
+      mask: [mapCanvas(page)],
+    });
   });
 });

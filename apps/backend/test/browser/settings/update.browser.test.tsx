@@ -129,6 +129,8 @@ const UNCHANGED: SentSetting[] = [
     value: { lat: 52.51234567, lng: 13.41234567 },
   },
   { key: "taxMapping", scope: "settings", value: MAPPED },
+  // never stored in the fixture: the picker's "No term" is what a save sends
+  { key: "eventPlaceTermId", scope: "settings", value: "" },
 ];
 
 describe("Settings Update: the leave guard", () => {
@@ -285,5 +287,153 @@ describe("Settings Update: the store after a successful save", () => {
       key: "centerOfGravity",
       value: { lat: 52.51234567, lng: 13.41234567 },
     });
+  });
+});
+
+describe("Settings Update: the term for event locations", () => {
+  const term = (id: number, de: string, en = de) => ({
+    id,
+    name: { de, en },
+  });
+  // the taxonomy mapped as the type of institution (id 10 in MAPPED), and another one
+  const placeTaxonomies = {
+    data: {
+      taxonomies: {
+        taxonomies: [
+          {
+            id: 10,
+            name: { de: "Einrichtungsart", en: "Type of institution" },
+            terms: [
+              term(1003, "Theater", "Theatre"),
+              term(1001, "Veranstaltungsort", "Event location"),
+              term(1002, "Museum"),
+            ],
+          },
+          {
+            id: 11,
+            name: { de: "Zielgruppe", en: "Target audience" },
+            terms: [term(1101, "Kinder", "Children")],
+          },
+        ],
+      },
+    },
+  };
+  const termSelect = () =>
+    page.getByRole("combobox", { name: "Term for event locations" });
+  const sentTerm = (r: ReturnType<typeof renderUpdate>) =>
+    sentSettings(r).find((s) => s.key === "eventPlaceTermId");
+
+  it("lists No term and the terms of the type-of-institution taxonomy, and saves the chosen id", async () => {
+    const r = renderUpdate({}, { placeTaxonomies });
+    await formLoaded();
+
+    await expect.element(termSelect()).toBeVisible();
+    await termSelect().click();
+    await expect
+      .element(page.getByRole("option", { name: "No term" }))
+      .toBeVisible();
+    // sorted by name; the other taxonomy's term is not offered
+    await expect
+      .poll(() =>
+        page
+          .getByRole("option")
+          .all()
+          .map((o) => o.element().textContent)
+      )
+      .toEqual(["No term", "Event location", "Museum", "Theatre"]);
+    await page.getByRole("option", { name: "Event location" }).click();
+    await save().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+    expect(sentTerm(r)).toEqual({
+      key: "eventPlaceTermId",
+      scope: "settings",
+      value: "1001",
+    });
+  });
+
+  it("shows the stored term and sends it back unchanged", async () => {
+    const r = renderUpdate({ eventPlaceTermId: "1002" }, { placeTaxonomies });
+    await formLoaded();
+
+    await expect.element(termSelect()).toHaveTextContent("Museum");
+    await save().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+    expect(sentTerm(r)?.value).toBe("1002");
+  });
+
+  it("a stored id survives a failing taxonomy query: it is shown as #id and saved unchanged", async () => {
+    const r = renderUpdate(
+      { eventPlaceTermId: "1002" },
+      {
+        placeTaxonomies: { errors: [{ message: "taxonomies unavailable" }] },
+      }
+    );
+    await formLoaded();
+
+    await expect.element(termSelect()).toHaveTextContent("#1002");
+    await save().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+    expect(sentTerm(r)?.value).toBe("1002");
+  });
+
+  it("a stored id that is not a term of the mapped taxonomy stays an option and is saved unchanged", async () => {
+    const r = renderUpdate({ eventPlaceTermId: "1101" }, { placeTaxonomies });
+    await formLoaded();
+
+    await expect.element(termSelect()).toHaveTextContent("#1101");
+    await save().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+    expect(sentTerm(r)?.value).toBe("1101");
+  });
+
+  it("choosing No term clears it", async () => {
+    const r = renderUpdate({ eventPlaceTermId: "1002" }, { placeTaxonomies });
+    await formLoaded();
+
+    await termSelect().click();
+    await page.getByRole("option", { name: "No term" }).click();
+    await save().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+    expect(sentTerm(r)?.value).toBe("");
+  });
+
+  it("a term picked and then left out by another mapping in the same form stays shown and is saved as picked", async () => {
+    const r = renderUpdate({}, { placeTaxonomies });
+    await formLoaded();
+
+    await termSelect().click();
+    await page.getByRole("option", { name: "Museum" }).click();
+    await expect.element(termSelect()).toHaveTextContent("Museum");
+    await taxonomySelects().first().click();
+    await page.getByRole("option", { name: "Audience", exact: true }).click();
+
+    await expect.element(termSelect()).toHaveTextContent("#1002");
+    await save().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+    expect(sentTerm(r)?.value).toBe("1002");
+  });
+
+  it("follows the type-of-institution mapping chosen in the same form", async () => {
+    renderUpdate({}, { placeTaxonomies });
+    await formLoaded();
+
+    await taxonomySelects().first().click();
+    await page.getByRole("option", { name: "Audience", exact: true }).click();
+    await termSelect().click();
+
+    await expect
+      .poll(() =>
+        page
+          .getByRole("option")
+          .all()
+          .map((o) => o.element().textContent)
+      )
+      .toEqual(["No term", "Children"]);
   });
 });

@@ -135,3 +135,45 @@ describe("Settings overview", () => {
       .toBe("Empty! Please update the settings");
   });
 });
+
+describe("Settings overview: the term for event locations", () => {
+  const renderWithTerm = (eventPlaceTermId: unknown) =>
+    renderWithProviders(<SettingsIndex />, {
+      ...SETTINGS_INDEX_ROUTE,
+      user: "administrator",
+      handlers: {
+        ...settingsHandlers({
+          settings: settingsFixture({ eventPlaceTermId }),
+        }),
+        term: (vars) => ({
+          data: {
+            term: {
+              id: vars.id,
+              name: { de: "Veranstaltungsort", en: "Event location" },
+            },
+          },
+        }),
+      },
+      config: NO_MAP,
+    });
+
+  it("shows the name of the stored term", async () => {
+    const r = renderWithTerm("1001");
+    await overviewLoaded();
+
+    await expect
+      .poll(() => settingValue("Term for event locations")?.textContent)
+      .toBe("Event location");
+    expect(r.apollo.lastCall("term")?.variables).toEqual({ id: 1001 });
+  });
+
+  it("shows No term, and asks for no term, when none is stored", async () => {
+    const r = renderWithTerm(undefined);
+    await overviewLoaded();
+
+    await expect
+      .poll(() => settingValue("Term for event locations")?.textContent)
+      .toBe("No term");
+    expect(r.apollo.callsOf("term")).toHaveLength(0);
+  });
+});

@@ -18,9 +18,13 @@ import { useFormContext, useFieldArray, Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 
-import { locationsSearchGQL } from "@culturemap/core";
 import { yupIsFieldRequired } from "~/validation";
+import type {
+  PlaceTaxonomy,
+  PlaceTaxonomyTerm,
+} from "~/components/forms/placeTaxonomies";
 import { EVENT_FORM_LANGUAGES } from "./ModuleEventValidationSchema";
+import { EventPlaceSection } from "./EventPlaceSection";
 import {
   FieldMultiLangInput,
   FieldMultiLangTextEditor,
@@ -32,7 +36,6 @@ import {
   TwoColFieldRow,
   FieldModuleTaxonomies,
   TimeField,
-  FieldSingleSelectAutocomplete,
   FieldSwitch,
   FieldInput,
   FieldErrorMessage,
@@ -42,7 +45,6 @@ import { HiOutlineTrash } from "react-icons/hi";
 import { MdPlusOne } from "react-icons/md";
 
 import { useAbility, abilityAllows } from "~/hooks";
-import { getMultilangValue } from "~/utils";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 import { SingleDatePicker } from "~/components/forms/SingleDatePicker";
 import {
@@ -75,12 +77,21 @@ export const ModuleForm = ({
   action,
   validationSchema,
   setActiveUploadCounter,
+  placeTaxonomies = [],
+  fixedPlaceTerm,
+  placeTaxonomiesFailed = false,
 }: {
   data?: any;
   validationSchema: any;
   action: "create" | "update";
   // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
   setActiveUploadCounter?: Function;
+  /** the taxonomies mapped for places, with the fixed term of event locations left out of their terms */
+  placeTaxonomies?: PlaceTaxonomy[];
+  /** the term every event location carries (setting `eventPlaceTermId`), shown as read-only text */
+  fixedPlaceTerm?: PlaceTaxonomyTerm;
+  /** the taxonomies could not be loaded: the section then says nothing about missing mappings */
+  placeTaxonomiesFailed?: boolean;
 }) => {
   const ability = useAbility();
 
@@ -264,30 +275,13 @@ export const ModuleForm = ({
         </>
       )}
       <Separator mt="10" />
-      <FieldRow>
-        <FieldSingleSelectAutocomplete
-          name="locationId"
-          id="locationId"
-          label={t("forms.field.label.location", "Location")}
-          isRequired={false}
-          item={
-            data?.event?.locations && data?.event?.locations?.length > 0
-              ? {
-                  label: getMultilangValue(data?.event?.locations[0].title),
-                  id: data?.event?.locations[0].id,
-                }
-              : undefined
-          }
-          searchQueryGQL={locationsSearchGQL}
-          searchQueryDataKey="locations"
-          settings={{
-            placeholder: t(
-              "forms.field.placeholder.locationsearch",
-              "Please enter the location's title"
-            ),
-          }}
-        />
-      </FieldRow>
+      <EventPlaceSection
+        data={data}
+        validationSchema={validationSchema}
+        taxonomies={placeTaxonomies}
+        fixedTerm={fixedPlaceTerm}
+        taxonomiesFailed={placeTaxonomiesFailed}
+      />
       <Separator mt="10" />
       <FieldMultiLangTextEditor
         name="description"
@@ -309,30 +303,17 @@ export const ModuleForm = ({
         activeLanguages={EVENT_FORM_LANGUAGES}
       />
       <Separator mt="10" />
-      <TwoColFieldRow>
-        <FieldRow>
-          <FieldTextEditor
-            id="address"
-            type="basic"
-            name="address"
-            label={t("module.events.forms.field.address", "Address")}
-            settings={{
-              defaultValue: data?.event?.address,
-            }}
-          />
-        </FieldRow>
-        <FieldRow>
-          <FieldTextEditor
-            id="organiser"
-            type="basic"
-            name="organiser"
-            label={t("module.events.forms.field.organiser", "Organiser")}
-            settings={{
-              defaultValue: data?.event?.organiser,
-            }}
-          />
-        </FieldRow>
-      </TwoColFieldRow>
+      <FieldRow>
+        <FieldTextEditor
+          id="organiser"
+          type="basic"
+          name="organiser"
+          label={t("module.events.forms.field.organiser", "Organiser")}
+          settings={{
+            defaultValue: data?.event?.organiser,
+          }}
+        />
+      </FieldRow>
       <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"

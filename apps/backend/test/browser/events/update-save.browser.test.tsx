@@ -32,6 +32,8 @@ const renderUpdate = (
   return renderWithProviders(<EventsUpdate />, {
     ...updateRoute(),
     user: "editor",
+    // the place section's map would fetch its style through the same spy
+    config: { mapStyleUrl: "" },
     handlers: {
       event: updateQueryResult(event, taxonomies),
       eventUpdate: okUpdate,

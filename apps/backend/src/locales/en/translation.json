@@ -428,10 +428,20 @@
         "field": {
           "address": "Address",
           "label": {
+            "directions": "Directions",
+            "hasOwnPlace": "Own place on the map (event location)",
             "isFree": "This event is free",
             "isImported": "This event is automatically imported and updated"
           },
           "organiser": "Organiser"
+        },
+        "place": {
+          "fixedTerm": "Always set: {{term}}",
+          "fullAddress": "Full address",
+          "legend": "Place",
+          "noMappedTaxonomies": "No taxonomies are mapped for places in the settings.",
+          "point": "Point on the map",
+          "terms": "Place terms"
         }
       },
       "menuitem": {
@@ -1054,6 +1064,11 @@
     },
     "error": {
       "label": "No label translation key has been defined"
+    },
+    "eventPlaceTermId": {
+      "label": "Term for event locations",
+      "none": "No term",
+      "noTaxonomy": "Map the type of institution first."
     },
     "nameofyoursetting": {
       "label": "Label"

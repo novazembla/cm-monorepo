@@ -74,6 +74,12 @@ export const eventFixture = (overrides: Record<string, unknown> = {}) => ({
   ],
   locations: [],
   heroImage: null,
+  fullAddress: {},
+  directions: null,
+  hasOwnPlace: false,
+  lat: null,
+  lng: null,
+  placeTerms: [],
   ...overrides,
 });
 

@@ -1,10 +1,42 @@
-import { array, string, object, number, mixed, boolean } from "yup";
+import {
+  array,
+  string,
+  object,
+  number,
+  mixed,
+  boolean,
+  type AnySchema,
+} from "yup";
 
 import { activeLanguages } from "~/config";
-import { requiredNumber, slugRule } from "~/validation/rules";
+import {
+  emptyToUndefined,
+  latitudeRule,
+  longitudeRule,
+  requiredNumber,
+  slugRule,
+} from "~/validation/rules";
 
 /** The event form shows the German fields only, so the hero image rule applies to German. */
 export const EVENT_FORM_LANGUAGES = ["de"];
+
+/** A number that may stay empty; text that is no number says the `type` message. */
+const optionalNumber = () =>
+  number()
+    .transform(emptyToUndefined)
+    // t("validation.number.notANumber", "Please enter a number")
+    .typeError("validation.number.notANumber");
+
+/** A rule that is stricter while the event has an own place; the form keeps checking the rest either way. */
+const whenOwnPlace = (then: () => AnySchema, otherwise: () => AnySchema) =>
+  mixed().when("hasOwnPlace", { is: true, then, otherwise });
+
+/** The address fields of the own place: required (without leading and trailing blanks) while it is on. */
+const ownPlaceText = () =>
+  whenOwnPlace(
+    () => string().trim().required(),
+    () => string()
+  );
 
 export const ModuleEventCreateSchema = object().shape({
   title_de: string().required(),
@@ -22,6 +54,22 @@ export const ModuleEventCreateSchema = object().shape({
   ticketFee: string(),
   address: string(),
   organiser: string(),
+  hasOwnPlace: boolean(),
+  street1: ownPlaceText(),
+  houseNumber: ownPlaceText(),
+  postCode: ownPlaceText(),
+  city: ownPlaceText(),
+  street2: string(),
+  co: string(),
+  lat: whenOwnPlace(
+    () => latitudeRule(),
+    () => optionalNumber().latitude()
+  ),
+  lng: whenOwnPlace(
+    () => longitudeRule(),
+    () => optionalNumber().longitude()
+  ),
+  directions_de: string().max(2000),
   facebook: string().url(),
   instagram: string().url(),
   website: string().url(),

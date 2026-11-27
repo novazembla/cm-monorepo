@@ -126,8 +126,11 @@ test.describe("Events create and edit @events", () => {
 
     await expect(savedToast(page)).toBeVisible();
     // cache warming fires after the toast: 8 GETs to VITE_FRONTEND_URL, aborted by the network guard
-    await expect.poll(() => network.frontendRequests.length).toBe(8);
-    expect(network.frontendRequests).toEqual(
+    // the map picker of the Place section also loads the map style from the frontend: not a warming request
+    const warming = () =>
+      network.frontendRequests.filter((u) => !u.endsWith("/map-style.json"));
+    await expect.poll(() => warming().length).toBe(8);
+    expect(warming()).toEqual(
       expect.arrayContaining([
         expect.stringContaining("/veranstaltung/event-1"),
         expect.stringContaining("/en/event/event-1-en"),

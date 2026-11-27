@@ -60,6 +60,8 @@ describe("SettingsLoader", () => {
         ...SETTINGS_VALUES,
         contactInfo: "",
         centerOfGravity: { lat: 52.518415, lng: 13.407183 },
+        // never stored in the fixture: the definition's default
+        eventPlaceTermId: "",
       }).map(([key, value]) => [key, { key, value }])
     );
     expect(r.store.getState().settings.settings).toEqual(expected);

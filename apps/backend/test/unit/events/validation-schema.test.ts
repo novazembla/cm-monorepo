@@ -69,6 +69,17 @@ const CREATE_ROWS: Record<string, Row> = {
   ticketFee: ROWS.optionalString,
   address: ROWS.optionalString,
   organiser: ROWS.optionalString,
+  // the place fields without an own place (hasOwnPlace not set): free text and coordinates that may stay empty
+  hasOwnPlace: ROWS.optionalBoolean,
+  street1: ROWS.optionalString,
+  houseNumber: ROWS.optionalString,
+  postCode: ROWS.optionalString,
+  city: ROWS.optionalString,
+  street2: ROWS.optionalString,
+  co: ROWS.optionalString,
+  lat: ROWS.anything,
+  lng: ROWS.anything,
+  directions_de: ROWS.optionalString,
   facebook: ROWS.url,
   instagram: ROWS.url,
   website: ROWS.url,
@@ -291,6 +302,128 @@ describe("Events validation schema: the date rows", () => {
 
   it("an event without date rows is valid (the form may be saved without dates)", async () => {
     await expect(Create.validate(base)).resolves.toBeTruthy();
+  });
+});
+
+describe("Events validation schema: the place", () => {
+  const REQUIRED_TEXT = (path: string) => ({
+    path,
+    message: { key: "validation.mixed.required", values: { path } },
+  });
+  const own = { ...base, hasOwnPlace: true };
+  const filled = {
+    street1: "Hauptstrasse",
+    houseNumber: "12a",
+    postCode: "10115",
+    city: "Berlin",
+    lat: 52.52,
+    lng: 13.4,
+  };
+
+  it("an own place needs street, house number, post code, city and a point", async () => {
+    const err: any = await Create.validate(own, { abortEarly: false }).catch(
+      (e) => e
+    );
+    expect(
+      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
+    ).toEqual(
+      ["city", "houseNumber", "lat", "lng", "postCode", "street1"].sort()
+    );
+  });
+
+  it("an own place with every required field is valid; street (2) and c/o stay optional", async () => {
+    await expect(
+      Create.validate({ ...own, ...filled }, { abortEarly: false })
+    ).resolves.toBeTruthy();
+  });
+
+  for (const path of ["street1", "houseNumber", "postCode", "city"]) {
+    it(`${path} is required while the own place is on, and blank text does not count`, async () => {
+      for (const value of [undefined, "", "   "])
+        expect(
+          await outcomeAt(Create, path, { ...own, ...filled, [path]: value })
+        ).toEqual(REQUIRED_TEXT(path));
+      expect(
+        await outcomeAt(Create, path, { ...own, ...filled, [path]: " x " })
+      ).toBe("valid");
+    });
+
+    it(`${path} may stay empty while the own place is off`, async () => {
+      for (const value of [undefined, "", "   "])
+        expect(await outcomeAt(Create, path, { ...base, [path]: value })).toBe(
+          "valid"
+        );
+    });
+  }
+
+  it("the point is required while the own place is on, 0 counts as a coordinate", async () => {
+    for (const path of ["lat", "lng"])
+      for (const value of [undefined, "", null, Number.NaN])
+        expect(
+          await outcomeAt(Create, path, { ...own, ...filled, [path]: value })
+        ).toEqual(REQUIRED_TEXT(path));
+    expect(await outcomeAt(Create, "lat", { ...own, ...filled, lat: 0 })).toBe(
+      "valid"
+    );
+    expect(await outcomeAt(Create, "lng", { ...own, ...filled, lng: 0 })).toBe(
+      "valid"
+    );
+  });
+
+  it("the range of the point holds whether the own place is on or off", async () => {
+    for (const hasOwnPlace of [true, false]) {
+      const form = { ...base, ...filled, hasOwnPlace };
+      expect(await outcomeAt(Create, "lat", { ...form, lat: 90.5 })).toEqual({
+        path: "lat",
+        message: "validation.number.nolatitude",
+      });
+      expect(await outcomeAt(Create, "lng", { ...form, lng: -180.5 })).toEqual({
+        path: "lng",
+        message: "validation.number.nolongitude",
+      });
+      expect(await outcomeAt(Create, "lat", { ...form, lat: 90 })).toBe(
+        "valid"
+      );
+    }
+  });
+
+  it("an empty point is valid while the own place is off; text that is no number is not", async () => {
+    for (const value of [undefined, "", null, Number.NaN])
+      expect(await outcomeAt(Create, "lat", { ...base, lat: value })).toBe(
+        "valid"
+      );
+    expect(await outcomeAt(Create, "lat", { ...base, lat: "abc" })).toEqual({
+      path: "lat",
+      message: "validation.number.notANumber",
+    });
+  });
+
+  it("the directions may hold 2000 characters but not 2001", async () => {
+    expect(
+      await outcomeAt(Create, "directions_de", {
+        ...base,
+        directions_de: "x".repeat(2000),
+      })
+    ).toBe("valid");
+    expect(
+      await outcomeAt(Create, "directions_de", {
+        ...base,
+        directions_de: "x".repeat(2001),
+      })
+    ).toEqual({
+      path: "directions_de",
+      message: {
+        key: "validation.string.max",
+        values: { path: "directions_de", max: 2000 },
+      },
+    });
+  });
+
+  it("the update schema has the same place rules", async () => {
+    expect(
+      await outcomeAt(Update, "street1", { ...base, hasOwnPlace: true })
+    ).toEqual(REQUIRED_TEXT("street1"));
+    expect(await outcomeAt(Update, "street1", { ...base })).toBe("valid");
   });
 });
 

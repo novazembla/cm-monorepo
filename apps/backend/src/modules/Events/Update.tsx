@@ -46,7 +46,12 @@ import {
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { ModuleForm } from "./forms";
+import {
+  ModuleForm,
+  eventPlaceFromFormValues,
+  eventPlaceToFormValues,
+} from "./forms";
+import { usePlaceTaxonomies } from "./hooks/usePlaceTaxonomies";
 import {
   multiLangJsonToRHFormData,
   multiLangRHFormDataToJson,
@@ -70,6 +75,14 @@ const eventAndContentAuthorsQueryGQL = gql`
       metaDesc
       status
       address
+      fullAddress
+      directions
+      hasOwnPlace
+      lat
+      lng
+      placeTerms {
+        id
+      }
       organiser
       isFree
       ticketFee
@@ -169,6 +182,13 @@ export const EventsUpdate = () => {
     }
   );
 
+  const {
+    taxonomies: placeTaxonomies,
+    fixedTerm: fixedPlaceTerm,
+    loading: placeLoading,
+    failed: placeFailed,
+  } = usePlaceTaxonomies();
+
   const [firstMutation, firstMutationResults] = useEventUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
@@ -193,7 +213,8 @@ export const EventsUpdate = () => {
   } = formMethods;
 
   useEffect(() => {
-    if (!data || !data.event) return;
+    // the place term checkboxes need the place taxonomies, so the form is filled once they are known
+    if (!data || !data.event || placeLoading) return;
 
     let moduleTerms = {};
 
@@ -272,10 +293,11 @@ export const EventsUpdate = () => {
         website: data?.event?.socialMedia?.website,
         facebook: data?.event?.socialMedia?.facebook,
         instagram: data?.event?.socialMedia?.instagram,
+        ...eventPlaceToFormValues(data.event, placeTaxonomies),
       },
       resetOnLoadOptions
     );
-  }, [reset, data, config.activeLanguages]);
+  }, [reset, data, config.activeLanguages, placeTaxonomies, placeLoading]);
 
   const onSubmit = async (
     newData: yup.InferType<typeof extendedValidationSchema>
@@ -365,6 +387,7 @@ export const EventsUpdate = () => {
                   },
                 }),
             address: newData?.address ?? "",
+            ...eventPlaceFromFormValues(newData, "update"),
             organiser: newData?.organiser ?? "",
             isFree: !!newData.isFree,
             ticketFee: newData?.ticketFee ?? "",
@@ -476,7 +499,7 @@ export const EventsUpdate = () => {
         <form noValidate onSubmit={handleSubmit(onSubmit)}>
           <fieldset disabled={disableForm}>
             <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
-            <ModulePage isLoading={loading} isError={!!error}>
+            <ModulePage isLoading={loading || placeLoading} isError={!!error}>
               {hasFormError && (
                 <>
                   <TextErrorMessage error="general.writeerror.desc" />
@@ -488,6 +511,9 @@ export const EventsUpdate = () => {
                 data={data}
                 setActiveUploadCounter={setActiveUploadCounter}
                 validationSchema={extendedValidationSchema}
+                placeTaxonomies={placeTaxonomies}
+                fixedPlaceTerm={fixedPlaceTerm}
+                placeTaxonomiesFailed={placeFailed}
               />
             </ModulePage>
           </fieldset>

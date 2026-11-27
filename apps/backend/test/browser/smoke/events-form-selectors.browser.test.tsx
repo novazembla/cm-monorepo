@@ -97,4 +97,54 @@ describe("WP0 smoke: Events form seams U1–U5", () => {
       .element(page.getByRole("textbox", { name: "End", exact: true }))
       .toHaveValue("18:00");
   });
+
+  it("the Place section's controls have a role and an accessible name", async () => {
+    renderWithProviders(<EventsUpdate />, {
+      route: "/events/update/12",
+      path: "/events/update/:id",
+      user: "editor",
+      handlers: { event: eventResponse },
+    });
+
+    const place = page.getByRole("group", { name: "Place", exact: true });
+    await expect.element(place).toBeVisible();
+    // the venue select and the free-text address keep their names inside the section
+    await expect
+      .element(place.getByRole("combobox", { name: "Location", exact: true }))
+      .toBeVisible();
+    await expect
+      .element(place.getByRole("textbox", { name: "Address", exact: true }))
+      .toBeVisible();
+
+    // the full address: a group of six textboxes
+    const fullAddress = place.getByRole("group", { name: "Full address" });
+    await expect.element(fullAddress).toBeVisible();
+    for (const name of [
+      "Street (1)",
+      "House Number",
+      "Street (2)",
+      "C/O",
+      "Post Code",
+      "City",
+    ])
+      await expect
+        .element(fullAddress.getByRole("textbox", { name }))
+        .toBeVisible();
+
+    // the switch, off: the point, the directions and the place terms are hidden
+    const own = page
+      .getByRole("checkbox", { name: "Own place on the map (event location)" })
+      .or(
+        page.getByRole("switch", {
+          name: "Own place on the map (event location)",
+        })
+      );
+    await expect.element(own).not.toBeChecked();
+    await expect
+      .element(page.getByRole("spinbutton", { name: "Latitude" }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("textbox", { name: "Directions (de)" }))
+      .not.toBeInTheDocument();
+  });
 });
