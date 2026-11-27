@@ -36,12 +36,6 @@ None.
 - **Test:** 2 failing `[BUG] KB-13301` tests in `packages/api/test/integration/images/event-suggestion-image.test.ts` (1), `packages/api/test/integration/images/location-suggestion-image.test.ts` (1)
 - **Fix:** intended behaviour: a suggestion can take over only the suggestion image that its own visitor uploaded; knowing the numeric id is not enough. How the upload is proven (for example the `nanoid` the upload route returns) is for the owner to decide.
 
-### SEC-20301 The error handler of the Express app answers the raw text of a route error, in every environment
-- **Bug entry:** KB-20301
-- **Attacker can:** a caller who makes a REST route fail with an error of the server's own reads that error's class name and text in the HTTP answer, in production too. The paths that reach it today: the export download (`/exports/:fileName`) answers every file-system error except "file not found" with Node's own text (which can carry the server path of the exports folder), and the static file middleware does the same for its file-system errors. The export path needs a valid signed link, and both need a fault of the file system that the caller cannot cause at will; the text shows server paths and library wording, not stored data. The upload routes and `/geojson` already replace their internal errors with fixed texts, and body-parser texts only describe the caller's own request. Rated low for those reasons, not because production masks the text: it does not.
-- **Test:** 1 failing `[BUG] KB-20301` test in `packages/api/test/integration/uploads/route-error-answer.test.ts` (1)
-- **Fix:** intended behaviour: an error that is not an `ApiError` is answered with the generic status text (`Internal Server Error`, status 500) in every environment; the text goes to the log only. Errors of the API keep their message and status. Best done by letting the route errors reach the terminating handlers of `middlewares/error.ts` and dropping the inline handler.
-
 ---
 
 ## Reviewed, not security issues

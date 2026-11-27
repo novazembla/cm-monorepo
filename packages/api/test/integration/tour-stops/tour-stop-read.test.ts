@@ -221,7 +221,7 @@ describe("tourStopRead: public numbering of the stop and of its tour", () => {
     return { tour, stops };
   }
 
-  it("[BUG] KB-20401 an anonymous tourStopRead answers the public number of the stop, as tour does (T-S25)", async () => {
+  it("an anonymous tourStopRead answers the public number of the stop, as tour does (T-S25)", async () => {
     const api = await startTestApi();
     const { stops } = await tourWithDraftMiddleStop();
 
@@ -234,7 +234,7 @@ describe("tourStopRead: public numbering of the stop and of its tour", () => {
     expect(res.data.tourStopRead.number).toBe(2);
   });
 
-  it("[BUG] KB-20401 an anonymous tourStopRead answers the tour with its public stops and their count, as tour does (T-S26)", async () => {
+  it("an anonymous tourStopRead answers the tour with its public stops and their count, as tour does (T-S26)", async () => {
     const api = await startTestApi();
     const { stops } = await tourWithDraftMiddleStop();
 

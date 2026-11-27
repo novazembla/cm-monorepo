@@ -6,14 +6,12 @@
 import { describe, expect, it } from "vitest";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-// @ts-expect-error – plain .mjs module without types
 import {
   BUG_IN_TITLE,
   ID_RE,
   checkBugs,
   parseKnownBugs,
 } from "../check-bugs.mjs";
-// @ts-expect-error – plain .mjs module without types
 import { generateSecurityList, securityProblems } from "../security-view.mjs";
 import { SCOPES, scopeMatcher, scopeTestPattern } from "../bug-scopes.mjs";
 import { REPO_ROOT } from "./support";

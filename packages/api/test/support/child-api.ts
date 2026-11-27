@@ -206,7 +206,9 @@ export async function startChildApi(
     }
     return r.value;
   };
-  onFileTeardown(stop);
+  onFileTeardown(async () => {
+    await stop();
+  });
 
   const ready = await withDeadline(
     new Promise<string>((ok, fail) => {

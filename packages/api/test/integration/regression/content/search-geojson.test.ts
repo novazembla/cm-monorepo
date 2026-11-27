@@ -207,7 +207,8 @@ describe("quickSearch and /geojson output", () => {
     expect(results.map((r) => r.module).sort()).toEqual(
       [...ALL_MODULES].sort()
     );
-    const evItem = results.find((r) => r.module === "event")!.items[0] as {
+    const evItem = results.find((r) => r.module === "event")!
+      .items[0] as Item & {
       locations: { id: number; meta: unknown }[];
     };
     expect(evItem.locations.map((l) => l.id)).toEqual([loc.id]);

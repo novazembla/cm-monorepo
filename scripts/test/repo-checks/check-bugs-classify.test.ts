@@ -5,7 +5,6 @@
 import { describe, expect, it } from "vitest";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-// @ts-expect-error – plain .mjs module without types
 import { checkBugs, classifyFailure } from "../check-bugs.mjs";
 import { REPO_ROOT } from "./support";
 

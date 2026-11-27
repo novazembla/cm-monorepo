@@ -66,7 +66,7 @@ const expectLoggedAt = async (
     expect(all.length).toBeGreaterThan(0);
   });
   const lines = (l: (typeof levels)[number]) =>
-    spies[l].mock.calls.filter((c) =>
+    spies[l].mock.calls.filter((c: unknown[]) =>
       String(c[0]).includes(`GET /status/${status} ${status}`)
     );
   expect(lines(level)).toHaveLength(1);

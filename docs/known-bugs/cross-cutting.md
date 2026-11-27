@@ -17,28 +17,3 @@ Rules, entry format and IDs: `docs/known-bugs/README.md`. Policy: `docs/testing/
 
 ## Other API areas
 
-### KB-20301 The error handler of the Express app answers the raw text of a route error, in every environment
-- **Severity:** low
-- **Class:** OUTPUT
-- **Module:** images-files, import-export
-- **Security:** SEC-20301 – low – a caller who makes a REST route fail with an error of the server's own reads that error's class name and text in the HTTP answer, in production too. The paths that reach it today: the export download (`/exports/:fileName`) answers every file-system error except "file not found" with Node's own text (which can carry the server path of the exports folder), and the static file middleware does the same for its file-system errors. The export path needs a valid signed link, and both need a fault of the file system that the caller cannot cause at will; the text shows server paths and library wording, not stored data. The upload routes and `/geojson` already replace their internal errors with fixed texts, and body-parser texts only describe the caller's own request. Rated low for those reasons, not because production masks the text: it does not.
-- **What the code does:** `initializeExpressApp` registers an error handler after the routes that answers `{ error: { name, message } }` with the raw `err.message` (and, for an `ApiError`, its status and message), whatever the environment. The handlers of `middlewares/error.ts` (`errorProcessErrors`, `errorDisplayInResponse`, which mask a non-operational error in production) are registered later, so they only ever answer the 404 converter's error; an error that a route passes to `next(err)` never reaches them.
-- **What it should do:** an error that is not an `ApiError` is answered with the generic status text (`Internal Server Error`, status 500) in every environment; the text goes to the log only. Errors of the API keep their message and status. Best done by letting the route errors reach the terminating handlers of `middlewares/error.ts` and dropping the inline handler.
-- **Where:** `packages/api/src/app.ts › initializeExpressApp` (the inline error handler after the upload routes); `packages/api/src/middlewares/error.ts › errorDisplayInResponse` (only reached by 404s); `packages/api/src/uploads/exportDownload.ts › getExportDownload` (passes the file-system error on)
-- **Proven by:** `packages/api/test/integration/uploads/route-error-answer.test.ts › a REST route that fails with an error of the server's own [BUG] KB-20301 the answer does not show the text of the error or the server path`
-
-### KB-21202 `primaryTerms` selected without `terms` answers an empty list on an event and on a location
-- **Severity:** medium
-- **Class:** QUERY
-- **Module:** events, locations
-- **Pattern:** `primary-terms-with-terms`
-- **What the code does:** the data layer loads `primaryTerms` only when the query also selects `terms`. `event(id) { primaryTerms { id } }`, `events { events { primaryTerms { id } } }` and `location(id) { primaryTerms { id } }` answer an empty list for a record that has primary terms. The `locations` list loads them on their own and is correct.
-- **What it should do:** a query that selects `primaryTerms` answers them, with or without `terms`.
-- **Where:** `packages/api/src/dao/event.ts › eventDeclaration.includes` (`list` and `single`); `packages/api/src/dao/location.ts › locationDeclaration.includes` (`single`)
-- **Proven by:**
-  - `packages/api/test/integration/field-selection/primary-terms.test.ts › primaryTerms alone [BUG] KB-21202 event(id) answers the primary terms when only they are selected`
-  - `packages/api/test/integration/field-selection/primary-terms.test.ts › primaryTerms alone [BUG] KB-21202 events answers the primary terms of each event when only they are selected`
-  - `packages/api/test/integration/field-selection/primary-terms.test.ts › primaryTerms alone [BUG] KB-21202 location(id) answers the primary terms when only they are selected`
-
-## Scripts and jobs
-

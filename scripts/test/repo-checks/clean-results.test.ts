@@ -16,7 +16,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-// @ts-expect-error – plain .mjs module without types
 import { roundCaches, roundFolders } from "../clean-results.mjs";
 
 const NAMES = [

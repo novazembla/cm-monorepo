@@ -16,6 +16,7 @@ import { createUploadLimiter } from "../middlewares/rateLimiter.js";
 import { logger } from "../services/serviceLogging.js";
 import { ApiError } from "../utils/ApiError.js";
 import { detectUpload } from "./content.js";
+import { discardRefusedBody } from "./discardRefusedBody.js";
 
 export type UploadBucket = "public" | "session";
 
@@ -166,7 +167,6 @@ export const createUploadRoute = <T>(
 
         // nothing of the body is read before this answer
         if (auth.bearer.outcome !== "accepted" || !auth.apiUser) {
-          res.setHeader("Connection", "close");
           throw new ApiError(
             httpStatus.UNAUTHORIZED,
             "Authentication failed (maybe refresh)"
@@ -175,7 +175,6 @@ export const createUploadRoute = <T>(
 
         const ability = defineAbilityFor(auth.apiUser);
         if (spec.mayUpload && !spec.mayUpload(ability)) {
-          res.setHeader("Connection", "close");
           throw new ApiError(httpStatus.FORBIDDEN, "Access Denied");
         }
         caller = { auth, apiUser: auth.apiUser, ability };
@@ -293,8 +292,21 @@ export const createUploadRoute = <T>(
       if (!kept) await Promise.all(stored.map((path) => removeQuietly(path)));
     }
 
-    if (failure) next(failure);
-    else res.json(answer?.body);
+    if (failure) {
+      // a refusal for the login or the right comes before the file is read:
+      // the rest of the body is drained up to the size limit, so the client
+      // still gets the answer
+      if (
+        failure.statusCode === httpStatus.UNAUTHORIZED ||
+        failure.statusCode === httpStatus.FORBIDDEN
+      )
+        discardRefusedBody(
+          req,
+          res,
+          getApiConfig().uploads[spec.kind].maxFileSize
+        );
+      next(failure);
+    } else res.json(answer?.body);
   };
 
   return [createUploadLimiter(spec.access), handler];

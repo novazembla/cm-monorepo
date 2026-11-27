@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-// @ts-expect-error – plain .mjs module without types
 import {
   parseKnownBugs,
   parseProvenBy,
@@ -18,14 +17,12 @@ import {
   patternCatalogueProblems,
   parseArgs,
 } from "../check-bugs.mjs";
-// @ts-expect-error – plain .mjs module without types
 import {
   SCOPES,
   scopeMatcher,
   scopeTestPattern,
   wpScope,
 } from "../bug-scopes.mjs";
-// @ts-expect-error – plain .mjs module without types
 import { loadKnownBugs, placementProblems } from "../known-bugs-files.mjs";
 import {
   REPO_ROOT,
@@ -236,7 +233,7 @@ describe("check-bugs parser", () => {
         loc7(id)
       )
     ).toBe(false);
-    const re = new RegExp(scopeTestPattern(["r2-wp1"]));
+    const re = new RegExp(scopeTestPattern(["r2-wp1"]) ?? "");
     expect(re.test("[BUG] KB-1 login keeps the session")).toBe(true);
     expect(re.test("[BUG] KB-101 x")).toBe(true);
     expect(re.test("[BUG] KB-10 x")).toBe(false);

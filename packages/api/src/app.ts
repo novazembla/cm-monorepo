@@ -1,10 +1,4 @@
-import express, {
-  type Application,
-  type NextFunction,
-  type Request,
-  type Response,
-  urlencoded,
-} from "express";
+import express, { type Application, urlencoded } from "express";
 import { join } from "path";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -24,7 +18,6 @@ import {
   morganErrorHandler,
   morganSuccessHandler,
 } from "./middlewares/morgan.js";
-import { ApiError } from "./utils/index.js";
 import {
   imageUploadSpec,
   profileImageUploadSpec,
@@ -54,6 +47,9 @@ export const initializeExpressApp = () => {
   app.use(urlencoded({ extended: false }));
 
   app.use(cors({ ...apiConfig.corsOptions, origin: getCorsAllowedOrigins() }));
+  // before the downloads and the static files, so their errors reach the log too:
+  // an error skips every later middleware that is not an error handler
+  app.use(morganErrorHandler);
   // exports are downloaded through their signed link only; static never reaches them
   app.get("/exports/:fileName", getExportDownload);
   app.use(guardExportsFromStatic);
@@ -66,7 +62,6 @@ export const initializeExpressApp = () => {
     })
   );
   app.use(morganSuccessHandler);
-  app.use(morganErrorHandler);
 
   app.get("/geojson", getGeoJson);
 
@@ -76,43 +71,6 @@ export const initializeExpressApp = () => {
   app.post("/suggestionImage", ...createUploadRoute(suggestionImageUploadSpec));
   app.post("/file", ...createUploadRoute(fileUploadSpec));
   app.post("/import", ...createUploadRoute(importUploadSpec));
-
-  // TODO: openar
-  app.use(
-    (
-      err: Error | ApiError,
-      req: Request,
-      res: Response,
-      next: NextFunction
-    ) => {
-      if (res.headersSent) {
-        return next(err);
-      }
-
-      if (err instanceof ApiError) {
-        res.status(err?.statusCode ?? 500);
-        res.json({
-          error: {
-            name: err.name,
-            message: err.message,
-            statusCode: err?.statusCode,
-            isOperational:
-              typeof err?.isOperational !== "undefined"
-                ? !!err?.isOperational
-                : true,
-          },
-        });
-      } else {
-        res.status(500);
-        res.json({
-          error: {
-            name: err.name,
-            message: err.message,
-          },
-        });
-      }
-    }
-  );
 };
 
 export const addTerminatingErrorHandlingToApp = () => {

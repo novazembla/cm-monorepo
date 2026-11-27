@@ -1,7 +1,6 @@
 /**
  * `primaryTerms` selected on its own on an event (single and list) and on a location (single).
- * The data layer loads the primary terms together with `terms` there, so a query that names
- * `primaryTerms` without `terms` gets an empty list.
+ * A query that names `primaryTerms` without `terms` still answers them, with the taxonomy id.
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
@@ -15,7 +14,7 @@ async function asEditor() {
 }
 
 describe("primaryTerms alone", () => {
-  it("[BUG] KB-21202 event(id) answers the primary terms when only they are selected", async () => {
+  it("event(id) answers the primary terms when only they are selected", async () => {
     const { api, as } = await asEditor();
     const { ids } = await twoTerms();
     const event = await getFactories().event({
@@ -33,7 +32,7 @@ describe("primaryTerms alone", () => {
     expect(sortedIds(res.data?.event?.primaryTerms)).toEqual([ids[0]]);
   });
 
-  it("[BUG] KB-21202 events answers the primary terms of each event when only they are selected", async () => {
+  it("events answers the primary terms of each event when only they are selected", async () => {
     const { api, as } = await asEditor();
     const { ids } = await twoTerms();
     const event = await getFactories().event({
@@ -54,7 +53,7 @@ describe("primaryTerms alone", () => {
     expect(sortedIds(item.primaryTerms)).toEqual([ids[0]]);
   });
 
-  it("[BUG] KB-21202 location(id) answers the primary terms when only they are selected", async () => {
+  it("location(id) answers the primary terms when only they are selected", async () => {
     const { api, as } = await asEditor();
     const { ids } = await twoTerms();
     const location = await getFactories().location({
@@ -70,5 +69,39 @@ describe("primaryTerms alone", () => {
 
     expect(res.errors).toBeUndefined();
     expect(sortedIds(res.data?.location?.primaryTerms)).toEqual([ids[0]]);
+  });
+});
+
+describe("primaryTerms of the location of a tour stop", () => {
+  it("tour(id) answers the taxonomy id of the primary terms of a stop's location", async () => {
+    const { api, as } = await asEditor();
+    const { taxonomy, ids } = await twoTerms();
+    const f = getFactories();
+    const location = await f.location({
+      terms: ids,
+      primaryTerms: [ids[0]],
+    });
+    const tour = await f.tour();
+    await f.tourStop({
+      tourId: tour.id,
+      locationId: location.id,
+      ownerFromTour: true,
+      number: 1,
+    });
+
+    const res = await api.gql(
+      `query ($id: Int!) {
+        tour(id: $id) {
+          tourStops { location { primaryTerms { id taxonomyId } } }
+        }
+      }`,
+      { id: tour.id },
+      as
+    );
+
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.tour?.tourStops?.[0]?.location?.primaryTerms).toEqual([
+      { id: ids[0], taxonomyId: taxonomy.id },
+    ]);
   });
 });

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "types": ["node", "vitest/globals", "vite/client"],
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": ["test", "../core/test", "src/**/*.d.ts"]
+}

@@ -32,16 +32,21 @@ export const errorProcessErrors: ErrorRequestHandler = (
   next(err);
 };
 
-// Express treats a middleware as an error handler only when it declares four parameters,
-// so `_next` must stay even though it is unused.
+// Express treats a middleware as an error handler only when it declares four parameters.
 export const errorDisplayInResponse: ErrorRequestHandler = (
   err,
   _req,
   res,
-  _next
+  next
 ) => {
+  // the answer has begun: Express closes the connection
+  if (res?.headersSent) return next(err);
+
   let { statusCode, message } = err;
-  if (process.env.NODE_ENV === "production" && !err.isOperational) {
+
+  // an error that is not the API's own tells the client nothing but the status
+  // text, in every environment; its text goes to the log through `lastErr`
+  if (!err.isOperational) {
     statusCode = httpStatus.INTERNAL_SERVER_ERROR;
     message = httpStatus[httpStatus.INTERNAL_SERVER_ERROR];
   }
@@ -55,7 +60,9 @@ export const errorDisplayInResponse: ErrorRequestHandler = (
   const response = {
     code: statusCode,
     message,
-    ...(process?.env?.NODE_ENV === "development" && { stack: err.stack }),
+    // the stack carries the text, so a masked error never shows it
+    ...(process?.env?.NODE_ENV === "development" &&
+      err.isOperational && { stack: err.stack }),
   };
 
   res.status(statusCode).json(response);

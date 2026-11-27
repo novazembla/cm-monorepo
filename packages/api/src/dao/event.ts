@@ -137,9 +137,18 @@ const eventDeclaration: ModelDeclaration<Event> = {
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
             },
           },
+        };
+      }
+
+      if (fields.has("primaryTerms")) {
+        include = {
+          ...include,
           primaryTerms: {
             select: {
               id: true,
+              taxonomyId: true,
+              color: true,
+              colorDark: true,
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
             },
           },
@@ -220,9 +229,16 @@ const eventDeclaration: ModelDeclaration<Event> = {
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
             },
           },
+        };
+
+      if (fields.has("primaryTerms"))
+        include = {
+          ...include,
           primaryTerms: {
             select: {
               id: true,
+              taxonomyId: true,
+              iconKey: true,
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
             },
           },

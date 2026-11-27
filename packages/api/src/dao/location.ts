@@ -114,10 +114,16 @@ const locationDeclaration: ModelDeclaration<Location> = {
               taxonomyId: true,
             },
           },
+        };
+
+      if (fields.has("primaryTerms"))
+        include = {
+          ...include,
           primaryTerms: {
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+              iconKey: true,
               taxonomyId: true,
             },
           },

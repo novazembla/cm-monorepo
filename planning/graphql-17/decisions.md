@@ -30,3 +30,33 @@
 - **Who:** owner (plan approval, recommended answer to Q3).
 - **Undo:** revert WP2.
 - **Kind:** round.
+
+### D5 Bug batch in this round (WP4, WP5, WP6)
+- **What:** the open bugs except KB-13301 are fixed in two steps (WP4 API and tooling, WP5 admin app) with one full run (WP6), which replaces WP3's run as the round's final verification. Plan §9.
+- **Who:** owner, 2026-11-27 (also answers Q4: KB-21202 is fixed, in WP4).
+- **Kind:** round.
+
+### D6 Defaults of the bug batch
+- **What:** REST route errors answer `{ code, message }`, and an error that is not the API's own is answered `500 Internal Server Error` in every environment (KB-20301); `DataExport.ownerId` (nullable) and `DataImport.ownerId` (non-null) are added (A8, additive contract change); the export lists label their actions "View export"/"Delete export"; every German "Email Adresse" spelling becomes "E-Mail-Adresse"; a starred setting is required, multilingual settings in the default language only (KB-20501).
+- **Who:** owner, 2026-11-27 (block approval).
+- **Kind:** rule (contract, admin app, settings).
+
+### D7 Events is the admin app's start page
+- **What:** Events comes before Locations in the navigation; `/`, the landing after login, another tab's login, the header logo and the e-mail confirmation link lead to `/events`.
+- **Who:** owner request, 2026-11-27.
+- **Kind:** rule (`docs/rules/admin-app.md`).
+
+### D8 The wording rule covers variable errors (Q6)
+- **What:** the texts of GraphQL variable errors, like parse and validation errors, come from graphql-js and are not part of the contract; the sentence in `docs/rules/contract.md` stays as written.
+- **Who:** owner, 2026-11-27 (answer to Q6, option a).
+- **Kind:** rule (`docs/rules/contract.md`, already in WP2).
+
+### D9 A refused upload is read at most up to the route's size limit (Q7)
+- **What:** an upload refused for its token or its right (401/403) is answered before any of the file is read; the server then reads and discards the rest of the body up to the route's upload size limit and closes the connection only past that limit, so the client always gets the answer and a refused upload costs at most one file size.
+- **Who:** owner, 2026-11-27 (answer to Q7, option b).
+- **Kind:** bug fix of a timing race (the client got a broken connection instead of the answer); rule where `docs/rules/` describes refused uploads.
+
+### D10 The e-mail verification alert is on the Events list (Q8)
+- **What:** the alert for a user with an unconfirmed e-mail address moves from the Locations list to the Events list, the start page (D7).
+- **Who:** owner, 2026-11-27 (answer to Q8, option a).
+- **Kind:** behaviour change (UI).

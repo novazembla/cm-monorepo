@@ -5,7 +5,6 @@
  */
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error – plain .mjs module without types
 import {
   globToRegExp,
   parseAreaGlobs,

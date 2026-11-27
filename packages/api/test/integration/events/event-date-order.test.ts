@@ -139,8 +139,8 @@ describe("event dates: the end lies before the begin", () => {
       const { res } = await run(api, reversed());
 
       expect(res.errors).toHaveLength(1);
-      expect(res.errors[0].extensions?.code).toBe("BAD_USER_INPUT");
-      expect(res.errors[0].message).toMatch(/begin/i);
+      expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+      expect(res.errors?.[0]?.message).toMatch(/begin/i);
       expect(res.errors[0].message).toMatch(/end/i);
     }
   );
@@ -198,8 +198,8 @@ describe("event dates: a changed date that sends only one of begin and end", () 
       );
 
       expect(res.errors).toHaveLength(1);
-      expect(res.errors[0].extensions?.code).toBe("BAD_USER_INPUT");
-      expect(res.errors[0].message).toMatch(/begin/i);
+      expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+      expect(res.errors?.[0]?.message).toMatch(/begin/i);
       expect(await storedDates(ev.id)).toEqual(before);
     }
   );

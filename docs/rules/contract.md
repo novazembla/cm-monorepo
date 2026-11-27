@@ -12,6 +12,9 @@ A change that the frontend must follow is collected in `planning/backlog/planned
 **Error codes**
 `UNAUTHENTICATED` with "Authentication failed (maybe refresh)" makes the admin app refresh. A logged-in caller refused by the policy gets `FORBIDDEN` "Access Denied". An unknown or hidden record answers `NOT_FOUND` (404 on REST), on reads and on update, delete and reorder of locations, tours, pages, events and users, for every caller; deleting an unknown tour stop answers 400 "Tour stop not found". Bad input answers `BAD_USER_INPUT`.
 
+**REST errors**
+REST routes answer errors as `{ code, message }`; an error that is not the API's own answers 500 `Internal Server Error`, its text goes to the log only.
+
 **GraphQL transport**
 A POST to `/graphql` must be `application/json`; other content types answer 415. GET is for queries only. Batching and unknown body parameters are refused. Stack traces reach the client only when `NODE_ENV=development`.
 

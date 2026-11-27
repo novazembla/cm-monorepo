@@ -4,7 +4,7 @@
 Uploads stay REST routes (`/image`, `/profileImage`, `/suggestionImage`, `/file`, `/import`), built by one shared route factory. GraphQL takes no uploads.
 
 **Who may upload**
-`/suggestionImage` is anonymous: it reads only the `image` field and ignores the Authorization header. Every other route needs a login. Role `user` gets 403 on `/profileImage`. The owner always comes from the token, never from the form. `connectWith` may name only the caller's own records and only relation keys. Anything else is refused and nothing is stored.
+`/suggestionImage` is anonymous: it reads only the `image` field and ignores the Authorization header. Every other route needs a login. Role `user` gets 403 on `/profileImage`. The owner always comes from the token, never from the form. `connectWith` may name only the caller's own records and only relation keys. Anything else is refused and nothing is stored. A refused upload (401/403) is answered before its file is read; the server reads at most the route's size limit of it and then closes the connection.
 
 **Limits and types**
 Images (`/image`, `/profileImage`, `/suggestionImage`): at most 10 MiB, JPEG, PNG or WebP. Documents (`/file`): at most 10 MiB, PDF, DOC or DOCX. Data import (`/import`): at most 50 MiB, CSV in UTF-8. The type is detected from the content, never from the client's name or MIME type. A refused upload leaves no file on disk.

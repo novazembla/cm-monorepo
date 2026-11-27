@@ -10,7 +10,12 @@ import { getPrismaClient } from "../db/client.js";
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
 import { defineModelDao } from "./model.js";
-import { publicTourStopsWhere, tourStopOrderBy } from "./tourStop.js";
+import {
+  publicTourStopsWhere,
+  stopCountSelect,
+  tourStopOrderBy,
+  tourStopsOfTour,
+} from "./tourStop.js";
 import type { ModelDeclaration } from "./model.js";
 
 export const daoTourFullTextKeys = [
@@ -42,13 +47,6 @@ const heroImageSelect = {
     ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
   },
 };
-
-/** the stop count of a tour as the caller sees it: a reader of published locations counts the stops at them */
-const stopCountSelect = (publicOnly: boolean) => ({
-  select: {
-    tourStops: publicOnly ? { where: publicTourStopsWhere } : true,
-  },
-});
 
 const tourDeclaration: ModelDeclaration<Tour> = {
   model: "Tour",
@@ -133,63 +131,9 @@ const tourDeclaration: ModelDeclaration<Tour> = {
       if (fields.has("tourStops"))
         include = {
           ...include,
-          tourStops: {
-            select: {
-              id: true,
-              locationId: true,
-              number: true,
-              ...daoSharedGetTranslatedSelectColumns([
-                "title",
-                "teaser",
-                "description",
-              ]),
-              heroImage: heroImageSelect,
-              images: {
-                select: {
-                  id: true,
-                  status: true,
-                  meta: true,
-                  cropPosition: true,
-                  ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-                },
-              },
-              location: {
-                select: {
-                  id: true,
-                  status: true,
-                  ...daoSharedGetTranslatedSelectColumns([
-                    "title",
-                    "slug",
-                    "description",
-                  ]),
-                  lat: true,
-                  lng: true,
-                  terms: {
-                    select: {
-                      id: true,
-                      taxonomyId: true,
-                      color: true,
-                      colorDark: true,
-                      ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-                    },
-                  },
-                  primaryTerms: {
-                    select: {
-                      id: true,
-                      ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-                    },
-                  },
-                  heroImage: heroImageSelect,
-                },
-              },
-            },
-            // the stops of a caller who reads published locations only leave
-            // out the stops at locations that are not published
-            where: readShape(ability, "Location").publishedOnly
-              ? publicTourStopsWhere
-              : undefined,
-            orderBy: tourStopOrderBy,
-          },
+          tourStops: tourStopsOfTour(
+            readShape(ability, "Location").publishedOnly
+          ),
         };
 
       if (fields.has("heroImage"))

@@ -11,6 +11,7 @@
  * An image that a record outside the deleted ones still uses stays READY, and a delete that is
  * refused leaves its images alone.
  */
+import type { DocumentNode } from "graphql";
 import { describe, expect, it } from "vitest";
 import {
   eventDeleteMutationGQL,
@@ -93,7 +94,7 @@ interface DeleteRow {
   /** Creates the record with its images; returns the ids of its images and the delete to send. */
   seed: () => Promise<{
     imageIds: number[];
-    mutation: string;
+    mutation: DocumentNode | string;
     variables: Record<string, unknown>;
     gone: () => Promise<boolean>;
   }>;
@@ -406,7 +407,7 @@ interface RefusedRow {
   label: string;
   /** Creates a record whose delete is refused; returns the delete to send, who sends it, its images and whether the record is still there. */
   seed: () => Promise<{
-    mutation: string;
+    mutation: DocumentNode | string;
     variables: Record<string, unknown>;
     as: "editor" | "contributor";
     imageIds: number[];

@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-// @ts-expect-error – plain .mjs module without types
 import {
   parseHistory,
   renderReport,

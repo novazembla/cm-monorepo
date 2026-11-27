@@ -204,7 +204,7 @@ export async function withUnfilterResponseOrder(
   try {
     await run();
   } finally {
-    // wait for handlers still holding a response: a late fulfil on an unrouted route throws
-    await page.unroute("**/graphql", handler, { behavior: "wait" });
+    // remove the route once the scenario has run
+    await page.unroute("**/graphql", handler);
   }
 }

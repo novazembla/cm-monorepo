@@ -53,7 +53,7 @@ function projectFiles(project: string): Set<string> {
 }
 
 describe("type checking in verify", () => {
-  it("[BUG] KB-702 every test directory is included by a type-check project used in verify", () => {
+  it("every test directory is included by a type-check project used in verify", () => {
     const projects = verifyProjects();
     expect(projects.length).toBeGreaterThan(0);
     const covered = new Set<string>();

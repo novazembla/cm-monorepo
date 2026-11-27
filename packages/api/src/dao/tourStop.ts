@@ -142,6 +142,73 @@ const heroImageSelect = {
   },
 };
 
+/** the stop count of a tour as the caller sees it: a reader of published locations counts the stops at them */
+export const stopCountSelect = (publicOnly: boolean) => ({
+  select: {
+    tourStops: publicOnly ? { where: publicTourStopsWhere } : true,
+  },
+});
+
+/**
+ * The stops a tour answers with, in the order of their numbers. A caller who
+ * reads published locations only gets the stops at published locations.
+ */
+export const tourStopsOfTour = (publicOnly: boolean) =>
+  ({
+    select: {
+      id: true,
+      locationId: true,
+      number: true,
+      ...daoSharedGetTranslatedSelectColumns([
+        "title",
+        "teaser",
+        "description",
+      ]),
+      heroImage: heroImageSelect,
+      images: {
+        select: {
+          id: true,
+          status: true,
+          meta: true,
+          cropPosition: true,
+          ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+        },
+      },
+      location: {
+        select: {
+          id: true,
+          status: true,
+          ...daoSharedGetTranslatedSelectColumns([
+            "title",
+            "slug",
+            "description",
+          ]),
+          lat: true,
+          lng: true,
+          terms: {
+            select: {
+              id: true,
+              taxonomyId: true,
+              color: true,
+              colorDark: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+          primaryTerms: {
+            select: {
+              id: true,
+              taxonomyId: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+          heroImage: heroImageSelect,
+        },
+      },
+    },
+    where: publicOnly ? publicTourStopsWhere : undefined,
+    orderBy: tourStopOrderBy,
+  }) satisfies Prisma.Tour$tourStopsArgs;
+
 // A stop has no rules of its own: it follows the tour it belongs to. What a
 // caller may read, create, update or delete of a stop is decided by the same
 // action on the tour; a change to a stop never changes the tour itself.
@@ -184,9 +251,20 @@ export const daoTourStopRead = async (
 ): Promise<TourStop> => {
   let include: Prisma.TourStopInclude = {};
 
+  // a reader of published locations only sees the stops at them: the tour
+  // answers with those stops and counts them, as the `tour` query does
+  const publicOnly = readShape(ability, "Location").publishedOnly;
+
   if (fields.has("tour")) {
     include = {
-      tour: true,
+      tour: publicOnly
+        ? {
+            include: {
+              _count: stopCountSelect(true),
+              tourStops: tourStopsOfTour(true),
+            },
+          }
+        : true,
     };
   }
 
@@ -225,11 +303,11 @@ export const daoTourStopRead = async (
 
   // a reader who sees published locations only does not find a stop at a
   // location that is not published, as the tour does not list it
-  const locationWhere = readShape(ability, "Location").publishedOnly
+  const locationWhere = publicOnly
     ? abilityWhere(ability, "read", "Location")
     : null;
 
-  return daoTourStop.getFirst(
+  const stop = await daoTourStop.getFirst(
     ability,
     {
       id,
@@ -237,6 +315,18 @@ export const daoTourStopRead = async (
     },
     { include: Object.keys(include).length > 0 ? include : undefined }
   );
+
+  if (!publicOnly || !fields.has("number") || stop.tourId === null) return stop;
+
+  // the number of a stop is its place among the stops that reader sees
+  const visibleStops = await getPrismaClient().tourStop.findMany({
+    where: { tourId: stop.tourId, ...publicTourStopsWhere },
+    orderBy: tourStopOrderBy,
+    select: { id: true, number: true, location: { select: { status: true } } },
+  });
+  const place = publicTourStops(visibleStops).find((s) => s.id === stop.id);
+
+  return place ? { ...stop, number: place.number } : stop;
 };
 
 /**

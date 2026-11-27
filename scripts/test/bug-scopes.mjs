@@ -47,7 +47,7 @@ export const MODULES = [
  * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195, WP4 196;
  * round `fast-track`: n = 200 + WP number, e.g. KB-20101…20119 for WP1;
  * round `dead-code`: WP0 210, WP1 211;
- * round `graphql-17`: WP0 212, WP1 213, WP2 214).
+ * round `graphql-17`: WP0 212, WP1 213, WP2 214, WP4 216, WP5 217).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -762,6 +762,14 @@ export const SCOPES = {
   "graphql-17-wp0": { ids: ["KB-21201", "KB-21202"], ranges: block(212) },
   "graphql-17-wp1": { ids: ["KB-21201"], ranges: block(213) },
   "graphql-17-wp2": { ranges: block(214) },
+  "graphql-17-wp4": {
+    ids: ["KB-21202", "KB-20401", "KB-20301", "KB-702"],
+    ranges: block(216),
+  },
+  "graphql-17-wp5": {
+    ids: ["A8", "KB-20601", "KB-20501", "KB-20502", "KB-18701"],
+    ranges: block(217),
+  },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

@@ -15,6 +15,7 @@
  * A disabled signup is answered by `formatError` branch "Not authorized" → `AuthenticationError`, not "Access Denied".
  */
 import { afterEach } from "vitest";
+import type { ApiConfigOverwrite } from "../../src/config";
 import { apiModule } from "./interleave";
 
 let original: boolean | undefined;
@@ -27,12 +28,16 @@ export async function setPublicRegistration(enabled: boolean): Promise<void> {
   }
   const config = await apiModule<typeof import("../../src/config")>("config");
   original ??= config.getApiConfig().enablePublicRegistration;
-  config.updateApiConfig({ enablePublicRegistration: enabled });
+  config.updateApiConfig({
+    enablePublicRegistration: enabled,
+  } as ApiConfigOverwrite);
 }
 
 afterEach(async () => {
   if (original === undefined) return;
   const config = await apiModule<typeof import("../../src/config")>("config");
-  config.updateApiConfig({ enablePublicRegistration: original });
+  config.updateApiConfig({
+    enablePublicRegistration: original,
+  } as ApiConfigOverwrite);
   original = undefined;
 });

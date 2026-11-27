@@ -11,6 +11,12 @@
  *   --frontend <dir>  the frontend checkout (default: ../frontend next to the repo; read-only)
  *   --check           write nothing, exit 1 if the documents differ from the committed fixture
  *
+ * Only the frontend's app code is read. Skipped: every directory whose name starts with a dot
+ * (build output such as .next-e2e, .git, editor and tool folders), node_modules and test-results at
+ * any depth, and the top-level directories test, work, planning and docs. Those hold the frontend's
+ * test code (mocks with their own gql templates), scratch files and documents, not the documents the
+ * app sends.
+ *
  * The script only reads files in the frontend and runs `git rev-parse HEAD` and
  * `git status --porcelain` there. It records, per document: name, file, operation, root fields,
  * variables, the printed source and whether the frontend sends the preview token (an
@@ -33,7 +39,8 @@ const FIXTURE = resolve(
   REPO_ROOT,
   "packages/api/test/fixtures/frontend/documents.json"
 );
-const SKIP = new Set(["node_modules", ".next", ".git"]);
+const SKIP_ANYWHERE = new Set(["node_modules", "test-results"]);
+const SKIP_TOP_LEVEL = new Set(["test", "work", "planning", "docs"]);
 const EXTS = [".ts", ".tsx", ".js", ".jsx"];
 
 /** the only interpolation the frontend uses: a plain template string exported from another file */
@@ -60,11 +67,13 @@ if (!existsSync(frontend) || !statSync(frontend).isDirectory())
 const walk = (dir) => {
   const out = [];
   for (const entry of readdirSync(dir).sort()) {
-    if (SKIP.has(entry)) continue;
     const p = join(dir, entry);
     const st = statSync(p);
-    if (st.isDirectory()) out.push(...walk(p));
-    else if (EXTS.some((e) => p.endsWith(e))) out.push(p);
+    if (st.isDirectory()) {
+      if (entry.startsWith(".") || SKIP_ANYWHERE.has(entry)) continue;
+      if (dir === frontend && SKIP_TOP_LEVEL.has(entry)) continue;
+      out.push(...walk(p));
+    } else if (EXTS.some((e) => p.endsWith(e))) out.push(p);
   }
   return out.sort();
 };

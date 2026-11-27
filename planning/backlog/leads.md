@@ -22,7 +22,7 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - A dedicated admin message for a refused stale event save (owner, round `fast-track` Q16): when another editor saved the event first, the API answers "The record is being changed by someone else, please try again" (`INTERNAL_SERVER_ERROR`, `docs/rules/content.md`, "Concurrent event saves"); the event form shows its generic save error. Show a specific message with a way to reload the event.
 
 ## Tests and tooling
-- e2e has no type-check project. Adding one needs the owner's approval; the known error it would show is recorded in bug KB-702.
+- `e2e/tests/events/helpers.ts › withUnfilterResponseOrder` meant to wait for route handlers still holding a response when it removes its route, but `page.unroute` takes no options, so it never waited. If the wait matters, use `page.unrouteAll({ behavior: "wait" })` (when it is the page's only route) and check the specs that use the helper.
 - Tests still use third-party selectors for leaflet, drag and drop and tiptap.
 - The test-runner flakes share a cause: dependency re-optimisation and full-run load. A warm-up of the browser project after installs would remove FLAKE-11.
 - `security-view.mjs` without `--check` rewrites `docs/known-security-issues.md` even when the content does not change.

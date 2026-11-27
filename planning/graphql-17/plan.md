@@ -143,3 +143,28 @@ Defaults (applied unless the owner objects): D1 the gate rule the owner gave (AP
 - [ ] printed schema byte-identical (or a formatting-only diff under Q3); contract tests unchanged
 - [ ] every test change classified and on the handover review list
 - [ ] handover written from `docs/templates/handover.md`
+
+## 9. Addendum 2026-11-27: bug batch (owner request)
+The owner asked to fix the open bugs together with the recorder fix, in as few steps as possible, with one full run at the end. Scope: every open entry except KB-13301 (owner: leave open until a round with the public frontend), plus the owner request "Events before Locations in the admin navigation; Events is the landing page". The round stays open; WP3's full run is superseded by WP6.
+
+### WP4 API and tooling (one commit)
+- **Recorder:** `scripts/test/record-frontend-documents.mjs` skips dot directories, `node_modules`, `test-results` and the frontend's top-level `test`, `work`, `planning`, `docs`; `packages/api/test/fixtures/frontend/documents.json` re-recorded (15 documents, formatting only; done, uncommitted).
+- **KB-21202:** `primaryTerms` gets its own selection in `dao/event.ts` (`list`, `single`) and `dao/location.ts` (`single`), selecting the same columns as `terms` plus `taxonomyId`. Pattern row `primary-terms-with-terms` deleted.
+- **New, prove and fix in the step:** `dao/tour.ts` loads the tour stops' location `primaryTerms` without `taxonomyId` (`Term.taxonomyId` is non-null). A `[BUG]` test first (red by assertion), then the fix; ID from `block(216)`.
+- **KB-20401:** `daoTourStopRead` answers the public number (place among the visible stops) and loads `tour` with its public stops when the reader sees published locations only (`readShape(…).publishedOnly`), so `tourStopRead { number, tour { tourStops, tourStopCount } }` agrees with `tour`. Pattern row `tour-stop-public-numbering` deleted.
+- **KB-20301:** the inline error handler in `app.ts › initializeExpressApp` goes; route errors reach the terminating handlers of `middlewares/error.ts`; a non-`ApiError` is answered `500 Internal Server Error` in every environment, the text goes to the log. REST error bodies become `{ code, message }` (the shape 404s already have). SEC-20301 closes; `docs/known-security-issues.md` regenerated.
+- **KB-702:** type-check projects for `packages/api/test` + `packages/core/test`, `scripts/test` and `e2e`, with `verify:types:*` scripts in `verify` and `verify:step`; the ~27 test type errors fixed (test code and config only; the `page.unroute` call in `e2e/tests/events/helpers.ts` gets a valid signature).
+- Bug-policy line and `bug-scopes.mjs`: WP4 `block(216)`, WP5 `block(217)`.
+- **Checks in the step:** unit tests, type checks; integration tests only when the rig is free (owner: do not claim it while the other session runs).
+
+### WP5 Admin app (one commit)
+- **A8:** `ownerId` on `DataExport` (nullable, as the column) and `DataImport` (non-null), selected in `dataExportsQueryGQL` and `importsQueryGQL`; schema file and C1 snapshot regenerated; additive contract change noted in `planning/backlog/planned-contract-changes.md`. Export lists label their buttons "View export"/"Export ansehen" and "Delete export"/"Export löschen" (new keys); "View export" of an own export stays disabled (Q20).
+- **KB-20601:** a changed End time keeps the end's own day (`ModuleForm.tsx`, End `onChange`; `atTime` unchanged).
+- **KB-20501 (owner: enforce):** every setting with a star gets its required rule; the star comes from the schema (`yupIsFieldRequired`), not from `required: true`. Pattern row `star-hardcoded-not-schema` deleted. Copy-paste keys of `suggestionsIntroEvent` and `defaultMetaDesc` fixed.
+- **KB-20502:** formal "Sie" and "E-Mail-Adresse" in all German texts (the entry's keys plus the other "Email Adresse" spellings); the test's pattern also catches "Dein".
+- **KB-18701:** the session gate skips the page-load refresh when it already holds a valid access token from a handover.
+- **Navigation (owner request):** Events before Locations in the sidebar; `/`, the post-login landing, another tab's login (`landingOf`), the header logo and the e-mail confirmation link go to `/events`.
+- **Checks in the step:** browser tests of the touched areas when the rig is free.
+
+### WP6 Verification (alone; one full run)
+- `verify:step` once for WP4 and WP5, then the checks of runbook §4 step 8; the visual run (the sidebar order moves every private-screen shot); the owner approves the shots, committed on their own.

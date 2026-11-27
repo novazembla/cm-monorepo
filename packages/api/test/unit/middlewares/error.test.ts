@@ -1,7 +1,7 @@
 /**
  * The three terminating Express handlers of `middlewares/error.ts` (wired by
  * `addTerminatingErrorHandlingToApp`): error normalisation, the JSON error response
- * (masking in production, stack only in development) and the 404 converter.
+ * (a non-operational error is masked in every environment, stack only in development) and the 404 converter.
  * Plain unit tests with fake req/res/next, no app and no DB.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -102,7 +102,7 @@ describe("errorDisplayInResponse", () => {
 
   it("defaults the status to 500 when the error has none", () => {
     vi.stubEnv("NODE_ENV", "test");
-    const res = display({ message: "x" });
+    const res = display({ message: "x", isOperational: true });
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({ code: 500, message: "x" });
   });
@@ -131,6 +131,42 @@ describe("errorDisplayInResponse", () => {
       code: 500,
       message: "Internal Server Error",
     });
+  });
+
+  it.each(["test", "development", "production"])(
+    "in %s answers a non-operational error with the generic text and never its message",
+    (env) => {
+      vi.stubEnv("NODE_ENV", env);
+      const raw = new Error("ENOENT: /srv/app/secret/path");
+      const { next } = process_(raw);
+      const res = display(next.mock.calls[0][0]);
+      expect(res.status).toHaveBeenCalledWith(500);
+      const answer = res.json.mock.calls[0][0];
+      expect(answer).toMatchObject({
+        code: 500,
+        message: "Internal Server Error",
+      });
+      expect(answer.message).not.toContain("secret");
+    }
+  );
+
+  it("keeps the original of a masked error for the log in lastErr", () => {
+    vi.stubEnv("NODE_ENV", "test");
+    const { res, next } = process_(new Error("disk full"));
+    display(next.mock.calls[0][0], res);
+    expect(res.locals.lastErr).toMatchObject({
+      message: "disk full",
+      isOperational: false,
+    });
+  });
+
+  it("hands the error on when the answer has begun", () => {
+    const err = new ApiError(400, "bad");
+    const res = { ...fakeRes(), headersSent: true };
+    const next = vi.fn();
+    errorDisplayInResponse(err, {} as any, res, next);
+    expect(next).toHaveBeenCalledWith(err);
+    expect(res.json).not.toHaveBeenCalled();
   });
 
   it("in production keeps an operational error", () => {
