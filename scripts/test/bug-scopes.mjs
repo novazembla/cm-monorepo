@@ -18,7 +18,7 @@
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "graphql-17";
+export const CURRENT_ROUND = "joint-1";
 
 /** Module names of plan §3.5 (used in **Module:** bullets). */
 export const MODULES = [
@@ -770,6 +770,12 @@ export const SCOPES = {
     ids: ["A8", "KB-20601", "KB-20501", "KB-20502", "KB-18701"],
     ranges: block(217),
   },
+
+  /* round joint-1 (plan in planning/joint-1 while open; driven from the frontend session): venue address on events, Bluesky */
+  "joint-1-wp0": { ranges: block(220) },
+  "joint-1-wp1": { ranges: block(221) },
+  "joint-1-wp2": { ranges: block(222) },
+  "joint-1-wp3": { ranges: block(223) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */
