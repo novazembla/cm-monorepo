@@ -60,7 +60,7 @@
     "verify:types:admin-tests": "tsc --noEmit -p apps/backend/tsconfig.test.json",
     "verify:types:api-tests": "tsc --noEmit -p packages/api/tsconfig.test.json",
     "verify:types:scripts": "tsc --noEmit -p scripts/test/tsconfig.json",
-    "verify:types:e2e": "tsc --noEmit -p e2e/tsconfig.json",
+    "verify:types:e2e": "tsc --noEmit -p e2e/tsconfig.typecheck.json",
     "verify:migrations": "TZ=Europe/Berlin vitest run --project integration packages/api/test/integration/migrations",
     "generate:schema": "node scripts/test/with-test-env.mjs -- tsx packages/api/src/scripts/generateSchema.ts",
     "verify:schema": "npm run generate:schema && git diff --exit-code -- packages/api/graphql/schema.graphql",

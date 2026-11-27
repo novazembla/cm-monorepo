@@ -1,4 +1,5 @@
 {
+  "//": "type check only (verify:types:e2e). Not named tsconfig.json: Playwright reads that name and would apply the paths at run time, loading the core source and its packages' type files.",
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,

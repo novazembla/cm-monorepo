@@ -17,7 +17,10 @@ describe("AuthenticationSessionActiveGate", () => {
     fallback: userHandlers({ role: "administrator" }),
   });
 
-  /** The state of a page load: the refresh cookie and the stored user are there, the tokens in memory are not. */
+  /**
+   * The state of a page load: the refresh cookie and the stored user are there, the tokens in memory are not.
+   * The tests wait for a new token, not for "another value than the login's": an empty token is not the refresh's.
+   */
   const pageLoadSession = async () => {
     const first = await session.loginAs("administrator");
     authentication.removeAuthToken();
@@ -63,7 +66,7 @@ describe("AuthenticationSessionActiveGate", () => {
     const r = session.render({ route: "/users", gate: true });
 
     await expect
-      .poll(() => authentication.getAuthToken()?.token)
+      .poll(() => authentication.getAuthToken()?.token ?? first.access.token)
       .not.toBe(first.access.token);
     await expect.element(page.getByText("editor@test.local")).toBeVisible();
     expect(session.callsOf("authRefresh")).toHaveLength(1);
@@ -77,7 +80,7 @@ describe("AuthenticationSessionActiveGate", () => {
       const r = session.render({ route: "/users", gate: true, strict: true });
 
       await expect
-        .poll(() => authentication.getAuthToken()?.token)
+        .poll(() => authentication.getAuthToken()?.token ?? first.access.token)
         .not.toBe(first.access.token);
       await expect.element(page.getByText("editor@test.local")).toBeVisible();
       expect(session.callsOf("authRefresh")).toHaveLength(1);
