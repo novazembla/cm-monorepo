@@ -15,6 +15,7 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - The import row writes still use the shared Prisma client instead of the generic data layer.
 
 ## Admin app
+- **Required multilingual fields in the default language only (owner decision, round `graphql-17` D11):** events, locations, tours and tour stops require every language-dependent required field (titles included) in the configured default language only, as settings do. Today locations, tours and tour stops require `title_<lang>` in every language, and the event form shows and requires German only (`EVENT_FORM_LANGUAGES = ["de"]`, `title_de`/`description_de` by name). Check first what slugs and the public frontend do with an empty non-default title.
 - A request timeout for `authRefresh`: a refresh that never gets an answer shows the loading view until the browser gives up.
 - A service-worker token handler (owner: not now, its own round). It would give one place for every refresh across tabs and hide the access token from page code. Costs: the worker is stopped when idle (token lost or persisted), the first load before activation, private modes without service workers, test and dev-server setup, the upload paths.
 - `AlertBox.tsx` has a dead child string ("Your browser is outdated!") inside its `Icon`; it is never rendered.

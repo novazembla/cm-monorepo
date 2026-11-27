@@ -60,3 +60,8 @@
 - **What:** the alert for a user with an unconfirmed e-mail address moves from the Locations list to the Events list, the start page (D7).
 - **Who:** owner, 2026-11-27 (answer to Q8, option a).
 - **Kind:** behaviour change (UI).
+
+### D11 Required multilingual fields: the default language only (Q9, later round)
+- **What:** for events, locations, tours and tour stops, every language-dependent required field (title included) is required in the configured default language only, the way settings already work (D6); the default language is configurable (here `de`). The event form's fixed German (`EVENT_FORM_LANGUAGES`) follows the configured default. Not done in this round: slugs and the public frontend with an empty non-default title need checking first.
+- **Who:** owner, 2026-11-27 (answer to Q9, option b).
+- **Kind:** rule, open work for a later round (lead in `planning/backlog/leads.md`).

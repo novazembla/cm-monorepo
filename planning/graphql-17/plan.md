@@ -1,6 +1,6 @@
 # Plan: round `graphql-17`
 
-Status: approved by the owner on 2026-11-26 (defaults and Q1–Q3 as recommended). WP0–WP3 done; handover awaiting owner acceptance (Q4, Q6 open).
+Status: approved by the owner on 2026-11-26; bug batch added 2026-11-27 (§9). WP0–WP6 done; final `verify:step` OK on `1a55f550`, visual baselines approved (`560bf4d1`); handover awaiting owner acceptance.
 Kind: upgrade (expedited: an API gate per step, one full verification at the end)
 Branch: `staging` (shared with other sessions: commits by explicit path only, the test-rig lock for every long run)
 Decisions: `planning/graphql-17/decisions.md`
