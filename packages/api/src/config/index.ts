@@ -155,6 +155,7 @@ export interface ApiConfig {
   activeLanguages: string[];
   defaultLanguage: string;
   defaultPinColor: string;
+  eventPinColor: string;
   uploads: Record<ApiUploadKind, ApiUploadRule>;
   uploadRateLimit: ApiUploadRateLimit;
   graphqlRateLimit: ApiGraphqlRateLimit;
@@ -199,6 +200,7 @@ export interface ApiConfigOverwrite {
   activeLanguages?: string[];
   defaultLanguage?: string;
   defaultPinColor?: string;
+  eventPinColor?: string;
 }
 const db: ApiConfigDB = {
   url: safeGuardVariable(
@@ -598,6 +600,9 @@ let apiConfig = {
   activeLanguages: ["de", "en"],
   defaultLanguage: "de",
   defaultPinColor: "#660D36",
+  // an event's own pin colour when no "Veranstaltungsort" term gives one; it has to stay
+  // apart from the default and from the term colours so the pins can be told apart
+  eventPinColor: "#7A4FD6",
   uploadRateLimit: { windowSeconds: 60, public: 10, session: 60 },
   graphqlRateLimit: {
     windowSeconds: 60,

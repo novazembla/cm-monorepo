@@ -225,7 +225,7 @@ describe("quickSearch and /geojson output", () => {
     }
   });
 
-  it("/geojson features have exactly the properties id, color, primaryTermId, slug and title", async () => {
+  it("/geojson location features have exactly the properties id, type, color, primaryTermId, slug and title", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const tax = await f.taxonomy({
@@ -263,7 +263,9 @@ describe("quickSearch and /geojson output", () => {
         "primaryTermId",
         "slug",
         "title",
+        "type",
       ]);
+      expect(feature.properties.type).toBe("location");
     }
     expect(JSON.stringify(body)).not.toContain("submitter@private.test.local");
   });

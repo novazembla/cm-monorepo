@@ -23,7 +23,14 @@ An event has a free-text address and a full address. The full address has the fi
 - Switching the own place off clears nothing: the point, the directions and the place terms stay stored and are not used while it is off. Switching it on again needs nothing to be sent again.
 - Whoever may update an event may set its own place, point, directions and place terms, contributors on their own events included. A suggestion cannot carry the switch, the point or place terms; it sends the full address and the directions only.
 - The berlin.de sync and the CSV import never write them.
-- `frontendSettings.eventPlaceTermId` answers the id of the "Veranstaltungsort" term from the setting of that name (a whole number, stored as a number or as text), else null.
+- `frontendSettings.eventPlaceTermId` answers the id of the "Veranstaltungsort" term from the setting of that name (a whole number, stored as a number or as text), else null. The "Veranstaltungsort" term is an ordinary Einrichtungsart term that any location may carry. Every event with its own place counts as having it, without storing it on the event.
+
+**Event locations on the map**
+- An event with its own place is a point on the map (`/geojson`) while it is published, has a point, and its last day is not over in Berlin. An event without dates is not on the map. Unpublishing, trashing or deleting the event takes it off the map. The map's answer is cached for up to 10 minutes. Quick search uses the same visibility condition.
+- A click on the point shows the event.
+- Its colour is that of the "Veranstaltungsort" term; without that term (setting empty, or the term gone) or without a colour on it, the API config `eventPinColor`. The default of `eventPinColor` is a colour of its own, far from `defaultPinColor` and from the term colours of the seed, so event pins are recognisable.
+- The map filter treats it like a location. Its terms are its place terms, the "Veranstaltungsort" term and the event's own accessibility terms (the terms of the taxonomy mapped as `accessibility` in `taxMapping`). Terms in any mode, all mode and the combination with the text search work as for locations. The text search matches the event's text.
+- The linked venue keeps its own point.
 
 **Slugs**
 Each record has one slug per language. The two slugs of one record must differ, and no slug may collide with another record's. This holds for every model with a slug, taxonomies and terms included. Empty slugs take no part in the check.

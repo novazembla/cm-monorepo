@@ -9,7 +9,7 @@ import {
   daoSharedMapTranslatedColumnsInRowToJson,
   daoTour,
   publicTourStopsWhere,
-  startOfBerlinDay,
+  daoEventCurrentWhere,
 } from "../dao/index.js";
 import { getApiConfig } from "../config/index.js";
 import { parseOrReject } from "../dao/allowlist.js";
@@ -261,11 +261,8 @@ builder.queryFields((t) => ({
       if (modules.includes("event")) {
         const events = await daoEvent.query(defineAbilityFor(null), {
           where: {
-            status: PublishStatus.PUBLISHED,
             // an event stays until its last day is over in Berlin
-            lastEventDate: {
-              gte: startOfBerlinDay(),
-            },
+            ...daoEventCurrentWhere(),
             ...withTerms,
             ...query,
           },
