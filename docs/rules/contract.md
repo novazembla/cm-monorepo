@@ -29,3 +29,6 @@ List queries keep `pageSize: Int = 50` in the schema. A query that omits `pageSi
 
 **Public output**
 Anonymous callers never get internal fields: password hashes, search text, internal image meta, or the suggestion submitter's details in `Event.meta`. `contactEmail` is public. `createdAt` and `updatedAt` stay visible. The Prisma client omits `user.password` everywhere except the login lookup. The site-configurable output blacklist stays as a second layer and also strips keys nested in arrays.
+
+**Venues of an event**
+`Event.locations` answers each venue's `address`, in the event list and in `event(slug)`; the public view shows published venues only. The API does not pass a venue's terms on to an event; the website does that for display.

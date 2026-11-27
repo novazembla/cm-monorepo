@@ -52,3 +52,6 @@ A field carries the required star exactly when its form rule requires it; an emp
 
 **CSV mapping after assignment**
 The column-mapping selects of an import are disabled once the import is past the assign stage. The mapping sent with "Schedule" always passes the required-column check. Every column of an uploaded file, unknown or empty headers included, has a select on the event and location column-assignment screens, and "Schedule" needs each one assigned to a known field. A retired column (an `ignore-<n>` key, such as "Twitter" of an old location file) shows one fixed, disabled choice "Ignored (column no longer used)", counts as assigned and is sent unchanged.
+
+**Venue social links**
+The location form has the social links website, Facebook, Instagram, Bluesky and YouTube; each takes any URL. There is no Twitter field: a `socialMedia.twitter` value already stored stays in the data, is neither shown nor edited, and survives a save. No migration moves it.
