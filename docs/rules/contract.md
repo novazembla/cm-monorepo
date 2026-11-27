@@ -24,6 +24,9 @@ CORS reflects only configured origins, with credentials. The list comes from `CO
 **Event address in the inputs**
 `address` is optional in `EventUpsertInput`. `eventSuggestion` takes `fullAddress` (street, house number, postcode and city required, filled in) and an optional `directions`, and no `address`. `fullAddress` and `directions` are also in `EventUpsertInput`; a refused value (unknown key, a value that is not text, directions over 2000 characters) answers `BAD_USER_INPUT`.
 
+**Own place of an event**
+`Event` has `hasOwnPlace`, `lat`, `lng` and `placeTerms`, public like its other fields. `EventUpsertInput` takes `hasOwnPlace`, `lat`, `lng` and `placeTerms` (relation input as for `terms`), all optional; `EventSuggestionInput` takes none of them. `hasOwnPlace: null` means "not given". A write that breaks the own place rules answers `BAD_USER_INPUT`. `FrontendSettings.eventPlaceTermId` is an `Int`, null when the setting is absent or not a whole number. In quick search, an event's `geopoint` is its own point when its own place is on, else the point of its first published venue; a venue without coordinates answers `lat` and `lng` null.
+
 **Lists and filters**
 List queries keep `pageSize: Int = 50` in the schema. A query that omits `pageSize` uses the site config's `defaultPageSize`. Page size 0 gives an empty list and negative sizes are refused. `where` and `orderBy` pass a per-model allowlist that depends on the caller. Anonymous callers cannot filter on fields they cannot read.
 

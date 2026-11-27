@@ -657,3 +657,98 @@ describe("the rules on the allowed side (variants of EV-5…EV-8)", () => {
     expect(row?.status).toBe(PublishStatus.PUBLISHED);
   });
 });
+
+describe("contributor: own place", () => {
+  it("a contributor sets an own place with point, directions and place terms on an own event, and creates one", async () => {
+    const api = await startTestApi();
+    const base = getBaseline();
+    const f = getFactories();
+    const contributor = await api.loginAs("contributor");
+    const taxonomy = await f.taxonomy({
+      name: "Institution",
+      modules: ["event"],
+      terms: ["Museum"],
+    });
+    await testDb().setting.update({
+      where: { key: "taxMapping" },
+      data: {
+        value: {
+          json: {
+            eventType: String(base.eventType.taxonomyId),
+            typeOfInstitution: String(taxonomy.id),
+          },
+        },
+      },
+    });
+    const placeTermId = taxonomy.terms[0].id;
+    const place = {
+      hasOwnPlace: true,
+      fullAddress: {
+        street1: "Parkweg",
+        houseNumber: "7",
+        postCode: "10115",
+        city: "Berlin",
+      },
+      lat: 52.52,
+      lng: 13.405,
+      directions: "Vom Tor links",
+    };
+    const READ = `query ($id: Int) { event(id: $id) { hasOwnPlace lat lng directions placeTerms { id } } }`;
+    const expected = {
+      hasOwnPlace: true,
+      lat: 52.52,
+      lng: 13.405,
+      directions: "Vom Tor links",
+      placeTerms: [{ id: placeTermId }],
+    };
+
+    const created = await api.gql(
+      eventCreateMutationGQL,
+      {
+        data: {
+          ...createPayload({
+            ownerId: base.users.contributor.id,
+            slugDe: "eigener-ort-beitrag",
+            status: PublishStatus.DRAFT,
+          }),
+          ...place,
+          placeTerms: { connect: [{ id: placeTermId }] },
+        },
+      },
+      { as: contributor }
+    );
+    expect(created.errors).toBeUndefined();
+    const createdRead = await api.gql(
+      READ,
+      { id: created.data?.eventCreate.id },
+      { as: contributor }
+    );
+    expect(createdRead.errors).toBeUndefined();
+    expect(createdRead.data?.event).toEqual(expected);
+
+    const own = await getFactories().event({
+      ownerId: base.users.contributor.id,
+      status: PublishStatus.DRAFT,
+    });
+    const updated = await api.gql(
+      eventUpdateMutationGQL,
+      {
+        id: own.id,
+        data: {
+          ...updatePayload((await formStateOf(own.id)) as never),
+          ...place,
+          placeTerms: { set: [{ id: placeTermId }] },
+        },
+      },
+      { as: contributor }
+    );
+    expect(updated.errors).toBeUndefined();
+    const updatedRead = await api.gql(
+      READ,
+      { id: own.id },
+      { as: contributor }
+    );
+    expect(updatedRead.errors).toBeUndefined();
+    expect(updatedRead.data?.event).toEqual(expected);
+  });
+});

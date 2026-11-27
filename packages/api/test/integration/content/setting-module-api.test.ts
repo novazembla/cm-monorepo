@@ -244,6 +244,35 @@ describe("settings", () => {
     });
   });
 
+  it("frontendSettings.eventPlaceTermId is the stored id as an Int, null when absent or not a whole number", async () => {
+    const api = await startTestApi();
+    const query = "query { frontendSettings { eventPlaceTermId } }";
+    const answer = async () => {
+      const res = await api.gql(query);
+      expect(res.errors).toBeUndefined();
+      return res.data.frontendSettings.eventPlaceTermId;
+    };
+    const store = (json: string | number | null) =>
+      testDb().setting.upsert({
+        where: { key: "eventPlaceTermId" },
+        create: { scope: "settings", key: "eventPlaceTermId", value: { json } },
+        update: { value: { json } },
+      });
+
+    expect(await answer()).toBeNull();
+
+    await store("12");
+    expect(await answer()).toBe(12);
+
+    await store(12);
+    expect(await answer()).toBe(12);
+
+    for (const bad of ["abc", "1.5", "-3", 0, 2.5, "", null, "99999999999"]) {
+      await store(bad);
+      expect(await answer()).toBeNull();
+    }
+  });
+
   it("frontendSettings term counts include only published events and locations", async () => {
     const api = await startTestApi();
     const f = getFactories();

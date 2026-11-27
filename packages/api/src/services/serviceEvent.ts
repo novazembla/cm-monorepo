@@ -1,6 +1,7 @@
 import type { Event, Prisma } from "../generated/prisma/client.js";
 import {
   daoEvent,
+  daoEventAssertPlace,
   daoEventExpectDates,
   daoEventGetDatesById,
 } from "../dao/index.js";
@@ -16,7 +17,6 @@ import { ApiError } from "../utils/index.js";
 import { logger } from "./serviceLogging.js";
 import { PublishStatus, defineSystemAbility } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
-// import { getPrismaClient } from "../db/client";
 // import {
 //   geocodingGetAddressCandidates,
 //   geocodingGetBestMatchingLocation,
@@ -24,12 +24,36 @@ import type { AppAbility } from "@culturemap/core";
 import { getApiConfig } from "../config/index.js";
 import { sendEmail } from "./serviceEmail.js";
 import { getSettings } from "./serviceSetting.js";
+import { getPrismaClient } from "../db/client.js";
 
 /** an id as the form sends it (a number or its text) against a stored id */
 const sameId = (sent: unknown, stored: number) =>
   sent !== null && sent !== undefined && sent !== "" && Number(sent) === stored;
 
 const time = (value: unknown) => new Date(value as string | Date).getTime();
+
+/**
+ * Creates an event. `null` means "not given" for the switches the database
+ * holds as plain values (then their default applies). The own place is
+ * checked first, so nothing is written when it does not hold.
+ */
+export const eventCreate = async (
+  ability: AppAbility,
+  data: any
+): Promise<Event> => {
+  const { isImported, hasOwnPlace, ...rest } = data;
+  const input = {
+    ...rest,
+    ...(isImported === null || isImported === undefined ? {} : { isImported }),
+    ...(hasOwnPlace === null || hasOwnPlace === undefined
+      ? {}
+      : { hasOwnPlace }),
+  };
+
+  await daoEventAssertPlace(getPrismaClient(), input);
+
+  return daoEvent.create(ability, input);
+};
 
 export const eventUpdate = async (
   ability: AppAbility,
@@ -39,7 +63,7 @@ export const eventUpdate = async (
   const currentEventDates = await daoEventGetDatesById(ability, id);
 
   // `null` means "not given", as it does when an event is created
-  const { isImported, ...rest } = data;
+  const { isImported, hasOwnPlace, ...rest } = data;
 
   const sentDates: any[] | undefined = Array.isArray(data.dates)
     ? data.dates
@@ -105,11 +129,20 @@ export const eventUpdate = async (
       ...(isImported === null || isImported === undefined
         ? {}
         : { isImported }),
+      ...(hasOwnPlace === null || hasOwnPlace === undefined
+        ? {}
+        : { hasOwnPlace }),
       ...updateArgs,
     },
     // the dates above were worked out from the stored ones: another save
     // that changed them in the meantime must not be overwritten silently
-    { check: daoEventExpectDates(id, currentEventDates) }
+    {
+      check: async (tx: any) => {
+        await daoEventExpectDates(id, currentEventDates)(tx);
+        // the saved row has to keep the rules of the own place, whatever was sent
+        await daoEventAssertPlace(tx, data, id);
+      },
+    }
   );
 
   return event;
@@ -218,6 +251,7 @@ export const eventSuggestionCreate = async (data: any): Promise<Event> => {
 };
 
 const defaults = {
+  eventCreate,
   eventUpdate,
   eventSuggestionCreate,
 };

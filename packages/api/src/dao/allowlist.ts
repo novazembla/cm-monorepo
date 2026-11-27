@@ -760,6 +760,7 @@ export const allowlist: Record<Prisma.ModelName, ModelAllowlist> = {
     relations: {
       terms: terms(),
       primaryTerms: terms(),
+      placeTerms: terms(),
       locations: {
         schema: relation.toMany(),
         on: both,

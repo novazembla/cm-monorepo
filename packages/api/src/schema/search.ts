@@ -276,6 +276,9 @@ builder.queryFields((t) => ({
               "slug",
               "description",
             ]),
+            hasOwnPlace: true,
+            lat: true,
+            lng: true,
             // heroImage: {
             //   select: {
             //     id: true,
@@ -337,13 +340,15 @@ builder.queryFields((t) => ({
             //   evnt?.heroImage?.status === ImageStatus.READY
             //     ? evnt?.heroImage
             //     : undefined,
+            // an own place on the map wins over the venue
             geopoint:
-              evnt?.locations?.length > 0
+              (evnt.hasOwnPlace ? locationMapPoint(evnt) : null) ??
+              (evnt?.locations?.length > 0
                 ? {
                     lat: evnt?.locations[0].lat,
                     lng: evnt?.locations[0].lng,
                   }
-                : null,
+                : null),
           }));
 
           result.push({

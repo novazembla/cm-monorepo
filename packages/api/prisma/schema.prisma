@@ -140,6 +140,9 @@ model Event {
   address         String @default("")
   fullAddress     Json? @default("{}")
   directions      String?
+  hasOwnPlace     Boolean @default(false)
+  lat             Float?
+  lng             Float?
   organiser       String @default("")
   
   meta        Json? @default("{}")
@@ -168,6 +171,7 @@ model Event {
   updatedAt DateTime @default(now()) @updatedAt
 
   primaryTerms  Term[] @relation(name: "eventPrimaryTerms")
+  placeTerms  Term[] @relation(name: "eventPlaceTerms")
 
   firstEventDate      DateTime?
   lastEventDate  DateTime?
@@ -266,6 +270,7 @@ model Term {
 
   primaryTermsLocations  Location[] @relation(name: "locationPrimaryTerms")
   primaryTermsEvents  Event[] @relation(name: "eventPrimaryTerms")
+  placeTermsEvents  Event[] @relation(name: "eventPlaceTerms")
 
   events Event[]
 

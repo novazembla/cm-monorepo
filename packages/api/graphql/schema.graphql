@@ -111,16 +111,20 @@ type Event {
   directions: String
   firstEventDate: DateTime
   fullAddress: JSON
+  hasOwnPlace: Boolean
   heroImage: Image
   id: Int!
   isFree: Boolean
   isImported: Boolean
   lastEventDate: DateTime
+  lat: Float
+  lng: Float
   locations: [Location]
   meta: JSON
   metaDesc: JSON
   organiser: String
   ownerId: Int!
+  placeTerms: [Term]
   primaryTerms: [Term]
   slug: JSON
   socialMedia: JSON
@@ -168,13 +172,17 @@ input EventUpsertInput {
   description: JSON
   directions: String
   fullAddress: JSON
+  hasOwnPlace: Boolean
   heroImage: JSON
   isFree: Boolean!
   isImported: Boolean
+  lat: Float
+  lng: Float
   locations: JSON
   metaDesc: JSON
   organiser: String!
   owner: JSON!
+  placeTerms: JSON
   primaryTerms: JSON
   slug: JSON!
   socialMedia: JSON
@@ -200,6 +208,7 @@ type File {
 type FrontendSettings {
   centerOfGravity: JSON
   defaultMetaDesc: JSON
+  eventPlaceTermId: Int
   mapJsonUrl: String
   quickSearchInfo: JSON
   suggestionsIntro: JSON

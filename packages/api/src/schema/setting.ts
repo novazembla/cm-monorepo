@@ -9,7 +9,7 @@ import {
 } from "../dao/index.js";
 import type { SettingUpdateData } from "../dao/setting.js";
 import { settingUpsertSettings } from "../services/serviceSetting.js";
-import { ApiError, parseSettings } from "../utils/index.js";
+import { ApiError, parseSettings, settingId } from "../utils/index.js";
 
 import { builder } from "./builder.js";
 import { BooleanResult } from "./shared.js";
@@ -51,6 +51,7 @@ interface FrontendSettingsShape {
   centerOfGravity?: unknown;
   taxMapping?: unknown;
   mapJsonUrl?: string | null;
+  eventPlaceTermId?: number | null;
   taxonomies?: TaxonomyShape[];
 }
 
@@ -69,6 +70,7 @@ const FrontendSettings = builder
       centerOfGravity: t.expose("centerOfGravity", { type: "JSON" }),
       taxMapping: t.expose("taxMapping", { type: "JSON" }),
       mapJsonUrl: t.exposeString("mapJsonUrl"),
+      eventPlaceTermId: t.exposeInt("eventPlaceTermId", { nullable: true }),
       taxonomies: t.field({
         type: [Taxonomy],
         nullable: { list: true, items: true },
@@ -187,6 +189,7 @@ builder.queryFields((t) => ({
             }))
           : [],
         mapJsonUrl: settings?.frontendMapStyeJsonUrl,
+        eventPlaceTermId: settingId(settings?.eventPlaceTermId),
       };
     },
   }),

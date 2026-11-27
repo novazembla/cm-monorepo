@@ -155,6 +155,21 @@ const eventDeclaration: ModelDeclaration<Event> = {
         };
       }
 
+      if (fields.has("placeTerms")) {
+        include = {
+          ...include,
+          placeTerms: {
+            select: {
+              id: true,
+              taxonomyId: true,
+              color: true,
+              colorDark: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+        };
+      }
+
       if (fields.has("heroImage")) {
         include = {
           ...include,
@@ -236,6 +251,19 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           primaryTerms: {
+            select: {
+              id: true,
+              taxonomyId: true,
+              iconKey: true,
+              ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+            },
+          },
+        };
+
+      if (fields.has("placeTerms"))
+        include = {
+          ...include,
+          placeTerms: {
             select: {
               id: true,
               taxonomyId: true,

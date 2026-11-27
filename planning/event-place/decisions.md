@@ -81,3 +81,9 @@ Owner decisions on the design itself (2026-11-27) are in `design.md` §2. Answer
 - **Alternatives:** store SQL NULL (two ways of "no address"); treat null as "not given" (a client cannot clear the address).
 - **Why:** one stored form of "no full address", so the website and the admin check one case; clearing stays possible.
 - **Who:** orchestrator (WP1 review). **Kind:** rule (refines D8). **Undo:** pass null through.
+
+### D13 Admin form: edge cases of the place section
+- **What:** the event form's required address fields of the own place are checked after trimming, as the API does; the location form's rules stay as they are. A wrong coordinate typed while the own place was on, then hidden by switching it off, still blocks the save (the API refuses it too); no extra message is added for it.
+- **Alternatives:** clear the hidden point on switch-off (against D3); show the hidden error next to the switch.
+- **Why:** the form and the API agree; the hidden-error case needs a typed wrong value followed by a switch-off, which is rare.
+- **Who:** orchestrator (WP4 design note). **Kind:** rule (admin app). **Undo:** drop the trim; add the message.

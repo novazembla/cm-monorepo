@@ -74,4 +74,64 @@ describe("berlin.de sync – fields the sync does not write", () => {
     expect(after?.directions).toBe("Vom Tor links, dann die Treppe hinauf");
     expect(after?.primaryTerms.map((t) => t.id)).toEqual([konzert.id]);
   });
+
+  it("an update keeps the own place, its point, directions, place terms and the venue link of the event", async () => {
+    const id = role("multiDate");
+    const feed = base();
+    const venue = feed.events[id].event_veranstaltungsort_id as number;
+    const location = await getFactories().location({ eventLocationId: venue });
+    await sync(variant(feed, pick([id]), setLastMod("all", at("07:00"))));
+    const created = await eventFor(id);
+    expect(created).toBeDefined();
+    expect(
+      (
+        await testDb().event.findUnique({
+          where: { id: created!.id },
+          include: { locations: true },
+        })
+      )?.locations.map((l) => l.id)
+    ).toEqual([location.id]);
+
+    const taxonomy = await getFactories().taxonomy({
+      name: "Institution",
+      modules: ["event"],
+      terms: ["Museum"],
+    });
+    await testDb().event.update({
+      where: { id: created!.id },
+      data: {
+        hasOwnPlace: true,
+        lat: 52.52,
+        lng: 13.405,
+        fullAddress: FULL_ADDRESS,
+        directions: "Vom Tor links, dann die Treppe hinauf",
+        placeTerms: { connect: [{ id: taxonomy.terms[0].id }] },
+      },
+    });
+
+    freezeAt("09:00");
+    await sync(
+      variant(
+        base(),
+        pick([id]),
+        setLastMod("all", at("08:30")),
+        patchEvent(id, { event_titel_de: "Titel nach Änderung" })
+      )
+    );
+
+    const after = await testDb().event.findUnique({
+      where: { id: created!.id },
+      include: { placeTerms: true, locations: true },
+    });
+    expect(after?.title_de).toBe("Titel nach Änderung");
+    expect(after).toMatchObject({
+      hasOwnPlace: true,
+      lat: 52.52,
+      lng: 13.405,
+      directions: "Vom Tor links, dann die Treppe hinauf",
+    });
+    expect(after?.fullAddress).toEqual(FULL_ADDRESS);
+    expect(after?.placeTerms.map((t) => t.id)).toEqual([taxonomy.terms[0].id]);
+    expect(after?.locations.map((l) => l.id)).toEqual([location.id]);
+  });
 });

@@ -14,6 +14,7 @@ import {
 } from "./helpers/index.js";
 import { daoEvent, parseEventPlaceInput } from "../dao/index.js";
 import {
+  eventCreate,
   eventSuggestionCreate,
   eventUpdate,
 } from "../services/serviceEvent.js";
@@ -41,6 +42,7 @@ export type EventShape = EventRow & {
   dates?: EventDateShape[];
   terms?: TermShape[];
   primaryTerms?: TermShape[];
+  placeTerms?: TermShape[];
   locations?: LocationShape[];
   heroImage?: Record<string, unknown> | null;
 };
@@ -112,6 +114,11 @@ Event.implement({
       nullable: { list: true, items: true },
       resolve: (p) => p.primaryTerms,
     }),
+    placeTerms: t.field({
+      type: [Term],
+      nullable: { list: true, items: true },
+      resolve: (p) => p.placeTerms,
+    }),
     locations: t.field({
       type: [Location],
       nullable: { list: true, items: true },
@@ -121,6 +128,9 @@ Event.implement({
     address: t.exposeString("address"),
     fullAddress: t.expose("fullAddress", { type: "JSON" }),
     directions: t.exposeString("directions", { nullable: true }),
+    hasOwnPlace: t.exposeBoolean("hasOwnPlace"),
+    lat: t.exposeFloat("lat"),
+    lng: t.exposeFloat("lng"),
     organiser: t.exposeString("organiser"),
     firstEventDate: t.expose("firstEventDate", { type: "DateTime" }),
     lastEventDate: t.expose("lastEventDate", { type: "DateTime" }),
@@ -154,12 +164,16 @@ const EventUpsertInput = builder.inputType("EventUpsertInput", {
     address: t.string(),
     fullAddress: t.field({ type: "JSON" }),
     directions: t.string(),
+    hasOwnPlace: t.boolean(),
+    lat: t.float(),
+    lng: t.float(),
     organiser: t.string({ required: true }),
     description: t.field({ type: "JSON" }),
     metaDesc: t.field({ type: "JSON" }),
     owner: t.field({ type: "JSON", required: true }),
     terms: t.field({ type: "JSON" }),
     primaryTerms: t.field({ type: "JSON" }),
+    placeTerms: t.field({ type: "JSON" }),
     dates: t.field({ type: "JSON" }),
     locations: t.field({ type: "JSON" }),
     heroImage: t.field({ type: "JSON" }),
@@ -272,11 +286,8 @@ builder.mutationFields((t) => ({
     resolve: async (_root, args, ctx) => {
       parseEventPlaceInput(args.data, "upsert");
 
-      // the input allows null for isImported and address, Prisma only takes a value or nothing (then its default applies);
-      // a null full address is stored as the empty address, a null directions clears the directions
-      const event = await daoEvent.create(ctx.ability, {
+      const event = await eventCreate(ctx.ability, {
         ...args.data,
-        isImported: args.data.isImported ?? undefined,
         address: args.data.address ?? undefined,
         fullAddress:
           args.data.fullAddress === null ? {} : args.data.fullAddress,

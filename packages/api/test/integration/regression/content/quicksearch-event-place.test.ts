@@ -1,10 +1,10 @@
 /**
- * `quickSearch` gives an event the point of its first PUBLISHED venue, and `null` when it
- * has no published venue.
+ * `quickSearch` gives an event its own point when its own place is on, else the point of its first
+ * PUBLISHED venue, and `null` when it has no published venue.
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../../support/api";
-import { getFactories } from "../../../support/db";
+import { getFactories, testDb } from "../../../support/db";
 import { PublishStatus } from "../../../support/factories";
 
 const QUICK_SEARCH = /* GraphQL */ `
@@ -62,5 +62,53 @@ describe("quickSearch event geopoint", () => {
     expect(point(withVenue.id)).toEqual({ lat: 52.4, lng: 13.1 });
     expect(point(withoutVenue.id)).toBeNull();
     expect(point(onlyDraftVenue.id)).toBeNull();
+  });
+
+  it("an own place that is on gives the event its own point, with a venue too; off, the venue's point", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const venue = await f.location({
+      title: "Eigenort Haus",
+      lat: 52.4,
+      lng: 13.1,
+    });
+    const own = { lat: 52.52, lng: 13.405 };
+    const withVenue = await f.event({
+      title: "Eigenort Mit Ort",
+      locationIds: [venue.id],
+    });
+    const withoutVenue = await f.event({ title: "Eigenort Ohne Ort" });
+    const off = await f.event({
+      title: "Eigenort Aus",
+      locationIds: [venue.id],
+    });
+    const offWithoutVenue = await f.event({ title: "Eigenort Aus Ohne Ort" });
+    for (const id of [withVenue.id, withoutVenue.id])
+      await testDb().event.update({
+        where: { id },
+        data: { hasOwnPlace: true, ...own },
+      });
+    // switched off, the stored point is not used
+    for (const id of [off.id, offWithoutVenue.id])
+      await testDb().event.update({
+        where: { id },
+        data: { hasOwnPlace: false, lat: 1.5, lng: 2.5 },
+      });
+
+    const res = await api.gql<Data>(QUICK_SEARCH, {
+      search: "Eigenort",
+      lang: "de",
+      modules: ["event"],
+    });
+    expect(res.errors).toBeUndefined();
+    const items = res.data?.quickSearch.find(
+      (r) => r.module === "event"
+    )?.items;
+    const point = (id: number) => items?.find((i) => i.id === id)?.geopoint;
+    expect(items).toHaveLength(4);
+    expect(point(withVenue.id)).toEqual(own);
+    expect(point(withoutVenue.id)).toEqual(own);
+    expect(point(off.id)).toEqual({ lat: 52.4, lng: 13.1 });
+    expect(point(offWithoutVenue.id)).toBeNull();
   });
 });

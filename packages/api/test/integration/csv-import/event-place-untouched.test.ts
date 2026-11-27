@@ -1,6 +1,6 @@
 /**
  * CSV event import: a re-import of an existing Event ID leaves the fields the import does not
- * write (ticket fee, hero image, primary terms, status of a published event) as they are.
+ * write (ticket fee, hero image, primary terms, own place, status of a published event) as they are.
  * The owner is pinned by identity-and-reimport.test.ts CSV-c29.
  */
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ const FULL_ADDRESS = {
 };
 
 describe("CSV import: re-import keeps the fields it does not write", () => {
-  it("an update keeps ticket fee, hero image, primary terms, full address, directions, status and owner (EP-08)", async () => {
+  it("an update keeps ticket fee, hero image, primary terms, full address, directions, own place, status and owner (EP-08)", async () => {
     const base = getBaseline();
     const [konzert] = base.eventType.terms;
     const f = getFactories();
@@ -35,12 +35,22 @@ describe("CSV import: re-import keeps the fields it does not write", () => {
       importedEventHash: csvEventHash("csv-shared-1"),
       meta: { eventId: "csv-shared-1", eventLocationId: "" },
     });
+    const placeTaxonomy = await f.taxonomy({
+      name: "Institution",
+      modules: ["event"],
+      terms: ["Museum"],
+    });
+    const placeTermId = placeTaxonomy.terms[0].id;
     await testDb().event.update({
       where: { id: ev.id },
       data: {
         ticketFee: "9 EUR",
         fullAddress: FULL_ADDRESS,
         directions: "Vom Tor links, dann die Treppe hinauf",
+        hasOwnPlace: true,
+        lat: 52.52,
+        lng: 13.405,
+        placeTerms: { connect: [{ id: placeTermId }] },
       },
     });
     const before = await testDb().event.findUnique({ where: { id: ev.id } });
@@ -55,7 +65,7 @@ describe("CSV import: re-import keeps the fields it does not write", () => {
 
     const after = await testDb().event.findUnique({
       where: { id: ev.id },
-      include: { primaryTerms: true },
+      include: { primaryTerms: true, placeTerms: true },
     });
     expect(after?.title_en).toBe("Title from CSV");
     expect(after?.ticketFee).toBe("9 EUR");
@@ -63,6 +73,10 @@ describe("CSV import: re-import keeps the fields it does not write", () => {
     expect(after?.fullAddress).toEqual(FULL_ADDRESS);
     expect(after?.directions).toBe("Vom Tor links, dann die Treppe hinauf");
     expect(after?.primaryTerms.map((t) => t.id)).toEqual([konzert.id]);
+    expect(after?.hasOwnPlace).toBe(true);
+    expect(after?.lat).toBe(52.52);
+    expect(after?.lng).toBe(13.405);
+    expect(after?.placeTerms.map((t) => t.id)).toEqual([placeTermId]);
     expect(after?.status).toBe(PublishStatus.PUBLISHED);
     expect(after?.ownerId).toBe(base.users.administrator.id);
   });
