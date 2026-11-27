@@ -1,6 +1,6 @@
 # Plan: full address and an own place on the map for events
 
-Status: **draft for the owner, not scheduled.** Written 2026-11-27; direction and answers by the owner on 2026-11-27 (§2). Nothing has been changed yet.
+Status: design of round `event-place` (plan: `planning/event-place/plan.md`; where the code differs, the plan's §2 wins). Written 2026-11-27; direction and answers by the owner on 2026-11-27 (§2).
 - The partner work in the frontend repo (event suggestion page, map, event page) is planned here too. It runs as a partner round, like `joint-1`.
 - §7 holds the rules in their final wording. Each step moves its rules into `docs/rules/` in the commit that makes them true: rules not yet met by the code are not listed there (`docs/rules/README.md`).
 
@@ -66,11 +66,11 @@ At the same time events get a **full address** with the same fields as a locatio
 |---|---|
 | `fullAddress` | JSON, the location's address shape (`co`, `street1`, `street2`, `houseNumber`, `postCode`, `city`). |
 | `hasOwnPlace` | Boolean, default `false`: the toggle. |
-| `lat`, `lng`, `geoCodingInfo` | The point, as on a location. |
+| `lat`, `lng` | The point, as on a location. Independent of the full address: the editor decides where the pin goes. No `geoCodingInfo` on events (plan D2). |
 | `directions` | Plain text, German. |
 | `placeTerms` | A new term relation (`eventPlaceTerms`), limited to the `taxMapping` taxonomies `typeOfInstitution`, `typeOfOrganisation` and `targetAudience`. |
 
-- **Toggle:** stored, so switching it off is explicit. Switching it off in the form clears the point, `geoCodingInfo`, the directions and the place terms on save, after a confirmation. `fullAddress` stays.
+- **Toggle:** stored. Switching it off clears nothing: the point, the directions and the place terms are kept and simply not used while it is off, so a mistaken click loses no data (plan D3).
 - **"Veranstaltungsort":** an ordinary term of the Einrichtungsart taxonomy, created by an editor and assignable to any location.
   - A setting names it (proposal: `eventPlaceTermId`, a select in the admin settings).
   - Every event with an own place counts as having it, for the pin colour and the map filter.
@@ -117,7 +117,7 @@ At the same time events get a **full address** with the same fields as a locatio
 2. Free-text address, now optional.
 3. Full address: same fields and component as the location form, always visible. Required (star) only while the toggle is on.
 4. Toggle "Own place on the map" (Veranstaltungsort). When on:
-   - geocoding with alternatives, from the full address;
+   - the location form's picker, same pattern (search box and pin); the point may differ from the full address (plan D2);
    - map picker, required as on a location;
    - directions;
    - place terms of the three taxonomies; the Veranstaltungsort term is shown as fixed.
@@ -163,7 +163,7 @@ To `planning/backlog/planned-contract-changes.md` when scheduled:
 - Rules §7.1 and §7.5 (suggestion part) move to `docs/rules/`.
 
 **T2 – Own place: model and API.**
-- Migration `hasOwnPlace`, point, `geoCodingInfo`, `placeTerms`; setting `eventPlaceTermId`.
+- Migration `hasOwnPlace`, point, `placeTerms`; setting `eventPlaceTermId`.
 - Inputs, conditional required check, policy and taxonomy checks, DAO selects, quick search `geopoint`.
 - Integration tests:
   - required fields with the toggle on and off, on create and update;
@@ -183,7 +183,7 @@ To `planning/backlog/planned-contract-changes.md` when scheduled:
   - stars and refusals follow the toggle;
   - the place fields are hidden while it is off;
   - switching it on reveals a suggestion's directions;
-  - switching it off clears the place after confirming.
+  - switching it off and saving keeps the stored place, and switching it on again shows it.
 - Visual shots of the section (toggle off and on) for the owner.
 - The admin part of rule §7.2 moves to `docs/rules/`.
 
@@ -209,9 +209,9 @@ An event has a free-text address and a full address. The full address has the fi
 - An event may have its own place, switched on in the event form. With its own place on, an event requires street, house number, postcode, city and a point (latitude and longitude), as a location does. The admin form and the API refuse an event without them.
 - The own place may have directions: optional plain text, in German.
 - It may have place terms of Einrichtungsart, Organisationsart and Zielgruppe; terms of other taxonomies are refused.
-- Switching the own place off removes the point, the directions and the place terms. The full address stays.
+- Switching the own place off keeps the point, the directions and the place terms; they are not used while it is off (no map point, no own `geopoint`).
 - The own place trumps the linked venue: the event is on the map at its own point. The venue stays linked: its page still lists the event, and the event page shows it as the organising institution.
-- Only editors set the point and the place terms; a suggestion sends the full address and the directions only.
+- The point and the place terms are set in the admin app, by editors and by contributors on their own events; an editor publishes. A suggestion sends the full address and the directions only.
 
 `docs/rules/admin-app.md` › Required fields, added: In the event form, the full-address fields and the point carry the required star only while the own place is on. While it is off, the point, the directions and the place terms are hidden; switching it on shows them with their stored values.
 

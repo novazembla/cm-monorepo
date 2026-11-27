@@ -1,0 +1,61 @@
+# Decisions: round `event-place`
+
+Owner decisions on the design itself (2026-11-27) are in `design.md` §2. Answers to the round's questions follow, all given by the owner on 2026-11-27.
+
+### D1 Events without dates are not on the map
+- **What:** an event with an own place is a map point only while it is PUBLISHED and its `lastEventDate` is set and not before today in Berlin. An event without dates is not on the map. This is the quick-search condition, and the map and quick search share it.
+- **Alternatives:** keep dateless events, as the sitemap does.
+- **Why:** a pin without a date tells the visitor nothing, and it would stay on the map forever.
+- **Who:** owner. **Kind:** rule (`docs/rules/content.md`, WP3). **Undo:** drop the `lastEventDate` condition.
+
+### D2 The point is set with the location form's picker
+- **What:** the event form uses the location form's picker in the same pattern: a search box and a pin. The point is independent of the full address, and the editor decides where it goes. Events get no `geoCodingInfo`.
+- **Alternatives:** a "position from address" button; address geocoding with alternatives.
+- **Why:** it is the same pattern as for locations, and it is up to the editor.
+- **Who:** owner. **Kind:** rule. **Undo:** add a geocoding helper later, for both forms.
+
+### D3 Switching the own place off clears nothing
+- **What:** the point, the directions and the place terms stay stored while the own place is off. They are not used then: no map point, and quick search uses the venue's point. Switching the place on again shows them. Neither the form nor the API clears them, and the form asks for no confirmation.
+- **Alternatives:** the API clears them on the change from on to off; only the form clears them.
+- **Why:** an accidental click on the toggle must not lose data.
+- **Who:** owner. **Kind:** rule (`content.md`, `admin-app.md`; replaces the clearing sentence of the design's §7.2). **Undo:** add the clearing.
+
+### D4 This session runs the website partner round
+- **What:** the orchestrator of `event-place` runs the partner round in `../frontend` on `chore/upgrade`, with its own plan and handover there. This mirrors `joint-1`, where a frontend session drove both repos.
+- **Alternatives:** a frontend session runs it.
+- **Who:** owner. **Kind:** round. **Undo:** hand the round over to a frontend session.
+
+### D5 Contributors may set an own place on their own events
+- **What:** whoever may update an event may set its own place, its point and its place terms, contributors included on their own events. An editor publishes. A suggestion sends only the full address and the directions.
+- **Alternatives:** editors only, with the API refusing the fields from contributors.
+- **Why:** contributors set the point on their own locations too, and publishing is the curation gate.
+- **Who:** owner. **Kind:** rule. **Undo:** refuse the fields for `eventUpdateOwn` callers, as for `isImported`.
+
+### D6 `address` leaves the suggestion input in WP1; WP1 ships only with WP5
+- **What:** WP1 removes `address` from `EventSuggestionInput`. WP1 is not deployed before the website's partner round is complete, so the API and the website deploy together.
+- **Alternatives:** keep `address` optional until the website has switched.
+- **Who:** owner. **Kind:** rule (contract) plus a deploy note for the handover. **Undo:** add `address` back as optional.
+
+### D7 FE-110 is fixed now, in the frontend
+- **What:** the website lists end their sort order with a unique key:
+  - events: `firstEventDate`, `title_<lang>`, `id`;
+  - locations: `title_<lang>`, `id`.
+
+  This is the first step of the website partner round, run before WP1. The API already allows `id` in a public `orderBy`.
+- **Alternatives:** fix it inside the feature steps of the partner round.
+- **Why:** the list screenshots change from run to run.
+- **Who:** owner. **Kind:** round (the fix closes a frontend bug). **Undo:** `git revert` in the frontend.
+
+### D8 Defaults by analogy (accepted as a block)
+- **What:**
+  - `fullAddress` is strings only (`co`, `street1`, `street2`, `houseNumber`, `postCode`, `city`), and unknown keys are refused. The suggestion page sends the postcode as a string.
+  - `directions` holds at most 2000 characters, on the page and in the API.
+  - The API checks latitude and longitude with the ranges of the admin form's rules.
+  - A place term whose taxonomy is not mapped in `taxMapping` (typeOfInstitution, typeOfOrganisation, targetAudience) is refused with `BAD_USER_INPUT`.
+  - `eventPlaceTermId` reaches the website through `frontendSettings`.
+  - Map search and filters for event pins work as for locations: without `and=1`, text OR terms; with it, text AND every term. The text search matches the event's stored full text.
+  - The quick-search term filter for events stays on the event's own terms.
+  - When the feed drops an imported event, the sync deletes it, own place included.
+  - There is no events-list filter "own place" in this round.
+  - The CSV export does not carry the new fields.
+- **Who:** owner. **Kind:** rule. **Undo:** per item.
