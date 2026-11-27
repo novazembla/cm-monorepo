@@ -21,6 +21,9 @@ A POST to `/graphql` must be `application/json`; other content types answer 415.
 **CORS**
 CORS reflects only configured origins, with credentials. The list comes from `CORS_ALLOWED_ORIGINS` (exact origins, comma-separated). When it is empty or unset, the origins of `BASE_URL_FRONTEND` and `BASE_URL_BACKEND` apply. No origin is written in code. An invalid entry stops the API at start-up.
 
+**Event address in the inputs**
+`address` is optional in `EventUpsertInput`. `eventSuggestion` takes `fullAddress` (street, house number, postcode and city required, filled in) and an optional `directions`, and no `address`. `fullAddress` and `directions` are also in `EventUpsertInput`; a refused value (unknown key, a value that is not text, directions over 2000 characters) answers `BAD_USER_INPUT`.
+
 **Lists and filters**
 List queries keep `pageSize: Int = 50` in the schema. A query that omits `pageSize` uses the site config's `defaultPageSize`. Page size 0 gives an empty list and negative sizes are refused. `where` and `orderBy` pass a per-model allowlist that depends on the caller. Anonymous callers cannot filter on fields they cannot read.
 

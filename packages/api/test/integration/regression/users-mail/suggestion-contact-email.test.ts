@@ -28,7 +28,12 @@ const suggestion = () => ({
   title: { de: "Hofkonzert", en: "Courtyard concert" },
   slug: { de: "hofkonzert", en: "courtyard-concert" },
   description: { de: "<p>Vorschlag</p>", en: "<p>Suggestion</p>" },
-  address: "Hof 1",
+  fullAddress: {
+    street1: "Hof",
+    houseNumber: "1",
+    postCode: "10999",
+    city: "Berlin",
+  },
   organiser: "Nachbarschaft",
   isFree: true,
   ticketFee: "",

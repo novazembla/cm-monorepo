@@ -9,6 +9,7 @@ import {
   daoImage,
   daoImageAssertSuggestionImage,
   parseSuggestionInput,
+  parseEventPlaceInput,
 } from "../dao/index.js";
 import httpStatus from "http-status";
 import { ApiError } from "../utils/index.js";
@@ -173,6 +174,7 @@ export const eventSuggestionCreate = async (data: any): Promise<Event> => {
 
   // nothing is written before the relation inputs and the image are known to be fine
   parseSuggestionInput("Event", data);
+  parseEventPlaceInput(data, "suggestion");
 
   if (data?.heroImage?.connect?.id)
     await daoImageAssertSuggestionImage(data.heroImage.connect.id);

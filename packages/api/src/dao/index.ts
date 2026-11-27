@@ -1,5 +1,6 @@
 export * from "./shared.js";
 export * from "./allowlist.js";
+export * from "./eventAddress.js";
 export * from "./link.js";
 export * from "./token.js";
 export * from "./user.js";

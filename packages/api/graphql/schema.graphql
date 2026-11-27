@@ -108,7 +108,9 @@ type Event {
   createdAt: DateTime
   dates: [EventDate]
   description: JSON
+  directions: String
   firstEventDate: DateTime
+  fullAddress: JSON
   heroImage: Image
   id: Int!
   isFree: Boolean
@@ -145,9 +147,10 @@ type EventQueryResult {
 }
 
 input EventSuggestionInput {
-  address: String!
   dates: JSON
   description: JSON!
+  directions: String
+  fullAddress: JSON!
   heroImage: JSON
   isFree: Boolean!
   meta: JSON
@@ -160,9 +163,11 @@ input EventSuggestionInput {
 }
 
 input EventUpsertInput {
-  address: String!
+  address: String
   dates: JSON
   description: JSON
+  directions: String
+  fullAddress: JSON
   heroImage: JSON
   isFree: Boolean!
   isImported: Boolean

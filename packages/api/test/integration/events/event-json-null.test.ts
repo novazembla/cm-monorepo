@@ -89,7 +89,12 @@ describe("events: null for a Json column", () => {
       title: { de: "Hofkonzert", en: "Courtyard concert" },
       slug: { de: "hofkonzert-null", en: "courtyard-concert-null" },
       description: { de: "<p>Vorschlag</p>", en: "<p>Suggestion</p>" },
-      address: "Hof 1",
+      fullAddress: {
+        street1: "Hof",
+        houseNumber: "1",
+        postCode: "10999",
+        city: "Berlin",
+      },
       organiser: "Nachbarschaft",
       isFree: true,
       ticketFee: "",

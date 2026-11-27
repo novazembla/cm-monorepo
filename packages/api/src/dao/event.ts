@@ -103,7 +103,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
   translatedColumns: daoEventTranslatedColumns,
   fullTextKeys: daoEventFullTextKeys,
   slug: { uniqueInObject: true },
-  jsonColumns: ["meta", "socialMedia"],
+  jsonColumns: ["meta", "socialMedia", "fullAddress"],
   owner: { relation: "owner", column: "ownerId" },
   createDefaults: { isImported: false },
   reviewOnSave: true,

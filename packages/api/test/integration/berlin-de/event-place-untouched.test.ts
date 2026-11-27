@@ -1,6 +1,6 @@
 /**
  * berlin.de sync: an update of an imported event leaves the fields the sync does not write
- * (ticket fee, hero image, primary terms) as an editor set them. Status and owner are pinned
+ * (ticket fee, hero image, primary terms, full address, directions) as an editor set them. Status and owner are pinned
  * by resync.test.ts BD-c5.
  */
 import { beforeEach, describe, expect, it } from "vitest";
@@ -21,13 +21,20 @@ import {
   sync,
 } from "./sync-helpers";
 
+const FULL_ADDRESS = {
+  street1: "Parkweg",
+  houseNumber: "7",
+  postCode: "10115",
+  city: "Berlin",
+};
+
 describe("berlin.de sync – fields the sync does not write", () => {
   beforeEach(async () => {
     freezeAt("08:00");
     await importOwner();
   });
 
-  it("an update keeps ticket fee, hero image and primary terms of the event (EP-07)", async () => {
+  it("an update keeps ticket fee, hero image, primary terms, full address and directions of the event (EP-07)", async () => {
     const id = role("multiDate");
     await sync(variant(base(), pick([id]), setLastMod("all", at("07:00"))));
     const created = await eventFor(id);
@@ -39,6 +46,8 @@ describe("berlin.de sync – fields the sync does not write", () => {
       where: { id: created!.id },
       data: {
         ticketFee: "12 EUR, ermäßigt 8 EUR",
+        fullAddress: FULL_ADDRESS,
+        directions: "Vom Tor links, dann die Treppe hinauf",
         heroImage: { connect: { id: hero.id } },
         primaryTerms: { connect: [{ id: konzert.id }] },
       },
@@ -61,6 +70,8 @@ describe("berlin.de sync – fields the sync does not write", () => {
     expect(after?.title_de).toBe("Titel nach Änderung");
     expect(after?.ticketFee).toBe("12 EUR, ermäßigt 8 EUR");
     expect(after?.heroImageId).toBe(hero.id);
+    expect(after?.fullAddress).toEqual(FULL_ADDRESS);
+    expect(after?.directions).toBe("Vom Tor links, dann die Treppe hinauf");
     expect(after?.primaryTerms.map((t) => t.id)).toEqual([konzert.id]);
   });
 });

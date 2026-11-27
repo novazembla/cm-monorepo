@@ -1,7 +1,7 @@
 /**
  * The plain-text `address` of an event as it is today: `eventCreate` and `eventSuggestion`
  * store it and a read answers it back (`eventUpdate` and the editor read are pinned by
- * event-update.test.ts E21 and event-read.test.ts E12).
+ * event-update.test.ts E21 and event-read.test.ts E12). `eventSuggestion` no longer takes it.
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
@@ -51,7 +51,7 @@ describe("event address", () => {
     }
   });
 
-  it("eventSuggestion stores the address and a read answers it (EP-06)", async () => {
+  it("eventSuggestion no longer takes the free-text address: it is refused as BAD_USER_INPUT and nothing is stored (EP-06, owner decision D6)", async () => {
     const api = await startTestApi();
     await getFactories().user({
       role: "editor",
@@ -65,6 +65,12 @@ describe("event address", () => {
         slug: { de: "hofkonzert", en: "courtyard-concert" },
         description: { de: "<p>V</p>", en: "<p>S</p>" },
         address: "Hinterhof 3, 10999 Berlin",
+        fullAddress: {
+          street1: "Hinterhof",
+          houseNumber: "3",
+          postCode: "10999",
+          city: "Berlin",
+        },
         organiser: "Nachbarschaft",
         isFree: true,
         ticketFee: "",
@@ -72,20 +78,11 @@ describe("event address", () => {
         dates: { create: [dateRow(berlin, "2030-07-01", "17:00", "19:00")] },
       },
     });
-    expect(res.errors).toBeUndefined();
 
-    const row = await testDb().event.findUnique({
-      where: { id: res.data?.eventSuggestion.id },
-    });
-    expect(row?.address).toBe("Hinterhof 3, 10999 Berlin");
-
-    const editor = await api.loginAs("editor");
-    const read = await api.gql(
-      EVENT_UPDATE_SCREEN_QUERY,
-      { id: res.data?.eventSuggestion.id },
-      { as: editor }
-    );
-    expect(read.errors).toBeUndefined();
-    expect(read.data?.event.address).toBe("Hinterhof 3, 10999 Berlin");
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+    expect(res.data?.eventSuggestion).toBeUndefined();
+    expect(
+      await testDb().event.count({ where: { slug_de: "hofkonzert" } })
+    ).toBe(0);
   });
 });

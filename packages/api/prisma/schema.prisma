@@ -138,6 +138,8 @@ model Event {
   metaDesc_en  String @default("")
 
   address         String @default("")
+  fullAddress     Json? @default("{}")
+  directions      String?
   organiser       String @default("")
   
   meta        Json? @default("{}")

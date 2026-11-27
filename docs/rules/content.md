@@ -12,6 +12,9 @@ An `eventUpdate` without `dates` deletes all dates. This is intended for now. An
 **Concurrent event saves**
 When two saves of one event overlap, the save that commits first wins. The other save, whose dates were read before that commit, is refused with the "being changed by someone else" answer (`INTERNAL_SERVER_ERROR`, "The record is being changed by someone else, please try again"); nothing of it is stored. A later save wins only if it reads the event after the earlier one committed.
 
+**Event address**
+An event has a free-text address and a full address. The full address has the fields of a location's address: c/o, street, second street line, house number, postcode and city, all text; a key that is not one of them is refused. An event may also have directions: plain text of at most 2000 characters. None of these is required in `eventCreate` and `eventUpdate`; sending the full address as null stores the empty address and sending directions as null clears them, while leaving a field out keeps the stored value. The berlin.de sync writes only the free-text address.
+
 **Slugs**
 Each record has one slug per language. The two slugs of one record must differ, and no slug may collide with another record's. This holds for every model with a slug, taxonomies and terms included. Empty slugs take no part in the check.
 

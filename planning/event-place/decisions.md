@@ -69,3 +69,15 @@ Owner decisions on the design itself (2026-11-27) are in `design.md` §2. Answer
 ### D10 Screenshots while the owner is away
 - **What:** while the round runs unattended, the orchestrator checks each new or changed screenshot against the intended change and commits it as its own commit. It builds a review page under `work/review/` and lists the shots in the handover. The owner approves or rejects them afterwards, and a rejected shot becomes a follow-up step.
 - **Who:** owner (2026-11-27). **Kind:** round. **Undo:** revert the screenshot commits.
+
+### D11 The place-term check covers only the terms a request adds
+- **What:** an event save refuses a place term from an unmapped taxonomy only when the request adds it (`connect` or `set`). Terms already stored are not checked again, so a later change of `taxMapping` never blocks an unrelated save.
+- **Alternatives:** check the stored terms on every save as well.
+- **Why:** an editor who fixes a typo must not be stopped by a settings change made elsewhere.
+- **Who:** orchestrator. **Kind:** rule (refines D8). **Undo:** check the merged term set.
+
+### D12 A `null` full address clears it to the empty address
+- **What:** `fullAddress: null` in `eventCreate` or `eventUpdate` stores the empty address `{}`, never SQL NULL; leaving the field out keeps the stored value. `directions: null` clears the directions.
+- **Alternatives:** store SQL NULL (two ways of "no address"); treat null as "not given" (a client cannot clear the address).
+- **Why:** one stored form of "no full address", so the website and the admin check one case; clearing stays possible.
+- **Who:** orchestrator (WP1 review). **Kind:** rule (refines D8). **Undo:** pass null through.

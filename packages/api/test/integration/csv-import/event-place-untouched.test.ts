@@ -13,8 +13,15 @@ import {
   PublishStatus,
 } from "./helpers";
 
+const FULL_ADDRESS = {
+  street1: "Parkweg",
+  houseNumber: "7",
+  postCode: "10115",
+  city: "Berlin",
+};
+
 describe("CSV import: re-import keeps the fields it does not write", () => {
-  it("an update keeps ticket fee, hero image, primary terms, status and owner (EP-08)", async () => {
+  it("an update keeps ticket fee, hero image, primary terms, full address, directions, status and owner (EP-08)", async () => {
     const base = getBaseline();
     const [konzert] = base.eventType.terms;
     const f = getFactories();
@@ -30,7 +37,11 @@ describe("CSV import: re-import keeps the fields it does not write", () => {
     });
     await testDb().event.update({
       where: { id: ev.id },
-      data: { ticketFee: "9 EUR" },
+      data: {
+        ticketFee: "9 EUR",
+        fullAddress: FULL_ADDRESS,
+        directions: "Vom Tor links, dann die Treppe hinauf",
+      },
     });
     const before = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(before?.heroImageId).not.toBeNull();
@@ -49,6 +60,8 @@ describe("CSV import: re-import keeps the fields it does not write", () => {
     expect(after?.title_en).toBe("Title from CSV");
     expect(after?.ticketFee).toBe("9 EUR");
     expect(after?.heroImageId).toBe(before?.heroImageId);
+    expect(after?.fullAddress).toEqual(FULL_ADDRESS);
+    expect(after?.directions).toBe("Vom Tor links, dann die Treppe hinauf");
     expect(after?.primaryTerms.map((t) => t.id)).toEqual([konzert.id]);
     expect(after?.status).toBe(PublishStatus.PUBLISHED);
     expect(after?.ownerId).toBe(base.users.administrator.id);

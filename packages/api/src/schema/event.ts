@@ -12,7 +12,7 @@ import {
   selectedSubFields,
   singleRecordWhere,
 } from "./helpers/index.js";
-import { daoEvent } from "../dao/index.js";
+import { daoEvent, parseEventPlaceInput } from "../dao/index.js";
 import {
   eventSuggestionCreate,
   eventUpdate,
@@ -119,6 +119,8 @@ Event.implement({
     }),
     heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
     address: t.exposeString("address"),
+    fullAddress: t.expose("fullAddress", { type: "JSON" }),
+    directions: t.exposeString("directions", { nullable: true }),
     organiser: t.exposeString("organiser"),
     firstEventDate: t.expose("firstEventDate", { type: "DateTime" }),
     lastEventDate: t.expose("lastEventDate", { type: "DateTime" }),
@@ -149,7 +151,9 @@ const EventUpsertInput = builder.inputType("EventUpsertInput", {
     isFree: t.boolean({ required: true }),
     ticketFee: t.string({ required: true }),
     isImported: t.boolean(),
-    address: t.string({ required: true }),
+    address: t.string(),
+    fullAddress: t.field({ type: "JSON" }),
+    directions: t.string(),
     organiser: t.string({ required: true }),
     description: t.field({ type: "JSON" }),
     metaDesc: t.field({ type: "JSON" }),
@@ -168,7 +172,8 @@ const EventSuggestionInput = builder.inputType("EventSuggestionInput", {
     title: t.field({ type: "JSON", required: true }),
     slug: t.field({ type: "JSON", required: true }),
     description: t.field({ type: "JSON", required: true }),
-    address: t.string({ required: true }),
+    fullAddress: t.field({ type: "JSON", required: true }),
+    directions: t.string(),
     organiser: t.string({ required: true }),
     isFree: t.boolean({ required: true }),
     ticketFee: t.string({ required: true }),
@@ -265,10 +270,16 @@ builder.mutationFields((t) => ({
     },
     authScopes: { permission: "eventCreate" },
     resolve: async (_root, args, ctx) => {
-      // the input allows isImported: null, Prisma only takes a boolean or nothing (then its default applies)
+      parseEventPlaceInput(args.data, "upsert");
+
+      // the input allows null for isImported and address, Prisma only takes a value or nothing (then its default applies);
+      // a null full address is stored as the empty address, a null directions clears the directions
       const event = await daoEvent.create(ctx.ability, {
         ...args.data,
         isImported: args.data.isImported ?? undefined,
+        address: args.data.address ?? undefined,
+        fullAddress:
+          args.data.fullAddress === null ? {} : args.data.fullAddress,
       });
 
       if (!event)
@@ -288,7 +299,14 @@ builder.mutationFields((t) => ({
     // the data layer decides whether the caller may update this event
     authScopes: { permission: "eventUpdateOwn" },
     resolve: async (_root, args, ctx) => {
-      const event = await eventUpdate(ctx.ability, args.id, args.data);
+      parseEventPlaceInput(args.data, "upsert");
+
+      const event = await eventUpdate(ctx.ability, args.id, {
+        ...args.data,
+        address: args.data.address ?? undefined,
+        fullAddress:
+          args.data.fullAddress === null ? {} : args.data.fullAddress,
+      });
 
       if (!event)
         throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");

@@ -600,7 +600,12 @@ describe("public suggestions", () => {
         title: { de: "Hofkonzert", en: "Courtyard concert" },
         slug: { de: "hofkonzert", en: "courtyard-concert" },
         description: { de: "<p>V</p>", en: "<p>S</p>" },
-        address: "Hof 1",
+        fullAddress: {
+          street1: "Hof",
+          houseNumber: "1",
+          postCode: "10999",
+          city: "Berlin",
+        },
         organiser: "N",
         isFree: true,
         ticketFee: "",
