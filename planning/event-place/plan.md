@@ -72,7 +72,7 @@ Each step is one commit and leaves the tree green. ID blocks: WP0 `block(224)` �
 
 ### WP3 Map
 - **Kind:** implementing
-- **Changes:** `routes/geojson.ts`: event features per design §4.2 (visibility: PUBLISHED, `lastEventDate` set and not before today in Berlin, D1; only with `hasOwnPlace` on and a point; `evt-<id>`, `type`, colour, `primaryTermId`, first/last date, drill-down by place terms + Veranstaltungsort + the event's accessibility terms, `s` on the event's `fullText`, same any/all and OR logic as locations); `properties.type: "location"` on location features; one shared event-visibility condition used by the map (and used by quick search too, since D1 makes them equal).
+- **Changes:** `routes/geojson.ts`: event features per design §4.2 (colour per D9: the Veranstaltungsort term's colour, else a new API config `eventPinColor`; visibility: PUBLISHED, `lastEventDate` set and not before today in Berlin, D1; only with `hasOwnPlace` on and a point; `evt-<id>`, `type`, colour, `primaryTermId`, first/last date, drill-down by place terms + Veranstaltungsort + the event's accessibility terms, `s` on the event's `fullText`, same any/all and OR logic as locations); `properties.type: "location"` on location features; one shared event-visibility condition used by the map (and used by quick search too, since D1 makes them equal).
 - **Owns:** `packages/api/src/routes/geojson.ts`, a helper in `packages/api/src/dao/` for the visibility condition, `packages/api/test/integration/regression/content/search-geojson.test.ts` (exact properties pin, owner decision design §4.2), new tests.
 - **Gate tier:** T2 (integration).
 - **Contract impact:** rule §7.3, the geojson part of §7.5.

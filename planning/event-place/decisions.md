@@ -59,3 +59,13 @@ Owner decisions on the design itself (2026-11-27) are in `design.md` §2. Answer
   - There is no events-list filter "own place" in this round.
   - The CSV export does not carry the new fields.
 - **Who:** owner. **Kind:** rule. **Undo:** per item.
+
+### D9 Event pins have their own colour
+- **What:** event pins on the map have a colour of their own that no other pin colour shares. The colour comes from the "Veranstaltungsort" term's colour field. Without it, the API falls back to its own config value `eventPinColor` (next to `defaultPinColor`), whose default differs from every term colour in the seed and from `defaultPinColor`. The pin has the same shape as a location pin. A click opens the event and flies the map to the point.
+- **Alternatives:** the location default colour; a distinct marker shape.
+- **Why:** the owner wants event pins recognisable by a colour of their own.
+- **Who:** owner (2026-11-27). **Kind:** rule. **Undo:** drop the fallback.
+
+### D10 Screenshots while the owner is away
+- **What:** while the round runs unattended, the orchestrator checks each new or changed screenshot against the intended change and commits it as its own commit. It builds a review page under `work/review/` and lists the shots in the handover. The owner approves or rejects them afterwards, and a rejected shot becomes a follow-up step.
+- **Who:** owner (2026-11-27). **Kind:** round. **Undo:** revert the screenshot commits.
