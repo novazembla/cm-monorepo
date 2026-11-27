@@ -1,7 +1,7 @@
 {
   "about": "GraphQL documents of the public frontend (../frontend, read-only). Re-record with npm run fixtures:frontend:record; never edit by hand.",
-  "frontendCommit": "b632e3cb04c22d375a7baa7e49b6cba7da2cfd95",
-  "frontendDocumentFilesDirty": true,
+  "frontendCommit": "f5d261f8d66aaab566bd7f9309a0df5783b8db4b",
+  "frontendDocumentFilesDirty": false,
   "interpolations": { "settingsQueryPartial": "graphql/settings.ts" },
   "documents": [
     {
@@ -30,7 +30,7 @@
       "interpolations": ["settingsQueryPartial"],
       "preview": true,
       "previewSentFrom": ["components/modules/event.tsx"],
-      "source": "query ($slug: String!) {\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n  event(slug: $slug) {\n    id\n    title\n    slug\n    address\n    organiser\n    socialMedia\n    isFree\n    ticketFee\n    description\n    metaDesc\n    firstEventDate\n    lastEventDate\n    terms {\n      id\n      taxonomyId\n      iconKey\n      name\n      slug\n    }\n    locations {\n      id\n      title\n      slug\n      description\n      lat\n      lng\n      heroImage {\n        id\n        status\n        meta\n        alt\n        credits\n        cropPosition\n      }\n      terms {\n        id\n        name\n        slug\n      }\n      primaryTerms {\n        id\n        name\n        slug\n      }\n    }\n    dates {\n      begin\n      end\n      date\n    }\n    heroImage {\n      id\n      status\n      meta\n      alt\n      credits\n      cropPosition\n    }\n  }\n}"
+      "source": "query ($slug: String!) {\n  frontendSettings {\n    centerOfGravity\n    mapJsonUrl\n    taxMapping\n    suggestionsIntro\n    suggestionsIntroEvent\n    quickSearchInfo\n    suggestionsMetaDesc\n    suggestionsTandCInfo\n    defaultMetaDesc\n    taxonomies {\n      id\n      name\n      slug\n      terms {\n        id\n        hasReducedVisibility\n        iconKey\n        name\n        slug\n        color\n        taxonomyId\n        colorDark\n        _count\n      }\n    }\n  }\n  event(slug: $slug) {\n    id\n    title\n    slug\n    address\n    organiser\n    socialMedia\n    isFree\n    ticketFee\n    description\n    metaDesc\n    firstEventDate\n    lastEventDate\n    terms {\n      id\n      taxonomyId\n      iconKey\n      name\n      slug\n    }\n    locations {\n      id\n      title\n      slug\n      description\n      lat\n      lng\n      heroImage {\n        id\n        status\n        meta\n        alt\n        credits\n        cropPosition\n      }\n      address\n      terms {\n        id\n        name\n        slug\n        taxonomyId\n        iconKey\n      }\n      primaryTerms {\n        id\n        name\n        slug\n      }\n    }\n    dates {\n      begin\n      end\n      date\n    }\n    heroImage {\n      id\n      status\n      meta\n      alt\n      credits\n      cropPosition\n    }\n  }\n}"
     },
     {
       "name": "eventsQuery",

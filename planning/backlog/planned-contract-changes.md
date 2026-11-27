@@ -14,22 +14,9 @@ Rules for that round: the frontend fixture (`packages/api/test/fixtures/frontend
 - **Proof:** the two `[BUG] KB-13301` tests in `packages/api/test/integration/images/` turn normal; a new normal test: the right `nanoid` is accepted.
 - **Open for the owner:** argument shape (inside `connect` or a separate argument); expiry yes/no.
 
-## C-a. Venue address and terms on the event documents (joint round `joint-1`, owner decision D5)
-
-- **Today:** the public frontend document `frontendSettings+event` selects, per event venue, only the venue's title, slug, position and image. The venue's postal address cannot be shown, and the accessibility terms of the venue are not read there.
-- **Proposal:** the document gains `locations { address }` and `locations { terms { taxonomyId iconKey } }`. Additive: no field is removed or renamed, no other client has to change. The API selects `address` for the event venues in both the list and the single read; the single read already returned the venue's terms. The public view still returns only published venues.
-- **Affected:** `packages/api/src/dao/event.ts › eventDeclaration.includes` (`list`, `single`); the frontend document `frontendSettings+event` and its venue components. The fixture `packages/api/test/fixtures/frontend/documents.json` is re-recorded in WP3 of the round, after the frontend commit. Both sides deploy together.
-- **Proof:** `packages/api/test/integration/events/event-venue-address.test.ts` (address object, terms with `taxonomyId` and `iconKey`, unpublished venue absent, list answers the address); the contract tests C1/C7 after the re-record.
-- **Open for the owner:** none (decided as D5).
-
-## C-b. Venue social links: `socialMedia.bluesky` replaces `socialMedia.twitter` (joint round `joint-1`, owner decisions D1–D3)
-- **Today:** venues store `socialMedia.twitter`; the website's venue suggestion sends it and its venue page shows it; the admin form, the location import and export carry it.
-- **Proposal:** `socialMedia.bluesky` in its place everywhere. Stored `twitter` values stay in the data, hidden; an admin save and a re-import keep them. The import/export column is "Bluesky" at the same position; an old file's "Twitter" column is ignored. No GraphQL document changes (`socialMedia` is `JSON`), so the documents fixture does not see it.
-- **Affected:** website `components/modules/suggest-location.tsx`, `components/modules/location.tsx › links`; here the admin location form and writes, `packages/core/src/utils/import/index.ts`, the location import and export scripts, the seeds.
-- **Proof:** `packages/api/test/integration/location-import/retired-columns.test.ts`, the location export tests, `apps/backend/test/browser/locations/update.browser.test.tsx`; on the website `test/suggestions/location-form.test.tsx` and `test/locations/location-detail.test.tsx`.
-- **Open for the owner:** none (decided). Deploy with the website.
-
 ## 2. Done
 
 - `AuthUser.roles` and `AuthUser.permissions` removed (owner, 2026-11-23, API-D34; no client selected them).
 - `DataExport.ownerId` (nullable, as the column) and `DataImport.ownerId` (non-null) added (owner, 2026-11-27, additive: no client had to change; the admin app's export and import list queries select it).
+- `Event.locations` answers `address` in the list and the single read; the website's document `frontendSettings+event` selects `locations { address terms { taxonomyId iconKey } }` (owner, 2026-11-27, round `joint-1`; additive; `documents.json` re-recorded from website commit f5d261f). Deploy together with the website.
+- Venue social links: `socialMedia.bluesky` replaces `socialMedia.twitter` in the admin app, the location import and export and the website (owner, 2026-11-27, round `joint-1`; stored `twitter` values stay hidden; no document change). Deploy together with the website.
