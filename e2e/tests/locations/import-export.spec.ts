@@ -123,7 +123,7 @@ test.describe("Locations export and import @locations", () => {
     await expect(page).toHaveURL(/\/locations\/exports$/);
     const row = page.getByRole("row").filter({ hasText: "Vorschläge" });
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
-    await row.getByRole("link", { name: "View import" }).click();
+    await row.getByRole("link", { name: "View export" }).click();
     await expect(page).toHaveURL(new RegExp(`/locations/export/${exp.id}$`));
     await expect(
       page.getByText("Your export has been processed.")

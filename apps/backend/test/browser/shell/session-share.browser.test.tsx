@@ -17,11 +17,8 @@ import { authentication, user } from "~/services";
 import { Signup } from "~/pages/Signup/Signup";
 import { Header } from "~/components/app/Header";
 import { unauthenticated, useSessionMode } from "../../support/session";
-import {
-  locationHandlers,
-  userHandlers,
-  userListItem,
-} from "../../support/data";
+import { userHandlers, userListItem } from "../../support/data";
+import { eventListHandlers } from "../events/fixtures";
 import {
   fakeAuthTokens,
   fakeTokenPayload,
@@ -97,7 +94,7 @@ const watch = (r: { history: { location: { pathname: string } } }) => {
 };
 
 const FALLBACK = {
-  ...locationHandlers(),
+  ...eventListHandlers(),
   ...userHandlers({
     role: "administrator",
     list: [userListItem({ id: 7, email: "seven@test.local" })],
@@ -131,7 +128,7 @@ for (const strict of [false, true]) {
       const open = () => (tab = anotherTab());
 
       for (const [role, landing] of [
-        ["administrator", "/locations"],
+        ["administrator", "/events"],
         ["user", "/profile"],
       ] as const) {
         it(`a login message of another tab logs a tab on /login in and leads it to the page of the role: ${role}`, async () => {
@@ -189,7 +186,7 @@ for (const strict of [false, true]) {
         // messages arrive in the order they were posted: once the sentinel is taken over, the first one has been seen
         tab?.post(message(sentinel));
 
-        await expect.poll(() => r.history.location.pathname).toBe("/locations");
+        await expect.poll(() => r.history.location.pathname).toBe("/events");
         expect(login).toHaveBeenCalledTimes(1);
         expect(authentication.getAuthToken()?.token).toBe(
           sentinel.access.token
@@ -221,7 +218,7 @@ for (const strict of [false, true]) {
       });
 
       for (const [other, landing] of [
-        ["editor", "/locations"],
+        ["editor", "/events"],
         ["user", "/profile"],
       ] as const) {
         it(`a logged-in tab follows the login of another user to the page of the new role: ${other}`, async () => {
@@ -307,7 +304,7 @@ for (const strict of [false, true]) {
       it("a login of the tab itself is sent to the other tabs", async () => {
         session.setFallback({
           ...userHandlers({ role: "editor" }),
-          ...locationHandlers(),
+          ...eventListHandlers(),
         });
         const r = session.render({ route: "/login", strict });
         open();
@@ -319,7 +316,7 @@ for (const strict of [false, true]) {
         await userEvent.type(byId("password"), "a-password");
         await page.getByRole("button", { name: "Login", exact: true }).click();
 
-        await expect.poll(() => r.history.location.pathname).toBe("/locations");
+        await expect.poll(() => r.history.location.pathname).toBe("/events");
         await expect.poll(() => tab?.received.length).toBe(1);
         expect(tab?.received[0].reason).toBe("login");
         expect(tab?.received[0].access.token).toBe(
@@ -348,7 +345,7 @@ for (const strict of [false, true]) {
       it("a signup of the tab itself is sent to the other tabs, without a preview token", async () => {
         session.setFallback({
           ...userHandlers({ role: "user" }),
-          ...locationHandlers(),
+          ...eventListHandlers(),
         });
         session.render({ ui: <Signup />, strict });
         open();
@@ -584,7 +581,7 @@ for (const strict of [false, true]) {
       it("a login waits for the lock at most 30 seconds, then goes ahead without it", async () => {
         session.setFallback({
           ...userHandlers({ role: "editor" }),
-          ...locationHandlers(),
+          ...eventListHandlers(),
         });
         const r = session.render({ route: "/login", strict });
         release = await holdLock();
@@ -606,7 +603,7 @@ for (const strict of [false, true]) {
           vi.useRealTimers();
         }
 
-        await expect.poll(() => r.history.location.pathname).toBe("/locations");
+        await expect.poll(() => r.history.location.pathname).toBe("/events");
         expect(session.callsOf("authLogin")).toHaveLength(1);
       });
 
@@ -641,9 +638,7 @@ for (const strict of [false, true]) {
             })
           );
 
-          await expect
-            .poll(() => r.history.location.pathname)
-            .toBe("/locations");
+          await expect.poll(() => r.history.location.pathname).toBe("/events");
         });
 
         it("with BroadcastChannel a storage event 'logged-in' does not navigate (the tokens arrive as a message)", async () => {

@@ -24,6 +24,7 @@ import { UsersCreate } from "~/modules/Users/Create";
 import { ProfilePassword } from "~/modules/Profile/Password";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { ADMIN_USERS } from "../events/fixtures";
+import { settingsFixture } from "../../support/data";
 import { textbox } from "./helpers";
 
 export const never = () => new Promise<never>(() => undefined);
@@ -222,11 +223,11 @@ export const renderSettings = (
     handlers: {
       settings: {
         data: {
-          settings: [
-            setting(1, "contactEmail", "info@test.local"),
-            setting(2, "centerOfGravity", { lat: 52.5, lng: 13.4 }),
-            setting(3, "taxMapping", taxMapping),
-          ],
+          // every required setting is stored, so an unchanged form is valid
+          settings: settingsFixture({
+            centerOfGravity: { lat: 52.5, lng: 13.4 },
+            taxMapping,
+          }),
           modules: [],
         },
       },

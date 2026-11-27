@@ -242,7 +242,7 @@ describe("Admin list: a failed delete", () => {
             }
           ),
         row: /Month export/,
-        deleteButton: "Delete import",
+        deleteButton: "Delete export",
         op: "dataExportDelete",
       },
     ]),

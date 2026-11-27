@@ -11,7 +11,7 @@ import { test, expect } from "../../support/network";
 const emailEn = (page: import("@playwright/test").Page) =>
   page.getByRole("textbox", { name: "Email Address", exact: true });
 const emailDe = (page: import("@playwright/test").Page) =>
-  page.getByRole("textbox", { name: "Email-Adresse", exact: true });
+  page.getByRole("textbox", { name: "E-Mail-Adresse", exact: true });
 
 test.describe("UI language @admin", () => {
   test("choosing DE switches the login page to German (control)", async ({

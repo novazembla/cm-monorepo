@@ -17,6 +17,14 @@ describe("AuthenticationSessionActiveGate", () => {
     fallback: userHandlers({ role: "administrator" }),
   });
 
+  /** The state of a page load: the refresh cookie and the stored user are there, the tokens in memory are not. */
+  const pageLoadSession = async () => {
+    const first = await session.loginAs("administrator");
+    authentication.removeAuthToken();
+    authentication.removePreviewToken();
+    return first;
+  };
+
   it("without a local session on a private path it logs out and goes to /login (U-UI36)", async () => {
     const r = session.render({ route: "/users", gate: true });
 
@@ -51,7 +59,7 @@ describe("AuthenticationSessionActiveGate", () => {
   });
 
   it("with a valid local session it refreshes the token exactly once and keeps the path (U-UI36)", async () => {
-    const first = await session.loginAs("administrator");
+    const first = await pageLoadSession();
     const r = session.render({ route: "/users", gate: true });
 
     await expect
@@ -65,7 +73,7 @@ describe("AuthenticationSessionActiveGate", () => {
 
   describe("under StrictMode", () => {
     it("with a valid local session it refreshes the token exactly once and keeps the path (U-UI36)", async () => {
-      const first = await session.loginAs("administrator");
+      const first = await pageLoadSession();
       const r = session.render({ route: "/users", gate: true, strict: true });
 
       await expect

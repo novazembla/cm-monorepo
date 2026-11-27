@@ -200,7 +200,7 @@ for (const strict of [false, true]) {
         expect(r.history.location.pathname).toBe("/users");
       });
 
-      it("a reload whose refresh is refused ends on /login and never shows /locations", async () => {
+      it("a reload whose refresh is refused ends on /login and never shows /events", async () => {
         const release = await pageStart("administrator", () => REFRESH_REFUSED);
         const r = session.render({ route: "/users", gate: true, strict });
         const visited = watch(r);
@@ -216,7 +216,7 @@ for (const strict of [false, true]) {
             }
           ).state?.from?.pathname
         ).toBe("/users");
-        expect(visited).not.toContain("/locations");
+        expect(visited).not.toContain("/events");
         expect(session.store.getState().user.authenticated).toBe(false);
       });
 
@@ -264,7 +264,7 @@ for (const strict of [false, true]) {
         });
       }
 
-      it("a reload on / of a role-user session before the store saved the login lands on /profile, never on /locations", async () => {
+      it("a reload on / of a role-user session before the store saved the login lands on /profile, never on /events", async () => {
         const release = await pageStart("user");
         const r = session.render({ route: "/", gate: true, strict });
         const visited = watch(r);
@@ -276,7 +276,7 @@ for (const strict of [false, true]) {
           .toBe(true);
         await expect.poll(() => r.history.location.pathname).toBe("/profile");
 
-        expect(visited).not.toContain("/locations");
+        expect(visited).not.toContain("/events");
       });
     }
   );

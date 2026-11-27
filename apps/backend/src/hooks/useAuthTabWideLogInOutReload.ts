@@ -21,9 +21,9 @@ export const setTabWideAccessStatus = (loginStatus: TypeLoginStatus) => {
   }
 };
 
-/** The page a plain user may open (the same rule as the start route), else the first module. */
+/** The page a plain user may open (the same rule as the start route), else the events. */
 const landingOf = (role: string | undefined) =>
-  role === "user" ? "/profile" : "/locations";
+  role === "user" ? "/profile" : "/events";
 
 export const useAuthTabWideLogInOutReload = () => {
   const authenticated = useTypedSelector(({ user }) => user.authenticated);

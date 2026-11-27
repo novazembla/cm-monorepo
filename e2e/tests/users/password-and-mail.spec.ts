@@ -43,7 +43,7 @@ test.describe("Users password reset, verification and profile @users", () => {
 
     await expectLoginRefused(page, editor.email, editor.password);
     await login(page, editor.email, NEW_PASSWORD);
-    await expect(page).toHaveURL(/\/locations$/);
+    await expect(page).toHaveURL(/\/events$/);
     expect(network.blocked).toEqual([]);
   });
 
@@ -58,7 +58,7 @@ test.describe("Users password reset, verification and profile @users", () => {
       data: { emailVerified: false },
     });
     await loginWithSession(page, "editor");
-
+    // the alert is on the events list, where the login lands
     await expect(
       page.getByText("You have not confirmed your email address, yet.", {
         exact: false,
@@ -149,7 +149,7 @@ test.describe("Users password reset, verification and profile @users", () => {
 
     await expectLoginRefused(page, editor.email, editor.password);
     await login(page, editor.email, NEW_PASSWORD);
-    await expect(page).toHaveURL(/\/locations$/);
+    await expect(page).toHaveURL(/\/events$/);
     expect(network.blocked).toEqual([]);
   });
 });

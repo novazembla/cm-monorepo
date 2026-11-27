@@ -54,8 +54,8 @@ test.describe("Users administration @users", () => {
 
     await logout(page, "Administrator Test");
     await login(page, "neue.redakteurin@example.test", NEW_PASSWORD);
-    await expect(page).toHaveURL(/\/locations$/);
-    for (const name of ["Locations", "Events", "Tours"])
+    await expect(page).toHaveURL(/\/events$/);
+    for (const name of ["Events", "Locations", "Tours"])
       await expect(sidebarLink(page, name).first()).toBeVisible();
     await expect(sidebarLink(page, "Users")).toHaveCount(0);
     await expect(sidebarLink(page, "Settings")).toHaveCount(0);

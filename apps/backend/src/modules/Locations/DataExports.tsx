@@ -165,7 +165,7 @@ export const LocationsDataExports = () => {
         viewPath: `${moduleRootPath}/export/:id`,
         viewButtonLabel: t(
           "module.locations.exports.button.view",
-          "View import"
+          "View export"
         ),
         showDelete: true,
         canDelete: (cell, appUser) => {
@@ -177,8 +177,8 @@ export const LocationsDataExports = () => {
           );
         },
         deleteButtonLabel: t(
-          "module.locations.import.button.delete",
-          "Delete import"
+          "module.locations.exports.button.delete",
+          "Delete export"
         ),
         // deleteButtonComponent?: React.FC<any>;
 

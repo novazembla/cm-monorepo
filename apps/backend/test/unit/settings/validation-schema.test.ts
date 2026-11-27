@@ -8,7 +8,12 @@
  * schemas.
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { JSDOM } from "jsdom";
 import type { AnyObjectSchema } from "yup";
+import {
+  activeLanguages,
+  defaultLanguage,
+} from "~/config/internationalization";
 import {
   ROWS,
   expectField,
@@ -26,10 +31,15 @@ vi.mock("~/components/forms", () => ({
   MappedTaxonomiesPicker: () => null,
 }));
 
+const DEF = defaultLanguage as string;
+const OTHER = activeLanguages.find((l) => l !== DEF) as string;
+
 let settingFields: Record<string, { validationSchema: AnyObjectSchema }>;
 let getSettingsValidationSchema: () => AnyObjectSchema;
 
 beforeAll(async () => {
+  // the HTML rules parse the value with DOMParser; the unit project runs in node
+  (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
   await import("~/config/translations");
   ({ settingFields, getSettingsValidationSchema } = (await import(
     "~/config/settings"
@@ -39,32 +49,96 @@ beforeAll(async () => {
 const schemaOf = (key: string) => settingFields[key].validationSchema;
 
 describe("Settings validation schemas: text settings", () => {
-  // Each schema validates one field: the value of the setting, optional text. The field names of
-  // suggestionsIntroEvent and defaultMetaDesc are "suggestionsIntro" (copied schema, pinned as it is).
-  const textFields: Record<string, string> = {
-    contactEmail: "contactEmail",
-    contactInfo: "contactInfo",
-    suggestionsIntro: "suggestionsIntro",
-    suggestionsIntroEvent: "suggestionsIntro",
-    suggestionsTandCInfo: "suggestionsTandCInfo",
-    suggestionsMetaDesc: "suggestionsMetaDesc",
-    quickSearchInfo: "quickSearchInfo",
-    defaultMetaDesc: "suggestionsIntro",
-  };
+  // Only the default language is required; the other active language is optional.
+  const html = [
+    "suggestionsIntro",
+    "suggestionsIntroEvent",
+    "suggestionsTandCInfo",
+    "quickSearchInfo",
+    "defaultMetaDesc",
+  ];
 
-  for (const [setting, field] of Object.entries(textFields)) {
-    it(`${setting}: validates the field "${field}" as optional text`, async () => {
-      expect(Object.keys(schemaOf(setting).fields)).toEqual([field]);
-      // the e-mail setting also has the address rule: blank text and 0 are no address, so they are not probed
+  it("contactEmail: a required e-mail address", async () => {
+    expect(Object.keys(schemaOf("contactEmail").fields)).toEqual([
+      "contactEmail",
+    ]);
+    // blank text and 0 are no address, so they are not probed
+    await expectField(
+      schemaOf("contactEmail"),
+      "contactEmail",
+      {},
+      ROWS.requiredString,
+      ["space", "zero"]
+    );
+    expect(
+      await outcomeAt(schemaOf("contactEmail"), "contactEmail", {
+        contactEmail: "nobody",
+      })
+    ).toEqual(expectedOutcome("email", "contactEmail"));
+  });
+
+  it("contactInfo: required HTML with visible text", async () => {
+    expect(Object.keys(schemaOf("contactInfo").fields)).toEqual([
+      "contactInfo",
+    ]);
+    for (const value of ["", "<p></p>", undefined])
+      expect(
+        await outcomeAt(schemaOf("contactInfo"), "contactInfo", {
+          contactInfo: value,
+        }),
+        String(value)
+      ).toEqual(expectedOutcome("requiredKey", "contactInfo"));
+    expect(
+      await outcomeAt(schemaOf("contactInfo"), "contactInfo", {
+        contactInfo: "<p>Kulturamt</p>",
+      })
+    ).toBe("valid");
+  });
+
+  for (const setting of html) {
+    it(`${setting}: one field per language, the default language required HTML`, async () => {
+      expect(Object.keys(schemaOf(setting).fields).sort()).toEqual(
+        [`${setting}_${DEF}`, `${setting}_${OTHER}`].sort()
+      );
+      for (const value of ["", "<p></p>", undefined])
+        expect(
+          await outcomeAt(schemaOf(setting), `${setting}_${DEF}`, {
+            [`${setting}_${DEF}`]: value,
+          }),
+          String(value)
+        ).toEqual(expectedOutcome("requiredKey", `${setting}_${DEF}`));
+      expect(
+        await outcomeAt(schemaOf(setting), `${setting}_${DEF}`, {
+          [`${setting}_${DEF}`]: "<p>Text</p>",
+        })
+      ).toBe("valid");
       await expectField(
         schemaOf(setting),
-        field,
+        `${setting}_${OTHER}`,
         {},
-        ROWS.optionalString,
-        setting === "contactEmail" ? ["space", "zero"] : []
+        ROWS.optionalString
       );
     });
   }
+
+  it("suggestionsMetaDesc: one field per language, the default language required text", async () => {
+    const schema = schemaOf("suggestionsMetaDesc");
+    expect(Object.keys(schema.fields).sort()).toEqual(
+      [`suggestionsMetaDesc_${DEF}`, `suggestionsMetaDesc_${OTHER}`].sort()
+    );
+    await expectField(
+      schema,
+      `suggestionsMetaDesc_${DEF}`,
+      {},
+      ROWS.requiredString
+    );
+    await expectField(
+      schema,
+      `suggestionsMetaDesc_${OTHER}`,
+      {},
+      ROWS.optionalString
+    );
+  });
 });
 
 describe("Settings validation schemas: map centre", () => {
@@ -133,15 +207,19 @@ describe("Settings validation schemas: mapped taxonomies", () => {
 });
 
 describe("Settings validation schema: the Settings screen's combined schema", () => {
-  it("joins the fields of all settings; the two copies of 'suggestionsIntro' become one field", () => {
+  it("joins the fields of all settings: the multilingual ones per language", () => {
     expect(Object.keys(getSettingsValidationSchema().fields).sort()).toEqual(
       [
         "contactEmail",
         "contactInfo",
-        "suggestionsIntro",
-        "suggestionsTandCInfo",
-        "suggestionsMetaDesc",
-        "quickSearchInfo",
+        ...[
+          "suggestionsIntro",
+          "suggestionsIntroEvent",
+          "suggestionsTandCInfo",
+          "suggestionsMetaDesc",
+          "quickSearchInfo",
+          "defaultMetaDesc",
+        ].flatMap((key) => [`${key}_${DEF}`, `${key}_${OTHER}`]),
         "lat",
         "lng",
         "typeOfInstitution",
@@ -153,7 +231,7 @@ describe("Settings validation schema: the Settings screen's combined schema", ()
     );
   });
 
-  it("an empty submit reports the map centre and the five mappings", async () => {
+  it("an empty submit reports every required setting: the default language of the multilingual ones, the map centre and the five mappings", async () => {
     const err: any = await getSettingsValidationSchema()
       .validate({}, { abortEarly: false })
       .catch((e) => e);
@@ -161,6 +239,16 @@ describe("Settings validation schema: the Settings screen's combined schema", ()
       [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
     ).toEqual(
       [
+        "contactEmail",
+        "contactInfo",
+        ...[
+          "suggestionsIntro",
+          "suggestionsIntroEvent",
+          "suggestionsTandCInfo",
+          "suggestionsMetaDesc",
+          "quickSearchInfo",
+          "defaultMetaDesc",
+        ].map((key) => `${key}_${DEF}`),
         "accessibility",
         "eventType",
         "lat",
@@ -175,6 +263,17 @@ describe("Settings validation schema: the Settings screen's combined schema", ()
   it("a complete submit is valid", async () => {
     const values = {
       contactEmail: "a@example.org",
+      contactInfo: "<p>Contact</p>",
+      ...Object.fromEntries(
+        [
+          "suggestionsIntro",
+          "suggestionsIntroEvent",
+          "suggestionsTandCInfo",
+          "suggestionsMetaDesc",
+          "quickSearchInfo",
+          "defaultMetaDesc",
+        ].map((key) => [`${key}_${DEF}`, "<p>Text</p>"])
+      ),
       lat: 52.5,
       lng: 13.4,
       typeOfInstitution: "a",

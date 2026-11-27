@@ -11,7 +11,8 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { useSessionMode } from "../../support/session";
-import { locationHandlers, userHandlers } from "../../support/data";
+import { userHandlers } from "../../support/data";
+import { eventListHandlers } from "../events/fixtures";
 import { present } from "../../support/narrow";
 
 const byId = (id: string) =>
@@ -22,7 +23,7 @@ describe("AuthenticationSessionActiveGate with the lazy private layout", () => {
 
   it("a login that loads the private layout for the first time sends no authRefresh", async () => {
     session.setHandlers({
-      ...locationHandlers(),
+      ...eventListHandlers(),
       ...userHandlers({ role: "editor" }),
     });
     const r = session.render({ route: "/login", gate: true });
@@ -34,13 +35,13 @@ describe("AuthenticationSessionActiveGate with the lazy private layout", () => {
     await userEvent.type(byId("password"), "a-password");
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
-    await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    await expect.poll(() => r.history.location.pathname).toBe("/events");
     await expect
-      .element(page.getByRole("heading", { name: "Locations", level: 2 }))
+      .element(page.getByRole("heading", { name: "Events", level: 2 }))
       .toBeVisible();
     // The extra refresh would start with the first mount of the layout, together with its list query.
     await expect
-      .poll(() => session.callsOf("locations").length)
+      .poll(() => session.callsOf("events").length)
       .toBeGreaterThan(0);
     expect(session.callsOf("authRefresh")).toHaveLength(0);
   });

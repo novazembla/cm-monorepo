@@ -57,7 +57,7 @@ describe("AuthenticationSessionActiveGate after a handover from another tab", ()
     expect(session.callsOf("authRefresh")).toHaveLength(1);
   });
 
-  it("[BUG] KB-18701 a tab that already holds a valid access token received from another tab sends no authRefresh on page load", async () => {
+  it("a tab that already holds a valid access token received from another tab sends no authRefresh on page load", async () => {
     await pageLoadState();
     const handed = fakeAuthTokens("administrator", {
       accessExpiresInMs: NEWER,

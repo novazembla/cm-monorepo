@@ -74,7 +74,7 @@ test.describe("Events export and import @events", () => {
     await expect(page).toHaveURL(/\/events\/exports$/);
     const row = page.getByRole("row").filter({ hasText: "Entwürfe" });
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
-    await row.getByRole("link", { name: "View import" }).click();
+    await row.getByRole("link", { name: "View export" }).click();
     await expect(page).toHaveURL(new RegExp(`/events/export/${exp.id}$`));
     await expect(
       page.getByText("Your export has been processed.")

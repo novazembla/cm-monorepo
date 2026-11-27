@@ -266,7 +266,7 @@ const renderOwnExport = () =>
   });
 
 describe("Locations exports list (DataExports), a contributor's own export", () => {
-  it("[BUG] A8 a contributor can delete their own export on the locations exports list (L-UI32)", async () => {
+  it("a contributor can delete their own export on the locations exports list (L-UI32)", async () => {
     const r = renderOwnExport();
     const row = page.getByRole("row", { name: /Meine Orte/ });
     await expect
@@ -277,11 +277,11 @@ describe("Locations exports list (DataExports), a contributor's own export", () 
     });
 
     await expect
-      .element(row.getByRole("button", { name: "Delete import" }), BUG_ASSERT)
+      .element(row.getByRole("button", { name: "Delete export" }))
       .toBeEnabled();
   });
 
-  it('"View import" on a contributor\'s own location export is disabled and is not a link (L-UI32)', async () => {
+  it('"View export" on a contributor\'s own location export is disabled and is not a link (L-UI32)', async () => {
     renderOwnExport();
     const row = page.getByRole("row", { name: /Meine Orte/ });
     await expect
@@ -289,7 +289,7 @@ describe("Locations exports list (DataExports), a contributor's own export", () 
       .toBeVisible();
 
     // owner: the action looks disabled and does not navigate (it is not an active router link)
-    const view = row.getByLabelText("View import");
+    const view = row.getByLabelText("View export");
     await expect.element(view).toHaveAttribute("disabled");
     await expect.element(view, BUG_ASSERT).not.toHaveAttribute("href");
   });

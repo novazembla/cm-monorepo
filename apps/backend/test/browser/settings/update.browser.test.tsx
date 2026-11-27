@@ -13,6 +13,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import {
+  activeLanguages,
+  defaultLanguage,
+} from "~/config/internationalization";
 import { SettingsUpdate } from "~/modules/Settings/Update";
 import { SettingsLoader } from "~/components/app/SettingsLoader";
 import { Footer } from "~/components/app/Footer";
@@ -87,7 +91,11 @@ const UNCHANGED: SentSetting[] = [
   {
     key: "suggestionsIntroEvent",
     scope: "settings",
-    value: { de: "<p>Schlagen Sie eine Veranstaltung vor.</p>", en: "" },
+    // saved in the default language; the other active language was left empty
+    value: {
+      ...Object.fromEntries(activeLanguages.map((lang) => [lang, ""])),
+      [defaultLanguage]: "<p>Schlagen Sie eine Veranstaltung vor.</p>",
+    },
   },
   {
     key: "suggestionsTandCInfo",

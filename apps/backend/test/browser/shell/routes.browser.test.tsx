@@ -20,12 +20,8 @@ import { authentication, user } from "~/services";
 import { renderAppRoutes } from "../../support/routes";
 import { renderWithProviders } from "../../support/render";
 import { fakeAuthTokens } from "../../support/tokens";
-import {
-  locationHandlers,
-  userHandlers,
-  userListItem,
-  type Role,
-} from "../../support/data";
+import { eventListHandlers } from "../events/fixtures";
+import { userHandlers, userListItem, type Role } from "../../support/data";
 
 describe("RoutePrivate", () => {
   it("logged out on /users goes to /login and remembers where it came from (U-UI20)", async () => {
@@ -70,14 +66,14 @@ describe("RoutePrivate", () => {
 });
 
 describe("RoutePublic and RouteHome", () => {
-  it("logged in on /login the public route sends the user to the start route /locations (U-UI21)", async () => {
+  it("logged in on /login the public route sends the user to the start route /events (U-UI21)", async () => {
     const r = renderAppRoutes({
       route: "/login",
       user: "editor",
-      handlers: { ...locationHandlers(), ...userHandlers({ role: "editor" }) },
+      handlers: { ...eventListHandlers(), ...userHandlers({ role: "editor" }) },
     });
 
-    await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    await expect.poll(() => r.history.location.pathname).toBe("/events");
   });
 
   it("logged out the public routes show their page (U-UI21)", async () => {
@@ -89,14 +85,14 @@ describe("RoutePublic and RouteHome", () => {
     expect(r.history.location.pathname).toBe("/forgot-password");
   });
 
-  it("the root path sends a logged-in user to /locations (U-UI21)", async () => {
+  it("the root path sends a logged-in user to /events (U-UI21)", async () => {
     const r = renderAppRoutes({
       route: "/",
       user: "editor",
-      handlers: { ...locationHandlers(), ...userHandlers({ role: "editor" }) },
+      handlers: { ...eventListHandlers(), ...userHandlers({ role: "editor" }) },
     });
 
-    await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    await expect.poll(() => r.history.location.pathname).toBe("/events");
   });
 
   it("the root path sends a logged-in role user to /profile (U-UI22)", async () => {
@@ -113,14 +109,14 @@ describe("RoutePublic and RouteHome", () => {
   });
 
   for (const role of ["administrator", "contributor"] as const) {
-    it(`the root path sends a logged-in ${role} to /locations (U-UI21)`, async () => {
+    it(`the root path sends a logged-in ${role} to /events (U-UI21)`, async () => {
       const r = renderAppRoutes({
         route: "/",
         user: role,
-        handlers: { ...locationHandlers(), ...userHandlers({ role }) },
+        handlers: { ...eventListHandlers(), ...userHandlers({ role }) },
       });
 
-      await expect.poll(() => r.history.location.pathname).toBe("/locations");
+      await expect.poll(() => r.history.location.pathname).toBe("/events");
     });
   }
 
@@ -140,15 +136,15 @@ describe("RoutePublic and RouteHome", () => {
     });
 
     for (const role of ["administrator", "contributor"] as const) {
-      it(`the root path sends a logged-in ${role} to /locations (U-UI21)`, async () => {
+      it(`the root path sends a logged-in ${role} to /events (U-UI21)`, async () => {
         const r = renderAppRoutes({
           route: "/",
           user: role,
-          handlers: { ...locationHandlers(), ...userHandlers({ role }) },
+          handlers: { ...eventListHandlers(), ...userHandlers({ role }) },
           strict: true,
         });
 
-        await expect.poll(() => r.history.location.pathname).toBe("/locations");
+        await expect.poll(() => r.history.location.pathname).toBe("/events");
       });
     }
   });
@@ -161,8 +157,8 @@ describe("RoutePublic and RouteHome", () => {
 });
 
 const NAV = [
-  "Locations",
   "Events",
+  "Locations",
   "Tours",
   "Pages",
   "Taxonomies",
@@ -172,8 +168,8 @@ const NAV = [
 ];
 const LINKS_PER_ROLE: Record<Role, string[]> = {
   administrator: NAV,
-  editor: ["Locations", "Events", "Tours", "Pages", "Taxonomies", "Homepage"],
-  contributor: ["Locations", "Events", "Tours", "Pages", "Homepage"],
+  editor: ["Events", "Locations", "Tours", "Pages", "Taxonomies", "Homepage"],
+  contributor: ["Events", "Locations", "Tours", "Pages", "Homepage"],
   user: ["Homepage"],
 };
 const navLinkNames = () =>
@@ -333,15 +329,15 @@ describe("Header", () => {
     expect(r.history.location.pathname).toBe("/profile");
   });
 
-  it("the logo link goes to /locations (U-UI24)", async () => {
+  it("the logo link goes to /events (U-UI24)", async () => {
     const r = renderWithProviders(<Header />, {
-      route: "/events",
+      route: "/locations",
       user: "editor",
     });
 
     await page.getByRole("link", { name: "CultureMap" }).click();
 
-    expect(r.history.location.pathname).toBe("/locations");
+    expect(r.history.location.pathname).toBe("/events");
   });
 });
 

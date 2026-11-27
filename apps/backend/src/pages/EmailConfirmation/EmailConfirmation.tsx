@@ -115,7 +115,7 @@ export const EmailConfirmation = () => {
   const buttonDashboardLogin = (
     <Text>
       <Button textDecoration="none" asChild>
-        <RouterLink to={isLoggedIn() ? "/locations" : "/login"}>
+        <RouterLink to={isLoggedIn() ? "/events" : "/login"}>
           {isLoggedIn()
             ? t("page.emailconfirmation.button_goto_backend", "Goto backend")
             : t("page.emailconfirmation.button_goto_login", "Goto login")}

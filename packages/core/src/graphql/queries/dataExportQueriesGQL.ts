@@ -19,6 +19,7 @@ export const dataExportsQueryGQL = gql`
         id
         title
         status
+        ownerId
         updatedAt
       }
       totalCount

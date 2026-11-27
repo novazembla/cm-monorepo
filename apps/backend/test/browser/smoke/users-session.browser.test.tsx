@@ -11,24 +11,36 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { PublishStatus } from "@culturemap/core";
 import { authentication } from "~/services";
 import {
   forbidden,
   unauthenticated,
   useSessionMode,
 } from "../../support/session";
-import {
-  locationHandlers,
-  userHandlers,
-  userListItem,
-} from "../../support/data";
+import { userHandlers, userListItem } from "../../support/data";
+import { eventListHandlers } from "../events/fixtures";
+
+const EVENT_ROW = {
+  id: 1,
+  ownerId: 2,
+  title: { de: "Jazz night (de)", en: "Jazz night" },
+  slug: { de: "jazz-night", en: "jazz-night-en" },
+  status: PublishStatus.DRAFT,
+  description: { de: "", en: "" },
+  isFree: false,
+  isImported: false,
+  meta: {},
+  updatedAt: "2030-01-01T10:00:00.000Z",
+  dates: [],
+};
 
 describe("session mode", () => {
   const session = useSessionMode();
 
-  it("a successful login through the Login page lands on the start route /locations", async () => {
+  it("a successful login through the Login page lands on the start route /events", async () => {
     session.setHandlers({
-      ...locationHandlers(),
+      ...eventListHandlers([EVENT_ROW]),
       ...userHandlers({ role: "editor" }),
     });
     const r = session.render({ route: "/login" });
@@ -43,8 +55,8 @@ describe("session mode", () => {
     );
     await page.getByRole("button", { name: "Login" }).click();
 
-    await expect.poll(() => r.history.location.pathname).toBe("/locations");
-    await expect.element(page.getByText("House by the lake")).toBeVisible();
+    await expect.poll(() => r.history.location.pathname).toBe("/events");
+    await expect.element(page.getByText("Jazz night")).toBeVisible();
     expect(session.callsOf("authLogin")).toHaveLength(1);
     expect(session.lastCall("authLogin")?.variables).toEqual({
       scope: "backend",
@@ -56,7 +68,7 @@ describe("session mode", () => {
       appUserData: { id: 2, role: "editor" },
     });
     expect(localStorage.getItem("loginStatus")).toBe("logged-in");
-    expect(session.lastCall("locations")?.authorization).toBe(
+    expect(session.lastCall("events")?.authorization).toBe(
       `Bearer ${authentication.getAuthToken()?.token}`
     );
   });

@@ -23,7 +23,7 @@ const byId = (id: string) =>
 describe("Login with session mode", () => {
   const session = useSessionMode();
 
-  it("a login logs out first, sends authLogin with the scope, and lands on /locations (U-UI3)", async () => {
+  it("a login logs out first, sends authLogin with the scope, and lands on /events (U-UI3)", async () => {
     session.setHandlers({
       ...locationHandlers(),
       ...userHandlers({ role: "editor" }),
@@ -39,7 +39,7 @@ describe("Login with session mode", () => {
     await userEvent.type(byId("password"), "a-password");
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
-    await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    await expect.poll(() => r.history.location.pathname).toBe("/events");
     expect(session.callsOf("authLogin")).toHaveLength(1);
     expect(session.lastCall("authLogin")?.variables).toEqual({
       scope: "backend",

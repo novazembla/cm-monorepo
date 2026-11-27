@@ -5,7 +5,7 @@ The API side of authentication is in `docs/rules/auth.md`.
 ## Session
 
 **Admin app session**
-A `FORBIDDEN` answer shows the error and keeps the session. Role `user` lands on `/profile`, other roles on their start page.
+A `FORBIDDEN` answer shows the error and keeps the session. Role `user` lands on `/profile`, other roles on Events (`/events`), the first entry of the navigation.
 
 **Client retries**
 The admin app retries queries only, on a network error without an answer or on HTTP 408, 429, 502, 503 or 504. It never retries 3xx, other 4xx or 5xx, or GraphQL errors in a 200 answer. Mutations are never retried, except `authRefresh` on a network error without an answer or a 503 (a 502 or 504 may mean the API already rotated the token). At most 3 sends; `Retry-After` (seconds or a date) is honoured up to 20 s, and the API exposes that header to the browser.
@@ -48,7 +48,7 @@ The path map is built once per screen and is never rebuilt on a language switch,
 Only the active languages are accepted. An empty translation is shown empty, not replaced by the other language. The language chosen with the language buttons is kept in the browser (`localStorage`) and is the start language of the next visit.
 
 **Required fields**
-A field carries the required star exactly when its form rule requires it; an empty starred field is refused with a message at that field. One exception is open: the Settings screen stars every setting although most have no required rule (see the open entry in `docs/known-bugs/admin-app.md`). The import "CSV File" is required: an import without a file is refused with its own message. Location offers and accessibility information allow 750 characters, like their counters.
+A field carries the required star exactly when its form rule requires it; an empty starred field is refused with a message at that field. On the Settings screen a multilingual setting is required in the default language only. The import "CSV File" is required: an import without a file is refused with its own message. Location offers and accessibility information allow 750 characters, like their counters.
 
 **CSV mapping after assignment**
 The column-mapping selects of an import are disabled once the import is past the assign stage. The mapping sent with "Schedule" always passes the required-column check. Every column of an uploaded file, unknown or empty headers included, has a select on the event and location column-assignment screens, and "Schedule" needs each one assigned to a known field.

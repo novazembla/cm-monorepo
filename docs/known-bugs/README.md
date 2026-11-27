@@ -44,7 +44,6 @@ Shared causes in code (rules above). `check-bugs --pattern <slug>` lists the bug
 
 | Pattern | What goes wrong | Code (every copy) | Generic fix |
 |---|---|---|---|
-| `star-hardcoded-not-schema` | the required star comes from a hard-coded prop (`isRequired`) instead of the schema, so star and rule disagree | `apps/backend/src/modules/Settings/forms/UpdateForm.tsx` (hand-set stars) | derive the star from the schema (`yupIsFieldRequired`) everywhere |
 
 ## Area notes
 

@@ -246,7 +246,7 @@ test.describe("Events screenshots @events @visual", () => {
     await page
       .getByRole("row")
       .filter({ hasText: "Export Mai" })
-      .getByRole("link", { name: "View import" })
+      .getByRole("link", { name: "View export" })
       .click();
     await expect(page).toHaveURL(new RegExp(`/events/export/${exp.id}$`));
     await expect(

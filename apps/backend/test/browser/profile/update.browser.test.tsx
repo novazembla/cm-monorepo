@@ -12,11 +12,8 @@ import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";
 import type { GqlHandler } from "../../support/apollo";
-import {
-  locationHandlers,
-  userHandlers,
-  userProfileFixture,
-} from "../../support/data";
+import { userHandlers, userProfileFixture } from "../../support/data";
+import { eventListHandlers } from "../events/fixtures";
 import {
   BUG_ASSERT,
   reserveHeaderSpace,
@@ -92,7 +89,7 @@ describe("Profile Update", () => {
     let changed = false;
     const base = userHandlers({ role: "editor" });
     const handlers = {
-      ...locationHandlers(),
+      ...eventListHandlers(),
       ...base,
       userProfileUpdate: (v: any) => {
         changed = true;
@@ -125,8 +122,8 @@ describe("Profile Update", () => {
         "the userProfileUpdate call"
       ).variables.data.email
     ).toBe("other@test.local");
-    // the alert sits on the Locations list
-    await userEvent.click(page.getByRole("link", { name: "Locations" }));
+    // the alert sits on the Events list, the start page
+    await userEvent.click(page.getByRole("link", { name: "Events" }));
     await expect.element(page.getByText(ALERT, { exact: false })).toBeVisible();
   });
 

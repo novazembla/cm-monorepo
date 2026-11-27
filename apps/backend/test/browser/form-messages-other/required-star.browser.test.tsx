@@ -12,7 +12,7 @@
  *   asserts that the field is on the form and whether a message shows. No form needs one today.
  * - Green twin of `test/unit/users/validation-schemas.test.ts › yupIsFieldRequired`, which reads yup internals.
  *
- * The Settings screen stars every setting (KB-20501).
+ * The Settings screen is covered in form-messages-other/settings-dashboard.browser.test.tsx.
  */
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";

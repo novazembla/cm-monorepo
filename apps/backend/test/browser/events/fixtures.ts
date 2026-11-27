@@ -24,6 +24,16 @@ export const eventTypeTaxonomy = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** The Events list query (`events`) answering an empty list: what a screen that lands on /events needs. */
+export const eventListHandlers = (list: Record<string, unknown>[] = []) => ({
+  events: {
+    data: {
+      events: { events: list, totalCount: list.length },
+      moduleTaxonomies: [eventTypeTaxonomy()],
+    },
+  },
+});
+
 /**
  * One event as returned by the Update screen's `event` query.
  * Default: id 12, owner = editor (2), PUBLISHED, one date 2030-05-01 10:00–18:00 Berlin (CEST),

@@ -725,9 +725,14 @@ export const ModuleForm = ({
                           return (
                             <TimeField
                               onChange={(event, time) => {
+                                // an overnight end keeps its own day; a stored end that is no date
+                                // (the field then shows its default value) is built on the row's day
+                                const stored = getValues(`dates[${index}].end`);
                                 onChange(
                                   atTime(
-                                    getValues(`dates[${index}].date`),
+                                    isValidDate(stored)
+                                      ? stored
+                                      : getValues(`dates[${index}].date`),
                                     time
                                   )
                                 );

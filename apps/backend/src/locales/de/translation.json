@@ -203,7 +203,7 @@
   },
   "general": {
     "error": {
-      "requestfailed": "Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut.",
+      "requestfailed": "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "title": "Es tut uns leid"
     },
     "readerror": {
@@ -281,7 +281,7 @@
     "suggestion": {
       "fieldName": {
         "comments": "Kartenpunktvorschlagende(r): Anmerkungen",
-        "email": "Kartenpunktvorschlagende(r): Emailadresse",
+        "email": "Kartenpunktvorschlagende(r): E-Mail-Adresse",
         "name": "Kartenpunktvorschlagende(r): Name",
         "phone": "Suggester's phone number",
         "suggestionImageRightsConfirmation": "Kartenpunktvorschlagende(r): Bestätigt, dass das Bild veröffentlicht werden darf.",
@@ -547,7 +547,8 @@
       },
       "exports": {
         "button": {
-          "view": "Import ansehen"
+          "delete": "Export löschen",
+          "view": "Export ansehen"
         }
       },
       "fields": {
@@ -565,8 +566,8 @@
             "city": "Stadt",
             "co": "C/O",
             "contactInformation": "Kontaktinformation",
-            "email1": "Email Adresse (1)",
-            "email2": "Email Adresse (2)",
+            "email1": "E-Mail-Adresse (1)",
+            "email2": "E-Mail-Adresse (2)",
             "eventLocationId": "ID des korrespondierenden Veranstaltungsortes auf berlin.de",
             "facebook": "Facebook",
             "houseNumber": "Hausnummer",
@@ -704,9 +705,9 @@
       },
       "data": {
         "title": {
-          "email": "Email Adresse",
+          "email": "E-Mail-Adresse",
           "emailverificationstatus": {
-            "notverified": "Sie haben Ihre E-Mail-Adresse nicht bestätigt. Überprüfe deinen Posteingang!",
+            "notverified": "Sie haben Ihre E-Mail-Adresse nicht bestätigt. Überprüfen Sie Ihren Posteingang!",
             "status": "E-Mail-Bestätigungsstatus",
             "verified": "Sie haben Ihre E-Mail-Adresse bestätigt"
           },
@@ -911,7 +912,7 @@
         "update": {
           "field": {
             "label": {
-              "email": "Email Adresse",
+              "email": "E-Mail-Adresse",
               "firstName": "Vorname",
               "lastName": "Nachname",
               "ownsContentOnDelete": "Dieser NutzerIn die Inhalte der gelöschter NutzerInnen zuweisen",
@@ -921,7 +922,7 @@
               "userBanned": "NutzerIn sperren"
             },
             "placeholder": {
-              "email": "Email Adresse der NutzerIn",
+              "email": "E-Mail-Adresse der NutzerIn",
               "firstName": "Vorname der NutzerIn",
               "lastName": "Nachname der NutzerIn",
               "role": "Rolle der NutzerIn"
@@ -947,14 +948,14 @@
       "requestanotheremail": "Neue Bestätigungsmail anfordern.",
       "requestsuccessexplanation": "Wir haben Ihnen eine weitere E-Mail gesendet. Bitte überprüfen Sie Ihren Posteingang.",
       "requestsuccesstitles": "Vielen Dank",
-      "youCanNowLogin": "Ihre Email wurde bestätigt."
+      "youCanNowLogin": "Ihre E-Mail-Adresse wurde bestätigt."
     },
     "login": {
       "error": "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "forgot_your_password": "Passwort vergessen?",
       "form_button_login": "Anmeldung",
-      "form_field_login_label": "Email-Adresse",
-      "form_field_login_placeholder": "Geben Sie bitte Ihre Email-Adresse ein",
+      "form_field_login_label": "E-Mail-Adresse",
+      "form_field_login_placeholder": "Geben Sie bitte Ihre E-Mail-Adresse ein",
       "form_field_password_label": "Ihr Passwort",
       "form_field_password_placeholder": "Bitte geben Sie Ihr Passwort ein",
       "no_account_prompt": "Sie haben kein Konto?",
@@ -964,10 +965,10 @@
     },
     "passwordrequest": {
       "back_to_login": "Zurück zur Anmeldung",
-      "error": "Die Zurücksetzung ist fehlgeschlagen. Bitte versuche es erneut.",
+      "error": "Die Zurücksetzung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "form_button_submit": "Link zum Zurücksetzen anfordern",
-      "form_field_email_label": "Email-Adresse",
-      "form_field_email_placeholder": "Geben Sie bitte Ihre Email-Adresse ein",
+      "form_field_email_label": "E-Mail-Adresse",
+      "form_field_email_placeholder": "Geben Sie bitte Ihre E-Mail-Adresse ein",
       "info": "Geben Sie Ihre registrierte E-Mail-Adresse ein, um einen Link zum Zurücksetzen des Passworts per E-Mail anzufordern.",
       "requestInYourEmail": "Falls diese E-Mail-Adresse registriert ist, haben wir einen Link zum Zurücksetzen des Passworts an sie gesendet. Bitte prüfen Sie Ihr Postfach und klicken Sie auf den Link.",
       "thankyou": "Vielen dank!",
@@ -977,13 +978,13 @@
       "back_to_login": "Zurück zum Login",
       "button_goto_login": "Zum Login",
       "form_button_submit": "Passwort ändern",
-      "form_field_password_confirm_placeholder": "Bitte bestätigen Sie ihr Passwort",
-      "form_field_password_confirmation_label": "Bitte bestätigen Sie ihr neues Passwort",
+      "form_field_password_confirm_placeholder": "Bitte bestätigen Sie Ihr Passwort",
+      "form_field_password_confirmation_label": "Bitte bestätigen Sie Ihr neues Passwort",
       "form_field_password_label": "Neues Passwort",
-      "form_field_password_placeholder": "Bitte geben Sie ihr Passwort ein",
+      "form_field_password_placeholder": "Bitte geben Sie Ihr Passwort ein",
       "info": "Geben Sie Ihr neues Passwort ein und bestätigen Sie es im zweiten Feld.",
-      "title": "Setze dein Passwort zurück",
-      "youCanNowLogin": "Dein Passwort wurde zurück gesetzt.",
+      "title": "Setzen Sie Ihr Passwort zurück",
+      "youCanNowLogin": "Ihr Passwort wurde zurückgesetzt.",
       "youPasswordHasBeenResetPleaseReauthenticate": "Ihr Passwort wurde geändert. Bitte melden Sie sich erneut an."
     },
     "register": {
@@ -997,8 +998,8 @@
       "form_field_lastName_placeholder": "Ihr Nachname",
       "form_field_password_label": "Ihr Passwort",
       "form_field_password_placeholder": "Bitte geben Sie Ihr Passwort ein",
-      "form_field_registration_label": "Email Adresse",
-      "form_field_registration_placeholder": "Geben Sie bitte Ihre Email-Adresse ein",
+      "form_field_registration_label": "E-Mail-Adresse",
+      "form_field_registration_placeholder": "Geben Sie bitte Ihre E-Mail-Adresse ein",
       "profileimage": "Profilbild",
       "prompt": "Bitte füllen Sie das Formular aus, um sich als neue NutzerIn zu registrieren.",
       "title": "Als neue NutzerIn registrieren"
@@ -1039,7 +1040,7 @@
       "label": "Kartenmitte (Georeferenzierung)"
     },
     "contactEmail": {
-      "label": "Kontakt Email Adresse (erhält Kartenpunktvorschlagsnotifikationen)"
+      "label": "Kontakt-E-Mail-Adresse (erhält Kartenpunktvorschlagsnotifikationen)"
     },
     "contactInfo": {
       "label": "Kontaktinformation für technische Fragen"
@@ -1152,8 +1153,8 @@
     },
     "fields": {
       "label": {
-        "email": "Emailadresse",
-        "email verified": "Emailadresse bestätigt",
+        "email": "E-Mail-Adresse",
+        "email verified": "E-Mail-Adresse bestätigt",
         "firstName": "Vorname",
         "lastName": "Nachname",
         "role": "Rolle"

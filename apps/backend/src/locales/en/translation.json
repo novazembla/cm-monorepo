@@ -547,7 +547,8 @@
       },
       "exports": {
         "button": {
-          "view": "View import"
+          "delete": "Delete export",
+          "view": "View export"
         }
       },
       "fields": {

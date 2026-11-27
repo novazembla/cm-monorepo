@@ -11,6 +11,7 @@ import { ChakraProvider, Field } from "@chakra-ui/react";
 import i18n from "i18next";
 import { FieldErrorMessage } from "~/components/forms/FieldErrorMessage";
 import { system } from "~/theme/system";
+import deTranslation from "~/locales/de/translation.json";
 import { renderWithProviders } from "../../support/render";
 
 type Message = string | { key: string; values: Record<string, unknown> };
@@ -195,6 +196,7 @@ const ACCOUNT_KEYS = [
   "module.profile.data.title.emailverificationstatus.notverified",
   "page.login.form_field_login_label",
   "page.login.form_field_login_placeholder",
+  "page.passwordrequest.error",
   "page.passwordrequest.form_field_email_label",
   "page.passwordrequest.form_field_email_placeholder",
   "page.register.form_field_registration_placeholder",
@@ -204,9 +206,8 @@ const ACCOUNT_KEYS = [
 ];
 
 describe("German account texts", () => {
-  it("[BUG] KB-20502 the German account texts use the formal Sie and spell 'E-Mail-Adresse' one way", async () => {
-    const informal =
-      /\b(dein|deine|deinen|deinem|deiner|Setze|Überprüfe)\b|\bihr\b/;
+  it("the German account texts use the formal Sie and spell 'E-Mail-Adresse' one way", async () => {
+    const informal = /\b[Dd]ein\w*|\b(Setze|Überprüfe|versuche)\b|\bihr\b/;
     const wrongSpelling = /(?<!E-)Email-?[Aa]dresse/;
     const offending: string[] = [];
     for (const key of ACCOUNT_KEYS) {
@@ -215,5 +216,20 @@ describe("German account texts", () => {
         offending.push(`${key}: ${text}`);
     }
     expect(offending).toEqual([]);
+  });
+
+  it("no German text spells the address 'Email Adresse', 'Email-Adresse' or 'Emailadresse'", () => {
+    const texts: string[] = [];
+    const collect = (node: unknown, path: string) => {
+      if (typeof node === "string") texts.push(`${path}: ${node}`);
+      else if (node && typeof node === "object")
+        for (const [key, child] of Object.entries(node))
+          collect(child, path ? `${path}.${key}` : key);
+    };
+    collect(deTranslation, "");
+
+    expect(
+      texts.filter((text) => /(?<!E-)Email[- ]?[Aa]dresse/.test(text))
+    ).toEqual([]);
   });
 });

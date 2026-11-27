@@ -84,7 +84,7 @@ describe("PasswordRequest", () => {
   it("the German thank-you text does not say the address is registered", async () => {
     await i18n.changeLanguage("de");
     renderRequest();
-    await userEvent.type(textbox("Email-Adresse"), "unbekannt@test.local");
+    await userEvent.type(textbox("E-Mail-Adresse"), "unbekannt@test.local");
 
     await page
       .getByRole("button", {

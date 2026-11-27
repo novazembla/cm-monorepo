@@ -197,7 +197,7 @@ describe("Event date rows", () => {
     }
   );
 
-  it("[BUG] KB-20601 editing only the End time of an overnight row keeps the end on the following day", async () => {
+  it("editing only the End time of an overnight row keeps the end on the following day", async () => {
     // Wednesday 2030-05-01 22:00 to Thursday 02:00 CEST
     const r = renderUpdate(
       eventFixture({
@@ -217,9 +217,7 @@ describe("Event date rows", () => {
     await expect.element(endInputs()).toHaveValue("03:00");
     await page.getByRole("button", { name: "Update" }).click();
 
-    await expect
-      .poll(() => r.apollo.lastCall("eventUpdate"), BUG_ASSERT)
-      .toBeDefined();
+    await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
     expect(r.apollo.lastCall("eventUpdate")?.variables.data.dates[0].end).toBe(
       "2030-05-02T01:00:00.000Z"
     );

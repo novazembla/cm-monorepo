@@ -63,6 +63,7 @@ export const DataExport = builder
       errors: t.expose("errors", { type: "JSON" }),
       meta: t.expose("meta", { type: "JSON" }),
       status: t.exposeInt("status"),
+      ownerId: t.exposeInt("ownerId", { nullable: true }),
       file: t.field({ type: File, resolve: (p) => p.file }),
       createdAt: t.expose("createdAt", { type: "DateTime" }),
       updatedAt: t.expose("updatedAt", { type: "DateTime" }),

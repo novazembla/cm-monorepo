@@ -17,3 +17,4 @@ Rules for that round: the frontend fixture (`packages/api/test/fixtures/frontend
 ## 2. Done
 
 - `AuthUser.roles` and `AuthUser.permissions` removed (owner, 2026-11-23, API-D34; no client selected them).
+- `DataExport.ownerId` (nullable, as the column) and `DataImport.ownerId` (non-null) added (owner, 2026-11-27, additive: no client had to change; the admin app's export and import list queries select it).

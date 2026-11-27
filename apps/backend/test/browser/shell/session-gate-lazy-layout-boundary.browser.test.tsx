@@ -11,7 +11,8 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { useSessionMode } from "../../support/session";
-import { locationHandlers, userHandlers } from "../../support/data";
+import { userHandlers } from "../../support/data";
+import { eventListHandlers } from "../events/fixtures";
 import { present } from "../../support/narrow";
 
 const byId = (id: string) =>
@@ -49,7 +50,7 @@ describe("the lazy private layout has its own loading boundary", () => {
 
   it("the first load of the layout does not hide the route announcer", async () => {
     session.setHandlers({
-      ...locationHandlers(),
+      ...eventListHandlers(),
       ...userHandlers({ role: "editor" }),
     });
     const r = session.render({ route: "/login", gate: true });
@@ -65,13 +66,13 @@ describe("the lazy private layout has its own loading boundary", () => {
       await userEvent.type(byId("password"), "a-password");
       await page.getByRole("button", { name: "Login", exact: true }).click();
 
-      await expect.poll(() => r.history.location.pathname).toBe("/locations");
+      await expect.poll(() => r.history.location.pathname).toBe("/events");
       await expect
-        .element(page.getByRole("heading", { name: "Locations", level: 2 }))
+        .element(page.getByRole("heading", { name: "Events", level: 2 }))
         .toBeVisible();
       await expect
         .element(page.getByRole("status"))
-        .toHaveTextContent("Navigated to /locations");
+        .toHaveTextContent("Navigated to /events");
       expect(watch.hidden).toEqual([]);
     } finally {
       watch.stop();

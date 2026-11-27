@@ -42,6 +42,10 @@ test.describe("Users session smoke", () => {
     await f.event({ title: "Sessionsevent" });
     const attempts = await loginWithSession(page, "editor");
     expect(attempts).toBeGreaterThan(0);
+    // the login lands on the events list: open another screen first, so that the click on Events sends a new query
+    await page.getByRole("link", { name: "Locations" }).first().click();
+    await expect(page).toHaveURL(/\/locations$/);
+    await expect(page.getByText(/^Total count: \d+$/)).toBeVisible();
 
     const gql = await routeGraphql(page, [
       { operation: "events", on: [1], body: unauthenticated({ events: null }) },

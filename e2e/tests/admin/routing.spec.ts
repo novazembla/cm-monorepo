@@ -135,19 +135,19 @@ test.describe("Admin routing @admin", () => {
     expect(network.blocked).toEqual([]);
   });
 
-  test("AD-R3 after the login the app lands on the locations list, not on the page asked for", async ({
+  test("AD-R3 after the login the app lands on the events list, not on the page asked for", async ({
     page,
     network,
   }) => {
     await resetAndSeed();
-    await page.goto("/events");
+    await page.goto("/locations");
     await expect(page).toHaveURL(/\/login$/);
 
     // Pins today's landing: the path the user asked for before the redirect is not used after the login.
     await page.getByLabel("Email Address").fill("editor@test.local");
     await page.getByLabel("Your password").fill("pw-editor");
     await page.getByRole("button", { name: "Login" }).click();
-    await expect(page).toHaveURL(/\/locations$/);
+    await expect(page).toHaveURL(/\/events$/);
     await expect(page.getByText(/^Total count: \d+$/)).toBeVisible();
     expect(network.blocked).toEqual([]);
   });

@@ -90,6 +90,9 @@ test.describe("Users session @users", () => {
     const { f } = await resetAndSeed();
     await f.event({ title: "Sessionsevent" });
     await loginWithSession(page, "editor");
+    // the login lands on the events list: let it load completely, so that none of its requests meets the forced answers
+    await expect(page.getByText("Sessionsevent")).toBeVisible();
+    // the Locations screen sends `userProfileRead` and `locations` together
     const gql = await routeGraphql(page, [
       // a request sent after the refresh carries the new token, which the real API accepts
       {
@@ -104,8 +107,16 @@ test.describe("Users session @users", () => {
         body: unauthenticated({ locations: null }),
         onlyFirstToken: true,
       },
+      {
+        operation: "userProfileRead",
+        on: [1],
+        body: unauthenticated(),
+        onlyFirstToken: true,
+      },
     ]);
 
+    await sidebarLink(page, "Locations").first().click();
+    await expect.poll(() => gql.count("authRefresh")).toBe(1);
     await sidebarLink(page, "Events").first().click();
 
     // settled: either the list shows or the session was lost
@@ -134,6 +145,10 @@ test.describe("Users session @users", () => {
     const { f } = await resetAndSeed();
     await f.event({ title: "Sessionsevent" });
     await loginWithSession(page, "editor");
+    // the login lands on the events list: open another screen first, so that the click on Events sends a new query
+    await sidebarLink(page, "Locations").first().click();
+    await expect(page).toHaveURL(/\/locations$/);
+    await expect(page.getByText(/^Total count: \d+$/)).toBeVisible();
     const gql = await routeGraphql(page, []);
     // the first events request goes out with a token the API refuses; everything else is untouched
     let rewritten = false;
@@ -266,7 +281,7 @@ test.describe("Users session @users", () => {
   });
   for (const [role, landing] of [
     ["user", /\/profile$/],
-    ["administrator", /\/locations$/],
+    ["administrator", /\/events$/],
   ] as const) {
     test(`three tabs: a login in one logged-out tab logs the other two in without a reload or a refresh, and they land by role: ${role} (U-UI28)`, async ({
       context,

@@ -10,6 +10,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import {
+  activeLanguages,
+  defaultLanguage,
+} from "~/config/internationalization";
 import { DashBoard } from "~/modules/DashBoard/DashBoard";
 import { renderWithProviders } from "../../support/render";
 import {
@@ -36,6 +40,19 @@ const isSeen = (el: Element, stop: Element) => {
   }
   return true;
 };
+
+// the default language comes from the config (the browser project sets it to "en", the app's default is "de")
+const DEFAULT_LANG = defaultLanguage as string;
+const OTHER_LANG = activeLanguages.find((l) => l !== DEFAULT_LANG) as string;
+const metaDescLabel = (lang: string) =>
+  `Suggestion pages: SEO meta description. (${lang})`;
+const metaDesc = (lang: string) =>
+  page.getByRole("textbox", {
+    name: new RegExp(
+      `^Suggestion pages: SEO meta description\\. \\(${lang}\\)`,
+      "i"
+    ),
+  });
 
 const contactEmail = () =>
   textbox("Contact email address (receives location suggestion notifications)");
@@ -127,7 +144,7 @@ describe("Settings", () => {
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
   });
 
-  it("[BUG] KB-20501 a Settings field with the required star is refused with a message when it is empty", async () => {
+  it("a Settings field with the required star is refused with a message when it is empty", async () => {
     const r = renderSettings();
     await expect.element(contactEmail()).toHaveValue("info@test.local");
     expect(labelHasStar("Contact email address")).toBe(true);
@@ -135,8 +152,30 @@ describe("Settings", () => {
     await userEvent.clear(contactEmail());
     await submit().click();
 
+    await expect.element(contactEmail()).toHaveAccessibleDescription(REQUIRED);
+    expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+  });
+
+  it("a multilingual setting is required in the default language only", async () => {
+    const r = renderSettings();
+    await expect.element(contactEmail()).toHaveValue("info@test.local");
+    expect(labelHasStar(metaDescLabel(DEFAULT_LANG))).toBe(true);
+    expect(labelHasStar(metaDescLabel(OTHER_LANG))).toBe(false);
+
+    await userEvent.clear(metaDesc(OTHER_LANG));
+    await submit().click();
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+  });
+
+  it("a multilingual setting that is empty in the default language is refused with a message", async () => {
+    const r = renderSettings();
+    await expect.element(contactEmail()).toHaveValue("info@test.local");
+
+    await userEvent.clear(metaDesc(DEFAULT_LANG));
+    await submit().click();
+
     await expect
-      .element(contactEmail(), BUG_ASSERT)
+      .element(metaDesc(DEFAULT_LANG))
       .toHaveAccessibleDescription(REQUIRED);
     expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
   });

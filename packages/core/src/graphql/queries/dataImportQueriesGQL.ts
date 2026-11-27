@@ -21,6 +21,7 @@ export const importsQueryGQL = gql`
         status
         warnings
         errors
+        ownerId
         updatedAt
       }
       totalCount

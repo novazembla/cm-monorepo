@@ -41,6 +41,7 @@ type DataExport {
   lang: String
   log: JSON
   meta: JSON
+  ownerId: Int
   status: Int
   title: JSON
   type: String
@@ -68,6 +69,7 @@ type DataImport {
   lang: String
   log: JSON
   mapping: JSON
+  ownerId: Int!
   status: Int
   title: JSON
   updatedAt: DateTime

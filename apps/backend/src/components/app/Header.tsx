@@ -85,7 +85,7 @@ export const Header = (/* props */) => {
               textDecoration="none !important"
               asChild
             >
-              <NavLink end to="/locations">
+              <NavLink end to="/events">
                 CultureMap
               </NavLink>
             </Link>

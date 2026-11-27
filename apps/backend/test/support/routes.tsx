@@ -18,7 +18,7 @@
  * - `AuthenticationSessionActiveGate` only in session mode (`gate: true`, `sessionGate` of `createAppRoutes`). It calls the singleton `services/user.ts › logout` on mount when no `authRefresh` cookie is
  *   set, which writes `localStorage.loginStatus` and resets the real Apollo client – use it in session mode only.
  * The layouts mount `useAuthTabWideLogInOutReload`: a `storage` event for `loginStatus` in this iframe reloads it
- * (`logged-out`) or navigates to `/locations`. Only another document of the same browser context can fire it; see the
+ * (`logged-out`) or navigates to `/events`. Only another document of the same browser context can fire it; see the
  * support README (round `users` browser helpers) for the isolation rules.
  */
 import { createAppRoutes } from "~/app/appRoutes";

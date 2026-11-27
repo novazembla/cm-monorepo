@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router";
 
-import { user } from "~/services";
+import { authentication, user } from "~/services";
 import { LoadingIcon } from "~/components/ui";
 
 export const AuthenticationSessionActiveGate = ({
@@ -34,6 +34,12 @@ export const AuthenticationSessionActiveGate = ({
       await user.refreshToken();
     };
 
+    // another tab handed over its tokens before this check: a refresh would only send a second request
+    const holdsValidAccessToken = () => {
+      const token = authentication.getAuthToken();
+      return !!token && !!authentication.getTokenPayload(token);
+    };
+
     if (!user.isLocalSessionValid()) {
       processLogout();
 
@@ -43,7 +49,7 @@ export const AuthenticationSessionActiveGate = ({
         )
       )
         void navigate("/login");
-    } else {
+    } else if (!holdsValidAccessToken()) {
       // sets the refresh flags before it returns, so the first route that renders sees a refresh running
       refreshToken();
     }

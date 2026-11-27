@@ -40,6 +40,7 @@ import {
   AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
+import { AlertEmailVerification } from "~/components/housekeeping";
 import { chakra, Button, Box, Flex, Separator } from "@chakra-ui/react";
 
 const eventsQueryGQL = gql`
@@ -384,6 +385,7 @@ export const EventsIndex = () => {
 
   return (
     <>
+      <AlertEmailVerification />
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
         isLoading={loading && !data && !previousData}

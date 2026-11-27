@@ -8,7 +8,12 @@ import { MapLocation } from "~/components/ui";
 import { LocationPicker } from "~/components/forms";
 import { MappedTaxonomies } from "~/components/ui";
 import { MappedTaxonomiesPicker } from "~/components/forms";
-import { latitudeRule, longitudeRule } from "~/validation/rules";
+import {
+  defaultLanguageText,
+  latitudeRule,
+  longitudeRule,
+} from "~/validation/rules";
+import { defaultLanguage } from "~/config/internationalization";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export type AppSetting = {
@@ -51,6 +56,21 @@ export type AppSettingsFieldDefinitions = PartialRecord<
 
 export type AppSettings = PartialRecord<AppSettingsFieldKeys, AppSetting>;
 
+/** A multilingual setting: one field per active language (`<key>_<lang>`, the input names), the default language required. */
+const multilangSettingSchema = (key: string, html: boolean) =>
+  object().shape(
+    Object.fromEntries(
+      getAppConfig().activeLanguages.map((lang) => [
+        `${key}_${lang}`,
+        html
+          ? lang === defaultLanguage
+            ? string().nonEmptyHtml().required("validation.mixed.required")
+            : string()
+          : defaultLanguageText(lang),
+      ])
+    )
+  ) as ObjectSchema<any>;
+
 // t("settings.error.label", "No label translation key has been defined")
 export const settingFields: AppSettingsFieldDefinitions = {
   contactEmail: {
@@ -59,7 +79,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     // t("settings.contactEmail.label", "Contact email address (receives location suggestion notifications)")
     label: "settings.contactEmail.label",
     validationSchema: object().shape({
-      contactEmail: string().email(),
+      contactEmail: string().email().required(),
     }) as ObjectSchema<any>,
     required: true,
   },
@@ -69,7 +89,9 @@ export const settingFields: AppSettingsFieldDefinitions = {
     // t("settings.contactInfo.label", "Contact information at bottom of admin tool")
     label: "settings.contactInfo.label",
     validationSchema: object().shape({
-      contactInfo: string(),
+      contactInfo: string()
+        .nonEmptyHtml()
+        .required("validation.mixed.required"),
     }) as ObjectSchema<any>,
     required: true,
   },
@@ -78,9 +100,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     type: "multilangtexteditor",
     // t("settings.suggestionsIntro.label", "Intro of the location suggestion page")
     label: "settings.suggestionsIntro.label",
-    validationSchema: object().shape({
-      suggestionsIntro: string(),
-    }) as ObjectSchema<any>,
+    validationSchema: multilangSettingSchema("suggestionsIntro", true),
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -99,9 +119,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     type: "multilangtexteditor",
     // t("settings.suggestionsIntroEvent.label", "Intro of the event suggestion page")
     label: "settings.suggestionsIntroEvent.label",
-    validationSchema: object().shape({
-      suggestionsIntro: string(),
-    }) as ObjectSchema<any>,
+    validationSchema: multilangSettingSchema("suggestionsIntroEvent", true),
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -120,9 +138,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     type: "multilangtexteditor",
     // t("settings.suggestionsTandCInfo.label", "Short text above the consent tick box on the suggestion page.")
     label: "settings.suggestionsTandCInfo.label",
-    validationSchema: object().shape({
-      suggestionsTandCInfo: string(),
-    }) as ObjectSchema<any>,
+    validationSchema: multilangSettingSchema("suggestionsTandCInfo", true),
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -141,9 +157,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     type: "multilangtextarea",
     // t("settings.suggestionsMetaDesc.label", "Suggestion page meta description.")
     label: "settings.suggestionsMetaDesc.label",
-    validationSchema: object().shape({
-      suggestionsMetaDesc: string(),
-    }) as ObjectSchema<any>,
+    validationSchema: multilangSettingSchema("suggestionsMetaDesc", false),
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -162,9 +176,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     type: "multilangtexteditor",
     // t("settings.quickSearchInfo.label", "Short information above quick search")
     label: "settings.quickSearchInfo.label",
-    validationSchema: object().shape({
-      quickSearchInfo: string(),
-    }) as ObjectSchema<any>,
+    validationSchema: multilangSettingSchema("quickSearchInfo", true),
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();
@@ -183,9 +195,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     type: "multilangtexteditor",
     // t("settings.defaultMetaDesc.label", "Fallback Meta Description")
     label: "settings.defaultMetaDesc.label",
-    validationSchema: object().shape({
-      suggestionsIntro: string(),
-    }) as ObjectSchema<any>,
+    validationSchema: multilangSettingSchema("defaultMetaDesc", true),
     required: true,
     getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
       const config = getAppConfig();

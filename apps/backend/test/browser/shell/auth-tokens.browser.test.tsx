@@ -11,7 +11,8 @@ import { page, userEvent } from "vitest/browser";
 import { authentication } from "~/services";
 import { useSessionMode } from "../../support/session";
 import { fakeAuthTokens } from "../../support/tokens";
-import { locationHandlers, userHandlers } from "../../support/data";
+import { userHandlers } from "../../support/data";
+import { eventListHandlers } from "../events/fixtures";
 
 describe("Tokens after a login (AD-T)", () => {
   const session = useSessionMode();
@@ -19,7 +20,7 @@ describe("Tokens after a login (AD-T)", () => {
   it("the access, preview and refresh tokens of the authLogin answer are stored, and the next request carries the access token (AD-T1)", async () => {
     const answered = fakeAuthTokens("editor");
     session.setHandlers({
-      ...locationHandlers(),
+      ...eventListHandlers(),
       ...userHandlers({ role: "editor" }),
       authLogin: { data: { authLogin: { tokens: answered } } },
     });
@@ -35,7 +36,7 @@ describe("Tokens after a login (AD-T)", () => {
     );
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
-    await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    await expect.poll(() => r.history.location.pathname).toBe("/events");
     expect(authentication.getAuthToken()).toEqual(answered.access);
     expect(authentication.getPreviewToken()).toEqual(answered.preview);
     expect(authentication.getRefreshCookie()).toBe(answered.refresh.expires);
@@ -44,9 +45,9 @@ describe("Tokens after a login (AD-T)", () => {
       appUserData: { id: 2, role: "editor" },
     });
     await expect
-      .poll(() => session.callsOf("locations").length)
+      .poll(() => session.callsOf("events").length)
       .toBeGreaterThan(0);
-    expect(session.lastCall("locations")?.authorization).toBe(
+    expect(session.lastCall("events")?.authorization).toBe(
       `Bearer ${answered.access.token}`
     );
   });

@@ -109,7 +109,7 @@ describe("Admin lists", () => {
   });
 
   describe("a contributor's own records", () => {
-    it("[BUG] A8 a contributor can delete their own export on the events exports list", async () => {
+    it("a contributor can delete their own export on the events exports list", async () => {
       renderWithProviders(<EventsDataExports />, {
         route: "/events/exports",
         path: "/events/exports",
@@ -139,11 +139,11 @@ describe("Admin lists", () => {
         .toBeVisible();
 
       await expect
-        .element(row.getByRole("button", { name: "Delete import" }), BUG_ASSERT)
+        .element(row.getByRole("button", { name: "Delete export" }))
         .toBeEnabled();
     });
 
-    it('"View import" on a contributor\'s own export is disabled and is not a link', async () => {
+    it('"View export" on a contributor\'s own export is disabled and is not a link', async () => {
       renderWithProviders(<EventsDataExports />, {
         route: "/events/exports",
         path: "/events/exports",
@@ -173,7 +173,7 @@ describe("Admin lists", () => {
         .toBeVisible();
 
       // owner: the action looks disabled and does not navigate (it is not an active router link)
-      const view = row.getByLabelText("View import");
+      const view = row.getByLabelText("View export");
       await expect.element(view).toHaveAttribute("disabled");
       await expect.element(view, BUG_ASSERT).not.toHaveAttribute("href");
     });

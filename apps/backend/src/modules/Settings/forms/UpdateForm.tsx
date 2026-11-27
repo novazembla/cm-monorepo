@@ -16,6 +16,7 @@ import {
 import { findSettingDbValueByKey } from "../moduleConfig";
 import { useTranslation } from "react-i18next";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
+import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export const UpdateForm = ({
   data /*, errors */,
@@ -65,7 +66,10 @@ export const UpdateForm = ({
                   name={settingKey}
                   id={settingKey}
                   label={t(fieldDefinition.label)}
-                  isRequired={fieldDefinition.required}
+                  isRequired={yupIsFieldRequired(
+                    settingKey,
+                    fieldDefinition.validationSchema
+                  )}
                   settings={{
                     defaultValue: value,
                   }}
@@ -80,7 +84,7 @@ export const UpdateForm = ({
                   name={settingKey}
                   id={settingKey}
                   label={t(fieldDefinition.label)}
-                  isRequired={fieldDefinition.required}
+                  validationSchema={fieldDefinition.validationSchema}
                   settings={{
                     defaultValues: value,
                   }}
@@ -95,7 +99,7 @@ export const UpdateForm = ({
                   name={settingKey}
                   id={settingKey}
                   label={t(fieldDefinition.label)}
-                  isRequired={fieldDefinition.required}
+                  validationSchema={fieldDefinition.validationSchema}
                   settings={{
                     defaultValues: value,
                   }}
@@ -109,7 +113,10 @@ export const UpdateForm = ({
                 id={settingKey}
                 type={fieldDefinition.type}
                 label={t(fieldDefinition.label)}
-                isRequired={fieldDefinition.required}
+                isRequired={yupIsFieldRequired(
+                  settingKey,
+                  fieldDefinition.validationSchema
+                )}
                 settings={{
                   defaultValue: value,
                 }}

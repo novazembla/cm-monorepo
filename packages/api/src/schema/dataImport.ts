@@ -35,6 +35,7 @@ export const DataImport = builder
       warnings: t.expose("warnings", { type: "JSON" }),
       mapping: t.expose("mapping", { type: "JSON" }),
       status: t.exposeInt("status"),
+      ownerId: t.exposeInt("ownerId", { nullable: false }),
       file: t.field({ type: File, resolve: (p) => p.file }),
       lang: t.exposeString("lang"),
       createdAt: t.expose("createdAt", { type: "DateTime" }),

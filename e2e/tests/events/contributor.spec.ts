@@ -115,7 +115,7 @@ test.describe("Events as contributor @events", () => {
     await expect(page).toHaveURL(/\/events\/exports$/);
     const row = page.getByRole("row").filter({ hasText: "Meine Events" });
     await expect(row.getByText("Processed", { exact: true })).toBeVisible();
-    // "View import" is disabled for contributors and must not navigate (owner); its state is
+    // "View export" is disabled for contributors and must not navigate (owner); its state is
     // asserted in the admin lists browser test, so the detail page is opened by URL here
     await enterSpaUrl(page, `/events/export/${exp.id}`);
     await expect(page).toHaveURL(new RegExp(`/events/export/${exp.id}$`));

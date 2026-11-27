@@ -1,6 +1,6 @@
 /**
  * Tab-wide login status: another tab's login reaches this tab as a message with the tokens (BroadcastChannel). A tab
- * that follows another user goes to that user's page (/locations, /profile for a role user); `loginStatus` events of
+ * that follows another user goes to that user's page (/events, /profile for a role user); `loginStatus` events of
  * other keys are ignored. The "logged-out" branch reloads the document and a logged-out tab loads its start page
  * from a message: the reload cannot be stubbed in Chromium (e2e/tests/users/session.spec.ts covers both with real
  * tabs; session-share.browser.test.tsx has the cases of the messages). This file holds the only test of the
@@ -46,7 +46,7 @@ describe("tab-wide login status", () => {
     });
   };
 
-  it("a login of another user in another tab pushes /locations; storage events of other keys are ignored (U-UI28)", async () => {
+  it("a login of another user in another tab pushes /events; storage events of other keys are ignored (U-UI28)", async () => {
     await session.loginAs("administrator");
     const r = session.render({ route: "/users" });
     await expect.element(page.getByText("seven@test.local")).toBeVisible();
@@ -57,7 +57,7 @@ describe("tab-wide login status", () => {
 
     login("editor");
 
-    await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    await expect.poll(() => r.history.location.pathname).toBe("/events");
   });
 
   it("a login of another user with the role user in another tab pushes /profile (U-UI28)", async () => {

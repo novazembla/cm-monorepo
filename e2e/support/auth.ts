@@ -2,7 +2,7 @@
  * Log in through the real /login form (no storageState: the DB reset deletes
  * refresh-token rows). UI language is English (VITE_DEFAULT_LANGUAGE=en).
  *
- *   await loginAs(page, "editor");                       // baseline user, lands on /locations
+ *   await loginAs(page, "editor");                       // baseline user, lands on /events
  *   await login(page, "x@factory.test.local", "pw-x");   // any user
  *   await logout(page);                                   // Header menu → "Logout"; ends on /login (`logout(page, "Editor Test")` picks the menu button by the user's name)
  *   await loginWithSession(page, "editor");               // login-race-safe: only returns once the refresh-token row exists (reload / refresh work)

@@ -29,8 +29,6 @@ import { FieldInput, FieldRow, TextErrorMessage } from "~/components/forms";
 import { useDataExportCreateMutation } from "./hooks";
 import { ModuleDataExportCreateSchema } from "./forms";
 
-import { AlertEmailVerification } from "~/components/housekeeping";
-
 import {
   AdminTable,
   AdminTableColumn,
@@ -391,7 +389,6 @@ export const LocationsIndex = () => {
 
   return (
     <>
-      <AlertEmailVerification />
       <ModuleSubNav breadcrumb={breadcrumb} buttonList={buttonList} />
       <ModulePage
         isLoading={loading && !data && !previousData}

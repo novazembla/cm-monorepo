@@ -39,7 +39,7 @@ describe("tab-wide login status under StrictMode", () => {
     });
   };
 
-  it("a login of another user in another tab pushes /locations once; storage events of other keys are ignored (U-UI28)", async () => {
+  it("a login of another user in another tab pushes /events once; storage events of other keys are ignored (U-UI28)", async () => {
     await session.loginAs("administrator");
     const r = session.render({ route: "/users", strict: true });
     await expect.element(page.getByText("seven@test.local")).toBeVisible();
@@ -50,10 +50,10 @@ describe("tab-wide login status under StrictMode", () => {
 
     login("editor");
 
-    await expect.poll(() => r.history.location.pathname).toBe("/locations");
+    await expect.poll(() => r.history.location.pathname).toBe("/events");
     expect(r.history.entries.map((e) => e.pathname)).toEqual([
       "/users",
-      "/locations",
+      "/events",
     ]);
   });
 

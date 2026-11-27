@@ -113,18 +113,18 @@ export const Sidebar = () => {
 
   const mainNavLinks = [
     {
-      title: t("mainnav.locations.title", "Locations"),
-      path: "/locations",
-      exact: false,
-      icon: HiOutlineLocationMarker,
-      ...locationsModuleAccessRules,
-    },
-    {
       title: t("mainnav.events.title", "Events"),
       path: "/events",
       exact: false,
       icon: RiCalendarEventLine,
       ...eventsModuleAccessRules,
+    },
+    {
+      title: t("mainnav.locations.title", "Locations"),
+      path: "/locations",
+      exact: false,
+      icon: HiOutlineLocationMarker,
+      ...locationsModuleAccessRules,
     },
     {
       title: t("mainnav.tours.title", "Tours"),

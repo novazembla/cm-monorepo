@@ -65,6 +65,7 @@ import {
   type AuthenticatedAppUserData,
   type RoleNames,
 } from "@culturemap/core";
+import { defaultLanguage } from "~/config/internationalization";
 import type { GqlHandler, GqlHandlers } from "./apollo";
 import { fakeAuthTokens } from "./tokens";
 
@@ -881,8 +882,10 @@ export const SETTINGS_VALUES: Record<string, unknown> = {
     de: "<p>Schlagen Sie einen Ort vor.</p>",
     en: "<p>Suggest a location.</p>",
   },
-  // German only
-  suggestionsIntroEvent: { de: "<p>Schlagen Sie eine Veranstaltung vor.</p>" },
+  // the default language only: a translation may be left out, the default language may not
+  suggestionsIntroEvent: {
+    [defaultLanguage]: "<p>Schlagen Sie eine Veranstaltung vor.</p>",
+  },
   suggestionsTandCInfo: {
     de: "<p>Ich stimme den Bedingungen zu.</p>",
     en: "<p>I accept the terms.</p>",
