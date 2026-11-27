@@ -106,7 +106,10 @@ None unexpected (flake history: 0 unexpected, 0 start-up retries). The usual Emo
 - **Recommendation:** (a).
 
 ## 13. Leads for the next round
-- None new.
+Reported by the frontend session (round `deps`), not checked by this round:
+- `scripts/test/record-frontend-documents.mjs` skips only `.next`; the frontend now also has `.next-e2e`, `.next-testbuild`, `.next-pagetest` and `.next-pagecov`, and the script fails on a minified chunk in `.next-e2e` ("GET_GREETING: does not parse").
+- The same script fails on the frontend's `test/pages/previewMatrix.ts` ("contains Bearer but no recognised .query({…}) block"); this predates this round.
+- `packages/api/test/fixtures/frontend/documents.json` needs re-recording: on a copy without build dirs and `test/`, the frontend's documents are unchanged, and the only difference from the committed fixture is graphql 17's printing (no trailing newline, `{ id: "asc" }`). The contract tests pass with the committed fixture.
 
 ## 14. Not verified for this handover
 - No visual run by this round (no UI change); the frontend session's `test:visual` 116/116 against `577f1c37` is its own run.
