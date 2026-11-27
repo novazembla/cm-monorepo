@@ -31,7 +31,7 @@ if [ -f ../cm-api-live/apps/api/culturemap.js ]; then
   fi
 fi
 
-nvm use 24
+nvm use 26
 
 npm ci
 

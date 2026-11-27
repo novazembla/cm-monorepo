@@ -16,7 +16,7 @@ else
   exit 1
 fi
 
-nvm use 24
+nvm use 26
 
 npm ci
 
