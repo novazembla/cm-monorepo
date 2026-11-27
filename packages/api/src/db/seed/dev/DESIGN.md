@@ -164,7 +164,7 @@ One `DataImport` per status (CREATED, ASSIGN with a mapping, PROCESSED with log,
 - Source: ~40 Berlin culture photos (venues, street art, memorials, museums, concerts) from Wikimedia Commons, licence PD / CC0 / CC BY / CC BY-SA only.
 - `packages/api/src/db/seed/dev/assets/images/`: the downscaled originals (≤ 1600 px, JPEG), `manifest.json` (file, Commons page URL, author, licence, licence URL, title) and `CREDITS.md` generated from the manifest. The MIT licence of the repo does not cover these files. `CREDITS.md` says so.
 - `scripts/seed/fetch-images.mjs`: one-off authoring script (network via the Commons API, only when run by hand) that downloads, downscales with `sharp` and writes the manifest. Result is committed. The seed itself has no network access.
-- `credits_de` / `credits_en` of every Image row come from the manifest (`Foto: <author>, <licence>, via Wikimedia Commons`). `alt_de` / `alt_en` are written per photo.
+- `credits_de` / `credits_en` of every Image row come from the manifest (`<author>, <licence>, via Wikimedia Commons`; the frontend shows the "©"). `alt_de` / `alt_en` are written per photo.
 - Every Image row gets its **own copy** of the file under `public/img/seed/` (deleting an image in the admin must not break other rows). Rows are inserted as `UPLOADED`, then the seed runs the app's own converter (`scripts/dbConvertImages.ts`), so `meta.availableSizes` matches production exactly.
 
 ## Implementation

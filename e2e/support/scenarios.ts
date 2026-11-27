@@ -385,7 +385,7 @@ export async function tourWithStops(
     path: TOUR_PATH,
     heroImage: {
       alt: { de: "Titelbild", en: "Hero image" },
-      credits: { de: "Foto: Test", en: "Photo: Test" },
+      credits: { de: "Test", en: "Test" },
     },
     teaser: { de: "<p>Anriss</p>", en: "<p>Teaser</p>" },
     description: { de: "<p>Beschreibung</p>", en: "<p>Description</p>" },

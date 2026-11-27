@@ -151,8 +151,8 @@ async function createContext(prisma: ApiPrismaClient) {
     const target = join(dir, `${nanoid}.jpg`);
     copyFileSync(assetPath(`images/${m.file}`), target);
     const credits = {
-      de: `Foto: ${m.author}, ${m.license}, via Wikimedia Commons`,
-      en: `Photo: ${m.author}, ${m.license}, via Wikimedia Commons`,
+      de: `${m.author}, ${m.license}, via Wikimedia Commons`,
+      en: `${m.author}, ${m.license}, via Wikimedia Commons`,
     };
     const row = await prisma.image.create({
       data: {

@@ -56,7 +56,7 @@ describe("locationUpdate: fields and relations", () => {
         id: hero.id,
         cropPosition: 3,
         alt: { de: "Bühne", en: "Stage" },
-        credits: { de: "Foto: A", en: "Photo: A" },
+        credits: { de: "A", en: "A" },
       },
       // new image first, the existing one second
       images: [
@@ -107,8 +107,8 @@ describe("locationUpdate: fields and relations", () => {
       cropPosition: 3,
       alt_de: "Bühne",
       alt_en: "Stage",
-      credits_de: "Foto: A",
-      credits_en: "Photo: A",
+      credits_de: "A",
+      credits_en: "A",
     });
   });
 

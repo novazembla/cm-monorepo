@@ -58,7 +58,7 @@ describe("tourUpdate", () => {
         id: image.id,
         cropPosition: 2,
         alt: { de: "Bild", en: "Picture" },
-        credits: { de: "Foto: A", en: "Photo: A" },
+        credits: { de: "A", en: "A" },
       },
     });
     const res = await api.gql(
@@ -88,8 +88,8 @@ describe("tourUpdate", () => {
       cropPosition: 2,
       alt_de: "Bild",
       alt_en: "Picture",
-      credits_de: "Foto: A",
-      credits_en: "Photo: A",
+      credits_de: "A",
+      credits_en: "A",
     });
   });
 

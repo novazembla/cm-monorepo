@@ -20,8 +20,8 @@ describe("event hero image alt text", () => {
       data: {
         alt_de: "Bühne",
         alt_en: "Stage",
-        credits_de: "Foto: A",
-        credits_en: "Photo: A",
+        credits_de: "A",
+        credits_en: "A",
       },
     });
 
@@ -32,7 +32,7 @@ describe("event hero image alt text", () => {
         id: imageId,
         cropPosition: 0,
         alt: { de: "Bühne", en: "" },
-        credits: { de: "Foto: A", en: "Photo: A" },
+        credits: { de: "A", en: "A" },
       },
     });
     expect(data.heroImage).toEqual({
@@ -41,8 +41,8 @@ describe("event hero image alt text", () => {
         cropPosition: 0,
         alt_de: "Bühne",
         alt_en: "",
-        credits_de: "Foto: A",
-        credits_en: "Photo: A",
+        credits_de: "A",
+        credits_en: "A",
       },
     });
     const res = await api.gql(
@@ -56,8 +56,8 @@ describe("event hero image alt text", () => {
     expect(image).toMatchObject({
       alt_de: "Bühne",
       alt_en: "",
-      credits_de: "Foto: A",
-      credits_en: "Photo: A",
+      credits_de: "A",
+      credits_en: "A",
     });
     expect(
       (await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId

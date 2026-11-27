@@ -93,7 +93,7 @@ describe("multiLangImageMetaRHFormDataToJson", () => {
     const out = multiLangImageMetaRHFormDataToJson(
       {
         heroImage_alt_de: "Bühne",
-        heroImage_credits_en: "Photo: X",
+        heroImage_credits_en: "X",
         heroImage: 5,
         title_de: "ignored",
       },
@@ -105,7 +105,7 @@ describe("multiLangImageMetaRHFormDataToJson", () => {
       alt_de: "Bühne",
       alt_en: "",
       credits_de: "",
-      credits_en: "Photo: X",
+      credits_en: "X",
     });
   });
 });
@@ -113,7 +113,7 @@ describe("multiLangImageMetaRHFormDataToJson", () => {
 describe("multiLangTranslationsJsonRHFormData", () => {
   it("maps { alt: { de } } to prefixed form keys and keeps empty strings that are present", () => {
     const out = multiLangTranslationsJsonRHFormData(
-      { id: 5, alt: { de: "Bühne", en: "" }, credits: { de: "Foto: X" } },
+      { id: 5, alt: { de: "Bühne", en: "" }, credits: { de: "X" } },
       ["alt", "credits"],
       langs,
       "heroImage"
@@ -121,7 +121,7 @@ describe("multiLangTranslationsJsonRHFormData", () => {
     expect(out).toEqual({
       heroImage_alt_de: "Bühne",
       heroImage_alt_en: "",
-      heroImage_credits_de: "Foto: X",
+      heroImage_credits_de: "X",
     });
   });
 

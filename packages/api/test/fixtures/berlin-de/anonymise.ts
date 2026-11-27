@@ -4,7 +4,7 @@
  *   any key ending in "ansprechpartner"                                      -> "Kontakt Person"
  *   event_email (and any other key ending in "email")                        -> "kontakt@example.org"
  *   event_datei_copyright (any key ending in "copyright" or containing "fotograf"/"photograph")
- *                                                                           -> "Foto: Fotograf*in"
+ *                                                                           -> "Fotograf*in"
  * Empty values stay empty. Titles, descriptions (incl. phone numbers of
  * institutions inside them), organisation and venue names, address fields such
  * as `adresszusatz` stay: business data (Q13). Returns a new object plus the list of replaced key names (for base.meta.json).
@@ -12,7 +12,7 @@
 export const PHONE = "+49 30 0000000";
 export const CONTACT = "Kontakt Person";
 export const EMAIL = "kontakt@example.org";
-export const PHOTO_CREDIT = "Foto: Fotograf*in";
+export const PHOTO_CREDIT = "Fotograf*in";
 
 export function anonymise<T>(feed: T): { feed: T; replacedKeys: string[] } {
   const replaced = new Set<string>();
