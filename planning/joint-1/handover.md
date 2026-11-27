@@ -18,7 +18,8 @@ This file is self-contained.
 
 Count check:
 - `[BUG]` tests: 2 → 2. No bug was opened or closed.
-- Passed: 4131 + 11 new tests = 4142. The 3 baseline flakes passed in the final run.
+- Totals (passed + `[BUG]` + other): 4131 + 2 + 3 = 4136 before, 4142 + 2 + 0 = 4144 now.
+- Passed: 4131 + 3 baseline flakes (FLAKE-15) passing now + 8 new tests = 4142.
 
 Commits after the last full run, and what was re-run for them: none. The final run ran on `2ff3da13`.
 
