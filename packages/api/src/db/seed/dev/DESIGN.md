@@ -148,7 +148,7 @@ stops with hero image, without image, with gallery.
 ### Pages
 
 `Page: published` · `Page: draft` · `Page: HTML content` (all supported tags) · `Page: DE only` · `Page: long` ·
-plus real site pages (Impressum, Datenschutz, Über uns, Nutzungshinweise, Kultur in Lichtenberg) with realistic text, and filler pages for pagination.
+plus real site pages (Impressum, Datenschutz, Über uns, Nutzungshinweise, Kultur in Lichtenberg, Inhalte vorschlagen, Über die Kulturkarte, Barrierefreiheit, Orte einbinden) with realistic text and the slugs the public website links to, and filler pages for pagination.
 
 ### Settings
 

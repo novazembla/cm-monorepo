@@ -1,6 +1,8 @@
 /**
  * Pages of the dev seed: the site pages (as the earlier dev seed named them), feature pages
- * ("Page: draft") and realistic content pages, 35 in total (2 pages of the admin list).
+ * ("Page: draft") and realistic content pages, 39 in total (2 pages of the admin list).
+ * The site pages carry the slugs the public website links to from its navigation, footer and
+ * home page, so a fresh seed has no dead links there.
  */
 import { PublishStatus } from "@culturemap/core";
 
@@ -122,10 +124,11 @@ export async function seedPages(
   const { users } = ctx;
   const editor = users.editor.id;
 
-  // site pages (names as in the earlier dev seed)
+  // site pages (names as in the earlier dev seed); the slugs are the ones the website links to
   const mission = await createPage(ctx, {
     key: "kultur",
     title: { de: "Kultur in Lichtenberg", en: "Culture Map Project" },
+    slug: { de: "kultur-in-lichtenberg", en: "culture-map-project" },
     intro: {
       de: p(
         "Die Kulturkarte zeigt die kulturelle Vielfalt im Bezirk Lichtenberg."
@@ -154,6 +157,7 @@ export async function seedPages(
   await createPage(ctx, {
     key: "nutzung",
     title: { de: "Nutzungshinweise", en: "How to use" },
+    slug: { de: "nutzungshinweise", en: "usage-guidance" },
     intro: { de: p("So funktioniert die Karte."), en: p("How the map works.") },
     content: {
       de: p(
@@ -168,6 +172,7 @@ export async function seedPages(
   await createPage(ctx, {
     key: "impressum",
     title: { de: "Impressum", en: "Imprint" },
+    slug: { de: "impressum", en: "imprint" },
     content: {
       de: p(
         "Bezirksamt Lichtenberg von Berlin, Kulturamt, Möllendorffstraße 6, 10367 Berlin (Beispieldaten)."
@@ -194,6 +199,7 @@ export async function seedPages(
   await createPage(ctx, {
     key: "datenschutz",
     title: { de: "Datenschutz", en: "Privacy information" },
+    slug: { de: "datenschutzinformation", en: "privacy-information" },
     content: {
       de: p(
         "Diese Website speichert keine personenbezogenen Daten ohne Ihre Einwilligung (Beispieltext)."
@@ -203,6 +209,66 @@ export async function seedPages(
       ),
     },
     ownerId: users.administrator.id,
+  });
+  await createPage(ctx, {
+    key: "vorschlagen",
+    title: { de: "Inhalte vorschlagen", en: "Suggest content" },
+    slug: { de: "inhalte-vorschlagen", en: "suggest-content" },
+    intro: {
+      de: p("Sie kennen einen Ort oder eine Veranstaltung, die fehlt?"),
+      en: p("Do you know a venue or an event that is missing?"),
+    },
+    content: {
+      de: p(
+        "Schlagen Sie über die beiden Formulare einen Ort oder eine Veranstaltung vor. Die Redaktion prüft jeden Vorschlag vor der Veröffentlichung."
+      ),
+      en: p(
+        "Use the two forms to suggest a venue or an event. The editorial team checks every suggestion before it is published."
+      ),
+    },
+    ownerId: editor,
+  });
+  await createPage(ctx, {
+    key: "ueber-karte",
+    title: { de: "Über die Kulturkarte", en: "About the Culture Map" },
+    slug: { de: "ueber-die-kulturkarte", en: "about-the-culture-map" },
+    content: {
+      de: p(
+        "Die Kulturkarte ist ein Angebot des Kulturamts Lichtenberg. Sie verzeichnet Kulturorte, Veranstaltungen und Touren im Bezirk."
+      ),
+      en: p(
+        "The culture map is a service of the Lichtenberg culture office. It lists cultural venues, events and tours in the district."
+      ),
+    },
+    ownerId: editor,
+  });
+  await createPage(ctx, {
+    key: "barrierefreiheit",
+    title: { de: "Barrierefreiheit", en: "Accessibility information" },
+    slug: { de: "barrierefreiheit", en: "accessibility-information" },
+    content: {
+      de: p(
+        "Viele Orte geben an, wie barrierefrei sie zugänglich sind. Auf der Karte können Sie danach filtern (Beispieltext)."
+      ),
+      en: p(
+        "Many venues state how accessible they are. You can filter the map by these details (sample text)."
+      ),
+    },
+    ownerId: users.administrator.id,
+  });
+  await createPage(ctx, {
+    key: "einbinden",
+    title: { de: "Orte einbinden", en: "Embed locations" },
+    slug: { de: "orte-einbinden", en: "embed-locations" },
+    content: {
+      de: p(
+        "Erzeugen Sie einen Code, um ausgewählte Orte der Kulturkarte auf Ihrer eigenen Website einzubinden."
+      ),
+      en: p(
+        "Generate a code to embed selected venues of the culture map on your own website."
+      ),
+    },
+    ownerId: editor,
   });
 
   // feature pages

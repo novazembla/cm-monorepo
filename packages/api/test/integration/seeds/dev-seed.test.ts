@@ -59,9 +59,47 @@ describe("dev seed", () => {
         userPages: 2,
         usersBelow40: true,
         tours: 15,
-        pages: 35,
+        pages: 39,
         taxonomies: 5,
       });
+
+    // the public website links to these pages from its navigation, footer and home page: each is published under both slugs
+    const linkedSlugs = [
+      ["inhalte-vorschlagen", "suggest-content"],
+      ["ueber-die-kulturkarte", "about-the-culture-map"],
+      ["barrierefreiheit", "accessibility-information"],
+      ["orte-einbinden", "embed-locations"],
+      ["nutzungshinweise", "usage-guidance"],
+      ["datenschutzinformation", "privacy-information"],
+      ["impressum", "imprint"],
+      ["kultur-in-lichtenberg", "culture-map-project"],
+    ];
+    const linkedPages = await db.page.findMany({
+      where: { slug_de: { in: linkedSlugs.map(([de]) => de) } },
+      select: {
+        slug_de: true,
+        slug_en: true,
+        status: true,
+        title_de: true,
+        title_en: true,
+      },
+    });
+    expect
+      .soft(
+        linkedSlugs.map(([de]) => {
+          const page = linkedPages.find((p) => p.slug_de === de);
+          return (
+            page && {
+              slug: [page.slug_de, page.slug_en],
+              published: page.status === PublishStatus.PUBLISHED,
+              titled: page.title_de !== "" && page.title_en !== "",
+            }
+          );
+        })
+      )
+      .toEqual(
+        linkedSlugs.map((slug) => ({ slug, published: true, titled: true }))
+      );
 
     // every feature location exists with its self-describing title
     const titles = new Set(

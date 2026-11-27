@@ -1318,6 +1318,8 @@ export async function createPage(
   o: {
     key: string;
     title: { de: string; en: string };
+    // set where the frontend links to the page by a fixed slug that differs from the slugified title
+    slug?: { de: string; en: string };
     intro?: { de: string; en: string };
     content?: { de: string; en: string };
     metaDesc?: { de: string; en: string };
@@ -1329,8 +1331,8 @@ export async function createPage(
   const columns: Record<string, string> = {
     title_de: o.title.de,
     title_en: o.title.en,
-    slug_de: o.title.de ? slugify(o.title.de) : "",
-    slug_en: o.title.en ? slugify(o.title.en) : "",
+    slug_de: o.slug?.de ?? (o.title.de ? slugify(o.title.de) : ""),
+    slug_en: o.slug?.en ?? (o.title.en ? slugify(o.title.en) : ""),
   };
   for (const k of ["intro", "content", "metaDesc"] as const) {
     columns[`${k}_de`] = o[k]?.de ?? "";

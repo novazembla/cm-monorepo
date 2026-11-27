@@ -58,7 +58,7 @@ Feature users have the first name `User:` and the feature as last name. 23 more 
 | Locations              | 109   | 28 real Lichtenberg venues from the berlin.de calendar, 53 realistic locations, 29 feature locations. 4 admin pages of 30.                                    |
 | Events                 | 101   | ~70 events from the berlin.de calendar (anonymised), 33 feature events, 3 from the processed CSV import. ~690 dates.                                          |
 | Tours                  | 15    | 9 feature tours, 6 realistic tours; ~60 stops                                                                                                                 |
-| Pages                  | 35    | site pages (Impressum, Datenschutz, …), 7 feature pages, neighbourhood portraits, content pages                                                               |
+| Pages                  | 39    | site pages with the slugs the website links to (Impressum, Datenschutz, Barrierefreiheit, …), 7 feature pages, neighbourhood portraits, content pages         |
 | Taxonomies             | 5     | Einrichtungsart (11 terms, coloured), Angebote für (5), Trägerart (3), Veranstaltungsart (berlin.de categories), Barrierefreiheit (9, icons + berlin.de keys) |
 | Images                 | ~170  | 35 photos from Wikimedia Commons, one image row (and file copy) per use                                                                                       |
 | Data imports / exports | 5 / 4 | one per state; the processed ones have real files                                                                                                             |
