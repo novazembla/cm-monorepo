@@ -10,9 +10,9 @@ Since `b77be6b1`, `EventSuggestionInput` has no `address` and requires `fullAddr
 ## 1. Result so far
 | | Baseline (`9677b2d4`, run `event-place-wp0`) | Now |
 |---|---|---|
-| Normal tests passed | 4142 | 4389 (run `event-place-wp4` on WP4 before its last fix; see below) |
+| Normal tests passed | 4142 | 4390 (run `event-place-wp4b` on `46cbb8ef`) |
 | `[BUG]` tests failing by assertion | 2 (KB-13301) | 2 (KB-13301) |
-| Regressions | – | 0 after the P3 fix (see below) |
+| Regressions | – | 0; `check-bugs --final` ok |
 | Visual | baseline green | changed shots committed for review (§4) |
 | Frontend `verify:step` | 1648 passed, 133 `[BUG]` | 1652 passed, 130 `[BUG]`, 0 regressions (run `event-place-wp1c`) |
 
@@ -20,7 +20,7 @@ Gates per step:
 - WP1 (`b77be6b1`): no gate of its own; covered by the WP2 T4 checkpoint.
 - WP2 (`7be4e760`): T4 `event-place-wp2` for WP1+WP2: RESULT OK, 4293 passed, 0 regressions.
 - WP3 (`4615da9f`): T2 (unit + integration) `event-place-wp3`: 3341 passed, only KB-13301 failing.
-- WP4 (`d91660f1`, shots `0ecf9f05`): T4 `event-place-wp4`: 4389 passed, 1 regression (e2e P3 counted the map style request of the new picker as a 9th cache-warming request). Fixed in the spec as the location spec does; `edit.spec.ts` re-run 6/6. A full re-run on `0ecf9f05`: see §6.
+- WP4 (`d91660f1`, shots `0ecf9f05`): T4 `event-place-wp4`: 4389 passed, 1 regression (e2e P3 counted the map style request of the new picker as a 9th cache-warming request). Fixed in the spec as the location spec does; `edit.spec.ts` re-run 6/6, then the full T4 `event-place-wp4b` on `46cbb8ef`: RESULT OK, 4390 passed, 0 regressions, `check-bugs --final` ok.
 
 ## 2. Closed IDs
 | ID | Repo | Step | How |
@@ -47,7 +47,7 @@ Pattern row `order-without-tiebreaker` removed (frontend). No new bug IDs. Leads
 - A WP4 fix worker deleted two untracked PNGs with one relative-path `rm` (against the `rm` rule); only those two files were affected.
 
 ## 6. Not verified after the last commit
-See the final line added after the last check.
+Nothing in the monorepo: `event-place-wp4b` ran on `46cbb8ef`, and later commits change only this file. Not run: the dead-code delta (in WP6), the frontend gate after `bugs-1`.
 
 ## 7. To resume
 1. After `bugs-1` closes in `../frontend`: switch `CURRENT_ROUND` back to `event-place` in `scripts/test/bug-scopes.mjs` there; read `bugs-1`'s handover for the files it changed (`events.tsx`, `locations.tsx`, event and location pages, map services, suggestion forms).
