@@ -5,7 +5,7 @@ The API side of authentication is in `docs/rules/auth.md`.
 ## Session
 
 **Admin app session**
-A `FORBIDDEN` answer shows the error and keeps the session. Role `user` lands on `/profile`, other roles on Events (`/events`), the first entry of the navigation.
+A `FORBIDDEN` answer shows the error and keeps the session. Role `user` lands on `/profile`, other roles on Events (`/events`), the first entry of the navigation. A user whose e-mail address is not confirmed sees the verification alert, with a way to request another mail, on the Events list.
 
 **Client retries**
 The admin app retries queries only, on a network error without an answer or on HTTP 408, 429, 502, 503 or 504. It never retries 3xx, other 4xx or 5xx, or GraphQL errors in a 200 answer. Mutations are never retried, except `authRefresh` on a network error without an answer or a 503 (a 502 or 504 may mean the API already rotated the token). At most 3 sends; `Retry-After` (seconds or a date) is honoured up to 20 s, and the API exposes that header to the browser.

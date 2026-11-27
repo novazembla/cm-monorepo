@@ -201,6 +201,25 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** none.
 - **Status:** open.
 
+### FLAKE-18 API: a refused upload answers with a broken connection instead of 401/403
+
+- **Test:** `packages/api/test/integration/uploads/upload-tokens.test.ts` (refresh cookie alone or expired token → 401, several routes), `uploads/upload-access.test.ts` (anonymous `POST /image`, also "a 1 MiB anonymous POST /image is answered 401 without a socket error"), `data-import-export/data-import-upload.test.ts` (anonymous upload).
+- **Error:** `TypeError: fetch failed`, caused by `write EPIPE`.
+- **First seen:** 2026-11-27 (round `graphql-17`, targeted run `graphql-17-t1`); green in the earlier full runs.
+- **Times seen:** 4 to 8 of 44 upload tests in every run of that day, a different set each run, on Node 24 and on Node 26, also with the code before the round's changes.
+- **Cause (found):** a refused upload was answered with `Connection: close` before its body was read; the server closed the socket while the client was still sending its file, so the client failed on writing before it read the answer. A timing race in the code, not the rig.
+- **Fix:** the server reads and discards the rest of a refused body up to the route's size limit and closes the connection only past that (`packages/api/src/uploads/discardRefusedBody.ts`, `docs/rules/uploads.md`). The upload tests passed 3 of 3 in a row afterwards, and in the round's final full run.
+- **Status:** fixed (2026-11-27; the entry stays one round, then is deleted).
+
+### FLAKE-19 Browser test: the session-gate refresh test passes its token wait too early
+
+- **Test:** `apps/backend/test/browser/shell/session-gate.browser.test.tsx › AuthenticationSessionActiveGate under StrictMode with a valid local session it refreshes the token exactly once and keeps the path (U-UI36)`.
+- **Error:** `expected [] to have a length of 1` on the `authRefresh` calls.
+- **First seen:** 2026-11-27 (round `graphql-17`, full run `graphql-17-wp6`); the file alone passed before and after.
+- **Cause (found):** the setup removes the in-memory token to model a page load, and the test polled for "a token other than the login's": an empty token already matched, so the poll ended before the refresh was sent.
+- **Fix:** the poll waits for a token that is present and new; the file passed 3 of 3 alone and in the final full run.
+- **Status:** fixed (2026-11-27; the entry stays one round, then is deleted).
+
 ## Gaps in the records (2026-11-21)
 
 - Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.

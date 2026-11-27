@@ -81,6 +81,13 @@ Contents: runbook §6. In practice:
 - **`check-bugs` and `.rejects`:** a Vitest `.rejects` mismatch may be classified as a crash; the workaround `.then(() => "resolved", () => "rejected")` plus `toBe("rejected")` always works.
 - **Type checks of tests:** only the admin tests are in a checked project (`verify:types:admin-tests`). API, core, script and e2e test files are not; type-check new ones separately.
 - **Ignored files gone after a branch reset:** moving the checkout from an old commit that still tracked a now-ignored file deletes it (round `dead-code`: `apps/api/culturemap.js` and the generated Prisma client). The baseline then fails on types or the build smoke test. Before the baseline, check `git reflog` for resets and that `apps/api/culturemap.js` and `packages/api/src/generated/prisma/client.ts` exist; regenerate the client with `npm run package:api:db:generate`, and ask the owner for the config file.
+- **Playwright reads `e2e/tsconfig.json` at run time:** a type-check config for e2e must have another name (`e2e/tsconfig.typecheck.json`); under that name its `paths` made Playwright load the core source and no e2e test started (round `graphql-17`).
+- **Targeted e2e runs miss load-time failures:** before a full run, `playwright test -c e2e/playwright.config.ts --project=e2e --list` over the whole project is a cheap check that every spec loads.
+- **`expect.poll(() => x).not.toBe(old)`** passes at once when `x` starts empty; poll for the new value being present.
+- **Default language in tests is English** (`VITE_DEFAULT_LANGUAGE: "en"` for browser tests and e2e); the app's default is German. Rules "in the default language" show on the EN fields in tests and shots; fixtures derive the language from config.
+- **Check a runner's claims about visual shots against the image** before passing them on (a wrong "star removed" claim reached the owner once).
+- **Full baseline review:** after `--update-snapshots=all`, build the page from a folder with the old baseline as `<shot>-expected.png`, the new as `<shot>-actual.png` and a `<shot>-diff.png` (ImageMagick `compare -metric AE`); without the diff files the page shows two columns only.
+- **Node not on the PATH** (version manager switched in another shell): run node commands as `zsh -lic 'cd <repo> && <cmd>'`.
 - **Expected noise:** thousands of Emotion `:first-child` SSR warnings in test logs (harmless). Known flakes: `docs/testing/flaky-tests.md`.
 
 ## 8. Talking to the owner

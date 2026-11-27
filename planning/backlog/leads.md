@@ -11,10 +11,12 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - `packages/api/tsconfig.json` (`verify:types:api`) has no `verbatimModuleSyntax`; the build configs and Biome's `useImportType` cover the gap.
 
 ## API
+- `packages/api/src/dao/tourStop.ts › daoTourStopRead`: for a reader of published locations it loads the tour's public stops with images and location even when only `tour { id }` or `tour { tourStopCount }` is selected (round `graphql-17`). Load the stops only when `tour.tourStops` is selected.
 - GraphQL request limits (Pothos `plugin-complexity`, a cap on `in`/`AND`/`OR`): `plan-limits.md`.
 - The import row writes still use the shared Prisma client instead of the generic data layer.
 
 ## Admin app
+- Visual differences that stayed under the screenshot tolerance until the full baseline refresh of round `graphql-17` (now in the approved baselines; check whether they were intended): the event date inputs lost their rounded corners, the settings overview shows about 10 px more space between "Center of map" and its value (S-V1), the chevron of an open select is light grey instead of dark, the show-password eye button sits 3 px further right.
 - **Required multilingual fields in the default language only (owner decision, round `graphql-17` D11):** events, locations, tours and tour stops require every language-dependent required field (titles included) in the configured default language only, as settings do. Today locations, tours and tour stops require `title_<lang>` in every language, and the event form shows and requires German only (`EVENT_FORM_LANGUAGES = ["de"]`, `title_de`/`description_de` by name). Check first what slugs and the public frontend do with an empty non-default title.
 - A request timeout for `authRefresh`: a refresh that never gets an answer shows the loading view until the browser gives up.
 - A service-worker token handler (owner: not now, its own round). It would give one place for every refresh across tabs and hide the access token from page code. Costs: the worker is stopped when idle (token lost or persisted), the first load before activation, private modes without service workers, test and dev-server setup, the upload paths.
@@ -23,6 +25,8 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - A dedicated admin message for a refused stale event save (owner, round `fast-track` Q16): when another editor saved the event first, the API answers "The record is being changed by someone else, please try again" (`INTERNAL_SERVER_ERROR`, `docs/rules/content.md`, "Concurrent event saves"); the event form shows its generic save error. Show a specific message with a way to reload the event.
 
 ## Tests and tooling
+- Record the frontend's GraphQL documents from an operations manifest that the frontend build writes, instead of parsing its source with regexes (`scripts/test/record-frontend-documents.mjs`; it broke on build folders and a test file in round `graphql-17`). The consumer contract stays in the API's tests.
+- Before a full run, `playwright test -c e2e/playwright.config.ts --project=e2e --list` over the whole project catches load-time failures that a targeted spec subset misses (round `graphql-17`: no e2e test started because of a config file Playwright reads).
 - `e2e/tests/events/helpers.ts › withUnfilterResponseOrder` meant to wait for route handlers still holding a response when it removes its route, but `page.unroute` takes no options, so it never waited. If the wait matters, use `page.unrouteAll({ behavior: "wait" })` (when it is the page's only route) and check the specs that use the helper.
 - Tests still use third-party selectors for leaflet, drag and drop and tiptap.
 - The test-runner flakes share a cause: dependency re-optimisation and full-run load. A warm-up of the browser project after installs would remove FLAKE-11.
