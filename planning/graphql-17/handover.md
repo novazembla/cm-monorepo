@@ -12,14 +12,14 @@ Verification as decided: API tests per step and one full `verify:step` for the u
 | Normal tests passed | API: 2649 | 4110 (browser 904, integration 1717, unit 1392, e2e 97) | 4134 (browser 913, integration 1726, unit 1398, e2e 97) |
 | `[BUG]` tests failing by assertion | API: 6 | 15 | 2 (both KB-13301, left open by the owner) |
 | Regressions | – | 0 | 0 (`verify:step` `RESULT: OK`) |
-| Visual screenshots | not run | not run by the round | 72/72 after a full baseline refresh (`560bf4d1`), 69 changed shots approved one by one by the owner |
+| Visual screenshots | not run | not run by the round | 72/72 after a full baseline refresh (`560bf4d1`); the 69 changed shots approved by the owner (all 69, on a review page with old, new and difference) |
 | `check-bugs --final` | – | 0 errors, 0 warnings | 0 errors, 0 warnings (2 `[BUG]` tests, 1 entry in scope, proven) |
 | `security-view --check` | – | up to date | up to date (SEC-20301 closed) |
 | `fallow:dead-code` | 0 issues | 0 issues | 0 issues |
 
 Count check, upgrade end to now:
 - `[BUG]`: 15 − 13 turned normal (KB-21202 ×3, KB-20401 ×2, KB-20301 ×1, KB-702 ×1, A8 ×2, KB-18701, KB-20501, KB-20502, KB-20601) = 2.
-- passed: 4110 + 13 turned normal + 11 new normal tests of the batch − 0 deleted = 4134.
+- passed: 4110 + 13 turned normal + 11 new tests − 0 deleted = 4134 (checked against the test titles of both runs; 28 more tests only changed their titles with the behaviour, section 9).
 
 Commits after the last full run (`1a55f550`), and what was re-run for them: `560bf4d1` holds only the approved PNG baselines (checked by the visual run that wrote them, 72/72); then round documents (this handover, decisions, leads, plan status), nothing re-run.
 
@@ -51,7 +51,7 @@ Pattern rows removed: `selection-by-alias` (WP1), `primary-terms-with-terms`, `t
 - KB-21201 (above): `[BUG]` tests red by assertion in WP0, green in WP1.
 - WP2: under graphql 17 the old positional `GraphQLError` constructor in `packages/api/src/errors/index.ts › apiGraphQLError` would have dropped `extensions.code`. Pinned, for example, by `packages/api/test/integration/auth/authorize-refusal.test.ts`.
 - WP4: `tour(id)` loaded the primary terms of a stop's location without `taxonomyId` (`Term.taxonomyId` is `Int!`, the answer carried an error). Red first by assertion with the fix removed: `packages/api/test/integration/field-selection/primary-terms.test.ts › primaryTerms of the location of a tour stop › tour(id) answers the taxonomy id of the primary terms of a stop's location`.
-- WP4: a refused upload set `Connection: close`; the client, still sending its file, often got `write EPIPE`/`fetch failed` instead of the 401/403 (4–8 of 44 upload tests per run, on Node 24 and 26, with the code before the batch; green in the earlier full run, so a timing race). Fixed by the bounded drain (D9, `packages/api/src/uploads/discardRefusedBody.ts`); the new test `packages/api/test/integration/uploads/upload-refused-drain.test.ts` was red by assertion without the drain.
+- WP4: a refused upload set `Connection: close`; the client, still sending its file, often got `write EPIPE`/`fetch failed` instead of the 401/403 (4–8 of 44 upload tests per run, on Node 24 and 26, with the code before the batch; green in the earlier full run, so a timing race). Fixed by the bounded drain (D9, `packages/api/src/uploads/discardRefusedBody.ts`). The evidence for the race is the failing runs on the old code; those failed as crashes (`fetch failed`), not by assertion. The new test `packages/api/test/integration/uploads/upload-refused-drain.test.ts` was red by assertion without the drain, which proves the bound, not the race; the existing upload tests passed 3× in a row with the fix.
 
 ## 5. New IDs
 None open from the batch (ID blocks KB-216xx/217xx unused). The upgrade's KB-21202 is closed (above).
@@ -100,7 +100,8 @@ Batch (WP4–WP6): 0 tests deleted, 0 skips.
 - selector or setup changes with unchanged assertions: `shell/session-gate.browser.test.tsx` (setup models a page load; the poll waits for the refreshed token), `e2e/tests/smoke/users-session.spec.ts` (opens Locations before the Events click), `e2e/tests/users/session.spec.ts` second test (same).
 - changed operation set: `e2e/tests/users/session.spec.ts` › U-P12 now refuses the two queries of the Locations screen (`userProfileRead`, `locations`) instead of `events` and `locations`; one refresh and the next request with the new token are asserted as before.
 - owner-decided behaviour changes: landing and navigation order (D7) in `shell/routes`, `session-share`, `tab-wide*`, `auth-tokens`, `session-gate-lazy-layout*`, `public/login-session`, `smoke/users-session` browser tests and e2e `admin/routing` (AD-R3), `users/session`, `users/admin-users`, `users/password-and-mail`; export labels (A8) in `list-delete`, `lists`, `locations/import-export` and e2e import-export specs, `visual/events` locator; settings stars and rules (D6) in `settings-dashboard`, `settings/update`, `unit/settings/validation-schema`; German texts (KB-20502) in `public/password`, `form-messages-content/messages`, e2e `admin/language`; alert on Events (D10) in `profile/update` (U-UI49) and e2e U-P4; image credits (owner data change) in `formDataHelper`, `event-update`, `location-update`, `image-alt-text`, `tour-update-delete`.
-- new tests: `upload-refused-drain.test.ts` (2), the tour-stop primary-terms test, settings default-language tests, overnight End time, handover refresh skip and others (11 in total).
+- new tests (11): `packages/api/test/unit/middlewares/error.test.ts` (5: generic text in test, development and production, original kept in `lastErr`, pass-on when the answer has begun), `uploads/upload-refused-drain.test.ts` (2), `field-selection/primary-terms.test.ts` (tour-stop location), `form-messages-other/settings-dashboard.browser.test.tsx` (2: default language only, empty default refused), `form-messages-content/messages.browser.test.tsx` (no 'Email Adresse' spelling).
+- titles changed with the behaviour (28, same tests): 10 in `unit/settings/validation-schema.test.ts` (optional → required rules, D6), 15 browser tests and e2e AD-R3 naming `/locations` → `/events` (D7), 2 "View import" → "View export" (A8).
 - snapshot and baseline updates: C1 schema snapshot (+2 `ownerId` lines); `packages/api/test/fixtures/frontend/documents.json` re-recorded (graphql 17 printing only); `packages/api/test/fixtures/berlin-de/base.json` and the dev seed assets (credit prefix, owner); 69 visual baselines (owner-approved).
 
 ## 10. Deploy notes for the owner
