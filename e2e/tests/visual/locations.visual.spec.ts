@@ -15,7 +15,7 @@
  * taxonomy; the empty slugs and the empty longitude show their pattern / range message: L-V7);
  * slug characters, latitude and longitude out of range, e-mail (1) and (2) not an e-mail,
  * description over 2000, offers and accessibility information over 600 characters (DE fields; the
- * EN fields have the same rules), website / Facebook / Instagram / Twitter / YouTube not a URL
+ * EN fields have the same rules), website / Facebook / Instagram / Bluesky / YouTube not a URL
  * (L-V8); slugs not unique, set from the API error (L-V9). Not pictured, as the UI cannot trigger
  * them: latitude / longitude "not a number" (the number inputs drop non-numeric characters);
  * C/O, street (2), phone, agency, berlin.de id and meta description have no rule (the meta
@@ -325,7 +325,7 @@ test.describe("Locations screenshots @locations @visual", () => {
       "Website",
       "Facebook page",
       "Instagram",
-      "Twitter",
+      "Bluesky",
       "YouTube",
     ])
       await textbox(page, name).fill("keine-url");

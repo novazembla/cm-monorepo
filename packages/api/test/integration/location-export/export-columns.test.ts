@@ -169,7 +169,7 @@ describe("location XLSX export: content columns", () => {
         website: "https://example.org",
         facebook: "https://facebook.com/example",
         instagram: "https://instagram.com/example",
-        twitter: "https://twitter.com/example",
+        bluesky: "https://bsky.app/profile/example.bsky.social",
         youtube: "https://youtube.com/example",
       },
     });
@@ -198,7 +198,7 @@ describe("location XLSX export: content columns", () => {
       "https://example.org",
       "https://facebook.com/example",
       "https://instagram.com/example",
-      "https://twitter.com/example",
+      "https://bsky.app/profile/example.bsky.social",
       "https://youtube.com/example",
     ]);
     expect(text(row, COL.eventLocationId)).toBe("36866");

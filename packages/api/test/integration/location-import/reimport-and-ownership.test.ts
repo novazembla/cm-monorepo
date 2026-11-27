@@ -60,7 +60,7 @@ async function foreignLocation(ownerId: number) {
     contactInfo: { email1: "", email2: "", phone1: "", phone2: "" },
     socialMedia: {
       facebook: "",
-      twitter: "",
+      bluesky: "",
       instagram: "",
       youtube: "",
       website: "",

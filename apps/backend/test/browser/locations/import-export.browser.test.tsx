@@ -142,6 +142,35 @@ describe("Locations import mapping (ImportUpdate)", () => {
       });
   });
 
+  it("a retired Twitter column shows as ignored and fixed, and Schedule import stays enabled and sends it unchanged", async () => {
+    const mapping = [
+      ...FULL_MAPPING,
+      col("Twitter", "https://twitter.com/haus", "ignore-1"),
+    ];
+    const r = renderImport(mapping);
+    await expect.element(mappingHeading()).toBeVisible();
+
+    const ignored = page.getByRole("combobox", { name: "CSV 8" });
+    await expect.element(ignored).toBeDisabled();
+    await expect
+      .element(ignored)
+      .toHaveValue("Ignored (column no longer used)");
+    await expect.element(scheduleButton()).toBeEnabled();
+
+    await scheduleButton().click();
+    await expect
+      .poll(() => r.apollo.lastCall("dataImportUpdate")?.variables)
+      .toEqual({
+        id: 7,
+        data: {
+          title: "Orte Mai",
+          type: "location",
+          status: DataImportStatus.PROCESS,
+          mapping,
+        },
+      });
+  });
+
   it("opening a scheduled location import again shows the 'being processed' message (L-UI29)", async () => {
     renderImport(FULL_MAPPING, DataImportStatus.PROCESS);
     await expect.element(mappingHeading()).toBeVisible();

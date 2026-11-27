@@ -15,6 +15,9 @@ Files must be CSV in UTF-8. A row without an Event ID is skipped with a warning.
 **Unknown CSV columns**
 An unknown or empty CSV header is keyed `unknown-<n>` (counting from 1) in the upload response, in the stored `DataImport.mapping` and in the import run.
 
+**Retired location columns**
+The location social links are website, Facebook, Instagram, Bluesky and YouTube; the "Twitter" column is retired. A file with a "Twitter" header (an earlier export): it is matched case-insensitively like any header, keyed `ignore-<n>` (counting from 1) in the upload response, in the stored `DataImport.mapping` and in the import run, gives no unknown-header warning and nothing is read from it. A location import keeps every stored `socialMedia` key it has no column for (a stored `twitter` link stays).
+
 **Export**
 An export holds every match of its filter and ignores the list's paging. A contributor's export holds only their own records. The stored filter is checked with the list rules of its type, for the caller who created it. Zero matches end PROCESSED with no file.
 

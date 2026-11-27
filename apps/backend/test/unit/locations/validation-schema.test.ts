@@ -65,7 +65,7 @@ const validValues = (overrides: Record<string, unknown> = {}) => ({
   phone1: "+49 30 123456",
   website: "https://example.org",
   facebook: "",
-  twitter: "",
+  bluesky: "",
   instagram: "",
   youtube: "",
   ownerId: 2,
@@ -201,15 +201,15 @@ describe("Locations validation schema: create", () => {
       validValues({
         website: "example.org",
         facebook: "facebook",
-        twitter: "x",
+        bluesky: "x",
         instagram: "insta gram",
         youtube: "yt",
       })
     );
     expect(paths).toEqual([
+      "bluesky",
       "facebook",
       "instagram",
-      "twitter",
       "website",
       "youtube",
     ]);

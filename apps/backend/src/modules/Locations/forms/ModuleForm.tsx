@@ -513,11 +513,11 @@ export const ModuleForm = ({
         <TwoColFieldRow>
           <FieldRow>
             <FieldInput
-              id="twitter"
+              id="bluesky"
               type="text"
-              name="twitter"
-              label={t("module.locations.forms.field.label.twitter", "Twitter")}
-              isRequired={yupIsFieldRequired("twitter", validationSchema)}
+              name="bluesky"
+              label={t("module.locations.forms.field.label.bluesky", "Bluesky")}
+              isRequired={yupIsFieldRequired("bluesky", validationSchema)}
               settings={{
                 placeholder: t(
                   "locations.forms.field.placeholder.url",

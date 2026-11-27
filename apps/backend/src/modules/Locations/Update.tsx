@@ -267,7 +267,7 @@ export const LocationsUpdate = () => {
         ]),
         ...pick(data?.location?.socialMedia, [
           "facebook",
-          "twitter",
+          "bluesky",
           "instagram",
           "youtube",
           "website",
@@ -386,13 +386,18 @@ export const LocationsUpdate = () => {
               "phone1",
               "phone2",
             ]),
-            socialMedia: pick(newData, [
-              "facebook",
-              "twitter",
-              "instagram",
-              "youtube",
-              "website",
-            ]),
+            // the column is replaced as a whole: keys without a field any
+            // more (a stored twitter link) are sent back as stored
+            socialMedia: {
+              ...data?.location?.socialMedia,
+              ...pick(newData, [
+                "facebook",
+                "bluesky",
+                "instagram",
+                "youtube",
+                "website",
+              ]),
+            },
             ...heroImage,
             ...fieldImagesRFHFormDataToData(newData),
             ...filteredOutputByWhitelist(

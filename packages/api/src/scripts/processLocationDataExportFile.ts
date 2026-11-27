@@ -151,7 +151,7 @@ const locationToArray = (
     location?.socialMedia?.website ?? "",
     location?.socialMedia?.facebook ?? "",
     location?.socialMedia?.instagram ?? "",
-    location?.socialMedia?.twitter ?? "",
+    location?.socialMedia?.bluesky ?? "",
     location?.socialMedia?.youtube ?? "",
     location?.eventLocationId ?? "",
 
@@ -413,7 +413,7 @@ const doChores = async (argv: string[]) => {
               getTranslatedHeader("website", exportInDb.lang),
               getTranslatedHeader("facebook", exportInDb.lang),
               getTranslatedHeader("instagram", exportInDb.lang),
-              getTranslatedHeader("twitter", exportInDb.lang),
+              getTranslatedHeader("bluesky", exportInDb.lang),
               getTranslatedHeader("youtube", exportInDb.lang),
               getTranslatedHeader("eventLocationId", exportInDb.lang),
               exportInDb.lang === "de" ? "Poster Bild" : "Featured image",

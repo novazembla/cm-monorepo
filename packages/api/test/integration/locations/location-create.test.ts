@@ -93,7 +93,7 @@ describe("locationCreate", () => {
         website: "https://kulturhaus.test",
         facebook: "",
         instagram: "",
-        twitter: "",
+        bluesky: "",
         youtube: "",
       },
     });

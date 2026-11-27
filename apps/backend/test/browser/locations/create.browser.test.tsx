@@ -115,7 +115,7 @@ describe("Locations Create", () => {
     });
     expect(data.socialMedia).toEqual({
       facebook: "",
-      twitter: "",
+      bluesky: "",
       instagram: "",
       youtube: "",
       website: "https://example.org",

@@ -8,6 +8,8 @@ import {
   dataImportRequiredHeadersLocation,
   dataImportHeadersEvent,
   dataImportRequiredHeadersEvent,
+  dataImportRetiredHeadersLocation,
+  isRetiredImportHeader,
   DataImportStatus,
   type DataImportHeaders,
   type DataImportRequiredHeaders,
@@ -65,14 +67,17 @@ export const dataImportParseInitialCsv = async (
   let headers: any[] = [];
   let headersUnparsed: any = {};
   let unknownHeadersCounter = 0;
+  let ignoredHeadersCounter = 0;
   let missingRequiredHeadersCounter = 0;
 
   let importHeaders: DataImportHeaders = {},
-    requiredImportHeaders: DataImportRequiredHeaders = {};
+    requiredImportHeaders: DataImportRequiredHeaders = {},
+    retiredHeaders: string[] = [];
 
   if (type === "location") {
     importHeaders = dataImportHeadersLocation;
     requiredImportHeaders = dataImportRequiredHeadersLocation;
+    retiredHeaders = dataImportRetiredHeadersLocation;
   }
   if (type === "event") {
     importHeaders = dataImportHeadersEvent;
@@ -126,6 +131,13 @@ export const dataImportParseInitialCsv = async (
                 if (hTrimmed === "###") {
                   headersUnparsed[hTrimmed] = hTrimmed;
                   return hTrimmed;
+                }
+
+                if (isRetiredImportHeader(hTrimmed, retiredHeaders)) {
+                  ignoredHeadersCounter += 1;
+                  const iKey = `ignore-${ignoredHeadersCounter}`;
+                  headersUnparsed[iKey] = hTrimmed;
+                  return iKey;
                 }
 
                 const k = Object.keys(importHeaders).find((iHk) => {

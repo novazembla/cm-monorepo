@@ -73,7 +73,7 @@ export const dataImportHeadersLocation: DataImportHeaders = {
   website: { en: "Website", de: "Webseite" },
   facebook: { en: "Facebook", de: "Facebook" },
   instagram: { en: "Instagram", de: "Instagram" },
-  twitter: { en: "Twitter", de: "Twitter" },
+  bluesky: { en: "Bluesky", de: "Bluesky" },
   youtube: { en: "Youtube", de: "Youtube" },
   eventLocationId: {
     en: "Berlin.de Event Location Nummer",
@@ -88,6 +88,19 @@ export const dataImportRequiredHeadersEvent: DataImportRequiredHeaders = {
   "tax-event-type-1": ["tax-event-type-1"],
   dates: ["dates"],
 };
+
+// Headers of earlier exports that no longer have a field. A file that still has one imports
+// without it: the column is keyed `ignore-<n>` and nothing is read from it.
+export const dataImportRetiredHeadersLocation = ["Twitter"];
+
+export const isRetiredImportHeader = (
+  header: string,
+  retired: string[]
+): boolean =>
+  retired.some((r) => r.toLowerCase() === header.trim().toLowerCase());
+
+export const isIgnoredImportKey = (key: unknown): boolean =>
+  typeof key === "string" && key.startsWith("ignore-");
 
 export const dataImportHeadersEvent: DataImportHeaders = {
   "title-de": { en: "Title (DE)", de: "Veranstaltungstitel (DE)" },

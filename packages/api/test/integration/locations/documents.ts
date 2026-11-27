@@ -251,7 +251,7 @@ const ADDRESS_KEYS = [
   "postCode",
 ];
 const CONTACT_KEYS = ["email1", "email2", "phone1", "phone2"];
-const SOCIAL_KEYS = ["facebook", "twitter", "instagram", "youtube", "website"];
+const SOCIAL_KEYS = ["facebook", "bluesky", "instagram", "youtube", "website"];
 
 const pickAll = (src: Record<string, string> | undefined, keys: string[]) =>
   Object.fromEntries(keys.map((k) => [k, src?.[k] ?? ""]));

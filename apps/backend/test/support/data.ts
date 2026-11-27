@@ -318,7 +318,7 @@ export const locationFixture = (overrides: Record<string, unknown> = {}) => ({
   socialMedia: {
     website: "https://example.org",
     facebook: "https://facebook.com/example",
-    twitter: "",
+    bluesky: "",
     instagram: "",
     youtube: "",
   },

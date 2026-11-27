@@ -51,7 +51,7 @@ export const COL = {
   website: 40,
   facebook: 41,
   instagram: 42,
-  twitter: 43,
+  bluesky: 43,
   youtube: 44,
   eventLocationId: 45,
   featuredImage: 46,

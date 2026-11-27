@@ -35,7 +35,7 @@ export const ModuleLocationCreateSchema = object().shape({
       email1: string().email(),
       email2: string().email(),
       facebook: string().url(),
-      twitter: string().url(),
+      bluesky: string().url(),
       instagram: string().url(),
       youtube: string().url(),
       website: string().url(),

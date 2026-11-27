@@ -54,7 +54,7 @@ const LOCATION_HEADERS = {
   website: { en: "Website", de: "Webseite" },
   facebook: { en: "Facebook", de: "Facebook" },
   instagram: { en: "Instagram", de: "Instagram" },
-  twitter: { en: "Twitter", de: "Twitter" },
+  bluesky: { en: "Bluesky", de: "Bluesky" },
   youtube: { en: "Youtube", de: "Youtube" },
   eventLocationId: {
     en: "Berlin.de Event Location Nummer",

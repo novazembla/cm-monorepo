@@ -563,6 +563,7 @@
             "additionalInformation": "Zusätzliche Informationen",
             "address": "Adresse",
             "agency": "Träger",
+            "bluesky": "Bluesky",
             "city": "Stadt",
             "co": "C/O",
             "contactInformation": "Kontaktinformation",
@@ -578,7 +579,6 @@
             "socialMedia": "Website/Social Media",
             "street1": "Straße (1)",
             "street2": "Straße (2)",
-            "twitter": "Twitter",
             "website": "Website",
             "youtube": "YouTube"
           }
@@ -599,6 +599,7 @@
               "title": "Importiere den Titel"
             }
           },
+          "ignored": "Ignoriert (Spalte wird nicht mehr verwendet)",
           "log": "Log",
           "mapping": {
             "columCSV": "Kopfzeile in CSV",

@@ -10,6 +10,7 @@ import { getApiConfig } from "../config/index.js";
 import { createPrismaClient } from "../db/client.js";
 import {
   dataImportHeadersLocation,
+  dataImportRetiredHeadersLocation,
   dataImportTaxonomyKeys,
   dataImportRequiredHeadersLocation,
   PublishStatus,
@@ -251,8 +252,10 @@ const processDataImportedRow = async (
         phone2: getShareDataValue("phone2", stored?.contactInfo?.phone2),
       },
       socialMedia: {
+        // the column is replaced as a whole: keys without a field any more (a stored twitter link) stay
+        ...stored?.socialMedia,
         facebook: getShareDataValue("facebook", stored?.socialMedia?.facebook),
-        twitter: getShareDataValue("twitter", stored?.socialMedia?.twitter),
+        bluesky: getShareDataValue("bluesky", stored?.socialMedia?.bluesky),
         instagram: getShareDataValue(
           "instagram",
           stored?.socialMedia?.instagram
@@ -287,7 +290,7 @@ const processDataImportedRow = async (
 
     const socialMediaKeys = [
       "facebook",
-      "twitter",
+      "bluesky",
       "instagram",
       "youtube",
       "website",
@@ -582,6 +585,7 @@ const doChores = async (argv: string[]) => {
       importInDb,
       kind: "location",
       headers: dataImportHeadersLocation,
+      retiredHeaders: dataImportRetiredHeadersLocation,
       requiredHeaders: dataImportRequiredHeadersLocation,
       setup: async ({ prisma, state }) => {
         const { typeOfInstitution, targetAudience, typeOfOrganisation } =

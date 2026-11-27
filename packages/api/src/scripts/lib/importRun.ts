@@ -10,6 +10,8 @@ import {
   PublishStatus,
   caslSubject,
   defineAbilityFor,
+  isIgnoredImportKey,
+  isRetiredImportHeader,
 } from "@culturemap/core";
 import type {
   AppAbility,
@@ -113,6 +115,8 @@ export const mapKeyToHeader = (
   const match = mapping.find((m) => m.match === key);
   if (!match || !match.headerKey || !state.headers.includes(match.headerKey))
     return undefined;
+  // a retired column is never read, whatever field a mapping assigns it to
+  if (isIgnoredImportKey(match.headerKey)) return undefined;
 
   return match.headerKey;
 };
@@ -156,17 +160,19 @@ export const rowHasValue = (
 /**
  * Reads the file of the import: delimiter ";", at most 10000 rows. A header is matched
  * with the labels of `headers` (case-insensitive, trimmed); `###` is kept; an empty or an
- * unknown header becomes `unknown-<n>`, the same key the upload response and the stored mapping
+ * unknown header becomes `unknown-<n>`, a retired header `ignore-<n>`, the same key the upload response and the stored mapping
  * use. Pushes the warnings and log lines of the read onto the run state.
  */
 const readImportCsv = (
   file: string,
   headers: DataImportHeaders,
   required: DataImportRequiredHeaders,
+  retired: string[],
   state: ImportRunState
 ): Promise<Record<string, string>[]> => {
   const rows: Record<string, string>[] = [];
   let unknownHeadersCounter = 0;
+  let ignoredHeadersCounter = 0;
 
   return new Promise((resolve, reject) => {
     createReadStream(file)
@@ -180,6 +186,11 @@ const readImportCsv = (
               const hTrimmed = h ? h.trim() : "";
 
               if (hTrimmed === "###") return hTrimmed;
+
+              if (isRetiredImportHeader(hTrimmed, retired)) {
+                ignoredHeadersCounter += 1;
+                return `ignore-${ignoredHeadersCounter}`;
+              }
 
               const known =
                 hTrimmed === ""
@@ -257,6 +268,8 @@ export const runImportJob = async <S>(o: {
   prisma: ApiPrismaClient;
   importInDb: DataImportWithFileAndOwner;
   kind: "event" | "location";
+  /** headers of earlier files that no longer have a field: keyed `ignore-<n>`, never read, no warning */
+  retiredHeaders?: string[];
   headers: DataImportHeaders;
   requiredHeaders: DataImportRequiredHeaders;
   /** Reads the settings and builds what the rows need; throwing ends the run before any row. */
@@ -368,7 +381,13 @@ export const runImportJob = async <S>(o: {
 
     const setup = await o.setup({ prisma, state, importInDb });
 
-    const rows = await readImportCsv(file, o.headers, o.requiredHeaders, state);
+    const rows = await readImportCsv(
+      file,
+      o.headers,
+      o.requiredHeaders,
+      o.retiredHeaders ?? [],
+      state
+    );
 
     const context: ImportRowContext<S> = {
       prisma,

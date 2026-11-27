@@ -28,6 +28,7 @@ import {
   dataImportHeadersLocation,
   DataImportStatus,
   dataImportRequiredHeadersLocation,
+  isIgnoredImportKey,
 } from "@culturemap/core";
 
 import { useQuery } from "@apollo/client/react";
@@ -165,7 +166,8 @@ export const LocationsImportUpdate = () => {
     const allSet = !mapping.find(
       (m) =>
         m.match === "" ||
-        !Object.keys(dataImportHeadersLocation).includes(m.match)
+        (!isIgnoredImportKey(m.match) &&
+          !Object.keys(dataImportHeadersLocation).includes(m.match))
     );
 
     const matchedKeys = mapping.map((m) => m.match);

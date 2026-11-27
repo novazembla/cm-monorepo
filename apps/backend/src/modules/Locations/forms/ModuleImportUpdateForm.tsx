@@ -14,6 +14,7 @@ import {
   dataImportFileDeleteMutationGQL,
   DataImportStatus,
   dataImportHeadersLocation,
+  isIgnoredImportKey,
 } from "@culturemap/core";
 
 import { useTranslation } from "react-i18next";
@@ -143,6 +144,17 @@ export const ModuleImportUpdateForm = ({
       },
     ] as any
   );
+
+  // a retired column has one fixed choice and cannot be changed
+  const ignoredOption = (match: string) => [
+    {
+      value: match,
+      label: t(
+        "module.locations.forms.import.ignored",
+        "Ignored (column no longer used)"
+      ),
+    },
+  ];
 
   const mapping = parseResult?.mapping ?? dataImportRead?.mapping ?? undefined;
   const isProcessing = [
@@ -361,8 +373,13 @@ export const ModuleImportUpdateForm = ({
                                   name={`mapping-col-${index}`}
                                   id={`mapping-col-${index}`}
                                   label={`CSV ${index + 1}`}
-                                  options={options}
+                                  options={
+                                    isIgnoredImportKey(col.match)
+                                      ? ignoredOption(col.match)
+                                      : options
+                                  }
                                   isDisabled={
+                                    isIgnoredImportKey(col.match) ||
                                     ![
                                       DataImportStatus.CREATED,
                                       DataImportStatus.ASSIGN,
@@ -385,8 +402,13 @@ export const ModuleImportUpdateForm = ({
                                 name={`mapping-col-${index}`}
                                 id={`mapping-col-${index}`}
                                 label={`CSV ${index + 1}`}
-                                options={options}
+                                options={
+                                  isIgnoredImportKey(col.match)
+                                    ? ignoredOption(col.match)
+                                    : options
+                                }
                                 isDisabled={
+                                  isIgnoredImportKey(col.match) ||
                                   ![
                                     DataImportStatus.CREATED,
                                     DataImportStatus.ASSIGN,

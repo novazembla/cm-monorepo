@@ -11,7 +11,7 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now graphql-17-wpN, round `graphql-17`; it
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now joint-1-wpN, round `joint-1`; it
  * stays after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").

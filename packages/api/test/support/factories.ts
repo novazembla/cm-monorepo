@@ -160,6 +160,8 @@ export interface LocationOverrides {
   socialMedia?: {
     website?: string;
     facebook?: string;
+    bluesky?: string;
+    /** legacy: stored values stay in the data, no field reads or writes them */
     twitter?: string;
     instagram?: string;
     youtube?: string;

@@ -195,7 +195,7 @@ export const LocationsCreate = () => {
           contactInfo: pick(newData, ["email1", "email2", "phone1", "phone2"]),
           socialMedia: pick(newData, [
             "facebook",
-            "twitter",
+            "bluesky",
             "instagram",
             "youtube",
             "website",

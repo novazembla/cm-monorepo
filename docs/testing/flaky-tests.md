@@ -220,6 +220,15 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Fix:** the poll waits for a token that is present and new; the file passed 3 of 3 alone and in the final full run.
 - **Status:** fixed (2026-11-27; the entry stays one round, then is deleted).
 
+### FLAKE-20 E2E: the scheduled event import shows its "being processed" message after the 2 s wait
+
+- **Test:** `e2e/tests/events/import-export.spec.ts › Events export and import @events opening a scheduled import again shows the 'being processed' message`.
+- **Error:** `expect(locator).toBeVisible()` for "Your import is being processed on the server." failed after `Timeout: 2000ms` (element not found).
+- **First seen:** 2026-11-27 (round `joint-1`, full run `joint-1-wp2`, the location Bluesky and event-venue changes; nothing in the event import changed). The test alone right after it: 3 of 3 passed, about 9 s each.
+- **Cause (suspected):** the explicit 2 s limit on the message after opening the import; under the full run's load the screen needs longer. Not probed.
+- **Guard:** none.
+- **Status:** open.
+
 ## Gaps in the records (2026-11-21)
 
 - Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.

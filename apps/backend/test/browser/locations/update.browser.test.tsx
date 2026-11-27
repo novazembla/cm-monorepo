@@ -234,13 +234,52 @@ describe("Locations Update: load and submit", () => {
     });
     expect(data.socialMedia).toEqual({
       facebook: "https://facebook.com/example",
-      twitter: "",
+      bluesky: "",
       instagram: "",
       youtube: "",
       website: "https://example.org",
     });
     expect(data.title).toEqual({ de: "Haus am See", en: "House by the lake" });
     await expect.poll(savedToastsAddedSince(toastsBefore)).toBe(1);
+  });
+
+  it("a stored twitter link is not shown, Bluesky is, and a save sends the twitter value back with the Bluesky link", async () => {
+    const r = renderUpdate({
+      location: locationFixture({
+        socialMedia: {
+          website: "https://example.org",
+          facebook: "",
+          bluesky: "https://bsky.app/profile/haus.bsky.social",
+          instagram: "",
+          youtube: "",
+          twitter: "https://twitter.com/haus_am_see",
+        },
+      }),
+    });
+    await expect.element(titleDe()).toHaveValue("Haus am See");
+    await expect
+      .element(textbox("Bluesky"))
+      .toHaveValue("https://bsky.app/profile/haus.bsky.social");
+    await expect
+      .element(page.getByRole("textbox", { name: "Twitter" }))
+      .not.toBeInTheDocument();
+
+    await userEvent.clear(textbox("Bluesky"));
+    await userEvent.type(
+      textbox("Bluesky"),
+      "https://bsky.app/profile/neu.bsky.social"
+    );
+    await updateButton().click();
+
+    await expect.poll(() => lastUpdateData(r)).toBeDefined();
+    expect(lastUpdateData(r).socialMedia).toEqual({
+      website: "https://example.org",
+      facebook: "",
+      bluesky: "https://bsky.app/profile/neu.bsky.social",
+      instagram: "",
+      youtube: "",
+      twitter: "https://twitter.com/haus_am_see",
+    });
   });
 
   it("sends no heroImage when the location has none (L-UI7)", async () => {

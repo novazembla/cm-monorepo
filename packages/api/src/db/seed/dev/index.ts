@@ -677,6 +677,8 @@ async function createFeatureLocation(
           website: "https://complete.example.org",
           facebook: "https://facebook.com/complete.example",
           instagram: "https://instagram.com/complete.example",
+          bluesky: "https://bsky.app/profile/complete-example.bsky.social",
+          // a legacy value: venues no longer have a twitter field, the website must keep it hidden
           twitter: "https://twitter.com/complete_example",
           youtube: "https://youtube.com/@complete.example",
         },
@@ -928,7 +930,7 @@ async function seedLocations(ctx: SeedContext) {
         website: `https://${slug}.example.org`,
         facebook: "",
         instagram: "",
-        twitter: "",
+        bluesky: "",
         youtube: "",
       },
       eventLocationId: v.id,
@@ -967,7 +969,7 @@ async function seedLocations(ctx: SeedContext) {
             instagram: rng.chance(0.4)
               ? `https://instagram.com/${slug.replace(/-/g, "")}`
               : "",
-            twitter: "",
+            bluesky: "",
             youtube: "",
           }
         : {},
