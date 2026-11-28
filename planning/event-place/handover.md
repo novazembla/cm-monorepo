@@ -14,14 +14,25 @@ Since `b77be6b1`, `EventSuggestionInput` has no `address` and requires `fullAddr
 ## 0b. Named records in the dev seed (WP7, owner request)
 The dev seed (`packages/api/src/db/seed/dev/`, catalogue in its `DESIGN.md`) now has these feature records, all published, titles `… (DE)` / `… (EN)`:
 - **`Location: hosts own-place events`** (slugs `location-hosts-own-place-events-de` / `-en`, Ruschestraße 103, 10365 Berlin): the venue of the three host events.
-- **`Event: own place, host 1`**: own place at Weitlingstraße 30, 10317 Berlin, with directions and the place term Einrichtungsart "begegnung"; linked to the host location.
-- **`Event: own place, host 2`**: own place at Gudrunstraße 20, 10365 Berlin, no directions; linked to the host location.
+- **`Event: own place, host 1`**: own place at Weitlingstraße 30, 10317 Berlin; linked to the host location.
+- **`Event: own place, host 2`**: own place at Gudrunstraße 20, 10365 Berlin; no accessibility terms of its own; linked to the host location.
 - **`Event: own place, host 3`**: own place at Herzbergstraße 40, 10365 Berlin, three dates, with directions; linked to the host location.
 - **`Event: own place, no venue`**: own place at Siegfriedstraße 100, 10365 Berlin, with directions; no linked location.
-- **`Event: own place and venue`**: own place at Gundelfinger Straße 20, 10318 Berlin, with directions; linked to the regular venue **Kulturhaus Karlshorst** (Treskowallee, which has other events too).
+- **`Event: own place and venue`**: own place at Gundelfinger Straße 20, 10318 Berlin, no accessibility terms of its own; linked to the regular venue **Kulturhaus Karlshorst** (Treskowallee, which has other events too).
 - **`Event: accessibility from venue`**: no accessibility terms of its own, no own place; its only venue is **`Location: complete`** (all 9 Barrierefreiheit terms), so the website's event page shows the venue's terms.
 
-Dates are 24 to 31 days after the seed run, so all are upcoming and the five own-place events are event pins in `/geojson` (`evt-<id>`). The coordinates of Ruschestraße 103 and the five own points were set by hand (not geocoded); they lie in the seed area. The place term of host 1 is written (the seed refuses unknown terms) but no test reads it. The seed has no "Veranstaltungsort" term and no `eventPlaceTermId` setting, so the event pins use the API's fallback colour. The new location shifts the ids of the feature locations created after it; nothing in the monorepo depends on them. The website re-recorded its world from this seed (`007054c1`) and retook 72 shots (its WP5: `ed98388`, shots `9739a4e`); links to every record on a local install are in the website's `docs/review-content.md`.
+Dates are 24 to 31 days after the seed run, so all are upcoming and the five own-place events are event pins in `/geojson` (`evt-<id>`). The coordinates of Ruschestraße 103 and the five own points were set by hand (not geocoded); they lie in the seed area. Since WP9 all five own-place events have HTML directions, place terms and (except host 2 and own place and venue) own accessibility terms (§0c); since WP8 the seed has the "Veranstaltungsort" term and the `eventPlaceTermId` setting, so the event pins have that term's colour. The new location shifts the ids of the feature locations created after it; nothing in the monorepo depends on them. The website re-recorded its world from this seed (`007054c1`) and retook 72 shots (its WP5: `ed98388`, shots `9739a4e`); links to every record on a local install are in the website's `docs/review-content.md`.
+
+## 0c. After the handover: WP8 and WP9 (owner requests, D15–D17)
+- **WP8 (`a7a06278`, `e76a5034`):** the dev seed has the Einrichtungsart term **"Veranstaltungsort" / "Event location"** (key `veranstaltungsort`, colour `#7A4FD6`), carried by no location, and the setting `eventPlaceTermId` naming it. Every own-place event counts as having it (implicit, owner's choice (a) on 2026-11-28); `/geojson?terms=<id>` answers the five own-place events. Production needs the term and the setting by hand: `planning/backlog/todo-on-deploy.md`. Gate `event-place-wp8c`: RESULT OK, 4395 passed.
+- **WP9 (`1a92bcad`, shot spec `4ff47eec`):**
+  - **Admin:** the free-text address has a description (old field; the full address is preferred and shown first; berlin.de imports fill only it). Directions are one TipTap field ("Wegbeschreibung" / "Directions", no language marker) with bold, italic, line break and link; the counter and the 2000 limit count visible text. The event place term is shown ticked and disabled in its taxonomy group with the note "Comes with the own place", and is never sent.
+  - **API:** the directions limit counts visible text; suggestion directions are stored as escaped HTML paragraphs, blanks only as null.
+  - **Seed:** the five own-place events have HTML directions (bold, italic, line break, link), place terms from Einrichtungsart, Trägerart and Zielgruppe, and their own accessibility terms, except `host 2` and `own place and venue` (none of their own; their locations have some: the website's FE-5601 cases).
+  - **Review find, fixed in the step:** the admin's `htmlToString` set `innerHTML` on a live element; with stored directions it would have run an `<img onerror>` planted by a contributor in an admin session while the form validated. It now parses with `DOMParser` (inert); a browser test proves it (red with the old helper).
+  - **Gates:** `event-place-wp9` RESULT OK, 4421 passed; after the review fixes `event-place-wp9b` RESULT OK, 4423 passed, `check-bugs --final` 0 errors.
+- **Website WP7 (`9606806`):** directions drawn through an allow-list cleaner (`utils/sanitizeHtml.ts`, reviewed: no way to script or unsafe links found; quadratic inputs fixed); the map filter now lists the "Veranstaltungsort" term (it showed only terms carried by a location: found and fixed in the step); world re-recorded; new page tests for the filtered map (DE, EN) and the filtered search embed. Website gate `ep7b-step2`: RESULT OK.
+- **Embeds:** a search embed filtered by "Veranstaltungsort" shows exactly the own-place events. Embedding hand-picked events is not possible (the select embed takes location ids only): website backlog `planning/backlog/embed-own-place-events.md` (`6c9b257`).
 
 ## 1. Result
 | | Baseline (`9677b2d4`, run `event-place-wp0`) | Now (run `event-place-wp6` on `992fe59c`) |
@@ -58,6 +69,8 @@ Gates per step:
 | WP5 | `992fe59c` | documents re-recorded, recorder fix, contract changes done |
 | WP6 | `a8fa11f1`, `e5648dde`, `4a15f8a5`, this commit | design correction, handover |
 | WP7 | `ef27b66e`, `007054c1` | own-place events and `Event: accessibility from venue` in the dev seed; FLAKE-14 seen on the event export |
+| WP8 | `a7a06278`, `e76a5034` | seed term Veranstaltungsort and setting; deploy list |
+| WP9 | `a7c9f625`, `1a92bcad`, `4ff47eec` | D15–D17; directions rich text, address description, ticked event place term, seed data; V13 spec |
 `fe5807b0` and `54fd1b7b` lie in the range but belong to the round `joint-1` (its close); they touch no test or production code of this round.
 
 ## 2. Closed IDs
@@ -71,6 +84,7 @@ No new bug IDs. Found and fixed in steps: `Location.events` did not select `hasO
 `Event.fullAddress`, `directions`, `hasOwnPlace` (also on a venue's events), `lat`, `lng`, `placeTerms`; `EventUpsertInput` gains them, `address` optional; `EventSuggestionInput` requires `fullAddress`, gains `directions`, loses `address`; `FrontendSettings.eventPlaceTermId`; `/geojson` event features and `properties.type`. `packages/api/test/fixtures/frontend/documents.json` re-recorded from website `9723fd5`.
 
 ## 4. Screenshots for the owner's review (D10)
+- **Open review (WP9 and website WP7), baselines NOT updated:** admin page `work/event-place-review-admin/index.html` (8 shots: V2, V9, V10, V11, V12, V13, W-V2, W-V3; the address description lengthens the event form, V13 shows the ticked term and formatted directions); website page `../frontend/work/event-place-review-wp7/index.html`. After the verdicts: `--update-snapshots=changed` for the approved specs, one commit per repo.
 - Monorepo `0ecf9f05`: V2, V9, V10, V11, W-V2, W-V3 (the Place section lengthens the event form), S-V1–S-V3 (new settings row), new V12 (place off) and V13 (place on, map masked). The location form shots passed unchanged within the spec's tolerance.
 - Website `64f66c2` (event list order), `91e948f` (event suggestion form, 8 shots), `757ab0d` (event pin popup with dates), `9723fd5` (event page with an own place). The 3 website `location-complete` shots differ from before both rounds (website `bugs-1` Q1).
 
@@ -112,6 +126,7 @@ To confirm by the owner: the changed assertions above (they follow D1–D14), th
 - Fixes made after a step's review (website: the popup link's point, the late colour lookup; monorepo: WP2b, the recorder pattern) were checked by one fresh reviewer after the final run: signed off, no blockers. Its nits are leads (the mouse popup navigates twice; the recorder's per-file Bearer check).
 
 ## 6. Not verified after the last commit
+- Monorepo: `event-place-wp9b` ran on the tree committed as `1a92bcad`; `4ff47eec` changes only the V13 visual spec (run in the admin visual project, which is not in the gate). Website: `ep7b-step2` ran before the last `locations.tsx` edit (an effect dependency); after it `npm test` and the map, filter and embed page specs passed.
 - Monorepo: `event-place-wp7` ran on `ef27b66e` (one FLAKE-14 failure, passed alone); later commits change only `docs/testing/flaky-tests.md` and this file.
 - The admin visual project was not run for WP7: no admin test or screenshot uses the dev seed.
 - Website: `event-place-final` ran on `9723fd5`; later only its handover and leads. Website `test:e2e` was not run in this round.
