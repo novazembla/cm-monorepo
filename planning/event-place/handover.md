@@ -34,6 +34,12 @@ Dates are 24 to 31 days after the seed run, so all are upcoming and the five own
 - **Website WP7 (`9606806`):** directions drawn through an allow-list cleaner (`utils/sanitizeHtml.ts`, reviewed: no way to script or unsafe links found; quadratic inputs fixed); the map filter now lists the "Veranstaltungsort" term (it showed only terms carried by a location: found and fixed in the step); world re-recorded; new page tests for the filtered map (DE, EN) and the filtered search embed. Website gate `ep7b-step2`: RESULT OK.
 - **Embeds:** a search embed filtered by "Veranstaltungsort" shows exactly the own-place events. Embedding hand-picked events is not possible (the select embed takes location ids only): website backlog `planning/backlog/embed-event-category.md`, section "Later: hand-picked events".
 
+## 0d. WP10: form layout and where the event place term shows (owner requests, D18–D21)
+- **Admin:** the free-text address is the last field of the place section (its description now says the full address is above); "Beschreibung" and "Veranstalter" side by side on desktop (a single-language rich-text field now fills its column; only the event description uses one); the event place term is ticked and disabled with no note; the location forms and the location list filter do not offer the term (a location that already carries it keeps it on save).
+- **Gate:** `event-place-wp10` failed on load (FLAKE-15 timeouts and two import/export job runs, machine load 13–15); the rerun `event-place-wp10b` passed (4425, 0 regressions). The column fix and the text fix came after it: admin type check, the event browser tests (103) and the whole visual project (74) ran after them.
+- **Shots:** review page `work/event-place-review-admin-wp10/index.html`, 8 event shots against the committed baselines (WP9 and WP10 together). No other admin shot changed.
+- **Commits:** `64c1e1d2`, `1525cda9`. Website part: its handover §0c.
+
 ## 1. Result
 | | Baseline (`9677b2d4`, run `event-place-wp0`) | Now (run `event-place-wp6` on `992fe59c`) |
 |---|---|---|
