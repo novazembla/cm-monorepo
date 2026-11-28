@@ -181,6 +181,15 @@ for (const f of shotFiles(root)) {
   shots.set(key, s);
 }
 if (!shots.size) fail(`no -expected/-actual/-diff PNGs in ${root}`);
+// The page keeps verdicts and comments per name, and one screenshot name is often shot in several bands: a name that
+// occurs more than once gets its band (from Playwright's artifact folder, "...-visual-<band>"), so each shot has its own.
+const nameCount = {};
+for (const s of shots.values())
+  nameCount[s.name] = (nameCount[s.name] ?? 0) + 1;
+for (const s of shots.values()) {
+  const band = basename(s.dir).match(/.*-visual-([a-z-]+)$/)?.[1]; // the last "-visual-"
+  if (nameCount[s.name] > 1 && band) s.name = `${s.name} @${band}`;
+}
 const list = [...shots.values()].sort((a, b) => a.name.localeCompare(b.name));
 const data = JSON.stringify(list);
 
