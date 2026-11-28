@@ -137,15 +137,46 @@ describe("dev seed", () => {
         },
       },
     });
+    // the term of the events with their own place (named by the setting) is no location group
+    const eventPlaceTermId = Number(
+      (
+        await db.setting.findUniqueOrThrow({
+          where: { key: "eventPlaceTermId" },
+        })
+      ).value.json
+    );
     expect
       .soft({
         outside: outside.map((l) => l.title_de),
         thinGroups: tax.terms
-          .filter((t) => t._count.primaryTermsLocations < 3)
+          .filter(
+            (t) =>
+              t.id !== eventPlaceTermId && t._count.primaryTermsLocations < 3
+          )
           .map((t) => t.name_de),
         colours: tax.terms.every((t) => t.color && t.colorDark),
       })
       .toEqual({ outside: [], thinGroups: [], colours: true });
+
+    // the term "Veranstaltungsort" is in Einrichtungsart, last, coloured, carried by no location; the setting names it
+    const placeTerm = tax.terms.find((t) => t.id === eventPlaceTermId);
+    expect
+      .soft({
+        name: [placeTerm?.name_de, placeTerm?.name_en],
+        slug: [placeTerm?.slug_de, placeTerm?.slug_en],
+        colour: [placeTerm?.color, placeTerm?.colorDark],
+        last: Math.max(...tax.terms.map((t) => t.id)) === eventPlaceTermId,
+        locations: await db.location.count({
+          where: { terms: { some: { id: eventPlaceTermId } } },
+        }),
+      })
+      .toEqual({
+        name: ["Veranstaltungsort", "Event location"],
+        slug: ["veranstaltungsort", "event-location"],
+        colour: ["#7A4FD6", "#4F2F9A"],
+        last: true,
+        locations: 0,
+      });
 
     // Location: complete carries every term of every location taxonomy, a primary term, hero + 4 gallery images
     const complete = await db.location.findFirstOrThrow({
@@ -153,7 +184,10 @@ describe("dev seed", () => {
       include: { terms: true, primaryTerms: true, images: true },
     });
     const locationTerms = await db.term.count({
-      where: { taxonomy: { modules: { some: { key: "location" } } } },
+      where: {
+        id: { not: eventPlaceTermId },
+        taxonomy: { modules: { some: { key: "location" } } },
+      },
     });
     expect
       .soft({
@@ -341,6 +375,7 @@ describe("dev seed", () => {
           "contactEmail",
           "contactInfo",
           "defaultMetaDesc",
+          "eventPlaceTermId",
           "highlights",
           "metaDesc",
           "missionStatement",
@@ -431,6 +466,10 @@ describe("dev seed", () => {
       },
       { as: editor }
     );
+    const frontendSettings = await api.gql(
+      "query { frontendSettings { eventPlaceTermId } }",
+      {}
+    );
     const geojson = await api.rest.get("/geojson");
     const mapEventTitles = (geojson.json().features ?? [])
       .filter((f: any) => f.properties?.type === "event")
@@ -441,6 +480,32 @@ describe("dev seed", () => {
         "own-place events missing on the map"
       )
       .toEqual([]);
+    // the frontend learns the term; its colour is the event pins' colour; filtering by it shows the own-place events only
+    const placeOnly = await api.rest.get(`/geojson?terms=${eventPlaceTermId}`);
+    const placeFeatures = placeOnly.json().features ?? [];
+    expect
+      .soft({
+        errors: frontendSettings.errors,
+        eventPlaceTermId: String(
+          (frontendSettings.data as any)?.frontendSettings?.eventPlaceTermId
+        ),
+        eventColours: [
+          ...new Set(
+            (geojson.json().features ?? [])
+              .filter((f: any) => f.properties?.type === "event")
+              .map((f: any) => f.properties?.color)
+          ),
+        ],
+        filtered: placeFeatures
+          .map((f: any) => [f.properties?.type, f.properties?.title?.en])
+          .sort(),
+      })
+      .toEqual({
+        errors: undefined,
+        eventPlaceTermId: String(eventPlaceTermId),
+        eventColours: ["#7A4FD6"],
+        filtered: ownPlaceTitles.map((x) => ["event", `${x} (EN)`]).sort(),
+      });
     const total = page4.data?.locations?.totalCount ?? 0;
     expect
       .soft({

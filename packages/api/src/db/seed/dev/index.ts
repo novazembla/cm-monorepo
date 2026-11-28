@@ -60,7 +60,7 @@ import {
   TODAY,
 } from "./lib.js";
 import type { DateRow } from "./lib.js";
-import { TAXONOMIES } from "./data/taxonomies.js";
+import { EVENT_PLACE_TERM_KEY, TAXONOMIES } from "./data/taxonomies.js";
 import { USERS } from "./data/users.js";
 import { addressKey, FEATURES, FILLERS, VENUES } from "./data/locations.js";
 import type { FeatureKey, LocationGroups, Street } from "./data/locations.js";
@@ -407,6 +407,11 @@ async function seedSettings(ctx: SeedContext) {
     eventType: String(ctx.taxonomyIds.eventType),
     accessibility: String(ctx.taxonomyIds.accessibility),
   });
+  // saved as the admin's term picker saves it: the id as text
+  await s(
+    "eventPlaceTermId",
+    String(ctx.terms.typeOfInstitution[EVENT_PLACE_TERM_KEY])
+  );
 }
 
 /* -------------------------------------------------------------- locations */
@@ -508,7 +513,11 @@ async function createLocation(ctx: SeedContext, o: LocInput) {
       "typeOfOrganisation",
       "accessibility",
     ])
-      termIdList.push(...Object.values(ctx.terms[tax]));
+      termIdList.push(
+        ...Object.entries(ctx.terms[tax])
+          .filter(([key]) => key !== EVENT_PLACE_TERM_KEY)
+          .map(([, id]) => id)
+      );
     primary = [ctx.terms.typeOfInstitution.kultureinrichtungen];
   } else if (o.groups) {
     termIdList = [

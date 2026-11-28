@@ -36,7 +36,13 @@ export type TaxonomySpec = {
   terms: TermSpec[];
 };
 
-/** Einrichtungsart: 11 terms; colours (light / dark mode) give the map its groups. */
+/** The Einrichtungsart term of the events with their own place; no location carries it. */
+export const EVENT_PLACE_TERM_KEY = "veranstaltungsort";
+
+/**
+ * Einrichtungsart: 12 terms; colours (light / dark mode) give the map its groups. The last term is
+ * the one the events with their own place carry (setting `eventPlaceTermId`); no location has it.
+ */
 const typeOfInstitution: TermSpec[] = [
   {
     key: "begegnung",
@@ -114,6 +120,13 @@ const typeOfInstitution: TermSpec[] = [
     en: "Creative Industry",
     color: "#00A19A",
     colorDark: "#006B66",
+  },
+  {
+    key: EVENT_PLACE_TERM_KEY,
+    de: "Veranstaltungsort",
+    en: "Event location",
+    color: "#7A4FD6",
+    colorDark: "#4F2F9A",
   },
 ];
 

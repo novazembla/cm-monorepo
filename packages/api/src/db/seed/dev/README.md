@@ -53,16 +53,16 @@ Feature users have the first name `User:` and the feature as last name. 23 more 
 
 ## What is in it
 
-|                        | Count | Notes                                                                                                                                                         |
-| ---------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Locations              | 110   | 28 real Lichtenberg venues from the berlin.de calendar, 53 realistic locations, 30 feature locations. 4 admin pages of 30.                                    |
-| Events                 | 107   | ~70 events from the berlin.de calendar (anonymised), 39 feature events, 3 from the processed CSV import. ~700 dates.                                          |
-| Tours                  | 15    | 9 feature tours, 6 realistic tours; ~60 stops                                                                                                                 |
-| Pages                  | 39    | site pages with the slugs the website links to (Impressum, Datenschutz, Barrierefreiheit, …), 7 feature pages, neighbourhood portraits, content pages         |
-| Taxonomies             | 5     | Einrichtungsart (11 terms, coloured), Angebote für (5), Trägerart (3), Veranstaltungsart (berlin.de categories), Barrierefreiheit (9, icons + berlin.de keys) |
-| Images                 | ~170  | 35 photos from Wikimedia Commons, one image row (and file copy) per use                                                                                       |
-| Data imports / exports | 5 / 4 | one per state; the processed ones have real files                                                                                                             |
-| Settings               | all   | every admin setting, `taxMapping` with all five keys, homepage: 5 highlights (one expired), mission statement, meta description, mission-statement page       |
+|                        | Count | Notes                                                                                                                                                                                                           |
+| ---------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Locations              | 110   | 28 real Lichtenberg venues from the berlin.de calendar, 53 realistic locations, 30 feature locations. 4 admin pages of 30.                                                                                      |
+| Events                 | 107   | ~70 events from the berlin.de calendar (anonymised), 39 feature events, 3 from the processed CSV import. ~700 dates.                                                                                            |
+| Tours                  | 15    | 9 feature tours, 6 realistic tours; ~60 stops                                                                                                                                                                   |
+| Pages                  | 39    | site pages with the slugs the website links to (Impressum, Datenschutz, Barrierefreiheit, …), 7 feature pages, neighbourhood portraits, content pages                                                           |
+| Taxonomies             | 5     | Einrichtungsart (12 terms, coloured; the last, Veranstaltungsort, is the events' term), Angebote für (5), Trägerart (3), Veranstaltungsart (berlin.de categories), Barrierefreiheit (9, icons + berlin.de keys) |
+| Images                 | ~170  | 35 photos from Wikimedia Commons, one image row (and file copy) per use                                                                                                                                         |
+| Data imports / exports | 5 / 4 | one per state; the processed ones have real files                                                                                                                                                               |
+| Settings               | all   | every admin setting, `taxMapping` with all five keys, `eventPlaceTermId`, homepage: 5 highlights (one expired), mission statement, meta description, mission-statement page                                     |
 
 Highlight items and the mission-statement page are stored as `{ id, label }` (`label` = German title), the shape the admin saves.
 
@@ -70,7 +70,7 @@ Search a list for `Location:`, `Event:`, `Tour:` or `Page:` to see only the feat
 
 ### Map
 
-All locations lie in Berlin-Lichtenberg inside an ellipse around 52.511721, 13.497919 (9 km north–south, 7 km east–west). Every location has a primary Einrichtungsart term (the map colour); every term is the primary term of at least 3 locations.
+All locations lie in Berlin-Lichtenberg inside an ellipse around 52.511721, 13.497919 (9 km north–south, 7 km east–west). Every location has a primary Einrichtungsart term (the map colour); every term except Veranstaltungsort (the events' term, carried by no location) is the primary term of at least 3 locations.
 
 - **Clusters:** Weitlingkiez (mixed colours), Frankfurter Allee / Rathaus (mixed), Parkaue / Stadtpark (one colour: Kunst im Stadtraum), Tierpark / Friedrichsfelde.
 - **Same coordinates:** Rathaus Lichtenberg + Ratssaal + Ratskeller; the four Kulturhaus Karlshorst venues; `Location: same address A` / `B`; `Location: next to another` is 5 m away.

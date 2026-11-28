@@ -73,11 +73,13 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 
 | Taxonomy (slug_de)                      | Module           | Flags                                   | Terms                                                                                                                      |
 | --------------------------------------- | ---------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Einrichtungsart (`einrichtungsart`)     | location         | hasColor, collectPrimaryTerm, multiTerm | 11 (Begegnungsstätten … Unternehmen der Kreativwirtschaft)                                                                 |
+| Einrichtungsart (`einrichtungsart`)     | location         | hasColor, collectPrimaryTerm, multiTerm | 12 (Begegnungsstätten … Unternehmen der Kreativwirtschaft, and last **Veranstaltungsort**, see below)                      |
 | Angebote für (`angebote-fuer`)          | location         | multiTerm                               | 5                                                                                                                          |
 | Trägerart (`traegerart`)                | location         | multiTerm                               | 3                                                                                                                          |
 | Veranstaltungsart (`veranstaltungsart`) | event            | multiTerm                               | Ausstellungen, Lesung + the berlin.de categories the seeded events use (~12–15, slugs `ecat-…` as the import creates them) |
 | Barrierefreiheit (`barrierefreiheit`)   | event + location | multiTerm, **hasIcons**                 | 9; the ones matching berlin.de keys get `berlinDeKey` (Rollstuhlgerecht = 1, …)                                            |
+
+**Veranstaltungsort** (key `veranstaltungsort`, en "Event location", colour `#7A4FD6` / dark `#4F2F9A`, the colours of the API's event pin fallback) is the term of the events with their own place: the setting `eventPlaceTermId` names it, so a filter on it shows the event pins only. It is the last Einrichtungsart term, so the ids of the other Einrichtungsart terms stay (the terms of the taxonomies seeded after it move up by one). No location carries it, not even `Location: complete`.
 
 `taxMapping` maps all five keys: `typeOfInstitution`, `typeOfOrganisation`, `targetAudience`, `eventType` and `accessibility` (today's `init.dev.ts` leaves out `accessibility`, which the admin settings form requires).
 
@@ -92,7 +94,7 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 
 **Grouping.** Every location (except `Location: minimal`) gets 1–3 Einrichtungsart terms, 1–2 Angebote-für terms and 1 Trägerart term. The first Einrichtungsart term is its **primary term**. The map colours and groups markers by the primary term (`primaryTermId` in the GeoJSON). The assignment is planned rather than random:
 
-- every Einrichtungsart term is the primary term of at least 3 locations (each colour group exists);
+- every Einrichtungsart term except Veranstaltungsort (the one `eventPlaceTermId` names) is the primary term of at least 3 locations (each colour group exists);
 - one dominant group (Kultureinrichtungen, ~20 locations) and one rare group (Stiftungen, exactly 3);
 - a few locations carry 3 Einrichtungsart terms (primary term ≠ the other two);
 - about two thirds of the locations carry Barrierefreiheit terms (1–4 each); `Rollstuhlgerecht` is on many locations so a filter on it returns a useful subset;
@@ -112,7 +114,7 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 
 ### Locations
 
-`Location: complete` (as many options as possible: every field and every JSON sub-field filled in both languages: address with c/o and street2, all contact fields, all social media fields, offers, accessibility information, meta description, agency, visibility window; hero + 4 gallery images with alt texts and credits; **every term of every location taxonomy** (all 11 Einrichtungsart, 5 Angebote für, 3 Trägerart, 9 Barrierefreiheit) and a primary term; linked events; used in a tour) ·
+`Location: complete` (as many options as possible: every field and every JSON sub-field filled in both languages: address with c/o and street2, all contact fields, all social media fields, offers, accessibility information, meta description, agency, visibility window; hero + 4 gallery images with alt texts and credits; **every term of every location taxonomy** (all 11 Einrichtungsart terms that locations carry, 5 Angebote für, 3 Trägerart, 9 Barrierefreiheit) and a primary term; linked events; used in a tour) ·
 `Event: complete` (likewise: every field, every Veranstaltungsart and Barrierefreiheit term, several dates, 3 locations, hero + gallery, ticket fee, organiser, social media) ·
 `Tour: complete` (every field, hero image, stops with images) ·
 `Location: minimal` (required fields only, no image, no terms) ·
@@ -153,7 +155,7 @@ plus real site pages (Impressum, Datenschutz, Über uns, Nutzungshinweise, Kultu
 
 ### Settings
 
-Every key in `apps/backend/src/config/settings.ts`, filled realistically: `contactEmail`, `contactInfo`, `suggestionsIntro`, `suggestionsIntroEvent`, `suggestionsTandCInfo`, `suggestionsMetaDesc`, `quickSearchInfo`, `defaultMetaDesc`, `centerOfGravity`, `taxMapping` (all five keys).
+Every key in `apps/backend/src/config/settings.ts`, filled realistically: `contactEmail`, `contactInfo`, `suggestionsIntro`, `suggestionsIntroEvent`, `suggestionsTandCInfo`, `suggestionsMetaDesc`, `quickSearchInfo`, `defaultMetaDesc`, `centerOfGravity`, `taxMapping` (all five keys), `eventPlaceTermId` (the id of the Veranstaltungsort term, as text, the way the admin's term picker saves it).
 Homepage settings: highlights (a location, a tour, an upcoming event, an expired event), mission statement, mission-statement page.
 
 ### Imports and exports
@@ -192,7 +194,7 @@ scripts/seed/        # authoring scripts (network, run by hand): fetch-images.mj
 
 ## Verification
 
-- A Vitest test (Testcontainers Postgres, never the dev database) runs the full seed, then checks counts per model, that every feature title exists, one paginated admin list query through the API (page 4 of locations holds 10 rows), one `fullText` search hit, `firstEventDate`/`lastEventDate`, `meta.availableSizes` on a converted image, every location inside the area ellipse, and every Einrichtungsart term being the primary term of at least 3 locations. This keeps the seed from rotting with schema changes.
+- A Vitest test (Testcontainers Postgres, never the dev database) runs the full seed, then checks counts per model, that every feature title exists, one paginated admin list query through the API (page 4 of locations holds 10 rows), one `fullText` search hit, `firstEventDate`/`lastEventDate`, `meta.availableSizes` on a converted image, every location inside the area ellipse, and every Einrichtungsart term except the one `eventPlaceTermId` names being the primary term of at least 3 locations. It also checks the Veranstaltungsort term (names, slugs, colours, last in the taxonomy, no location), that `frontendSettings { eventPlaceTermId }` answers its id, that the `/geojson` events carry its colour and that `/geojson?terms=<its id>` answers exactly the five own-place events. This keeps the seed from rotting with schema changes.
 - A second run of the seed gives the same rows (idempotence of reset + seed).
 - Bugs found while seeding (e.g. the API rejecting seeded data) follow `docs/testing/bug-policy.md`.
 - `npm run test:all` must end with `RESULT: OK`.

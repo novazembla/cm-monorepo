@@ -1,6 +1,6 @@
 # To do on the next deploy (production)
 
-Status: open. Collected from the `api`, `admin-deps` and `build-tools` rounds. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
+Status: open. Collected from the `api`, `admin-deps`, `build-tools`, `fast-track` and `event-place` rounds. Tick each line on the server; delete this file once the first deploy of `chore/upgrade` is done and checked.
 
 The general deploy steps are in the root `README.md` (section "Deploy notes for the owner") and `apps/api/README.md`. This list holds only what is new or one-off for this release.
 
@@ -16,9 +16,13 @@ The general deploy steps are in the root `README.md` (section "Deploy notes for 
 - **Build tooling (round `build-tools`):** the API builds with `tsc -b` (TypeScript 7) instead of Babel; `npm run build:api` and the output paths are unchanged. `npm ci` now also runs `prepare`, which sets `git config core.hooksPath .githooks` in the checkout (harmless on the server). The TypeScript 7 compiler comes as a per-platform package; the Linux one is in the lockfile.
 - **`.env` loading in the `package:api:*` scripts** (`calendar:sync`, `seed:init` and the other one-off scripts): they load `.env` with Node's `--env-file`, which does **not** expand `${VAR}` references (dotenv-cli did) and stops when `.env` is missing. The API process itself never expanded them.
 
+- **Two migrations of round `fast-track`** (added here in round `event-place`; the list missed them): `20261126000000_user_email_lower_unique` (a unique index on `lower(email)`: it stops and lists the addresses when two stored ones differ only in letter case) and `20261126010000_tour_stop_location_id` (the column `loactionId` of a tour stop is renamed in place to `locationId`, values kept).
+- **Event place (round `event-place`):** two more migrations, `20261127000000_event_full_address` (events get `fullAddress` and `directions`) and `20261127010000_event_own_place` (`hasOwnPlace`, `lat`, `lng`, the table `_eventPlaceTerms`); existing events keep working (no own place, empty full address). The public suggestion API refuses the old event `address` and requires `fullAddress`: **deploy the API and the website (`../frontend`, branch `chore/upgrade`) together**, never the API alone. `/geojson` gets event pins, coloured by the "Veranstaltungsort" term (else the config value `eventPinColor`, default `#7A4FD6`).
+
 ## Before the deploy
 
-- [ ] **Back up the database.** Three migrations run with this deploy (see "What this release changes").
+- [ ] **Back up the database.** Seven migrations run with this deploy (see "What this release changes").
+- [ ] **E-mail addresses that differ only in letter case:** `SELECT lower(email), count(*) FROM "User" GROUP BY 1 HAVING count(*) > 1;` must answer no row, or the migration `20261126000000_user_email_lower_unique` stops the deploy. Merge or rename those accounts by hand first.
 - [ ] **Upload the new deploy scripts** to the server: `scripts/cm_api_deploy.sh` changed (git pull checked, site config checked and compared with live, build before migrate). The server runs its own copy of the script, so the new version must be put there by hand.
 - [ ] **Site config in the build checkout.** `apps/api/culturemap.js` is no longer in git; each checkout keeps its own copy, and the live one is never touched by a deploy. The pull of this release deletes the tracked file in `cm-api-build`, so before the first deploy:
   1. `cd $HOME/cm-api-build && git pull` (the file is gone afterwards; the live checkout still has it)
@@ -35,7 +39,14 @@ The general deploy steps are in the root `README.md` (section "Deploy notes for 
 - [ ] `DATABASE_URL`: no change needed (local database, no `sslmode`).
 - [ ] **`${VAR}` references in `.env`** of **both** checkouts: replace each `${…}` reference with its literal value (e.g. `MAIL_FROM_NAME="${APP_NAME}"` → the app name). `grep -n '\${' .env` lists them.
 
+- [ ] **Deploy API and website together** (round `event-place`): the website's `chore/upgrade` sends the new event suggestion input; the old website's suggestions would be refused by the new API, and the new website's by the old API.
+
 ## After the deploy
+
+- [ ] **"Veranstaltungsort" term and setting (by hand in the admin, after the migrations ran):**
+  1. Taxonomies → Einrichtungsart: create the term "Veranstaltungsort" (en "Event location"), with a colour no other Einrichtungsart term uses (the dev seed uses `#7A4FD6`, dark `#4F2F9A`). If production already has such a term, use it.
+  2. Settings → "Term for event locations": pick that term and save.
+  3. Check: the website's map filter lists "Veranstaltungsort"; picking it shows the event pins (events with their own place and a current date) and the locations that carry the term. Without the setting, event pins use `eventPinColor` and the filter term matches no event.
 
 - [ ] `logs/error.log` has no start-up error.
 - [ ] CORS: `curl -sI -H "Origin: <admin origin>" <api url>/graphql | grep -i access-control` shows the admin origin once; with a foreign origin there is no `Access-Control-Allow-Origin`.
