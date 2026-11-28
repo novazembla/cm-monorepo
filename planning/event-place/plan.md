@@ -96,6 +96,12 @@ Each step is one commit and leaves the tree green. ID blocks: WP0 `block(224)` â
 ### WP6 Verification
 - Full gate T4, `verify:build`, `check-bugs --final`, `security-view --check`, lint, `fallow:dead-code` delta, hygiene grep, rule texts all in `docs/rules/`.
 
+### WP7 Own-place events in the dev seed (owner request after the handover)
+- **Kind:** implementing (seed data, seed tests, `DESIGN.md`). Reverses the website's W4.
+- **Changes:** feature location `Location: hosts own-place events`; events `Event: own place, host 1â€“3` (linked to it), `Event: own place, no venue`, `Event: own place and venue` (linked to a regular venue), `Event: accessibility from venue` (no accessibility terms of its own, its venue has several). `createEvent` takes the own-place fields. No "Veranstaltungsort" term or `eventPlaceTermId` setting.
+- **Owns:** `packages/api/src/db/seed/dev/`, `packages/api/test/integration/seeds/`, count assertions that the new rows change.
+- **Gate tier:** T4, plus the admin visual project; then the website re-records its world from the new `staging` and retakes its shots (website WP5).
+
 ## 5. Harness changes and seams
 | File | Change | Why | Smoke |
 |---|---|---|---|

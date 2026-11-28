@@ -780,6 +780,7 @@ async function createFeatureLocation(
       });
     case "usedByTourStop":
     case "manyEvents":
+    case "ownPlaceHost":
     case "threeInstitutionTypes":
       return createLocation(ctx, {
         ...base(),
@@ -1118,6 +1119,23 @@ export async function createEvent(
     ticketFee?: string;
     organiser?: string;
     address?: string;
+    /** The event's own place: switch, point, postal address, directions (one text for both languages), place terms. */
+    hasOwnPlace?: boolean;
+    lat?: number;
+    lng?: number;
+    fullAddress?: {
+      street1: string;
+      houseNumber: string;
+      postCode: string;
+      city: string;
+      co?: string;
+      street2?: string;
+    };
+    directions?: string;
+    placeTerms?: {
+      taxonomy: "typeOfInstitution" | "typeOfOrganisation" | "targetAudience";
+      keys: string[];
+    }[];
     socialMedia?: Record<string, string>;
     eventTypes?: string[];
     allTerms?: boolean;
@@ -1165,11 +1183,24 @@ export async function createEvent(
     if (!l) throw new Error(`[dev-seed] unknown location ${k}`);
     return l.id;
   });
+  const placeTermIds = (o.placeTerms ?? []).flatMap((g) =>
+    ctx.termIds(g.taxonomy, g.keys)
+  );
   const fl = firstAndLast(o.dates);
   const row = await ctx.prisma.event.create({
     data: {
       ...columns,
       status: o.status ?? PublishStatus.PUBLISHED,
+      hasOwnPlace: o.hasOwnPlace ?? false,
+      lat: o.lat ?? null,
+      lng: o.lng ?? null,
+      directions: o.directions ?? null,
+      fullAddress: (o.fullAddress
+        ? { co: "", street2: "", ...o.fullAddress }
+        : {}) as any,
+      ...(placeTermIds.length
+        ? { placeTerms: { connect: placeTermIds.map((id) => ({ id })) } }
+        : {}),
       isFree: o.isFree ?? false,
       ticketFee: o.ticketFee ?? "",
       organiser: o.organiser ?? "",

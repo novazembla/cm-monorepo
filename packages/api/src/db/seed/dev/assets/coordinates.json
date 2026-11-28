@@ -614,5 +614,13 @@
     "suburb": "Lichtenberg",
     "borough": "Lichtenberg",
     "inArea": true
+  },
+  "Ruschestraße 103, 10365": {
+    "lat": 52.51389,
+    "lng": 13.49895,
+    "postCode": "10365",
+    "suburb": "Lichtenberg",
+    "borough": "Lichtenberg",
+    "inArea": true
   }
 }

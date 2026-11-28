@@ -197,6 +197,102 @@ describe("dev seed", () => {
       })
       .toEqual({ many: true, linked: true, withTerms: true });
 
+    // events with their own place: a point inside the area, a full address, a host location, and on the map
+    const ownPlaceTitles = [
+      "Event: own place, host 1",
+      "Event: own place, host 2",
+      "Event: own place, host 3",
+      "Event: own place, no venue",
+      "Event: own place and venue",
+    ];
+    const ownPlaceEvents = await db.event.findMany({
+      where: { title_en: { in: ownPlaceTitles.map((x) => `${x} (EN)`) } },
+      include: { locations: true, dates: true },
+      orderBy: { title_en: "asc" },
+    });
+    const host = await db.location.findFirst({
+      where: { title_en: "Location: hosts own-place events (EN)" },
+      include: { events: true },
+    });
+    const venueEvent = ownPlaceEvents.find(
+      (e) => e.title_en === "Event: own place and venue (EN)"
+    );
+    expect
+      .soft({
+        titles: ownPlaceEvents.map((e) => e.title_en).sort(),
+        ownPlace: ownPlaceEvents.every((e) => e.hasOwnPlace),
+        points: ownPlaceEvents.every(
+          (e) =>
+            e.lat !== null &&
+            e.lng !== null &&
+            inArea({ lat: e.lat, lng: e.lng })
+        ),
+        addresses: ownPlaceEvents.every((e) => {
+          const a = e.fullAddress as Record<string, string>;
+          return !!(a.street1 && a.houseNumber && a.postCode && a.city);
+        }),
+        hostPublished: host?.status === PublishStatus.PUBLISHED,
+        hostEvents: host?.events
+          .filter((e) => e.title_en.startsWith("Event: own place, host"))
+          .map((e) => e.title_en)
+          .sort(),
+        noVenue: ownPlaceEvents.find(
+          (e) => e.title_en === "Event: own place, no venue (EN)"
+        )?.locations.length,
+        venueLinked: venueEvent?.locations.length === 1,
+        venueHasOtherEvents:
+          (await db.event.count({
+            where: {
+              locations: { some: { id: venueEvent?.locations[0]?.id } },
+            },
+          })) > 1,
+        upcoming: ownPlaceEvents.every(
+          (e) => e.dates.length > 0 && e.lastEventDate! >= new Date()
+        ),
+      })
+      .toEqual({
+        titles: ownPlaceTitles.map((x) => `${x} (EN)`).sort(),
+        ownPlace: true,
+        points: true,
+        addresses: true,
+        hostPublished: true,
+        hostEvents: [1, 2, 3].map((n) => `Event: own place, host ${n} (EN)`),
+        noVenue: 0,
+        venueLinked: true,
+        venueHasOtherEvents: true,
+        upcoming: true,
+      });
+
+    // an event without accessibility terms of its own, at one venue that has several (the website shows the venue's)
+    const fromVenue = await db.event.findFirst({
+      where: { title_en: "Event: accessibility from venue (EN)" },
+      include: {
+        terms: true,
+        locations: { include: { terms: true } },
+      },
+    });
+    const a11yTaxonomy = await db.taxonomy.findFirst({
+      where: { slug_en: "accessibility-information" },
+    });
+    expect
+      .soft({
+        published: fromVenue?.status === PublishStatus.PUBLISHED,
+        ownA11yTerms: fromVenue?.terms.filter(
+          (t) => t.taxonomyId === a11yTaxonomy?.id
+        ).length,
+        venues: fromVenue?.locations.length,
+        venueA11yTerms:
+          (fromVenue?.locations[0]?.terms.filter(
+            (t) => t.taxonomyId === a11yTaxonomy?.id
+          ).length ?? 0) >= 2,
+      })
+      .toEqual({
+        published: true,
+        ownA11yTerms: 0,
+        venues: 1,
+        venueA11yTerms: true,
+      });
+
     // images: converted by the app's converter; the failed one stays in ERROR
     const ready = await db.image.findFirstOrThrow({
       where: { status: ImageStatus.READY },
@@ -335,6 +431,16 @@ describe("dev seed", () => {
       },
       { as: editor }
     );
+    const geojson = await api.rest.get("/geojson");
+    const mapEventTitles = (geojson.json().features ?? [])
+      .filter((f: any) => f.properties?.type === "event")
+      .map((f: any) => f.properties?.title?.en);
+    expect
+      .soft(
+        ownPlaceTitles.filter((x) => !mapEventTitles.includes(`${x} (EN)`)),
+        "own-place events missing on the map"
+      )
+      .toEqual([]);
     const total = page4.data?.locations?.totalCount ?? 0;
     expect
       .soft({

@@ -748,6 +748,7 @@ export type FeatureKey =
   | "visibleUntilYesterday"
   | "usedByTourStop"
   | "manyEvents"
+  | "ownPlaceHost"
   | "noCoordinates"
   | "sameAddressA"
   | "sameAddressB"
@@ -860,6 +861,11 @@ export const FEATURES: FeatureLocation[] = [
     key: "manyEvents",
     title: "many events",
     address: { street: "Frankfurter Allee", number: "190" },
+  },
+  {
+    key: "ownPlaceHost",
+    title: "hosts own-place events",
+    address: { street: "Ruschestraße", number: "103", postCode: "10365" },
   },
   { key: "noCoordinates", title: "no coordinates" },
   {

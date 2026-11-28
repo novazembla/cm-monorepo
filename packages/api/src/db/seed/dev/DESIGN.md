@@ -122,7 +122,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 `Location: HTML description` (headings, lists, links, bold) ·
 `Location: visible from next week` · `Location: visible until yesterday` ·
 `Location: used by tour stop` (cannot be deleted: TourStop → Location is `Restrict`) ·
-`Location: many events` (15 linked events) ·
+`Location: many events` (15 linked events) · `Location: hosts own-place events` (Ruschestraße 103; linked to the three `Event: own place, host n`) ·
 `Location: no coordinates` · `Location: next to another` (two points 5 m apart; map spiderfy) · `Location: same address A` / `Location: same address B` ·
 `Location: 3 institution types` (primary term differs from the other two) · `Location: no terms` ·
 `Location: owned by contributor` · `Location: image processing failed` (hero image in status ERROR) ·
@@ -134,6 +134,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 `Event: past` (all dates past) · `Event: past and upcoming` · `Event: next year` ·
 `Event: free` · `Event: ticket fee` · `Event: price range text` ·
 `Event: no location (address only)` · `Event: 3 locations` · `Event: organiser` ·
+`Event: own place, host 1` / `host 2` / `host 3` (own place on, own point and full address, at `Location: hosts own-place events`; host 1 with directions and a place term, host 2 without directions, host 3 with three dates and directions) · `Event: own place, no venue` (own place, no linked location) · `Event: own place and venue` (own place and a regular venue that has other events) · `Event: accessibility from venue` (no accessibility terms of its own, one venue with several: the website shows the venue's) ·
 one per status (as for locations, incl. `Event: suggestion`) ·
 `Event: imported from berlin.de` (`isImported`, `meta.event.event_homepage`, `importedEventHash`) ·
 `Event: DE only` · `Event: EN only` · `Event: HTML description` · `Event: long title …` ·

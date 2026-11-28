@@ -26,6 +26,8 @@ const AT = {
   library: "venue-38117",
   schloss: "filler-30",
   manyEvents: "feature-manyEvents",
+  ownPlaceHost: "feature-ownPlaceHost",
+  complete: "feature-complete",
 };
 
 export async function seedEventFeatures(ctx: SeedContext) {
@@ -335,6 +337,91 @@ export async function seedEventFeatures(ctx: SeedContext) {
       meta: { event: sample, lastUpdate: new Date().toUTCString() },
       socialMedia: { website: sample.event_homepage },
     },
+    i++
+  );
+
+  // events with their own place (switch, point, full address): they are points on the map
+  const ownPlace = (
+    street1: string,
+    houseNumber: string,
+    postCode: string,
+    lat: number,
+    lng: number
+  ) => ({
+    hasOwnPlace: true,
+    lat,
+    lng,
+    fullAddress: { street1, houseNumber, postCode, city: "Berlin" },
+  });
+  await plain(
+    "ownPlaceHost1",
+    "own place, host 1",
+    [dateRow(day(24), "18:00", "20:00")],
+    {
+      locationKeys: [AT.ownPlaceHost],
+      ...ownPlace("Weitlingstraße", "30", "10317", 52.5105, 13.495),
+      directions:
+        "Vom S-Bahnhof Lichtenberg zu Fuß durch die Weitlingstraße, der Eingang liegt im Hof links.",
+      placeTerms: [{ taxonomy: "typeOfInstitution", keys: ["begegnung"] }],
+    },
+    i++
+  );
+  await plain(
+    "ownPlaceHost2",
+    "own place, host 2",
+    [dateRow(day(25), "18:00", "20:00")],
+    {
+      locationKeys: [AT.ownPlaceHost],
+      ...ownPlace("Gudrunstraße", "20", "10365", 52.514, 13.499),
+    },
+    i++
+  );
+  await plain(
+    "ownPlaceHost3",
+    "own place, host 3",
+    [
+      dateRow(day(26), "17:00", "19:00"),
+      dateRow(day(27), "17:00", "19:00"),
+      dateRow(day(28), "17:00", "19:00"),
+    ],
+    {
+      locationKeys: [AT.ownPlaceHost],
+      ...ownPlace("Herzbergstraße", "40", "10365", 52.515, 13.49),
+      directions:
+        "Die Straßenbahn bis Haltestelle Herzbergstraße/Siegfriedstraße nehmen, dann den Schildern folgen.",
+    },
+    i++
+  );
+  await plain(
+    "ownPlaceNoVenue",
+    "own place, no venue",
+    [dateRow(day(29), "15:00", "17:00")],
+    {
+      locationKeys: [],
+      ...ownPlace("Siegfriedstraße", "100", "10365", 52.5165, 13.4965),
+      directions: "Treffpunkt am Spielplatz hinter dem Einkaufszentrum.",
+    },
+    i++
+  );
+  // the venue keeps its own point; the event has another one
+  await plain(
+    "ownPlaceAndVenue",
+    "own place and venue",
+    [dateRow(day(30), "19:00", "21:00")],
+    {
+      locationKeys: [AT.kulturhaus],
+      ...ownPlace("Gundelfinger Straße", "20", "10318", 52.4835, 13.5262),
+      directions:
+        "Der Eingang der Außenbühne liegt an der Gundelfinger Straße.",
+    },
+    i++
+  );
+  // no accessibility terms of its own: the website shows the ones of its single venue
+  await plain(
+    "accessibilityFromVenue",
+    "accessibility from venue",
+    [dateRow(day(31), "18:00", "20:00")],
+    { locationKeys: [AT.complete], accessibility: [] },
     i++
   );
 }
