@@ -55,49 +55,52 @@ export const FieldMultiLangTextEditor = ({
   activeLanguages?: string[];
 }) => {
   const config = useConfig();
+  const languages = activeLanguages ?? config.activeLanguages;
 
-  return (
-    <TwoColFieldRow type="multilang">
-      {(activeLanguages ?? config.activeLanguages) &&
-        (activeLanguages ?? config.activeLanguages).map((lang: any) => {
-          const field_id = `${id ? id : name}_${lang}`;
-          const field_name = `${name}_${lang}`;
-          const field_required =
-            !!isRequired ||
-            yupIsFieldRequired(field_name, validationSchema, requiredValues);
+  const fields =
+    languages &&
+    languages.map((lang: any) => {
+      const field_id = `${id ? id : name}_${lang}`;
+      const field_name = `${name}_${lang}`;
+      const field_required =
+        !!isRequired ||
+        yupIsFieldRequired(field_name, validationSchema, requiredValues);
 
-          const defaultValue =
-            settings?.defaultValues &&
-            typeof settings?.defaultValues === "object" &&
-            lang in settings.defaultValues
-              ? settings.defaultValues[lang]
-              : undefined;
+      const defaultValue =
+        settings?.defaultValues &&
+        typeof settings?.defaultValues === "object" &&
+        lang in settings.defaultValues
+          ? settings.defaultValues[lang]
+          : undefined;
 
-          return (
-            <FieldRow key={field_id}>
-              <FieldTextEditor
-                id={field_id}
-                type={type}
-                name={field_name}
-                size={size}
-                label={
-                  <chakra.span>
-                    {label} (
-                    <chakra.span textTransform="uppercase">{lang}</chakra.span>)
-                  </chakra.span>
-                }
-                isRequired={field_required}
-                ariaLabel={`${label} (${`${lang}`.toUpperCase()})`}
-                settings={{
-                  className: settings?.className,
-                  placeholder: settings?.placeholder,
-                  maxLength: settings?.maxLength,
-                  defaultValue,
-                }}
-              />
-            </FieldRow>
-          );
-        })}
-    </TwoColFieldRow>
-  );
+      return (
+        <FieldRow key={field_id}>
+          <FieldTextEditor
+            id={field_id}
+            type={type}
+            name={field_name}
+            size={size}
+            label={
+              <chakra.span>
+                {label} (
+                <chakra.span textTransform="uppercase">{lang}</chakra.span>)
+              </chakra.span>
+            }
+            isRequired={field_required}
+            ariaLabel={`${label} (${`${lang}`.toUpperCase()})`}
+            settings={{
+              className: settings?.className,
+              placeholder: settings?.placeholder,
+              maxLength: settings?.maxLength,
+              defaultValue,
+            }}
+          />
+        </FieldRow>
+      );
+    });
+
+  // One language fills the whole width, so the field also fits into a half-width column.
+  if (languages?.length === 1) return <>{fields}</>;
+
+  return <TwoColFieldRow type="multilang">{fields}</TwoColFieldRow>;
 };

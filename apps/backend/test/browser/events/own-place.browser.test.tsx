@@ -758,7 +758,7 @@ describe("Events form: creating an event with an own place", () => {
 });
 
 const ADDRESS_DESCRIPTION =
-  "Old free-text address. The full address below is preferred and the website shows it first. Imported berlin.de events fill only this field.";
+  "Old free-text address. The full address above is preferred and the website shows it first. Imported berlin.de events fill only this field.";
 
 /** The accessible names of the buttons of the directions editor's toolbar. */
 const directionsToolbar = () => {

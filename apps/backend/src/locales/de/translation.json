@@ -427,7 +427,7 @@
         },
         "field": {
           "address": "Veranstaltungsort",
-          "addressDescription": "Alte Freitext-Adresse. Bevorzugt wird die vollständige Adresse unten; die Website zeigt sie zuerst. Importierte berlin.de-Veranstaltungen füllen nur dieses Feld.",
+          "addressDescription": "Alte Freitext-Adresse. Bevorzugt wird die vollständige Adresse oben; die Website zeigt sie zuerst. Importierte berlin.de-Veranstaltungen füllen nur dieses Feld.",
           "label": {
             "directions": "Wegbeschreibung",
             "hasOwnPlace": "Eigener Ort auf der Karte (Veranstaltungsort)",
