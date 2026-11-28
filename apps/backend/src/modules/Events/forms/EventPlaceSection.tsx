@@ -122,21 +122,6 @@ export const EventPlaceSection = ({
           }}
         />
       </FieldRow>
-      <FieldRow>
-        <FieldTextEditor
-          id="address"
-          type="basic"
-          name="address"
-          label={t("module.events.forms.field.address", "Address")}
-          description={t(
-            "module.events.forms.field.addressDescription",
-            "Old free-text address. The full address below is preferred and the website shows it first. Imported berlin.de events fill only this field."
-          )}
-          settings={{
-            defaultValue: data?.event?.address,
-          }}
-        />
-      </FieldRow>
       <Box mt="4">
         <AddressFields
           legend={t("module.events.forms.place.fullAddress", "Full address")}
@@ -226,10 +211,6 @@ export const EventPlaceSection = ({
                       ? {
                           id: fixedTerm.id,
                           label: fixedTerm.name,
-                          hint: t(
-                            "module.events.forms.place.fixedTermHint",
-                            "Comes with the own place"
-                          ),
                         }
                       : undefined
                   }
@@ -239,6 +220,21 @@ export const EventPlaceSection = ({
           </Fieldset>
         </Box>
       </Box>
+      <FieldRow>
+        <FieldTextEditor
+          id="address"
+          type="basic"
+          name="address"
+          label={t("module.events.forms.field.address", "Address")}
+          description={t(
+            "module.events.forms.field.addressDescription",
+            "Old free-text address. The full address below is preferred and the website shows it first. Imported berlin.de events fill only this field."
+          )}
+          settings={{
+            defaultValue: data?.event?.address,
+          }}
+        />
+      </FieldRow>
     </Fieldset>
   );
 };

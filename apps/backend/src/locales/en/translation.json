@@ -438,7 +438,6 @@
         },
         "place": {
           "fixedTerm": "Always set: {{term}}",
-          "fixedTermHint": "Comes with the own place",
           "fullAddress": "Full address",
           "legend": "Place",
           "noMappedTaxonomies": "No taxonomies are mapped for places in the settings.",

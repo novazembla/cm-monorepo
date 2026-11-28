@@ -283,37 +283,38 @@ export const ModuleForm = ({
         taxonomiesFailed={placeTaxonomiesFailed}
       />
       <Separator mt="10" />
-      <FieldMultiLangTextEditor
-        name="description"
-        id="description"
-        type="basic"
-        label={t(
-          "module.events.forms.event.field.label.description",
-          "Description"
-        )}
-        validationSchema={validationSchema}
-        settings={{
-          defaultValues: data?.event?.description,
-          placeholder: t(
-            "module.events.forms.event.field.placeholder.description",
-            "Event description"
-          ),
-          maxLength: 2000,
-        }}
-        activeLanguages={EVENT_FORM_LANGUAGES}
-      />
-      <Separator mt="10" />
-      <FieldRow>
-        <FieldTextEditor
-          id="organiser"
+      <TwoColFieldRow>
+        <FieldMultiLangTextEditor
+          name="description"
+          id="description"
           type="basic"
-          name="organiser"
-          label={t("module.events.forms.field.organiser", "Organiser")}
+          label={t(
+            "module.events.forms.event.field.label.description",
+            "Description"
+          )}
+          validationSchema={validationSchema}
           settings={{
-            defaultValue: data?.event?.organiser,
+            defaultValues: data?.event?.description,
+            placeholder: t(
+              "module.events.forms.event.field.placeholder.description",
+              "Event description"
+            ),
+            maxLength: 2000,
           }}
+          activeLanguages={EVENT_FORM_LANGUAGES}
         />
-      </FieldRow>
+        <FieldRow>
+          <FieldTextEditor
+            id="organiser"
+            type="basic"
+            name="organiser"
+            label={t("module.events.forms.field.organiser", "Organiser")}
+            settings={{
+              defaultValue: data?.event?.organiser,
+            }}
+          />
+        </FieldRow>
+      </TwoColFieldRow>
       <Separator mt="10" />
       <chakra.fieldset
         border="1px solid"

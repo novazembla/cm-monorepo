@@ -6,6 +6,7 @@ import {
   FieldRow,
   FieldRadioOrCheckboxGroup,
 } from "~/components/forms";
+import { useSettings } from "~/hooks";
 import {
   getMultilangSortedList,
   getMultilangValue,
@@ -20,13 +21,22 @@ export const FieldModuleTaxonomies = ({
   isFilter?: boolean;
 }) => {
   const { t } = useTranslation();
+  const { eventPlaceTermId } = useSettings();
+  // The term for event locations is set by the event's own place, never by hand on a location. A value
+  // a location already carries stays in the form state, so a save does not drop it.
+  const hiddenTermId =
+    eventPlaceTermId === undefined ||
+    eventPlaceTermId === null ||
+    eventPlaceTermId === ""
+      ? undefined
+      : String(eventPlaceTermId);
 
   if (!data || !data?.moduleTaxonomies) return <></>;
 
   return (
     <>
       {data?.moduleTaxonomies.map((taxonomy: any) => {
-        let primaryTermId;
+        let primaryTermId: string | number | undefined;
         if (!isFilter && taxonomy?.collectPrimaryTerm) {
           const primaryTerm = mapTermDataToPrimaryTerm(
             data?.location?.primaryTerms,
@@ -34,6 +44,10 @@ export const FieldModuleTaxonomies = ({
           );
           primaryTermId = primaryTerm?.id;
         }
+
+        const terms = (taxonomy.terms ?? []).filter(
+          (term: any) => String(term.id) !== hiddenTermId
+        );
 
         return (
           <Box
@@ -54,6 +68,11 @@ export const FieldModuleTaxonomies = ({
                   )}`}
                   isRequired={false}
                   options={taxonomy.terms
+                    .filter(
+                      (term: any) =>
+                        String(term.id) !== hiddenTermId ||
+                        term.id === primaryTermId
+                    )
                     .map((term: any) => ({
                       label: getMultilangValue(term.name),
                       value: term.id,
@@ -81,7 +100,7 @@ export const FieldModuleTaxonomies = ({
                 label={<MultiLangValue json={taxonomy.name} />}
                 type="checkbox"
                 options={getMultilangSortedList(
-                  taxonomy.terms.map((term: any) => ({
+                  terms.map((term: any) => ({
                     label: term.name,
                     id: term.id,
                   })),

@@ -13,8 +13,6 @@ export type FieldRadioOrCheckboxGroupOption = {
 export type FieldRadioOrCheckboxGroupFixedOption = {
   id: string | number;
   label: any;
-  /** a short note why it is set, read out with the checkbox */
-  hint?: string;
 };
 
 export const FieldRadioOrCheckboxGroup = ({
@@ -82,13 +80,7 @@ export const FieldRadioOrCheckboxGroup = ({
                   label: `${id}_${fixedOption.id}_label`,
                 }}
               >
-                <Checkbox.HiddenInput
-                  aria-describedby={
-                    fixedOption.hint
-                      ? `${id}_${fixedOption.id}_hint`
-                      : undefined
-                  }
-                />
+                <Checkbox.HiddenInput />
                 <Checkbox.Control>
                   <CheckboxMark />
                 </Checkbox.Control>
@@ -96,16 +88,6 @@ export const FieldRadioOrCheckboxGroup = ({
                   <MultiLangValue json={fixedOption.label} />
                 </Checkbox.Label>
               </Checkbox.Root>
-              {fixedOption.hint && (
-                <chakra.span
-                  id={`${id}_${fixedOption.id}_hint`}
-                  display="block"
-                  fontSize="sm"
-                  color="gray.600"
-                >
-                  {fixedOption.hint}
-                </chakra.span>
-              )}
             </Box>
           )}
           {(options ?? []).map((option /*, index */) => (

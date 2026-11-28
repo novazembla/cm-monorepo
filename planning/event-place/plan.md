@@ -147,3 +147,10 @@ Defaults by analogy: accepted as a block, D8.
 - **Seed:** directions as HTML.
 - **Gate:** T4 plus the admin visual project (event form shots change; review page).
 - **Website (its WP7):** directions drawn through an allow-list cleaner; tests with hostile HTML; re-record from the new seed (WP8 and WP9 together); shots; review page.
+
+### WP10 Form layout and where the event place term shows (D18–D21, owner 2026-11-28)
+- **D18:** in the event form's place fieldset the free-text address field "Veranstaltungsort" is the last field.
+- **D19:** "Beschreibung" and "Veranstalter" sit side by side on desktop (stacked on narrow screens).
+- **D20:** the event place term is shown ticked and disabled with no note ("Comes with the own place" goes; the one-line text for a hidden taxonomy stays).
+- **D21:** the event place term is not offered where locations are edited or suggested (admin location forms, website location suggestion). On the website it shows only in the map filter (and the search embed creator), and only while the map has at least one event with an own place.
+- **Gate:** T4 in both repos; visual: the event and location spec files only (partial run), review pages.

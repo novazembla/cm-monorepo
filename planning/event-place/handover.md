@@ -32,7 +32,7 @@ Dates are 24 to 31 days after the seed run, so all are upcoming and the five own
   - **Review find, fixed in the step:** the admin's `htmlToString` set `innerHTML` on a live element; with stored directions it would have run an `<img onerror>` planted by a contributor in an admin session while the form validated. It now parses with `DOMParser` (inert); a browser test proves it (red with the old helper).
   - **Gates:** `event-place-wp9` RESULT OK, 4421 passed; after the review fixes `event-place-wp9b` RESULT OK, 4423 passed, `check-bugs --final` 0 errors.
 - **Website WP7 (`9606806`):** directions drawn through an allow-list cleaner (`utils/sanitizeHtml.ts`, reviewed: no way to script or unsafe links found; quadratic inputs fixed); the map filter now lists the "Veranstaltungsort" term (it showed only terms carried by a location: found and fixed in the step); world re-recorded; new page tests for the filtered map (DE, EN) and the filtered search embed. Website gate `ep7b-step2`: RESULT OK.
-- **Embeds:** a search embed filtered by "Veranstaltungsort" shows exactly the own-place events. Embedding hand-picked events is not possible (the select embed takes location ids only): website backlog `planning/backlog/embed-own-place-events.md` (`6c9b257`).
+- **Embeds:** a search embed filtered by "Veranstaltungsort" shows exactly the own-place events. Embedding hand-picked events is not possible (the select embed takes location ids only): website backlog `planning/backlog/embed-event-category.md`, section "Later: hand-picked events".
 
 ## 1. Result
 | | Baseline (`9677b2d4`, run `event-place-wp0`) | Now (run `event-place-wp6` on `992fe59c`) |

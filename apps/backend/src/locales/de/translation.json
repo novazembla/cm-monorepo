@@ -438,7 +438,6 @@
         },
         "place": {
           "fixedTerm": "Immer gesetzt: {{term}}",
-          "fixedTermHint": "Gehört zum eigenen Ort",
           "fullAddress": "Vollständige Adresse",
           "legend": "Ort",
           "noMappedTaxonomies": "Für Orte sind in den Einstellungen keine Taxonomien zugeordnet.",

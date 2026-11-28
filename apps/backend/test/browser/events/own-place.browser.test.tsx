@@ -478,9 +478,7 @@ describe("Events form: the place terms", () => {
     const fixed = page.getByRole("checkbox", { name: "Event location" });
     await expect.element(fixed).toBeChecked();
     await expect.element(fixed).toBeDisabled();
-    await expect
-      .element(fixed)
-      .toHaveAccessibleDescription("Comes with the own place");
+    await expect.element(fixed).not.toHaveAccessibleDescription(/\S/);
     await expect
       .element(
         page
@@ -490,7 +488,7 @@ describe("Events form: the place terms", () => {
       .toBeVisible();
     await expect
       .element(page.getByText("Comes with the own place"))
-      .toBeVisible();
+      .not.toBeInTheDocument();
     await expect
       .element(page.getByText("Always set: Event location"))
       .not.toBeInTheDocument();
