@@ -157,6 +157,8 @@ const locationDeclaration: ModelDeclaration<Location> = {
               ]),
               firstEventDate: true,
               lastEventDate: true,
+              // the website marks a venue's event that takes place elsewhere
+              hasOwnPlace: true,
               // the dates answer the timestamps of their event
               createdAt: true,
               updatedAt: true,

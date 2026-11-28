@@ -260,6 +260,44 @@ describe("Location.events", () => {
     );
   });
 
+  it("a venue's events answer hasOwnPlace: true for an event with an own place and false for one without (L-A17c)", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const loc = await f.location();
+    const withPlace = await f.event({
+      locationIds: [loc.id],
+      dates: [{ day: berlinDay(3) }],
+    });
+    const without = await f.event({
+      locationIds: [loc.id],
+      dates: [{ day: berlinDay(4) }],
+    });
+    await testDb().event.update({
+      where: { id: withPlace.id },
+      data: { hasOwnPlace: true },
+    });
+
+    const res = await api.gql(
+      /* GraphQL */ `
+        query location($id: Int!) {
+          location(id: $id) { id events { id hasOwnPlace } }
+        }
+      `,
+      { id: loc.id }
+    );
+    expect(res.errors).toBeUndefined();
+    const byId = new Map(
+      res.data?.location?.events.map(
+        (e: { id: number; hasOwnPlace: boolean | null }) => [
+          e.id,
+          e.hasOwnPlace,
+        ]
+      )
+    );
+    expect(byId.get(withPlace.id)).toBe(true);
+    expect(byId.get(without.id)).toBe(false);
+  });
+
   it("KB-9103 Location.events never returns TRASHED or DELETED events, also not to an editor (L-A17b)", async () => {
     const api = await startTestApi();
     const f = getFactories();

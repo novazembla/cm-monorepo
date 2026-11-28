@@ -20,6 +20,8 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - `schema/search.ts › quickSearch` takes an event's first venue for `geopoint` without an `orderBy`; with several published venues the point is not fixed (round `event-place`).
 - `schema/search.ts › quickSearch` answers `{lat: null, lng: null}` instead of no point for an event whose venue has no coordinates (round `event-place`; now in `docs/rules/contract.md` as today's behaviour).
 - `routes/geojson.ts`: when the setting `eventPlaceTermId` names a deleted term, `?terms=<that id>` still matches every event with an own place (harmless, untested; round `event-place`).
+- `dao/location.ts` (the `events` include of `Location.events`) has no `orderBy`, so a venue's events come back in no fixed order (two recorded answers of the website changed order between two recordings; the website sorts them itself). Order them, e.g. by `firstEventDate` then `id` (round `event-place`).
+- `schema/homepage.ts`: the curated homepage events select no `hasOwnPlace`, so `Event.hasOwnPlace` answers null there (the website's homepage cards do not ask for it today; round `event-place`).
 - `routes/geojson.ts`: an uncached or drill-down request now runs up to three more queries in a row for the event pins; the event branch could run alongside the location query (round `event-place`).
 
 ## Admin app
