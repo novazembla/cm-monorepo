@@ -138,12 +138,11 @@ describe("dev seed", () => {
       },
     });
     // the term of the events with their own place (named by the setting) is no location group
+    const eventPlaceSetting = await db.setting.findUniqueOrThrow({
+      where: { key: "eventPlaceTermId" },
+    });
     const eventPlaceTermId = Number(
-      (
-        await db.setting.findUniqueOrThrow({
-          where: { key: "eventPlaceTermId" },
-        })
-      ).value.json
+      (eventPlaceSetting.value as { json?: unknown } | null)?.json
     );
     expect
       .soft({
