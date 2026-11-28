@@ -7,6 +7,10 @@ Kind: upgrade (feature). Plan and decisions: `planning/event-place/` (D1–D14 h
 ## 0. Deploy together (D6)
 Since `b77be6b1`, `EventSuggestionInput` has no `address` and requires `fullAddress`. The website sends the new input since its `f607663`. Deploy `staging` and the website's `chore/upgrade` together, never `staging` alone to an environment the current website uses.
 
+## 0a. Security
+- Closed: none. Open: SEC-13301 (KB-13301, low) unchanged; see `docs/known-security-issues.md` (generated).
+- New input paths are checked by the API: `fullAddress` (strings only, unknown keys refused), `directions` (at most 2000 characters), the point (the admin form's ranges), place terms (mapped taxonomies only); `/geojson` reads event pins with the system's rights but filters explicitly to published, current events with an own place and public columns (D14, reviewed).
+
 ## 1. Result
 | | Baseline (`9677b2d4`, run `event-place-wp0`) | Now (run `event-place-wp6` on `992fe59c`) |
 |---|---|---|
@@ -18,6 +22,8 @@ Since `b77be6b1`, `EventSuggestionInput` has no `address` and requires `fullAddr
 | Visual | baseline green | changed and new shots committed for review (§4) |
 | Website `verify:step` | 1648 passed, 133 `[BUG]` | 1909 passed, 16 `[BUG]`, 0 regressions (run `event-place-final` on `9723fd5`; most `[BUG]` closures are the website round `bugs-1`) |
 
+Count check: 4391 − 4142 = 249 more passed tests. The round added 138 test blocks (110 in 15 new files, 28 in existing files, §4a); the rest are parametrised cases (`it.each`, both languages, several views), so 249 is derived from the totals, not counted case by case. No test was deleted, no `[BUG]` test closed or added here. The final ledger has the same groups as WP4b's, with one more passed test (L-A17c).
+
 Gates per step:
 - WP1 (`b77be6b1`): covered by the WP2 T4 checkpoint.
 - WP2 (`7be4e760`): T4 `event-place-wp2`: RESULT OK, 4293 passed, 0 regressions.
@@ -26,6 +32,19 @@ Gates per step:
 - WP2b (`ba0a8bf5`): targeted (location-read, event-own-place, contract, unit dao: 466 passed).
 - WP5 (`992fe59c`): contract tests 182 passed.
 - WP6: the final T4 above, on `992fe59c`.
+
+## 1a. Commits
+| Step | Commit | Content |
+|---|---|---|
+| WP0 | (plan, baseline) | `planning/event-place/` |
+| WP1 | `b77be6b1` | event full address, suggestion input |
+| WP2 | `7be4e760` | own place: migration, DAO checks, `eventCreate`, quick search, `eventPlaceTermId` |
+| WP3 | `4615da9f` | `/geojson` event pins |
+| WP4 | `d91660f1`, `0ecf9f05`, `46cbb8ef` | admin Place section and setting; screenshots; e2e P3 fix |
+| WP2b | `ba0a8bf5` | `Location.events` answers `hasOwnPlace` |
+| WP5 | `992fe59c` | documents re-recorded, recorder fix, contract changes done |
+| WP6 | `a8fa11f1`, `e5648dde`, this commit | design correction, handover |
+`fe5807b0` and `54fd1b7b` lie in the range but belong to the round `joint-1` (its close); they touch no test or production code of this round.
 
 ## 2. Closed IDs
 | ID | Repo | Step | How |
@@ -41,6 +60,28 @@ No new bug IDs. Found and fixed in steps: `Location.events` did not select `hasO
 - Monorepo `0ecf9f05`: V2, V9, V10, V11, W-V2, W-V3 (the Place section lengthens the event form), S-V1–S-V3 (new settings row), new V12 (place off) and V13 (place on, map masked). The location form shots passed unchanged within the spec's tolerance.
 - Website `64f66c2` (event list order), `91e948f` (event suggestion form, 8 shots), `757ab0d` (event pin popup with dates), `9723fd5` (event page with an own place). The 3 website `location-complete` shots differ from before both rounds (website `bugs-1` Q1).
 
+## 4a. Review list of test changes (runbook §10)
+- **New test files (15, 110 tests):** `apps/backend/test/browser/events/own-place.browser.test.tsx` (27), `apps/backend/test/unit/events/event-place.test.ts` (13), `packages/api/test/integration/events/{event-full-address (13), event-own-place (23), event-place-address (2)}.test.ts`, `.../berlin-de/event-place-untouched` (2), `.../csv-import/event-place-untouched` (1), `.../regression/content/geojson-event-pins` (7), `geojson-event-pins-unfiltered` (1), `geojson-event-place-{cache,color,unfiltered}` (1 each), `geojson-event-place-drilldown` (5), `quicksearch-event-place` (2), `packages/api/test/unit/dao/event-place.test.ts` (10).
+- **New tests in existing files (28):** admin settings index (2) and update (7), events-form selectors smoke (1), admin event and settings validation schemas (9, 2), e2e visual V12 and V13, `setting-module-api` (1), `event-permissions` (1), `location-read` L-A17c (1).
+- **Support, setup, fixtures:** `apps/backend/test/browser/events/fixtures.ts` (place defaults), `update-save.browser.test.tsx` (`mapStyleUrl: ""` so the place map fetches no style), settings schema mocks, `e2e/tests/visual/events.visual.spec.ts` (`hideFixedChrome`), `documents.json`, the support README (round name, 4 selector rows).
+- **Setup changes with unchanged assertions:** seven API suggestion tests send `fullAddress` instead of `address` (`event-location-api`, `event-date-order`, `event-json-null`, `event-misc`, `event-suggestion-image`, `suggestion-contact-email`, `suggestion-mail-failure`); `e2e/tests/events/edit.spec.ts` P3 counts the 8 warming requests without `/map-style.json`; `loader-footer.browser.test.tsx` expects `eventPlaceTermId: ""` in the store (the setting's default).
+- **Changed assertions (owner-decided behaviour, D1–D14):**
+  - UI-c2 (`create.browser.test.tsx`): the sent payload gains `fullAddress: {}`, `directions: null`, `hasOwnPlace: false`, `lat: null`, `lng: null`.
+  - UI-c7 (`update.browser.test.tsx`): the same, plus `placeTerms: { set: [] }`.
+  - AG-ST1, AG-ST2 (`settings/update.browser.test.tsx`): the unchanged settings sent back gain `eventPlaceTermId`.
+  - The admin settings schema's key list gains `eventPlaceTermId`.
+  - `search-geojson.test.ts`: location features have `type` (`"location"`) besides id, color, primaryTermId, slug, title.
+  - `field-order.test.ts`: the event upsert input lists the place fields; the suggestion input has `fullAddress`, `directions`, no `address`.
+  - The schema snapshot (`schema.graphql`): the contract changes of §3 (breaking: the suggestion's `address` removed, D6).
+- **Visual:** 9 changed and 2 new admin shots (§4).
+- Rewritten or deleted tests: none.
+
+To confirm by the owner: the changed assertions above (they follow D1–D14), the screenshots of §4.
+
+## 4b. Flakes and noise
+- One admin browser run (1 of 5, during the WP4 fixes) had one failing test that did not come back; not recorded as a flake.
+- Expected noise: Emotion `:first-child` SSR warnings.
+
 ## 5. Deviations and judgement calls for the owner
 - D12–D14 (here) and W1–W4 (website) are orchestrator decisions:
   - W1: a filtered map shows event pins by the list's logic (text AND terms), not the API's "text OR terms";
@@ -51,7 +92,7 @@ No new bug IDs. Found and fixed in steps: `Location.events` did not select `hasO
 - WP2b and the recorder fix in WP5 were not in the plan; both were needed for the website steps.
 - WP3's helper tests on the website were written after the code (proven red by breaking the code).
 - A WP4 fix worker deleted two untracked PNGs with one relative-path `rm` (against the `rm` rule).
-- One admin browser run (1 of 5, during WP4 fixes) had one unexplained failing test; later runs were green.
+- Fixes made after a step's review (website: the popup link's point, the late colour lookup; monorepo: WP2b, the recorder pattern) were checked by one fresh reviewer after the final run: signed off, no blockers. Its nits are leads (the mouse popup navigates twice; the recorder's per-file Bearer check).
 
 ## 6. Not verified after the last commit
 - Monorepo: `event-place-wp6` ran on `992fe59c`; later commits change only this file.
