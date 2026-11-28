@@ -8,7 +8,8 @@
  * V9 create form after submitting it empty (field errors; the default date, today, is masked),
  * V10 create form with invalid values, V11 create form with a slug that is taken (server error),
  * V12 the update form's "Place" section with the own place off (element shot of the fieldset),
- * V13 the same section with an own place on: stored full address, point, directions and place terms
+ * V13 the same section with an own place on: stored full address, point, formatted directions, place terms
+ * of three taxonomies and the event place term ticked and disabled
  * (element shot; the map is masked).
  *
  * Create form rules pictured: required (title, slug, description: V9); description over 2000
@@ -394,9 +395,21 @@ test.describe("Events screenshots @events @visual", () => {
     const { taxonomies } = await settingsSeeded(f, base);
     if (!taxonomies) throw new Error("the settings seed maps the taxonomies");
     // the term every event location carries: it is shown ticked and disabled in its group
+    const eventPlaceTerm = await e2eDb().term.create({
+      data: {
+        name_de: "Veranstaltungsort",
+        name_en: "Event location",
+        slug_de: "veranstaltungsort",
+        slug_en: "event-location",
+        berlinDeKey: "",
+        fullText:
+          " Veranstaltungsort Event location veranstaltungsort event-location",
+        taxonomy: { connect: { id: taxonomies.institution.id } },
+      },
+    });
     await f.setting({
       key: "eventPlaceTermId",
-      json: String(taxonomies.institution.terms[0].id),
+      json: String(eventPlaceTerm.id),
     });
     const ev = await f.event({
       title: "Sommerkonzert im Park",
@@ -418,9 +431,10 @@ test.describe("Events screenshots @events @visual", () => {
         lat: 52.52,
         lng: 13.405,
         directions:
-          "Mit der U2 bis Rosenthaler Platz, dann zwei Minuten zu Fuß.",
+          '<p>Mit der <strong>U2</strong> bis <em>Rosenthaler Platz</em>,<br>dann zwei Minuten zu Fuß. <a href="https://www.bvg.de">Fahrplan</a></p>',
         placeTerms: {
           connect: [
+            { id: taxonomies.institution.terms[0].id },
             { id: taxonomies.audience.terms[0].id },
             { id: taxonomies.organisation.terms[0].id },
           ],
@@ -438,6 +452,12 @@ test.describe("Events screenshots @events @visual", () => {
       place.getByRole("textbox", { name: "Directions", exact: true })
     ).toContainText(/Rosenthaler Platz/);
     await expect(place.getByRole("checkbox", { name: "Kinder" })).toBeChecked();
+    const fixed = place.getByRole("checkbox", {
+      name: "Event location",
+      exact: true,
+    });
+    await expect(fixed).toBeChecked();
+    await expect(fixed).toBeDisabled();
     await blurAtTop(page);
     await hideFixedChrome(page);
     await place.scrollIntoViewIfNeeded();
