@@ -1,6 +1,6 @@
 # Handover: round `event-place`
 
-Status: **done, waiting for the owner's acceptance.** All steps are committed in both repos and verified.
+Status: **done, waiting for the owner's acceptance.** All steps are committed in both repos and verified. WP7 (own-place events in the dev seed, §0b) was added after the first handover at the owner's request.
 Range: `aabd3d3c` to the commit of this file, branch `staging`. Partner: `../frontend`, branch `chore/upgrade`, commits `b2cc9ae` to `3a2503d` (its handover: `planning/event-place/handover.md` there). The website round `bugs-1` ran between the website's WP1 and WP2.
 Kind: upgrade (feature). Plan and decisions: `planning/event-place/` (D1–D14 here, W1–W4 on the website side). This file cites nothing in `work/`.
 
@@ -10,6 +10,18 @@ Since `b77be6b1`, `EventSuggestionInput` has no `address` and requires `fullAddr
 ## 0a. Security
 - Closed: none. Open: SEC-13301 (KB-13301, low) unchanged; see `docs/known-security-issues.md` (generated).
 - New input paths are checked by the API: `fullAddress` (strings only, unknown keys refused), `directions` (at most 2000 characters), the point (the admin form's ranges), place terms (mapped taxonomies only); `/geojson` reads event pins with the system's rights but filters explicitly to published, current events with an own place and public columns (D14, reviewed).
+
+## 0b. Named records in the dev seed (WP7, owner request)
+The dev seed (`packages/api/src/db/seed/dev/`, catalogue in its `DESIGN.md`) now has these feature records, all published, titles `… (DE)` / `… (EN)`:
+- **`Location: hosts own-place events`** (slugs `location-hosts-own-place-events-de` / `-en`, Ruschestraße 103, 10365 Berlin): the venue of the three host events.
+- **`Event: own place, host 1`**: own place at Weitlingstraße 30, 10317 Berlin, with directions and the place term Einrichtungsart "begegnung"; linked to the host location.
+- **`Event: own place, host 2`**: own place at Gudrunstraße 20, 10365 Berlin, no directions; linked to the host location.
+- **`Event: own place, host 3`**: own place at Herzbergstraße 40, 10365 Berlin, three dates, with directions; linked to the host location.
+- **`Event: own place, no venue`**: own place at Siegfriedstraße 100, 10365 Berlin, with directions; no linked location.
+- **`Event: own place and venue`**: own place at Gundelfinger Straße 20, 10318 Berlin, with directions; linked to the regular venue **Kulturhaus Karlshorst** (Treskowallee, which has other events too).
+- **`Event: accessibility from venue`**: no accessibility terms of its own, no own place; its only venue is **`Location: complete`** (all 9 Barrierefreiheit terms), so the website's event page shows the venue's terms.
+
+Dates are 24 to 31 days after the seed run, so all are upcoming and the five own-place events are event pins in `/geojson` (`evt-<id>`). The coordinates of Ruschestraße 103 and the five own points were set by hand (not geocoded); they lie in the seed area. The place term of host 1 is written (the seed refuses unknown terms) but no test reads it. The seed has no "Veranstaltungsort" term and no `eventPlaceTermId` setting, so the event pins use the API's fallback colour. The new location shifts the ids of the feature locations created after it; nothing in the monorepo depends on them. The website re-recorded its world from this seed (`007054c1`) and retook 72 shots (its WP5: `ed98388`, shots `9739a4e`); links to every record on a local install are in the website's `docs/review-content.md`.
 
 ## 1. Result
 | | Baseline (`9677b2d4`, run `event-place-wp0`) | Now (run `event-place-wp6` on `992fe59c`) |
@@ -32,6 +44,7 @@ Gates per step:
 - WP2b (`ba0a8bf5`): targeted (location-read, event-own-place, contract, unit dao: 466 passed).
 - WP5 (`992fe59c`): contract tests 182 passed.
 - WP6: the final T4 above, on `992fe59c`.
+- WP7 (`ef27b66e`): T4 `event-place-wp7`: 4390 passed (Vitest 4294, as before; the new seed checks are inside the existing seed test), 2 `[BUG]` (KB-13301), 1 failure: the event export e2e P11 with the known FLAKE-14 error (an export job run refused); e2e does not use the dev seed; it passed 3 of 3 alone, and FLAKE-14 now names it (`007054c1`). `check-bugs --final` 0 errors, 0 warnings.
 
 ## 1a. Commits
 | Step | Commit | Content |
@@ -43,7 +56,8 @@ Gates per step:
 | WP4 | `d91660f1`, `0ecf9f05`, `46cbb8ef` | admin Place section and setting; screenshots; e2e P3 fix |
 | WP2b | `ba0a8bf5` | `Location.events` answers `hasOwnPlace` |
 | WP5 | `992fe59c` | documents re-recorded, recorder fix, contract changes done |
-| WP6 | `a8fa11f1`, `e5648dde`, this commit | design correction, handover |
+| WP6 | `a8fa11f1`, `e5648dde`, `4a15f8a5`, this commit | design correction, handover |
+| WP7 | `ef27b66e`, `007054c1` | own-place events and `Event: accessibility from venue` in the dev seed; FLAKE-14 seen on the event export |
 `fe5807b0` and `54fd1b7b` lie in the range but belong to the round `joint-1` (its close); they touch no test or production code of this round.
 
 ## 2. Closed IDs
@@ -62,6 +76,7 @@ No new bug IDs. Found and fixed in steps: `Location.events` did not select `hasO
 
 ## 4a. Review list of test changes (runbook §10)
 - **New test files (15, 110 tests):** `apps/backend/test/browser/events/own-place.browser.test.tsx` (27), `apps/backend/test/unit/events/event-place.test.ts` (13), `packages/api/test/integration/events/{event-full-address (13), event-own-place (23), event-place-address (2)}.test.ts`, `.../berlin-de/event-place-untouched` (2), `.../csv-import/event-place-untouched` (1), `.../regression/content/geojson-event-pins` (7), `geojson-event-pins-unfiltered` (1), `geojson-event-place-{cache,color,unfiltered}` (1 each), `geojson-event-place-drilldown` (5), `quicksearch-event-place` (2), `packages/api/test/unit/dao/event-place.test.ts` (10).
+- **WP7:** `packages/api/test/integration/seeds/dev-seed.test.ts` gained checks inside its existing tests (the five own-place events with point, full address and upcoming dates; the host's three events; no venue; the regular venue with other events; the five in `/geojson`; the accessibility event with 0 own terms and a venue with ≥2), proven red by leaving the new records out. No other test changed.
 - **New tests in existing files (28):** admin settings index (2) and update (7), events-form selectors smoke (1), admin event and settings validation schemas (9, 2), e2e visual V12 and V13, `setting-module-api` (1), `event-permissions` (1), `location-read` L-A17c (1).
 - **Support, setup, fixtures:** `apps/backend/test/browser/events/fixtures.ts` (place defaults), `update-save.browser.test.tsx` (`mapStyleUrl: ""` so the place map fetches no style), settings schema mocks, `e2e/tests/visual/events.visual.spec.ts` (`hideFixedChrome`), `documents.json`, the support README (round name, 4 selector rows).
 - **Setup changes with unchanged assertions:** seven API suggestion tests send `fullAddress` instead of `address` (`event-location-api`, `event-date-order`, `event-json-null`, `event-misc`, `event-suggestion-image`, `suggestion-contact-email`, `suggestion-mail-failure`); `e2e/tests/events/edit.spec.ts` P3 counts the 8 warming requests without `/map-style.json`; `loader-footer.browser.test.tsx` expects `eventPlaceTermId: ""` in the store (the setting's default).
@@ -95,7 +110,8 @@ To confirm by the owner: the changed assertions above (they follow D1–D14), th
 - Fixes made after a step's review (website: the popup link's point, the late colour lookup; monorepo: WP2b, the recorder pattern) were checked by one fresh reviewer after the final run: signed off, no blockers. Its nits are leads (the mouse popup navigates twice; the recorder's per-file Bearer check).
 
 ## 6. Not verified after the last commit
-- Monorepo: `event-place-wp6` ran on `992fe59c`; later commits change only this file.
+- Monorepo: `event-place-wp7` ran on `ef27b66e` (one FLAKE-14 failure, passed alone); later commits change only `docs/testing/flaky-tests.md` and this file.
+- The admin visual project was not run for WP7: no admin test or screenshot uses the dev seed.
 - Website: `event-place-final` ran on `9723fd5`; later only its handover and leads. Website `test:e2e` was not run in this round.
 - The admin visual project was not re-run after WP4: WP2b and WP5 touch no admin code.
 
