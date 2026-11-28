@@ -169,7 +169,8 @@ for (const path of walk(frontend)) {
     );
 
   if (/\bBearer\b/.test(text)) bearerFiles.push({ file, text });
-  const QUERY_CALL = /\.query\(\s*\{/g;
+  // build-time reads go through the website's queryForBuild helper; older code called client.query
+  const QUERY_CALL = /(?:\.query|\bqueryForBuild)\(\s*\{/g;
   let q;
   while ((q = QUERY_CALL.exec(text))) {
     const block = objectAt(text, q.index + q[0].length - 1);
@@ -198,7 +199,9 @@ for (const [name, files] of previewByName) {
 for (const { file } of bearerFiles) {
   const known = [...previewByName.values()].some((s) => s.has(file));
   if (!known)
-    fail(`${file} contains "Bearer" but no recognised .query({…}) block`);
+    fail(
+      `${file} contains "Bearer" but no recognised .query({…}) or queryForBuild({…}) block`
+    );
 }
 
 const lt = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
