@@ -93,3 +93,20 @@ Owner decisions on the design itself (2026-11-27) are in `design.md` §2. Answer
 - **Alternatives:** the public ability, which needs `hasOwnPlace` and `placeTerms` in the public GraphQL filter allowlist (a client-visible contract change).
 - **Why:** keeps the public filter contract unchanged; the reviewer checked that no draft, trashed or non-public field can leak.
 - **Who:** orchestrator (WP3). **Kind:** design. **Undo:** add the two keys to the public allowlist and switch to the public ability.
+
+### D15 The free-text address stays, with a description (owner, after the handover)
+- **What:** the admin event form's free-text field "Veranstaltungsort" / "Venue" (`address`) gets a description: it is the old free-text address; the full address below is preferred and the website shows it first; imported berlin.de events fill only this field. No behaviour change.
+- **Alternatives:** the berlin.de sync fills an empty full address from the feed's structured venue fields; the sync overwrites the full address on every run (both change design §9).
+- **Why:** the sync writes only `address` (design §9); calling the field deprecated without that would confuse editors of imported events.
+- **Who:** owner. **Kind:** rule (admin app). **Undo:** drop the description.
+
+### D16 Directions are rich text with a small allow-list
+- **What:** directions are edited in the admin with TipTap (bold, italic, line break, link) and stored as HTML. The website draws them as HTML through an allow-list cleaner (paragraphs, line breaks, bold, italic, links with http, https or mailto). The public suggestion sends plain text; the API turns it into HTML paragraphs (text escaped, line breaks kept). The 2000-character limit counts the visible text, not the tags.
+- **Alternatives:** keep plain text (safe today); rich text without a cleaner on the website (unsafe: suggestions are public input, FE-5501).
+- **Why:** owner request for formatting; the cleaner keeps visitor text from being drawn as active HTML.
+- **Who:** owner (recommendation of the orchestrator). **Kind:** rule and contract (the stored value of `directions` becomes HTML). **Undo:** back to a textarea and plain text.
+
+### D17 Directions are one field for both languages
+- **What:** the admin label is "Wegbeschreibung" / "Directions" without a language marker; directions stay one field for both languages.
+- **Alternatives:** directions per language.
+- **Who:** owner (recommendation of the orchestrator). **Kind:** rule (admin app). **Undo:** per-language fields (schema change).

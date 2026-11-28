@@ -22,6 +22,7 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - `routes/geojson.ts`: when the setting `eventPlaceTermId` names a deleted term, `?terms=<that id>` still matches every event with an own place (harmless, untested; round `event-place`).
 - `dao/location.ts` (the `events` include of `Location.events`) has no `orderBy`, so a venue's events come back in no fixed order (two recorded answers of the website changed order between two recordings; the website sorts them itself). Order them, e.g. by `firstEventDate` then `id` (round `event-place`).
 - `schema/homepage.ts`: the curated homepage events select no `hasOwnPlace`, so `Event.hasOwnPlace` answers null there (the website's homepage cards do not ask for it today; round `event-place`).
+- `scripts/import.berlin.de.calendar.ts › processEvent` writes only the free-text `address`, although the feed sends the venue's street, house number, post code and city separately. Filling an empty `fullAddress` from them would let the free-text field retire (owner, round `event-place` D15: not now; design §9 kept the sync away from the new fields).
 - `routes/geojson.ts`: an uncached or drill-down request now runs up to three more queries in a row for the event pins; the event branch could run alongside the location query (round `event-place`).
 
 ## Admin app

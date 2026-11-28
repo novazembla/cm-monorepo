@@ -137,3 +137,13 @@ Defaults by analogy: accepted as a block, D8.
 - [ ] every test change classified and on the handover review list
 - [ ] design §7 rule texts in `docs/rules/`; contract entries done
 - [ ] handover written
+
+### WP8 The "Veranstaltungsort" term in the dev seed (owner request)
+- Einrichtungsart term `veranstaltungsort` ("Veranstaltungsort" / "Event location", `#7A4FD6`), carried by no location; the setting `eventPlaceTermId` names it. Seed test checks; `todo-on-deploy.md` lists the manual steps for production. Gate T4.
+
+### WP9 Admin: address description, directions as rich text (D15–D17)
+- **Admin:** description of the free-text address field (D15); directions in TipTap with bold, italic, line break, link, label without "(DE)" (D16, D17); the form's 2000-character check counts visible text.
+- **API:** `directions` limit on visible text; the suggestion's plain-text directions become escaped HTML paragraphs; contract and rules (`docs/rules/content.md`, `admin-app.md`, `contract.md`).
+- **Seed:** directions as HTML.
+- **Gate:** T4 plus the admin visual project (event form shots change; review page).
+- **Website (its WP7):** directions drawn through an allow-list cleaner; tests with hostile HTML; re-record from the new seed (WP8 and WP9 together); shots; review page.
