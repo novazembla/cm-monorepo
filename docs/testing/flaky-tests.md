@@ -155,12 +155,12 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** none.
 - **Status:** open.
 
-### FLAKE-14 e2e: the location export job refuses its run because the export is no longer waiting
+### FLAKE-14 e2e: the location or event export job refuses its run because the export is no longer waiting
 
-- **Test:** `e2e/tests/locations/import-export.spec.ts › export: filter, schedule, run the job, open the export, download: file rows = filtered count (L-P11)`.
+- **Test:** `e2e/tests/locations/import-export.spec.ts › export: filter, schedule, run the job, open the export, download: file rows = filtered count (L-P11)`; `e2e/tests/events/import-export.spec.ts › Events export and import @events P11 export: filter, schedule, run job, open the export: Processed, file rows = filtered count` (same error from `processEventDataExportFile`).
 - **Error:** `[job-entry] processLocationDataExportFile failed: Export id: 1 is not waiting to be processed (status 4), run refused` (from `e2e/support/jobs.ts › runLocationExportJob`).
 - **First seen:** 2026-11-23 (round `admin-deps`, a WP3 working agent's targeted e2e run of `e2e/tests/{events,locations,tours,users}`; log `work/admin-deps/logs/wp3-e2e3.log`, not committed).
-- **Times seen:** 1; the spec alone passed right after. Not seen in any full run so far. Seen in a full run for the first time in round `fast-track` (`fast-track-wp7b`, `status 4`); it passed in the full run before (`fast-track-wp7`). Since that round a refused run exits 1, so a stray earlier run now fails the test instead of passing silently.
+- **Times seen:** 1; the spec alone passed right after. Not seen in any full run so far. Seen in a full run for the first time in round `fast-track` (`fast-track-wp7b`, `status 4`); it passed in the full run before (`fast-track-wp7`). Since that round a refused run exits 1, so a stray earlier run now fails the test instead of passing silently. The events spec failed the same way once in a full run (round `event-place`, `event-place-wp7`, `status 4`; that step changed only the dev seed, which e2e does not use) and passed 3 of 3 alone right after.
 - **Cause (suspected):** the export changed status before the test's job run (another job run or a second scheduling of the same export). Not probed; WP3 changed only form validation, not the export flow.
 - **Guard:** none.
 - **Status:** open.
