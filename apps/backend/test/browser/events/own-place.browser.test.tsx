@@ -169,7 +169,8 @@ const postCode = () => page.getByRole("textbox", { name: "Post Code" });
 const city = () => page.getByRole("textbox", { name: "City" });
 const latitude = () => page.getByRole("spinbutton", { name: "Latitude" });
 const longitude = () => page.getByRole("spinbutton", { name: "Longitude" });
-const directions = () => page.getByRole("textbox", { name: "Directions (de)" });
+const directions = () =>
+  page.getByRole("textbox", { name: "Directions", exact: true });
 
 /** The visible label text of a field (with its star when it has one). */
 const labelOf = (id: string) =>
@@ -387,7 +388,7 @@ describe("Events form: switching the own place off keeps what is stored", () => 
 
     await expect
       .element(directions())
-      .toHaveValue("Ring the bell at the side door");
+      .toHaveTextContent("Ring the bell at the side door");
   });
 
   it("switching off and saving sends the stored point, directions and place terms and hasOwnPlace false, without a question", async () => {
@@ -424,7 +425,7 @@ describe("Events form: switching the own place off keeps what is stored", () => 
     await expect.element(longitude()).toHaveValue("13.40500000");
     await expect
       .element(directions())
-      .toHaveValue("Take the U2 to Rosenthaler Platz");
+      .toHaveTextContent("Take the U2 to Rosenthaler Platz");
     await expect
       .element(page.getByRole("checkbox", { name: "Museum" }))
       .toBeChecked();
@@ -458,7 +459,7 @@ describe("Events form: switching the own place off keeps what is stored", () => 
 });
 
 describe("Events form: the place terms", () => {
-  it("offers the three mapped taxonomies only and shows the fixed term as text, not as a checkbox", async () => {
+  it("offers the three mapped taxonomies and shows the fixed term ticked and disabled in its own group", async () => {
     renderUpdate({ event: eventFixture(STORED_PLACE) });
     await formLoaded();
 
@@ -474,12 +475,25 @@ describe("Events form: the place terms", () => {
     await expect
       .element(page.getByRole("checkbox", { name: "Wheelchair access" }))
       .not.toBeInTheDocument();
+    const fixed = page.getByRole("checkbox", { name: "Event location" });
+    await expect.element(fixed).toBeChecked();
+    await expect.element(fixed).toBeDisabled();
     await expect
-      .element(page.getByRole("checkbox", { name: "Event location" }))
-      .not.toBeInTheDocument();
+      .element(fixed)
+      .toHaveAccessibleDescription("Comes with the own place");
+    await expect
+      .element(
+        page
+          .getByRole("group", { name: "Type of institution" })
+          .getByRole("checkbox", { name: "Event location" })
+      )
+      .toBeVisible();
+    await expect
+      .element(page.getByText("Comes with the own place"))
+      .toBeVisible();
     await expect
       .element(page.getByText("Always set: Event location"))
-      .toBeVisible();
+      .not.toBeInTheDocument();
     await expect
       .element(page.getByRole("group", { name: "Type of institution" }))
       .toBeVisible();
@@ -708,7 +722,8 @@ describe("Events form: creating an event with an own place", () => {
     await userEvent.fill(city(), "Berlin");
     await userEvent.fill(latitude(), "52.52");
     await userEvent.fill(longitude(), "13.405");
-    await userEvent.fill(directions(), "Take the U2");
+    await userEvent.click(directions());
+    await userEvent.keyboard("Take the U2");
     await page.getByText("Museum", { exact: true }).click();
     await saveDraft().click();
 
@@ -722,7 +737,7 @@ describe("Events form: creating an event with an own place", () => {
         postCode: "10115",
         city: "Berlin",
       },
-      directions: "Take the U2",
+      directions: "<p>Take the U2</p>",
       placeTerms: { connect: [{ id: 1002 }] },
     });
     expect(data.lat).toBeCloseTo(52.52, 6);
@@ -741,5 +756,225 @@ describe("Events form: creating an event with an own place", () => {
       .poll(() => page.getByText(/This field is a required field/).all().length)
       .toBe(3);
     expect(r.apollo.callsOf("eventCreate")).toHaveLength(0);
+  });
+});
+
+const ADDRESS_DESCRIPTION =
+  "Old free-text address. The full address below is preferred and the website shows it first. Imported berlin.de events fill only this field.";
+
+/** The accessible names of the buttons of the directions editor's toolbar. */
+const directionsToolbar = () => {
+  const editor = directions().element().closest(".editor");
+  return [...(editor?.querySelectorAll("button") ?? [])].map(
+    (button) => button.getAttribute("aria-label") ?? ""
+  );
+};
+
+describe("Events form: the free-text address", () => {
+  it("says what the field is, and the editor is described by it", async () => {
+    renderUpdate();
+    await formLoaded();
+
+    await expect.element(page.getByText(ADDRESS_DESCRIPTION)).toBeVisible();
+    await expect
+      .element(page.getByRole("textbox", { name: "Address", exact: true }))
+      .toHaveAccessibleDescription(ADDRESS_DESCRIPTION);
+  });
+});
+
+describe("Events form: the directions editor", () => {
+  it("is one field named Directions, with bold, italic, line break and link, and no heading or list", async () => {
+    renderUpdate({ event: eventFixture(STORED_PLACE) });
+    await formLoaded();
+
+    await expect.element(directions()).toBeVisible();
+    await expect
+      .element(page.getByRole("textbox", { name: /Directions \(/ }))
+      .not.toBeInTheDocument();
+
+    const buttons = directionsToolbar();
+    for (const name of [
+      "Format text bold",
+      "Format text italic",
+      "Add a new line",
+      "Add link",
+    ])
+      expect(buttons).toContain(name);
+    expect(buttons.filter((name) => /H2|H3|heading|list/i.test(name))).toEqual(
+      []
+    );
+  });
+
+  it("sends the formatted text as HTML", async () => {
+    const r = renderUpdate({ event: eventFixture(STORED_PLACE) });
+    await formLoaded();
+    // the editor holds the stored text; a new paragraph with a bold word comes after it
+    await userEvent.click(directions());
+    await userEvent.keyboard("{Enter}");
+    await page
+      .elementLocator(directions().element().closest(".editor") as Element)
+      .getByRole("button", { name: "Format text bold" })
+      .click();
+    await userEvent.keyboard("Bring a ticket");
+    await updateButton().click();
+
+    await expect.poll(() => lastUpdateData(r)).toBeDefined();
+    expect(lastUpdateData(r).directions).toBe(
+      "<p>Take the U2 to Rosenthaler Platz</p><p><strong>Bring a ticket</strong></p>"
+    );
+  });
+
+  it("sends null when the editor is emptied", async () => {
+    const r = renderUpdate({
+      event: eventFixture({ ...STORED_PLACE, directions: "<p>x</p>" }),
+    });
+    await formLoaded();
+    await userEvent.click(directions());
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(directions()).toHaveTextContent("");
+    await updateButton().click();
+
+    await expect.poll(() => lastUpdateData(r)).toBeDefined();
+    expect(lastUpdateData(r).directions).toBeNull();
+  });
+
+  it("loads stored plain text as one paragraph and keeps its line breaks", async () => {
+    renderUpdate({
+      event: eventFixture({
+        ...STORED_PLACE,
+        directions: "Take the U2 & walk\nthen turn <left>",
+      }),
+    });
+    await formLoaded();
+
+    await expect
+      .element(directions())
+      .toHaveTextContent("Take the U2 & walkthen turn <left>");
+    const editor = directions().element();
+    expect(editor.querySelectorAll("p")).toHaveLength(1);
+    expect(editor.querySelectorAll("p br")).toHaveLength(1);
+  });
+
+  it("counts the visible text in the badge, not the tags", async () => {
+    renderUpdate({
+      event: eventFixture({
+        ...STORED_PLACE,
+        directions: "<p><strong>A</strong><br>B</p><p><em>C</em></p>",
+      }),
+    });
+    await formLoaded();
+
+    await expect
+      .element(page.getByText("3/2000 characters", { exact: true }))
+      .toBeVisible();
+  });
+
+  it("runs nothing that is stored in the directions while the form checks them", async () => {
+    const w = window as unknown as Record<string, unknown>;
+    delete w.__dirXss;
+    const r = renderUpdate({
+      event: eventFixture({
+        ...STORED_PLACE,
+        directions: '<p>Hi</p><img src=x onerror="window.__dirXss=1">',
+      }),
+    });
+    await formLoaded();
+    await userEvent.click(street1());
+    await userEvent.click(city());
+    await updateButton().click();
+
+    await expect.poll(() => lastUpdateData(r)).toBeDefined();
+    // an image that failed to load fires its error handler by now: give the page the same chance
+    await new Promise<void>((done) => {
+      const probe = new Image();
+      probe.onload = () => done();
+      probe.onerror = () => done();
+      probe.src = "x";
+    });
+    expect(w.__dirXss).toBeUndefined();
+  });
+
+  it("refuses more than 2000 visible characters with the limit message", async () => {
+    const r = renderUpdate({
+      event: eventFixture({
+        ...STORED_PLACE,
+        directions: `<p><strong>${"x".repeat(2001)}</strong></p>`,
+      }),
+    });
+    await formLoaded();
+    await updateButton().click();
+
+    await expect
+      .element(page.getByText(/at most 2000 characters/).first())
+      .toBeVisible();
+    expect(r.apollo.callsOf("eventUpdate")).toHaveLength(0);
+  });
+});
+
+describe("Events form: the fixed place term", () => {
+  it("is never sent when the form is saved", async () => {
+    const r = renderUpdate({ event: eventFixture(STORED_PLACE) });
+    await formLoaded();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Event location" }))
+      .toBeChecked();
+    await updateButton().click();
+
+    await expect.poll(() => lastUpdateData(r)).toBeDefined();
+    expect(lastUpdateData(r).placeTerms.set).toEqual([
+      { id: 1002 },
+      { id: 1101 },
+    ]);
+  });
+
+  it("is never sent when an event is created", async () => {
+    const r = renderCreate();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Concert" }))
+      .toBeVisible();
+    await userEvent.fill(titleDe(), "Neues Konzert");
+    await userEvent.fill(
+      page.getByRole("textbox", { name: "Slug (de)" }),
+      "neues-konzert"
+    );
+    await userEvent.click(
+      page.getByRole("textbox", { name: "Description (DE)", exact: true })
+    );
+    await userEvent.keyboard("Ein Abend");
+
+    await toggleSwitch(SWITCH);
+    await expect
+      .element(page.getByRole("checkbox", { name: "Event location" }))
+      .toBeDisabled();
+    await userEvent.fill(street1(), "Hauptstrasse");
+    await userEvent.fill(houseNumber(), "12a");
+    await userEvent.fill(postCode(), "10115");
+    await userEvent.fill(city(), "Berlin");
+    await userEvent.fill(latitude(), "52.52");
+    await userEvent.fill(longitude(), "13.405");
+    await page.getByText("Museum", { exact: true }).click();
+    await saveDraft().click();
+
+    await expect.poll(() => r.apollo.callsOf("eventCreate").length).toBe(1);
+    expect(r.apollo.lastCall("eventCreate")?.variables.data.placeTerms).toEqual(
+      { connect: [{ id: 1002 }] }
+    );
+  });
+
+  it("stays a line of text when its taxonomy is not shown", async () => {
+    renderUpdate({
+      event: eventFixture(STORED_PLACE),
+      settings: placeSettings({
+        taxMapping: { ...MAPPING, typeOfInstitution: "" },
+      }),
+    });
+    await formLoaded();
+
+    await expect
+      .element(page.getByText("Always set: Event location"))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Event location" }))
+      .not.toBeInTheDocument();
   });
 });

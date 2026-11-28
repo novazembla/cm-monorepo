@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { htmlToString } from "../utils/htmlHelpers.js";
 import { parseOrReject } from "./allowlist.js";
 
 /**
@@ -36,7 +37,18 @@ const suggestionAddress = z.strictObject({
   city: filled,
 });
 
-const directions = z.string().max(DIRECTIONS_MAX_LENGTH);
+/** the plain text of a suggestion: every character counts */
+const suggestionDirections = z.string().max(DIRECTIONS_MAX_LENGTH);
+
+/** the HTML of an editor: only the visible text counts, not the tags */
+const upsertDirections = z
+  .string()
+  .refine(
+    (html) => (htmlToString(html) ?? html).length <= DIRECTIONS_MAX_LENGTH,
+    {
+      message: `Too big: expected string to have <=${DIRECTIONS_MAX_LENGTH} visible characters`,
+    }
+  );
 
 /**
  * Checks the full address and the directions of an event write. A suggestion
@@ -62,5 +74,9 @@ export const parseEventPlaceInput = (
     );
 
   if (sentDirections !== undefined && sentDirections !== null)
-    parseOrReject(directions, sentDirections, "directions");
+    parseOrReject(
+      kind === "suggestion" ? suggestionDirections : upsertDirections,
+      sentDirections,
+      "directions"
+    );
 };

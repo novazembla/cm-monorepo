@@ -27,6 +27,8 @@ export const FieldTextEditor = ({
   isDisabled,
   size = "small",
   ariaLabel,
+  description,
+  inlineOnly,
 }: {
   settings?: FieldTextEditorSettings;
   id: string;
@@ -37,6 +39,10 @@ export const FieldTextEditor = ({
   name: string;
   type: TextEditorTypes;
   ariaLabel?: string;
+  /** a help text under the editor; the editor points to it for screen readers */
+  description?: string;
+  /** only bold, italic, line breaks and links (see TextEditor) */
+  inlineOnly?: boolean;
 }) => {
   const {
     formState: { errors },
@@ -45,6 +51,7 @@ export const FieldTextEditor = ({
   } = useFormContext();
 
   const flattenedErrors = flattenErrors(errors);
+  const descriptionId = description ? `${id}_description` : undefined;
 
   return (
     <Field.Root
@@ -85,6 +92,8 @@ export const FieldTextEditor = ({
             }}
             isInvalid={flattenedErrors[name]?.message}
             maxLength={settings?.maxLength}
+            inlineOnly={inlineOnly}
+            ariaDescribedBy={descriptionId}
             ariaLabel={
               ariaLabel ?? (typeof label === "string" ? label : undefined)
             }
@@ -99,6 +108,11 @@ export const FieldTextEditor = ({
           })}
         />
       </Flex>
+      {description && (
+        <Field.HelperText id={descriptionId} mt="1">
+          {description}
+        </Field.HelperText>
+      )}
       <FieldErrorMessage error={flattenedErrors[name]?.message} />
     </Field.Root>
   );

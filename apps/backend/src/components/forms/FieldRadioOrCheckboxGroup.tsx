@@ -9,6 +9,14 @@ export type FieldRadioOrCheckboxGroupOption = {
   id: string | number;
 };
 
+/** An option that is always set: shown ticked and disabled, kept out of the form values. */
+export type FieldRadioOrCheckboxGroupFixedOption = {
+  id: string | number;
+  label: any;
+  /** a short note why it is set, read out with the checkbox */
+  hint?: string;
+};
+
 export const FieldRadioOrCheckboxGroup = ({
   id,
   label,
@@ -18,6 +26,7 @@ export const FieldRadioOrCheckboxGroup = ({
   defaultValues,
   isRequired,
   isDisabled,
+  fixedOption,
 }: {
   id: string;
   type: string;
@@ -27,13 +36,14 @@ export const FieldRadioOrCheckboxGroup = ({
   name: string;
   options: FieldRadioOrCheckboxGroupOption[];
   defaultValues?: any[];
+  fixedOption?: FieldRadioOrCheckboxGroupFixedOption;
 }) => {
   const {
     formState: { errors },
     control,
   } = useFormContext();
 
-  if (!options || options.length === 0) return <></>;
+  if ((!options || options.length === 0) && !fixedOption) return <></>;
 
   const flattenedErrors = flattenErrors(errors);
 
@@ -59,7 +69,46 @@ export const FieldRadioOrCheckboxGroup = ({
         </Fieldset.Legend>
 
         <Flex flexWrap="wrap">
-          {options.map((option /*, index */) => (
+          {fixedOption && (
+            <Box pr="6" mb="2" maxW={{ base: "50%", t: "33.33%", d: "25%" }}>
+              <Checkbox.Root
+                value={String(fixedOption.id)}
+                checked
+                disabled
+                ids={{
+                  root: `${id}_${fixedOption.id}`,
+                  hiddenInput: `${id}_${fixedOption.id}_input`,
+                  control: `${id}_${fixedOption.id}_control`,
+                  label: `${id}_${fixedOption.id}_label`,
+                }}
+              >
+                <Checkbox.HiddenInput
+                  aria-describedby={
+                    fixedOption.hint
+                      ? `${id}_${fixedOption.id}_hint`
+                      : undefined
+                  }
+                />
+                <Checkbox.Control>
+                  <CheckboxMark />
+                </Checkbox.Control>
+                <Checkbox.Label>
+                  <MultiLangValue json={fixedOption.label} />
+                </Checkbox.Label>
+              </Checkbox.Root>
+              {fixedOption.hint && (
+                <chakra.span
+                  id={`${id}_${fixedOption.id}_hint`}
+                  display="block"
+                  fontSize="sm"
+                  color="gray.600"
+                >
+                  {fixedOption.hint}
+                </chakra.span>
+              )}
+            </Box>
+          )}
+          {(options ?? []).map((option /*, index */) => (
             <Controller
               key={`${name}_${option.id}`}
               control={control}

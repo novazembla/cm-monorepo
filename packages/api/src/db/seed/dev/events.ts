@@ -361,8 +361,16 @@ export async function seedEventFeatures(ctx: SeedContext) {
       locationKeys: [AT.ownPlaceHost],
       ...ownPlace("Weitlingstraße", "30", "10317", 52.5105, 13.495),
       directions:
-        "Vom S-Bahnhof Lichtenberg zu Fuß durch die Weitlingstraße, der Eingang liegt im Hof links.",
-      placeTerms: [{ taxonomy: "typeOfInstitution", keys: ["begegnung"] }],
+        "<p>Vom S-Bahnhof Lichtenberg zu Fuß durch die Weitlingstraße, <strong>der Eingang liegt im Hof links</strong>.</p>",
+      placeTerms: [
+        {
+          taxonomy: "typeOfInstitution",
+          keys: ["begegnung", "kulturinitiativen"],
+        },
+        { taxonomy: "typeOfOrganisation", keys: ["frei"] },
+        { taxonomy: "targetAudience", keys: ["familien"] },
+      ],
+      accessibility: ["rollstuhlgerecht", "wc-rollstuhlgerecht"],
     },
     i++
   );
@@ -373,6 +381,14 @@ export async function seedEventFeatures(ctx: SeedContext) {
     {
       locationKeys: [AT.ownPlaceHost],
       ...ownPlace("Gudrunstraße", "20", "10365", 52.514, 13.499),
+      directions:
+        "<p>Mit der Buslinie 240 bis <em>Gudrunstraße</em>, dann etwa 200 Meter zu Fuß.</p>",
+      placeTerms: [
+        { taxonomy: "typeOfInstitution", keys: ["kultureinrichtungen"] },
+        { taxonomy: "targetAudience", keys: ["kinder", "senioren"] },
+      ],
+      // no accessibility terms of its own: the website shows the ones of its host location
+      accessibility: [],
     },
     i++
   );
@@ -388,7 +404,13 @@ export async function seedEventFeatures(ctx: SeedContext) {
       locationKeys: [AT.ownPlaceHost],
       ...ownPlace("Herzbergstraße", "40", "10365", 52.515, 13.49),
       directions:
-        "Die Straßenbahn bis Haltestelle Herzbergstraße/Siegfriedstraße nehmen, dann den Schildern folgen.",
+        "<p>Die Straßenbahn bis Haltestelle Herzbergstraße/Siegfriedstraße nehmen.<br>Dann den Schildern folgen.</p>",
+      placeTerms: [
+        { taxonomy: "typeOfInstitution", keys: ["bildung"] },
+        { taxonomy: "typeOfOrganisation", keys: ["oeffentlich"] },
+        { taxonomy: "targetAudience", keys: ["migrantinnen"] },
+      ],
+      accessibility: ["rollstuhl-geeignet", "parkplatz"],
     },
     i++
   );
@@ -399,7 +421,14 @@ export async function seedEventFeatures(ctx: SeedContext) {
     {
       locationKeys: [],
       ...ownPlace("Siegfriedstraße", "100", "10365", 52.5165, 13.4965),
-      directions: "Treffpunkt am Spielplatz hinter dem Einkaufszentrum.",
+      directions:
+        '<p>Treffpunkt am Spielplatz hinter dem Einkaufszentrum, <a href="https://www.openstreetmap.org/?mlat=52.5165&amp;mlon=13.4965">Lage auf der Karte</a>.</p>',
+      placeTerms: [
+        { taxonomy: "typeOfInstitution", keys: ["kunst-stadtraum"] },
+        { taxonomy: "typeOfOrganisation", keys: ["frei"] },
+        { taxonomy: "targetAudience", keys: ["familien", "kinder"] },
+      ],
+      accessibility: ["fahrrad", "wc-geeignet"],
     },
     i++
   );
@@ -412,7 +441,14 @@ export async function seedEventFeatures(ctx: SeedContext) {
       locationKeys: [AT.kulturhaus],
       ...ownPlace("Gundelfinger Straße", "20", "10318", 52.4835, 13.5262),
       directions:
-        "Der Eingang der Außenbühne liegt an der Gundelfinger Straße.",
+        "<p><strong>Außenbühne:</strong> der Eingang liegt an der Gundelfinger Straße.</p><p>Bei Regen findet das Konzert im <em>Kulturhaus</em> statt.</p>",
+      placeTerms: [
+        { taxonomy: "typeOfInstitution", keys: ["kuenstler"] },
+        { taxonomy: "typeOfOrganisation", keys: ["privat"] },
+        { taxonomy: "targetAudience", keys: ["beeintraechtigung"] },
+      ],
+      // no accessibility terms of its own: the website shows the ones of its venue
+      accessibility: [],
     },
     i++
   );

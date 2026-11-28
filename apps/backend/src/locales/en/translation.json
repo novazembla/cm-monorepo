@@ -427,6 +427,7 @@
         },
         "field": {
           "address": "Address",
+          "addressDescription": "Old free-text address. The full address below is preferred and the website shows it first. Imported berlin.de events fill only this field.",
           "label": {
             "directions": "Directions",
             "hasOwnPlace": "Own place on the map (event location)",
@@ -437,6 +438,7 @@
         },
         "place": {
           "fixedTerm": "Always set: {{term}}",
+          "fixedTermHint": "Comes with the own place",
           "fullAddress": "Full address",
           "legend": "Place",
           "noMappedTaxonomies": "No taxonomies are mapped for places in the settings.",

@@ -57,6 +57,28 @@ export const htmlToText = (str: string | null | undefined): string => {
   return out.replace(/PPPPPP/g, "\n\n").trim();
 };
 
+/** Escapes the five characters that make text markup. */
+export const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+/**
+ * Turns plain text into HTML paragraphs: the text is escaped, blocks separated by a blank line become
+ * paragraphs and a single line break becomes a `<br>`.
+ */
+export const plainTextToHtml = (text: string) => {
+  const normalized = text.replace(/\r\n?/g, "\n").trim();
+
+  return normalized
+    .split(/\n(?:[ \t]*\n)+/)
+    .map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+};
+
 export const convertToHtml = (str: string) => {
   let out = str.replace(/\r\n/g, "\n");
   out = out.replace(/\r/g, "\n");

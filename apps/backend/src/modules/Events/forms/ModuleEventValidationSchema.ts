@@ -9,6 +9,7 @@ import {
 } from "yup";
 
 import { activeLanguages } from "~/config";
+import { htmlToString } from "~/utils/htmlHelpers";
 import {
   emptyToUndefined,
   latitudeRule,
@@ -19,6 +20,9 @@ import {
 
 /** The event form shows the German fields only, so the hero image rule applies to German. */
 export const EVENT_FORM_LANGUAGES = ["de"];
+
+/** The most visible characters the directions may have. */
+export const DIRECTIONS_MAX_LENGTH = 2000;
 
 /** A number that may stay empty; text that is no number says the `type` message. */
 const optionalNumber = () =>
@@ -69,7 +73,17 @@ export const ModuleEventCreateSchema = object().shape({
     () => longitudeRule(),
     () => optionalNumber().longitude()
   ),
-  directions_de: string().max(2000),
+  directions: string().test(
+    "max",
+    // t("validation.string.max", "This field must be at most {{max}} characters long")
+    ({ path }) => ({
+      key: "validation.string.max",
+      values: { path, max: DIRECTIONS_MAX_LENGTH },
+    }),
+    // the directions are HTML: only the text a visitor reads counts, not the tags
+    (value) =>
+      !value || (htmlToString(value) ?? value).length <= DIRECTIONS_MAX_LENGTH
+  ),
   facebook: string().url(),
   instagram: string().url(),
   website: string().url(),

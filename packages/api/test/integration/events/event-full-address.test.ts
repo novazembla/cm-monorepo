@@ -213,6 +213,27 @@ describe("event full address and directions", () => {
         const { res } = await send({ directions: "x".repeat(2000) });
         expect(res.errors).toBeUndefined();
       });
+
+      it("directions of 2000 visible characters plus tags", async () => {
+        const { res } = await send({
+          directions: `<p><strong>${"x".repeat(1000)}</strong><br><em>${"y".repeat(998)}</em><a href="https://example.org/a">ab</a></p>`,
+        });
+        expect(res.errors).toBeUndefined();
+      });
+
+      it("directions of 2001 visible characters, however few tags", async () => {
+        const { res } = await send({
+          directions: `<p><strong>${"x".repeat(1000)}</strong><br><em>${"y".repeat(1001)}</em></p>`,
+        });
+        expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+      });
+
+      it("directions with entities count the characters they show", async () => {
+        const { res } = await send({
+          directions: `<p>${"&amp;".repeat(2000)}</p>`,
+        });
+        expect(res.errors).toBeUndefined();
+      });
     }
   );
 
@@ -318,7 +339,66 @@ describe("event full address and directions", () => {
       where: { id: res.data?.eventSuggestion.id },
     });
     expect(row?.fullAddress).toEqual(FULL);
-    expect(row?.directions).toBe(DIRECTIONS);
+    expect(row?.directions).toBe(`<p>${DIRECTIONS}</p>`);
+  });
+
+  it("eventSuggestion stores the plain-text directions as escaped HTML paragraphs", async () => {
+    const api = await startTestApi();
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+
+    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+      data: suggestionData({
+        directions:
+          "Take the <script>alert(1)</script> U2 & \"walk\" 'left'\nthen the stairs\r\n\r\nRing >2 times\n\n\n\nDone",
+      }),
+    });
+    expect(res.errors).toBeUndefined();
+
+    const row = await testDb().event.findUnique({
+      where: { id: res.data?.eventSuggestion.id },
+    });
+    expect(row?.directions).toBe(
+      "<p>Take the &lt;script&gt;alert(1)&lt;/script&gt; U2 &amp; &quot;walk&quot; &#39;left&#39;<br>then the stairs</p><p>Ring &gt;2 times</p><p>Done</p>"
+    );
+  });
+
+  it("eventSuggestion stores directions of blanks only as no directions", async () => {
+    const api = await startTestApi();
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+
+    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+      data: suggestionData({ directions: " \n\n  \t " }),
+    });
+    expect(res.errors).toBeUndefined();
+
+    const row = await testDb().event.findUnique({
+      where: { id: res.data?.eventSuggestion.id },
+    });
+    expect(row?.directions).toBeNull();
+  });
+
+  it("eventSuggestion counts the submitted plain text against the limit, not the escaped HTML", async () => {
+    const api = await startTestApi();
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+
+    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+      data: suggestionData({ directions: "<".repeat(2000) }),
+    });
+    expect(res.errors).toBeUndefined();
+
+    const row = await testDb().event.findUnique({
+      where: { id: res.data?.eventSuggestion.id },
+    });
+    expect(row?.directions).toBe(`<p>${"&lt;".repeat(2000)}</p>`);
   });
 
   it("eventSuggestion takes a full address without c/o and second line, and no directions", async () => {

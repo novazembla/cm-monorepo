@@ -296,6 +296,61 @@ describe("dev seed", () => {
         upcoming: true,
       });
 
+    // own-place events: directions as HTML with every allowed format, place terms of the mapped taxonomies (never the event place term itself), own accessibility terms except at the two that take their venue's
+    const ownDetails = await db.event.findMany({
+      where: { title_en: { in: ownPlaceTitles.map((x) => `${x} (EN)`) } },
+      include: {
+        placeTerms: true,
+        terms: true,
+        locations: { include: { terms: true } },
+      },
+    });
+    const a11yId = (
+      await db.taxonomy.findFirst({
+        where: { slug_en: "accessibility-information" },
+      })
+    )?.id;
+    const directionsHtml = ownDetails.map((e) => e.directions ?? "").join("\n");
+    const withoutOwnA11y = ownDetails
+      .filter((e) => !e.terms.some((t) => t.taxonomyId === a11yId))
+      .sort((a, b) => a.title_en.localeCompare(b.title_en));
+    expect
+      .soft({
+        allHtml: ownDetails.every((e) =>
+          /^<p>.*<\/p>$/s.test(e.directions ?? "")
+        ),
+        formats: ["<strong>", "<em>", "<br>", '<a href="https://'].map((tag) =>
+          directionsHtml.includes(tag)
+        ),
+        severalTaxonomies: ownDetails.map(
+          (e) => new Set(e.placeTerms.map((t) => t.taxonomyId)).size >= 2
+        ),
+        mappedTaxonomiesUsed: new Set(
+          ownDetails.flatMap((e) => e.placeTerms.map((t) => t.taxonomyId))
+        ).size,
+        noEventPlaceTerm: ownDetails.every(
+          (e) => !e.placeTerms.some((t) => t.id === eventPlaceTermId)
+        ),
+        withoutOwnA11y: withoutOwnA11y.map((e) => e.title_en),
+        venueA11yTerms: withoutOwnA11y.map(
+          (e) =>
+            e.locations.length === 1 &&
+            e.locations[0].terms.some((t) => t.taxonomyId === a11yId)
+        ),
+      })
+      .toEqual({
+        allHtml: true,
+        formats: [true, true, true, true],
+        severalTaxonomies: ownDetails.map(() => true),
+        mappedTaxonomiesUsed: 3,
+        noEventPlaceTerm: true,
+        withoutOwnA11y: [
+          "Event: own place and venue (EN)",
+          "Event: own place, host 2 (EN)",
+        ],
+        venueA11yTerms: [true, true],
+      });
+
     // an event without accessibility terms of its own, at one venue that has several (the website shows the venue's)
     const fromVenue = await db.event.findFirst({
       where: { title_en: "Event: accessibility from venue (EN)" },

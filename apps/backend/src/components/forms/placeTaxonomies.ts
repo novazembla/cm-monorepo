@@ -7,7 +7,12 @@ export const PLACE_TAXONOMY_KEYS = [
   "targetAudience",
 ] as const;
 
-export type PlaceTaxonomyTerm = { id: number; name: any };
+export type PlaceTaxonomyTerm = {
+  id: number;
+  name: any;
+  /** only on the fixed term: the taxonomy it belongs to */
+  taxonomyId?: number;
+};
 export type PlaceTaxonomy = {
   id: number;
   name: any;

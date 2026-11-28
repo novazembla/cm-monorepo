@@ -427,6 +427,7 @@
         },
         "field": {
           "address": "Veranstaltungsort",
+          "addressDescription": "Alte Freitext-Adresse. Bevorzugt wird die vollständige Adresse unten; die Website zeigt sie zuerst. Importierte berlin.de-Veranstaltungen füllen nur dieses Feld.",
           "label": {
             "directions": "Wegbeschreibung",
             "hasOwnPlace": "Eigener Ort auf der Karte (Veranstaltungsort)",
@@ -437,6 +438,7 @@
         },
         "place": {
           "fixedTerm": "Immer gesetzt: {{term}}",
+          "fixedTermHint": "Gehört zum eigenen Ort",
           "fullAddress": "Vollständige Adresse",
           "legend": "Ort",
           "noMappedTaxonomies": "Für Orte sind in den Einstellungen keine Taxonomien zugeordnet.",

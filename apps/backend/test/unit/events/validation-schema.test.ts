@@ -79,7 +79,7 @@ const CREATE_ROWS: Record<string, Row> = {
   co: ROWS.optionalString,
   lat: ROWS.anything,
   lng: ROWS.anything,
-  directions_de: ROWS.optionalString,
+  directions: ROWS.optionalString,
   facebook: ROWS.url,
   instagram: ROWS.url,
   website: ROWS.url,
@@ -398,23 +398,40 @@ describe("Events validation schema: the place", () => {
     });
   });
 
-  it("the directions may hold 2000 characters but not 2001", async () => {
+  it("the directions may show 2000 characters but not 2001", async () => {
     expect(
-      await outcomeAt(Create, "directions_de", {
+      await outcomeAt(Create, "directions", {
         ...base,
-        directions_de: "x".repeat(2000),
+        directions: "x".repeat(2000),
       })
     ).toBe("valid");
     expect(
-      await outcomeAt(Create, "directions_de", {
+      await outcomeAt(Create, "directions", {
         ...base,
-        directions_de: "x".repeat(2001),
+        directions: "x".repeat(2001),
       })
     ).toEqual({
-      path: "directions_de",
+      path: "directions",
       message: {
         key: "validation.string.max",
-        values: { path: "directions_de", max: 2000 },
+        values: { path: "directions", max: 2000 },
+      },
+    });
+  });
+
+  it("the directions limit counts the visible text, not the tags", async () => {
+    const tags = (n: number) =>
+      `<p><strong>${"x".repeat(n - 10)}</strong><br><em>${"y".repeat(10)}</em></p>`;
+    expect(
+      await outcomeAt(Create, "directions", { ...base, directions: tags(2000) })
+    ).toBe("valid");
+    expect(
+      await outcomeAt(Create, "directions", { ...base, directions: tags(2001) })
+    ).toEqual({
+      path: "directions",
+      message: {
+        key: "validation.string.max",
+        values: { path: "directions", max: 2000 },
       },
     });
   });

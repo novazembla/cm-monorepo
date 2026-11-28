@@ -17,13 +17,12 @@ import type {
   PlaceTaxonomy,
   PlaceTaxonomyTerm,
 } from "~/components/forms/placeTaxonomies";
-import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 import { getMultilangSortedList, getMultilangValue } from "~/utils";
 import { yupIsFieldRequired } from "~/validation";
-import { EVENT_FORM_LANGUAGES } from "./ModuleEventValidationSchema";
-import { FULL_ADDRESS_KEYS } from "./eventPlace";
+import { DIRECTIONS_MAX_LENGTH } from "./ModuleEventValidationSchema";
+import { FULL_ADDRESS_KEYS, directionsToEditorHtml } from "./eventPlace";
 
-const PLACE_FIELDS = [...FULL_ADDRESS_KEYS, "lat", "lng", "directions_de"];
+const PLACE_FIELDS = [...FULL_ADDRESS_KEYS, "lat", "lng", "directions"];
 
 const Fieldset = ({
   legend,
@@ -76,6 +75,11 @@ export const EventPlaceSection = ({
     formState: { errors, isSubmitted },
   } = useFormContext();
 
+  // the fixed term is shown ticked inside its own taxonomy's group, when that taxonomy is shown
+  const fixedTaxonomy = fixedTerm
+    ? taxonomies.find((taxonomy) => taxonomy.id === fixedTerm.taxonomyId)
+    : undefined;
+
   const hasOwnPlace = !!watch("hasOwnPlace");
   const ruleValues = { hasOwnPlace };
 
@@ -124,6 +128,10 @@ export const EventPlaceSection = ({
           type="basic"
           name="address"
           label={t("module.events.forms.field.address", "Address")}
+          description={t(
+            "module.events.forms.field.addressDescription",
+            "Old free-text address. The full address below is preferred and the website shows it first. Imported berlin.de events fill only this field."
+          )}
           settings={{
             defaultValue: data?.event?.address,
           }}
@@ -167,27 +175,26 @@ export const EventPlaceSection = ({
           />
         </Fieldset>
         <Box mt="6">
-          <FieldMultiLangTextarea
-            name="directions"
+          <FieldTextEditor
             id="directions"
             type="basic"
+            name="directions"
+            inlineOnly
             label={t(
               "module.events.forms.field.label.directions",
               "Directions"
             )}
-            validationSchema={validationSchema}
             settings={{
-              defaultValues: { de: data?.event?.directions ?? "" },
-              maxLength: 2000,
+              defaultValue: directionsToEditorHtml(data?.event?.directions),
+              maxLength: DIRECTIONS_MAX_LENGTH,
             }}
-            activeLanguages={EVENT_FORM_LANGUAGES}
           />
         </Box>
         <Box mt="6">
           <Fieldset
             legend={t("module.events.forms.place.terms", "Place terms")}
           >
-            {fixedTerm && (
+            {fixedTerm && !fixedTaxonomy && (
               <Text mb="4">
                 {t(
                   "module.events.forms.place.fixedTerm",
@@ -214,6 +221,18 @@ export const EventPlaceSection = ({
                   options={getMultilangSortedList(taxonomy.terms, "name").map(
                     (term) => ({ id: term.id, label: term.name })
                   )}
+                  fixedOption={
+                    fixedTerm && taxonomy.id === fixedTaxonomy?.id
+                      ? {
+                          id: fixedTerm.id,
+                          label: fixedTerm.name,
+                          hint: t(
+                            "module.events.forms.place.fixedTermHint",
+                            "Comes with the own place"
+                          ),
+                        }
+                      : undefined
+                  }
                 />
               </FieldRow>
             ))}

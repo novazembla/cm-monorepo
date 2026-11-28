@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  directionsToEditorHtml,
   eventPlaceFromFormValues,
   eventPlaceToFormValues,
 } from "~/modules/Events/forms/eventPlace";
@@ -85,15 +86,26 @@ describe("eventPlaceFromFormValues", () => {
       ).toMatchObject({ lat: null, lng: null });
   });
 
-  it("the directions are the German text, null when empty", () => {
+  it("the directions are the HTML of the editor, null when empty", () => {
     expect(
-      eventPlaceFromFormValues({ directions_de: "Take the U2" }, "update")
-        .directions
-    ).toBe("Take the U2");
+      eventPlaceFromFormValues(
+        { directions: "<p>Take the <strong>U2</strong></p>" },
+        "update"
+      ).directions
+    ).toBe("<p>Take the <strong>U2</strong></p>");
     expect(
-      eventPlaceFromFormValues({ directions_de: "" }, "update").directions
+      eventPlaceFromFormValues({ directions: "" }, "update").directions
     ).toBeNull();
   });
+
+  it.each(["<p></p>", "<p> </p>", "<p><br></p>", "  "])(
+    "directions that show no text (%j) are sent as null",
+    (html) => {
+      expect(
+        eventPlaceFromFormValues({ directions: html }, "update").directions
+      ).toBeNull();
+    }
+  );
 
   it("hasOwnPlace is a boolean", () => {
     expect(
@@ -125,7 +137,7 @@ describe("eventPlaceToFormValues", () => {
       hasOwnPlace: false,
       lat: null,
       lng: null,
-      directions_de: "",
+      directions: "",
       street1: "",
       houseNumber: "",
       street2: "",
@@ -160,7 +172,7 @@ describe("eventPlaceToFormValues", () => {
       city: "Berlin",
       postCode: "10115",
       houseNumber: "",
-      directions_de: "U2",
+      directions: "U2",
       lat: 52.5,
       lng: 13.4,
       placeterm_1: false,
@@ -228,5 +240,25 @@ describe("pickPlaceTaxonomies", () => {
       []
     );
     expect(pickPlaceTaxonomies({ typeOfInstitution: "10" }, null)).toEqual([]);
+  });
+});
+
+describe("directionsToEditorHtml", () => {
+  it("leaves HTML as it is", () => {
+    expect(directionsToEditorHtml("<p>A <em>b</em><br>c</p>")).toBe(
+      "<p>A <em>b</em><br>c</p>"
+    );
+  });
+
+  it("turns plain text into escaped paragraphs and line breaks without loss", () => {
+    expect(directionsToEditorHtml("Take the U2")).toBe("<p>Take the U2</p>");
+    expect(directionsToEditorHtml("Line 1\nLine 2\r\n\r\nNext & <3 'x'")).toBe(
+      "<p>Line 1<br>Line 2</p><p>Next &amp; &lt;3 &#39;x&#39;</p>"
+    );
+  });
+
+  it("gives an empty editor for nothing", () => {
+    expect(directionsToEditorHtml(null)).toBe("");
+    expect(directionsToEditorHtml("")).toBe("");
   });
 });

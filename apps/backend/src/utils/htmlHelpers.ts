@@ -1,9 +1,14 @@
+/**
+ * The text of HTML. The markup is parsed into a document that is not part of the page, so nothing in it
+ * (an image with an error handler, a script) loads or runs.
+ */
 export const htmlToString = (html: string): string | null => {
   try {
-    if (typeof window !== "undefined") {
-      const tmp = document.createElement("DIV");
-      tmp.innerHTML = html;
-      return tmp.textContent || tmp.innerText;
+    if (typeof DOMParser !== "undefined") {
+      return (
+        new DOMParser().parseFromString(html, "text/html").body.textContent ??
+        ""
+      );
     } else {
       return html.replace(/(<([^>]+)>)/gi, "");
     }
@@ -11,6 +16,15 @@ export const htmlToString = (html: string): string | null => {
     return "";
   }
 };
+
+/** Escapes the five characters that make text markup. */
+export const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 /** @public */
 export const htmlToText = (str: string) => {

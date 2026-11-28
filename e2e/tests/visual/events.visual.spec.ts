@@ -393,7 +393,7 @@ test.describe("Events screenshots @events @visual", () => {
     const { base, f } = await resetAndSeed();
     const { taxonomies } = await settingsSeeded(f, base);
     if (!taxonomies) throw new Error("the settings seed maps the taxonomies");
-    // the term every event location carries: it is shown as text, not as a checkbox
+    // the term every event location carries: it is shown ticked and disabled in its group
     await f.setting({
       key: "eventPlaceTermId",
       json: String(taxonomies.institution.terms[0].id),
@@ -435,8 +435,8 @@ test.describe("Events screenshots @events @visual", () => {
       place.getByRole("spinbutton", { name: "Latitude" })
     ).toHaveValue("52.52000000");
     await expect(
-      place.getByRole("textbox", { name: "Directions (de)" })
-    ).toHaveValue(/Rosenthaler Platz/);
+      place.getByRole("textbox", { name: "Directions", exact: true })
+    ).toContainText(/Rosenthaler Platz/);
     await expect(place.getByRole("checkbox", { name: "Kinder" })).toBeChecked();
     await blurAtTop(page);
     await hideFixedChrome(page);

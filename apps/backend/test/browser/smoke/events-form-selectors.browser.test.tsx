@@ -144,7 +144,7 @@ describe("WP0 smoke: Events form seams U1–U5", () => {
       .element(page.getByRole("spinbutton", { name: "Latitude" }))
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("textbox", { name: "Directions (de)" }))
+      .element(page.getByRole("textbox", { name: "Directions", exact: true }))
       .not.toBeInTheDocument();
   });
 });

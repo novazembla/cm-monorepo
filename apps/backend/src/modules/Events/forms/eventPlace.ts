@@ -1,3 +1,4 @@
+import { escapeHtml, isEmptyHtml } from "~/utils/htmlHelpers";
 import type { PlaceTaxonomy } from "~/components/forms/placeTaxonomies";
 
 /** The six keys of an event's full address, in the order the address fields show them. */
@@ -15,6 +16,23 @@ export const placeTermKey = (id: number | string) => `placeterm_${id}`;
 
 const PLACE_TERM_PREFIX = "placeterm_";
 
+/**
+ * Stored directions as the editor takes them. Directions are HTML; an old value is plain text without
+ * the tags the editor writes, which would lose its line breaks when read as HTML, so it becomes paragraphs (blank line) and
+ * line breaks, text escaped.
+ */
+export const directionsToEditorHtml = (stored: unknown): string => {
+  if (typeof stored !== "string" || stored === "") return "";
+  if (/<\/?(?:p|br|strong|em|b|i|a)\b[^>]*>/i.test(stored)) return stored;
+
+  return stored
+    .replace(/\r\n?/g, "\n")
+    .trim()
+    .split(/\n(?:[ \t]*\n)+/)
+    .map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+};
+
 const asText = (value: unknown) =>
   typeof value === "string"
     ? value
@@ -27,7 +45,7 @@ const asPoint = (value: unknown): number | null =>
 
 /**
  * The form values of an event's own place: the full address (one key per field, empty text for a missing
- * one), the switch, the point (`null` when there is none, as the API sends it and the map picker writes it), the directions (German field) and one checkbox per place term. A stored
+ * one), the switch, the point (`null` when there is none, as the API sends it and the map picker writes it), the directions (HTML) and one checkbox per place term. A stored
  * term the form does not offer (its taxonomy is not mapped any more, or it is the fixed term of event
  * locations) is checked too, so a save sends it back and keeps it.
  */
@@ -44,7 +62,7 @@ export const eventPlaceToFormValues = (
     hasOwnPlace: !!event?.hasOwnPlace,
     lat: event?.lat ?? null,
     lng: event?.lng ?? null,
-    directions_de: event?.directions ?? "",
+    directions: event?.directions ?? "",
   };
 
   for (const key of FULL_ADDRESS_KEYS) values[key] = asText(fullAddress[key]);
@@ -84,8 +102,8 @@ export const eventPlaceFromFormValues = (
   }
 
   const directions =
-    typeof values.directions_de === "string" && values.directions_de !== ""
-      ? values.directions_de
+    typeof values.directions === "string" && !isEmptyHtml(values.directions)
+      ? values.directions
       : null;
 
   const terms = Object.keys(values)

@@ -29,12 +29,18 @@ export const usePlaceTaxonomies = () => {
         ? undefined
         : String(eventPlaceTermId);
 
-    const fixedTerm: PlaceTaxonomyTerm | undefined =
+    const fixedOwner =
       fixedId === undefined
         ? undefined
-        : all
-            .flatMap((taxonomy) => taxonomy.terms ?? [])
-            .find((term) => String(term.id) === fixedId);
+        : all.find((taxonomy) =>
+            (taxonomy.terms ?? []).some((term) => String(term.id) === fixedId)
+          );
+    const fixedFound = fixedOwner?.terms?.find(
+      (term) => String(term.id) === fixedId
+    );
+    const fixedTerm: PlaceTaxonomyTerm | undefined = fixedFound
+      ? { ...fixedFound, taxonomyId: fixedOwner?.id }
+      : undefined;
 
     const taxonomies = pickPlaceTaxonomies(taxMapping, all).map((taxonomy) => ({
       ...taxonomy,

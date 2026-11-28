@@ -58,6 +58,8 @@ import { VscMultipleWindows } from "react-icons/vsc";
 
 import { useTranslation } from "react-i18next";
 
+import { htmlToString } from "~/utils/htmlHelpers";
+
 // import Blockquote, { BlockquoteOptions } from "@tiptap/extension-blockquote";
 import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list";
 import Heading from "@tiptap/extension-heading";
@@ -363,6 +365,8 @@ export const TextEditor = ({
   isInvalid,
   size = "small",
   ariaLabel,
+  ariaDescribedBy,
+  inlineOnly = false,
 }: {
   name: string;
   size?: string;
@@ -374,14 +378,24 @@ export const TextEditor = ({
   maxLength?: number;
   isInvalid?: boolean;
   ariaLabel?: string;
+  ariaDescribedBy?: string;
+  /**
+   * Only paragraphs with bold, italic, line breaks and links: no headings and no lists, so they are
+   * neither offered nor kept when text is pasted. The badge then counts the visible text, as the form's
+   * and the API's limit do.
+   */
+  inlineOnly?: boolean;
 }) => {
   const { t } = useTranslation();
   const [isFocussed, setIsFocussed] = useState(false);
   const extensions = [];
   extensions.push(Document, Text, Paragraph);
   extensions.push(Dropcursor, Gapcursor);
-  extensions.push(Bold, Italic, Heading);
-  extensions.push(BulletList, OrderedList, ListItem);
+  extensions.push(Bold, Italic);
+  if (!inlineOnly) {
+    extensions.push(Heading);
+    extensions.push(BulletList, OrderedList, ListItem);
+  }
   extensions.push(UndoRedo);
   extensions.push(
     Link.configure({
@@ -409,6 +423,7 @@ export const TextEditor = ({
         role: "textbox",
         "aria-multiline": "true",
         ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
+        ...(ariaDescribedBy ? { "aria-describedby": ariaDescribedBy } : {}),
       },
     },
     // triggered on every change
@@ -430,7 +445,11 @@ export const TextEditor = ({
   // blocks and of hard breaks counts too.
   const characterCount = useEditorState({
     editor,
-    selector: ({ editor: e }) => (e ? e.state.doc.content.size - 2 : 0),
+    selector: ({ editor: e }) => {
+      if (!e) return 0;
+      if (inlineOnly) return (htmlToString(e.getHTML()) ?? "").length;
+      return e.state.doc.content.size - 2;
+    },
   });
 
   if (!editor) return <></>;

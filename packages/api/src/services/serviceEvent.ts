@@ -14,6 +14,7 @@ import {
 } from "../dao/index.js";
 import httpStatus from "http-status";
 import { ApiError } from "../utils/index.js";
+import { plainTextToHtml } from "../utils/htmlHelpers.js";
 import { logger } from "./serviceLogging.js";
 import { PublishStatus, defineSystemAbility } from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
@@ -215,6 +216,15 @@ export const eventSuggestionCreate = async (data: any): Promise<Event> => {
   // the suggester is not logged in: the service sets owner and status itself
   const event = await daoEvent.create(defineSystemAbility(), {
     ...data,
+    // directions are stored as HTML: the plain text of the visitor is escaped first; blank text is no directions
+    ...(typeof data?.directions === "string"
+      ? {
+          directions:
+            data.directions.trim() === ""
+              ? null
+              : plainTextToHtml(data.directions),
+        }
+      : {}),
     socialMedia: {
       website: data?.meta?.website,
       instagram: data?.meta?.instagram,
