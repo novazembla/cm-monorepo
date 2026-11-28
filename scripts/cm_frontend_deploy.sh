@@ -27,12 +27,12 @@ else
   exit 1
 fi
 
-NODE_ENV=production npx next build
+NODE_ENV=production npm run build
 
 if [ $? -eq 0 ]; then
-  echo "npx next build: build complete"
+  echo "npm run build: build complete"
 else
-  echo "npx next build: failed"
+  echo "npm run build: failed"
   exit 1 
 fi
 
