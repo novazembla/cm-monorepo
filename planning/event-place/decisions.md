@@ -110,3 +110,19 @@ Owner decisions on the design itself (2026-11-27) are in `design.md` §2. Answer
 - **What:** the admin label is "Wegbeschreibung" / "Directions" without a language marker; directions stay one field for both languages.
 - **Alternatives:** directions per language.
 - **Who:** owner (recommendation of the orchestrator). **Kind:** rule (admin app). **Undo:** per-language fields (schema change).
+
+### D18 The free-text address is the last field of the place section (owner, 2026-11-28)
+- **What:** in the admin event form the free-text address ("Veranstaltungsort") moves to the end of the place section; its description now says the full address above is preferred.
+- **Who:** owner. **Kind:** rule (admin app). **Undo:** move it back.
+
+### D19 Description and organiser side by side (owner, 2026-11-28)
+- **What:** "Beschreibung" and "Veranstalter" sit in one row on desktop, stacked on narrow screens. A rich-text field with a single language fills its column (only the event description has one).
+- **Who:** owner. **Kind:** rule (admin app). **Undo:** two rows.
+
+### D20 The event place term without a note (owner, 2026-11-28)
+- **What:** the term is shown ticked and disabled in its group, with no note "Comes with the own place". The one-line text for a hidden taxonomy stays.
+- **Who:** owner. **Kind:** rule (admin app). **Undo:** the note back.
+
+### D21 The event place term only in the map filter (owner, 2026-11-28)
+- **What:** the term is not offered where locations are edited or suggested (admin location forms and location list filter; website location suggestion form) and not shown among a location page's terms. On the website it is listed only in the map filter (and the search embed creator, same panel), and only while the map data holds at least one own-place event. A link that selects it keeps filtering. A location that already carries it keeps it on save (open point Q3 of the handover).
+- **Who:** owner. **Kind:** rule (admin app, website). **Undo:** list it again.

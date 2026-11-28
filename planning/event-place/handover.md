@@ -22,7 +22,7 @@ The coordinates were set by hand. Links to every record on a local install: the 
 | `[BUG]` tests failing by assertion | 2 (KB-13301) | 2 (KB-13301) |
 | Regressions | – | 0 |
 | `check-bugs --final` | – | 0 errors, 0 warnings |
-| Visual screenshots (admin project, 74) | baseline green | all green against the approved baselines (`30dea1d3`) |
+| Visual screenshots (admin project, 74) | baseline green | all 74 ran after `1525cda9` in update mode, only the 8 event shots changed; approved and committed (`30dea1d3`); the event and widget specs (18) then passed against them |
 | `verify:step` (lint, types, build, all tests) | OK | RESULT OK |
 | `fallow:dead-code` | no issues | no issues (at `da71b15f` plus this file) |
 
@@ -116,7 +116,7 @@ To confirm by the owner: D12–D14 (orchestrator decisions in `planning/event-pl
 
 ## 10. Deploy notes for the owner
 - Deploy together with the website (§0).
-- Two migrations: `20261127000000_event_full_address` (WP1: `fullAddress`, `directions`) and `20261127010000_event_own_place` (WP2: `hasOwnPlace`, `lat`, `lng`, `_eventPlaceTerms`); existing events keep working. No `npm ci` needed for this round, no new environment variables.
+- Two migrations: `20261127000000_event_full_address` (WP1: `fullAddress`, `directions`) and `20261127010000_event_own_place` (WP2: `hasOwnPlace`, `lat`, `lng`, `_eventPlaceTerms`); existing events keep working. The lockfile is unchanged in the round (no `npm ci` needed); no new environment variables.
 - Production needs the "Veranstaltungsort" term and the setting "Term for event locations" set by hand: `planning/backlog/todo-on-deploy.md`.
 - A local install shows the new data after `npm run package:api:db:seed:dev:init`.
 
@@ -131,7 +131,6 @@ To confirm by the owner: D12–D14 (orchestrator decisions in `planning/event-pl
 - WP3's website helper tests were written after the code (proven red by breaking the code).
 - `rm` rule: a WP4 fix worker deleted two untracked PNGs with one relative-path `rm`; in WP10 the orchestrator chained one `rm -f` of its own scratch file after another command.
 - Fixes after a step's review were checked by a fresh reviewer (WP6: signed off; WP9: the `htmlToString` fix signed off). WP10 had no separate reviewer: the orchestrator read both diffs and checked the screenshots, which found the two follow-up fixes of `1525cda9`.
-- WP10, D21: hiding the term on the location form keeps a stored term on save (the form holds the loaded value). The rule says so; a save that strips it would need a decision.
 
 ## 12. Open points for the owner
 ### Q1 D12–D14 and the website's W1–W4
@@ -142,7 +141,11 @@ To confirm by the owner: D12–D14 (orchestrator decisions in `planning/event-pl
 - **Context:** both handovers wait for acceptance; the round then closes in both repos (runbook §15).
 - **Options:** push `staging` (with the tag `round/joint-1`) and the website's `chore/upgrade` after the close.
 - **Recommendation:** close, then push both together (§0).
-### Q3 The worktree `/Users/fluxed/worktrees/cm-monorepo-staging`
+### Q3 A location that already carries the event place term (D21)
+- **Context:** the location form no longer offers the term, but a stored one stays on save (the form holds the loaded value); the rule says so. No location in the seed carries it.
+- **Options:** (a) keep it on save, (b) strip it on save.
+- **Recommendation:** (a): nothing is lost silently; an editor can remove it on the Taxonomies screen.
+### Q4 The worktree `/Users/fluxed/worktrees/cm-monorepo-staging`
 - **Context:** detached at `74e2e5c0`, not this round's.
 - **Options:** (a) keep, (b) remove.
 - **Recommendation:** remove, if no other session uses it.
