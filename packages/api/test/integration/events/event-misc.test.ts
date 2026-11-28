@@ -84,6 +84,73 @@ describe("eventSuggestion (public)", () => {
   });
 });
 
+describe("eventSuggestion (public) submitter contact data in meta", () => {
+  const EVENT_META_QUERY = /* GraphQL */ `
+    query ($id: Int) { event(id: $id) { id meta } }
+  `;
+  // The meta of the public form: the keys come from `pick` over the form values.
+  const formMeta = (extra: Record<string, unknown>) => ({
+    website: "https://example.org",
+    suggestionSubmittersName: "Erika Muster",
+    suggestionSubmittersEmail: "erika@example.org",
+    suggestionComments: "",
+    isSuggestion: true,
+    suggestionTandC: true,
+    ...extra,
+  });
+
+  it("E49 an anonymous event suggestion stores the submitter's phone number in meta, and an editor reads it", async () => {
+    const api = await startTestApi();
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const [konzert] = getBaseline().eventType.terms;
+    const meta = formMeta({ suggestionSubmittersPhone: "030 7654321" });
+
+    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+      data: { ...suggestionData(konzert.id), meta },
+    });
+    expect(res.errors).toBeUndefined();
+    const id = res.data?.eventSuggestion?.id;
+
+    const row = await testDb().event.findUnique({ where: { id } });
+    expect(row?.meta).toMatchObject({
+      suggestionSubmittersPhone: "030 7654321",
+      suggestionSubmittersName: "Erika Muster",
+      suggestionSubmittersEmail: "erika@example.org",
+    });
+
+    const editor = await api.loginAs("editor");
+    const read = await api.gql(EVENT_META_QUERY, { id }, { as: editor });
+    expect(read.errors).toBeUndefined();
+    expect(read.data?.event?.meta?.suggestionSubmittersPhone).toBe(
+      "030 7654321"
+    );
+    expect(read.data?.event?.meta).toEqual(meta);
+  });
+
+  it("E50 a suggestion with an empty phone field stores the empty string as the website sends it", async () => {
+    const api = await startTestApi();
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const [konzert] = getBaseline().eventType.terms;
+    const meta = formMeta({ suggestionSubmittersPhone: "" });
+
+    const res = await api.gql(EVENT_SUGGESTION_MUTATION, {
+      data: { ...suggestionData(konzert.id), meta },
+    });
+    expect(res.errors).toBeUndefined();
+
+    const row = await testDb().event.findUnique({
+      where: { id: res.data?.eventSuggestion?.id },
+    });
+    expect(row?.meta).toEqual(meta);
+  });
+});
+
 describe("expired access token", () => {
   it("E37 an expired access token with a valid refresh cookie on `events` gives UNAUTHENTICATED `Authentication failed (maybe refresh)`", async () => {
     const api = await startTestApi();
