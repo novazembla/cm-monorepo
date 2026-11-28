@@ -138,6 +138,67 @@ describe("suggestion", () => {
       lng: null,
     });
   });
+
+  it("an anonymous suggestion stores the contact info the website sends, phone number included (L-A50)", async () => {
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const contactInfo = {
+      email2: "",
+      phone2: "",
+      email1: "info@hofgalerie.test",
+      phone1: "030 1234567",
+    };
+
+    const res = await api.gql(LOCATION_SUGGESTION, {
+      data: suggestion({ contactInfo }),
+    });
+    expect(res.errors).toBeUndefined();
+    const id = res.data?.suggestion?.id;
+    const row = await testDb().location.findUnique({ where: { id } });
+    expect(row?.contactInfo).toEqual({
+      email1: "info@hofgalerie.test",
+      email2: "",
+      phone1: "030 1234567",
+      phone2: "",
+    });
+
+    const editor = await api.loginAs("editor");
+    const read = await api.gql(
+      `query location($id: Int!) { location(id: $id) { id contactInfo } }`,
+      { id },
+      { as: editor }
+    );
+    expect(read.errors).toBeUndefined();
+    expect(read.data?.location?.contactInfo).toEqual(contactInfo);
+  });
+
+  it("a suggestion without a phone number stores contact info without phone1 (L-A51)", async () => {
+    await getFactories().user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+
+    const res = await api.gql(LOCATION_SUGGESTION, {
+      data: suggestion({
+        contactInfo: {
+          email2: "",
+          phone2: "",
+          email1: "info@hofgalerie.test",
+        },
+      }),
+    });
+    expect(res.errors).toBeUndefined();
+    const row = await testDb().location.findUnique({
+      where: { id: res.data?.suggestion?.id },
+    });
+    expect(row?.contactInfo).toEqual({
+      email1: "info@hofgalerie.test",
+      email2: "",
+      phone2: "",
+    });
+  });
 });
 
 describe("suggestion nested writes to users", () => {
