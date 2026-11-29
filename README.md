@@ -55,8 +55,11 @@ Berlin.de calendar import: the implementation is `packages/api/src/scripts/impor
 To fill the development database with a realistic data set for testing the admin by hand:
 
 ```console
+npm run package:core:build && npm run package:api:build
 npm run package:api:db:seed:dev:init
 ```
+
+Rebuild core and api first, after every pull: the seed runs from source, but loads `@culturemap/core` from its build and needs the Prisma client of the current schema. A stale build fails before the seed starts (for example `Cannot find package 'core-js'`).
 
 **This empties the database first** (it refuses to run against a non-local database or with `NODE_ENV=production`). It writes about 110 locations in Berlin-Lichtenberg (map clusters and colour groups), 100 events (most from the berlin.de calendar, dates relative to today), 15 tours, 35 pages, 35 users, all taxonomies, settings and homepage highlights, data imports and exports, and photos from Wikimedia Commons. Records that demonstrate a feature are named after it (`Location: complete`, `Event: 1 date`, `Tour: 12 stops`).
 
@@ -67,8 +70,12 @@ Logins (password = role name): `administrator@user.com` / `administrator`, `edit
 To put the same data set on a staging server without the open logins:
 
 ```console
+cd ~/cm-api-live
+npm run package:core:build && npm run package:api:build
 npm run package:api:db:seed:staging:init -- --passwords /path/outside/the/checkout/seed-passwords.json
 ```
+
+Run it in `cm-api-live`, the checkout the last deploy built. The build step is needed only if code was pulled there since the deploy, and is harmless otherwise. `cm-api-build` holds the previous checkout with a usually stale build.
 
 The password file is mandatory. It is a JSON object that sets the passwords of the four role logins (at least ten characters each; example: [`seed-passwords.example.json`](packages/api/src/db/seed/dev/seed-passwords.example.json)). You can also give its path in `SEED_PASSWORDS_FILE`. Every other seed user gets a random password nobody knows. Accounts outside the seed keep their password, sessions and profile image; everything else is emptied and written again. Details: [packages/api/src/db/seed/dev/README.md](packages/api/src/db/seed/dev/README.md), "Staging seed".
 

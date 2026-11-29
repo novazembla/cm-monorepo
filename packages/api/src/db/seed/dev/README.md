@@ -3,11 +3,13 @@
 A realistic data set for testing the admin by hand. Plan and decisions: [`DESIGN.md`](DESIGN.md).
 
 ```sh
+npm run package:core:build && npm run package:api:build   # first, after every pull
 npm run package:api:db:seed:dev:init
 ```
 
 - **Empties the database first** (every table, `TRUNCATE … RESTART IDENTITY`) and removes the seed's files (`public/img/seed/`, `csv/seed/`). It refuses to run when the database host is not local, when `NODE_ENV=production`, or without `--reset` (the npm script passes it).
-- Runs from source with `tsx` (no build needed); reads `DATABASE_URL` and `BASE_URL_API` from `.env`.
+- **Rebuild core and api first** (`npm run package:core:build && npm run package:api:build`), after every pull. The seed runs from source with `tsx`, but it loads `@culturemap/core` from `packages/core/dist`, and `package:api:build` also generates the Prisma client for the current schema. A stale build fails before the seed starts, for example with `Cannot find package 'core-js'` from an old `core` build.
+- Reads `DATABASE_URL` and `BASE_URL_API` from `.env`.
 - Takes about 20 s, including the image conversion with the app's own converter.
 - Content is deterministic; **dates are relative to the day of the run**, so "today", "this weekend" and "upcoming" always match something. Re-run the seed to move them. The berlin.de dump moves by whole days so its recording day lands on the run day: the same imported events and dates exist on every day, and the IDs and slugs of all records except the CSV-imported events are the same on every day (the slugs of the CSV-imported events are random per run).
 - Verified by `packages/api/test/integration/seeds/dev-seed.test.ts` (Testcontainers database, never the dev database).
@@ -16,10 +18,14 @@ npm run package:api:db:seed:dev:init
 ## Staging seed
 
 ```sh
+cd ~/cm-api-live                                          # the checkout the last deploy built
+npm run package:core:build && npm run package:api:build   # if anything was pulled since the deploy
 npm run package:api:db:seed:staging:init -- --passwords /path/outside/the/checkout/seed-passwords.json
 ```
 
 The same data set for a staging server, without the open logins of the dev seed.
+
+- **Run it in `cm-api-live`.** The deploy builds core and api there, and its code matches the database schema the running API uses. `cm-api-build` holds the previous checkout: its build is usually stale, so rebuild core and api before you seed from it.
 
 - **Password file (mandatory):** a JSON object with exactly the four role logins, each password at least ten characters (example: [`seed-passwords.example.json`](seed-passwords.example.json)). Pass it with `--passwords <file>` or set `SEED_PASSWORDS_FILE` in `.env`. Keep it outside the checkouts: a deploy swaps `cm-api-build` and `cm-api-live`, and `seed-passwords*.json` is gitignored. The file is read and checked before the database is touched; a missing entry, an unknown entry or a short password stops the seed with nothing changed.
 - **Users outside the seed are kept:** every account whose address is not one of the seed's keeps its row, password, sessions and profile image. Accounts with a seed address (for example from an earlier dev seed) are removed with their sessions and created again, so their old passwords stop working at once.
