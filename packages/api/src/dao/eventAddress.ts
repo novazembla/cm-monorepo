@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { htmlToString } from "../utils/htmlHelpers.js";
+import { htmlTextLength } from "../utils/htmlHelpers.js";
 import { parseOrReject } from "./allowlist.js";
 
 /**
@@ -44,7 +44,7 @@ const suggestionDirections = z.string().max(DIRECTIONS_MAX_LENGTH);
 const upsertDirections = z
   .string()
   .refine(
-    (html) => (htmlToString(html) ?? html).length <= DIRECTIONS_MAX_LENGTH,
+    (html) => (htmlTextLength(html) ?? html.length) <= DIRECTIONS_MAX_LENGTH,
     {
       message: `Too big: expected string to have <=${DIRECTIONS_MAX_LENGTH} visible characters`,
     }

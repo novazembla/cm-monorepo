@@ -423,7 +423,7 @@ describe("dev seed", () => {
           "typeOfInstitution",
           "typeOfOrganisation",
         ],
-        highlights: 5,
+        highlights: 6,
         keys: [
           "centerOfGravity",
           "contactEmail",
@@ -487,7 +487,7 @@ describe("dev seed", () => {
         missionStatementPage: isLabelled(missionPage),
       })
       .toEqual({
-        highlightItems: [true, true, true, true, true],
+        highlightItems: [true, true, true, true, true, true],
         missionStatementPage: true,
       });
 
@@ -524,6 +524,19 @@ describe("dev seed", () => {
       "query { frontendSettings { eventPlaceTermId } }",
       {}
     );
+    // the second highlight has two paragraphs; its card text keeps one space between them
+    const homepage = await api.gql("query { homepage { highlights } }", {});
+    const twoParagraphs = homepage.data?.homepage?.highlights?.[1];
+    expect
+      .soft({
+        title: twoParagraphs?.title?.de,
+        description: twoParagraphs?.description?.de,
+      })
+      .toEqual({
+        title: "Location: two paragraph description (DE)",
+        description:
+          "Seit vielen Jahren gehört Schloss Friedrichsfelde zu den festen Adressen der Lichtenberger Kulturlandschaft. Das ist ein zweiter Paragraph der als Highlight nur mit einem Leerzeichen getrennt angezeigt werden sollte.",
+      });
     const geojson = await api.rest.get("/geojson");
     const mapEventTitles = (geojson.json().features ?? [])
       .filter((f: any) => f.properties?.type === "event")

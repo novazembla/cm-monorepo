@@ -122,6 +122,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 `Location: DE only` · `Location: EN only` ·
 `Location: long title …` (≈200 characters) · `Location: umlauts äöü ß` (slug transliteration) ·
 `Location: HTML description` (headings, lists, links, bold) ·
+`Location: two paragraph description` (the second homepage highlight: two paragraphs, no image, no map point) ·
 `Location: visible from next week` · `Location: visible until yesterday` ·
 `Location: used by tour stop` (cannot be deleted: TourStop → Location is `Restrict`) ·
 `Location: many events` (15 linked events) · `Location: hosts own-place events` (Ruschestraße 103; linked to the three `Event: own place, host n`) ·
@@ -156,7 +157,7 @@ plus real site pages (Impressum, Datenschutz, Über uns, Nutzungshinweise, Kultu
 ### Settings
 
 Every key in `apps/backend/src/config/settings.ts`, filled realistically: `contactEmail`, `contactInfo`, `suggestionsIntro`, `suggestionsIntroEvent`, `suggestionsTandCInfo`, `suggestionsMetaDesc`, `quickSearchInfo`, `defaultMetaDesc`, `centerOfGravity`, `taxMapping` (all five keys), `eventPlaceTermId` (the id of the Veranstaltungsort term, as text, the way the admin's term picker saves it).
-Homepage settings: highlights (a location, a tour, an upcoming event, an expired event), mission statement, mission-statement page.
+Homepage settings: highlights (a location, a location with a two-paragraph description, a tour, an upcoming event, an expired event), mission statement, mission-statement page.
 
 ### Imports and exports
 

@@ -1,7 +1,7 @@
 /**
- * Pins the plain text `utils/htmlHelpers.ts` makes from HTML today (`htmlToString` parses
- * with parse5 and reads the body's text; `htmlToText` adds newlines for one `<br>` and
- * one `</p>`). Used by the homepage `missionStatement`/`metaDesc` resolvers and the export
+ * Pins the plain text `utils/htmlHelpers.ts` makes from HTML (`htmlToString` parses with
+ * parse5 and reads the body's text on one line, a space for every block break and `<br>`;
+ * `htmlToText` adds newlines for one `<br>` and one `</p>`). Used by the homepage `missionStatement`/`metaDesc` resolvers and the export
  * text cells, so a parser upgrade that changes the text shows here.
  * `unit/scripts/html-helpers.test.ts` pins every `<br>` and every paragraph end for
  * `htmlToText`; inputs here hold at most one `<br>` and one `</p>` for `htmlToText`.
@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { htmlToString, htmlToText } from "../../../src/utils/htmlHelpers";
 
 describe("htmlToString", () => {
-  it("joins the text of nested and adjacent paragraphs without separators", () => {
+  it("separates paragraphs with one space and joins inline text", () => {
     expect(htmlToString("<p>outer <p>inner</p> tail</p>")).toBe(
       "outer inner tail"
     );
@@ -18,12 +18,12 @@ describe("htmlToString", () => {
       "a bold it"
     );
     expect(htmlToString("<p>Mission &amp; vision</p><p>second</p>")).toBe(
-      "Mission & visionsecond"
+      "Mission & vision second"
     );
   });
 
-  it("drops a <br> without a space", () => {
-    expect(htmlToString("a<br>b")).toBe("ab");
+  it("turns a <br> into one space", () => {
+    expect(htmlToString("a<br>b")).toBe("a b");
   });
 
   it("decodes named and numeric entities, &nbsp; as U+00A0", () => {
@@ -52,9 +52,10 @@ describe("htmlToString", () => {
   it("reads malformed HTML: unclosed and stray closing tags", () => {
     expect(htmlToString("<p>open <b>bold <i>both")).toBe("open bold both");
     expect(htmlToString("<p>open <b>bold <i>both</p>tail")).toBe(
-      "open bold bothtail"
+      "open bold both tail"
     );
-    expect(htmlToString("<div>a</span>b</div></p>c")).toBe("abc");
+    // a stray </p> opens and closes an empty paragraph, which breaks the text
+    expect(htmlToString("<div>a</span>b</div></p>c")).toBe("ab c");
   });
 
   it("returns an empty string for an empty string", () => {

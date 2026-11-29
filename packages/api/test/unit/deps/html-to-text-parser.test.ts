@@ -12,7 +12,7 @@ import { htmlToString } from "../../../src/utils/htmlHelpers";
 describe("htmlToString outside plain body markup", () => {
   it("reads <noscript> content as markup, not as raw text", () => {
     expect(htmlToString("a<noscript><p>no <b>script</b></p></noscript>b")).toBe(
-      "ano scriptb"
+      "a no script b"
     );
     expect(htmlToString("<noscript>&lt;p&gt; &amp;</noscript>")).toBe("<p> &");
     expect(
@@ -48,7 +48,7 @@ describe("htmlToString outside plain body markup", () => {
       "text before inside"
     );
     expect(htmlToString("<table>stray<tr><td>cell</td></tr>more</table>")).toBe(
-      "straymorecell"
+      "straymore cell"
     );
   });
 

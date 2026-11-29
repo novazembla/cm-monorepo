@@ -36,5 +36,8 @@ List queries keep `pageSize: Int = 50` in the schema. A query that omits `pageSi
 **Public output**
 Anonymous callers never get internal fields: password hashes, search text, internal image meta, or the suggestion submitter's details in `Event.meta`. `contactEmail` is public. `createdAt` and `updatedAt` stay visible. The Prisma client omits `user.password` everywhere except the login lookup. The site-configurable output blacklist stays as a second layer and also strips keys nested in arrays.
 
+**Plain text from HTML keeps its word breaks**
+Wherever the API turns rich text into plain text, words never run together across blocks. On one line (homepage highlight descriptions and tour teasers, `quickSearch` excerpts): each paragraph end, line break, list item, heading and table cell becomes one space, and so does a block that starts right after text; runs of whitespace become one space; entities are decoded; the text is trimmed. A long text is cut at the limit after the word the limit falls in. With line breaks (the homepage mission statement and meta description, export text cells): a line break becomes a newline, a paragraph a blank line, and any other block (list item, heading, table cell) a new line. The length limit on HTML directions counts the characters of the text, without the tags and without these breaks.
+
 **Venues of an event**
 `Event.locations` answers each venue's `address`, in the event list and in `event(slug)`; the public view shows published venues only. The API does not pass a venue's terms on to an event; the website does that for display.

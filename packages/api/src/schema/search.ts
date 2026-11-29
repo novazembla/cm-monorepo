@@ -29,7 +29,7 @@ import type { TermShape } from "./term.js";
 const descriptionMaxLength = 300;
 
 const asTrimmedText = (val: any) => {
-  return htmlToTrimmedString(val, descriptionMaxLength, true);
+  return htmlToTrimmedString(val, descriptionMaxLength);
 };
 
 /** One hit of the quick search; which fields are set depends on the module. */

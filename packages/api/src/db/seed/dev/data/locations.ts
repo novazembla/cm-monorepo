@@ -758,7 +758,8 @@ export type FeatureKey =
   | "ownedByContributor"
   | "imageFailed"
   | "manyImages"
-  | "edgeOfArea";
+  | "edgeOfArea"
+  | "twoParagraphs";
 
 export type FeatureLocation = {
   key: FeatureKey;
@@ -905,6 +906,9 @@ export const FEATURES: FeatureLocation[] = [
     address: { street: "Fanningerstraße", number: "20" },
   },
   { key: "edgeOfArea", title: "edge of the area" },
+  // a homepage highlight: its card text must keep the space between the two paragraphs.
+  // Last, so the records before it keep their ids.
+  { key: "twoParagraphs", title: "two paragraph description" },
 ];
 
 /** Every address that needs coordinates, as the key of assets/coordinates.json. */

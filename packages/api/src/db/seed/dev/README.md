@@ -83,7 +83,7 @@ Feature users have the first name `User:` and the feature as last name. 23 more 
 | Taxonomies             | 5     | Einrichtungsart (12 terms, coloured; the last, Veranstaltungsort, is the events' term), Angebote für (5), Trägerart (3), Veranstaltungsart (berlin.de categories), Barrierefreiheit (9, icons + berlin.de keys) |
 | Images                 | ~170  | 35 photos from Wikimedia Commons, one image row (and file copy) per use                                                                                                                                         |
 | Data imports / exports | 5 / 4 | one per state; the processed ones have real files                                                                                                                                                               |
-| Settings               | all   | every admin setting, `taxMapping` with all five keys, `eventPlaceTermId`, homepage: 5 highlights (one expired), mission statement, meta description, mission-statement page                                     |
+| Settings               | all   | every admin setting, `taxMapping` with all five keys, `eventPlaceTermId`, homepage: 6 highlights (one expired), mission statement, meta description, mission-statement page                                     |
 
 Highlight items and the mission-statement page are stored as `{ id, label }` (`label` = German title), the shape the admin saves.
 
@@ -99,7 +99,7 @@ All locations lie in Berlin-Lichtenberg inside an ellipse around 52.511721, 13.4
 
 ### Feature locations (`Location: …`)
 
-`complete` (every field, every term of every location taxonomy, hero + 4 gallery images, visibility window, used in `Tour: complete`) · `minimal` (required fields only) · one per status: `draft`, `for review`, `rejected`, `published`, `trashed`, `imported`, `imported with warnings`, `suggestion` · `DE only` · `EN only` · `long title` · `Umlaute äöü ÄÖÜ ß` · `HTML description` · `visible from next week` · `visible until yesterday` · `used by tour stop` (cannot be deleted) · `many events` (15 events) · `hosts own-place events` (3 events with their own place) · `no coordinates` · `same address A` / `B` · `next to another` · `3 institution types` · `no terms` · `owned by contributor` · `image processing failed` (hero image in ERROR) · `many images` (12) · `edge of the area`
+`complete` (every field, every term of every location taxonomy, hero + 4 gallery images, visibility window, used in `Tour: complete`) · `minimal` (required fields only) · one per status: `draft`, `for review`, `rejected`, `published`, `trashed`, `imported`, `imported with warnings`, `suggestion` · `DE only` · `EN only` · `long title` · `Umlaute äöü ÄÖÜ ß` · `HTML description` · `two paragraph description` (the second homepage highlight, without image or map point; its card text keeps a space between the paragraphs) · `visible from next week` · `visible until yesterday` · `used by tour stop` (cannot be deleted) · `many events` (15 events) · `hosts own-place events` (3 events with their own place) · `no coordinates` · `same address A` / `B` · `next to another` · `3 institution types` · `no terms` · `owned by contributor` · `image processing failed` (hero image in ERROR) · `many images` (12) · `edge of the area`
 
 ### Feature events (`Event: …`)
 

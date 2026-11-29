@@ -47,7 +47,7 @@ const Homepage = builder.objectRef<HomepageShape>("Homepage").implement({
 const descriptionMaxLength = 300;
 
 const asTrimmedText = (val: any) => {
-  return htmlToTrimmedString(val, descriptionMaxLength, true);
+  return htmlToTrimmedString(val, descriptionMaxLength);
 };
 
 builder.queryFields((t) => ({

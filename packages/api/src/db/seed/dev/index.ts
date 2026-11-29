@@ -897,6 +897,30 @@ async function createFeatureLocation(
               }
             : groups,
       });
+    case "twoParagraphs": {
+      // Its own random sequence and no image, so adding it leaves the texts and images of
+      // every record seeded after it unchanged.
+      const own = { ...ctx, rng: createRng(key.length) };
+      return createLocation(ctx, {
+        key: `feature-${key}`,
+        title,
+        ownerId: users.editor.id,
+        point,
+        groups,
+        ...realisticTexts(own, name, groups),
+        contactInfo: contactFor(slugify(label), 900),
+        description: {
+          de: p(
+            "Seit vielen Jahren gehört Schloss Friedrichsfelde zu den festen Adressen der Lichtenberger Kulturlandschaft.",
+            "Das ist ein zweiter Paragraph der als Highlight nur mit einem Leerzeichen getrennt angezeigt werden sollte."
+          ),
+          en: p(
+            "For many years Friedrichsfelde Palace has been one of the fixed addresses of Lichtenberg's cultural landscape.",
+            "This is a second paragraph that a highlight should show separated by a single space only."
+          ),
+        },
+      });
+    }
     case "noCoordinates":
       return createLocation(ctx, {
         ...base(),
@@ -1520,6 +1544,7 @@ async function seedHomepage(
   });
   await setting(ctx, "homepage", "highlights", [
     loc("feature-complete"),
+    loc("feature-twoParagraphs"),
     ev("feature-homepageHighlight"),
     {
       type: "tour",
