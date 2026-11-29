@@ -460,4 +460,12 @@ export async function seedEventFeatures(ctx: SeedContext) {
     { locationKeys: [AT.complete], accessibility: [] },
     i++
   );
+  // last, so the ids of the feature events above do not change
+  await plain(
+    "tomorrow",
+    "tomorrow",
+    [dateRow(day(1), "19:30", "22:00")],
+    {},
+    i++
+  );
 }

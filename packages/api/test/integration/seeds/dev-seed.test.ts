@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   ImageStatus,
+  eventsQueryGQL,
   PublishStatus,
   locationsQueryGQL,
 } from "@culturemap/core";
@@ -554,6 +555,116 @@ describe("dev seed", () => {
         )
         .toEqual({ hasFeatures: true, hasOthers: true, featuresFirst: true });
     }
+    // the website's event list (anonymous; a date before today + 100 days; by first date, title, id) shows every feature event before all others, and every other event is still listed
+    const isFeatureEvent = (t?: string) => !!t && t.startsWith("Event: ");
+    const lookAheadEnd = new Date(
+      new Date().setUTCHours(0, 0, 0, 0) + 100 * 86400000
+    ).toISOString();
+    const otherEvents = await db.event.count({
+      where: {
+        status: PublishStatus.PUBLISHED,
+        NOT: [
+          { title_de: { startsWith: "Event: " } },
+          { title_en: { startsWith: "Event: " } },
+        ],
+      },
+    });
+    for (const lang of ["de", "en"] as const) {
+      const list = await api.gql(eventsQueryGQL, {
+        where: { dates: { some: { date: { lt: lookAheadEnd } } } },
+        orderBy: [
+          { firstEventDate: "asc" },
+          { [`title_${lang}`]: "asc" },
+          { id: "asc" },
+        ],
+        pageIndex: 0,
+        pageSize: 500,
+      });
+      const rows: { title: { de: string; en: string } }[] =
+        (list.data as any)?.events?.events ?? [];
+      const flags = rows.map(
+        (r) => isFeatureEvent(r.title.de) || isFeatureEvent(r.title.en)
+      );
+      expect
+        .soft(
+          {
+            hasFeatures: flags.includes(true),
+            featuresFirst: flags.lastIndexOf(true) < flags.indexOf(false),
+            otherListed: flags.filter((f) => !f).length,
+          },
+          `feature events first in the list sorted by title_${lang}`
+        )
+        .toEqual({
+          hasFeatures: true,
+          featuresFirst: true,
+          otherListed: otherEvents,
+        });
+    }
+    // the website's date filters (local midnight, as in the frontend's event list): each shows at least one event, and only feature events (the others start later)
+    const startOfToday = new Date().setHours(0, 0, 0, 0);
+    const dayMs = 86400000;
+    const weekday = new Date(startOfToday).getDay();
+    const from = (n: number) => new Date(startOfToday + n * dayMs);
+    const weekendRange: [Date, Date] =
+      weekday === 6
+        ? [from(0), from(2)]
+        : weekday === 0
+          ? [from(0), from(1)]
+          : [from(6 - weekday), from(8 - weekday)];
+    const ranges: Record<string, [Date, Date]> = {
+      today: [from(0), from(1)],
+      tomorrow: [from(1), from(2)],
+      "7days": [from(0), from(7)],
+      weekend: weekendRange,
+    };
+    const filtered: Record<string, { count: number; others: string[] }> = {};
+    for (const [name, [begin, end]] of Object.entries(ranges)) {
+      const res = await api.gql(eventsQueryGQL, {
+        where: {
+          AND: [
+            { dates: { some: { date: { lt: lookAheadEnd } } } },
+            {
+              dates: {
+                some: {
+                  AND: [
+                    { date: { gte: begin.toISOString() } },
+                    { date: { lt: end.toISOString() } },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+        orderBy: [{ firstEventDate: "asc" }, { id: "asc" }],
+        pageIndex: 0,
+        pageSize: 500,
+      });
+      const rows: { title: { de: string; en: string } }[] =
+        (res.data as any)?.events?.events ?? [];
+      filtered[name] = {
+        count: rows.length,
+        others: rows
+          .filter(
+            (r) => !isFeatureEvent(r.title.de) && !isFeatureEvent(r.title.en)
+          )
+          .map((r) => r.title.de),
+      };
+    }
+    expect
+      .soft(
+        Object.fromEntries(
+          Object.entries(filtered).map(([k, v]) => [
+            k,
+            { listed: v.count > 0, others: v.others },
+          ])
+        ),
+        "date filters of the website's event list"
+      )
+      .toEqual(
+        Object.fromEntries(
+          Object.keys(ranges).map((k) => [k, { listed: true, others: [] }])
+        )
+      );
     const frontendSettings = await api.gql(
       "query { frontendSettings { eventPlaceTermId } }",
       {}

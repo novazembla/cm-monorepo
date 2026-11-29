@@ -13,7 +13,7 @@ import {
 } from "@culturemap/core";
 
 import { dataImportParseInitialCsv } from "../../../services/serviceDataImport.js";
-import { berlin, day } from "./lib.js";
+import { OTHER_EVENTS_SHIFT_DAYS, berlin, day } from "./lib.js";
 import type { SeedContext } from "./index.js";
 
 const iso = (d: string, hm: string) => berlin(`${d} ${hm}`).toISOString();
@@ -36,6 +36,9 @@ const eventCsv = (rows: string[][]) =>
     .map((r) => r.join(";"))
     .join("\n") + "\n";
 
+// the CSV-imported events come after the feature events on the website
+const csvDay = (days: number) => day(days + OTHER_EVENTS_SHIFT_DAYS);
+
 const EVENT_ROWS = () => [
   [
     "csv-seed-1",
@@ -43,7 +46,7 @@ const EVENT_ROWS = () => [
     "Courtyard Concert in the Weitlingkiez",
     "Ein Sommerabend mit Jazz im Hinterhof.",
     "Musik, Konzerte",
-    range(day(10), "19:00", "21:30"),
+    range(csvDay(10), "19:00", "21:30"),
   ],
   [
     "csv-seed-2",
@@ -51,7 +54,7 @@ const EVENT_ROWS = () => [
     "Reading: Stories from Rummelsburg",
     "Autor*innen aus dem Kiez lesen.",
     "Lesungen, Vorträge",
-    `${range(day(12), "18:00", "19:30")},${range(day(19), "18:00", "19:30")}`,
+    `${range(csvDay(12), "18:00", "19:30")},${range(csvDay(19), "18:00", "19:30")}`,
   ],
   [
     "csv-seed-3",
@@ -59,7 +62,7 @@ const EVENT_ROWS = () => [
     "Exhibition: Lichtenberg in Pictures",
     "Fotografien aus 100 Jahren.",
     "Ausstellungen",
-    range(day(14), "10:00", "18:00"),
+    range(csvDay(14), "10:00", "18:00"),
   ],
 ];
 

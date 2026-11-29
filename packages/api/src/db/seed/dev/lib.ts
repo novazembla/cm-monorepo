@@ -162,6 +162,14 @@ export const TODAY = toBerlinDay(new Date());
 /** Day relative to the run day. */
 export const day = (days: number) => addDays(TODAY, days);
 
+/**
+ * Days by which the events that are not feature events (the berlin.de dump and the CSV-imported
+ * events) are moved later. The website lists events by first date, so with this shift the feature
+ * events (first dates up to 31 days ahead) come first; the moved events still start well inside
+ * the website's 100-day look-ahead window, so all of them stay listed.
+ */
+export const OTHER_EVENTS_SHIFT_DAYS = 35;
+
 /** The next Saturday after the run day (or the run day itself when it is a Saturday). */
 export const nextSaturday = () => day((5 - weekday(TODAY) + 7) % 7);
 

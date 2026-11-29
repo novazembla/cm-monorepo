@@ -87,7 +87,7 @@ Names, slugs, flags and terms are taken over from `seed/init.dev.ts` and `seed/a
 
 - `scripts/seed/build-event-data.ts` (authoring, run by hand with `tsx`): reads `data/test.json`, anonymises it with the fixture's `anonymise()`, keeps the venues inside the area ellipse and about 75 of their events (a spread of categories, free/paid, single/multi-date, with and without English title), and writes `packages/api/src/db/seed/dev/assets/berlin-de-events.json` (committed). Venue coordinates are looked up once (Nominatim, 1 request/s) and committed in the same file; the seed never geocodes.
 - The seed writes these events the way `import.berlin.de.calendar.ts › doChores` does (title/slug pattern `veranstaltung-<slug>-<id>`, HTML description, `organiser`, `address`, `socialMedia.website`, `meta.{event,veranstalter,veranstaltungsort}`, `importedEventHash`, `isImported`, terms from `kategorie_ids` and venue accessibility), with the intended `isFree` (known bug BD-1 makes the real import store `false`).
-- Dates: all dates of the dump are shifted by the same whole number of days so the dump's recording day lands on the run day. The same imported events and dates exist on every day, so the IDs and slugs of all records except the CSV-imported events are the same on every day (the slugs of the CSV-imported events are random per run). The weekdays of the imported events move with the run day.
+- Dates: all dates of the dump are shifted by the same whole number of days so the dump's recording day lands 35 days after the run day: the website lists events by first date, so the feature events (first dates up to 31 days ahead) come first, and the imported events still start inside its 100-day look-ahead window. The three CSV-imported events are moved by the same 35 days. The same imported events and dates exist on every day, so the IDs and slugs of all records except the CSV-imported events are the same on every day (the slugs of the CSV-imported events are random per run). The weekdays of the imported events move with the run day.
 - Feature events (`Event: …`) and the events of the other statuses are written by hand on top.
 
 ## Location grouping and geography
@@ -133,7 +133,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 
 ### Events
 
-`Event: 1 date` · `Event: 12 dates` · `Event: today` · `Event: this weekend` · `Event: multi-day` (one date spanning 3 days) ·
+`Event: 1 date` · `Event: 12 dates` · `Event: today` · `Event: tomorrow` · `Event: this weekend` · `Event: multi-day` (one date spanning 3 days) ·
 `Event: past` (all dates past) · `Event: past and upcoming` · `Event: next year` ·
 `Event: free` · `Event: ticket fee` · `Event: price range text` ·
 `Event: no location (address only)` · `Event: 3 locations` · `Event: organiser` ·

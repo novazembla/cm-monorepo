@@ -60,6 +60,7 @@ import {
   readJsonAsset,
   slugify,
   TODAY,
+  OTHER_EVENTS_SHIFT_DAYS,
 } from "./lib.js";
 import type { DateRow } from "./lib.js";
 import { EVENT_PLACE_TERM_KEY, TAXONOMIES } from "./data/taxonomies.js";
@@ -1150,7 +1151,8 @@ const postal = (o: any) =>
 
 async function seedImportedEvents(ctx: SeedContext) {
   const data = ctx.eventData;
-  // shift the dump by whole days so its recording day lands on the run day: the same events and dates
+  // shift the dump by whole days so its recording day lands on the run day (then a further
+  // OTHER_EVENTS_SHIFT_DAYS later, so the feature events come first on the website): the same events and dates
   // survive on every day, so the IDs of all later events do not depend on the weekday (the weekdays of
   // the imported events do move with the run day)
   const shift = daysBetween(data.recordedOn, TODAY);
@@ -1180,6 +1182,11 @@ async function seedImportedEvents(ctx: SeedContext) {
     const dates: DateRow[] = Object.values<any>(event.termine)
       .map((t) => ({ ...t, tag_von: addDays(t.tag_von, shift) }))
       .filter((t) => t.tag_von >= TODAY) // the import keeps upcoming dates only
+      // only after the filter, so the same events and dates survive as without the extra shift
+      .map((t) => ({
+        ...t,
+        tag_von: addDays(t.tag_von, OTHER_EVENTS_SHIFT_DAYS),
+      }))
       .map((t) =>
         dateRow(t.tag_von, t.uhrzeit_von.slice(0, 5), t.uhrzeit_bis.slice(0, 5))
       );
