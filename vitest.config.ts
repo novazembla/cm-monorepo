@@ -20,6 +20,7 @@ import { playwright } from "@vitest/browser-playwright";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import { TEST_ENV, TEST_VITE_ENV } from "./packages/api/test/support/env.ts";
+import { servedCodeRecorder } from "./scripts/test/served-code-recorder.mjs";
 
 const r = (p: string) => resolve(import.meta.dirname, p);
 
@@ -96,7 +97,9 @@ export default defineConfig({
       {
         envDir,
         cacheDir,
-        plugins: [react()],
+        // the recorder keeps the evidence if the server ever sends a module that does not parse
+        // (scripts/test/served-code-recorder.mjs; output in test-results/<run id>/served-code/)
+        plugins: [react(), servedCodeRecorder({ reportDir: r(`test-results/${runId || "local"}`) })],
         resolve: { alias: [...coreAndApiAliases, backendAlias] },
         optimizeDeps: {
           include: [
