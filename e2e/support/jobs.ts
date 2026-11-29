@@ -1,5 +1,5 @@
 /**
- * Run import/export jobs explicitly (the crons' spawn targets do not exist in e2e).
+ * Run import/export jobs explicitly (no cron jobs run in the e2e API, so a test decides when a job runs).
  * Spawns `tsx packages/api/src/scripts/<script>.ts <args>` with cwd e2e/.cwd and
  * env = TEST_ENV + API_ENV (API_PORT, BASE_URL_API=http://localhost:4499, BASE_URL_FRONTEND –
  * the same values the API webServer gets, so export file URLs point at the e2e API) +

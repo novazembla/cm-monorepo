@@ -7,7 +7,7 @@
  * W-V1 the header's user menu open (as the editor); W-V2 the publish status select of an event open, as a contributor (the
  * options the contributor may not choose are shown disabled); W-V3 the date field of an event open on its calendar
  * (the event's date, 1 May 2030); W-V4 the image uploader of a page, empty; W-V5 the same uploader after a file was chosen
- * (the real upload to the e2e API; the picture is processed by a job that the e2e stack does not run, so the block shows
+ * (the real upload to the e2e API; the picture is processed by a job that no cron runs in the e2e API, so the block shows
  * the "processing" state); W-V6 the CSV upload of a fresh event import draft; W-V7 the address search of a location open with
  * three suggestions from the geocoder stub (map masked); W-V8 a screen in its loading state (the Settings index while its
  * `settings` answer is held, so the loading spinner is shown).

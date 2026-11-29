@@ -30,9 +30,10 @@ test.describe("Events create and edit @events", () => {
   let f: Factories;
   let base: Baseline;
 
-  test.beforeEach(async ({ page }) => {
+  // seed first, log in inside each test once its data exists: the login lands on /events, which
+  // queries at once, and opening the list again from there does not query a second time
+  test.beforeEach(async () => {
     ({ f, base } = await resetAndSeed());
-    await loginAs(page, "editor");
   });
 
   test("P2 create event: lands on the update page; list shows it as Draft", async ({
@@ -42,6 +43,7 @@ test.describe("Events create and edit @events", () => {
       title: "Bestehendes Event",
       status: PublishStatus.PUBLISHED,
     });
+    await loginAs(page, "editor");
     await openEventsList(page, 1);
     await page.getByRole("link", { name: "Add new event" }).click();
     await expect(page).toHaveURL(/\/events\/create$/);
@@ -89,6 +91,7 @@ test.describe("Events create and edit @events", () => {
       title: { de: "Nur Deutsch", en: "" },
       status: PublishStatus.DRAFT,
     });
+    await loginAs(page, "editor");
     await openEventsList(page, 1);
     const row = page.getByRole("row").filter({
       has: page.getByRole("cell", { name: String(ev.id), exact: true }),
@@ -109,6 +112,7 @@ test.describe("Events create and edit @events", () => {
       status: PublishStatus.DRAFT,
       dates: [{ day: "2030-05-01", begin: "10:00", end: "18:00" }],
     });
+    await loginAs(page, "editor");
     await openEventForEdit(page, "Sommerkonzert", ev.id);
 
     await page
@@ -183,6 +187,7 @@ test.describe("Events create and edit @events", () => {
       description: DESC,
       status: PublishStatus.DRAFT,
     });
+    await loginAs(page, "editor");
     await openEventForEdit(page, "Lesung", ev.id);
 
     await page
@@ -223,6 +228,7 @@ test.describe("Events create and edit @events", () => {
       description: DESC,
       status: PublishStatus.DRAFT,
     });
+    await loginAs(page, "editor");
     await openEventForEdit(page, "Puppentheater", ev.id);
 
     await page.getByRole("button", { name: "Update", exact: true }).click();
@@ -255,6 +261,7 @@ test.describe("Events create and edit @events", () => {
       description: DESC,
       status: PublishStatus.DRAFT,
     });
+    await loginAs(page, "editor");
     await openEventForEdit(page, "Ungespeichert", ev.id);
     await page
       .getByRole("textbox", { name: "Title (de)" })

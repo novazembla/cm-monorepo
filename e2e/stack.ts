@@ -6,8 +6,9 @@
  * 3. Sets TEST_ENV + DATABASE_URL + API_PORT=4499 BEFORE importing the API source.
  * 4. Imports packages/api/src/index.ts (never apps/api/src/index.ts), applies
  *    packages/api/test/fixtures/site-config/culturemap.js, adds GET /health, calls startApi() – the only place
- *    startApi() runs in the test setup. Crons start, but their spawn targets
- *    (.cwd/packages/api/dist/scripts/*.js) do not exist.
+ *    startApi() runs in the test setup. No cron jobs run (API_ENV sets
+ *    CRON_JOBS_DISABLED=1): they would claim waiting exports and imports and delete old exports
+ *    behind the tests' back; tests run the jobs by hand (support/jobs.ts).
  * 5. Geocoding: Nominatim and HERE stubs on loopback (support/geocoder.ts) are started before
  *    the API; `geoCodingBaseUrls` and both `geoCodingProvider` keys point at them (komoot at the
  *    refused black-hole URL), their URLs go into .state.json (`geocoder`) for specs and jobs.

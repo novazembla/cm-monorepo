@@ -23,6 +23,10 @@ export const API_ENV: Record<string, string> = {
   BASE_URL_API: `http://localhost:${API_PORT}`,
   BASE_URL_FRONTEND: FRONTEND_URL,
   CORS_ALLOWED_ORIGINS: [FRONTEND_URL, SPA_URL].join(","),
+  // No cron jobs in the e2e API: they would claim waiting exports and imports, and delete old
+  // exports, behind the back of tests that run these jobs by hand (support/jobs.ts). Set here
+  // because this value comes after TEST_ENV, which leaves the variable empty.
+  CRON_JOBS_DISABLED: "1",
 };
 
 export interface E2eState {

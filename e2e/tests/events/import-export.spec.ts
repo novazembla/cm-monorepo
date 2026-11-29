@@ -1,6 +1,6 @@
 /**
  * WP7 e2e – export and CSV import journeys (plan Appendix F: P11, P12, P13). Editor.
- * Jobs are run explicitly through e2e/support/jobs.ts (the crons' spawn targets do not exist).
+ * Jobs are run explicitly through e2e/support/jobs.ts (no cron jobs run in the e2e API, so a scheduled row stays waiting).
  * "Reload" (P12, P13) = leave the screen and open it again inside the SPA (see helpers.ts).
  */
 import { test, expect } from "../../support/network";
@@ -37,9 +37,10 @@ test.describe("Events export and import @events", () => {
   let f: Factories;
   let base: Baseline;
 
-  test.beforeEach(async ({ page }) => {
+  // seed first, log in inside each test once its data exists: the login lands on /events, which
+  // queries at once, and opening the list again from there does not query a second time
+  test.beforeEach(async () => {
     ({ f, base } = await resetAndSeed());
-    await loginAs(page, "editor");
   });
 
   test("P11 export: filter, schedule, run job, open the export: Processed, file rows = filtered count", async ({
@@ -47,6 +48,7 @@ test.describe("Events export and import @events", () => {
   }) => {
     const list = await eventsList35(f, base);
     const drafts = list.titles((e) => e.status === PublishStatus.DRAFT);
+    await loginAs(page, "editor");
     await openEventsList(page, 35);
     await filterToggle(page).click();
     await checkFilter(page, "Draft");
@@ -89,6 +91,7 @@ test.describe("Events export and import @events", () => {
     page,
   }) => {
     await f.event({ title: "Vorhandenes Event" });
+    await loginAs(page, "editor");
     await openEventsList(page, 1);
     await page.getByRole("link", { name: "Imports", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/import$/);
@@ -184,6 +187,7 @@ test.describe("Events export and import @events", () => {
       status: DataImportStatus.PROCESS,
       title: "CSV Geplant",
     });
+    await loginAs(page, "editor");
     await openEventsList(page, 0);
     await page.getByRole("link", { name: "Imports", exact: true }).click();
     const row = page.getByRole("row").filter({ hasText: "CSV Geplant" });
