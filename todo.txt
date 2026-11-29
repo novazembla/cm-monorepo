@@ -12,3 +12,53 @@
   - Allow to select ID column from Export and use this one to identify the record to be updated.
   - Allow to use lat and lng columns
   - If ID, lat, lng are used the import could use the current publication status and not revert to imported.
+
+
+  Run all of this as `bzl01-api` on the server.
+
+**1. Create a new SSH key and add it to GitHub**
+
+```bash
+ssh-keygen -t ed25519 -C "deploy-bzl01-api@bzl01.example.net" -f ~/.ssh/github_deploy -N ""
+cat ~/.ssh/github_deploy.pub
+```
+
+Copy the `cat` output, which is the public key. In the repo on GitHub, go to **Settings → Deploy keys → Add deploy key** and paste it. Leave write access off unless the server needs to push. Never paste the private key (`github_deploy` without `.pub`). Use a separate key for each repo, since GitHub accepts a deploy key on only one.
+
+**2. Add the SSH config**
+
+Put this in `~/.ssh/config`. Use one `Host` alias per repo, each with its own key:
+
+```
+Host github-bzl01
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/github_deploy
+    IdentitiesOnly yes
+```
+
+Then fix permissions:
+
+```bash
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/config ~/.ssh/github_deploy
+chmod 644 ~/.ssh/github_deploy.pub
+```
+
+**3. Point the repo's remote at the alias**
+
+```bash
+cd ~/cm-backend-build            # or whichever checkout
+git remote set-url origin git@github-bzl01:novazembla/cm-monorepo.git
+```
+
+Replace `cm-monorepo` with the real repo name for each checkout.
+
+**Test**
+
+```bash
+ssh -T git@github-bzl01     # expect: "Hi novazembla/<repo>! You've successfully authenticated..."
+git pull
+```
+
+If you set this up for several repos, repeat steps 1 to 3 for each with a different key file and alias, for example `github_deploy_api` and `github-bzl01-api`.
