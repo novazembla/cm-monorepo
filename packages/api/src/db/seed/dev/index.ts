@@ -712,20 +712,25 @@ async function createFeatureLocation(
   if (address && !c)
     throw new Error(`[dev-seed] no coordinates for ${addressKey(address)}`);
   const point = c ? { lat: c.lat, lng: c.lng } : null;
-  const title = {
+  // The "AAA " prefix puts the feature locations first in the website's A-Z list. The slugs and
+  // the texts that mention the name keep the name without the prefix.
+  const plainTitle = {
     de: `Location: ${label} (DE)`,
     en: `Location: ${label} (EN)`,
   };
+  const title = { de: `AAA ${plainTitle.de}`, en: `AAA ${plainTitle.en}` };
+  const slug = { de: slugify(plainTitle.de), en: slugify(plainTitle.en) };
   const groups: LocationGroups = {
     institution: ["kultureinrichtungen"],
     organisation: "frei",
     audience: ["familien"],
     accessibility: ["rollstuhlgerecht"],
   };
-  const name = { de: title.de, en: title.en };
+  const name = plainTitle;
   const base = (): LocInput => ({
     key: `feature-${key}`,
     title,
+    slug,
     ownerId: users.editor.id,
     point,
     address: address && c ? addressJson(address, c.postCode) : undefined,
@@ -797,6 +802,7 @@ async function createFeatureLocation(
       return createLocation(ctx, {
         key: `feature-${key}`,
         title,
+        slug,
         ownerId: users.editor.id,
         point,
       });
@@ -848,8 +854,12 @@ async function createFeatureLocation(
       return createLocation(ctx, {
         ...base(),
         title: {
-          de: `Location: long title${LONG_TITLE_SUFFIX} (DE)`,
-          en: `Location: long title${LONG_TITLE_SUFFIX} (EN)`,
+          de: `AAA Location: long title${LONG_TITLE_SUFFIX} (DE)`,
+          en: `AAA Location: long title${LONG_TITLE_SUFFIX} (EN)`,
+        },
+        slug: {
+          de: slugify(`Location: long title${LONG_TITLE_SUFFIX} (DE)`),
+          en: slugify(`Location: long title${LONG_TITLE_SUFFIX} (EN)`),
         },
       });
     case "umlauts":
@@ -904,6 +914,7 @@ async function createFeatureLocation(
       return createLocation(ctx, {
         key: `feature-${key}`,
         title,
+        slug,
         ownerId: users.editor.id,
         point,
         groups,

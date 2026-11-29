@@ -112,8 +112,8 @@ describe("dev seed", () => {
     const missing = FEATURES.filter(
       (f) =>
         f.key !== "longTitle" &&
-        !titles.has(`Location: ${f.title} (DE)`) &&
-        !titles.has(`Location: ${f.title} (EN)`)
+        !titles.has(`AAA Location: ${f.title} (DE)`) &&
+        !titles.has(`AAA Location: ${f.title} (EN)`)
     );
     expect
       .soft(
@@ -179,7 +179,7 @@ describe("dev seed", () => {
 
     // Location: complete carries every term of every location taxonomy, a primary term, hero + 4 gallery images
     const complete = await db.location.findFirstOrThrow({
-      where: { title_de: "Location: complete (DE)" },
+      where: { title_de: "AAA Location: complete (DE)" },
       include: { terms: true, primaryTerms: true, images: true },
     });
     const locationTerms = await db.term.count({
@@ -244,7 +244,7 @@ describe("dev seed", () => {
       orderBy: { title_en: "asc" },
     });
     const host = await db.location.findFirst({
-      where: { title_en: "Location: hosts own-place events (EN)" },
+      where: { title_en: "AAA Location: hosts own-place events (EN)" },
       include: { events: true },
     });
     const venueEvent = ownPlaceEvents.find(
@@ -520,6 +520,40 @@ describe("dev seed", () => {
       },
       { as: editor }
     );
+    // the website's list (anonymous, published, sorted by title in the visitor's language, then id) shows every feature location before all others
+    const featureTitles = new Set(
+      FEATURES.flatMap((f) => [
+        `Location: ${f.title} (DE)`,
+        `Location: ${f.title} (EN)`,
+      ])
+    );
+    const isFeature = (t?: string) =>
+      !!t &&
+      (featureTitles.has(t.replace(/^AAA /, "")) ||
+        t.startsWith("AAA Location: long title"));
+    for (const lang of ["de", "en"] as const) {
+      const list = await api.gql(locationsQueryGQL, {
+        where: { status: PublishStatus.PUBLISHED },
+        orderBy: [{ [`title_${lang}`]: "asc" }, { id: "asc" }],
+        pageIndex: 0,
+        pageSize: 500,
+      });
+      const rows: { title: { de: string; en: string } }[] =
+        (list.data as any)?.locations?.locations ?? [];
+      const flags = rows.map(
+        (r) => isFeature(r.title.de) || isFeature(r.title.en)
+      );
+      expect
+        .soft(
+          {
+            hasFeatures: flags.includes(true),
+            hasOthers: flags.includes(false),
+            featuresFirst: flags.lastIndexOf(true) < flags.indexOf(false),
+          },
+          `feature locations first in the list sorted by title_${lang}`
+        )
+        .toEqual({ hasFeatures: true, hasOthers: true, featuresFirst: true });
+    }
     const frontendSettings = await api.gql(
       "query { frontendSettings { eventPlaceTermId } }",
       {}
@@ -533,7 +567,7 @@ describe("dev seed", () => {
         description: twoParagraphs?.description?.de,
       })
       .toEqual({
-        title: "Location: two paragraph description (DE)",
+        title: "AAA Location: two paragraph description (DE)",
         description:
           "Seit vielen Jahren gehört Schloss Friedrichsfelde zu den festen Adressen der Lichtenberger Kulturlandschaft. Das ist ein zweiter Paragraph der als Highlight nur mit einem Leerzeichen getrennt angezeigt werden sollte.",
       });

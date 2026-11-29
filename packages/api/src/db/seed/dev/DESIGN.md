@@ -26,9 +26,9 @@ Status: implemented in this folder; usage and feature list in `README.md` · Sco
 ## Naming convention
 
 - Feature records: `<Type>: <feature>`, the same in both languages, with a language marker so you can see which column the UI shows:
-  - `title_de` = `Location: complete (DE)`, `title_en` = `Location: complete (EN)`
-  - slugs: `location-complete-de` / `location-complete-en`
-  - Records that test a missing language have only that one column filled (`Location: DE only (DE)`).
+  - `title_de` = `Location: complete (DE)`, `title_en` = `Location: complete (EN)`; feature locations additionally start with `AAA ` (`AAA Location: complete (DE)`) so that the website's location list, sorted by title in the visitor's language and then by id, shows them first
+  - slugs: `location-complete-de` / `location-complete-en` (without the `AAA ` prefix; the frontend relies on them)
+  - Records that test a missing language have only that one column filled (`Location: DE only (DE)`; an empty title sorts first in the list).
 - Filler records: realistic German/English names (`Galerie im Weitlingkiez` / `Weitlingkiez Gallery`), real Lichtenberg addresses and coordinates, short realistic descriptions (no lorem ipsum).
 - Searching for `Location:` / `Event:` / `Tour:` in an admin list shows exactly the feature records.
 

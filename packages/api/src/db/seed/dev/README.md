@@ -87,7 +87,7 @@ Feature users have the first name `User:` and the feature as last name. 23 more 
 
 Highlight items and the mission-statement page are stored as `{ id, label }` (`label` = German title), the shape the admin saves.
 
-Search a list for `Location:`, `Event:`, `Tour:` or `Page:` to see only the feature records. Their German and English titles end in `(DE)` / `(EN)`, so you can see which language the UI shows.
+Search a list for `Location:`, `Event:`, `Tour:` or `Page:` to see only the feature records (feature locations start with `AAA `, so the website's A–Z location list shows them first; searching for `Location:` still finds them). Their German and English titles end in `(DE)` / `(EN)`, so you can see which language the UI shows.
 
 ### Map
 
@@ -98,6 +98,8 @@ All locations lie in Berlin-Lichtenberg inside an ellipse around 52.511721, 13.4
 - **Single points** north (Malchow, Hohenschönhausen) to south (Karlshorst); `Location: edge of the area`; `Location: no coordinates`.
 
 ### Feature locations (`Location: …`)
+
+Their titles start with `AAA ` (`AAA Location: complete (DE)`), so the website's A–Z location list, sorted by title, shows them first. The slugs do not contain the prefix (`location-complete-de`). In the list below the prefix is left out.
 
 `complete` (every field, every term of every location taxonomy, hero + 4 gallery images, visibility window, used in `Tour: complete`) · `minimal` (required fields only) · one per status: `draft`, `for review`, `rejected`, `published`, `trashed`, `imported`, `imported with warnings`, `suggestion` · `DE only` · `EN only` · `long title` · `Umlaute äöü ÄÖÜ ß` · `HTML description` · `two paragraph description` (the second homepage highlight, without image or map point; its card text keeps a space between the paragraphs) · `visible from next week` · `visible until yesterday` · `used by tour stop` (cannot be deleted) · `many events` (15 events) · `hosts own-place events` (3 events with their own place) · `no coordinates` · `same address A` / `B` · `next to another` · `3 institution types` · `no terms` · `owned by contributor` · `image processing failed` (hero image in ERROR) · `many images` (12) · `edge of the area`
 

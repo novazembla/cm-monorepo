@@ -4,7 +4,7 @@
  * - VENUES: profiles for the berlin.de venues of assets/berlin-de-events.json (key = berlin.de venue id,
  *   stored as Location.eventLocationId so imported events link to them as the import does).
  * - FILLERS: realistic locations in clusters (map grouping) and single points across the district.
- * - FEATURES: locations whose title names what they show ("Location: complete").
+ * - FEATURES: locations whose title names what they show ("Location: complete"; the seed puts "AAA " before it so the website's A–Z list shows them first).
  *
  * Addresses are real Lichtenberg streets; their coordinates come from assets/coordinates.json
  * (written once by scripts/seed/geocode-locations.ts). Term keys refer to data/taxonomies.ts.
@@ -727,7 +727,7 @@ export const FILLERS: FillerLocation[] = [
   },
 ];
 
-/** Feature locations: `title` is the feature; the seed writes "Location: <title> (DE)" / "(EN)". */
+/** Feature locations: `title` is the feature; the seed writes "AAA Location: <title> (DE)" / "(EN)" (the prefix sorts them first in the website's list; slugs stay without it). */
 export type FeatureKey =
   | "complete"
   | "minimal"
