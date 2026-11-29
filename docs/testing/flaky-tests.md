@@ -86,9 +86,13 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Test:** 82 browser test files at once, `(file failed to run)`; first seen as `apps/backend/test/browser/components/admin-table.browser.test.tsx` and 81 more (components, uploads, tours, users, admin, dashboard, …).
 - **Error:** `Failed to import test file apps/backend/test/setup/browser.ts` – `Caused by: SyntaxError: Illegal return statement`.
 - **First seen:** 2026-11-22 (round `api`, the second `api-wp12` `verify:step`, test:all started ~09:15 local).
-- **Times seen:** 3 runs. (1) `api-wp12`: the run before it (same tree minus a two-line change in `packages/api`) and the browser project alone right after it (`api-wp12-browser`) loaded every file; the step changed nothing in `apps/backend`. (2) `api-wp19` first `verify:step` (85 browser files, `SyntaxError: Unexpected token 'case'`); the browser project alone right after it (`api-wp19-browser`) loaded every file. (3) round `api-deps`, the baseline `verify:step` (`api-deps-wp0-base`, 97 browser files, `SyntaxError: Unexpected string`), not after an install: the tree had not changed since the last green full run; the browser project alone right after it (`api-deps-wp0-base-browser`) loaded all 111 files. So a fresh install is not required for it. (4) round `fast-track`, the second WP7 `verify:step` (`fast-track-wp7b`, 116 browser files, `SyntaxError: missing ) after argument list`), no install in the round; the browser project alone right after it loaded all 123 files.
-- **Cause (suspected):** Vite served a broken or half-written transform of the setup file to the browser (cache or dependency re-optimisation during the run). Both runs were the first full run after an `npm install` (WP12: multer/file-type; WP19: Prisma 7), which fits a dependency re-optimisation. Not probed. Possible guard: run the browser project once (or `vite optimize`) after an install before the full run.
-- **Guard:** none.
+- **Times seen:** 4 runs. (1) `api-wp12`: the run before it (same tree minus a two-line change in `packages/api`) and the browser project alone right after it (`api-wp12-browser`) loaded every file; the step changed nothing in `apps/backend`. (2) `api-wp19` first `verify:step` (85 browser files, `SyntaxError: Unexpected token 'case'`); the browser project alone right after it (`api-wp19-browser`) loaded every file. (3) round `api-deps`, the baseline `verify:step` (`api-deps-wp0-base`, 97 browser files, `SyntaxError: Unexpected string`), not after an install: the tree had not changed since the last green full run; the browser project alone right after it (`api-deps-wp0-base-browser`) loaded all 111 files. So a fresh install is not required for it. (4) round `fast-track`, the second WP7 `verify:step` (`fast-track-wp7b`, 116 browser files, `SyntaxError: missing ) after argument list`), no install in the round; the browser project alone right after it loaded all 123 files.
+- **Cause:** not found. What is known (2026-11-29, from the code and the reports of the sightings):
+  - Not tied to an install and not a dependency re-optimisation: it failed on a cold and on a warm Vite cache, and the optimised dependencies were written once, before the first test. Every run id has its own cache folder, so a warm-up after an install would warm another folder.
+  - In one sighting the first batch of files (one per parallel session) loaded and every later file failed. The browser client imports each setup file again per test file under a new `?browserv=` address, so something stayed broken for the rest of the run: either a module on the server, or a broken response kept by the browser (the browser server marks script responses without a version as cacheable for a year).
+  - The error names the setup file, not the module that failed to parse; it can be any module the setup file imports.
+  - Ruled out: file watching (the browser server does not watch). A run on a warm cache right after a `vitest.config.ts` change did not reproduce it (one try).
+- **Recorder (no guard):** `scripts/test/served-code-recorder.mjs` is on in every run of the browser project. It writes the module, its served code and the server's stored transform to `test-results/<run id>/served-code/` when a served module does not parse, and the import errors with the run's response log when a file fails to import although nothing unparsable was served. The next sighting names the module and the side (server or browser). Keep that folder when it appears.
 - **Status:** open.
 
 ### FLAKE-13 Browser test: the profile password form is not rendered within the 1 s poll in a full run
@@ -142,6 +146,15 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Cause (likely, 2026-11-29):** not the 2 s limit. The test leaves an import waiting and runs no job; the housekeeping cron of the e2e API could claim it and set it to ERROR between the list query and the import screen's query, and the message is shown only for a waiting or running import (the mechanism of FLAKE-14). The run's clock is not stored, so this is not proven for the sighting.
 - **Guard:** no cron jobs in the e2e API (FLAKE-14).
 - **Status:** guarded (2026-11-29).
+
+### FLAKE-21 Browser test: the tour stop location search sends a search for a partial text under load
+
+- **Test:** `apps/backend/test/browser/tours/stops.browser.test.tsx › CreateTourStop: location search and validation typing into the stop's location search sends one search, for the full text, once typing stops (T-UI15)`.
+- **Error:** `expected [ 'Ort M', 'Ort Mitte' ] to deeply equal [ 'Ort Mitte' ]`.
+- **First seen:** 2026-11-29 (a hand-run of the browser project at a machine load of about 18; no flake-history record).
+- **Cause (found):** the test typed key by key in real time. When two keystrokes were more than the 350 ms debounce apart, the field searched for the partial text, as it should. The premise "typed faster than the debounce" depended on machine speed.
+- **Fix:** the test fakes the timers the debounce uses. The clock stands still while typing; the test asserts no search before the window has passed and exactly one after it. Checked red with the debounce removed.
+- **Status:** fixed (2026-11-29; the entry stays one round, then is deleted).
 
 ## Gaps in the records
 
