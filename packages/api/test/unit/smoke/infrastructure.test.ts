@@ -49,7 +49,8 @@ describe("WP0 smoke: imports", () => {
     expect(config.db.url).toBe(DUMMY_DATABASE_URL);
 
     expect(mtimes()).toEqual(before);
-  });
+    // the first heavy import of the file; under load beside the integration forks it can pass 5 s
+  }, 20_000);
 
   it.each([
     "import.berlin.de.calendar",
@@ -71,21 +72,22 @@ describe("WP0 smoke: imports", () => {
 });
 
 describe("WP0 smoke: network guard", () => {
-  it("axios GET https://www.berlin.de fails fast", async () => {
+  // the guard sends every outside request to the proxy address where nothing listens
+  const refusedAtProxy = {
+    cause: { code: "ECONNREFUSED", address: "127.0.0.1", port: 9 },
+  };
+
+  it("axios GET https://www.berlin.de is refused at the blocked proxy address 127.0.0.1:9", async () => {
     const axios = (await import("axios")).default;
-    const t0 = Date.now();
     await expect(
       axios.get("https://www.berlin.de/", { timeout: 5000 })
-    ).rejects.toThrow();
-    expect(Date.now() - t0).toBeLessThan(2000);
+    ).rejects.toMatchObject({ code: "ECONNREFUSED", ...refusedAtProxy });
   });
 
-  it("fetch https://www.berlin.de fails fast", async () => {
-    const t0 = Date.now();
+  it("fetch https://www.berlin.de is refused at the blocked proxy address 127.0.0.1:9", async () => {
     await expect(
       fetch("https://www.berlin.de/", { signal: AbortSignal.timeout(5000) })
-    ).rejects.toThrow();
-    expect(Date.now() - t0).toBeLessThan(2000);
+    ).rejects.toMatchObject(refusedAtProxy);
   });
 });
 

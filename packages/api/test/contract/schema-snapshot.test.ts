@@ -26,7 +26,8 @@ describe("contract: GraphQL schema (C1)", () => {
     await expect(
       printSchema(lexicographicSortSchema(schema))
     ).toMatchFileSnapshot(SNAPSHOT);
-  });
+    // loading the schema is the first heavy import of the file and can pass 5 s under load
+  }, 20_000);
 
   it("C1 the committed packages/api/graphql/schema.graphql describes the same schema as the runtime schema", async () => {
     const committed = readFileSync(

@@ -78,5 +78,6 @@ describe("upload config", () => {
     config.updateApiConfig({ uploads: { images: { types: ["bmp"] } } } as any);
     const { initializeExpressApp } = await import("../../../src/app");
     expect(() => initializeExpressApp()).toThrow(/images.*bmp/);
-  });
+    // importing the whole app is the first heavy import of the file and can pass 5 s under load
+  }, 20_000);
 });

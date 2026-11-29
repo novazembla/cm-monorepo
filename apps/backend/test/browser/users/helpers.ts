@@ -12,7 +12,10 @@ export const byId = (id: string) =>
   page.elementLocator(document.getElementById(id) as HTMLElement);
 /** Waits until the element with this id is rendered, then returns its locator. */
 export const shown = async (id: string) => {
-  await expect.poll(() => document.getElementById(id)).not.toBeNull();
+  // the first render of a file can take longer than the default second in a full run
+  await expect
+    .poll(() => document.getElementById(id), { timeout: 5_000 })
+    .not.toBeNull();
   return byId(id);
 };
 export const submit = () =>

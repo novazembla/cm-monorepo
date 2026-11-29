@@ -31,6 +31,33 @@ afterEach(() => {
 
 /** The poll runs every 5 s; wait for its first answer with some headroom. */
 const POLL_WAIT = { timeout: 12_000 };
+const POLL_INTERVAL_MS = 5_000;
+
+/**
+ * Counts the poll's own interval (the 5 s one) on top of the faked `setInterval`/`clearInterval`.
+ * `vi.getTimerCount()` cannot tell it from the 100 ms intervals of the form fields, which are alive
+ * for about 800 ms of fake time after the mount (fake time moves 50 ms per 50 ms while an
+ * `expect.element` or `expect.poll` waits), so a page-wide count depends on how long the page took.
+ * Call it right after `vi.useFakeTimers`, before the render.
+ */
+const watchPollInterval = () => {
+  const alive = new Set<unknown>();
+  const faked = { set: window.setInterval, clear: window.clearInterval };
+  window.setInterval = ((
+    handler: TimerHandler,
+    ms?: number,
+    ...args: any[]
+  ) => {
+    const id = faked.set(handler, ms, ...args);
+    if (ms === POLL_INTERVAL_MS) alive.add(id);
+    return id;
+  }) as typeof window.setInterval;
+  window.clearInterval = ((id?: number) => {
+    alive.delete(id);
+    faked.clear(id);
+  }) as typeof window.clearInterval;
+  return () => alive.size;
+};
 
 const ready = locationImage(301);
 /** Image 301 as stored while the API still converts it: no sizes yet. */
@@ -94,6 +121,7 @@ describe("Locations Update: image processing state", () => {
 
   it("a PROCESSING image that still answers PROCESSING is polled again and shows the picture once the second poll answers READY (AG-UP12)", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const pollIntervals = watchPollInterval();
     let answers = 0;
     const r = renderUpdate(imageInStatus(ImageStatus.PROCESSING), (v) => {
       answers += 1;
@@ -108,7 +136,7 @@ describe("Locations Update: image processing state", () => {
       };
     });
     await expect.element(hero().getByText(PROCESSING)).toBeVisible();
-    await expect.poll(() => vi.getTimerCount()).toBe(1);
+    await expect.poll(pollIntervals).toBe(1);
 
     vi.advanceTimersByTime(5_000);
     await expect.poll(() => r.apollo.callsOf("imageStatus").length).toBe(1);
@@ -131,20 +159,21 @@ describe("Locations Update: image processing state", () => {
 
   it("an error answer to imageStatus shows the 'could not be processed' text and ends the poll (AG-UP12)", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const pollIntervals = watchPollInterval();
     const r = renderUpdate(imageInStatus(ImageStatus.PROCESSING), {
       errors: [{ message: "Image not found" }],
     });
     await expect.element(hero().getByText(PROCESSING)).toBeVisible();
     expect(r.apollo.callsOf("imageStatus")).toHaveLength(0);
-    // the poll's interval is the only faked timer
-    await expect.poll(() => vi.getTimerCount()).toBe(1);
+    // exactly one poll interval is alive
+    await expect.poll(pollIntervals).toBe(1);
 
     vi.advanceTimersByTime(5_000);
 
     await expect.poll(() => r.apollo.callsOf("imageStatus").length).toBe(1);
     await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
 
-    await expect.poll(() => vi.getTimerCount()).toBe(0);
+    await expect.poll(pollIntervals).toBe(0);
     vi.advanceTimersByTime(30_000);
 
     await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
@@ -154,6 +183,7 @@ describe("Locations Update: image processing state", () => {
   describe("under StrictMode", () => {
     it("a PROCESSING image that still answers PROCESSING is polled again and shows the picture once the second poll answers READY (AG-UP12)", async () => {
       vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const pollIntervals = watchPollInterval();
       let answers = 0;
       const r = renderUpdate(
         imageInStatus(ImageStatus.PROCESSING),
@@ -173,7 +203,7 @@ describe("Locations Update: image processing state", () => {
         true
       );
       await expect.element(hero().getByText(PROCESSING)).toBeVisible();
-      await expect.poll(() => vi.getTimerCount()).toBe(1);
+      await expect.poll(pollIntervals).toBe(1);
 
       vi.advanceTimersByTime(5_000);
       await expect.poll(() => r.apollo.callsOf("imageStatus").length).toBe(1);
@@ -198,6 +228,7 @@ describe("Locations Update: image processing state", () => {
 
     it("an error answer to imageStatus shows the 'could not be processed' text and ends the poll (AG-UP12)", async () => {
       vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const pollIntervals = watchPollInterval();
       const r = renderUpdate(
         imageInStatus(ImageStatus.PROCESSING),
         { errors: [{ message: "Image not found" }] },
@@ -205,15 +236,15 @@ describe("Locations Update: image processing state", () => {
       );
       await expect.element(hero().getByText(PROCESSING)).toBeVisible();
       expect(r.apollo.callsOf("imageStatus")).toHaveLength(0);
-      // the poll's interval is the only faked timer
-      await expect.poll(() => vi.getTimerCount()).toBe(1);
+      // under StrictMode the effect runs twice; exactly one poll interval stays alive
+      await expect.poll(pollIntervals).toBe(1);
 
       vi.advanceTimersByTime(5_000);
 
       await expect.poll(() => r.apollo.callsOf("imageStatus").length).toBe(1);
       await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();
 
-      await expect.poll(() => vi.getTimerCount()).toBe(0);
+      await expect.poll(pollIntervals).toBe(0);
       vi.advanceTimersByTime(30_000);
 
       await expect.element(hero().getByText(PROCESSING_FAILED)).toBeVisible();

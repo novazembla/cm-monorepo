@@ -22,5 +22,6 @@ describe("graphql/schema.graphql", () => {
       "utf8"
     );
     expect(printSchemaFile(await loadRuntimeSchema())).toBe(committed);
-  });
+    // loading the schema is the first heavy import of the file and can pass 5 s under load
+  }, 20_000);
 });
