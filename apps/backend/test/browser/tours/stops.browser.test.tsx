@@ -12,7 +12,7 @@
  * Intro and description are required in the default language of `~/config` (English in the test
  * env), so the tests fill all four rich-text fields when they need a save.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
 import { UpdateTourStop } from "~/modules/Tours/UpdateTourStop";
@@ -27,7 +27,13 @@ import {
   tourStopFixture,
   tourStopUpdateRoute,
 } from "../../support/data";
-import { BUG_ASSERT, button, cancelEntry, sleep, textbox } from "./helpers";
+import { BUG_ASSERT, button, cancelEntry, textbox } from "./helpers";
+
+const DEBOUNCE_MS = 350;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const renderCreateStop = (user: Role = "editor") =>
   renderWithProviders(<CreateTourStop />, {
@@ -108,14 +114,22 @@ describe("CreateTourStop: location search and validation", () => {
     const r = renderCreateStop();
     await expect.element(locationSearch()).toBeVisible();
 
+    // The debounce (lodash) uses setTimeout, clearTimeout and Date.now. Faking exactly these puts the
+    // 350 ms window under the test's control: no keystroke can fall outside it, however slow the
+    // machine is, because the fake clock stands still while `userEvent` types.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     await userEvent.type(locationSearch(), "Ort Mitte");
+    // the fake clock has not moved yet (it moves only while an expect waits): no search was sent
+    expect(searchedTexts(r)).toEqual([]);
     await expect.element(locationSearch()).toHaveValue("Ort Mitte");
+
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
     await expect
       .poll(() => searchedTexts(r), { timeout: 5_000 })
       .toContain("Ort Mitte");
-    // "exactly one" needs a quiet period after the last search: a further search scheduled by a
-    // re-render shows no state to wait for, so the test waits longer than the 350 ms debounce
-    await sleep(800);
+    // "exactly one" needs a quiet period after the search: a further search scheduled by a
+    // re-render shows no state to wait for, so the fake clock runs on well past the debounce
+    await vi.advanceTimersByTimeAsync(5 * DEBOUNCE_MS);
 
     expect(searchedTexts(r)).toEqual(["Ort Mitte"]);
   });
