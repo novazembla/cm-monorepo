@@ -8,7 +8,9 @@
  * Prints: full runs total / clean (result OK and no unexpected result) / with start-up retries;
  * partial runs (`--skip-e2e`, record `e2e: false`) are counted separately and not in the totals;
  * per unexpected test (file › title): how often, in which full runs (date, run id, HEAD) and its
- * kinds and last error line; per start-up retry label: how often and when. Read-only.
+ * kinds and last error line; per start-up retry label: how often and when; per run with an
+ * unexpected result: the load and the other heavy processes on the machine at its start and end
+ * (record field `machine`, see machine-load.mjs; older records without it say so). Read-only.
  * The human list of known flakes is docs/testing/flaky-tests.md.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -40,18 +42,45 @@ export function parseHistory(text) {
 const runLabel = (r) =>
   `${r.date ?? "?"} ${r.runId ?? "?"}${r.head ? ` @${r.head}${r.dirty ? "+" : ""}` : ""}`;
 
-/** Aggregate full-run records into { runs, partial, clean, withRetries, tests: [...], retries: [...] }. */
+const fixed = (n) =>
+  Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "?";
+
+/** One line about a machine snapshot ({ load, cpus, processes, omitted } | { error }); tolerant of anything. */
+export function describeSnapshot(s) {
+  if (!s || typeof s !== "object") return "not recorded";
+  const load = Array.isArray(s.load) ? s.load.map(fixed).join("/") : "?";
+  const cpus = s.cpus ? ` of ${s.cpus} cpus` : "";
+  if (!Array.isArray(s.processes))
+    return `load ${load}${cpus}, other processes unknown${s.error ? ` (${s.error})` : ""}`;
+  const n = s.processes.length + (Number(s.omitted) || 0);
+  const top = s.processes
+    .slice(0, 3)
+    .map(
+      (p) =>
+        `${p.command ?? "?"} [pid ${p.pid}, ${fixed(p.cpu)}% cpu, ${p.rssMb ?? "?"} MB]`
+    );
+  return `load ${load}${cpus}, ${n ? `${n} other heavy process(es): ${top.join("; ")}${n > top.length ? "; …" : ""}` : "no other heavy processes"}`;
+}
+
+/** Aggregate full-run records into { runs, partial, clean, withRetries, tests: [...], retries: [...], machine: [...] }. */
 export function summariseHistory(allRecords) {
   const records = allRecords.filter((r) => r.e2e !== false);
   const partial = allRecords.length - records.length;
   const tests = new Map();
   const retries = new Map();
+  const machine = [];
   let clean = 0;
   let withRetries = 0;
   for (const r of records) {
     const unexpected = r.unexpected ?? [];
     if (!unexpected.length && r.result === "OK") clean++;
     if ((r.startupRetries ?? []).length) withRetries++;
+    if (unexpected.length || r.result !== "OK")
+      machine.push({
+        run: runLabel(r),
+        start: describeSnapshot(r.machine?.start),
+        end: describeSnapshot(r.machine?.end),
+      });
     for (const u of unexpected) {
       const key =
         u.file || u.title ? `${u.file} › ${u.title}` : `(run) ${u.kind}`;
@@ -92,6 +121,7 @@ export function summariseHistory(allRecords) {
       .map((t) => ({ ...t, kinds: [...t.kinds].sort() }))
       .sort(byCount),
     retries: [...retries.values()].sort((a, b) => b.count - a.count),
+    machine,
   };
 }
 
@@ -117,6 +147,16 @@ export function renderReport(sum) {
       out.push(`  ${e.count}/${sum.runs}  ${e.label}`);
       if (e.lastError) out.push(`        last error: ${e.lastError}`);
       out.push(`        runs: ${e.runs.join("; ")}`);
+    }
+  }
+  if (sum.machine?.length) {
+    out.push("", "Machine during the runs with an unexpected result:");
+    for (const m of sum.machine) {
+      out.push(
+        `  ${m.run}`,
+        `        start: ${m.start}`,
+        `        end:   ${m.end}`
+      );
     }
   }
   return out.join("\n");

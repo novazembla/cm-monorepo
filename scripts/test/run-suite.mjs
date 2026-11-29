@@ -20,22 +20,34 @@
  * source of truth since round two).
  *
  * Reports go to test-results/<run-id>/ (run id: --run-id, else $CM_TEST_RUN_ID, else
- * "all" / "bugs" / "bugs-<scope>"). Give concurrent runs different run ids. Never run two e2e runs at
- * the same time (fixed ports 4498/4499). The build step (`verify:build`) runs before Vitest and writes
- * the dist folder of each package, apps/api/build and apps/backend/build.
+ * "all" / "bugs" / "bugs-<scope>"; a plain folder name: an existing FILE of that name in test-results/
+ * is refused, e.g. flake-history.jsonl). Give concurrent runs different run ids. Never run two e2e runs
+ * at the same time (fixed ports 4498/4499).
+ *
+ * Build step (before Vitest, with e2e or --all; scripts/test/incremental-build.mjs): the Prisma client is
+ * made current, then `tsc -b tsconfig.json` builds packages/core/dist, packages/api/dist and apps/api/build
+ * WITHOUT deleting them, so a run on an unchanged tree rewrites nothing there. When the list of source
+ * files that feed the build changed since the last successful build (or there is no record of it) the
+ * three folders are deleted first (clean build); the log says which kind ran and why. The admin app
+ * (apps/backend/build) is not built: no test reads it. `npm run verify:build` stays the clean
+ * production build for hand runs; it deletes the folders and so makes the next run build clean too.
  *
  * Flake monitoring (--all only): every run appends ONE record to test-results/flake-history.jsonl
  * (append-only, never rewritten): date, run id, git HEAD, runtime, counts per project, every
  * UNEXPECTED result (a normal test that failed, a [BUG] test that failed other than by assertion
  * or passed, a timeout, a file or runner that crashed, a project without results) with file › title
  * and the first error line,
- * and the infrastructure start-up retries of the run (CM_STARTUP_LOG, set here for both runners;
- * browser retries from the report's task meta). Read it with `node scripts/test/flake-report.mjs`.
+ * the infrastructure start-up retries of the run (CM_STARTUP_LOG, set here for both runners;
+ * browser retries from the report's task meta), the kind of build that ran, and `machine`: the load
+ * averages and the other heavy processes on the machine (any repo, not this run's own process tree)
+ * at the start and at the end of the run (scripts/test/machine-load.mjs; a failing `ps` is recorded,
+ * not fatal). Read it with `node scripts/test/flake-report.mjs`.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   appendFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   rmSync,
@@ -44,6 +56,8 @@ import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUG_IN_TITLE, classifyFailure, readReport } from "./check-bugs.mjs";
 import { SCOPES, scopeTestPattern, wpScope } from "./bug-scopes.mjs";
+import { runBuildStep } from "./incremental-build.mjs";
+import { snapshotMachine } from "./machine-load.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -106,6 +120,13 @@ if (!outDir.startsWith(`${resultsRoot}${sep}`)) {
   );
   process.exit(2);
 }
+// The run id must stay a folder name: an existing file of that name (the flake history is one) is not ours to delete.
+if (existsSync(outDir) && !lstatSync(outDir).isDirectory()) {
+  console.error(
+    `refusing run id ${JSON.stringify(rawRunId)}: test-results/${runId} is an existing file, not a folder (the run id must stay a folder name)`
+  );
+  process.exit(2);
+}
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
@@ -113,6 +134,7 @@ const bin = (name) => resolve(REPO_ROOT, "node_modules/.bin", name);
 const startupLog = resolve(outDir, "startup-retries.jsonl");
 const env = { ...process.env, TZ: "Europe/Berlin", CM_STARTUP_LOG: startupLog };
 const runStarted = Date.now();
+const machineStart = mode === "all" ? snapshotMachine() : null;
 const run = (label, cmd, args, extraEnv = {}) => {
   console.log(`\n=== ${label}: ${[cmd, ...args].join(" ")}`);
   const t0 = Date.now();
@@ -140,11 +162,13 @@ const pwJson = resolve(
   mode === "bugs" ? "playwright-bugs.json" : "playwright.json"
 );
 
-// The build (verify:build: prisma generate, tsc -b for core, api and apps/api, vite build of the admin app) runs
-// before Vitest, because the build smoke tests and the e2e stack use packages/*/dist and apps/api/build.
+// The build runs before Vitest, because the build smoke tests, the e2e stack and the e2e job runs use
+// packages/*/dist and apps/api/build. It is incremental (no folder is deleted) unless the source file
+// list changed; it needs no test environment: tsc reads none, and the Prisma CLI gets its own explicit
+// one (packages/api/test/support/prisma-client.ts). The admin app build is not part of a test run.
 let build = null;
 if (runE2e || mode === "all") {
-  build = run("build", "npm", ["run", "verify:build"]);
+  build = await buildStep();
   steps.push({ name: "build", ...build });
 }
 
@@ -315,6 +339,24 @@ if (mode === "all") {
 console.log(ok ? "  RESULT: OK" : "  RESULT: FAILED");
 process.exit(ok ? 0 : 1);
 
+// ---------- build step ----------
+async function buildStep() {
+  try {
+    // loaded here, not at the top: a missing or broken helper is a failed build step, not a crash
+    const { ensurePrismaClient } = await import(
+      "../../packages/api/test/support/prisma-client.ts"
+    );
+    return runBuildStep({
+      root: REPO_ROOT,
+      ensureClient: ensurePrismaClient,
+      runTsc: () => run("build", bin("tsc"), ["-b", "tsconfig.json"]),
+    });
+  } catch (err) {
+    console.log(`=== build: failed before tsc: ${err?.message ?? err}`);
+    return { status: 1, secs: "0.0", detail: "failed before tsc" };
+  }
+}
+
 // ---------- flake history (one record per full run) ----------
 function flakeRecord(ok) {
   const firstLine = (m) =>
@@ -479,9 +521,11 @@ function flakeRecord(ok) {
       name: st.name,
       exit: st.status,
       secs: Number(st.secs),
+      ...(st.detail ? { detail: st.detail } : {}),
     })),
     counts,
     unexpected,
     startupRetries,
+    machine: { start: machineStart, end: snapshotMachine() },
   };
 }

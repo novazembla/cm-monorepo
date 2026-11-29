@@ -7,8 +7,8 @@
  *   deployScriptPaths()  the cron and deploy script paths the code and the deploy files name
  *   linkErrors(stderr)   the module-linking error lines of a plain-Node import
  *
- * No step deletes dist/build or runs prisma generate: the typecheck-coverage test reads packages/api/dist in
- * parallel, and the global setups keep the generated client fresh.
+ * No step deletes dist/build or runs prisma generate: the e2e stack and the e2e job runs read packages/core/dist
+ * while Vitest runs, and the global setups keep the generated client fresh.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -17,7 +17,7 @@ import { importSpecifiers, isRelative } from "../../../../../scripts/test/repo-c
 import { REPO_ROOT } from "../../support/paths";
 
 export const BUILD_STEPS: { name: string; cmd: string; args: string[] }[] = [
-  // the root solution file builds core, api and apps/api; incremental, so a no-op after the build step of test:all
+  // the root solution file builds core, api and apps/api; incremental, so a no-op after the build step of a full run (same command, nothing deleted)
   { name: "tsc -b", cmd: "node_modules/.bin/tsc", args: ["-b", "tsconfig.json"] },
 ];
 

@@ -1,7 +1,7 @@
 /**
  * Repo check: `scripts/test/run-suite.mjs` deletes `test-results/<run id>/` before a run, so it must refuse
- * a run id that does not name one plain directory (empty, ".", "..", with a path separator) and must
- * delete nothing outside `test-results/`.
+ * a run id that does not name one plain directory (empty, ".", "..", with a path separator, the name of an
+ * existing file such as flake-history.jsonl) and must delete nothing outside `test-results/`.
  *
  * The script is never run against the real tree here: a temporary copy of `scripts/test/` sits in a
  * temporary "repo" (the script takes its root from its own location), with sentinel files around it.
@@ -12,6 +12,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -78,6 +79,22 @@ describe("run-suite run id guard", () => {
       expect(r.stderr).toContain("refusing run id");
       untouched();
     }
+  });
+
+  it("refuses the name of an existing file in test-results (the flake history) and keeps it", () => {
+    const history = join(root, "test-results/flake-history.jsonl");
+    writeFileSync(history, '{"runId":"old"}\n');
+    for (const args of [["--run-id", "flake-history.jsonl"]]) {
+      const r = runSuite(args);
+      expect(r.status).toBe(2);
+      expect(r.stderr).toContain("refusing run id");
+      expect(r.stderr).toContain("existing file");
+      expect(readFileSync(history, "utf8")).toBe('{"runId":"old"}\n');
+    }
+    const fromEnv = runSuite([], { CM_TEST_RUN_ID: "flake-history.jsonl" });
+    expect(fromEnv.status).toBe(2);
+    expect(readFileSync(history, "utf8")).toBe('{"runId":"old"}\n');
+    untouched();
   });
 
   it("a plain run id clears only its own directory under test-results", () => {
