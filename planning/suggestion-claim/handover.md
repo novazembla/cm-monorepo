@@ -1,6 +1,6 @@
 # Handover: round `suggestion-claim`
 
-Range: `49442ad4` (plan) to the WP1 commit, branch `feat/secure-uploadd` (monorepo). Website: `d53bb0f` (code, committed by the owner) and the WP1 docs-and-test commit, branch `feat/secure-uploadd`.
+Range: `49442ad4` (plan) to `90c28581` (WP1), branch `feat/secure-uploadd` (monorepo). Website: `d53bb0f` (code, committed by the owner) and `63bdc15` (rules, head test), branch `feat/secure-uploadd`.
 Kind: upgrade (fix with a contract change, one step). Plan and decisions: `planning/suggestion-claim/`. Runbook: `docs/runbook.md` §4 step 10.
 This file is self-contained: it cites nothing in `work/`. After the round closes it is read from the tag `round/suggestion-claim`.
 
@@ -43,9 +43,9 @@ None.
 | Step | Commit | Content |
 |---|---|---|
 | plan | `49442ad4` | plan and decisions |
-| WP1 (monorepo) | see `git log` | claim key, transactional claim, tests, rules, bug list, re-recorded `documents.json` |
+| WP1 (monorepo) | `90c28581` | claim key, transactional claim, tests, rules, bug list, re-recorded `documents.json` |
 | WP1 (website) | `d53bb0f` (owner) | uploader keeps the key, both forms send it, mock API and fixtures, tests |
-| WP1 (website) | see `git log` | rules (`contract.md`, `site.md`), home page head test aligned with the canonical rule |
+| WP1 (website) | `63bdc15` | rules (`contract.md`, `site.md`), home page head test aligned with the canonical rule |
 
 ## 7. Dependency versions
 None changed.
