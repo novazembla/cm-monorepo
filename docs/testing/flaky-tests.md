@@ -38,16 +38,6 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** one Mailpit container per integration run, started in the global setup (`packages/api/test/global/mail.global-setup.ts`, pinned image, wait-strategy timeout 90 s, one logged retry of the container start; a half-started container is removed first). Per-file isolation stays: each file sends with its own SMTP username and reads and clears only messages with that Mailpit tag (`packages/api/test/support/mailpit.ts`). If the start fails twice, only the mail files fail, with "Mailpit failed to start in global setup: …".
 - **Status:** guarded.
 
-### FLAKE-4 Mail test: a sent mail never shows up under the file's Mailpit tag
-
-- **Test:** any file using `startMailCapture`; seen as `packages/api/test/integration/users-auth/auth-mails.test.ts › authPasswordRequest mail › two requests leave two reset tokens and the first one still resets the password (U-A22)` (full run `users-verify-3`), `… › userSignup mail › a signup with public registration on creates the user, answers with tokens and a cookie, mails a working verification link and the user can log in (U-A39)` (coverage run `users-verify-coverage`) and `… › U-A33 administrator` (integration run `users-mailflake-int1`).
-- **Error:** `mail: expected 2 message(s) to editor@test.local, got 1` (or `got 0`) after the 5 s wait of `mailpit.ts › waitFor`.
-- **First seen:** 2026-11-20 (round `users` verification).
-- **Times seen:** 1 of 3 full runs and 1 coverage run in verification; 1 of 2 integration runs during the investigation.
-- **Cause (found):** all mail files share one Mailpit, and each file reads only messages tagged with its SMTP username. Whenever any file deletes mail, Mailpit v1.34.0 also deletes every tag left without messages (`DeleteMessages` → `pruneUnusedTags`). Storing a message creates or looks up its tag and then links the message to it in separate steps; if another file's delete prunes the (empty) tag in between, the message links to a deleted tag, shows `Tags: []` and is invisible to the file. Files that empty their tag before each test (`clear()`) are exposed; round `users` added mail files with many clears, so it hit more often. Evidence: the stuck message held `Tags: []` and stayed invisible 10 s later; send and arrival times were 8–74 ms and about 110 ms (not latency); a standalone probe with a second client clearing in a loop lost 33 of 1000 messages with clear-then-send, 0 of 1000 when the tag always kept one message, 0 of 500 without the second client. The two verification failures were not instrumented; they fit this mechanism.
-- **Guard:** see the support README, mail section: each mail capture keeps one keeper message so its tag never becomes empty; `clear()`, `messages()` and `waitFor()` never return it.
-- **Status:** fixed (pending the follow-up runs; this entry stays one round).
-
 ### FLAKE-5 Unit smoke: importing the admin `services/user.ts` in node takes longer than 5 s
 
 - **Test:** `apps/backend/test/unit/smoke/users-node-import.test.ts › services/user.ts cannot be imported in the node unit project (leaflet needs window at load)`.
@@ -77,7 +67,7 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Cause (found):** the keeper is the first message of a fresh, empty tag. Mailpit v1.34.0 creates the tag and links the message in separate steps, and every delete removes all tags without messages (`pruneUnusedTags`). A delete by another mail file in between removes the new tag: the keeper stays with `Tags: []`, or is rejected with SMTP 451 and stored without a tag; the state is final once SMTP answers.
 - **Evidence:** probe (`work/admin-mail-probe.ts`, own Mailpit, fresh tag per attempt): one client sending and clearing in a loop 39 of 1000 keepers lost (all `Tags: []`); without a second client 0 of 1000; three deleting and four searching clients 659 of 2000 lost (565 `Tags: []`, 94 rejected with 451). Re-tagging a lost keeper failed in 215 of 659 under load – a retry in disguise, rejected. With the guard, using the rig's code: 0 of 2000 (heavy) and 0 of 1000 (one client).
 - **Guard:** `packages/api/test/support/mailpit.ts › withTagLock`, one lock shared by all worker processes (a directory per Mailpit address in the temp folder; a lock left by a crashed run is removed when the next Mailpit starts). The keeper's send and every delete of the rig (`clear`, `clearAll`, `deleteMessagesById`, and the `afterAll` of `integration/smoke/mail-isolation.test.ts`) hold it. The start-up retry stays the only retry; no timeout changed. A failed keeper now reports where it ended up.
-- **Status:** guarded, proof pending (one clean full run; `admin-mail-all` had no keeper problem but failed on FLAKE-8 and FLAKE-9).
+- **Status:** guarded. Not seen in any full run of the stored history since the guard.
 
 ### FLAKE-8 Browser test near its time limit fails under load
 
@@ -89,41 +79,7 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Seen again (2026-11-20, the owner's `npm run verify`):** 9 browser tests at the 15 s limit, all of which passed in `admin-mail-all` at 13–15 s: `components/text-fields` (AG-CM7), `pages/update-save` (AG-PG1), `form-messages-other/pages` (2 slug tests), `users/create` (U-UI43, at the role select), `locations/create` (L-UI2), `pages/contributor` (AG-PG6), `smoke/tours-map` (2).
 - **Cause (separated, 2026-11-20):** the browser project running beside unit and integration. Alone (`admin-browser-alone`), all 365 browser tests passed in 30 s, p99 3.7 s; the 9 tests took 2.6–3.7 s. Dropbox was not changed between the runs.
 - **Guard:** browser first and alone (owner decision) (`vitest.config.ts`, `sequence.groupOrder`). Probe `admin-grouporder` (the gate's Vitest part): browser p99 4.1 s, slowest 5.4 s, all green. Timeouts are not raised.
-- **Status:** guarded, proof pending (the verification run).
-
-### FLAKE-9 e2e: after a reload the logged-in session lands on /locations instead of staying on /events
-
-- **Test:** `e2e/tests/users/session.spec.ts › Users session @users › a reload of a logged-in session keeps the user logged in on the same screen (U-P10)`.
-- **Error:** `getByText('Sessionsevent')` not visible after 10 s; the URL check for `/events` right after the reload had passed, the page snapshot shows "Navigated to /locations". The test took 12.5 s (1.2 s in the earlier full runs).
-- **First seen:** 2026-11-20 (round `admin`, `admin-mail-all`).
-- **Times seen:** 1 of 5 full runs of the round.
-- **Seen again (2026-11-21, round `api`, run `api-wp0c`):** same symptom (page snapshot "Navigated to /locations", 11.5 s instead of ~1.4 s); 1 of 3 full runs of the round so far. Probe: the test alone with `--repeat-each=5` passed 5 of 5 (1.4–5.6 s), so it does not reproduce. The step (WP0c, the `mountGraphQL` seam) changed only how GraphQL is attached, not the refresh or redirect logic.
-- **Not slowness (2026-11-21, from the `api-wp0c` reports and trace, no runs):** the 11.5 s is about 1.4 s of test plus the 10 s `expect` timeout spent on the wrong page.
-  - Per-test e2e durations of `api-wp0c` against the clean `api-wp0a`: ratio about 1.0 over all 77 tests (median 1798 ms against 1773 ms); the tests before and after the failing one ran at ×1.04 and ×1.21.
-  - Trace: reload at 181565 ms, URL still `/events` at 182134, `/locations` at 182158. Every GraphQL request was answered in under 50 ms.
-  - No other results directory has files from that time window. The e2e step is steady in all recorded full runs (143–212 s, growing with the test count).
-  - The earlier "under slow timing" suspicion is withdrawn: it contradicts the trace.
-- **Cause (likely, from the code; not confirmed by a run):** the test fails when it is fast. An app bug, not a rig flake.
-  - `apps/backend/src/redux/store.ts › store` saves to `localStorage` with a 500 ms debounce. The test reloads about 180 ms after the login answer, so the reloaded page can start with `user.authenticated: false`.
-  - The refresh cookie is valid, so `AuthenticationSessionActiveGate` calls `refreshToken`; `refreshing: true` keeps `isLoggedIn()` true and the events screen renders.
-  - When `authRefresh` answers, `apps/backend/src/services/user.ts › login` dispatches `authRefreshing(false)` before `userLogin`. With React 17 (`ReactDOM.render`, no batching outside event handlers) the app renders once in between as not logged in: `RoutePrivate` redirects to `/login`; after `userLogin`, `RoutePublic` redirects to `/` and `RouteHome` to `/locations`.
-  - The KB-11004 test in the same file already waits for the persisted login before its reload (with a comment on the delayed save); U-P10 does not.
-  - This fits the probe (alone, 5 of 5 passed at 1.4–5.6 s: slower runs give the save time to happen). Not checked: when exactly the debounced save fires in passing runs.
-- **Cause found (2026-11-21): app bug KB-12302** (`docs/known-bugs/admin-app.md`). Confirmed in a browser test: the store's save delay (500 ms) is restarted by every dispatch (`redux-localstorage-simple` keeps one timer), so a reload shortly after the login finds no logged-in user in `localStorage`; `user.login` dispatches `authRefreshing(false)` before `userLogin`, and the one render in between redirects `/login`, `/`, `/locations`. It only shows when the lazy private layout is already mounted when `authRefresh` answers, hence about 2 in 32. Proven deterministically by `apps/backend/test/browser/shell/session-reload.browser.test.tsx › Session page load before the login was saved [BUG] KB-12302 …` (5 of 5 red by assertion).
-- **Test fixed:** U-P10 now waits for the persisted login before `page.reload()` (same as the KB-11004 test), so it tests the normal reload; `--repeat-each=5` passed 5 of 5.
-- **Correction (2026-11-22, WP13a-2):** under React 18 the two dispatches of `login` are batched and the test stays red; the logged-out render is the first render, before `AuthenticationSessionActiveGate` starts the refresh in its effect. The KB-12302 entry names the corrected cause.
-- **Status:** closed as a flake – moved to the bug list as KB-12302; the bug stays open until the private routes wait for the refresh (see the entry).
-- **KB-12302 fixed (2026-11-23, round `admin-deps` WP-S):** the gate shows a loading view until the refresh has started and the private routes wait for it; the browser test is green under its intended-behaviour title. U-P10 could drop its wait for the persisted login in a later test round (it now passes without it by design); kept as is.
-
-### FLAKE-10 Full run: `@prisma/client` runtime missing in the middle of a run
-
-- **Test:** many files at once; seen as `(file failed to run)` for the `packages/api/test/contract/*` and `packages/api/test/integration/*` files, 177 tests skipped, no integration results, and `(playwright) › global error`.
-- **Error:** `Cannot find module '@prisma/client/runtime/library.js'`; e2e: `Process from config.webServer was not able to start. Exit code: 1`.
-- **First seen:** 2026-11-21 (round `api`, the first `api-wp0c` run, started 16:40 UTC, 82.9 s; the next `api-wp0c` run two minutes later had the module again).
-- **Times seen:** 1 of 32 recorded full runs.
-- **Cause (suspected):** another process rewrote `node_modules/@prisma/client` (a `prisma generate` or an install) while the run was active. Not probed.
-- **Guard:** none.
-- **Status:** open.
+- **Status:** guarded. No browser test hit its limit in any full run of the stored history since the guard.
 
 ### FLAKE-11 Full run: the browser setup file fails to import with "Illegal return statement"
 
@@ -135,25 +91,15 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Guard:** none.
 - **Status:** open.
 
-### FLAKE-12 Browser test: keyword search plus page-size change fails once in a combined run
-
-- **Test:** `apps/backend/test/browser/events/index.browser.test.tsx › a keyword search and a page-size change keep the filter input (and its focus) and the table while the next page loads`.
-- **Error:** first time not kept (reported by the WP13 implementer from a combined run of the admin browser directories). Second time: `AssertionError: expected +0 to be 1` at one of the row-count checks `getByRole("row", { name: /Jazz night/ }).elements().length` while a request is held (the table showed no row).
-- **First seen:** 2026-11-22 (round `api`, WP13, targeted run; the step changed nothing the test uses).
-- **Times seen:** 4. (1) round `api` WP13; its file alone passed twice right after. (2) round `admin-deps`, WP5 full `verify:step` (react-router 7; the step changed nothing in the list or table code); right after, the test alone passed 8 of 8 and the events + locations + admin browser directories together passed 3 of 3. (3)(4) round `admin-deps` WP6, before the KB-15601 fix: 1 of 20 single runs and 1 of 5 runs of the list directories.
-- **Cause (confirmed by a render trace, WP6 of round `admin-deps`):** the list screens' copied `refetchDataCache` handed the table an empty list for about 20 ms between Apollo's refetch render and the screen's `isRefetching` render, which is the window of KB-15601. WP6 replaced it with `utils/listRows.ts` (Apollo's previous answer while a request loads) and closed KB-15601. After the fix: 20 of 20 single runs and 5 of 5 directory runs clean.
-- **Guard:** none.
-- **Status:** fixed (cause removed in round `admin-deps` WP6; the entry stays one round, then is deleted).
-
 ### FLAKE-13 Browser test: the profile password form is not rendered within the 1 s poll in a full run
 
 - **Test:** `apps/backend/test/browser/profile/password.browser.test.tsx › Profile password page a new password sends userProfilePasswordUpdate with the own id, ends the session and lands on the 'password has been reset' page (U-UI50)`.
 - **Error:** `AssertionError: expected null not to be null` – `Matcher did not succeed in time` in `users/helpers.ts › shown` (default `expect.poll` timeout) while waiting for the first form field.
 - **First seen:** 2026-11-22 (round `api`, the first `api-wp17` `verify:step`).
 - **Times seen:** 1; its file alone passed three times right after. Earlier full runs took 1.9 s and 3.2 s for this test.
-- **Cause (suspected):** the page renders slower than the 1 s poll under full-run load. Not probed.
-- **Guard:** none.
-- **Status:** open.
+- **Cause (likely):** the helper waited with the default 1 s poll for the first form field of the file's first render; under full-run load that render takes longer. Not reproduced.
+- **Guard:** `users/helpers.ts › shown` waits 5 s. The assertion is unchanged.
+- **Status:** guarded (2026-11-29).
 
 ### FLAKE-14 e2e: the location or event export job refuses its run because the export is no longer waiting
 
@@ -161,35 +107,22 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Error:** `[job-entry] processLocationDataExportFile failed: Export id: 1 is not waiting to be processed (status 4), run refused` (from `e2e/support/jobs.ts › runLocationExportJob`).
 - **First seen:** 2026-11-23 (round `admin-deps`, a WP3 working agent's targeted e2e run of `e2e/tests/{events,locations,tours,users}`; log `work/admin-deps/logs/wp3-e2e3.log`, not committed).
 - **Times seen:** 1; the spec alone passed right after. Not seen in any full run so far. Seen in a full run for the first time in round `fast-track` (`fast-track-wp7b`, `status 4`); it passed in the full run before (`fast-track-wp7`). Since that round a refused run exits 1, so a stray earlier run now fails the test instead of passing silently. The events spec failed the same way once in a full run (round `event-place`, `event-place-wp7`, `status 4`; that step changed only the dev seed, which e2e does not use) and passed 3 of 3 alone right after. Round `event-place`, `event-place-wp10`: the events export P11 once more (the list did not show "Total count: 35" in 10 s) and, for the first time, the location import `import: create, upload CSV, map, schedule, run the job: Processed with log; locations listed as Imported (L-P12)` (`Import id: 1 is not waiting to be processed (status 5), run refused`), both under a machine load of 13 to 15; the rerun `event-place-wp10b` passed.
-- **Cause (suspected):** the export changed status before the test's job run (another job run or a second scheduling of the same export). Not probed; WP3 changed only form validation, not the export flow.
-- **Guard:** none.
-- **Status:** open.
+- **Cause (found, 2026-11-29):** the e2e API ran every cron job. Housekeeping runs at second 30 of every even minute: it claims a waiting export or import, spawns a script that does not exist under `e2e/.cwd`, and sets the row to ERROR when the child exits (export status 4, import status 5). A test that had just scheduled the row then had its own job run refused. Every spec that schedules a row and runs the job by hand was exposed, once per two minutes.
+- **A second cause under the same number:** the events export failure "the list did not show Total count: 35" is not the cron. The login lands on `/events`, which queries at once; opening the list again from there sends no new query. When the test's inserts were slower than that first query, the empty list stayed on screen. Proven with a variant that waits for the first query before inserting (failed every time).
+- **Fix:** `e2e/paths.ts › API_ENV` sets `CRON_JOBS_DISABLED=1`, so no cron runs in the e2e API (the API log says "Cron jobs skipped"). `events/edit.spec.ts` and `events/import-export.spec.ts` seed first and log in inside each test.
+- **Status:** fixed (2026-11-29; the entry stays one round, then is deleted).
 
-### FLAKE-15 API gate: two mail smoke tests, the upload-config start-up test and the whole-API imports time out under load
+### FLAKE-15 API gate: heavy first imports in unit tests, a wall-clock assertion and two mail smoke tests fail under load
 
 - **Test:** `packages/api/test/integration/smoke/mail-keeper.test.ts › smoke: mail capture keeper in the shared Mailpit no mail goes missing while another capture keeps deleting mail (200 clear-then-send rounds)`, `packages/api/test/integration/smoke/mail.test.ts › R2 WP0 smoke: mail capture a password reset mail sent by the API arrives in Mailpit, readable per recipient`, `packages/api/test/unit/config/upload-config.test.ts › upload config initializeExpressApp stops on an unknown upload type`.
 - **Error:** `TestTimeoutError: Test timed out in 60000ms` (both mail files; they took 61 s and 60 s) and `in 5000ms` (upload-config; about 1 s alone).
 - **First seen:** 2026-11-25 (round `api-deps`, the WP2 per-step gate: Vitest `unit` + `integration` limited to `packages/api`, `packages/core` and the repo checks; a hand-run Vitest call, so no flake-history record).
 - **Times seen:** mail tests 1 (WP2 gate; the files alone right after it passed). upload-config 3: the first full run of round `api-deps` (`verify:step`) and one combined unit + integration run of the same round's parse5 step; it passed in the other runs, alone in about 1 s. Once more in the first gate of round `router-8` (`verify:step`, while the frontend session's targeted Playwright runs were going); alone right after: 1.6 s. Round `fast-track`, `fast-track-wp7b`: upload-config once more, together with `unit/smoke/infrastructure.test.ts › WP0 smoke: network guard axios GET https://www.berlin.de fails fast` (`expected 2148 to be less than 2000`), in the same run as FLAKE-11 and FLAKE-14; both files alone right after it passed. Round `dead-code`, `dead-code-wp1`: upload-config once more, together with `unit/smoke/infrastructure.test.ts › WP0 smoke: imports imports core, the schema and the whole API barrel without writing into the repo` (`Test timed out in 5000ms`, the same whole-API import), while a session of the frontend repo was busy; both files alone right after it passed three times, in about 3 s. Round `joint-1`, the baseline (`joint-1-wp0`, `verify:step`): upload-config and the whole-API import once more, and for the first time `packages/api/test/contract/schema-snapshot.test.ts › contract: GraphQL schema (C1) C1 the printed, lexicographically sorted runtime schema matches __snapshots__/schema.graphql` (`Test timed out in 5000ms`, it builds the whole schema), while the same session ran jsdom tests and a type check in the frontend repo; the three files alone right after it passed (22 tests). Round `event-place`, `event-place-wp10`: upload-config, the whole-API import, the C1 schema snapshot and `packages/api/test/contract/schema-file.test.ts › graphql/schema.graphql is byte for byte what printSchemaFile prints for the schema the API serves` (`Test timed out in 5000ms`), at a machine load of 13 to 15 with a Biome server process under the repo at about 100% CPU for two days; the four files alone right after it passed (23 tests in 3.5 s), and the rerun passed.
-- **Cause (suspected):** load. During the WP2 gate a Playwright run of the sibling frontend repo (another session) was still stopping. The upload-config test imports the whole Express app inside a 5 s limit, which a busy machine can exceed. Not probed. The location export test was first listed here too; its slowness was not a flake but jsdom 31 in the API's HTML-to-text helper, fixed in the same round by parsing with parse5.
-- **Guard:** none; sessions on one machine announce heavy runs to each other and wait.
-- **Status:** open.
-
-### FLAKE-16 Browser gate: AD-T1 starts logged in after the signup file left a saved login in the shared session
-
-- **Test:** `apps/backend/test/browser/shell/auth-tokens.browser.test.tsx › Tokens after a login (AD-T) the access, preview and refresh tokens of the authLogin answer are stored, and the next request carries the access token (AD-T1)`.
-- **Error:** `TestTimeoutError: Test timed out in 15000ms` at the first `userEvent.type` into "Email Address" (about 1.7 s alone). The failure screenshot shows the Profile page of a role user.
-- **First seen:** 2026-11-25 (round `router-8`, gates `router-8-wp1` and `router-8-wp1c`, the second on a quiet machine).
-- **Times seen:** 2 of 3 gates at commit `2f11b6f8` plus the react-router 8.5.3 bump; 0 of 2 before. A two-file reproducer (a file leaving what signup leaves, then AD-T1, one session) failed 1 of 1.
-- **Cause (found):**
-  - `public/signup.browser.test.tsx` › U-UI4 runs the real `services/user.login` under `renderWithProviders`. That logs the role user into the real store, which saves itself to `localStorage` 500 ms later, after the file's last clear.
-  - Files that run one after another in one browser session share `localStorage`.
-  - The store reads `localStorage` when it is imported, and the browser setup file imported it before its own module-level clear. So the next file's store started logged in, and `/login` redirected to `/profile`.
-  - The gates failed whenever signup was AD-T1's predecessor in a session. The extra browser file of WP0 (`shell/route-error.browser.test.tsx`) shifted the file order. Not a react-router behaviour: AD-T1 passed in every run that started with an empty store.
-  - Ruled out: Vite re-optimisation or reload (no such lines in any log), cross-file `storage` or BroadcastChannel events (one browser context per session), and a router 8 change.
-- **Fix:** `apps/backend/test/setup/storage-first.ts`, first in the browser project's `setupFiles` and without imports, empties `localStorage`, `sessionStorage` and cookies before any app module loads. The too-late clear in `browser.ts` is gone. Proof: the reproducer passed 2 of 2; three full browser runs had AD-T1 green and the `[BUG]` set unchanged.
-- **Also seen in that gate series, a different mechanism:** in `router-8-wp1b` the test `locations/update.browser.test.tsx › [BUG] KB-9503 …` timed out on `locator.click` (shown as `STACK_TRACE_ERROR`). Nine paused "Success!" toasts from earlier tests in the same file covered the Update button. Toasts are not reset between tests; see the leads.
-- **Status:** fixed (2026-11-25).
+- **Three different things:**
+  - **Unit tests at the 5 s default** (upload-config, the whole-API import, the C1 schema snapshot, the schema file): each is the first heavy import of its file (the whole Express app or the whole schema), and the unit project ran beside the integration forks. Guard: an explicit 20 s limit on these four tests, as FLAKE-5 has, and the unit project runs in its own group before integration (`vitest.config.ts`, `sequence.groupOrder`). Assertions unchanged.
+  - **Network guard, `expected 2148 to be less than 2000`:** the test asserted a wall-clock time. Both network guard tests now assert that the request is refused at the blocked proxy address (`ECONNREFUSED`, `127.0.0.1:9`) and no time.
+  - **Mail smoke tests at 60 s:** one sighting, in a hand-run gate while another session's Playwright run was stopping. No cause in the code; load from another session. A full run now records the other heavy processes on the machine (see "Gaps in the records"), so a next sighting can be checked.
+- **Status:** guarded (2026-11-29); the mail part stays open as load.
 
 ### FLAKE-17 Browser test: image status polling under StrictMode counts extra timers in a full run
 
@@ -197,44 +130,25 @@ The list of test-rig flakes: failures that are not explained by the code under t
 - **Error:** `expected 6 to be 1` on `vi.getTimerCount()`; the test took 4.4 s, against about 1.1 s in other runs.
 - **First seen:** 2026-11-25 (round `router-8`, diagnosis run `router-8-fix2`, browser project only; a hand-run, so no flake-history record).
 - **Times seen:** 1 of 3 full browser runs; alone 3 of 3 passed.
-- **Cause (suspected):** load (the slow run). Not probed.
-- **Guard:** none.
-- **Status:** open.
-
-### FLAKE-18 API: a refused upload answers with a broken connection instead of 401/403
-
-- **Test:** `packages/api/test/integration/uploads/upload-tokens.test.ts` (refresh cookie alone or expired token → 401, several routes), `uploads/upload-access.test.ts` (anonymous `POST /image`, also "a 1 MiB anonymous POST /image is answered 401 without a socket error"), `data-import-export/data-import-upload.test.ts` (anonymous upload).
-- **Error:** `TypeError: fetch failed`, caused by `write EPIPE`.
-- **First seen:** 2026-11-27 (round `graphql-17`, targeted run `graphql-17-t1`); green in the earlier full runs.
-- **Times seen:** 4 to 8 of 44 upload tests in every run of that day, a different set each run, on Node 24 and on Node 26, also with the code before the round's changes.
-- **Cause (found):** a refused upload was answered with `Connection: close` before its body was read; the server closed the socket while the client was still sending its file, so the client failed on writing before it read the answer. A timing race in the code, not the rig.
-- **Fix:** the server reads and discards the rest of a refused body up to the route's size limit and closes the connection only past that (`packages/api/src/uploads/discardRefusedBody.ts`, `docs/rules/uploads.md`). The upload tests passed 3 of 3 in a row afterwards, and in the round's final full run.
-- **Status:** fixed (2026-11-27; the entry stays one round, then is deleted).
-
-### FLAKE-19 Browser test: the session-gate refresh test passes its token wait too early
-
-- **Test:** `apps/backend/test/browser/shell/session-gate.browser.test.tsx › AuthenticationSessionActiveGate under StrictMode with a valid local session it refreshes the token exactly once and keeps the path (U-UI36)`.
-- **Error:** `expected [] to have a length of 1` on the `authRefresh` calls.
-- **First seen:** 2026-11-27 (round `graphql-17`, full run `graphql-17-wp6`); the file alone passed before and after.
-- **Cause (found):** the setup removes the in-memory token to model a page load, and the test polled for "a token other than the login's": an empty token already matched, so the poll ended before the refresh was sent.
-- **Fix:** the poll waits for a token that is present and new; the file passed 3 of 3 alone and in the final full run.
-- **Status:** fixed (2026-11-27; the entry stays one round, then is deleted).
+- **Cause (found, 2026-11-29):** `vi.getTimerCount()` counts every faked timer on the page, and the test renders the whole location form. Each text field starts a 100 ms interval on mount and clears it on its first tick when the field has a value, or after eight ticks. Fake time moves only while an `expect.element` or `expect.poll` waits (50 ms per 50 ms), so the count falls from 20 to 6 to 1 over about 800 ms and reached 1 just before the 1 s poll ended. Under load fewer steps fit and the count was still 6. The image poll's interval itself was never created twice.
+- **Fix:** the tests of the file count the image poll's own interval (the 5 s one) instead of every timer. Checked red by assertion with the poll interval created twice and with its clean-up removed.
+- **Status:** fixed (2026-11-29; the entry stays one round, then is deleted).
 
 ### FLAKE-20 E2E: the scheduled event import shows its "being processed" message after the 2 s wait
 
 - **Test:** `e2e/tests/events/import-export.spec.ts › Events export and import @events opening a scheduled import again shows the 'being processed' message`.
 - **Error:** `expect(locator).toBeVisible()` for "Your import is being processed on the server." failed after `Timeout: 2000ms` (element not found).
 - **First seen:** 2026-11-27 (round `joint-1`, full run `joint-1-wp2`, the location Bluesky and event-venue changes; nothing in the event import changed). The test alone right after it: 3 of 3 passed, about 9 s each.
-- **Cause (suspected):** the explicit 2 s limit on the message after opening the import; under the full run's load the screen needs longer. Not probed.
-- **Guard:** none.
-- **Status:** open.
+- **Cause (likely, 2026-11-29):** not the 2 s limit. The test leaves an import waiting and runs no job; the housekeeping cron of the e2e API could claim it and set it to ERROR between the list query and the import screen's query, and the message is shown only for a waiting or running import (the mechanism of FLAKE-14). The run's clock is not stored, so this is not proven for the sighting.
+- **Guard:** no cron jobs in the e2e API (FLAKE-14).
+- **Status:** guarded (2026-11-29).
 
-## Gaps in the records (2026-11-21)
+## Gaps in the records
 
-- Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs, and overlapping runs are invisible.
-- Parallel runs in one working tree are supported (`vitest.config.ts`, own run id); only the fixed e2e ports stop a second e2e run. Nothing records or prevents two Vitest runs, or a run beside a `prisma generate` or an install (FLAKE-10).
-- Slow runs so far are in the Vitest step only: 242 s (`admin-wp0b-all`) and 172 s (`admin-mail-all`) against 92–143 s otherwise, both before the browser-first order (FLAKE-8). No recorded run since is slow.
-- Open point for the owner: a lock or a start/end line written by every runner entry point (`verify` and `test:bugs` included) would show overlaps in the history.
+- Only `npm run test:all` writes `flake-history.jsonl`. `npm run verify`, `npm run test:bugs` and hand-run `vitest` / `playwright` calls leave no record, so a failure in them cannot be compared with other runs.
+- **Other load on the machine:** every full run records the load averages and the other heavy processes on the machine, from any repo, at its start and end (`machine` in the record; `flake-report` shows it for runs with an unexpected result). A short run that starts and ends in the middle of a full run is not seen. Nothing prevents two runs at once; sessions use the rig lock of the runbook.
+- **The history file can get lost:** it is not committed, and the stored file starts on 2026-11-26, so the runs that older entries cite are gone. Entries keep their own counts for that reason.
+- A full run no longer deletes and rebuilds the build output (the build is incremental), so a run beside it no longer finds the folders missing. `verify:build` and the other build scripts still delete them and must run alone.
 
 ## Start-ups without a seen flake (guarded the same way)
 
