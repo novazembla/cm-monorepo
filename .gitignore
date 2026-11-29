@@ -163,3 +163,7 @@ packages/api/src/generated/
 
 # site config of an installation (copy apps/api/culturemap.example.js); tests use packages/api/test/fixtures/site-config/culturemap.js
 apps/api/culturemap.js
+
+# password file of the seed's role logins (packages/api/src/db/seed/dev/README.md, "Staging seed"); keep it outside the checkout
+seed-passwords*.json
+!seed-passwords.example.json

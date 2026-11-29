@@ -162,6 +162,10 @@ Homepage settings: highlights (a location, a tour, an upcoming event, an expired
 
 One `DataImport` per status (CREATED, ASSIGN with a mapping, PROCESSED with log, ERROR with errors, …) for events and for locations, each with a real CSV file. `DataExport` rows: PROCESSED with a real XLSX file to download, PROCESSING, ERROR.
 
+## Staging mode
+
+`--staging` (`npm run package:api:db:seed:staging:init`) writes the same data set on a staging server. It keeps users outside the seed with their sessions and profile images, takes the passwords of the four role logins from a mandatory password file and gives every other seed user a random password from `node:crypto` (the seeded PRNG is not used, so the data set stays the same as in dev). Details: `README.md`, "Staging seed".
+
 ## Images
 
 - Source: ~40 Berlin culture photos (venues, street art, memorials, museums, concerts) from Wikimedia Commons, licence PD / CC0 / CC BY / CC BY-SA only.

@@ -3,12 +3,14 @@
  * logins and feature records: ./README.md).
  *
  *   npm run package:api:db:seed:dev:init        # = tsx packages/api/src/db/seed/dev/index.ts --reset
+ *   npm run package:api:db:seed:staging:init -- --passwords <file>   # = … --reset --staging (README, "Staging seed")
  *
  * Empties the database (TRUNCATE … RESTART IDENTITY), then writes users, taxonomies, settings,
  * locations, events, tours, pages, homepage highlights, data imports/exports and images, and
  * converts the images with the app's own converter. Refuses to run against a non-local database,
  * with NODE_ENV=production, or without --reset.
  */
+import { randomBytes } from "node:crypto";
 import { copyFileSync, mkdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import bcrypt from "bcrypt";
@@ -78,6 +80,7 @@ import { seedEventFeatures } from "./events.js";
 import { seedTours } from "./tours.js";
 import { seedPages } from "./pages.js";
 import { seedImportsExports } from "./importsExports.js";
+import { loadPasswordFile, passwordFileFrom } from "./passwords.js";
 
 /* ---------------------------------------------------------------- context */
 
@@ -94,7 +97,21 @@ type Manifest = {
 
 export type SeedContext = Awaited<ReturnType<typeof createContext>>;
 
-async function createContext(prisma: ApiPrismaClient) {
+/**
+ * dev: every table is emptied, every seed user has a known password.
+ * staging: users outside the seed (and their sessions and profile images) are kept; the four role
+ * logins take their passwords from the password file, every other seed user gets a random one.
+ */
+export type SeedMode = {
+  staging: boolean;
+  /** email -> password, from the password file */
+  passwords: Record<string, string>;
+};
+
+async function createContext(
+  prisma: ApiPrismaClient,
+  mode: SeedMode = { staging: false, passwords: {} }
+) {
   const apiConfig = getApiConfig();
   const rng = createRng();
   const manifest = readJsonAsset<Manifest>("images/manifest.json");
@@ -189,6 +206,7 @@ async function createContext(prisma: ApiPrismaClient) {
   return {
     prisma,
     apiConfig,
+    mode,
     rng,
     manifest,
     coordinates,
@@ -211,16 +229,64 @@ async function reset(ctx: SeedContext) {
   const rows = await ctx.prisma.$queryRawUnsafe<{ tablename: string }[]>(
     "SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations' ORDER BY tablename"
   );
-  await ctx.prisma.$executeRawUnsafe(
-    `TRUNCATE ${rows
-      .map((r) => `"${r.tablename}"`)
-      .join(", ")} RESTART IDENTITY CASCADE`
-  );
+  if (ctx.mode.staging) await resetKeepingUsers(ctx, rows);
+  else
+    await ctx.prisma.$executeRawUnsafe(
+      `TRUNCATE ${rows
+        .map((r) => `"${r.tablename}"`)
+        .join(", ")} RESTART IDENTITY CASCADE`
+    );
   rmSync(join(ctx.publicRoot, "img/seed"), { recursive: true, force: true });
   rmSync(join(ctx.apiConfig.baseDir, ctx.apiConfig.importDir, "seed"), {
     recursive: true,
     force: true,
   });
+}
+
+/**
+ * Staging reset: empties the content but keeps every user outside the seed, with their sessions
+ * and profile images. Users with a seed address are removed (with their sessions) and created
+ * again by seedUsers. One transaction: a failure leaves the database as it was.
+ */
+async function resetKeepingUsers(
+  ctx: SeedContext,
+  rows: { tablename: string }[]
+) {
+  const kept = ["User", "Token", "Image"];
+  const seedEmails = USERS.map((u) => u.email);
+  await ctx.prisma.$transaction(
+    async (tx) => {
+      const usersBefore = await tx.user.count({
+        where: { email: { notIn: seedEmails } },
+      });
+      // Image is left out of the TRUNCATE: User points at it (profile image), so CASCADE would empty User.
+      await tx.$executeRawUnsafe(
+        `TRUNCATE ${rows
+          .filter((r) => !kept.includes(r.tablename))
+          .map((r) => `"${r.tablename}"`)
+          .join(", ")} RESTART IDENTITY CASCADE`
+      );
+      const keptProfileImages = (
+        await tx.user.findMany({
+          where: {
+            email: { notIn: seedEmails },
+            profileImageId: { not: null },
+          },
+          select: { profileImageId: true },
+        })
+      ).map((u) => u.profileImageId as number);
+      await tx.image.deleteMany({
+        where: { id: { notIn: keptProfileImages } },
+      });
+      await tx.user.deleteMany({ where: { email: { in: seedEmails } } });
+      const usersAfter = await tx.user.count();
+      if (usersAfter !== usersBefore)
+        throw new Error(
+          `[dev-seed] staging reset would remove kept users (${usersBefore} before, ${usersAfter} after) – nothing changed`
+        );
+    },
+    { timeout: 120_000 }
+  );
 }
 
 /* ------------------------------------------------------- modules, users */
@@ -244,23 +310,53 @@ async function seedModules(ctx: SeedContext) {
     });
 }
 
+/** random password of a seed user on staging: from the system's random source, never stored or shown */
+const randomPassword = () => randomBytes(24).toString("base64url");
+
 async function seedUsers(ctx: SeedContext) {
   const hashes: Record<string, string> = {};
+  // On staging a kept user may already be a technical owner; the app uses the first match, so the seed adds no second one.
+  const ownerTaken = {
+    ownsEventImports:
+      ctx.mode.staging &&
+      (await ctx.prisma.user.count({ where: { ownsEventImports: true } })) > 0,
+    ownsContentOnDelete:
+      ctx.mode.staging &&
+      (await ctx.prisma.user.count({ where: { ownsContentOnDelete: true } })) >
+        0,
+    ownsSubmittedSuggestions:
+      ctx.mode.staging &&
+      (await ctx.prisma.user.count({
+        where: { ownsSubmittedSuggestions: true },
+      })) > 0,
+  };
   for (const u of USERS) {
-    const password = u.password ?? u.role;
-    hashes[password] ??= await bcrypt.hash(password, 10);
+    const fromFile = ctx.mode.passwords[u.email];
+    let passwordHash: string;
+    if (fromFile !== undefined) passwordHash = await bcrypt.hash(fromFile, 10);
+    else if (ctx.mode.staging)
+      passwordHash = await bcrypt.hash(randomPassword(), 10);
+    else {
+      const password = u.password ?? u.role;
+      hashes[password] ??= await bcrypt.hash(password, 10);
+      passwordHash = hashes[password];
+    }
     const data = {
       email: u.email,
       firstName: u.firstName,
       lastName: u.lastName,
       role: u.role,
-      password: hashes[password],
+      password: passwordHash,
       emailVerified: u.emailVerified ?? false,
       acceptedTerms: u.acceptedTerms ?? false,
       userBanned: u.userBanned ?? false,
-      ownsEventImports: u.ownsEventImports ?? false,
-      ownsContentOnDelete: u.ownsContentOnDelete ?? false,
-      ownsSubmittedSuggestions: u.ownsSubmittedSuggestions ?? false,
+      ownsEventImports:
+        (u.ownsEventImports ?? false) && !ownerTaken.ownsEventImports,
+      ownsContentOnDelete:
+        (u.ownsContentOnDelete ?? false) && !ownerTaken.ownsContentOnDelete,
+      ownsSubmittedSuggestions:
+        (u.ownsSubmittedSuggestions ?? false) &&
+        !ownerTaken.ownsSubmittedSuggestions,
     };
     const row = await ctx.prisma.user.create({
       data: { ...data, fullText: fullText(data, daoUserFullTextKeys) },
@@ -1478,10 +1574,18 @@ async function convertAllImages(ctx: SeedContext) {
 export async function run(argv: string[] = process.argv.slice(2)) {
   const apiConfig = getApiConfig();
   assertSafeToSeed(apiConfig.db.url, argv);
+  const staging = argv.includes("--staging");
+  const passwordFile = passwordFileFrom(argv);
+  if (staging && !passwordFile)
+    throw new Error(
+      '[dev-seed] the staging seed needs the password file of the role logins: --passwords <file> or SEED_PASSWORDS_FILE (packages/api/src/db/seed/dev/README.md, "Staging seed")'
+    );
+  // read and checked before the database is touched
+  const passwords = passwordFile ? loadPasswordFile(passwordFile) : {};
   const prisma = createPrismaClient({ log: [] });
   const started = Date.now();
   try {
-    const ctx = await createContext(prisma);
+    const ctx = await createContext(prisma, { staging, passwords });
     await reset(ctx);
     await seedModules(ctx);
     await seedUsers(ctx);
@@ -1511,7 +1615,7 @@ export async function run(argv: string[] = process.argv.slice(2)) {
       dataExports: await prisma.dataExport.count(),
     };
     console.log(
-      `[dev-seed] done in ${Math.round(
+      `[${staging ? "staging" : "dev"}-seed] done in ${Math.round(
         (Date.now() - started) / 1000
       )} s, run day ${TODAY}:`,
       counts
@@ -1526,7 +1630,9 @@ if (isMainModule(import.meta.url)) {
   run()
     .then(() => {
       console.log(
-        "🎉  Dev seed successful (logins: packages/api/src/db/seed/dev/README.md)"
+        process.argv.includes("--staging")
+          ? "🎉  Staging seed successful (role logins: the passwords of your password file)"
+          : "🎉  Dev seed successful (logins: packages/api/src/db/seed/dev/README.md)"
       );
       process.exit(0);
     })

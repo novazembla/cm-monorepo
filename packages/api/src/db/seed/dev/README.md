@@ -13,6 +13,21 @@ npm run package:api:db:seed:dev:init
 - Verified by `packages/api/test/integration/seeds/dev-seed.test.ts` (Testcontainers database, never the dev database).
 - **Cron jobs change the data while the API runs** (`npm run dev`; `CRON_JOBS_DISABLED=1` turns them off): at 04:00 `cronDbClearItems` removes `Event: expired homepage highlight` from the highlights; at 06:00 the berlin.de calendar import runs. The seed creates an import owner (`owns-imports@user.com`), so that import now succeeds and adds live events from berlin.de over the network, which changes the counts and the pages of the event list. Re-run the seed to get back to the planned data set.
 
+## Staging seed
+
+```sh
+npm run package:api:db:seed:staging:init -- --passwords /path/outside/the/checkout/seed-passwords.json
+```
+
+The same data set for a staging server, without the open logins of the dev seed.
+
+- **Password file (mandatory):** a JSON object with exactly the four role logins, each password at least ten characters (example: [`seed-passwords.example.json`](seed-passwords.example.json)). Pass it with `--passwords <file>` or set `SEED_PASSWORDS_FILE` in `.env`. Keep it outside the checkouts: a deploy swaps `cm-api-build` and `cm-api-live`, and `seed-passwords*.json` is gitignored. The file is read and checked before the database is touched; a missing entry, an unknown entry or a short password stops the seed with nothing changed.
+- **Users outside the seed are kept:** every account whose address is not one of the seed's keeps its row, password, sessions and profile image. Accounts with a seed address (for example from an earlier dev seed) are removed with their sessions and created again, so their old passwords stop working at once.
+- **Passwords:** `administrator@user.com`, `editor@user.com`, `contributor@user.com` and `user@user.com` get the passwords of the file; every other seed user gets a random password that is never stored or shown (they own content and show account states, but nobody logs in as them).
+- **Technical owners:** when a kept account already owns event imports, submitted suggestions or content on delete, the seed's owner account does not get that flag (the app uses the first match).
+- **Everything else is emptied and written again** as in the dev seed: content, taxonomies, settings, homepage, imports and exports, the content images and `public/img/seed/`. Images that kept users uploaded to content lose their rows; their files stay on disk.
+- Same guard as the dev seed (local database host, not `NODE_ENV=production`, `--reset`). Without `--staging`, `--passwords` also works for the dev seed: it sets the four role logins, the others keep the role name.
+
 ## Serving the seed to the frontend's e2e
 
 ```sh

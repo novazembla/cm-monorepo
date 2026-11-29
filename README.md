@@ -62,6 +62,16 @@ npm run package:api:db:seed:dev:init
 
 Logins (password = role name): `administrator@user.com` / `administrator`, `editor@user.com` / `editor`, `contributor@user.com` / `contributor`, `user@user.com` / `user`. All logins, every feature record and the photo credits: [packages/api/src/db/seed/dev/README.md](packages/api/src/db/seed/dev/README.md).
 
+### Staging seed
+
+To put the same data set on a staging server without the open logins:
+
+```console
+npm run package:api:db:seed:staging:init -- --passwords /path/outside/the/checkout/seed-passwords.json
+```
+
+The password file is mandatory. It is a JSON object that sets the passwords of the four role logins (at least ten characters each; example: [`seed-passwords.example.json`](packages/api/src/db/seed/dev/seed-passwords.example.json)). You can also give its path in `SEED_PASSWORDS_FILE`. Every other seed user gets a random password nobody knows. Accounts outside the seed keep their password, sessions and profile image; everything else is emptied and written again. Details: [packages/api/src/db/seed/dev/README.md](packages/api/src/db/seed/dev/README.md), "Staging seed".
+
 # Deploying and configuring
 
 Where each setting lives:
