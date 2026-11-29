@@ -2,7 +2,8 @@
  * A Bearer token that is not accepted is refused before anything runs: the answer is the refresh hint
  * (`UNAUTHENTICATED`, data null) also on operations anonymous callers may run, and nothing is written.
  * Exceptions: `authRefresh` (reads only the refresh cookie, the admin app sends its stored token along) and
- * an expired preview token on the preview reads (runs as an anonymous caller).
+ * on the preview reads, a preview token that is not accepted or a token that cannot be read (runs as an
+ * anonymous caller; `preview-reads.test.ts`).
  *
  * Targets (file › function):
  * - packages/api/src/auth/bearerRefusal.ts › shouldRefuseBearer

@@ -29,7 +29,11 @@ const selectsOnly = (
  * exceptions:
  * - the session refresh reads only the refresh cookie, and the admin app sends
  *   its stored (possibly expired) access token along with it;
- * - an expired preview token on the preview reads runs as an anonymous caller.
+ * - on the preview reads, a preview token that is not accepted (expired, revoked or with a bad
+ *   signature) and a token that cannot be read at all run as an anonymous caller: the public
+ *   website has no session to refresh, and an anonymous caller sees published records only.
+ *   A token that claims to be an access token is still refused there, so the admin app gets
+ *   its refresh hint on the same reads.
  */
 export const shouldRefuseBearer = (
   auth: RequestAuth,
@@ -40,11 +44,10 @@ export const shouldRefuseBearer = (
 
   if (selectsOnly(document, operationName, "authRefresh")) return false;
 
-  if (
-    auth.bearer.outcome === "expired" &&
-    auth.bearer.tokenType === "preview" &&
-    isPreviewOperation(document, operationName)
-  )
+  const previewOrUnreadable =
+    auth.bearer.tokenType === "preview" ||
+    (auth.bearer.outcome === "invalid" && auth.bearer.tokenType === undefined);
+  if (previewOrUnreadable && isPreviewOperation(document, operationName))
     return false;
 
   return true;

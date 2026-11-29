@@ -3,10 +3,10 @@
 The admin app's side of the session is in `docs/rules/admin-app.md`.
 
 **Token types**
-Only an access token authorises a request. A refresh token sent as a Bearer token is always refused. A preview token is accepted only on the frontend's preview reads (`event`, `location`, `tour`, `page`, `homepage`, `frontendSettings`). There it only lifts the published-only filter. An expired preview token on those reads runs them anonymously.
+Only an access token authorises a request. A refresh token sent as a Bearer token is always refused. A preview token is accepted only on the frontend's preview reads (`event`, `location`, `tour`, `page`, `homepage`, `frontendSettings`). There it only lifts the published-only filter. On those reads, a preview token that is not accepted (expired, revoked, wrongly signed) and a Bearer that cannot be read at all run them anonymously, because the public website has no session to refresh; a token that claims to be an access token is refused there as everywhere.
 
 **Bad tokens answer before execution**
-An expired, malformed, wrongly signed, revoked or wrong-type token gets `UNAUTHENTICATED` "Authentication failed (maybe refresh)" before any resolver runs, also on public operations. The same answer goes to a caller with only a refresh cookie, or with an expired access token and a valid refresh cookie. `authRefresh` is exempt from this check. Refresh-only callers may run `authLogout`. Auth helpers throw this error; they never return it.
+Apart from the preview reads above, an expired, malformed, wrongly signed, revoked or wrong-type token gets `UNAUTHENTICATED` "Authentication failed (maybe refresh)" before any resolver runs, also on public operations. The same answer goes to a caller with only a refresh cookie, or with an expired access token and a valid refresh cookie. `authRefresh` is exempt from this check. Refresh-only callers may run `authLogout`. Auth helpers throw this error; they never return it.
 
 **Sessions**
 A user may have several sessions. A login, a refresh or a logout touches only its own session, and refresh tokens rotate. A password reset, a password change, a ban or a deletion ends all of the user's sessions. An access token is refused as soon as its session ends: revocation is per session plus a per-user token version. A refused logout leaves the cookie alone.

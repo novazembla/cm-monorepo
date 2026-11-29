@@ -25,6 +25,7 @@ export interface RequestAuth {
       | "wrong-type"
       | "revoked"
       | "preview-not-allowed";
+    /** the type a verified token carries; for a token that fails the signature check, the type it claims */
     tokenType?: string;
     token?: string;
     expires?: Date;
@@ -87,6 +88,17 @@ export const authenticateRequest = async (
       auth.bearer.tokenType = payload.type;
       if (typeof payload.exp === "number")
         auth.bearer.expires = new Date(payload.exp * 1000);
+    }
+    // A token that fails the check keeps the type it claims (nothing else of it is used), so
+    // the refusal can tell a broken preview link from a broken admin session.
+    if (status === "invalid") {
+      const claimed = jwt.decode(token);
+      if (
+        claimed &&
+        typeof claimed === "object" &&
+        typeof claimed.type === "string"
+      )
+        auth.bearer.tokenType = claimed.type;
     }
 
     if (status === "expired") {

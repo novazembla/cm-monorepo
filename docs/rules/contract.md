@@ -16,7 +16,7 @@ A change that the frontend must follow is collected in `planning/backlog/planned
 REST routes answer errors as `{ code, message }`; an error that is not the API's own answers 500 `Internal Server Error`, its text goes to the log only.
 
 **GraphQL transport**
-A POST to `/graphql` must be `application/json`; other content types answer 415. GET is for queries only. Batching and unknown body parameters are refused. Stack traces reach the client only when `NODE_ENV=development`.
+A POST to `/graphql` must be `application/json`; other content types answer 415. GET is for queries only. Batching and unknown body parameters are refused. Stack traces reach the client only when `NODE_ENV=development`. A read of a single record that does not exist (`event`, `location`, `tour`, `page`) answers HTTP 200 with `data: null` and one error with the code `NOT_FOUND`, whatever the Accept header says.
 
 **CORS**
 CORS reflects only configured origins, with credentials. The list comes from `CORS_ALLOWED_ORIGINS` (exact origins, comma-separated). When it is empty or unset, the origins of `BASE_URL_FRONTEND` and `BASE_URL_BACKEND` apply. No origin is written in code. An invalid entry stops the API at start-up.

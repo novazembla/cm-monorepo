@@ -6,11 +6,13 @@
  * token only, no refresh cookie.
  *
  * Owner decision: a preview token is accepted on the frontend's preview documents and lifts
- * the published-only filter there; an expired preview token there runs the operation as an
- * anonymous caller. Operations outside the preview documents are not covered here.
+ * the published-only filter there. A preview token that is not accepted there (expired, revoked,
+ * bad signature) and a Bearer that cannot be read at all run the operation as an anonymous
+ * caller; a token that claims to be an access token is refused there with the refresh hint, as
+ * everywhere. Operations outside the preview documents are not covered here.
  */
 import { describe, expect, it } from "vitest";
-import { getBaseline, getFactories } from "../../support/db";
+import { getBaseline, getFactories, testDb } from "../../support/db";
 import { startTestApi, type GqlResult } from "../../support/api";
 import { PublishStatus } from "../../support/factories";
 import {
@@ -201,4 +203,104 @@ describe("preview reads through the frontend's documents", () => {
     const hidden = await read(d, { slug: draft.slug }, expired);
     expect(hidden.data?.event ?? null).toBeNull();
   });
+});
+
+describe("a Bearer that is not accepted on the frontend's preview documents", () => {
+  type Case = [string, (userId: number) => Promise<string>];
+
+  // owner decision: the website has no session to refresh, so these read as an anonymous caller
+  const anonymous: Case[] = [
+    [
+      "a revoked preview token (the user's token version moved on)",
+      async (userId) => {
+        const token = await makeToken({ userId, type: "preview" });
+        await testDb().user.update({
+          where: { id: userId },
+          data: { tokenVersion: { increment: 1 } },
+        });
+        return token;
+      },
+    ],
+    [
+      "a preview token of a banned user",
+      async (userId) => {
+        const token = await makeToken({ userId, type: "preview" });
+        await testDb().user.update({
+          where: { id: userId },
+          data: { userBanned: true },
+        });
+        return token;
+      },
+    ],
+    [
+      "a preview token signed with another secret",
+      (userId) =>
+        makeToken({ userId, type: "preview", secret: "another secret" }),
+    ],
+    ["a string that is no token", async () => "not-a-token"],
+  ];
+
+  // the admin app reads `event` and `tour` too: its broken session still gets the refresh hint
+  const refused: Case[] = [
+    [
+      "an expired access token",
+      (userId) => makeToken({ userId, type: "access", expired: true }),
+    ],
+    [
+      "an access token signed with another secret",
+      (userId) =>
+        makeToken({ userId, type: "access", secret: "another secret" }),
+    ],
+  ];
+
+  it.each(anonymous.map(([name]) => name))(
+    "%s reads like an anonymous caller: the published event without errors, the draft not found",
+    async (name) => {
+      const d = doc("eventQuery");
+      await startTestApi();
+      const editor = await getFactories().user({ role: "editor" });
+      const published = await CASES.eventQuery.seed!(
+        PublishStatus.PUBLISHED,
+        editor.id
+      );
+      const draft = await CASES.eventQuery.seed!(
+        PublishStatus.DRAFT,
+        editor.id
+      );
+      const token = await anonymous.find(([n]) => n === name)![1](editor.id);
+
+      const served = await read(d, { slug: published.slug }, token);
+      expect(served.status).toBe(200);
+      expect(served.errors).toBeUndefined();
+      expect(served.data?.event?.id).toBe(published.id);
+
+      const hidden = await read(d, { slug: draft.slug }, token);
+      expect(hidden.status).toBe(200);
+      expect(hidden.data?.event ?? null).toBeNull();
+      expect(hidden.errors?.map((e) => e.extensions?.code)).toEqual([
+        "NOT_FOUND",
+      ]);
+    }
+  );
+
+  it.each(refused.map(([name]) => name))(
+    "%s is refused with the refresh hint",
+    async (name) => {
+      const d = doc("eventQuery");
+      await startTestApi();
+      const editor = await getFactories().user({ role: "editor" });
+      const published = await CASES.eventQuery.seed!(
+        PublishStatus.PUBLISHED,
+        editor.id
+      );
+      const token = await refused.find(([n]) => n === name)![1](editor.id);
+
+      const res = await read(d, { slug: published.slug }, token);
+
+      expect(res.data).toBeNull();
+      expect(res.errors?.map((e) => e.extensions?.code)).toEqual([
+        "UNAUTHENTICATED",
+      ]);
+    }
+  );
 });

@@ -1,6 +1,7 @@
 /**
  * Which requests are refused before execution because of their Bearer token: every outcome that is not "accepted" on
- * every operation, except the session refresh and an expired preview token on a preview read.
+ * every operation, except the session refresh and, on a preview read, a preview token that is not accepted
+ * (expired, revoked, bad signature) or a token that cannot be read at all (both run as an anonymous caller).
  *
  * Targets:
  * - packages/api/src/auth/bearerRefusal.ts › shouldRefuseBearer
@@ -76,22 +77,38 @@ describe("shouldRefuseBearer", () => {
     ).toBe(true);
   });
 
-  it("lets an expired preview token through on a preview read only", () => {
-    expect(shouldRefuseBearer(auth("expired", "preview"), PREVIEW_READ)).toBe(
-      false
-    );
-    expect(shouldRefuseBearer(auth("expired", "preview"), PUBLIC_READ)).toBe(
-      true
-    );
-    expect(shouldRefuseBearer(auth("expired", "access"), PREVIEW_READ)).toBe(
-      true
-    );
+  it.each(["expired", "revoked", "invalid"] as const)(
+    "lets a %s preview token through on a preview read only",
+    (outcome) => {
+      expect(shouldRefuseBearer(auth(outcome, "preview"), PREVIEW_READ)).toBe(
+        false
+      );
+      expect(shouldRefuseBearer(auth(outcome, "preview"), PUBLIC_READ)).toBe(
+        true
+      );
+    }
+  );
+
+  it("lets a token that cannot be read through on a preview read only", () => {
+    expect(shouldRefuseBearer(auth("invalid"), PREVIEW_READ)).toBe(false);
+    expect(shouldRefuseBearer(auth("invalid"), PUBLIC_READ)).toBe(true);
   });
 
-  it("refuses a preview token that is not an expired one, on a preview read too", () => {
-    expect(shouldRefuseBearer(auth("revoked", "preview"), PREVIEW_READ)).toBe(
-      true
-    );
+  it("refuses an access token that is not accepted on a preview read too (the admin app gets its refresh hint)", () => {
+    for (const outcome of ["expired", "revoked", "invalid"] as const)
+      expect(shouldRefuseBearer(auth(outcome, "access"), PREVIEW_READ)).toBe(
+        true
+      );
+  });
+
+  it("refuses a refresh token and a token without a type on a preview read", () => {
+    expect(
+      shouldRefuseBearer(auth("wrong-type", "refresh"), PREVIEW_READ)
+    ).toBe(true);
+    expect(shouldRefuseBearer(auth("wrong-type"), PREVIEW_READ)).toBe(true);
+  });
+
+  it("refuses a preview token outside the preview reads", () => {
     expect(
       shouldRefuseBearer(auth("preview-not-allowed", "preview"), PUBLIC_READ)
     ).toBe(true);
