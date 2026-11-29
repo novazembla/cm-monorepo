@@ -129,7 +129,7 @@ Runbook §4 step 8: `verify:step` (T4), `verify:build`, `check-bugs --final`, `s
 No production seam.
 
 ## 6. Owner questions
-The owner answers in `work/admin-lists-questions.md`. This is a compact copy; the file wins.
+The owner answered Q1–Q14 in a question file of the planning session; the answers are in `decisions.md`. Q15 is open and is written out in full in appendix A.
 
 | # | Question | Answer / decision |
 |---|---|---|
@@ -149,7 +149,7 @@ The owner answers in `work/admin-lists-questions.md`. This is a compact copy; th
 | Q14 | ID blocks | `block(218 + n)` approved (D15) |
 | Q15 | Dates of the copy that are already over | **open**; recommendation: copy only dates today or later |
 
-Defaults by analogy: see the top of the question file.
+Defaults by analogy: approved as D1, which lists them in full. When the round starts, `work/admin-lists-questions.md` is created again from appendix A (Q15) and any new questions; Q1–Q14 are settled.
 
 ## 7. Orchestration
 - **Order:** WP0 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
@@ -170,3 +170,109 @@ Defaults by analogy: see the top of the question file.
 - [ ] rule decisions in `docs/rules/` (`admin-app.md`, `content.md`, `permissions.md`, `contract.md`)
 - [ ] the website's maintainer told which orders are now fixed (handover deploy notes)
 - [ ] handover written from `docs/templates/handover.md`
+
+## Appendix A. Open question Q15
+
+### Q15 Dates of the copy that are already over
+- **Context:** D7 copies every date. The nightly cron job (`dao/housekeeping.ts › daoEventTrashExpired`) trashes every event that is not imported, drafts included, one day after its last date. A copy of an event whose dates are all over would therefore be in the trash the next morning, and a copy of a running event would carry its past dates. Imported events are never trashed by the cron job (the import deletes them itself), but their copy is not imported, so the cron job applies to it.
+- **Options:**
+  - (a) The copy takes only the dates from today on (Berlin). If none are left, the copy has no dates. An event without dates is never trashed by the cron job, and the editor adds the new dates in the form that opens (D9).
+  - (b) The copy takes every date, and the editor removes the old ones. If all are over, the copy goes to the trash at the next cron run unless new dates are saved first.
+- **Recommendation:** (a). The copy survives the night, and old dates do not need to be deleted by hand.
+- **Answer:** open. It is needed before WP3.
+
+## Appendix B. Facts from the planning checks (2026-11-29)
+These come from three read-only code checks and the orchestrator's own reading. Check them against the code at the start, because `staging` moves. They are where the step briefs start.
+
+**Admin lists (`apps/backend/src`)**
+- **List queries:** each list query is inline in its `modules/<Module>/Index.tsx` (`eventsQueryGQL`, `locationsQueryGQL`, and so on). Events selects `id ownerId title slug status description isFree isImported meta updatedAt dates{…}`. Locations selects `id ownerId title slug status description updatedAt`. None selects `heroImage`, `owner` or `firstEventDate`.
+- **Columns:**
+  - They are plain `AdminTableColumn` objects inside `useRef([...])` ("columns need to be a ref!"), so header texts are captured once.
+  - Any column with an `accessorKey` is sortable. `enableSorting: false` opts a column out (the Tours list uses it).
+  - Sorting is server-side (`manualSorting` in `components/ui/AdminTable.tsx`). The first click sorts ascending.
+- **Sort to `orderBy`:** `components/ui/admin-table-utils.ts › adminTableCreateQueryVariables` maps the sort to `orderBy`. It uses only `sortBy[0]`, and fields in the module's `multiLangFields` (`modules/*/moduleConfig.ts`) become `<field>_<lang>`.
+- **Initial sort:**
+  - Events: `updatedAt` desc, kept in `localStorage` under `<moduleRootPath>/Index`.
+  - Tours: an ascending sort. Pages: a descending sort. Both are set in `intitalTableState`.
+  - The filter panel's Reset passes the current table state as `intitalTableState`. This is the D12 point.
+- **Row actions:**
+  - `AdminTable.tsx › AdminTableActionCell` renders the edit (`FiEdit`), view (`BsEye`) and delete (`HiOutlineTrash`) buttons from the `actions` column's meta: `showEdit/showDelete/showView`, `canEdit/canDelete/canView` (a boolean or `(cell, appUser) => boolean`), `editPath`, and the labels. A module may swap a button through `deleteButtonComponent` and the like. There is no slot for an extra action.
+  - Events gates actions as `appUser.can("eventUpdate") || (appUser.can("eventUpdateOwn") && appUser.id === row.ownerId)`. Without access, the button shows disabled.
+  - The actions column is sticky on the right. The table scrolls sideways (`overflowX="auto"`), and no column hides on narrow screens.
+- **Shared table, blast radius:** `AdminTable` and its cells are used by Events, Locations, Tours, Pages, Users, Taxonomies (`Index.tsx`, `Terms.tsx`), and the Import and Export screens of Events and Locations, all through `~/components/ui` (`index.ts`).
+- **Delete flow:**
+  - `hooks/useDeleteByIdButton.tsx` returns `[onClick(id), DialogElement, isError, {deleteErrorMessage,…}]`. It renders `components/ui/DangerZoneAlertDialog.tsx` (`title, message, requireTextualConfirmation, isOpen, onNo, onYes`).
+  - Events and Locations require the typed token.
+  - The hook is also used by Tours, Users, Pages, Taxonomies, Imports, `FieldImages`, `FieldImageUploader` and `FieldFileUpload`.
+- **Existing building blocks:**
+  - No helper for initials or display names exists. `Header.tsx` builds the full name from `firstName` and `lastName`.
+  - No admin list shows images. `components/ui/ApiImage.tsx` exists.
+  - The only "clone" is `modules/Events/forms/eventDateRows.ts › cloneDateRowToNextDay` (date rows in the form).
+- **Texts:**
+  - `locales/{de,en}/translation.json`, nested: `table.label.*` and `dangerzonealertdialog.*`.
+  - The owner field label is "Owner" / "AutorIn" (the key `author` under the form field labels).
+
+**API (`packages/api`)**
+- **Prisma:**
+  - Event, Location, Tour and Page each have `ownerId` + `owner` (User, cascade) and `heroImageId` + `heroImage` (`onDelete: SetNull`).
+  - User has `firstName` and `lastName`.
+  - Event also has `images` (gallery), `dates`, `terms`, `primaryTerms`, `placeTerms`, `locations`, `firstEventDate`/`lastEventDate` (nullable), `isImported`, `importedEventHash`, `socialMedia`, `meta`, the own place fields (`hasOwnPlace`, `lat`/`lng`, `fullAddress`, `directions`), `address`, `organiser`, `isFree`, `ticketFee` and `status`.
+- **First and last date:** `dao/event.ts › daoEventUpdateBeginAndEnd` recomputes them from the stored dates (null without dates). It runs in `afterWrite` on create and in `afterUpdateInTransaction` on update. The importers (`scripts/import.berlin.de.calendar.ts`, `scripts/processEventDataImportFile.ts`) set them directly.
+- **List queries:**
+  - The `events`, `locations`, `tours` and `pages` lists take `orderBy: JSON`. It is checked by `dao/allowlist.ts › parseFilters` / `orderByOf`: one entry or an array of entries, each with exactly one allowed column; strict objects, so `{sort, nulls}` is refused today.
+  - The checked `orderBy` goes unchanged to Prisma through `dao/model.ts › query`, with no tie-breaker.
+  - `eventColumns` already holds `firstEventDate` and `lastEventDate` (`"date"`). `ownerId` is editorial only, and `heroImageId` is not in the allowlist.
+  - Postgres puts nulls last on ascending sorts and first on descending ones.
+- **Other `orderBy` places** for the WP1 code map: `dao/{event,location,tour,tourStop,user,dataImport,dataExport,setting}.ts`, `schema/homepage.ts`, `schema/image.ts`, `utils/dataExportRun.ts`, plus sitemap and `/geojson`. `Location.events` has no order (lead in `planning/backlog/leads.md`).
+- **Owner exposure today:** the GraphQL types expose only `ownerId`. `schema/user.ts › adminUsers` (deprecated, `read Author`) gives staff every user and a contributor only themselves. The allowlist test pins "a visitor never lists owner columns".
+- **Create input and slugs:**
+  - `eventCreate(data: EventUpsertInput!)` requires `title` and `slug` (`{de, en}`), `status`, `isFree`, `ticketFee`, `organiser` and `owner {connect:{id}}`. It takes the relations as `connect`, and the dates as `{create:[{date,begin,end}]}`.
+  - `parseEventPlaceInput` checks the own place.
+  - The client makes the slugs. `dao/shared.ts › daoSharedCheckSlugUnique` refuses the same slug in both languages and any slug another record uses (`SLUG_IN_USE`).
+  - `importedEventHash` and `meta` are not in the input. A non-editor cannot set `isImported: true`.
+- **Images:**
+  - An image can be linked from several records. `dao/model.ts › markContentImagesDeleted` keeps an image another record still uses.
+  - Linking needs `update` on the image, so a contributor cannot link another user's image.
+- **Roles:**
+  - `eventCreate` is in the contributor set. `eventUpdate`/`eventDelete` on all events are editor rights; contributors have the `*Own` variants (`packages/core/src/roles/index.ts`).
+  - Whether a contributor's `events` list also returns other people's published events is checked in WP0 (D10 note).
+- **Cron:** `dao/housekeeping.ts › daoEventTrashExpired` trashes events with `isImported: false`, a status other than TRASHED and `lastEventDate` older than one day, drafts included. Trashed records are purged after 90 days (`cron-jobs/cronDbClearItems.ts`).
+
+**Website (`../frontend`, read-only)**
+- `components/modules/events.tsx › eventsOrderBy` sends `[firstEventDate asc, title_<lang> asc, id asc]`.
+- `components/modules/locationsShared.ts › locationsOrderBy` sends `[title_<lang> asc, id asc]`. `locationEmbedCodeSelect.tsx` sends `{id: "asc"}`.
+- `components/modules/tours.tsx` sends `orderNumber` only, so the API's added `id` changes nothing visible.
+- The website has `test/map/order-tiebreak.test.tsx`.
+- Its round `listrestore` was open on 2026-11-29 (no change of sort orders or GraphQL documents, recorded API answers).
+
+**Tests that exist (start points for the briefs)**
+- **Browser** (`apps/backend/test/browser/`):
+  - `events/index.browser.test.tsx` (UI-c21–c26, UI-c32);
+  - `locations/index.browser.test.tsx` (L-UI20–L-UI26);
+  - `admin/lists.browser.test.tsx`;
+  - `components/list-delete.browser.test.tsx` (AG-CM3, AG-CM4);
+  - `components/admin-table.browser.test.tsx`;
+  - `admin/list-refetch.browser.test.tsx`;
+  - `events/create.browser.test.tsx` (UI-c1–c5).
+  - No test pins the column set or the per-role row actions of the Events list.
+- **e2e** (`e2e/tests/`):
+  - `events/list.spec.ts` (P1, P4–P6);
+  - `events/list-narrow.spec.ts` (AD-L1: actions clickable while the table scrolls sideways; at risk from the wider rows);
+  - `events/edit.spec.ts`, `events/contributor.spec.ts`;
+  - `locations/list.spec.ts`, `locations/contributor.spec.ts`.
+- **Visual** (`e2e/tests/visual/`):
+  - `events.visual.spec.ts`: `v1-events-list-filter`, `v8-events-export-form-error`;
+  - `locations.visual.spec.ts`: `lv1-locations-list-filter`, `lv6-locations-export-form-error`;
+  - the list shots of `tours.visual.spec.ts` and `pages.visual.spec.ts`.
+  - The delete dialog shots `v4`/`lv3` show only the dialog.
+  - The specs use `resetAndSeed()` factories: events are owned by the baseline editor (first name "Editor"), with one date and no hero image. `f.location` has a `heroImage: true` option.
+- **API** (`packages/api/test/`):
+  - `integration/events/events-list.test.ts` (E1–E11; E7 `orderBy title_de`);
+  - `integration/locations/locations-list.test.ts` (L-A1–L-A11);
+  - `integration/field-selection/list-selection.test.ts`;
+  - `integration/events/event-create.test.ts` (E16–E18);
+  - `integration/events/event-permissions.test.ts`;
+  - `integration/content/slugs.test.ts`;
+  - `unit/dao/allowlist.test.ts` (strict `where`/`orderBy`; no per-column assertion).
+  - No test sorts by `firstEventDate` or selects `owner`.
+- **Contract** (`packages/api/test/contract/`): admin documents are only checked for validity against the schema. `core-documents.test.ts` C2 hard-codes the document count and `inline-documents.test.ts` C3 the inline count. A new mutation document moves one of them, which is a classified test change. `test/fixtures/frontend/documents.json` is the website's and is not touched.

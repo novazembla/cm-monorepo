@@ -1,9 +1,17 @@
 # Decisions: round `admin-lists`
 
-Answers of the owner to the plan questions (2026-11-29). Kinds: rule (goes into `docs/rules/` with the code that implements it), round (only this round).
+Answers of the owner to the plan questions (2026-11-29). The questions with their context and options are in the plan, §6 and appendix A. Kinds: rule (goes into `docs/rules/` with the code that implements it), round (only this round).
 
 ### D1 Defaults by analogy approved
-- **What:** the initials format, the image icon states and names, the column header ("Owner" / "AutorIn"), the first-date cell, the non-sortable new columns, the plain duplicate dialog, the stable-order rule text and the factory hero image option, as listed at the top of the question file.
+- **What:**
+  - **Initials:** first letter of the first name plus first letter of the last name, in capitals ("Hanno Fischer" → "HF"). With only one name, its first letter; with none, "–". The full name shows on hover and is the cell's accessible name.
+  - **Image icon:** a photo icon in colour when a hero image is set, a grey crossed-out photo icon when not. Accessible name "Hero image set" / "No hero image" (German "Titelbild vorhanden" / "Kein Titelbild"). Icon and initials sit side by side in the one column.
+  - **Column header:** the label of the edit forms' owner field: "Owner" (English), "AutorIn" (German).
+  - **First date cell:** date only, in the admin's date format (`dd.MM.yy` German, `dd/MM/yy` English), Berlin time; empty when the event has no dates. Same cell style as "Last update".
+  - **New columns:** not sortable, except the first date. On narrow screens the table scrolls sideways like today, and the actions stay pinned on the right.
+  - **Duplicate dialog:** a plain Yes/Cancel dialog naming the event ("Duplicate „<title>“?"), with no typed confirmation (that is for deletes). A success toast; a failure shows like a failed delete, above the list.
+  - **Stable order rule**, stated once in `docs/rules/contract.md`: "Every list answers in a fixed order; records equal in the requested order come by id, ascending."
+  - **Visual shots:** the e2e factories get a hero image option so the shots show both icon states. The owner approves changed and new shots on the review page.
 - **Who:** owner. **Kind:** rule (admin-app, contract). **Undo:** revert of WP1/WP4/WP5.
 
 ### D2 Who reads `owner` (Q1)
