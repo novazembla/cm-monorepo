@@ -94,6 +94,12 @@ Contents: runbook §6. In practice:
 - **Moving a field:** grep the texts that point at other fields ("below", "unten", "above") and look at the shot; in round `event-place` a description kept saying "below" after its field moved to the end.
 - **Hiding an option from a form that sends the whole list (`set`):** check that a stored value survives a save (the form keeps the loaded value) and pin it with a test; otherwise hiding deletes data.
 - **Owner-approved shots:** copy the review folder's `-actual.png` files to their baseline paths (the exact pixels approved), then run the affected specs once without update; no second update run.
+- **Unit tests of the allowlist** (`packages/api/test/unit/dao/allowlist.test.ts`) pin the shapes the clients send. A step that changes an input shape must update them too, and targeted integration runs do not include them; run the `unit` project for any allowlist change (round `suggestion-claim`: the first gate failed on it).
+- **Moving a write into a transaction:** every hook the DAO runs on that write (`afterWrite` and the like) must use the client it is given; one that reads through the global client sees nothing of the open transaction and answers "not found".
+- **A test hold on a function makes it return a Promise** (`holdCall` in `support/interleave.ts`). To hold a synchronous check, the production call must `await` it; otherwise a held `!fn()` is false and the check is bypassed while held.
+- **A race test must fail for the race, not for a side clash:** two concurrent writes in one test need distinct unique values (slugs), or the "one stored" assertion passes on a unique-constraint refusal. Prove the red against the naive version.
+- **Other sessions commit on the shared branch** (the owner, or a session acting on leads). After each agent, compare `git log` and the reflog in both repos with what you committed, and read the foreign commit before building on it.
+- **The website's `staging` may be red before the round starts** (a commit of another session changed what a page renders). With no baseline, read a failing website test's history (`git log -S`) before treating it as the step's regression.
 - **Expected noise:** thousands of Emotion `:first-child` SSR warnings in test logs (harmless). Known flakes: `docs/testing/flaky-tests.md`.
 
 ## 8. Talking to the owner

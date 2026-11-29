@@ -18,7 +18,7 @@ This file is self-contained: it cites nothing in `work/`. After the round closes
 
 Count check: no baseline. The first full run on the step tree had 4486 passed and 2 failed (both caused by the step, fixed in it, §9); the second run, on the committed tree, 4488 passed, 0 failed.
 
-Commits after the last full run, and what was re-run for them: none.
+Commits after the last full run, and what was re-run for them: `dbf95fc1` and the commit of this text (handover only, nothing re-run); `record-frontend-documents --check` re-run after the website's last commit: 15 documents match.
 
 ## 2. Security
 ### Closed
@@ -64,15 +64,31 @@ None changed.
 - New tests: event and location: the key from a real upload is accepted; id plus `nanoid` refused; another image's key refused; two simultaneous suggestions for one image store one (red against an unconditional claim); the create failing after the claim stores nothing and leaves the image as before. `upload-answer.test.ts`: only `/suggestionImage` answers `claimKey`, which is not the `nanoid` and not stored. Website: the key of the latest upload goes into the mutation.
 
 ## 10. Deploy notes for the owner
-- Deploy the API and the website together. A visitor who uploaded an image before the deploy and sends the form after it is refused once (pending images live at most 24 hours).
+- Push both `feat/secure-uploadd` branches; deploy the API and the website together; then the manual check in §14. A visitor who uploaded an image before the deploy and sends the form after it is refused once (pending images live at most 24 hours).
 - No migration, no new environment variable: the key uses `JWT_SECRET`. Rotating it invalidates pending uploads only. The API refuses to make a key without a secret.
 - `documents.json` re-recorded from website commit `d53bb0f`: document texts unchanged; the `page` query's file moved to `components/modules/pageQuery.ts` (an earlier website commit).
 
 ## 11. Flakes and noise
-None in either gate run. Load during the first monorepo run was about 6 to 10, with an editor's Biome server using about 96% CPU.
+No flakes. `test-results/flake-history.jsonl` holds 2 "unexpected" entries from the first monorepo run (`suggestion-claim-wp1`): those were real failures caused by the step (§9: the allowlist unit test and the bug-list repo check), fixed in it, not flakes. The website's first run failed on the two home page head tests (§9), also not flakes. Load during the first monorepo run was about 6 to 10, with an editor's Biome server under the repo using about 96% CPU.
 
 ## 12. Open points for the owner
-None.
+### Q5 Bug-list repo check without open entries
+- **Context:** `scripts/test/repo-checks/check-bugs.test.ts › check-bugs on the real lists (no reports) parses docs/known-bugs/…` asserted that at least one proven entry exists, so that the parse checks do not run on nothing. With KB-13301 closed the monorepo list is empty and the test failed.
+- **Options:** (a) keep the new guard "the module files were read" (committed); (b) drop the guard entirely.
+- **Recommendation:** (a): it keeps the check from passing on a missing folder and holds with an empty list.
+- **Answer:** (a), owner approved the handover, 2026-11-29.
+
+### Q6 Home page head test expects the canonical address
+- **Context:** website `test/browser/content/head.spec.ts › head: home page …` expected no `og:url`. Website commit `eb94cf8` (on `staging` before this round, rule in `site.md` "Every page names its canonical address") gave the home page a canonical link, and the page library sets `og:url` from it. The test now expects canonical and `og:url` `/` and `/en`, like the detail page tests.
+- **Options:** (a) keep (committed in `63bdc15`); (b) the home page should not carry `og:url`: a code change on the website.
+- **Recommendation:** (a): it follows the rule you decided.
+- **Answer:** (a), owner approved the handover, 2026-11-29.
+
+### Q7 Transaction client in the event create hook
+- **Context:** `packages/api/src/dao/event.ts` (outside the planned paths) now passes the transaction client to `daoEventUpdateBeginAndEnd` in its `afterWrite` hook. Without it, an event created inside a transaction (now the suggestion) was read outside it and answered "not found". With no transaction the default client is used as before; the reviewer checked it.
+- **Options:** (a) keep; (b) revert and claim the image after the insert (gives up the one-transaction rule of D5).
+- **Recommendation:** (a).
+- **Answer:** (a), owner approved the handover, 2026-11-29.
 
 ## 13. Leads for the next round
 - `routes/image.ts`: if the secret were missing, the upload stores the image before the key fails; the start-up guard on `JWT_SECRET` only logs.
@@ -80,4 +96,4 @@ None.
 
 ## 14. Not verified for this handover
 - No visual run (no UI change expected).
-- No manual run of the forms against a real API; the website e2e against a real API has no image step.
+- No test runs the website and the API together with a real upload: the API tests run without the website, the website tests use a mock that answers a hand-written `claimKey`, and the website's real-API e2e has no image step. The two sides agree on `claimKey` by review only. After the joint deploy: upload an image in both suggestion forms, send them, and check that each suggestion is stored with its image.
