@@ -7,8 +7,7 @@ import {
 } from "../dao/index.js";
 import {
   daoUserQueryFirst,
-  daoImage,
-  daoImageAssertSuggestionImage,
+  daoImageClaimSuggestionImage,
   parseSuggestionInput,
   parseEventPlaceInput,
 } from "../dao/index.js";
@@ -210,49 +209,53 @@ export const eventSuggestionCreate = async (data: any): Promise<Event> => {
   parseSuggestionInput("Event", data);
   parseEventPlaceInput(data, "suggestion");
 
-  if (data?.heroImage?.connect?.id)
-    await daoImageAssertSuggestionImage(data.heroImage.connect.id);
+  // the suggester is not logged in: the service sets owner and status itself.
+  // Taking the image over is part of the suggestion: both are stored together,
+  // or neither.
+  const event = await getPrismaClient().$transaction(async (tx) => {
+    if (data?.heroImage?.connect?.id)
+      await daoImageClaimSuggestionImage(
+        tx,
+        data.heroImage.connect,
+        data.heroImage.update
+      );
 
-  // the suggester is not logged in: the service sets owner and status itself
-  const event = await daoEvent.create(defineSystemAbility(), {
-    ...data,
-    // directions are stored as HTML: the plain text of the visitor is escaped first; blank text is no directions
-    ...(typeof data?.directions === "string"
-      ? {
-          directions:
-            data.directions.trim() === ""
-              ? null
-              : plainTextToHtml(data.directions),
-        }
-      : {}),
-    socialMedia: {
-      website: data?.meta?.website,
-      instagram: data?.meta?.instagram,
-      facebook: data?.meta?.facebook,
-    },
-    isImported: false,
-    heroImage: data?.heroImage?.connect?.id
-      ? {
+    return daoEvent.create(
+      defineSystemAbility(),
+      {
+        ...data,
+        // directions are stored as HTML: the plain text of the visitor is escaped first; blank text is no directions
+        ...(typeof data?.directions === "string"
+          ? {
+              directions:
+                data.directions.trim() === ""
+                  ? null
+                  : plainTextToHtml(data.directions),
+            }
+          : {}),
+        socialMedia: {
+          website: data?.meta?.website,
+          instagram: data?.meta?.instagram,
+          facebook: data?.meta?.facebook,
+        },
+        isImported: false,
+        heroImage: data?.heroImage?.connect?.id
+          ? {
+              connect: {
+                id: data?.heroImage?.connect?.id,
+              },
+            }
+          : undefined,
+        status: PublishStatus.SUGGESTION,
+        owner: {
           connect: {
-            id: data?.heroImage?.connect?.id,
+            id: eventOwner.id,
           },
-        }
-      : undefined,
-    status: PublishStatus.SUGGESTION,
-    owner: {
-      connect: {
-        id: eventOwner.id,
+        },
       },
-    },
+      { client: tx }
+    );
   });
-
-  if (event?.id && data?.heroImage?.connect?.id) {
-    // the suggester is not logged in: taking the image over is part of the suggestion
-    await daoImage.update(defineSystemAbility(), data?.heroImage?.connect?.id, {
-      ...data?.heroImage?.update,
-      type: "image",
-    });
-  }
 
   if (event?.id) {
     await sendEmailSuggestionConfirmation(event.id);

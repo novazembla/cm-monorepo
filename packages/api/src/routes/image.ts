@@ -4,6 +4,7 @@ import {
   suggestionImageCreate,
 } from "../services/serviceImage.js";
 import type { UploadRouteSpec } from "../uploads/createUploadRoute.js";
+import { imageClaimKey } from "../utils/imageClaimKey.js";
 import { toPublicImageMeta } from "../utils/imageMeta.js";
 import { createImageMetaInfo } from "./shared.js";
 
@@ -70,18 +71,22 @@ export const profileImageUploadSpec: UploadRouteSpec<ImageAnswer> = {
   },
 };
 
-export const suggestionImageUploadSpec: UploadRouteSpec<ImageAnswer> = {
-  kind: "images",
-  field: "image",
-  access: "public",
-  destination: imageDestination,
-  connectWith: "ignored",
-  handle: async ({ file, keep }) => {
-    const image = await suggestionImageCreate(
-      file.nanoid,
-      createImageMetaInfo(file, "normal")
-    );
-    keep();
-    return answerOf(image);
-  },
-};
+/** the answer of a suggestion image upload also carries the key that lets a suggestion take the image over */
+type SuggestionImageAnswer = ImageAnswer & { claimKey: string };
+
+export const suggestionImageUploadSpec: UploadRouteSpec<SuggestionImageAnswer> =
+  {
+    kind: "images",
+    field: "image",
+    access: "public",
+    destination: imageDestination,
+    connectWith: "ignored",
+    handle: async ({ file, keep }) => {
+      const image = await suggestionImageCreate(
+        file.nanoid,
+        createImageMetaInfo(file, "normal")
+      );
+      keep();
+      return { ...answerOf(image), claimKey: imageClaimKey(image) };
+    },
+  };

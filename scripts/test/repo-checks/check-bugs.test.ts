@@ -622,9 +622,8 @@ describe("check-bugs on the real lists (no reports)", () => {
     expect(entries.filter((e: any) => e.proven.state === "invalid")).toEqual(
       []
     );
-    expect(
-      entries.filter((e: any) => e.proven.state === "proven").length
-    ).toBeGreaterThan(0);
+    // the real module files were read, so the checks above did not run on nothing; the lists themselves may be empty
+    expect(files.length).toBeGreaterThan(0);
   });
 
   it("every entry sits in the file its **Module:** bullet names (one module → <module>.md, several → cross-cutting.md)", () => {

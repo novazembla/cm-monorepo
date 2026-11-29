@@ -830,7 +830,7 @@ export const allowlist: Record<Prisma.ModelName, ModelAllowlist> = {
 const suggestedTerms = z.strictObject({ connect: refs }).partial();
 
 const suggestedHeroImage = z.strictObject({
-  connect: ref,
+  connect: z.strictObject({ id, claimKey: z.string().min(1).max(64) }),
   update: imageMetaUpdate.optional(),
 });
 

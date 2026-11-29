@@ -1,6 +1,6 @@
 {
   "about": "GraphQL documents of the public frontend (../frontend, read-only). Re-record with npm run fixtures:frontend:record; never edit by hand.",
-  "frontendCommit": "dd60cb1e3ae8e08d4e331d507f5ec7ac701e74e9",
+  "frontendCommit": "d53bb0f4b6ca581a76d113f3690cf63724769ddd",
   "frontendDocumentFilesDirty": false,
   "interpolations": { "settingsQueryPartial": "graphql/settings.ts" },
   "documents": [
@@ -104,7 +104,7 @@
     },
     {
       "name": "pageQuery",
-      "file": "components/modules/page.tsx",
+      "file": "components/modules/pageQuery.ts",
       "operation": "query",
       "operationName": null,
       "rootFields": ["frontendSettings", "page"],

@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { ImageStatus } from "../../support/factories";
+import { suggestionClaimKey } from "../../support/suggestion-claim";
 import { hashPassword } from "../../support/passwords";
 import { berlin } from "../../support/time";
 import { EVENT_SUGGESTION } from "./documents";
@@ -87,17 +88,18 @@ describe("eventSuggestion nested writes to users", () => {
       role: "editor",
       ownsSubmittedSuggestions: true,
     });
-    const { id: imageId } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
     });
+    const { id: imageId } = image;
     const before = await testDb().user.findUnique({ where: { id: owner.id } });
 
     await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
         heroImage: {
-          connect: { id: imageId },
+          connect: { id: imageId, claimKey: await suggestionClaimKey(image) },
           update: {
             owner: {
               update: {
@@ -127,11 +129,12 @@ describe("eventSuggestion nested writes through the other relations of the hero 
       ownsSubmittedSuggestions: true,
     });
     const staff = getBaseline().users.editor;
-    const { id: imageId } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
     });
+    const { id: imageId } = image;
     await testDb().user.update({
       where: { id: staff.id },
       data: { profileImageId: imageId },
@@ -141,7 +144,7 @@ describe("eventSuggestion nested writes through the other relations of the hero 
     const res = await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
         heroImage: {
-          connect: { id: imageId },
+          connect: { id: imageId, claimKey: await suggestionClaimKey(image) },
           update: {
             profileImageUsers: {
               update: {
@@ -173,17 +176,18 @@ describe("eventSuggestion nested writes through the other relations of the hero 
       role: "editor",
       ownsSubmittedSuggestions: true,
     });
-    const { id: imageId } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
     });
+    const { id: imageId } = image;
     const usersBefore = await testDb().user.count();
 
     const res = await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
         heroImage: {
-          connect: { id: imageId },
+          connect: { id: imageId, claimKey: await suggestionClaimKey(image) },
           update: {
             heroImageEvents: {
               create: [

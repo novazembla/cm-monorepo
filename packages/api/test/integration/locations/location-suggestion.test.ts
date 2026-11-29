@@ -14,6 +14,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApi, type TestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
 import { ImageStatus, PublishStatus } from "../../support/factories";
+import { suggestionClaimKey } from "../../support/suggestion-claim";
 import {
   featureCollection,
   geocoderConfig,
@@ -261,17 +262,18 @@ describe("suggestion nested writes to users", () => {
       role: "editor",
       ownsSubmittedSuggestions: true,
     });
-    const { id: imageId } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
     });
+    const { id: imageId } = image;
     const before = await testDb().user.findUnique({ where: { id: owner.id } });
 
     await api.gql(LOCATION_SUGGESTION, {
       data: suggestion({
         heroImage: {
-          connect: { id: imageId },
+          connect: { id: imageId, claimKey: await suggestionClaimKey(image) },
           update: {
             owner: {
               update: {
@@ -300,11 +302,12 @@ describe("suggestion nested writes through the other relations of the hero image
       ownsSubmittedSuggestions: true,
     });
     const staff = await f.user({ role: "editor" });
-    const { id: imageId } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
     });
+    const { id: imageId } = image;
     await testDb().user.update({
       where: { id: staff.id },
       data: { profileImageId: imageId },
@@ -314,7 +317,7 @@ describe("suggestion nested writes through the other relations of the hero image
     const res = await api.gql(LOCATION_SUGGESTION, {
       data: suggestion({
         heroImage: {
-          connect: { id: imageId },
+          connect: { id: imageId, claimKey: await suggestionClaimKey(image) },
           update: {
             profileImageUsers: {
               update: {

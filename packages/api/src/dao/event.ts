@@ -343,8 +343,8 @@ const eventDeclaration: ModelDeclaration<Event> = {
     },
   },
 
-  afterWrite: async (event, action) => {
-    if (action === "create") await daoEventUpdateBeginAndEnd(event.id);
+  afterWrite: async (event, action, client) => {
+    if (action === "create") await daoEventUpdateBeginAndEnd(event.id, client);
   },
 
   lockOnUpdate: true,

@@ -2,8 +2,7 @@ import type { Location } from "../generated/prisma/client.js";
 import {
   daoUserQueryFirst,
   daoLocation,
-  daoImage,
-  daoImageAssertSuggestionImage,
+  daoImageClaimSuggestionImage,
   parseSuggestionInput,
 } from "../dao/index.js";
 import httpStatus from "http-status";
@@ -15,6 +14,7 @@ import {
   geocodingGetBestMatchingLocation,
 } from "../utils/geocoding/index.js";
 import { getApiConfig } from "../config/index.js";
+import { getPrismaClient } from "../db/client.js";
 import { sendEmail } from "./serviceEmail.js";
 import { getSettings } from "./serviceSetting.js";
 
@@ -67,11 +67,8 @@ export const locationSuggestionCreate = async (
     );
   }
 
-  // nothing is geocoded or written before the relation inputs and the image are known to be fine
+  // the relation inputs are checked first; the image is claimed in the transaction below, together with the location
   parseSuggestionInput("Location", data);
-
-  if (data?.heroImage?.connect?.id)
-    await daoImageAssertSuggestionImage(data.heroImage.connect.id);
 
   const geoCodeCandidates = await geocodingGetAddressCandidates(data.address);
   const point = geocodingGetBestMatchingLocation(
@@ -86,31 +83,37 @@ export const locationSuggestionCreate = async (
   };
 
   // an anonymous visitor has no right to create a location: the service sets
-  // the owner and the status itself
-  const location = await daoLocation.create(defineSystemAbility(), {
-    ...data,
-    heroImage: data?.heroImage?.connect?.id
-      ? {
-          connect: {
-            id: data?.heroImage?.connect?.id,
-          },
-        }
-      : undefined,
-    status: PublishStatus.SUGGESTION,
-    owner: {
-      connect: {
-        id: locationOwner.id,
-      },
-    },
-  });
+  // the owner and the status itself. Taking the image over is part of the
+  // suggestion: both are stored together, or neither.
+  const location = await getPrismaClient().$transaction(async (tx) => {
+    if (data?.heroImage?.connect?.id)
+      await daoImageClaimSuggestionImage(
+        tx,
+        data.heroImage.connect,
+        data.heroImage.update
+      );
 
-  if (location?.id && data?.heroImage?.connect?.id) {
-    // the suggester is not logged in: taking the image over is part of the suggestion
-    await daoImage.update(defineSystemAbility(), data?.heroImage?.connect?.id, {
-      ...data?.heroImage?.update,
-      type: "image",
-    });
-  }
+    return daoLocation.create(
+      defineSystemAbility(),
+      {
+        ...data,
+        heroImage: data?.heroImage?.connect?.id
+          ? {
+              connect: {
+                id: data?.heroImage?.connect?.id,
+              },
+            }
+          : undefined,
+        status: PublishStatus.SUGGESTION,
+        owner: {
+          connect: {
+            id: locationOwner.id,
+          },
+        },
+      },
+      { client: tx }
+    );
+  });
 
   if (location?.id) {
     await sendEmailSuggestionConfirmation(location.id);

@@ -287,7 +287,10 @@ describe("the shapes the admin app and the public site send", () => {
       parseSuggestionInput("Event", {
         terms: { connect: [] },
         dates: { create: dates },
-        heroImage: { connect: { id: 3 }, update: text },
+        heroImage: {
+          connect: { id: 3, claimKey: "key-of-the-upload" },
+          update: text,
+        },
       })
     ).not.toThrow();
     expect(() =>

@@ -10,6 +10,10 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { ImageStatus } from "../../support/factories";
+import { failCall, holdCall, apiModule } from "../../support/interleave";
+import { fixtureImages } from "../../support/images";
+import { upload } from "../../support/uploads";
+import { suggestionClaimKey } from "../../support/suggestion-claim";
 import { berlin } from "../../support/time";
 import { EVENT_SUGGESTION } from "./documents";
 
@@ -49,12 +53,13 @@ describe("eventSuggestion hero image", () => {
     const f = getFactories();
     await f.user({ role: "editor", ownsSubmittedSuggestions: true });
     const { editor } = getBaseline().users;
-    const { id } = await f.image({ ownerId: editor.id });
+    const image = await f.image({ ownerId: editor.id });
+    const { id } = image;
     const before = await testDb().image.findUnique({ where: { id } });
 
     await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
-        connect: { id },
+        connect: { id, claimKey: await suggestionClaimKey(image) },
         update: {
           alt_de: "overwritten by a suggestion",
           status: ImageStatus.DELETED,
@@ -80,15 +85,16 @@ describe("eventSuggestion hero image", () => {
       role: "editor",
       ownsSubmittedSuggestions: true,
     });
-    const { id } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
     });
+    const { id } = image;
 
     const res = await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
-        connect: { id },
+        connect: { id, claimKey: await suggestionClaimKey(image) },
         update: { alt_de: "Hof im Sommer", credits_de: "Nachbarschaft" },
       }),
     });
@@ -109,10 +115,13 @@ describe("eventSuggestion hero image: what a suggestion may name", () => {
     const api = await startTestApi();
     const f = getFactories();
     await f.user({ role: "editor", ownsSubmittedSuggestions: true });
-    const { id } = await f.image({ ownerId: getBaseline().users.editor.id });
+    const image = await f.image({ ownerId: getBaseline().users.editor.id });
+    const { id } = image;
 
     const res = await api.gql(EVENT_SUGGESTION, {
-      data: suggestion({ connect: { id } }),
+      data: suggestion({
+        connect: { id, claimKey: await suggestionClaimKey(image) },
+      }),
     });
 
     expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
@@ -127,16 +136,17 @@ describe("eventSuggestion hero image: what a suggestion may name", () => {
       role: "editor",
       ownsSubmittedSuggestions: true,
     });
-    const { id } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
     });
+    const { id } = image;
     const before = await testDb().image.findUnique({ where: { id } });
 
     const res = await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
-        connect: { id },
+        connect: { id, claimKey: await suggestionClaimKey(image) },
         update: {
           alt_de: "Hof",
           status: ImageStatus.DELETED,
@@ -158,15 +168,16 @@ describe("eventSuggestion hero image: what a suggestion may name", () => {
       role: "editor",
       ownsSubmittedSuggestions: true,
     });
-    const { id } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
     });
+    const { id } = image;
 
     const res = await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
-        connect: { id },
+        connect: { id, claimKey: await suggestionClaimKey(image) },
         update: {
           cropPosition: 0,
           alt_de: "Hof",
@@ -191,7 +202,7 @@ describe("eventSuggestion hero image: what a suggestion may name", () => {
     });
   });
 
-  it("[BUG] KB-13301 an anonymous eventSuggestion cannot take over the pending suggestion image of another visitor that it only knows by id", async () => {
+  it("an anonymous eventSuggestion cannot take over the pending suggestion image of another visitor that it only knows by id", async () => {
     const api = await startTestApi();
     const f = getFactories();
     const owner = await f.user({
@@ -219,6 +230,167 @@ describe("eventSuggestion hero image: what a suggestion may name", () => {
       type: "suggestion",
     });
     expect(await testDb().event.count()).toBe(0);
+  });
+
+  it("an anonymous eventSuggestion takes over an image it uploaded through /suggestionImage with the key of the upload answer", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    await f.user({ role: "editor", ownsSubmittedSuggestions: true });
+    const img = await fixtureImages();
+    const uploaded = await upload(api, "/suggestionImage", {
+      file: { path: img.jpeg, type: "image/jpeg" },
+    });
+    const { id, claimKey } = uploaded.json<{ id: number; claimKey: string }>();
+
+    const res = await api.gql(EVENT_SUGGESTION, {
+      data: suggestion({
+        connect: { id, claimKey },
+        update: { alt_de: "Hof im Sommer" },
+      }),
+    });
+
+    expect(res.errors).toBeUndefined();
+    expect((await testDb().event.findFirst())?.heroImageId).toBe(id);
+    expect(await testDb().image.findUnique({ where: { id } })).toMatchObject({
+      alt_de: "Hof im Sommer",
+      type: "image",
+    });
+  });
+
+  it("an anonymous eventSuggestion that names a suggestion image with its id and its nanoid as key is refused: no event stored, image unchanged", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const image = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
+    const before = await testDb().image.findUnique({ where: { id: image.id } });
+
+    const res = await api.gql(EVENT_SUGGESTION, {
+      data: suggestion({
+        connect: { id: image.id, claimKey: image.nanoid },
+        update: { alt_de: "Übernommen" },
+      }),
+    });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+    expect(res.errors?.[0]?.message).toBe("Invalid heroImage input");
+    expect(await testDb().event.count()).toBe(0);
+    expect(
+      await testDb().image.findUnique({ where: { id: image.id } })
+    ).toEqual(before);
+  });
+
+  it("an anonymous eventSuggestion that names a suggestion image with the key of another suggestion image is refused: no event stored, both images unchanged", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const mine = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
+    const other = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
+    const before = await testDb().image.findMany({ orderBy: { id: "asc" } });
+
+    const res = await api.gql(EVENT_SUGGESTION, {
+      data: suggestion({
+        connect: { id: other.id, claimKey: await suggestionClaimKey(mine) },
+        update: { alt_de: "Übernommen" },
+      }),
+    });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
+    expect(await testDb().event.count()).toBe(0);
+    expect(await testDb().image.findMany({ orderBy: { id: "asc" } })).toEqual(
+      before
+    );
+  });
+
+  it("two simultaneous eventSuggestions with the right key for one image store exactly one event", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const image = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+    });
+    const hero = {
+      connect: { id: image.id, claimKey: await suggestionClaimKey(image) },
+      update: { alt_de: "Hof" },
+    };
+    // different titles and slugs: only the claim can refuse one of them
+    const named = (heroImage: unknown, name: string) => ({
+      ...suggestion(heroImage),
+      title: { de: `Titel ${name}`, en: `Title ${name}` },
+      slug: { de: `titel-${name}`, en: `title-${name}` },
+    });
+    const claimKeys = await apiModule<
+      typeof import("../../../src/utils/imageClaimKey")
+    >("utils/imageClaimKey");
+    // held after the claim has read the image and before it writes
+    const hold = holdCall(claimKeys, "imageClaimKeyMatches");
+
+    // the first suggestion stops after it read the image and before it writes; the second one runs through
+    const first = api.gql(EVENT_SUGGESTION, { data: named(hero, "first") });
+    await hold.reached;
+    const second = await api.gql(EVENT_SUGGESTION, {
+      data: named(hero, "second"),
+    });
+    hold.release();
+    const firstAnswer = await first;
+
+    expect(second.errors).toBeUndefined();
+    expect(firstAnswer.errors?.[0]?.message).toBe("Invalid heroImage input");
+    expect(await testDb().event.count()).toBe(1);
+  });
+
+  it("an eventSuggestion that fails after it claimed the image stores no event and leaves the image a suggestion image", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const owner = await f.user({
+      role: "editor",
+      ownsSubmittedSuggestions: true,
+    });
+    const image = await f.image({
+      ownerId: owner.id,
+      type: "suggestion",
+      status: ImageStatus.UPLOADED,
+      alt: { de: "Hochgeladen", en: "Uploaded" },
+    });
+    const before = await testDb().image.findUnique({ where: { id: image.id } });
+    const eventDao =
+      await apiModule<typeof import("../../../src/dao/event")>("dao/event");
+    failCall(eventDao.daoEvent, "create");
+
+    const res = await api.gql(EVENT_SUGGESTION, {
+      data: suggestion({
+        connect: { id: image.id, claimKey: await suggestionClaimKey(image) },
+        update: { alt_de: "Übernommen" },
+      }),
+    });
+
+    expect(res.errors).toBeDefined();
+    expect(await testDb().event.count()).toBe(0);
+    expect(
+      await testDb().image.findUnique({ where: { id: image.id } })
+    ).toEqual(before);
   });
 });
 
@@ -257,17 +429,21 @@ describe("eventSuggestion dates", () => {
       role: "editor",
       ownsSubmittedSuggestions: true,
     });
-    const { id } = await f.image({
+    const image = await f.image({
       ownerId: owner.id,
       type: "suggestion",
       status: ImageStatus.UPLOADED,
       alt: { de: "Hochgeladen", en: "Uploaded" },
     });
+    const { id } = image;
     const before = await testDb().image.findUnique({ where: { id } });
 
     const res = await api.gql(EVENT_SUGGESTION, {
       data: {
-        ...suggestion({ connect: { id }, update: { alt_de: "Übernommen" } }),
+        ...suggestion({
+          connect: { id, claimKey: await suggestionClaimKey(image) },
+          update: { alt_de: "Übernommen" },
+        }),
         dates: {
           create: [
             {

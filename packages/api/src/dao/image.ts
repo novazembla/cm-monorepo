@@ -6,6 +6,7 @@ import type { AppAbility } from "@culturemap/core";
 
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import { imageClaimKeyMatches } from "../utils/imageClaimKey.js";
 import { logger } from "../services/serviceLogging.js";
 import {
   abilityWhere,
@@ -61,18 +62,34 @@ const imageDeclaration: ModelDeclaration<Image> = {
 export const daoImage = defineModelDao<Image>(imageDeclaration);
 
 /**
- * A public suggestion can only name the image that a visitor uploaded for a
- * suggestion and that no record uses yet: such an image has the type
- * "suggestion" until a suggestion takes it over. Any other image is refused.
+ * A public suggestion takes over the image that its visitor uploaded for a
+ * suggestion: the image has the type "suggestion" until then, and only the key
+ * that the upload answered opens it. Taking over is one conditional update, so
+ * of two suggestions that name the same image only one wins. It runs inside
+ * the transaction that stores the suggestion; any refusal ends that
+ * transaction and nothing is stored.
  */
-export const daoImageAssertSuggestionImage = async (
-  id: number
+export const daoImageClaimSuggestionImage = async (
+  client: unknown,
+  connect: { id: number; claimKey?: unknown },
+  update: Record<string, unknown> = {}
 ): Promise<void> => {
-  const image = await imageDeclaration
-    .delegate()
-    .findUnique({ where: { id }, select: { type: true } });
+  const delegate = imageDeclaration.delegate(client);
 
-  if (image?.type !== "suggestion") throw invalidInput("heroImage");
+  const image = await delegate.findUnique({
+    where: { id: connect.id },
+    select: { id: true, nanoid: true },
+  });
+
+  if (!image || !(await imageClaimKeyMatches(image, connect.claimKey)))
+    throw invalidInput("heroImage");
+
+  const { count } = await delegate.updateMany({
+    where: { id: connect.id, type: "suggestion" },
+    data: { ...update, type: "image" },
+  });
+
+  if (count !== 1) throw invalidInput("heroImage");
 };
 
 /** only what the upload status screen needs */
@@ -151,7 +168,7 @@ export const daoImageChangeOwner = (
 
 const defaults = {
   daoImage,
-  daoImageAssertSuggestionImage,
+  daoImageClaimSuggestionImage,
   daoImageSetToDelete,
   daoImageGetStatusById,
   daoImageChangeOwner,
