@@ -100,6 +100,7 @@ Contents: runbook §6. In practice:
 - **A race test must fail for the race, not for a side clash:** two concurrent writes in one test need distinct unique values (slugs), or the "one stored" assertion passes on a unique-constraint refusal. Prove the red against the naive version.
 - **Other sessions commit on the shared branch** (the owner, or a session acting on leads). After each agent, compare `git log` and the reflog in both repos with what you committed, and read the foreign commit before building on it.
 - **The website's `staging` may be red before the round starts** (a commit of another session changed what a page renders). With no baseline, read a failing website test's history (`git log -S`) before treating it as the step's regression.
+- **Seed coordinates come from a lookup, never from memory:** a worker that adds an address to the dev seed writes its point from the geocode script or from a point the seed already stores for that address; the brief says so. In round `highlight-place` two hand-written points were 0.7 and 1 km off and the reviewer sent them back.
 - **Expected noise:** thousands of Emotion `:first-child` SSR warnings in test logs (harmless). Known flakes: `docs/testing/flaky-tests.md`.
 
 ## 8. Talking to the owner

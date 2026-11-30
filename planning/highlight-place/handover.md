@@ -61,6 +61,8 @@ None changed.
 
 - WP2 (owner, after the first handover): the dev seed's highlights are, in order: `Location: complete`, `Location: two paragraph description`, `Event: no location (address only)` (no point), `Event: homepage highlight` (own place), the tour highlight, `filler-30`, `Event: expired homepage highlight`. `dev-seed.test.ts` reads the shifted positions; the highlight count is 7. WP2 ran T2 (`integration`, `unit`: 3459 passed, only KB-21720 failing), no full gate and no separate reviewer (seed data only; the orchestrator read the diff).
 
+Owner, at the close: the handover is accepted as it stands, so the town hall venue and the Alt-Friedrichsfelde 90 address stay.
+
 ## 11. Not verified
 - No visual run: no admin change, and the visual homepage scenario (`e2e/support/scenarios.ts`) builds its own highlights from factories, not from the dev seed.
-- The website's `test:e2e` against `staging` is the website's next step, after re-recording its world.
+- The website re-recorded its world from `54f44854` and ran its `test:e2e` against it: 23 of 23 passed (reported by the website's session).
