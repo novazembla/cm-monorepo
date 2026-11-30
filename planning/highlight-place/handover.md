@@ -39,6 +39,7 @@ None.
 |---|---|---|
 | plan | `152ae952` | plan and decisions |
 | WP1 | `44e24a72` | event highlights answer `hasOwnPlace`, `lat`, `lng`; rule line; dev seed |
+| WP2 | `65c21b37` | dev seed: `Event: no location (address only)` is the third homepage highlight (no point) |
 
 ## 7. Dependency versions
 None changed.
@@ -57,6 +58,8 @@ None changed.
 - Own place: Zwieseler Straße 4, 10318, at the point the seed already stores for that address.
 - `Location: two paragraph description`: Alt-Friedrichsfelde 90, 10315, 52.510144 / 13.517405. Looked up by hand with Nominatim, using the geocode script's query. The address is a real shop about 1.5 km from Schloss Friedrichsfelde; no free address near the palace was found.
 - The seed's deliberate `Location: no coordinates` record is unchanged (owner: fix the seed only).
+
+- WP2 (owner, after the first handover): the dev seed's highlights are, in order: `Location: complete`, `Location: two paragraph description`, `Event: no location (address only)` (no point), `Event: homepage highlight` (own place), the tour highlight, `filler-30`, `Event: expired homepage highlight`. `dev-seed.test.ts` reads the shifted positions; the highlight count is 7. WP2 ran T2 (`integration`, `unit`: 3459 passed, only KB-21720 failing), no full gate and no separate reviewer (seed data only; the orchestrator read the diff).
 
 ## 11. Not verified
 - No visual run: no admin change, and the visual homepage scenario (`e2e/support/scenarios.ts`) builds its own highlights from factories, not from the dev seed.
