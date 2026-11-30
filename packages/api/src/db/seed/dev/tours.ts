@@ -191,7 +191,7 @@ export async function seedTours(
     "complete",
     t("complete"),
     [
-      "feature-complete",
+      fillerKey("Erlöserkirche Lichtenberg"),
       fillerKey("Stasi-Museum"),
       "venue-37051",
       fillerKey("Dorfkirche Lichtenberg"),

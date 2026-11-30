@@ -725,6 +725,34 @@ describe("dev seed", () => {
         lng: null,
         location: null,
       });
+    // the highlighted tour does not start on the point of a feature location (the homepage would show two items on one spot)
+    const tourStops = await db.tourStop.findMany({
+      where: { tour: { title_en: "Tour: complete (EN)" } },
+      orderBy: { number: "asc" },
+      select: { location: { select: { lat: true, lng: true } } },
+    });
+    const featurePoints = (
+      await db.location.findMany({
+        where: { title_en: { startsWith: "AAA Location:" } },
+        select: { lat: true, lng: true },
+      })
+    ).map((l) => `${l.lat},${l.lng}`);
+    const firstStop = tourStops[0]?.location;
+    expect
+      .soft({
+        stops: tourStops.length,
+        firstStopHasPoint:
+          typeof firstStop?.lat === "number" &&
+          typeof firstStop?.lng === "number",
+        firstStopAtFeaturePoint: featurePoints.includes(
+          `${firstStop?.lat},${firstStop?.lng}`
+        ),
+      })
+      .toEqual({
+        stops: 4,
+        firstStopHasPoint: true,
+        firstStopAtFeaturePoint: false,
+      });
     const highlightRow = await db.event.findFirst({
       where: { title_en: "Event: homepage highlight (EN)" },
     });
