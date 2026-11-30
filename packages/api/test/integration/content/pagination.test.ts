@@ -17,6 +17,23 @@ const rowsFor = (ownerId: number) =>
     title_en: `Row ${i + 1}`,
   }));
 
+// The public event list answers current events only (last day not over in Berlin), so the event rows
+// get a last date well in the future, and the expected ids are the current events of the database.
+const IN_A_MONTH = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+const eventRowsFor = (ownerId: number) =>
+  rowsFor(ownerId).map((row) => ({ ...row, lastEventDate: IN_A_MONTH }));
+const currentEventIds = async () =>
+  (
+    await testDb().event.findMany({
+      where: {
+        status: PublishStatus.PUBLISHED,
+        lastEventDate: { gte: new Date() },
+      },
+      orderBy: { id: "asc" },
+      select: { id: true },
+    })
+  ).map((r) => r.id);
+
 const ids = (items: { id: number }[] | null | undefined) =>
   (items ?? []).map((x) => x.id);
 
@@ -24,14 +41,10 @@ describe("list pagination above the maximum page size", () => {
   it("page 0 of pageSize 501 returns the first 500 events", async () => {
     const api = await startTestApi();
     await testDb().event.createMany({
-      data: rowsFor(getBaseline().users.editor.id),
+      data: eventRowsFor(getBaseline().users.editor.id),
     });
-    const all = (
-      await testDb().event.findMany({
-        orderBy: { id: "asc" },
-        select: { id: true },
-      })
-    ).map((r) => r.id);
+    const all = await currentEventIds();
+    expect(all.length).toBeGreaterThanOrEqual(501);
 
     const res = await api.gql(
       'query { events(pageIndex: 0, pageSize: 501, orderBy: { id: "asc" }) { events { id } } }'
@@ -43,14 +56,10 @@ describe("list pagination above the maximum page size", () => {
   it("page 1 of pageSize 501 returns the events after the first 500 (events)", async () => {
     const api = await startTestApi();
     await testDb().event.createMany({
-      data: rowsFor(getBaseline().users.editor.id),
+      data: eventRowsFor(getBaseline().users.editor.id),
     });
-    const all = (
-      await testDb().event.findMany({
-        orderBy: { id: "asc" },
-        select: { id: true },
-      })
-    ).map((r) => r.id);
+    const all = await currentEventIds();
+    expect(all.length).toBeGreaterThanOrEqual(501);
 
     const res = await api.gql(
       'query { events(pageIndex: 1, pageSize: 501, orderBy: { id: "asc" }) { events { id } } }'

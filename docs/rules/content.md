@@ -25,6 +25,9 @@ An event has a free-text address and a full address. The full address has the fi
 - The berlin.de sync and the CSV import never write them.
 - `frontendSettings.eventPlaceTermId` answers the id of the "Veranstaltungsort" term from the setting of that name (a whole number, stored as a number or as text), else null. The "Veranstaltungsort" term is an ordinary Einrichtungsart term that any location may carry. Every event with its own place counts as having it, without storing it on the event.
 
+**Public event list**
+- The public event list (events for a caller who reads published events only) answers an event while it is published and its last day is not over in Berlin, the condition the map and quick search use. An event without dates is not listed. The lists of editors, administrators and contributors are unchanged. `event(slug)` is unchanged: a past event's page stays reachable.
+
 **Event locations on the map**
 - An event with its own place is a point on the map (`/geojson`) while it is published, has a point, and its last day is not over in Berlin. An event without dates is not on the map. Unpublishing, trashing or deleting the event takes it off the map. The map's answer is cached for up to 10 minutes. Quick search uses the same visibility condition.
 - A click on the point shows the event.

@@ -24,6 +24,7 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - `schema/homepage.ts`: the curated homepage events select no `hasOwnPlace`, so `Event.hasOwnPlace` answers null there (the website's homepage cards do not ask for it today; round `event-place`).
 - `scripts/import.berlin.de.calendar.ts › processEvent` writes only the free-text `address`, although the feed sends the venue's street, house number, post code and city separately. Filling an empty `fullAddress` from them would let the free-text field retire (owner, round `event-place` D15: not now; design §9 kept the sync away from the new fields).
 - `routes/geojson.ts`: an uncached or drill-down request now runs up to three more queries in a row for the event pins; the event branch could run alongside the location query (round `event-place`).
+- `lastEventDate` is the latest `EventDate.date`, the start day of a date, so a single date spanning several days (the seed's multi-day event) may count as over after its first day. That affects the public event list, the map, search and the trash cron. Not checked (round `event-city`).
 
 ## Admin app
 - **Sorting of the event list** (owner, 2026-11-29; found by reading the code, not yet tested). The list opens sorted by last update, newest first (`apps/backend/src/modules/Events/Index.tsx › intitalTableState`); ID, Last update, Status and Title can be sorted by clicking, and a third click removes the sort. Points to check, and to record as bugs where they hold:

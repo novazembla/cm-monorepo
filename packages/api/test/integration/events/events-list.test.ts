@@ -4,11 +4,12 @@
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
-import { getBaseline, getFactories } from "../../support/db";
+import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import {
   EVENTS_INDEX_QUERY,
   EVENTS_WITH_RELATIONS_QUERY,
+  EVENT_BY_SLUG_QUERY,
   eventsSearchGQL,
 } from "./documents";
 import { idsOf } from "./helpers";
@@ -373,5 +374,152 @@ describe("events: relations", () => {
       pubLoc,
       draftLoc,
     ]);
+  });
+});
+
+/** Berlin calendar day of today, shifted by `offset` days, as "YYYY-MM-DD". */
+const berlinDay = (offset = 0): string => {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin",
+  }).format(new Date());
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10);
+};
+
+const WEBSITE_WHERE = () => ({
+  dates: { some: { date: { lt: `${berlinDay(100)}T00:00:00.000Z` } } },
+});
+
+describe("events: the public list leaves out past events", () => {
+  const seed = async () => {
+    const f = getFactories();
+    const published = PublishStatus.PUBLISHED;
+    const past = await f.event({
+      status: published,
+      dates: [{ day: berlinDay(-1) }],
+    });
+    const today = await f.event({
+      status: published,
+      dates: [{ day: berlinDay(0) }],
+    });
+    const mixed = await f.event({
+      status: published,
+      dates: [{ day: berlinDay(-5) }, { day: berlinDay(5) }],
+    });
+    const undated = await f.event({ status: published, dates: [] });
+    return {
+      past: past.id,
+      today: today.id,
+      mixed: mixed.id,
+      undated: undated.id,
+    };
+  };
+
+  it("anonymous callers get events whose last day is not over, and totalCount agrees", async () => {
+    const api = await startTestApi();
+    const ids = await seed();
+
+    const res = await api.gql(LIST, {});
+    expect(res.errors).toBeUndefined();
+    const rows = idsOf(res.data?.events?.events);
+    expect(new Set(rows)).toEqual(new Set([ids.today, ids.mixed]));
+    expect(res.data?.events?.totalCount).toBe(rows.length);
+  });
+
+  it("the website's date bound does not bring a past event back", async () => {
+    const api = await startTestApi();
+    const ids = await seed();
+
+    const res = await api.gql(LIST, { where: WEBSITE_WHERE() });
+    expect(res.errors).toBeUndefined();
+    const rows = idsOf(res.data?.events?.events);
+    expect(new Set(rows)).toEqual(new Set([ids.today, ids.mixed]));
+    expect(res.data?.events?.totalCount).toBe(rows.length);
+  });
+
+  it("a public where cannot widen the list to a past event", async () => {
+    const api = await startTestApi();
+    const ids = await seed();
+
+    for (const where of [
+      { OR: [{ id: ids.past }, { id: ids.today }] },
+      { lastEventDate: { lt: new Date().toISOString() } },
+      { AND: { id: ids.past } },
+    ]) {
+      const res = await api.gql(LIST, { where });
+      expect(res.errors, JSON.stringify(where)).toBeUndefined();
+      expect(
+        idsOf(res.data?.events?.events),
+        JSON.stringify(where)
+      ).not.toContain(ids.past);
+    }
+  });
+
+  it.each([5, true])(
+    "a public where that is no object (%s) is still refused",
+    async (where) => {
+      const api = await startTestApi();
+      await seed();
+
+      const res = await api.gql(LIST, { where });
+      expect({
+        message: res.errors?.[0]?.message,
+        code: res.errors?.[0]?.extensions?.code,
+      }).toEqual({ message: "Invalid where input", code: "BAD_USER_INPUT" });
+    }
+  );
+
+  it("an editor still lists the past event", async () => {
+    const api = await startTestApi();
+    const ids = await seed();
+
+    const editor = await api.loginAs("editor");
+    const res = await api.gql(LIST, {}, { as: editor });
+    expect(res.errors).toBeUndefined();
+    expect(idsOf(res.data?.events?.events)).toEqual(
+      expect.arrayContaining([ids.past, ids.today, ids.mixed, ids.undated])
+    );
+    expect(res.data?.events?.totalCount).toBe(4);
+  });
+
+  it("event(slug) of a past event still answers it to an anonymous caller", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const past = await f.event({
+      status: PublishStatus.PUBLISHED,
+      slug: { de: "vergangen", en: "past" },
+      dates: [{ day: berlinDay(-1) }],
+    });
+
+    const res = await api.gql(EVENT_BY_SLUG_QUERY, { slug: "vergangen" });
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.event?.id).toBe(past.id);
+  });
+
+  it("an event whose last date is today at 00:00 Berlin is listed, one instant earlier is not", async () => {
+    const api = await startTestApi();
+    const f = getFactories();
+    const today = await f.event({
+      status: PublishStatus.PUBLISHED,
+      dates: [{ day: berlinDay(0) }],
+    });
+    const before = await f.event({
+      status: PublishStatus.PUBLISHED,
+      dates: [{ day: berlinDay(0) }],
+    });
+    const boundary = (
+      await testDb().event.findUniqueOrThrow({
+        where: { id: today.id },
+      })
+    ).lastEventDate as Date;
+    await testDb().event.update({
+      where: { id: before.id },
+      data: { lastEventDate: new Date(boundary.getTime() - 1) },
+    });
+
+    const res = await api.gql(LIST, {});
+    expect(res.errors).toBeUndefined();
+    expect(idsOf(res.data?.events?.events)).toEqual([today.id]);
+    expect(res.data?.events?.totalCount).toBe(1);
   });
 });

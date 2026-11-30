@@ -12,7 +12,12 @@ import {
   selectedSubFields,
   singleRecordWhere,
 } from "./helpers/index.js";
-import { daoEvent, parseEventPlaceInput } from "../dao/index.js";
+import {
+  daoEvent,
+  daoEventCurrentWhere,
+  parseEventPlaceInput,
+} from "../dao/index.js";
+import { readShape } from "../dao/ability.js";
 import {
   eventCreate,
   eventSuggestionCreate,
@@ -210,8 +215,27 @@ builder.queryFields((t) => ({
       let totalCount;
       let events;
 
+      // The public sees an event until its last day is over in Berlin, like the
+      // map and quick search. One condition serves the count and the rows. The
+      // client's own keys stay at the top level, so the read rules still drop a
+      // `status` the client sends; its `AND` is kept inside ours. A `where` that
+      // is no object goes on unchanged, so the filter check still refuses it.
+      const clientWhere = args.where ?? {};
+      const mergeable =
+        typeof clientWhere === "object" && !Array.isArray(clientWhere);
+      const { AND: clientAnd, ...clientRest } = (
+        mergeable ? clientWhere : {}
+      ) as Record<string, unknown>;
+      const where =
+        mergeable && readShape(ctx.ability, "Event").publishedOnly
+          ? {
+              ...clientRest,
+              AND: [...[clientAnd ?? []].flat(), daoEventCurrentWhere()],
+            }
+          : args.where;
+
       if (selected.has("totalCount")) {
-        totalCount = await daoEvent.count(ctx.ability, args.where);
+        totalCount = await daoEvent.count(ctx.ability, where);
 
         if (totalCount === 0)
           return {
@@ -224,7 +248,7 @@ builder.queryFields((t) => ({
         const fields = selectedSubFields(info, "events") ?? new Set<string>();
 
         events = await daoEvent.query(ctx.ability, {
-          where: args.where,
+          where,
           include: daoEvent.includeFor("list", ctx.ability, fields),
           orderBy: args.orderBy,
           pageIndex: args.pageIndex as number,
