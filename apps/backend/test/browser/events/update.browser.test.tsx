@@ -104,6 +104,15 @@ describe("Events Update: load and submit", () => {
       .toHaveValue("18:00");
   });
 
+  it("an event stored with an empty full address opens with an empty city", async () => {
+    renderUpdate();
+    await expect.element(titleDe()).toHaveValue("Jazzabend");
+
+    await expect
+      .element(page.getByRole("textbox", { name: "City", exact: true }))
+      .toHaveValue("");
+  });
+
   it("UI-c7 submits eventUpdate with locations.set, dates with ids, terms.set and no heroImage", async () => {
     const r = renderUpdate();
     await expect.element(titleDe()).toHaveValue("Jazzabend");

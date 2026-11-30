@@ -87,7 +87,9 @@ export const eventPlaceToFormValues = (
 
 /**
  * The place part of an event save. The full address holds only the fields with text (the stored JSON is
- * replaced as a whole, so a cleared field disappears; no text at all is the empty address). Directions are
+ * replaced as a whole, so a cleared field disappears; no text at all is the empty address). A city alone
+ * is not an address either (the create form pre-fills it with the default city), so it is sent as the
+ * empty address; with any other field filled, the city goes along. Directions are
  * `null` when empty, the point `null` when it is no number. Update sends the checked place terms as `set`;
  * create connects them, and only when there are any.
  */
@@ -100,6 +102,7 @@ export const eventPlaceFromFormValues = (
     const text = values[key];
     if (typeof text === "string" && text.trim() !== "") fullAddress[key] = text;
   }
+  if (Object.keys(fullAddress).join() === "city") delete fullAddress.city;
 
   const directions =
     typeof values.directions === "string" && !isEmptyHtml(values.directions)

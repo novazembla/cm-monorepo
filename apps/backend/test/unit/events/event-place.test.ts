@@ -76,6 +76,35 @@ describe("eventPlaceFromFormValues", () => {
     });
   });
 
+  it.each(["create", "update"] as const)(
+    "%s: a city alone is no full address, so the empty address is sent",
+    (mode) => {
+      for (const values of [
+        { city: "Berlin" },
+        {
+          city: "Berlin",
+          street1: "",
+          houseNumber: "  ",
+          co: "",
+          postCode: "",
+        },
+        { city: "Potsdam" },
+      ])
+        expect(eventPlaceFromFormValues(values, mode).fullAddress).toEqual({});
+    }
+  );
+
+  it.each(["create", "update"] as const)(
+    "%s: a city with any one other field sends both",
+    (mode) => {
+      for (const key of ["street1", "houseNumber", "street2", "co", "postCode"])
+        expect(
+          eventPlaceFromFormValues({ city: "Berlin", [key]: "x" }, mode)
+            .fullAddress
+        ).toEqual({ city: "Berlin", [key]: "x" });
+    }
+  );
+
   it("the point is the number when finite, else null; 0 is a coordinate", () => {
     expect(
       eventPlaceFromFormValues({ lat: 0, lng: 13.4 }, "update")

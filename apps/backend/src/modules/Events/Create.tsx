@@ -121,6 +121,7 @@ export const EventsCreate = () => {
     mode: "onTouched",
     resolver: yupResolver(extendedValidationSchema),
     defaultValues: {
+      city: config.defaultCity,
       dates: [newDateRow()],
     },
   });

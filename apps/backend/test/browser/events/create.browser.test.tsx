@@ -2,6 +2,7 @@
  * WP6 browser: Events Create screen (modules/Events/Create.tsx, docs 04 §4.4 "Create").
  * Test plan Appendix F: UI-c1 … UI-c5.
  */
+import i18n from "i18next";
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
@@ -107,6 +108,47 @@ describe("Events Create", () => {
       new Date(row.end).getMinutes(),
     ]).toEqual([18, 0]);
     expect(new Date(row.date).toDateString()).toBe(new Date().toDateString());
+  });
+
+  it("the city of the full address opens with the default city, in English and German", async () => {
+    renderCreate();
+    const cityField = page.getByRole("textbox", { name: "City", exact: true });
+    await expect.element(cityField).toHaveValue("Berlin");
+
+    await i18n.changeLanguage("de");
+
+    await expect
+      .element(page.getByRole("textbox", { name: "Stadt", exact: true }))
+      .toHaveValue("Berlin");
+  });
+
+  it("a full address with street, house number and postcode sends all four fields with the default city", async () => {
+    const r = renderCreate();
+    await fillRequired();
+    await userEvent.fill(
+      page.getByRole("textbox", { name: "Street (1)" }),
+      "Hauptstrasse"
+    );
+    await userEvent.fill(
+      page.getByRole("textbox", { name: "House Number" }),
+      "12a"
+    );
+    await userEvent.fill(
+      page.getByRole("textbox", { name: "Post Code" }),
+      "10115"
+    );
+
+    await saveDraft().click();
+    await expect.poll(() => r.apollo.callsOf("eventCreate").length).toBe(1);
+
+    expect(
+      r.apollo.lastCall("eventCreate")?.variables.data.fullAddress
+    ).toEqual({
+      street1: "Hauptstrasse",
+      houseNumber: "12a",
+      postCode: "10115",
+      city: "Berlin",
+    });
   });
 
   it("UI-c3 a 'Slug is not unique' error is shown at the slug field", async () => {

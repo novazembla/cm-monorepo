@@ -742,6 +742,26 @@ describe("Events form: creating an event with an own place", () => {
     expect(data.lng).toBeCloseTo(13.405, 6);
   });
 
+  it("with the own place on, the pre-filled city passes and the other required address fields keep their stars and messages", async () => {
+    const r = renderCreate();
+    await expect
+      .element(page.getByRole("checkbox", { name: "Concert" }))
+      .toBeVisible();
+    await expect.element(city()).toHaveValue("Berlin");
+
+    await toggleSwitch(SWITCH);
+    for (const id of ["street1", "houseNumber", "postCode", "city"])
+      await expect.poll(() => hasStar(id), { message: id }).toBe(true);
+    await saveDraft().click();
+
+    for (const field of [street1(), houseNumber(), postCode()]) {
+      await expect.element(field).toBeInvalid();
+      await expect.element(field).toHaveAccessibleDescription(/required/i);
+    }
+    await expect.element(city()).not.toBeInvalid();
+    expect(r.apollo.callsOf("eventCreate")).toHaveLength(0);
+  });
+
   it("an empty form still saves with the place off (three messages as before)", async () => {
     const r = renderCreate();
     await expect
