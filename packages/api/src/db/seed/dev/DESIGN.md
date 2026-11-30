@@ -122,7 +122,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 `Location: DE only` · `Location: EN only` ·
 `Location: long title …` (≈200 characters) · `Location: umlauts äöü ß` (slug transliteration) ·
 `Location: HTML description` (headings, lists, links, bold) ·
-`Location: two paragraph description` (the second homepage highlight: two paragraphs, no image, no map point) ·
+`Location: two paragraph description` (the second homepage highlight: two paragraphs, no image, with an address and a map point) ·
 `Location: visible from next week` · `Location: visible until yesterday` ·
 `Location: used by tour stop` (cannot be deleted: TourStop → Location is `Restrict`) ·
 `Location: many events` (15 linked events) · `Location: hosts own-place events` (Ruschestraße 103; linked to the three `Event: own place, host n`) ·
@@ -141,7 +141,7 @@ one per status: `Location: draft`, `Location: for review`, `Location: rejected`,
 one per status (as for locations, incl. `Event: suggestion`) ·
 `Event: imported from berlin.de` (`isImported`, `meta.event.event_homepage`, `importedEventHash`) ·
 `Event: DE only` · `Event: EN only` · `Event: HTML description` · `Event: long title …` ·
-`Event: homepage highlight` · `Event: expired homepage highlight` (removed by `cronDbClearItems`).
+`Event: homepage highlight` (with its own place, away from its venue) · `Event: expired homepage highlight` (removed by `cronDbClearItems`).
 
 ### Tours
 

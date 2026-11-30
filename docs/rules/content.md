@@ -43,3 +43,4 @@ A page's hero image has no crop-position choice. The stored value is sent back u
 
 **Homepage highlights**
 A highlight row's type is locked while the row links to an item. Clearing the item unlocks it.
+An event highlight also answers whether the event has its own place and a point (`lat`, `lng`) to draw it at: its own point while it has its own place, otherwise the point of the venue shown with it, and none when it has no published venue. The venue stays in `location` as before.

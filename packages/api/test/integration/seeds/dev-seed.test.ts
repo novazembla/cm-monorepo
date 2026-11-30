@@ -682,6 +682,38 @@ describe("dev seed", () => {
         description:
           "Seit vielen Jahren gehört Schloss Friedrichsfelde zu den festen Adressen der Lichtenberger Kulturlandschaft. Das ist ein zweiter Paragraph der als Highlight nur mit einem Leerzeichen getrennt angezeigt werden sollte.",
       });
+    // the homepage highlight event is shown at its own place, away from its venue; the second highlight location has a point
+    const highlightEvent = homepage.data?.homepage?.highlights?.[2];
+    expect
+      .soft({
+        title: highlightEvent?.title?.en,
+        hasOwnPlace: highlightEvent?.hasOwnPlace,
+        ownPoint:
+          typeof highlightEvent?.lat === "number" &&
+          typeof highlightEvent?.lng === "number" &&
+          inArea({ lat: highlightEvent.lat, lng: highlightEvent.lng }),
+        venue:
+          typeof highlightEvent?.location?.lat === "number" &&
+          (highlightEvent.location.lat !== highlightEvent.lat ||
+            highlightEvent.location.lng !== highlightEvent.lng),
+        locationPoint:
+          typeof twoParagraphs?.lat === "number" &&
+          typeof twoParagraphs?.lng === "number" &&
+          inArea({ lat: twoParagraphs.lat, lng: twoParagraphs.lng }),
+      })
+      .toEqual({
+        title: "Event: homepage highlight (EN)",
+        hasOwnPlace: true,
+        ownPoint: true,
+        venue: true,
+        locationPoint: true,
+      });
+    const highlightRow = await db.event.findFirst({
+      where: { title_en: "Event: homepage highlight (EN)" },
+    });
+    expect
+      .soft([highlightEvent?.lat, highlightEvent?.lng])
+      .toEqual([highlightRow?.lat, highlightRow?.lng]);
     const geojson = await api.rest.get("/geojson");
     const mapEventTitles = (geojson.json().features ?? [])
       .filter((f: any) => f.properties?.type === "event")
@@ -716,7 +748,9 @@ describe("dev seed", () => {
         errors: undefined,
         eventPlaceTermId: String(eventPlaceTermId),
         eventColours: ["#7A4FD6"],
-        filtered: ownPlaceTitles.map((x) => ["event", `${x} (EN)`]).sort(),
+        filtered: [...ownPlaceTitles, "Event: homepage highlight"]
+          .map((x) => ["event", `${x} (EN)`])
+          .sort(),
       });
     const total = page4.data?.locations?.totalCount ?? 0;
     expect

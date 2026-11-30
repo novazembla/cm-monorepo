@@ -455,6 +455,9 @@ builder.queryFields((t) => ({
               ]),
               firstEventDate: true,
               lastEventDate: true,
+              hasOwnPlace: true,
+              lat: true,
+              lng: true,
               heroImage: {
                 select: {
                   id: true,
@@ -543,6 +546,15 @@ builder.queryFields((t) => ({
                       asTrimmedText
                     ),
                     dates: item?.dates?.length > 0 ? item?.dates : [],
+                    // the point to draw: the event's own while it has its own
+                    // place, else that of the venue shown in `location`
+                    hasOwnPlace: item?.hasOwnPlace === true,
+                    lat: item?.hasOwnPlace
+                      ? (item?.lat ?? null)
+                      : (item?.locations?.[0]?.lat ?? null),
+                    lng: item?.hasOwnPlace
+                      ? (item?.lng ?? null)
+                      : (item?.locations?.[0]?.lng ?? null),
                     location:
                       item?.locations?.length > 0
                         ? {

@@ -908,7 +908,11 @@ export const FEATURES: FeatureLocation[] = [
   { key: "edgeOfArea", title: "edge of the area" },
   // a homepage highlight: its card text must keep the space between the two paragraphs.
   // Last, so the records before it keep their ids.
-  { key: "twoParagraphs", title: "two paragraph description" },
+  {
+    key: "twoParagraphs",
+    title: "two paragraph description",
+    address: { street: "Alt-Friedrichsfelde", number: "90" },
+  },
 ];
 
 /** Every address that needs coordinates, as the key of assets/coordinates.json. */

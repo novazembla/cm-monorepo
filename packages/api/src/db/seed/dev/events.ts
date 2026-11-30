@@ -47,6 +47,20 @@ export async function seedEventFeatures(ctx: SeedContext) {
     return extra;
   };
 
+  // events with their own place (switch, point, full address): they are points on the map
+  const ownPlace = (
+    street1: string,
+    houseNumber: string,
+    postCode: string,
+    lat: number,
+    lng: number
+  ) => ({
+    hasOwnPlace: true,
+    lat,
+    lng,
+    fullAddress: { street1, houseNumber, postCode, city: "Berlin" },
+  });
+
   const plain = async (
     key: string,
     label: string,
@@ -284,7 +298,12 @@ export async function seedEventFeatures(ctx: SeedContext) {
     "homepageHighlight",
     "homepage highlight",
     [dateRow(day(20), "19:00", "21:00")],
-    { heroPhoto: 24 },
+    {
+      heroPhoto: 24,
+      // held at the town hall, with its own place in Karlshorst, so the homepage shows the difference
+      locationKeys: [AT.rathaus],
+      ...ownPlace("Zwieseler Straße", "4", "10318", 52.486227, 13.539333),
+    },
     i++
   );
   // a past event on the homepage: the cron job cronDbClearItems removes it from the highlights
@@ -340,19 +359,6 @@ export async function seedEventFeatures(ctx: SeedContext) {
     i++
   );
 
-  // events with their own place (switch, point, full address): they are points on the map
-  const ownPlace = (
-    street1: string,
-    houseNumber: string,
-    postCode: string,
-    lat: number,
-    lng: number
-  ) => ({
-    hasOwnPlace: true,
-    lat,
-    lng,
-    fullAddress: { street1, houseNumber, postCode, city: "Berlin" },
-  });
   await plain(
     "ownPlaceHost1",
     "own place, host 1",

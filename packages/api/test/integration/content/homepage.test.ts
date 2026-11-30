@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
+import { PublishStatus } from "../../support/factories";
 import { connectLocationTerms, contentPage, contentSetting } from "./helpers";
 
 const HOMEPAGE =
@@ -85,5 +86,132 @@ describe("homepage", () => {
         slug: expect.any(Object),
       },
     ]);
+  });
+
+  describe("an event highlight and its own place", () => {
+    const venuePoint = { lat: 52.5, lng: 13.4 };
+    const ownPoint = { lat: 52.45, lng: 13.55 };
+
+    async function eventHighlight(o: {
+      hasOwnPlace: boolean;
+      storedPoint: boolean;
+      venue: "published" | "none" | "unpublished";
+    }) {
+      const f = getFactories();
+      const venue =
+        o.venue === "none"
+          ? null
+          : await f.location({
+              title: "Spielort",
+              ...(o.venue === "published"
+                ? venuePoint
+                : { lat: 52.55, lng: 13.45, status: PublishStatus.DRAFT }),
+            });
+      const event = await f.event({
+        title: "Konzert",
+        locationIds: venue ? [venue.id] : [],
+      });
+      await testDb().event.update({
+        where: { id: event.id },
+        data: {
+          hasOwnPlace: o.hasOwnPlace,
+          lat: o.storedPoint ? ownPoint.lat : null,
+          lng: o.storedPoint ? ownPoint.lng : null,
+        },
+      });
+      await contentSetting("homepage", "highlights", [
+        { type: "event", id: event.id, item: { id: event.id } },
+      ]);
+      return { event, venue };
+    }
+
+    it("with its own place on, answers the switch and the event's own point, not the venue's", async () => {
+      const api = await startTestApi();
+      const { event, venue } = await eventHighlight({
+        hasOwnPlace: true,
+        storedPoint: true,
+        venue: "published",
+      });
+
+      const res = await api.gql(HOMEPAGE);
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.homepage?.highlights).toEqual([
+        expect.objectContaining({
+          id: event.id,
+          type: "event",
+          hasOwnPlace: true,
+          lat: ownPoint.lat,
+          lng: ownPoint.lng,
+          location: expect.objectContaining({
+            id: venue!.id,
+            lat: venuePoint.lat,
+            lng: venuePoint.lng,
+          }),
+        }),
+      ]);
+    });
+
+    it("with its own place off, answers the venue's point, not the stored own point", async () => {
+      const api = await startTestApi();
+      const { event, venue } = await eventHighlight({
+        hasOwnPlace: false,
+        storedPoint: true,
+        venue: "published",
+      });
+
+      const res = await api.gql(HOMEPAGE);
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.homepage?.highlights).toEqual([
+        expect.objectContaining({
+          id: event.id,
+          hasOwnPlace: false,
+          lat: venuePoint.lat,
+          lng: venuePoint.lng,
+          location: expect.objectContaining({ id: venue!.id }),
+        }),
+      ]);
+    });
+
+    it("with its own place off and no published location, answers no point", async () => {
+      const api = await startTestApi();
+      const { event } = await eventHighlight({
+        hasOwnPlace: false,
+        storedPoint: true,
+        venue: "none",
+      });
+
+      const res = await api.gql(HOMEPAGE);
+      expect(res.errors).toBeUndefined();
+      const [highlight] = res.data?.homepage?.highlights ?? [];
+      expect(highlight).toMatchObject({
+        id: event.id,
+        hasOwnPlace: false,
+        lat: null,
+        lng: null,
+        location: null,
+      });
+      expect(highlight).toHaveProperty("title");
+      expect(highlight).toHaveProperty("dates");
+    });
+
+    it("with its own place off and only an unpublished venue, answers no point and no location", async () => {
+      const api = await startTestApi();
+      const { event } = await eventHighlight({
+        hasOwnPlace: false,
+        storedPoint: true,
+        venue: "unpublished",
+      });
+
+      const res = await api.gql(HOMEPAGE);
+      expect(res.errors).toBeUndefined();
+      const [highlight] = res.data?.homepage?.highlights ?? [];
+      expect(highlight).toMatchObject({
+        id: event.id,
+        hasOwnPlace: false,
+        lat: null,
+        lng: null,
+        location: null,
+      });
+    });
   });
 });

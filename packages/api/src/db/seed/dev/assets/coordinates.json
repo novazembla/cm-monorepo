@@ -622,5 +622,13 @@
     "suburb": "Lichtenberg",
     "borough": "Lichtenberg",
     "inArea": true
+  },
+  "Alt-Friedrichsfelde 90": {
+    "lat": 52.510144,
+    "lng": 13.517405,
+    "postCode": "10315",
+    "suburb": "Friedrichsfelde",
+    "borough": "Lichtenberg",
+    "inArea": true
   }
 }

@@ -377,6 +377,9 @@ describe("homepage", () => {
           {
             id: event.id,
             type: "event",
+            hasOwnPlace: false,
+            lat: 52.5,
+            lng: 13.4,
             title: { de: "Konzert", en: "Konzert" },
             slug: { de: event.slug.de, en: event.slug.en },
             description: { de: "Laut", en: "Loud" },
