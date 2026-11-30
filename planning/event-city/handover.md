@@ -1,6 +1,6 @@
 # Handover: round `event-city`
 
-Range: `98a65ccd` to the close commit, branch `staging` (monorepo); website `../frontend` `2255151` to `54a0234`, branch `staging`.
+Range: `98a65ccd` to the close commit, branch `staging` (monorepo); website `../frontend` `2255151` to `81e38f3`, branch `staging`.
 Kind: upgrade (features, owner requests, one website bug). Plan and decisions: `planning/event-city/`. Runbook: `docs/runbook.md` §4 step 10.
 This file is self-contained: it cites nothing in `work/`. After the round closes it is read from the tag `round/event-city`.
 
@@ -20,7 +20,7 @@ This file is self-contained: it cites nothing in `work/`. After the round closes
 
 Count check: monorepo `[BUG]` 1 − 0 + 0 = 1; passed 4521 + 16 new tests = 4537. Website: `[BUG]` 8; passed 2472 + 8 new (map back-pins) = 2480.
 
-Commits after the last full runs: monorepo only visual baselines (not part of the gate), this handover and the close; the gate ran on the exact code of `2f0f83c5`. Website: only visual baselines (`54a0234`) after its gate; visual run green on it; `test:e2e` against the monorepo's `staging`: see §14.
+Commits after the last full runs: monorepo only visual baselines (not part of the gate), this handover and the close; the gate ran on the exact code of `2f0f83c5`. Website: after its gate only visual baselines (`54a0234`, visual run green) and the e2e fix below. `test:e2e` against the monorepo's `staging` first failed R5-1 (de, en): the e2e seed constants still named "AAA Location: complete" as the tour's first stop (D4; the reviewers had searched the page tests, not `test/e2e/`). Fixed in `test/e2e/seed.ts` and `r5-tours.spec.ts`; rerun 23 passed, typecheck and lint clean.
 
 Review: one fresh reviewer per step. WP1 and WP3 signed off; WP2 returned one should-fix (a public `where` that is a number or `true` was no longer refused), fixed by the orchestrator with a red-first test; WP4 returned one should-fix (H2-7 no longer proved its title), strengthened by the orchestrator; WP5 signed off with two test gaps, closed by the orchestrator (they made the "forward onto the map" case red on the old code too). Re-checks of these fixes were done by the orchestrator, not by a fresh reviewer.
 
@@ -48,6 +48,7 @@ None.
 | WP4 (website) | `2255151` | world re-recorded from `2f0f83c5`; recorder finds `direct` records by `event(slug)`; home tests follow D4 |
 | WP5 (website) | `8db050f` | map pins shown again after coming back to the map page |
 | WP4 visual (website) | `54a0234` | 18 baselines, owner-approved |
+| WP4 e2e (website) | `81e38f3` | e2e R5-1 follows the tour's new first stop |
 
 ## 7. Dependency versions
 No changes.
@@ -83,6 +84,5 @@ None.
 - "AAA Location: complete" is no longer a tour stop, so it can now be deleted in the admin (nothing relied on it).
 
 ## 14. Not verified for this handover
-- Website `test:e2e` against the monorepo's `staging`: <filled at close>.
 - `verify:build` (no dependency or build change).
 - No hand check on a running site of the map fix or the admin form; covered by page and browser tests only.
