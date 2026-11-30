@@ -13,11 +13,14 @@ This file is self-contained: it cites nothing in `work/`. After the round closes
 | Visual screenshots | not run (no UI change) | not run |
 | `check-bugs --final` | – | ok |
 | `verify:step` | RESULT OK | RESULT OK |
-| `fallow:dead-code` | – | no issues |
+| `verify:build`, `security-view --check`, `npm run lint` | – | ok |
+| `fallow:dead-code` | not measured at the start | no issues |
 
 Count check: `[BUG]` 1 − 0 + 0 = 1; passed 4517 + 4 new tests = 4521.
 
-Commits after the last full run: none (the gate ran on the exact tree of `44e24a72`).
+Commits after the last full run: only this handover (`planning/` only); the gate ran on the exact tree of `44e24a72`.
+
+Review: one reviewer on WP1 (API signed off; seed points and a README line returned). The fixes went back to the worker and were re-checked by the orchestrator, not by a fresh reviewer. The new point lies between the seed's Alt-Friedrichsfelde 40 and 60.
 
 ## 2. Security
 None closed, none open from this round. The new keys expose nothing the public `event` query does not answer already.
@@ -56,5 +59,5 @@ None changed.
 - The seed's deliberate `Location: no coordinates` record is unchanged (owner: fix the seed only).
 
 ## 11. Not verified
-- No visual run (no admin change).
+- No visual run: no admin change, and the visual homepage scenario (`e2e/support/scenarios.ts`) builds its own highlights from factories, not from the dev seed.
 - The website's `test:e2e` against `staging` is the website's next step, after re-recording its world.
