@@ -1563,6 +1563,7 @@ async function seedHomepage(
   await setting(ctx, "homepage", "highlights", [
     loc("feature-complete"),
     loc("feature-twoParagraphs"),
+    ev("feature-noLocation"),
     ev("feature-homepageHighlight"),
     {
       type: "tour",

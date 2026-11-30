@@ -424,7 +424,7 @@ describe("dev seed", () => {
           "typeOfInstitution",
           "typeOfOrganisation",
         ],
-        highlights: 6,
+        highlights: 7,
         keys: [
           "centerOfGravity",
           "contactEmail",
@@ -488,7 +488,7 @@ describe("dev seed", () => {
         missionStatementPage: isLabelled(missionPage),
       })
       .toEqual({
-        highlightItems: [true, true, true, true, true, true],
+        highlightItems: [true, true, true, true, true, true, true],
         missionStatementPage: true,
       });
 
@@ -683,7 +683,7 @@ describe("dev seed", () => {
           "Seit vielen Jahren gehört Schloss Friedrichsfelde zu den festen Adressen der Lichtenberger Kulturlandschaft. Das ist ein zweiter Paragraph der als Highlight nur mit einem Leerzeichen getrennt angezeigt werden sollte.",
       });
     // the homepage highlight event is shown at its own place, away from its venue; the second highlight location has a point
-    const highlightEvent = homepage.data?.homepage?.highlights?.[2];
+    const highlightEvent = homepage.data?.homepage?.highlights?.[3];
     expect
       .soft({
         title: highlightEvent?.title?.en,
@@ -707,6 +707,23 @@ describe("dev seed", () => {
         ownPoint: true,
         venue: true,
         locationPoint: true,
+      });
+    // the third highlight is an event without any point: no own place, no venue
+    const noPointEvent = homepage.data?.homepage?.highlights?.[2];
+    expect
+      .soft({
+        title: noPointEvent?.title?.en,
+        hasOwnPlace: noPointEvent?.hasOwnPlace,
+        lat: noPointEvent?.lat,
+        lng: noPointEvent?.lng,
+        location: noPointEvent?.location,
+      })
+      .toEqual({
+        title: "Event: no location (address only) (EN)",
+        hasOwnPlace: false,
+        lat: null,
+        lng: null,
+        location: null,
       });
     const highlightRow = await db.event.findFirst({
       where: { title_en: "Event: homepage highlight (EN)" },

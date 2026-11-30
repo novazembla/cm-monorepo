@@ -47,6 +47,14 @@ None.
 - **Gate tier:** T1 + T2 (`integration`, `unit`), then the final T4, which is the step's gate; commit after it.
 - **Undo:** `git revert <commit>`.
 
+### WP2 A highlight event without a point (added 2026-11-30, owner)
+- **Kind:** implementing (dev seed only).
+- **Changes:** the dev seed's homepage highlights gain the existing event `Event: no location (address only)` (published, upcoming, no own place, no venue, so `lat`/`lng` null), in the third position (owner), after `Location: two paragraph description`; the entries after it move down one. Seed README and DESIGN updated. No new record, so no ids shift.
+- **Owns:** `packages/api/src/db/seed/dev/{index.ts,README.md,DESIGN.md}`, `packages/api/test/integration/seeds/dev-seed.test.ts`.
+- **Closes:** none. **Contract impact:** none (seed data).
+- **Gate tier:** T2 (`integration`, `unit`); the seed is used by the website's e2e only, not by this repo's e2e.
+- **Undo:** `git revert <commit>`.
+
 ## 5. Harness changes and seams
 None.
 

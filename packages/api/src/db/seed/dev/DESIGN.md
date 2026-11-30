@@ -157,7 +157,7 @@ plus real site pages (Impressum, Datenschutz, Über uns, Nutzungshinweise, Kultu
 ### Settings
 
 Every key in `apps/backend/src/config/settings.ts`, filled realistically: `contactEmail`, `contactInfo`, `suggestionsIntro`, `suggestionsIntroEvent`, `suggestionsTandCInfo`, `suggestionsMetaDesc`, `quickSearchInfo`, `defaultMetaDesc`, `centerOfGravity`, `taxMapping` (all five keys), `eventPlaceTermId` (the id of the Veranstaltungsort term, as text, the way the admin's term picker saves it).
-Homepage settings: highlights (a location, a location with a two-paragraph description, a tour, an upcoming event, an expired event), mission statement, mission-statement page.
+Homepage settings: highlights (a location, a location with a two-paragraph description, an upcoming event without a map point, an upcoming event with its own place, a tour, a location, an expired event), mission statement, mission-statement page.
 
 ### Imports and exports
 
