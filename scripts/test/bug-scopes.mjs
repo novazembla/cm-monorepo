@@ -11,14 +11,14 @@
  *   modules:  module names (plan §3.5) matched against the entry's **Module:** bullet
  *   exclude:  IDs removed from the scope after matching
  *
- * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now event-place-wpN, round `event-place`; it
+ * `--wp WPn` is a short alias for `<CURRENT_ROUND>-wpN` (now admin-lists-wpN, round `admin-lists`; it
  * stays after the round until the next round changes it).
  * SEC entries (docs/known-security-issues.md) are in a scope if their own ID matches
  * or if a bug entry in the scope references them ("see SEC-n").
  */
 
 /** The round `--wp WPn` refers to. Change this one constant when a new round starts. */
-export const CURRENT_ROUND = "event-place";
+export const CURRENT_ROUND = "admin-lists";
 
 /** Module names of plan §3.5 (used in **Module:** bullets). */
 export const MODULES = [
@@ -47,7 +47,7 @@ export const MODULES = [
  * round `api-deps`: WP0 192, WP1 193, WP2 194, WP3 195, WP4 196;
  * round `fast-track`: n = 200 + WP number, e.g. KB-20101…20119 for WP1;
  * round `dead-code`: WP0 210, WP1 211;
- * round `graphql-17`: WP0 212, WP1 213, WP2 214, WP4 216, WP5 217; round `joint-1`: WP0..WP3 220..223; round `event-place`: WP0..WP5 224..229).
+ * round `graphql-17`: WP0 212, WP1 213, WP2 214, WP4 216, WP5 217; round `joint-1`: WP0..WP3 220..223; round `event-place`: WP0..WP5 224..229; round `admin-lists`: WP0..WP8 230..238).
  */
 const block = (n) => [`KB-${n}01..${n}19`, `SEC-${n}01..${n}19`];
 
@@ -784,6 +784,17 @@ export const SCOPES = {
   "event-place-wp3": { ranges: block(227) },
   "event-place-wp4": { ranges: block(228) },
   "event-place-wp5": { ranges: block(229) },
+
+  /* round admin-lists (plan in planning/admin-lists while open): more list columns, stable order, first-date sort, duplicate */
+  "admin-lists-wp0": { ranges: block(230) },
+  "admin-lists-wp1": { ranges: block(231) },
+  "admin-lists-wp2": { ranges: block(232) },
+  "admin-lists-wp3": { ranges: block(233) },
+  "admin-lists-wp4": { ranges: block(234) },
+  "admin-lists-wp5": { ranges: block(235) },
+  "admin-lists-wp6": { ranges: block(236) },
+  "admin-lists-wp7": { ranges: block(237) },
+  "admin-lists-wp8": { ranges: block(238) },
 };
 
 /** Resolve `--wp WPn` to a scope name. */

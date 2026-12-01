@@ -198,7 +198,7 @@ Defaults by analogy: approved as D1, which lists them in full.
 These come from three read-only code checks and the orchestrator's own reading. Check them against the code at the start, because `staging` moves. They are where the step briefs start.
 
 **Admin lists (`apps/backend/src`)**
-- **List queries:** each list query is inline in its `modules/<Module>/Index.tsx` (`eventsQueryGQL`, `locationsQueryGQL`, and so on). Events selects `id ownerId title slug status description isFree isImported meta updatedAt dates{…}`. Locations selects `id ownerId title slug status description updatedAt`. None selects `heroImage`, `owner` or `firstEventDate`.
+- **List queries:** the Events, Locations and Pages list queries are inline in their `modules/<Module>/Index.tsx`; the Tours list uses `toursQueryGQL` from `packages/core/src/graphql/queries/tourQueriesGQL.ts` (selects `ownerId`, checked at WP0) (`eventsQueryGQL`, `locationsQueryGQL`, and so on). Events selects `id ownerId title slug status description isFree isImported meta updatedAt dates{…}`. Locations selects `id ownerId title slug status description updatedAt`. None selects `heroImage`, `owner` or `firstEventDate`.
 - **Columns:**
   - They are plain `AdminTableColumn` objects inside `useRef([...])` ("columns need to be a ref!"), so header texts are captured once.
   - Any column with an `accessorKey` is sortable. `enableSorting: false` opts a column out (the Tours list uses it).
