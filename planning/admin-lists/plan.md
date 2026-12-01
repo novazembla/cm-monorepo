@@ -39,7 +39,7 @@ Steps run one after the other (shared files). One step is one commit and leaves 
 
 ### WP0 Baseline and tests first
 - **Kind:** groundwork
-- **Changes:** none in production. The ID blocks of D15 go into bug policy §3.3 and `scripts/test/bug-scopes.mjs`. `CURRENT_ROUND` in `scripts/test/bug-scopes.mjs` becomes `admin-lists`, with the `wpScope` expectation in `scripts/test/repo-checks/check-bugs.test.ts`, the comments and the support README line.
+- **Changes:** none in production. The ID blocks of D19 (`block(230 + n)`) go into bug policy §3.3 and `scripts/test/bug-scopes.mjs`. `CURRENT_ROUND` in `scripts/test/bug-scopes.mjs` becomes `admin-lists`, with the `wpScope` expectation in `scripts/test/repo-checks/check-bugs.test.ts`, the comments and the support README line.
 - **Owns:** `docs/testing/bug-policy.md` (§3.3 blocks only), `scripts/test/bug-scopes.mjs`, `scripts/test/repo-checks/check-bugs.test.ts`, `packages/api/test/support/README.md` (round line), new tests below
 - **Tests written first** (green on today's code):
   - browser: the column set and the per-role row actions of the Events, Locations, Tours and Pages lists (`apps/backend/test/browser/{events,locations,tours,pages}/`). No test pins either today;
@@ -149,7 +149,7 @@ The owner answered Q1–Q14 in a question file of the planning session, and Q15�
 | Q11 | The other lead points on list sorting | filter/reset points in WP4; status and title order stay in the backlog (D12) |
 | Q12 | Timing | plan now, start later (D13) |
 | Q13 | `todo.txt` in the tree | committed by the owner (D14) |
-| Q14 | ID blocks | `block(218 + n)` approved (D15) |
+| Q14 | ID blocks | `block(218 + n)` approved (D15), moved to `block(230 + n)` (Q17, D19) |
 | Q15 | Dates of the copy that are already over | every date is copied, like any event (D16) |
 | Q16 | Saved sort of admins who used the list | reset once through a new storage key (D18) |
 

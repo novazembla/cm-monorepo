@@ -70,7 +70,7 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 - **Who:** owner. **Kind:** round.
 
 ### D15 ID blocks (Q14)
-- **What:** `block(218 + n)` is approved: WP0 KB-21801…21819, WP1 KB-21901…21919, … WP7 KB-22501…22519, with SEC numbers alike. WP0 adds it to bug policy §3.3 and to `scripts/test/bug-scopes.mjs`.
+- **Changed by D19** (`block(230 + n)`). **What:** `block(218 + n)` is approved: WP0 KB-21801…21819, WP1 KB-21901…21919, … WP7 KB-22501…22519, with SEC numbers alike. WP0 adds it to bug policy §3.3 and to `scripts/test/bug-scopes.mjs`.
 - **Who:** owner. **Kind:** round (binding-document edit approved). **Undo:** revert of WP0.
 
 ### D16 The copy takes every date (Q15)
@@ -89,3 +89,8 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 - **What:** the Events list keeps its table state in `localStorage`. With the new default, it stores the state under a new key, so every admin opens the list once with first date ascending; later sort changes are remembered as before.
 - **Alternatives:** keep the saved state; only new browsers and "Reset" get the new default.
 - **Who:** owner (2026-12-01). **Kind:** round. **Undo:** revert of WP4.
+
+### D19 ID blocks moved to `block(230 + n)` (Q17, changes D15)
+- **What:** this round's ID blocks are `block(230 + n)`: WP0 KB-23001…23019, WP1 KB-23101…23119, … WP7 KB-23701…23719, with SEC numbers alike. WP0 enters them in bug policy §3.3 and `scripts/test/bug-scopes.mjs`. D15's `block(218 + n)` overlapped the scopes of the closed rounds `joint-1` (220–223) and `event-place` (224–229).
+- **Alternatives:** keep `block(218 + n)` with shared ranges.
+- **Who:** owner (2026-12-01). **Kind:** round (binding-document edit approved). **Undo:** revert of WP0.
