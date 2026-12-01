@@ -121,6 +121,15 @@ Steps run one after the other (shared files). One step is one commit and leaves 
 - **Owns:** `e2e/tests/visual/{events,locations,tours,pages}.visual.spec.ts`, the e2e factories, the baselines
 - **Gate tier:** visual run (not in the gate)
 
+### WP8 KB-21720: one slash in generated image URLs (D20)
+- **Kind:** fix, added at the start (owner, 2026-12-01). Runs after WP0; its paths are disjoint from WP1–WP6.
+- **Changes:** `packages/api/src/scripts/dbConvertImages.ts › createImageSizeWebP`, `› createImageSizeJpg` build size URLs and the jpg path like the original's (base URL + `uploadFolder` + `/` + file name). No migration of stored URLs or files (D20).
+- **Closes:** KB-21720 (`packages/api/test/integration/images/convert-urls.test.ts`); entry in `docs/known-bugs/images-files.md` deleted. Variant test: an upload folder stored without a leading slash still gets exactly one slash; the file on disk is where the URL points.
+- **Owns:** `packages/api/src/scripts/dbConvertImages.ts`, `packages/api/test/integration/images/`, `docs/known-bugs/images-files.md` (KB-21720 only)
+- **Keeps:** the other tests in `packages/api/test/integration/images/` and `uploads/`
+- **Gate tier:** T2 (`integration`), covered by the final T4
+- **Undo:** `git revert`
+
 ### WP7 Verification
 Runbook §4 step 8: `verify:step` (T4), `verify:build`, `check-bugs --final`, `security-view --check`, `npm run lint`, `fallow:dead-code` against the round start, hygiene grep, every test change classified.
 
@@ -156,7 +165,7 @@ The owner answered Q1–Q14 in a question file of the planning session, and Q15�
 Defaults by analogy: approved as D1, which lists them in full.
 
 ## 7. Orchestration
-- **Order:** WP0 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
+- **Order:** WP0 → WP8 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
 - **Run alone:** WP0, the T3 checkpoints, WP7. No step changes dependencies.
 - **Agents:**
   - `worker` per step;
@@ -167,7 +176,7 @@ Defaults by analogy: approved as D1, which lists them in full.
 
 ## 8. Definition of done
 - [ ] every step committed, each with its closed and found-and-fixed bugs in the message
-- [ ] full run RESULT OK, 0 regressions; ledger = baseline (no open bugs today) + any new bugs
+- [ ] full run RESULT OK, 0 regressions; ledger = baseline (KB-21720 open) − KB-21720 (WP8) + any new bugs
 - [ ] `check-bugs --final`, `verify:build`, `fallow:dead-code` (no new findings)
 - [ ] every visual shot matches an owner-approved baseline
 - [ ] every test change classified and on the handover review list

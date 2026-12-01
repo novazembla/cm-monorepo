@@ -94,3 +94,8 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 - **What:** this round's ID blocks are `block(230 + n)`: WP0 KB-23001…23019, WP1 KB-23101…23119, … WP7 KB-23701…23719, with SEC numbers alike. WP0 enters them in bug policy §3.3 and `scripts/test/bug-scopes.mjs`. D15's `block(218 + n)` overlapped the scopes of the closed rounds `joint-1` (220–223) and `event-place` (224–229).
 - **Alternatives:** keep `block(218 + n)` with shared ranges.
 - **Who:** owner (2026-12-01). **Kind:** round (binding-document edit approved). **Undo:** revert of WP0.
+
+### D20 KB-21720 fixed in this round, for new data only
+- **What:** generated image sizes get URLs (and jpg paths on disk) with one slash between the base URL and the upload folder, like the original's URL. Only images converted from now on; stored URLs and files are not migrated.
+- **Why (owner):** a beauty issue, not a critical bug; images load either way.
+- **Who:** owner (2026-12-01). **Kind:** round. **Undo:** revert of WP8.
