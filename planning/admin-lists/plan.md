@@ -55,7 +55,7 @@ Steps run one after the other (shared files). One step is one commit and leaves 
   - Nested lists without an order get a fixed one (e.g. `Location.events` by `firstEventDate`, then `id`, as in the lead).
   - Undated events come last in a first- or last-date sort, in both directions (D4). The API does this without a new input shape for clients.
 - **Bugs:** red-first, found and fixed in this step (bug policy, "Found and fixed in the same upgrade step"): equal sort values repeat or skip rows across pages. Proof: two pages over records with equal `updatedAt`, `status` and `title`, for events, locations, tours and pages. The test must fail on paging, not on a side clash.
-- **Owns:** `packages/api/src/dao/model.ts`, `packages/api/src/dao/{location,event,tour}.ts` and `schema/homepage.ts` where the note names them, `packages/api/test/integration/**/` (new order tests), `packages/api/test/unit/dao/allowlist.test.ts` if the order shape changes
+- **Owns:** `packages/api/src/dao/{model,order,event,location,tourStop}.ts`, `packages/api/src/schema/{homepage,search,taxonomy,setting,module}.ts`, `packages/api/src/routes/geojson.ts`, `packages/api/src/utils/dataExportRun.ts`, `packages/api/src/scripts/processEventDataExportFile.ts` (D21), `docs/rules/contract.md`, `packages/api/test/integration/**/` (new order tests), `packages/api/test/unit/dao/allowlist.test.ts` if the order shape changes
 - **Keeps:** `events-list.test.ts` E7, `locations-list.test.ts` L-A7, the tour stop numbering tests, the homepage tests, the WP0 order tests
 - **Contract impact:** none in shape. Order is now fixed where it was not (rule text from D1 in `docs/rules/contract.md`)
 - **Gate tier:** T2 (`integration`, `unit`). A step in the data layer, so T3 follows before WP2 starts.

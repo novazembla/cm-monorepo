@@ -99,3 +99,8 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 - **What:** generated image sizes get URLs (and jpg paths on disk) with one slash between the base URL and the upload folder, like the original's URL. Only images converted from now on; stored URLs and files are not migrated.
 - **Why (owner):** a beauty issue, not a critical bug; images load either way.
 - **Who:** owner (2026-12-01). **Kind:** round. **Undo:** revert of WP8.
+
+### D21 Scope of the fixed nested orders (WP1 design note)
+- **What:** WP1 follows the design note: one helper appends `id` to every list order (exports included); no order means by id; undated events last in a first/last date sort (D4) through a per-model list of nullable sort columns, translated after the allowlist check. Nested lists get a fixed order: an event's dates by day, start time, id; a venue's events by first date, id; galleries by order number, id; venues, terms, modules by id. The single-term picks (`/geojson` pin term, homepage location highlight terms) are ordered by id too. The owned paths grow by `dao/tourStop.ts`, `schema/{search,taxonomy,setting,module}.ts`, `routes/geojson.ts`, `utils/dataExportRun.ts`, `scripts/processEventDataExportFile.ts`.
+- **Alternatives:** leave the single-term picks unordered; order same-day dates by id only.
+- **Who:** orchestrator (2026-12-01); the start-time order of same-day showings is a small product choice reported to the owner. **Kind:** rule (`docs/rules/contract.md`). **Undo:** revert of WP1.
