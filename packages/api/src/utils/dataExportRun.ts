@@ -1,6 +1,7 @@
 import { customAlphabet } from "nanoid";
 import { DataExportStatus, PublishStatus } from "@culturemap/core";
 import type { ApiPrismaClient } from "../db/client.js";
+import { stableOrderBy } from "../dao/order.js";
 
 /**
  * Shared parts of the export scripts (location and event export).
@@ -21,17 +22,13 @@ export const exportBatchSize = (): number => {
 };
 
 /**
- * The stored `orderBy` of an export as a list, with `id` as the last key: rows with
- * equal sort values keep one fixed order, so the order of the file is fully defined.
+ * The stored `orderBy` of an export as the list's order: the same as the list answers in, with
+ * `id` as the last key, so the order of the file is fully defined and matches the list.
  */
-export const exportOrderBy = (orderBy: unknown): Record<string, unknown>[] => {
-  const list = (
-    Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []
-  ).filter((o): o is Record<string, unknown> => !!o && typeof o === "object");
-  return list.some((o) => Object.keys(o).includes("id"))
-    ? list
-    : [...list, { id: "asc" }];
-};
+export const exportOrderBy = (
+  orderBy: unknown,
+  nullsLast: readonly string[] = []
+): Record<string, unknown>[] => stableOrderBy(orderBy, nullsLast);
 
 /**
  * Yields the rows in batches: `ids` returns every matching id in export order, `load`

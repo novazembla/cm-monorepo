@@ -278,6 +278,18 @@ describe("where and orderBy of the lists: what is refused", () => {
     ]);
   });
 
+  it.each([undefined, "editor"] as const)(
+    "a sort entry with a sort object and a null position is refused for a client (%s)",
+    async (as) => {
+      const { error } = await ask(
+        "events",
+        { orderBy: { firstEventDate: { sort: "asc", nulls: "last" } } },
+        as
+      );
+      expect(refusal(error)).toEqual(refusedAs("orderBy"));
+    }
+  );
+
   it("a filter nested deeper than any form builds is refused", async () => {
     let where: Record<string, unknown> = { id: 1 };
     for (let i = 0; i < 40; i++) where = { NOT: where };

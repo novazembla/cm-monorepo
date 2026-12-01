@@ -14,6 +14,8 @@ import {
   defineAbilityFor,
 } from "@culturemap/core";
 import { daoDataExportCheckFilters } from "../dao/dataExport.js";
+import { daoEventNullsLast } from "../dao/event.js";
+import { byIdOrder, eventDateOrderBy } from "../dao/order.js";
 import { daoSharedGetTranslatedSelectColumns } from "../dao/shared.js";
 import Excel from "exceljs";
 
@@ -245,18 +247,21 @@ const doChores = async (argv: string[]) => {
         include = {
           ...include,
           locations: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["title"]),
             },
           },
           terms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["name"]),
             },
           },
           primaryTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["name"]),
@@ -269,9 +274,7 @@ const doChores = async (argv: string[]) => {
               begin: true,
               end: true,
             },
-            orderBy: {
-              date: "asc",
-            },
+            orderBy: eventDateOrderBy,
           },
         };
 
@@ -281,7 +284,7 @@ const doChores = async (argv: string[]) => {
           const ids = (
             await prisma.event.findMany({
               where,
-              orderBy: exportOrderBy(meta?.orderBy) as any,
+              orderBy: exportOrderBy(meta?.orderBy, daoEventNullsLast) as any,
               select: { id: true },
             })
           ).map((row) => row.id);

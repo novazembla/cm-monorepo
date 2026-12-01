@@ -14,6 +14,7 @@ import {
   defineAbilityFor,
 } from "@culturemap/core";
 import { daoDataExportCheckFilters } from "../dao/dataExport.js";
+import { byIdOrder, galleryOrderBy } from "../dao/order.js";
 import { daoSharedGetTranslatedSelectColumns } from "../dao/shared.js";
 import Excel from "exceljs";
 
@@ -319,19 +320,21 @@ const doChores = async (argv: string[]) => {
         include = {
           ...include,
           terms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["name"]),
             },
           },
           primaryTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["name"]),
             },
           },
           heroImage: true,
-          images: true,
+          images: { orderBy: galleryOrderBy },
         };
 
         if (totalCount > 0) {

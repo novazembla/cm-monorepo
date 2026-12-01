@@ -26,6 +26,7 @@ import {
 } from "./allowlist.js";
 import type { RelationAction } from "./allowlist.js";
 import { assertCanLink } from "./link.js";
+import { stableOrderBy } from "./order.js";
 import { mapJsonToTranslatedColumns } from "../translations/index.js";
 import {
   SLUG_SAME_IN_RECORD_HINT,
@@ -62,6 +63,8 @@ export interface ModelDeclaration<R extends Row = Row> {
   fullTextKeys?: string[];
   /** the slug check is a data rule, not a visibility rule: it always sees every row */
   slug?: { uniqueInObject: boolean };
+  /** nullable columns a list sorts with empty values last, in both directions */
+  nullsLast?: readonly string[];
   /** nullable Json columns: a `null` input is stored as SQL NULL */
   jsonColumns?: string[];
   owner?: { relation: "owner"; column: "ownerId" };
@@ -554,7 +557,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       const rows = await d.delegate().findMany({
         where,
         ...(a.select ? { select: a.select } : { include: a.include }),
-        orderBy: a.orderBy,
+        orderBy: stableOrderBy(a.orderBy, d.nullsLast),
         ...(a.unbounded ? {} : pageOf(a.pageIndex, a.pageSize)),
       });
 

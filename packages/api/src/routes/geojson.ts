@@ -19,6 +19,7 @@ import {
   daoSharedGetTranslatedSelectColumns,
   daoSharedMapTranslatedColumnsInRowToJson,
 } from "../dao/index.js";
+import { byIdOrder } from "../dao/order.js";
 import { getApiConfig } from "../config/index.js";
 import { getSettings } from "../services/serviceSetting.js";
 import { settingId } from "../utils/settings.js";
@@ -112,6 +113,7 @@ export const getGeoJson = async (
             lng: true,
             ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
             terms: {
+              orderBy: byIdOrder,
               select: {
                 id: true,
                 hasReducedVisibility: true,
@@ -121,6 +123,7 @@ export const getGeoJson = async (
               take: 1,
             },
             primaryTerms: {
+              orderBy: byIdOrder,
               select: {
                 id: true,
                 color: true,

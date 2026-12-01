@@ -26,6 +26,7 @@ import { getApiConfig } from "../config/index.js";
 import { getSettings } from "../services/serviceSetting.js";
 
 import { builder } from "./builder.js";
+import { byIdOrder, eventDateOrderBy } from "../dao/order.js";
 
 /** The homepage as assembled from the homepage settings. */
 interface HomepageShape {
@@ -108,6 +109,7 @@ builder.queryFields((t) => ({
                 "description",
               ]),
               primaryTerms: {
+                orderBy: byIdOrder,
                 select: {
                   id: true,
                   ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
@@ -122,6 +124,7 @@ builder.queryFields((t) => ({
                 },
               },
               terms: {
+                orderBy: byIdOrder,
                 select: {
                   id: true,
                   ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
@@ -279,6 +282,7 @@ builder.queryFields((t) => ({
                       lng: true,
                       ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
                       primaryTerms: {
+                        orderBy: byIdOrder,
                         select: {
                           id: true,
                           ...daoSharedGetTranslatedSelectColumns([
@@ -295,6 +299,7 @@ builder.queryFields((t) => ({
                         },
                       },
                       terms: {
+                        orderBy: byIdOrder,
                         select: {
                           id: true,
                           ...daoSharedGetTranslatedSelectColumns([
@@ -474,9 +479,7 @@ builder.queryFields((t) => ({
                   begin: true,
                   end: true,
                 },
-                orderBy: {
-                  date: "asc",
-                },
+                orderBy: eventDateOrderBy,
               },
               locations: {
                 // as the anonymous event query: a location that is not
@@ -484,12 +487,14 @@ builder.queryFields((t) => ({
                 where: {
                   status: PublishStatus.PUBLISHED,
                 },
+                orderBy: byIdOrder,
                 select: {
                   id: true,
                   lat: true,
                   lng: true,
                   ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
                   primaryTerms: {
+                    orderBy: byIdOrder,
                     select: {
                       id: true,
                       ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
@@ -503,6 +508,7 @@ builder.queryFields((t) => ({
                     },
                   },
                   terms: {
+                    orderBy: byIdOrder,
                     select: {
                       id: true,
                       ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),

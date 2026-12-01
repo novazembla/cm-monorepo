@@ -10,6 +10,7 @@ import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { abilityWhere, readShape } from "./ability.js";
 import { assertChildrenOf } from "./link.js";
 import { defineModelDao } from "./model.js";
+import { byIdOrder, galleryOrderBy } from "./order.js";
 import type { ModelDeclaration } from "./model.js";
 
 export const daoTourStopFullTextKeys = [
@@ -166,6 +167,7 @@ export const tourStopsOfTour = (publicOnly: boolean) =>
       ]),
       heroImage: heroImageSelect,
       images: {
+        orderBy: galleryOrderBy,
         select: {
           id: true,
           status: true,
@@ -186,6 +188,7 @@ export const tourStopsOfTour = (publicOnly: boolean) =>
           lat: true,
           lng: true,
           terms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -195,6 +198,7 @@ export const tourStopsOfTour = (publicOnly: boolean) =>
             },
           },
           primaryTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -291,6 +295,7 @@ export const daoTourStopRead = async (
     include = {
       ...include,
       images: {
+        orderBy: galleryOrderBy,
         select: {
           id: true,
           status: true,

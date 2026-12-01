@@ -10,6 +10,7 @@ import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
 import { startOfBerlinDay } from "./housekeeping.js";
 import { defineModelDao } from "./model.js";
+import { byIdOrder, eventDateOrderBy, galleryOrderBy } from "./order.js";
 import type { ModelDeclaration } from "./model.js";
 
 export const daoLocationFullTextKeys = [
@@ -74,6 +75,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
         include = {
           ...include,
           terms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -86,6 +88,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
         include = {
           ...include,
           primaryTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -107,6 +110,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
         include = {
           ...include,
           terms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
@@ -120,6 +124,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
         include = {
           ...include,
           primaryTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
@@ -168,13 +173,13 @@ const locationDeclaration: ModelDeclaration<Location> = {
                   begin: true,
                   end: true,
                 },
-                orderBy: {
-                  date: "asc",
-                },
+                orderBy: eventDateOrderBy,
                 take: 3,
               },
               heroImage: heroImageSelect,
             },
+            // a venue's events come by their first day, events on the same day by id
+            orderBy: [{ firstEventDate: "asc" }, { id: "asc" }],
           },
         };
 
@@ -191,9 +196,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
               meta: true,
               ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
             },
-            orderBy: {
-              orderNumber: "asc",
-            },
+            orderBy: galleryOrderBy,
           },
         };
 

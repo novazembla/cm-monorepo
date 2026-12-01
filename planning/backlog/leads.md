@@ -16,11 +16,8 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - `packages/api/src/dao/tourStop.ts › daoTourStopRead`: for a reader of published locations it loads the tour's public stops with images and location even when only `tour { id }` or `tour { tourStopCount }` is selected (round `graphql-17`). Load the stops only when `tour.tourStops` is selected.
 - GraphQL request limits (Pothos `plugin-complexity`, a cap on `in`/`AND`/`OR`): `plan-limits.md`.
 - The import row writes still use the shared Prisma client instead of the generic data layer.
-- `routes/geojson.ts › getGeoJson` reads a location's `terms` and `primaryTerms` with `take: 1` and no `orderBy`, so which term gives the pin colour is not fixed when a location has several (round `event-place`).
-- `schema/search.ts › quickSearch` takes an event's first venue for `geopoint` without an `orderBy`; with several published venues the point is not fixed (round `event-place`).
 - `schema/search.ts › quickSearch` answers `{lat: null, lng: null}` instead of no point for an event whose venue has no coordinates (round `event-place`; now in `docs/rules/contract.md` as today's behaviour).
 - `routes/geojson.ts`: when the setting `eventPlaceTermId` names a deleted term, `?terms=<that id>` still matches every event with an own place (harmless, untested; round `event-place`).
-- `dao/location.ts` (the `events` include of `Location.events`) has no `orderBy`, so a venue's events come back in no fixed order (two recorded answers of the website changed order between two recordings; the website sorts them itself). Order them, e.g. by `firstEventDate` then `id` (round `event-place`).
 - `schema/homepage.ts`: the curated homepage events select no `hasOwnPlace`, so `Event.hasOwnPlace` answers null there (the website's homepage cards do not ask for it today; round `event-place`).
 - `scripts/import.berlin.de.calendar.ts › processEvent` writes only the free-text `address`, although the feed sends the venue's street, house number, post code and city separately. Filling an empty `fullAddress` from them would let the free-text field retire (owner, round `event-place` D15: not now; design §9 kept the sync away from the new fields).
 - `routes/geojson.ts`: an uncached or drill-down request now runs up to three more queries in a row for the event pins; the event branch could run alongside the location query (round `event-place`).
@@ -28,7 +25,6 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 
 ## Admin app
 - **Sorting of the event list** (owner, 2026-11-29; found by reading the code, not yet tested). The list opens sorted by last update, newest first (`apps/backend/src/modules/Events/Index.tsx › intitalTableState`); ID, Last update, Status and Title can be sorted by clicking, and a third click removes the sort. Points to check, and to record as bugs where they hold:
-  - No tie-breaker: `dao/model.ts › query` passes the one `orderBy` field through as it is, so rows with the same status, the same title (an empty English title) or the same `updatedAt` can repeat or go missing across pages, and without a sort the order is not fixed at all. Likely fix: always add `id` as the last order in the API (this helps every list and the exports, which store the list's `orderBy`).
   - Status sorts by its stored number, not by the label shown.
   - Title sorts by the title in the admin's interface language (`title_de` or `title_en`), so the order differs between admins.
   - A change of the status, taxonomy or AND filter keeps the page (`admin-table-utils.ts › adminTableCreateNewTableState`), so filtering on a later page can show an empty page; sort and keyword changes go back to the first page.

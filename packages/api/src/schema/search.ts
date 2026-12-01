@@ -25,6 +25,7 @@ import type { LocationShape } from "./location.js";
 import { GeoPoint } from "./shared.js";
 import { Term } from "./term.js";
 import type { TermShape } from "./term.js";
+import { byIdOrder } from "../dao/order.js";
 
 const descriptionMaxLength = 300;
 
@@ -310,6 +311,7 @@ builder.queryFields((t) => ({
               where: {
                 status: PublishStatus.PUBLISHED,
               },
+              orderBy: byIdOrder,
             },
           },
           orderBy: {

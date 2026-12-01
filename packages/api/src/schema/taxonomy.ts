@@ -18,6 +18,7 @@ import { BooleanResult } from "./shared.js";
 import { Module } from "./module.js";
 import type { ModuleShape } from "./module.js";
 import { Term } from "./term.js";
+import { byIdOrder } from "../dao/order.js";
 
 /** A taxonomy row as the data layer returns it, with what a query included. */
 export type TaxonomyShape = TaxonomyRow & {
@@ -120,7 +121,7 @@ builder.queryFields((t) => ({
       if (taxonomyFields?.has("terms"))
         include = {
           ...include,
-          terms: true,
+          terms: { orderBy: byIdOrder },
         };
 
       if (selected.has("taxonomies"))
@@ -153,7 +154,7 @@ builder.queryFields((t) => ({
       if (selected.has("modules")) {
         include = {
           ...include,
-          modules: true,
+          modules: { orderBy: byIdOrder },
         };
       }
 

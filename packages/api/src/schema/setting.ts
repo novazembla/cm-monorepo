@@ -15,6 +15,7 @@ import { builder } from "./builder.js";
 import { BooleanResult } from "./shared.js";
 import { Taxonomy } from "./taxonomy.js";
 import type { TaxonomyShape } from "./taxonomy.js";
+import { byIdOrder } from "../dao/order.js";
 
 // TODO this white listing of keys is rather annoying,
 const FIELD_KEYS_SETTING = ["id", "key", "value", "createdAt", "updatedAt"];
@@ -145,6 +146,7 @@ builder.queryFields((t) => ({
           ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
 
           terms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               iconKey: true,

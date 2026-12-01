@@ -15,6 +15,7 @@ import { ApiError } from "../utils/index.js";
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { abilityWhere, readShape } from "./ability.js";
 import { defineModelDao } from "./model.js";
+import { byIdOrder, eventDateOrderBy } from "./order.js";
 import type { ModelDeclaration } from "./model.js";
 
 export const daoEventFullTextKeys = [
@@ -94,6 +95,9 @@ export const daoEventExpectDates =
       );
   };
 
+/** events without dates come last when a list sorts by one of these, in both directions */
+export const daoEventNullsLast = ["firstEventDate", "lastEventDate"] as const;
+
 const eventDeclaration: ModelDeclaration<Event> = {
   model: "Event",
   prismaModel: "Event",
@@ -103,6 +107,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
   translatedColumns: daoEventTranslatedColumns,
   fullTextKeys: daoEventFullTextKeys,
   slug: { uniqueInObject: true },
+  nullsLast: daoEventNullsLast,
   jsonColumns: ["meta", "socialMedia", "fullAddress"],
   owner: { relation: "owner", column: "ownerId" },
   createDefaults: { isImported: false },
@@ -129,6 +134,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           terms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -144,6 +150,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           primaryTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -159,6 +166,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           placeTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -195,9 +203,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
               begin: true,
               end: true,
             },
-            orderBy: {
-              date: "asc",
-            },
+            orderBy: eventDateOrderBy,
           },
         };
       }
@@ -213,6 +219,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
                   },
                 }
               : {}),
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns([
@@ -238,6 +245,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           terms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -251,6 +259,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           primaryTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -264,6 +273,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
         include = {
           ...include,
           placeTerms: {
+            orderBy: byIdOrder,
             select: {
               id: true,
               taxonomyId: true,
@@ -297,9 +307,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
               begin: true,
               end: true,
             },
-            orderBy: {
-              date: "asc",
-            },
+            orderBy: eventDateOrderBy,
           },
         };
 
@@ -314,6 +322,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
                   },
                 }
               : {}),
+            orderBy: byIdOrder,
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns([
@@ -324,8 +333,8 @@ const eventDeclaration: ModelDeclaration<Event> = {
               address: true,
               lat: true,
               lng: true,
-              primaryTerms: true,
-              terms: true,
+              primaryTerms: { orderBy: byIdOrder },
+              terms: { orderBy: byIdOrder },
               heroImage: {
                 select: {
                   id: true,

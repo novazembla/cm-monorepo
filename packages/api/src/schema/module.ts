@@ -57,9 +57,7 @@ builder.queryFields((t) => ({
         },
         {
           taxonomies: {
-            orderBy: {
-              fullText: "asc",
-            },
+            orderBy: [{ fullText: "asc" }, { id: "asc" }],
             select: {
               id: true,
               ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
@@ -67,9 +65,7 @@ builder.queryFields((t) => ({
               isRequired: true,
               hasColor: true,
               terms: {
-                orderBy: {
-                  fullText: "asc",
-                },
+                orderBy: [{ fullText: "asc" }, { id: "asc" }],
                 select: {
                   id: true,
                   ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
