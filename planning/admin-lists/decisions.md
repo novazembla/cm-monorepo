@@ -28,7 +28,7 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 - **Who:** owner. **Kind:** rule (`docs/rules/contract.md` or `content.md`). **Undo:** revert of WP1.
 
 ### D5 Sort only, no "upcoming" filter (Q4)
-- **What:** The Events list gets the sortable "First date" column. There is no extra filter, and the list keeps opening sorted by last update.
+- **What:** The Events list gets the sortable "First date" column. There is no extra filter, and the list keeps opening sorted by last update. **Changed by D17:** the list opens sorted by first date, ascending.
 - **Why (owner):** events whose dates are all over are moved out of the list automatically. The cron job trashes non-imported events one day after their last date. The berlin.de import deletes events that are no longer in the calendar. The trash is still reachable through the status filter.
 - **Who:** owner. **Kind:** rule. **Undo:** revert of WP4.
 
@@ -72,3 +72,20 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 ### D15 ID blocks (Q14)
 - **What:** `block(218 + n)` is approved: WP0 KB-21801…21819, WP1 KB-21901…21919, … WP7 KB-22501…22519, with SEC numbers alike. WP0 adds it to bug policy §3.3 and to `scripts/test/bug-scopes.mjs`.
 - **Who:** owner. **Kind:** round (binding-document edit approved). **Undo:** revert of WP0.
+
+### D16 The copy takes every date (Q15)
+- **What:** the copy takes every date of the source, past ones included, like any event. The housekeeping job trashes a whole event (not single dates) one day after its last date, so a copy whose dates are all over goes to the trash at the next run unless new dates are saved first.
+- **Alternatives:** copy only the dates from today on (Berlin).
+- **Why (owner):** same behaviour as existing events.
+- **Who:** owner (2026-12-01). **Kind:** rule (`docs/rules/content.md`, with D7). **Undo:** revert of WP3.
+
+### D17 The Events list opens sorted by first date, ascending (changes D5)
+- **What:** the Events list has a sortable "First date" column, and its default sort is first date ascending (undated events last, D4). "Reset" in the filter panel restores this default (D12). This replaces D5's "the list keeps opening sorted by last update"; the rest of D5 (no "upcoming" filter) stands.
+- **Alternatives:** keep opening sorted by last update (D5 as written).
+- **Why (owner):** events whose dates are over leave the list automatically, so first date ascending starts with what is running or coming up.
+- **Who:** owner (2026-12-01). **Kind:** rule (`docs/rules/admin-app.md`). **Undo:** revert of WP4.
+
+### D18 Saved list state of the Events list is reset once (Q16)
+- **What:** the Events list keeps its table state in `localStorage`. With the new default, it stores the state under a new key, so every admin opens the list once with first date ascending; later sort changes are remembered as before.
+- **Alternatives:** keep the saved state; only new browsers and "Reset" get the new default.
+- **Who:** owner (2026-12-01). **Kind:** round. **Undo:** revert of WP4.

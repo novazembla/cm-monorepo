@@ -1,6 +1,6 @@
 # Plan: round `admin-lists`
 
-Status: lined up (2026-11-29). The owner answered Q1–Q14 (decisions D1–D15). The round has not started: the owner starts it later (D13). Q15 is open. Before the start, re-check the read-in (runbook §4 step 1): newer rounds, a moved `staging`, and the website's round `listrestore`.
+Status: started 2026-12-01. The owner answered Q1–Q16 (decisions D1–D18). D17 changes D5: the Events list opens sorted by first date, ascending. Read-in re-checked at the start: rounds `highlight-place` and `event-city` closed since the plan; the website's `listrestore` is closed.
 Kind: upgrade (features)
 Branch: `staging`
 Decisions: `planning/admin-lists/decisions.md` (`D1`…, each with its kind: rule, process or round)
@@ -9,7 +9,7 @@ Runbook: `docs/runbook.md`
 ## 1. Goal, non-goals, contract
 - **Goal:** three customer requests for the admin lists, plus the stable sort order they rely on:
   1. **Owner and hero image in the lists.** The Events, Locations, Tours and Pages lists get one new column. It shows the owner's initials and an icon that shows whether a hero image is set (D3). The owner's name comes from a new `owner` field in the API. The admin makes no lookups of its own.
-  2. **First event date in the Events list.** A new column shows the first event date, and the list can be sorted by it.
+  2. **First event date in the Events list.** A new column shows the first event date, and the list can be sorted by it. The list opens sorted by first date, ascending (D17).
   3. **Duplicate an event.** A new action icon in the Events table's row actions, with a confirm dialog. The copy's title ends in " - Duplikat".
   4. **Stable sort order everywhere.** Every list the API answers (admin and website) has a fixed order: the API adds `id` as the last sort key. Nested lists without an order get one too (for example `Location.events`).
 - **Non-goals:**
@@ -27,7 +27,7 @@ Runbook: `docs/runbook.md`
 | The admin list rows know the owner | The lists select only `ownerId`, and the GraphQL types have no `owner` field | New `owner` field (WP2). Who may read the name: D2 |
 | A copy can use `eventCreate` as it is | The client sends the slugs, and a slug collision fails with `SLUG_IN_USE`. A contributor may not link another user's image | The duplicate makes its own slugs. Who may duplicate settles the image question (D10) |
 | The list has a tie-breaker | `dao/model.ts › query` passes the client's `orderBy` through unchanged. The website adds `id` itself for events and locations, but not for tours (`orderNumber` only) | WP1 adds `id` in the API for every list |
-| Events whose dates are over stay in the list | `dao/housekeeping.ts › daoEventTrashExpired` (cron `cronDbClearItems`) trashes non-imported events one day after their last date, drafts included. The berlin.de import deletes events no longer in its calendar | No upcoming filter (D5). A copy that keeps only past dates would be trashed by the next cron run (Q15) |
+| Events whose dates are over stay in the list | `dao/housekeeping.ts › daoEventTrashExpired` (cron `cronDbClearItems`) trashes non-imported events one day after their last date, drafts included. The berlin.de import deletes events no longer in its calendar | No upcoming filter (D5). A copy that keeps only past dates is trashed by the next cron run, like any event (D16) |
 | The table has a slot for an extra action | `AdminTableActionCell` knows only edit, delete and view. It is shared by about eight screens | WP5 adds an optional action, off by default |
 | The delete dialog fits a duplicate | `DangerZoneAlertDialog` is delete-styled and asks for the typed token | WP5 adds a plain confirm dialog |
 
@@ -73,7 +73,7 @@ Steps run one after the other (shared files). One step is one commit and leaves 
 ### WP3 Duplicate an event in the API
 - **Changes:** a mutation `eventDuplicate(id: Int!)` (D6) that, in one transaction:
   - checks that the caller may update the source event (D10);
-  - creates the copy with the fields of D7 (dates: Q15), the titles and slugs of D8, status DRAFT, the caller as owner, `isImported: false`, and no import hash and no `meta`;
+  - creates the copy with the fields of D7, every date included (D16), the titles and slugs of D8, status DRAFT, the caller as owner, `isImported: false`, and no import hash and no `meta`;
   - runs the normal create checks and hooks. `firstEventDate`/`lastEventDate` are recomputed with the transaction's client.
 - **Owns:** `packages/api/src/schema/event.ts`, `packages/api/src/dao/event.ts`, the schema snapshot, `docs/rules/content.md` (the copy rule), new integration tests, the contract test counts if the admin document is a core document (C2, C3 counts: a classified test change)
 - **Tests:**
@@ -89,12 +89,15 @@ Steps run one after the other (shared files). One step is one commit and leaves 
 ### WP4 Admin list columns and the first-date sort
 - **Changes:**
   - Events, Locations, Tours, Pages: the lists select `owner { id firstName lastName }` and `heroImage { id }`, plus one new column ("Owner" / "AutorIn") with initials and the image icon (D1, D3). The column is not sortable.
-  - Events: a column "First date", sortable. The list's initial sort stays "last update, newest first" (D5).
-  - The two lead points of D12, each red first (found and fixed in this step): a status, taxonomy or AND filter change goes back to the first page; "Reset" restores the default sort and page. Both are in the shared table, so the tests cover every list.
+  - Events: a column "First date", sortable. The list's initial sort becomes "first date, ascending", undated events last (D17, D4). The saved table state moves to a new `localStorage` key, so every admin gets the new default once (D18).
+  - The two lead points of D12, each red first (found and fixed in this step): a status, taxonomy or AND filter change goes back to the first page; "Reset" restores the default sort and page (for Events: first date ascending). Both are in the shared table, so the tests cover every list.
   - `docs/rules/admin-app.md` (lists) in the same commit.
 - **Owns:** `apps/backend/src/modules/{Events,Locations,Tours,Pages}/Index.tsx`, a new small cell component in `apps/backend/src/components/ui/` (exported through its `index.ts`), `components/ui/admin-table-utils.ts` (the D12 fixes), `apps/backend/src/modules/*/Index.tsx` reset handling, `apps/backend/src/locales/{de,en}/translation.json`, browser tests in `apps/backend/test/browser/{events,locations,tours,pages}/`, `docs/rules/admin-app.md`
 - **Keeps:** the WP0 column and role tests (extended, not rewritten), UI-c24, L-UI23, `admin-table.browser.test.tsx`, `list-refetch.browser.test.tsx`
 - **Test changes expected:** the WP0 column-set tests gain the new columns (classified as an owner-decided change).
+  - The default order of the Events list changes (D17, owner-decided assertion changes): `apps/backend/test/browser/events/index.browser.test.tsx` UI-c21 (`orderBy` of the first list query) and the export test that checks `meta.orderBy`, and `apps/backend/test/browser/admin/lists.browser.test.tsx` (the Events list's first query before the delete) expect `firstEventDate` ascending instead of `updatedAt` descending. Other lists are unchanged. The worker greps for further pins of the old default (`updatedAt: "desc"` with `EventsIndex`, e2e row order in `e2e/tests/events/`) and lists each.
+  - No test seeds the Events list's `localStorage` key today (the browser setup clears `localStorage` before every test), so the new key (D18) breaks no setup. A new test pins that a state saved under the old key is ignored.
+  - `docs/rules/admin-app.md` states no default sort today; WP4 adds the line for the Events list.
 - **Gate tier:** T2 (`browser`, `unit`), `verify:types:admin-tests`
 - **Undo:** `git revert`
 
@@ -113,7 +116,7 @@ Steps run one after the other (shared files). One step is one commit and leaves 
 ### WP6 Visual shots
 - **Changes:** none in production.
   - The factories get a hero image option for events and tours, so the shots show both icon states.
-  - Expected changed shots: `v1-events-list-filter`, `v8-events-export-form-error`, `lv1-locations-list-filter`, `lv6-locations-export-form-error`, the tours and pages list shots, and a new shot of the duplicate dialog.
+  - Expected changed shots: `v1-events-list-filter`, `v8-events-export-form-error`, `lv1-locations-list-filter`, `lv6-locations-export-form-error`, the tours and pages list shots, and a new shot of the duplicate dialog. The events shots also change their row order (first date ascending, D17).
   - The owner reviews them on the review page (`npm run visual:review`). The approved PNGs are committed on their own.
 - **Owns:** `e2e/tests/visual/{events,locations,tours,pages}.visual.spec.ts`, the e2e factories, the baselines
 - **Gate tier:** visual run (not in the gate)
@@ -129,7 +132,7 @@ Runbook §4 step 8: `verify:step` (T4), `verify:build`, `check-bugs --final`, `s
 No production seam.
 
 ## 6. Owner questions
-The owner answered Q1–Q14 in a question file of the planning session; the answers are in `decisions.md`. Q15 is open and is written out in full in appendix A.
+The owner answered Q1–Q14 in a question file of the planning session, and Q15–Q16 at the start; the answers are in `decisions.md`. The owner's request at the start (first date ascending as the default) is D17.
 
 | # | Question | Answer / decision |
 |---|---|---|
@@ -147,9 +150,10 @@ The owner answered Q1–Q14 in a question file of the planning session; the answ
 | Q12 | Timing | plan now, start later (D13) |
 | Q13 | `todo.txt` in the tree | committed by the owner (D14) |
 | Q14 | ID blocks | `block(218 + n)` approved (D15) |
-| Q15 | Dates of the copy that are already over | **open**; recommendation: copy only dates today or later |
+| Q15 | Dates of the copy that are already over | every date is copied, like any event (D16) |
+| Q16 | Saved sort of admins who used the list | reset once through a new storage key (D18) |
 
-Defaults by analogy: approved as D1, which lists them in full. When the round starts, `work/admin-lists-questions.md` is created again from appendix A (Q15) and any new questions; Q1–Q14 are settled.
+Defaults by analogy: approved as D1, which lists them in full.
 
 ## 7. Orchestration
 - **Order:** WP0 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
@@ -171,7 +175,7 @@ Defaults by analogy: approved as D1, which lists them in full. When the round st
 - [ ] the website's maintainer told which orders are now fixed (handover deploy notes)
 - [ ] handover written from `docs/templates/handover.md`
 
-## Appendix A. Open question Q15
+## Appendix A. Question Q15 (answered)
 
 ### Q15 Dates of the copy that are already over
 - **Context:** D7 copies every date. The nightly cron job (`dao/housekeeping.ts › daoEventTrashExpired`) trashes every event that is not imported, drafts included, one day after its last date. A copy of an event whose dates are all over would therefore be in the trash the next morning, and a copy of a running event would carry its past dates. Imported events are never trashed by the cron job (the import deletes them itself), but their copy is not imported, so the cron job applies to it.
@@ -179,7 +183,7 @@ Defaults by analogy: approved as D1, which lists them in full. When the round st
   - (a) The copy takes only the dates from today on (Berlin). If none are left, the copy has no dates. An event without dates is never trashed by the cron job, and the editor adds the new dates in the form that opens (D9).
   - (b) The copy takes every date, and the editor removes the old ones. If all are over, the copy goes to the trash at the next cron run unless new dates are saved first.
 - **Recommendation:** (a). The copy survives the night, and old dates do not need to be deleted by hand.
-- **Answer:** open. It is needed before WP3.
+- **Answer:** (b), every date, same behaviour as existing events (D16).
 
 ## Appendix B. Facts from the planning checks (2026-11-29)
 These come from three read-only code checks and the orchestrator's own reading. Check them against the code at the start, because `staging` moves. They are where the step briefs start.
