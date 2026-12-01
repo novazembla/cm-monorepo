@@ -9,6 +9,8 @@ A contributor may set only DRAFT, FORREVIEW or TRASHED, and never PUBLISHED. Whe
 **Ownership**
 On create, the owner is the caller. A non-editor cannot change the owner or set `isImported: true`. The only accepted owner input is `{ connect: { id } }`. In the admin app, the owner select is disabled for every non-editor on every module.
 
+Events, locations, tours and pages have an `owner` field with the owner's id, first name and last name, and no other user data. Callers who may update every record of the model (editors and administrators) read it on every record. A contributor reads it on their own records and gets `null` on other people's records, also where a public read shows them (nested lists, tour stops). Anonymous callers and role `user` always get `null`. The rule holds on every path that answers the type: lists, single reads, nested relations and mutation answers. The owner is loaded only when the query selects it.
+
 **Visibility**
 A caller without read rights on a model sees only published records. A contributor sees their own records. A tour stop is visible only when its tour is, and an anonymous caller does not see a stop whose location is unpublished. The stops a public reader sees are numbered 1..n in the order of their numbers, in the `tour` and `tours` queries (the stops and the stop count), the homepage highlights and the sitemap stop URLs alike. The stored numbers of a tour's stops are 1..n without gaps after every create, delete and reorder; a new stop goes last. A role-`user` token reads like an anonymous caller.
 

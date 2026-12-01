@@ -9,6 +9,7 @@ import { getPrismaClient } from "../db/client.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
+import { ownerInclude } from "./owner.js";
 import { defineModelDao } from "./model.js";
 import {
   publicTourStopsWhere,
@@ -116,6 +117,8 @@ const tourDeclaration: ModelDeclaration<Tour> = {
           },
         };
 
+      include = { ...include, ...ownerInclude(ability, "Tour", fields) };
+
       return Object.keys(include).length > 0 ? include : undefined;
     },
 
@@ -138,6 +141,8 @@ const tourDeclaration: ModelDeclaration<Tour> = {
 
       if (fields.has("heroImage"))
         include = { ...include, heroImage: heroImageSelect };
+
+      include = { ...include, ...ownerInclude(ability, "Tour", fields) };
 
       return Object.keys(include).length > 0 ? include : undefined;
     },

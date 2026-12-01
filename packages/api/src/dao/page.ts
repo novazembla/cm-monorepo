@@ -5,6 +5,7 @@ import { getPrismaClient } from "../db/client.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
+import { ownerInclude } from "./owner.js";
 import { defineModelDao } from "./model.js";
 import type { ModelDeclaration } from "./model.js";
 
@@ -23,6 +24,32 @@ export const daoPageTranslatedColumns = [
   "content",
   "metaDesc",
 ];
+
+/** what a list or a single read of pages loads: the hero image and the owner, when selected */
+const pageInclude = (
+  fields: Set<string>,
+  ability: AppAbility,
+  withCropPosition: boolean
+) => {
+  const include: Prisma.PageInclude = {
+    ...(fields.has("heroImage")
+      ? {
+          heroImage: {
+            select: {
+              id: true,
+              status: true,
+              meta: true,
+              ...(withCropPosition ? { cropPosition: true } : {}),
+              ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
+            },
+          },
+        }
+      : {}),
+    ...ownerInclude(ability, "Page", fields),
+  };
+
+  return Object.keys(include).length > 0 ? include : undefined;
+};
 
 const pageDeclaration: ModelDeclaration<Page> = {
   model: "Page",
@@ -50,34 +77,8 @@ const pageDeclaration: ModelDeclaration<Page> = {
   },
 
   includes: {
-    list: (fields) =>
-      fields.has("heroImage")
-        ? {
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                cropPosition: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          }
-        : undefined,
-
-    single: (fields) =>
-      fields.has("heroImage")
-        ? {
-            heroImage: {
-              select: {
-                id: true,
-                status: true,
-                meta: true,
-                ...daoSharedGetTranslatedSelectColumns(["alt", "credits"]),
-              },
-            },
-          }
-        : undefined,
+    list: (fields, _view, ability) => pageInclude(fields, ability, true),
+    single: (fields, _view, ability) => pageInclude(fields, ability, false),
   },
 };
 

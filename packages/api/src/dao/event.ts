@@ -14,6 +14,7 @@ import { ApiError } from "../utils/index.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { abilityWhere, readShape } from "./ability.js";
+import { ownerInclude } from "./owner.js";
 import { defineModelDao } from "./model.js";
 import { byIdOrder, eventDateOrderBy } from "./order.js";
 import type { ModelDeclaration } from "./model.js";
@@ -127,7 +128,7 @@ const eventDeclaration: ModelDeclaration<Event> = {
   },
 
   includes: {
-    list: (fields, view) => {
+    list: (fields, view, ability) => {
       let include: Prisma.EventInclude = {};
 
       if (fields.has("terms")) {
@@ -235,10 +236,12 @@ const eventDeclaration: ModelDeclaration<Event> = {
         };
       }
 
+      include = { ...include, ...ownerInclude(ability, "Event", fields) };
+
       return Object.keys(include).length > 0 ? include : undefined;
     },
 
-    single: (fields, view) => {
+    single: (fields, view, ability) => {
       let include: Prisma.EventInclude = {};
 
       if (fields.has("terms"))
@@ -347,6 +350,8 @@ const eventDeclaration: ModelDeclaration<Event> = {
             },
           },
         };
+
+      include = { ...include, ...ownerInclude(ability, "Event", fields) };
 
       return Object.keys(include).length > 0 ? include : undefined;
     },

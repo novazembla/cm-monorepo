@@ -7,7 +7,10 @@ import {
   selectedFields,
   selectedSubFields,
   singleRecordWhere,
+  Owner,
+  resolveOwner,
 } from "./helpers/index.js";
+import type { OwnerShape } from "./helpers/index.js";
 import { daoPage } from "../dao/index.js";
 
 import { builder } from "./builder.js";
@@ -18,6 +21,7 @@ import { BooleanResult } from "./shared.js";
 /** A page row as the data layer returns it, with what a query included. */
 export type PageShape = PageRow & {
   heroImage?: Record<string, unknown> | null;
+  owner?: OwnerShape | null;
 };
 
 export const Page = builder.objectRef<PageShape>("Page");
@@ -32,6 +36,10 @@ Page.implement({
     metaDesc: translatedField(t, "metaDesc"),
     fullText: t.exposeString("fullText"),
     ownerId: t.exposeInt("ownerId", { nullable: false }),
+    owner: t.field({
+      type: Owner,
+      resolve: (p, _args, ctx) => resolveOwner("Page", p, ctx),
+    }),
     status: t.exposeInt("status", { nullable: false }),
     heroImage: t.field({ type: Image, resolve: (p) => p.heroImage }),
     createdAt: t.expose("createdAt", { type: "DateTime" }),

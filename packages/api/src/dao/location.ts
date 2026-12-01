@@ -9,6 +9,7 @@ import { getPrismaClient } from "../db/client.js";
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
 import { startOfBerlinDay } from "./housekeeping.js";
+import { ownerInclude } from "./owner.js";
 import { defineModelDao } from "./model.js";
 import { byIdOrder, eventDateOrderBy, galleryOrderBy } from "./order.js";
 import type { ModelDeclaration } from "./model.js";
@@ -68,7 +69,7 @@ const locationDeclaration: ModelDeclaration<Location> = {
   },
 
   includes: {
-    list: (fields) => {
+    list: (fields, _view, ability) => {
       let include: Prisma.LocationInclude = {};
 
       if (fields.has("terms"))
@@ -100,10 +101,12 @@ const locationDeclaration: ModelDeclaration<Location> = {
       if (fields.has("heroImage"))
         include = { ...include, heroImage: heroImageSelect };
 
+      include = { ...include, ...ownerInclude(ability, "Location", fields) };
+
       return Object.keys(include).length > 0 ? include : undefined;
     },
 
-    single: (fields, view) => {
+    single: (fields, view, ability) => {
       let include: Prisma.LocationInclude = {};
 
       if (fields.has("terms"))
@@ -199,6 +202,8 @@ const locationDeclaration: ModelDeclaration<Location> = {
             orderBy: galleryOrderBy,
           },
         };
+
+      include = { ...include, ...ownerInclude(ability, "Location", fields) };
 
       return Object.keys(include).length > 0 ? include : undefined;
     },

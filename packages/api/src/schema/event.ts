@@ -11,7 +11,10 @@ import {
   selectedFields,
   selectedSubFields,
   singleRecordWhere,
+  Owner,
+  resolveOwner,
 } from "./helpers/index.js";
+import type { OwnerShape } from "./helpers/index.js";
 import {
   daoEvent,
   daoEventCurrentWhere,
@@ -50,6 +53,7 @@ export type EventShape = EventRow & {
   placeTerms?: TermShape[];
   locations?: LocationShape[];
   heroImage?: Record<string, unknown> | null;
+  owner?: OwnerShape | null;
 };
 
 export const EventDate = builder
@@ -75,6 +79,10 @@ Event.implement({
     description: translatedField(t, "description"),
     metaDesc: translatedField(t, "metaDesc"),
     ownerId: t.exposeInt("ownerId", { nullable: false }),
+    owner: t.field({
+      type: Owner,
+      resolve: (p, _args, ctx) => resolveOwner("Event", p, ctx),
+    }),
     status: t.exposeInt("status", { nullable: false }),
     meta: t.field({
       type: "JSON",

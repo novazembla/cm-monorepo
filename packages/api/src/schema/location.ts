@@ -8,7 +8,10 @@ import {
   selectedFields,
   selectedSubFields,
   singleRecordWhere,
+  Owner,
+  resolveOwner,
 } from "./helpers/index.js";
+import type { OwnerShape } from "./helpers/index.js";
 import { getApiConfig } from "../config/index.js";
 import { daoLocation } from "../dao/index.js";
 import { locationSuggestionCreate } from "../services/serviceLocation.js";
@@ -30,6 +33,7 @@ import type { TermShape } from "./term.js";
 export type LocationShape = Pick<LocationRow, "id" | "ownerId" | "status"> &
   Partial<LocationRow> & {
     heroImage?: Record<string, unknown> | null;
+    owner?: OwnerShape | null;
     images?: Record<string, unknown>[];
     terms?: TermShape[];
     primaryTerms?: TermShape[];
@@ -48,6 +52,10 @@ Location.implement({
     offers: translatedField(t, "offers"),
     accessibilityInformation: translatedField(t, "accessibilityInformation"),
     ownerId: t.exposeInt("ownerId", { nullable: false }),
+    owner: t.field({
+      type: Owner,
+      resolve: (p, _args, ctx) => resolveOwner("Location", p, ctx),
+    }),
     status: t.exposeInt("status", { nullable: false }),
     visibleFrom: t.expose("visibleFrom", { type: "DateTime" }),
     visibleFromTime: t.expose("visibleFromTime", { type: "DateTime" }),

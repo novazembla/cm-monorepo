@@ -123,6 +123,7 @@ type Event {
   meta: JSON
   metaDesc: JSON
   organiser: String
+  owner: Owner
   ownerId: Int!
   placeTerms: [Term]
   primaryTerms: [Term]
@@ -295,6 +296,7 @@ type Location {
   meta: JSON
   metaDesc: JSON
   offers: JSON
+  owner: Owner
   ownerId: Int!
   primaryTerms: [Term]
   slug: JSON
@@ -413,6 +415,15 @@ type Mutation {
   userUpdate(data: UserUpdateInput!, id: Int!, scope: String!): BooleanResult!
 }
 
+"""
+The user who owns a record: the name only, for callers who may update the record.
+"""
+type Owner {
+  firstName: String!
+  id: Int!
+  lastName: String!
+}
+
 type Page {
   content: JSON
   createdAt: DateTime
@@ -421,6 +432,7 @@ type Page {
   id: Int!
   intro: JSON
   metaDesc: JSON
+  owner: Owner
   ownerId: Int!
   slug: JSON
   status: Int!
@@ -613,6 +625,7 @@ type Tour {
   metaDesc: JSON
   modules: [Module]
   orderNumber: Int
+  owner: Owner
   ownerId: Int!
   path: JSON!
   slug: JSON

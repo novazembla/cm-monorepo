@@ -8,7 +8,10 @@ import {
   selectedFields,
   selectedSubFields,
   singleRecordWhere,
+  Owner,
+  resolveOwner,
 } from "./helpers/index.js";
+import type { OwnerShape } from "./helpers/index.js";
 import {
   daoTour,
   daoTourGetForStopWork,
@@ -30,6 +33,7 @@ export type TourShape = TourRow & {
   _count?: { tourStops?: number };
   tourStops?: TourStopShape[];
   heroImage?: Record<string, unknown> | null;
+  owner?: OwnerShape | null;
   modules?: ModuleShape[];
 };
 
@@ -39,6 +43,10 @@ Tour.implement({
   fields: (t) => ({
     id: t.exposeInt("id", { nullable: false }),
     ownerId: t.exposeInt("ownerId", { nullable: false }),
+    owner: t.field({
+      type: Owner,
+      resolve: (p, _args, ctx) => resolveOwner("Tour", p, ctx),
+    }),
     title: translatedField(t, "title"),
     slug: translatedField(t, "slug"),
     teaser: translatedField(t, "teaser"),
