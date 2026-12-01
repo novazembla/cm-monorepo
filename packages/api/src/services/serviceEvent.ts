@@ -4,6 +4,10 @@ import {
   daoEventAssertPlace,
   daoEventExpectDates,
   daoEventGetDatesById,
+  daoEventLoadForCopy,
+  daoEventCopySlugs,
+  daoEventLinkableForCopy,
+  daoEventLinkGallery,
 } from "../dao/index.js";
 import {
   daoUserQueryFirst,
@@ -148,6 +152,70 @@ export const eventUpdate = async (
   return event;
 };
 
+const ids = (rows: number[]) => rows.map((id) => ({ id }));
+
+/**
+ * Copies an event for the caller in one transaction: a draft of the caller's
+ * own, never imported, with the texts, the dates, the terms, the venues and
+ * the images of the source. The copy goes through the checks of a new event.
+ */
+export const eventDuplicate = async (
+  ability: AppAbility,
+  ownerId: number,
+  id: number
+): Promise<Event> =>
+  getPrismaClient().$transaction(async (tx) => {
+    const source = await daoEventLoadForCopy(ability, id, tx);
+    const slug = await daoEventCopySlugs(tx, source);
+    // what the caller could not link by hand is left out of the copy
+    const links = await daoEventLinkableForCopy(ability, tx, source);
+
+    const data = {
+      title: {
+        de: source.title_de ? `${source.title_de} - Duplikat` : "",
+        en: source.title_en ? `${source.title_en} - Copy` : "",
+      },
+      slug,
+      description: { de: source.description_de, en: source.description_en },
+      metaDesc: { de: source.metaDesc_de, en: source.metaDesc_en },
+      status: PublishStatus.DRAFT,
+      isImported: false,
+      isFree: source.isFree,
+      ticketFee: source.ticketFee,
+      organiser: source.organiser,
+      address: source.address,
+      fullAddress: source.fullAddress ?? {},
+      directions: source.directions,
+      hasOwnPlace: source.hasOwnPlace,
+      lat: source.lat,
+      lng: source.lng,
+      socialMedia: source.socialMedia,
+      owner: { connect: { id: ownerId } },
+      terms: { connect: ids(links.terms) },
+      primaryTerms: { connect: ids(links.primaryTerms) },
+      placeTerms: { connect: ids(links.placeTerms) },
+      locations: { connect: ids(links.locations) },
+      dates: {
+        create: source.dates.map(({ date, begin, end }) => ({
+          date,
+          begin,
+          end,
+        })),
+      },
+      ...(links.heroImageId === null
+        ? {}
+        : { heroImage: { connect: { id: links.heroImageId } } }),
+    };
+
+    await daoEventAssertPlace(tx, data);
+
+    const copy = await daoEvent.create(ability, data, { client: tx });
+
+    await daoEventLinkGallery(tx, copy.id, links.galleryIds);
+
+    return copy;
+  });
+
 const sendEmailSuggestionConfirmation = async (id: number | string) => {
   const apiConfig = getApiConfig();
   const settings = await getSettings("settings");
@@ -266,6 +334,7 @@ export const eventSuggestionCreate = async (data: any): Promise<Event> => {
 const defaults = {
   eventCreate,
   eventUpdate,
+  eventDuplicate,
   eventSuggestionCreate,
 };
 

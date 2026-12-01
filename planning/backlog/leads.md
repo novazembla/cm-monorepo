@@ -23,6 +23,9 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - `routes/geojson.ts`: an uncached or drill-down request now runs up to three more queries in a row for the event pins; the event branch could run alongside the location query (round `event-place`).
 - `lastEventDate` is the latest `EventDate.date`, the start day of a date, so a single date spanning several days (the seed's multi-day event) may count as over after its first day. That affects the public event list, the map, search and the trash cron. Not checked (round `event-city`).
 
+- `dao/model.ts › create` with a transaction client still runs the slug check (`checkSlug` via `d.delegate()`) and the link checks (`link.ts › delegateOf`) through the global client: same result for committed rows, but a second pool connection per write and blind to rows of the open transaction (round `admin-lists`).
+- Slugs have no unique constraint, so two creates (or two event copies of different sources sharing a base slug) at the same moment can both pass the check-then-insert slug test (round `admin-lists`).
+
 ## Admin app
 - **Sorting of the event list** (owner, 2026-11-29; found by reading the code, not yet tested). The list opens sorted by last update, newest first (`apps/backend/src/modules/Events/Index.tsx › intitalTableState`); ID, Last update, Status and Title can be sorted by clicking, and a third click removes the sort. Points to check, and to record as bugs where they hold:
   - Status sorts by its stored number, not by the label shown.

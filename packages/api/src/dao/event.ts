@@ -3,7 +3,12 @@ import {
   type EventDate,
   Prisma,
 } from "../generated/prisma/client.js";
-import { PublishStatus, filteredOutputByBlacklist } from "@culturemap/core";
+import {
+  PublishStatus,
+  caslSubject,
+  defineAbilityFor,
+  filteredOutputByBlacklist,
+} from "@culturemap/core";
 import type { AppAbility } from "@culturemap/core";
 
 import { getApiConfig } from "../config/index.js";
@@ -12,7 +17,10 @@ import httpStatus from "http-status";
 import { authorizationRejected } from "../errors/index.js";
 import { ApiError } from "../utils/index.js";
 
-import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
+import {
+  daoSharedCheckSlugUnique,
+  daoSharedGetTranslatedSelectColumns,
+} from "./shared.js";
 import { abilityWhere, readShape } from "./ability.js";
 import { ownerInclude } from "./owner.js";
 import { defineModelDao } from "./model.js";
@@ -402,6 +410,182 @@ export const daoEventGetDatesById = async (
   );
 };
 
+/** the languages of an event's slugs, each with the word its copy's slug gets */
+const copySlugSuffix = { de: "duplikat", en: "copy" } as const;
+
+/** what a copy takes from its source: the relations as ids, next to the columns */
+export type EventCopySource = Event & {
+  dates: EventDate[];
+  terms: { id: number }[];
+  primaryTerms: { id: number }[];
+  placeTerms: { id: number }[];
+  locations: { id: number }[];
+  images: { id: number }[];
+};
+
+/**
+ * Locks the event and reads it with everything a copy needs. The caller needs
+ * the right to update it, the answer for a missing or foreign event is the one
+ * an update gives. The lock lets two copies of one event follow each other, so
+ * the second one sees the slugs of the first.
+ */
+export const daoEventLoadForCopy = async (
+  ability: AppAbility,
+  id: number,
+  tx: any
+): Promise<EventCopySource> => {
+  await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${id} FOR UPDATE`;
+
+  const source: EventCopySource | null = await tx.event.findUnique({
+    where: { id },
+    include: {
+      dates: { orderBy: eventDateOrderBy },
+      terms: { select: { id: true }, orderBy: byIdOrder },
+      primaryTerms: { select: { id: true }, orderBy: byIdOrder },
+      placeTerms: { select: { id: true }, orderBy: byIdOrder },
+      locations: { select: { id: true }, orderBy: byIdOrder },
+      images: { select: { id: true }, orderBy: byIdOrder },
+    },
+  });
+
+  if (!source) throw new ApiError(httpStatus.NOT_FOUND, "Not found");
+
+  if (!ability.can("update", caslSubject("Event", source)))
+    throw authorizationRejected();
+
+  return source;
+};
+
+/**
+ * The slugs of the copy of an event: the source's slug of each language with
+ * `-duplikat` / `-copy`, and `-2`, `-3`, ... after it until both are free. When
+ * the source is itself a copy (its German title ends in " - Duplikat" or its
+ * English title in " - Copy"), its slugs are taken without that ending first,
+ * so the copy of "fest-duplikat-2" starts again at "fest-duplikat". Any other
+ * slug is the base as it is, whatever it ends with. An empty slug stays empty.
+ */
+export const daoEventCopySlugs = async (
+  tx: any,
+  source: Pick<Event, "slug_de" | "slug_en" | "title_de" | "title_en">
+): Promise<{ de: string; en: string }> => {
+  const isCopy =
+    source.title_de.endsWith(" - Duplikat") ||
+    source.title_en.endsWith(" - Copy");
+  const bases = {
+    de: isCopy
+      ? stripCopyEnding(source.slug_de, copySlugSuffix.de)
+      : source.slug_de,
+    en: isCopy
+      ? stripCopyEnding(source.slug_en, copySlugSuffix.en)
+      : source.slug_en,
+  };
+
+  for (let n = 1; ; n += 1) {
+    const slug = {
+      de: bases.de ? copySlug(bases.de, copySlugSuffix.de, n) : "",
+      en: bases.en ? copySlug(bases.en, copySlugSuffix.en, n) : "",
+    };
+
+    const result = await daoSharedCheckSlugUnique(
+      tx.event.findMany,
+      slug,
+      true
+    );
+    if (result.ok) return slug;
+  }
+};
+
+const stripCopyEnding = (slug: string, suffix: string) =>
+  slug.replace(new RegExp(`-${suffix}(-\\d+)?$`), "") || slug;
+
+const copySlug = (base: string, suffix: string, n: number) =>
+  n === 1 ? `${base}-${suffix}` : `${base}-${suffix}-${n}`;
+
+/**
+ * What a copy of the event may link for this caller: the terms, venues and
+ * images the caller could link by hand, with the same rules a write of the
+ * event applies (read for terms and venues, also what any visitor may read;
+ * update for images). What the caller may not link is left out.
+ */
+export const daoEventLinkableForCopy = async (
+  ability: AppAbility,
+  tx: any,
+  source: EventCopySource
+) => {
+  const guest = defineAbilityFor(null);
+
+  const keep = async (
+    delegate: "term" | "location" | "image",
+    subject: "Term" | "Location" | "Image",
+    action: "read" | "update",
+    wanted: number[]
+  ): Promise<number[]> => {
+    if (wanted.length === 0) return [];
+
+    const rows: Record<string, any>[] = await tx[delegate].findMany({
+      where: { id: { in: wanted } },
+    });
+    const allowed = new Set(
+      rows
+        .filter((row) => {
+          const record = caslSubject(subject, row);
+          return (
+            ability.can(action, record) ||
+            (action === "read" && guest.can("read", record))
+          );
+        })
+        .map((row) => row.id as number)
+    );
+
+    return wanted.filter((id) => allowed.has(id));
+  };
+
+  const terms = (rows: { id: number }[]) =>
+    keep(
+      "term",
+      "Term",
+      "read",
+      rows.map((r) => r.id)
+    );
+
+  return {
+    terms: await terms(source.terms),
+    primaryTerms: await terms(source.primaryTerms),
+    placeTerms: await terms(source.placeTerms),
+    locations: await keep(
+      "location",
+      "Location",
+      "read",
+      source.locations.map((r) => r.id)
+    ),
+    heroImageId:
+      source.heroImageId === null
+        ? null
+        : ((await keep("image", "Image", "update", [source.heroImageId]))[0] ??
+          null),
+    galleryIds: await keep(
+      "image",
+      "Image",
+      "update",
+      source.images.map((r) => r.id)
+    ),
+  };
+};
+
+/** Links images to the gallery of an event as the same image rows. */
+export const daoEventLinkGallery = async (
+  tx: any,
+  eventId: number,
+  imageIds: number[]
+): Promise<void> => {
+  if (imageIds.length === 0) return;
+
+  await tx.event.update({
+    where: { id: eventId },
+    data: { images: { connect: imageIds.map((id) => ({ id })) } },
+  });
+};
+
 /** hands the events of one user to another; the caller needs the right to update them */
 export const daoEventChangeOwner = async (
   ability: AppAbility,
@@ -431,6 +615,10 @@ const defaults = {
   daoEventChangeOwner,
   daoEventGetDatesById,
   daoEventExpectDates,
+  daoEventLoadForCopy,
+  daoEventCopySlugs,
+  daoEventLinkableForCopy,
+  daoEventLinkGallery,
 };
 
 export default defaults;

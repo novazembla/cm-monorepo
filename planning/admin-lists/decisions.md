@@ -108,3 +108,12 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 ### D22 The website's world and screenshots are redone in this round
 - **What:** after the API steps, the website (`../frontend`) re-records its world from this round's `staging` and retakes its screenshots (WP9). The fixed orders change nested lists in its recordings, so pages and shots differ in places. The owner signs off the admin and the website screenshots together on one combined review page at the final review.
 - **Who:** owner (2026-12-01). **Kind:** round (WP9 writes in `../frontend`, which is otherwise read-only to this round). **Undo:** revert of the website's WP9 commits.
+
+### D23 A copy leaves out images the caller may not link (Q18)
+- **What:** when the caller may not link the source's hero image or a gallery image (a contributor's own event with an image of another user), the copy is made without that image: no hero image, the gallery without it. By analogy, venues and terms the caller may not link are left out the same way; the copy never fails for a link the caller could not make by hand.
+- **Alternatives:** refuse the whole copy; link the images anyway.
+- **Who:** owner (2026-12-01) for images; venues and terms by analogy (orchestrator, reported). **Kind:** rule (`docs/rules/content.md`). **Undo:** revert of WP3.
+
+### D24 Slug base of a copy of a copy
+- **What:** the copy's slugs drop a trailing `-duplikat(-n)` / `-copy(-n)` from the source slug only when the source is itself a copy (its German title ends in " - Duplikat" or its English title in " - Copy"); otherwise the source slug is the base as it is. A real slug such as `workshop-copy-2024` keeps its ending.
+- **Who:** orchestrator (2026-12-01), from the WP3 review. **Kind:** rule (`docs/rules/content.md`, with D8). **Undo:** revert of WP3.

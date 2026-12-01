@@ -5,6 +5,7 @@ import type {
 } from "../generated/prisma/client.js";
 
 import { ApiError, isObject } from "../utils/index.js";
+import { authorizationRejected } from "../errors/index.js";
 import {
   apiUserCan,
   requestedPageSize,
@@ -23,6 +24,7 @@ import {
 import { readShape } from "../dao/ability.js";
 import {
   eventCreate,
+  eventDuplicate,
   eventSuggestionCreate,
   eventUpdate,
 } from "../services/serviceEvent.js";
@@ -353,6 +355,26 @@ builder.mutationFields((t) => ({
 
       if (!event)
         throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
+
+      return event;
+    },
+  }),
+
+  eventDuplicate: t.field({
+    type: Event,
+    nullable: false,
+    args: {
+      id: t.arg.int({ required: true }),
+    },
+    // the data layer decides whether the caller may update this event
+    authScopes: { permission: "eventUpdateOwn" },
+    resolve: async (_root, args, ctx) => {
+      if (!ctx.apiUser) throw authorizationRejected();
+
+      const event = await eventDuplicate(ctx.ability, ctx.apiUser.id, args.id);
+
+      if (!event)
+        throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Creation failed");
 
       return event;
     },

@@ -30,6 +30,14 @@ export const eventUpdateMutationGQL = gql`
   }
 `;
 
+export const eventDuplicateMutationGQL = gql`
+  mutation eventDuplicate($id: Int!) {
+    eventDuplicate(id: $id) {
+      id
+    }
+  }
+`;
+
 export const eventDeleteMutationGQL = gql`
   mutation eventDelete($id: Int!) {
     eventDelete(id: $id) {

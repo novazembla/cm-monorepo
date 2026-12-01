@@ -75,7 +75,7 @@ Steps run one after the other (shared files). One step is one commit and leaves 
   - checks that the caller may update the source event (D10);
   - creates the copy with the fields of D7, every date included (D16), the titles and slugs of D8, status DRAFT, the caller as owner, `isImported: false`, and no import hash and no `meta`;
   - runs the normal create checks and hooks. `firstEventDate`/`lastEventDate` are recomputed with the transaction's client.
-- **Owns:** `packages/api/src/schema/event.ts`, `packages/api/src/dao/event.ts`, the schema snapshot, `docs/rules/content.md` (the copy rule), new integration tests, the contract test counts if the admin document is a core document (C2, C3 counts: a classified test change)
+- **Owns:** `packages/api/src/schema/event.ts`, `packages/api/src/dao/event.ts`, `packages/api/src/services/serviceEvent.ts`, `packages/core/src/graphql/mutations/eventMutationsGQL.ts`, the schema snapshot and `packages/api/graphql/schema.graphql`, `docs/rules/content.md` (the copy rule), new integration tests, the contract test counts if the admin document is a core document (C2, C3 counts: a classified test change)
 - **Tests:**
   - every role (contributor own, contributor other's published, editor, anonymous);
   - the copy's fields one by one;

@@ -377,6 +377,7 @@ type Mutation {
   dataImportUpdate(data: DataImportUpsertInput!, id: Int!): DataImport!
   eventCreate(data: EventUpsertInput!): Event!
   eventDelete(id: Int!): BooleanResult!
+  eventDuplicate(id: Int!): Event!
   eventSuggestion(data: EventSuggestionInput!): Event!
   eventUpdate(data: EventUpsertInput!, id: Int!): Event!
   imageDelete(id: Int!): BooleanResult!
