@@ -50,6 +50,11 @@
       "myprofile": "My profile"
     }
   },
+  "confirmdialog": {
+    "button": {
+      "yes": "Yes"
+    }
+  },
   "copied": "Copied",
   "copy": "Copy",
   "dangerzonealertdialog": {
@@ -369,7 +374,11 @@
       "button": {
         "create": "Add new event",
         "delete": "Delete event",
+        "duplicate": "Duplicate event",
         "edit": "Edit event"
+      },
+      "duplicate": {
+        "title": "Duplicate „{{title}}“?"
       },
       "event": {
         "title": {
@@ -1141,7 +1150,8 @@
   "toast": {
     "info": {
       "datadeleted": "The data has been deleted",
-      "datasaved": "The data has been saved"
+      "datasaved": "The data has been saved",
+      "eventduplicated": "Event duplicated"
     },
     "title": {
       "success": "Success!"

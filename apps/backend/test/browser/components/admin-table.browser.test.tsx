@@ -278,3 +278,20 @@ describe("AdminTable dimming on a page or sort change", () => {
     expect(dimmed).toBe(false);
   });
 });
+
+describe("AdminTable optional row actions", () => {
+  beforeEach(() => reserveHeaderSpace());
+
+  it("a table that does not opt in has no Duplicate action", async () => {
+    renderList();
+    const row = page.getByRole("row", { name: /House by the lake/ });
+    await expect.element(row).toBeVisible();
+    await expect
+      .element(row.getByRole("button", { name: /Duplicate/ }))
+      .not.toBeInTheDocument();
+    // the other actions are there as before
+    await expect
+      .element(row.getByRole("button", { name: "Delete location" }))
+      .toBeVisible();
+  });
+});

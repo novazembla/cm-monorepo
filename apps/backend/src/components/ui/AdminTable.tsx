@@ -62,7 +62,7 @@ import {
   HiOutlineTrash,
 } from "react-icons/hi";
 
-import { FiEdit } from "react-icons/fi";
+import { FiCopy, FiEdit } from "react-icons/fi";
 import { BsEye } from "react-icons/bs";
 
 import { useTranslation } from "react-i18next";
@@ -94,6 +94,7 @@ export type AdminTableColumnMeta = {
 
   showEdit?: boolean;
   showDelete?: boolean;
+  showDuplicate?: boolean;
   showView?: boolean;
   editPath?: string;
   viewPath?: string;
@@ -108,6 +109,9 @@ export type AdminTableColumnMeta = {
   deleteButtonLabel?: string;
   deleteButtonComponent?: React.FC<any>;
   deleteButtonOnClick?: (cell: AdminTableCellLike) => void;
+  canDuplicate?: AdminTableAccess;
+  duplicateButtonLabel?: string;
+  duplicateButtonOnClick?: (cell: AdminTableCellLike) => void;
 
   appUser?: AuthenticatedAppUser;
 };
@@ -305,6 +309,27 @@ export const AdminTableActionButtonDelete = (cell: AdminTableCellProps) => {
   );
 };
 
+export const AdminTableActionButtonDuplicate = (cell: AdminTableCellProps) => {
+  const column = metaOf(cell);
+
+  const access = hasAccess(column.canDuplicate, cell, column.appUser);
+
+  return (
+    <IconButton
+      variant="outline"
+      onClick={() => {
+        column.duplicateButtonOnClick?.(cell);
+      }}
+      fontSize="lg"
+      aria-label={column.duplicateButtonLabel}
+      title={column.duplicateButtonLabel}
+      disabled={!access}
+    >
+      <FiCopy />
+    </IconButton>
+  );
+};
+
 export const AdminTableActionCell = (cell: AdminTableCellProps) => {
   const column = metaOf(cell);
 
@@ -316,6 +341,8 @@ export const AdminTableActionCell = (cell: AdminTableCellProps) => {
             column.deleteButtonComponent ?? AdminTableActionButtonDelete,
             cell
           )}
+        {column.showDuplicate &&
+          createElement(AdminTableActionButtonDuplicate, cell)}
         {column.showEdit &&
           createElement(
             column.editButtonComponent ?? AdminTableActionButtonEdit,

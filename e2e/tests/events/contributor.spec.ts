@@ -33,9 +33,10 @@ test.describe("Events as contributor @events", () => {
 
   test("P7 contributor sees only own events", async ({ page }) => {
     await openEventsList(page, 2);
+    // the list opens by first date; both events share the default date, so they come by id
     await expect(titleCells(page, /^(Editor|Beitrag|Admin) /)).toHaveText([
-      "Beitrag Zwei",
       "Beitrag Eins",
+      "Beitrag Zwei",
     ]);
     // the contributor may edit both own events
     for (const id of owners.contributor.ids) {

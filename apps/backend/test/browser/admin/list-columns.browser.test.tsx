@@ -33,9 +33,13 @@ import { eventTypeTaxonomy } from "../events/fixtures";
 const CONTRIBUTOR_ID = 3;
 const OTHER_ID = 2;
 
-type Access = { edit: boolean; delete: boolean };
+// `duplicate` is only checked where the list has the action (Events)
+type Access = { edit: boolean; delete: boolean; duplicate?: boolean };
 const ALLOWED: Access = { edit: true, delete: true };
 const DENIED: Access = { edit: false, delete: false };
+// the Events list also has the Duplicate action (owner decision: events only), allowed as Edit is
+const ALLOWED_EVENT: Access = { ...ALLOWED, duplicate: true };
+const DENIED_EVENT: Access = { ...DENIED, duplicate: false };
 
 beforeEach(() => {
   window.scrollTo(0, 0);
@@ -67,6 +71,14 @@ const expectActions = async (
     await expect.element(del).toBeEnabled();
   } else {
     await expect.element(del).toBeDisabled();
+  }
+  if (access.duplicate !== undefined) {
+    const duplicate = row.getByRole("button", { name: `Duplicate ${noun}` });
+    if (access.duplicate) {
+      await expect.element(duplicate).toBeEnabled();
+    } else {
+      await expect.element(duplicate).toBeDisabled();
+    }
   }
   if (access.edit) {
     await expect.element(edit).not.toHaveAttribute("disabled");
@@ -132,12 +144,12 @@ describe("Events list columns and row actions", () => {
     await expectActions(
       page.getByRole("row", { name: /Own jazz/ }),
       "event",
-      ALLOWED
+      ALLOWED_EVENT
     );
     await expectActions(
       page.getByRole("row", { name: /Other theatre/ }),
       "event",
-      DENIED
+      DENIED_EVENT
     );
   });
 
@@ -148,12 +160,12 @@ describe("Events list columns and row actions", () => {
       await expectActions(
         page.getByRole("row", { name: /Own jazz/ }),
         "event",
-        ALLOWED
+        ALLOWED_EVENT
       );
       await expectActions(
         page.getByRole("row", { name: /Other theatre/ }),
         "event",
-        ALLOWED
+        ALLOWED_EVENT
       );
     }
   );

@@ -1,9 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { importAccessRules } from "~/config/moduleaccessrules";
 import { useTranslation } from "react-i18next";
-import { eventDeleteMutationGQL, PublishStatus } from "@culturemap/core";
+import {
+  eventDeleteMutationGQL,
+  eventDuplicateMutationGQL,
+  PublishStatus,
+} from "@culturemap/core";
 import { gql } from "@apollo/client";
-import { useQuery } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { useForm, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import type * as yup from "yup";
@@ -21,8 +25,12 @@ import {
   useLocalStorage,
   useTypedSelector,
   useSuccessfullySavedToast,
+  useAppToast,
+  useRouter,
 } from "~/hooks";
 import { listRows } from "~/utils";
+import { withGraphQLErrors } from "~/utils/mutationResult";
+import { getMultilangValue } from "~/utils/translationHelper";
 
 import { useDataExportCreateMutation } from "./hooks";
 import { ModuleDataExportCreateSchema } from "./forms";
@@ -40,8 +48,10 @@ import {
   AdminTableDateCell,
   AdminTableSortBy,
   OwnerImageCell,
+  ConfirmDialog,
 } from "~/components/ui";
 import { config } from "~/config";
+import type { AuthenticatedAppUser } from "@culturemap/core";
 import { AlertEmailVerification } from "~/components/housekeeping";
 import { chakra, Button, Box, Flex, Separator } from "@chakra-ui/react";
 
@@ -133,6 +143,15 @@ const AdminTableFirstDateCell = (cell: AdminTableCellProps) => {
   );
 };
 
+// Whoever may edit an event may also duplicate it.
+const canEditEvent = (
+  cell: { row: { original: Record<string, any> } },
+  appUser: AuthenticatedAppUser
+) =>
+  appUser?.can("eventUpdate") ||
+  (appUser.can("eventUpdateOwn") &&
+    appUser.id === cell?.row?.original?.ownerId);
+
 let refetchPageIndex: number | undefined = undefined;
 
 const statusFilter = [
@@ -150,6 +169,7 @@ export const EventsIndex = () => {
   const [appUser] = useAuthentication();
   const [hasFormError, setHasFormError] = useState(false);
   const successToast = useSuccessfullySavedToast();
+  const router = useRouter();
 
   // The key changed with the default sort (first date), so a state saved under the old key,
   // which still holds "last update", is ignored once.
@@ -249,6 +269,48 @@ export const EventsIndex = () => {
     }
   );
 
+  const [duplicateTarget, setDuplicateTarget] = useState<
+    | { id: number; title: Record<string, string> | string | undefined }
+    | undefined
+  >();
+  const [isDuplicating, setIsDuplicating] = useState(false);
+  const [isDuplicateError, setIsDuplicateError] = useState(false);
+  // a second click on Yes must not start a second copy, also before the next render
+  const isDuplicatingRef = useRef(false);
+  const [duplicateMutation] = useMutation<any>(eventDuplicateMutationGQL);
+  const duplicatedToast = useAppToast(
+    t("toast.title.success", "Success!"),
+    t("toast.info.eventduplicated", "Event duplicated"),
+    "success"
+  );
+
+  const onDuplicateYes = async () => {
+    if (!duplicateTarget || isDuplicatingRef.current) return;
+    isDuplicatingRef.current = true;
+    setIsDuplicating(true);
+    setIsDuplicateError(false);
+    try {
+      const { data, errors } = withGraphQLErrors(
+        await duplicateMutation({ variables: { id: duplicateTarget.id } })
+      );
+      const newId = data?.eventDuplicate?.id;
+      if (!errors && newId) {
+        setDuplicateTarget(undefined);
+        duplicatedToast();
+        router.push(`${moduleRootPath}/update/${newId}`);
+      } else {
+        setIsDuplicateError(true);
+        setDuplicateTarget(undefined);
+      }
+    } catch (err) {
+      setIsDuplicateError(true);
+      setDuplicateTarget(undefined);
+    } finally {
+      isDuplicatingRef.current = false;
+      setIsDuplicating(false);
+    }
+  };
+
   const breadcrumb = [
     {
       path: moduleRootPath,
@@ -318,10 +380,7 @@ export const EventsIndex = () => {
         isCentered: true,
         appUser,
         showEdit: true,
-        canEdit: (cell, appUser) =>
-          appUser?.can("eventUpdate") ||
-          (appUser.can("eventUpdateOwn") &&
-            appUser.id === (cell?.row?.original as any)?.ownerId),
+        canEdit: canEditEvent,
         editPath: `${moduleRootPath}/update/:id`,
         editButtonLabel: t("module.events.button.edit", "Edit event"),
         // editButtonComponent: undefined,
@@ -335,7 +394,24 @@ export const EventsIndex = () => {
         // deleteButtonComponent?: React.FC<any>;
 
         deleteButtonOnClick: (cell) => {
+          // a new delete starts without the error of the last duplicate
+          setIsDuplicateError(false);
           adminTableDeleteButtonOnClick(cell?.row?.original?.id ?? 0);
+        },
+
+        showDuplicate: true,
+        canDuplicate: canEditEvent,
+        duplicateButtonLabel: t(
+          "module.events.button.duplicate",
+          "Duplicate event"
+        ),
+        duplicateButtonOnClick: (cell) => {
+          // a new duplicate starts without the error of the last one
+          setIsDuplicateError(false);
+          setDuplicateTarget({
+            id: cell?.row?.original?.id ?? 0,
+            title: cell?.row?.original?.title,
+          });
         },
       },
     } as AdminTableColumn,
@@ -436,7 +512,12 @@ export const EventsIndex = () => {
         isLoading={loading && !data && !previousData}
         isError={!!error}
       >
-        {deleteErrorMessage}
+        {/* one write error at most: the newest action's */}
+        {isDuplicateError ? (
+          <TextErrorMessage error="general.writeerror.desc" />
+        ) : (
+          deleteErrorMessage
+        )}
         <FormProvider {...formMethods}>
           <form noValidate onSubmit={handleSubmit(onSubmit)}>
             {hasFormError && (
@@ -523,6 +604,17 @@ export const EventsIndex = () => {
         </FormProvider>
       </ModulePage>
       {DeleteAlertDialog}
+      <ConfirmDialog
+        isOpen={!!duplicateTarget}
+        isLoading={isDuplicating}
+        title={t("module.events.duplicate.title", "Duplicate „{{title}}“?", {
+          title: getMultilangValue(duplicateTarget?.title ?? ""),
+        })}
+        onNo={() => {
+          if (!isDuplicatingRef.current) setDuplicateTarget(undefined);
+        }}
+        onYes={onDuplicateYes}
+      />
     </>
   );
 };

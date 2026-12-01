@@ -108,7 +108,7 @@ Steps run one after the other (shared files). One step is one commit and leaves 
   - the Events list shows the action to those D10 allows (disabled on other rows), calls the mutation, and then opens the copy's edit form with a toast (D9);
   - errors show like the delete error;
   - `docs/rules/admin-app.md`.
-- **Owns:** `apps/backend/src/components/ui/AdminTable.tsx`, a new dialog component in `components/ui/`, `apps/backend/src/modules/Events/Index.tsx`, locales, browser tests, `e2e/tests/events/` (one duplicate spec)
+- **Owns:** `apps/backend/src/components/ui/AdminTable.tsx`, a new dialog component in `components/ui/`, `apps/backend/src/modules/Events/Index.tsx`, locales, browser tests, `e2e/tests/events/` (one duplicate spec), `apps/backend/test/browser/{admin,components}/` (one classified change, one new case)
 - **Keeps:** every list's row actions (WP0 tests), `events/list-narrow.spec.ts` AD-L1 (the actions stay clickable while the table scrolls), the delete dialog tests
 - **Gate tier:** T2 (`browser`, `unit`), then **T3 checkpoint** for WP2–WP5: all Vitest projects, the `verify:types:*`, `verify:schema`, and the e2e specs of events, locations, tours and pages (after `--list` over the whole e2e project)
 - **Undo:** `git revert`

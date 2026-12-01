@@ -50,6 +50,11 @@
       "myprofile": "Mein Profil"
     }
   },
+  "confirmdialog": {
+    "button": {
+      "yes": "Ja"
+    }
+  },
   "copied": "Kopiert",
   "copy": "Kopieren",
   "dangerzonealertdialog": {
@@ -369,7 +374,11 @@
       "button": {
         "create": "Neue Veranstaltung hinzufügen",
         "delete": "Veranstaltung löschen",
+        "duplicate": "Veranstaltung duplizieren",
         "edit": "Veranstaltung bearbeiten"
+      },
+      "duplicate": {
+        "title": "„{{title}}“ duplizieren?"
       },
       "event": {
         "title": {
@@ -1141,7 +1150,8 @@
   "toast": {
     "info": {
       "datadeleted": "Die gewünschten Daten wurden gelöscht",
-      "datasaved": "Die Daten wurden gespeichert"
+      "datasaved": "Die Daten wurden gespeichert",
+      "eventduplicated": "Veranstaltung dupliziert"
     },
     "title": {
       "success": "Okay!"
