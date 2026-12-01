@@ -1114,9 +1114,14 @@
     }
   },
   "table": {
+    "cell": {
+      "heroImageSet": "Hero image set",
+      "noHeroImage": "No hero image"
+    },
     "label": {
       "actions": "Actions",
       "errors": "Errors",
+      "firstDate": "First date",
       "id": "Id",
       "lastUpdate": "Last update",
       "name": "Name",

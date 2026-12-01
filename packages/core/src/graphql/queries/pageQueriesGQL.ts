@@ -13,6 +13,14 @@ export const pagesQueryGQL = gql`
       pages {
         id
         ownerId
+        owner {
+          id
+          firstName
+          lastName
+        }
+        heroImage {
+          id
+        }
         title
         slug
         status

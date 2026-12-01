@@ -1114,9 +1114,14 @@
     }
   },
   "table": {
+    "cell": {
+      "heroImageSet": "Titelbild vorhanden",
+      "noHeroImage": "Kein Titelbild"
+    },
     "label": {
       "actions": "Aktionen",
       "errors": "Fehler",
+      "firstDate": "Erster Termin",
       "id": "ID",
       "lastUpdate": "Zuletzt aktualisiert",
       "name": "Name",

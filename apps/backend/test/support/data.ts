@@ -364,6 +364,8 @@ export const locationFixture = (overrides: Record<string, unknown> = {}) => ({
 export const locationListItem = (overrides: Record<string, unknown> = {}) => ({
   id: 21,
   ownerId: 2,
+  owner: { id: 2, firstName: "Editor", lastName: "Test" },
+  heroImage: null,
   title: { de: "Haus am See", en: "House by the lake" },
   slug: { de: "haus-am-see", en: "house-by-the-lake" },
   status: PublishStatus.PUBLISHED,
@@ -591,6 +593,8 @@ export const tourStopFixture = (overrides: Record<string, unknown> = {}) => ({
 /** One row of the Index screen's `tours` query. */
 export const tourListItem = (overrides: Record<string, unknown> = {}) => ({
   id: 31,
+  owner: { id: 2, firstName: "Editor", lastName: "Test" },
+  heroImage: null,
   title: { de: "Rundgang Mitte", en: "Walk Mitte" },
   slug: { de: "rundgang-mitte", en: "walk-mitte" },
   status: PublishStatus.PUBLISHED,
@@ -1381,6 +1385,8 @@ export const pageFixture = (overrides: Record<string, unknown> = {}) => ({
 export const pageListItem = (overrides: Record<string, unknown> = {}) => ({
   id: 8,
   ownerId: 2,
+  owner: { id: 2, firstName: "Editor", lastName: "Test" },
+  heroImage: null,
   title: { de: "Impressum", en: "Imprint" },
   slug: { de: "impressum", en: "imprint" },
   status: PublishStatus.PUBLISHED,

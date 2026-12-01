@@ -525,6 +525,7 @@ export const AdminTable = ({
   isRefetching,
   onFetchData,
   intitalTableState,
+  defaultTableState,
   tablePageCount,
   tableTotalCount,
   refetchPageIndex,
@@ -550,6 +551,8 @@ export const AdminTable = ({
   ) => boolean;
   resetFilter?: () => void;
   intitalTableState: AdminTableState;
+  // what "Reset" goes back to; without it the current stored table state
+  defaultTableState?: AdminTableState;
   tablePageCount: number;
   tableTotalCount: number;
   refetchPageIndex: number | undefined;
@@ -936,13 +939,14 @@ export const AdminTable = ({
                           if (typeof resetFilter === "function")
                             resetFilter.call(null);
 
-                          onFetchData(
-                            intitalTableState.pageIndex,
-                            intitalTableState.pageSize,
-                            intitalTableState.sortBy,
-                            intitalTableState.filterKeyword,
-                            true
-                          );
+                          // back to the default sort and the first page, not to the
+                          // state the list is in now
+                          const resetSortBy = (
+                            defaultTableState ?? intitalTableState
+                          ).sortBy;
+                          setSorting(resetSortBy);
+                          setPagination({ pageIndex: 0, pageSize });
+                          onFetchData(0, pageSize, resetSortBy, "", true);
                           setFilterIsOpen(false);
                         }}
                       >

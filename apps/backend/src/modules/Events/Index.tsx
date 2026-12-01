@@ -29,6 +29,7 @@ import { ModuleDataExportCreateSchema } from "./forms";
 import { FieldInput, FieldRow, TextErrorMessage } from "~/components/forms";
 import {
   AdminTable,
+  AdminTableCellProps,
   AdminTableColumn,
   AdminTableState,
   adminTableCreateQueryVariables,
@@ -38,6 +39,7 @@ import {
   AdminTablePublishStatusCell,
   AdminTableDateCell,
   AdminTableSortBy,
+  OwnerImageCell,
 } from "~/components/ui";
 import { config } from "~/config";
 import { AlertEmailVerification } from "~/components/housekeeping";
@@ -54,6 +56,14 @@ const eventsQueryGQL = gql`
       events {
         id
         ownerId
+        owner {
+          id
+          firstName
+          lastName
+        }
+        heroImage {
+          id
+        }
         title
         slug
         status
@@ -62,6 +72,7 @@ const eventsQueryGQL = gql`
         isImported
         meta
         updatedAt
+        firstEventDate
         dates {
           id
           date
@@ -91,14 +102,35 @@ const intitalTableState: AdminTableState = {
   pageSize: config.defaultPageSize ?? 30,
   sortBy: [
     {
-      id: "updatedAt",
-      desc: true,
+      id: "firstEventDate",
+      desc: false,
     },
   ],
   filterKeyword: "",
   statusFilter: [],
   taxFilter: [],
   and: false,
+};
+
+// A calendar day in Berlin time, written like the date fields: dd.MM.yy in German, dd/MM/yy
+// in English. Events without dates have no first date and show nothing.
+const AdminTableFirstDateCell = (cell: AdminTableCellProps) => {
+  const { i18n } = useTranslation();
+  const value = cell.getValue();
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+
+  return (
+    <>
+      {new Intl.DateTimeFormat(i18n.language === "de" ? "de-DE" : "en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "2-digit",
+        timeZone: "Europe/Berlin",
+      }).format(date)}
+    </>
+  );
 };
 
 let refetchPageIndex: number | undefined = undefined;
@@ -119,8 +151,10 @@ export const EventsIndex = () => {
   const [hasFormError, setHasFormError] = useState(false);
   const successToast = useSuccessfullySavedToast();
 
+  // The key changed with the default sort (first date), so a state saved under the old key,
+  // which still holds "last update", is ignored once.
   const [tableState, setTableState] = useLocalStorage(
-    `${moduleRootPath}/Index`,
+    `${moduleRootPath}/Index/firstDateSort`,
     intitalTableState
   );
 
@@ -255,6 +289,11 @@ export const EventsIndex = () => {
       accessorKey: "updatedAt",
     } as AdminTableColumn,
     {
+      cell: AdminTableFirstDateCell,
+      header: t("table.label.firstDate", "First date"),
+      accessorKey: "firstEventDate",
+    } as AdminTableColumn,
+    {
       cell: AdminTablePublishStatusCell,
       header: t("table.label.status", "status"),
       accessorKey: "status",
@@ -263,6 +302,12 @@ export const EventsIndex = () => {
       cell: AdminTableMultiLangCell,
       header: t("table.label.title", "Title"),
       accessorKey: "title",
+    } as AdminTableColumn,
+    {
+      cell: OwnerImageCell,
+      header: t("module.forms.field.label.author", "Owner"),
+      accessorKey: "owner",
+      enableSorting: false,
     } as AdminTableColumn,
     {
       id: "actions",
@@ -417,6 +462,7 @@ export const EventsIndex = () => {
               statusFilter={statusFilter}
               taxonomies={data}
               intitalTableState={tableState}
+              defaultTableState={intitalTableState}
             />
             <Separator mt="3" />
             <chakra.fieldset

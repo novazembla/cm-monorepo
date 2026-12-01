@@ -179,6 +179,7 @@ export const adminTableCreateNewTableState = (
       ...newTableState,
       statusFilter,
     };
+    newPageIndex = 0;
     doRefetch = true;
   }
 
@@ -191,6 +192,7 @@ export const adminTableCreateNewTableState = (
       ...newTableState,
       and: !!values.and,
     };
+    newPageIndex = 0;
     doRefetch = true;
   }
 
@@ -202,6 +204,7 @@ export const adminTableCreateNewTableState = (
       ...newTableState,
       taxFilter,
     };
+    newPageIndex = 0;
     doRefetch = true;
   }
 

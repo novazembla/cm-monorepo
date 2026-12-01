@@ -33,6 +33,7 @@ import {
   AdminTableMultiLangCell,
   AdminTablePublishStatusCell,
   AdminTableSortBy,
+  OwnerImageCell,
 } from "~/components/ui";
 import { config } from "~/config";
 
@@ -204,6 +205,12 @@ export const ToursIndex = () => {
       },
     } as AdminTableColumn,
     {
+      cell: OwnerImageCell,
+      header: t("module.forms.field.label.author", "Owner"),
+      accessorKey: "owner",
+      enableSorting: false,
+    } as AdminTableColumn,
+    {
       id: "actions",
       cell: AdminTableActionCell,
       header: t("table.label.actions", "Actions"),
@@ -319,6 +326,7 @@ export const ToursIndex = () => {
               }}
               data={tableRows}
               intitalTableState={tableState}
+              defaultTableState={intitalTableState}
             />
           </form>
         </FormProvider>

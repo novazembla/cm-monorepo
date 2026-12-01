@@ -17,6 +17,14 @@ export const toursQueryGQL = gql`
         status
         orderNumber
         ownerId
+        owner {
+          id
+          firstName
+          lastName
+        }
+        heroImage {
+          id
+        }
         tourStopCount
       }
       totalCount

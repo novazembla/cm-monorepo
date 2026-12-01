@@ -21,6 +21,18 @@ import {
 
 const LIST_TITLE = /^(Listevent|Jazzabend) \d\d$/;
 
+// The list opens sorted by first date ascending. The seeded first dates are 2030-05-(1 + n % 28),
+// so events 1-7 and 29-35 share a day; equal dates come by id ascending.
+const firstDateFirst = (list: Awaited<ReturnType<typeof eventsList35>>) =>
+  [...list.events]
+    .sort((a, b) => (a.n % 28) - (b.n % 28) || a.id - b.id)
+    .map((e) => e.title);
+
+const inFirstDateOrder = (
+  list: Awaited<ReturnType<typeof eventsList35>>,
+  titles: string[]
+) => firstDateFirst(list).filter((t) => titles.includes(t));
+
 test.describe("Events list @events", () => {
   let list: Awaited<ReturnType<typeof eventsList35>>;
 
@@ -30,19 +42,19 @@ test.describe("Events list @events", () => {
     await loginAs(page, "editor");
   });
 
-  test("P1 editor opens Events: seeded events, newest update first, total count", async ({
+  test("P1 editor opens Events: seeded events, first date first, total count", async ({
     page,
     network,
   }) => {
     await openEventsList(page, 35);
-    // default page size is 30 (apps/backend/src/config/tmpappconfig.ts): the 30 newest rows on page 1
+    // default page size is 30 (apps/backend/src/config/tmpappconfig.ts): the first 30 rows by first date on page 1
     await expect(titleCells(page, LIST_TITLE)).toHaveText(
-      list.newestFirst.slice(0, 30)
+      firstDateFirst(list).slice(0, 30)
     );
     await expect(
       page
-        .getByRole("columnheader", { name: /Last update/ })
-        .getByLabel("Sorted descending")
+        .getByRole("columnheader", { name: /First date/ })
+        .getByLabel("Sorted ascending")
     ).toBeVisible();
     // status badges
     await expect(
@@ -84,7 +96,9 @@ test.describe("Events list @events", () => {
     await expect(totalCount(page, 34)).toBeVisible();
     await expect(eventRow(page, "Listevent 34")).toHaveCount(0);
     await expect(titleCells(page, LIST_TITLE)).toHaveText(
-      list.newestFirst.filter((t) => t !== "Listevent 34").slice(0, 30)
+      firstDateFirst(list)
+        .filter((t) => t !== "Listevent 34")
+        .slice(0, 30)
     );
     const row = await e2eDb().event.findUnique({ where: { id: victim.id } });
     expect(row === null || row.status === PublishStatus.DELETED).toBe(true);
@@ -102,7 +116,7 @@ test.describe("Events list @events", () => {
     const drafts = list.titles((e) => e.status === PublishStatus.DRAFT);
     await expect(totalCount(page, drafts.length)).toBeVisible();
     await expect(titleCells(page, LIST_TITLE)).toHaveText(
-      [...drafts].reverse()
+      inFirstDateOrder(list, drafts)
     );
 
     // + term "Concert" (Konzert): both conditions apply
@@ -114,7 +128,7 @@ test.describe("Events list @events", () => {
     );
     await expect(totalCount(page, draftConcerts.length)).toBeVisible();
     await expect(titleCells(page, LIST_TITLE)).toHaveText(
-      [...draftConcerts].reverse()
+      inFirstDateOrder(list, draftConcerts)
     );
 
     // reset restores the full list (response order pinned: the Reset sends the old and the new query at once)
@@ -123,7 +137,7 @@ test.describe("Events list @events", () => {
       await filterReset(page).click();
       await expect(totalCount(page, 35)).toBeVisible();
       await expect(titleCells(page, LIST_TITLE)).toHaveText(
-        list.newestFirst.slice(0, 30)
+        firstDateFirst(list).slice(0, 30)
       );
     });
 
@@ -131,7 +145,9 @@ test.describe("Events list @events", () => {
     await page.getByRole("textbox", { name: "Keyword search" }).fill("Jazz");
     const jazz = list.titles((e) => e.title.startsWith("Jazzabend"));
     await expect(totalCount(page, jazz.length)).toBeVisible();
-    await expect(titleCells(page, LIST_TITLE)).toHaveText([...jazz].reverse());
+    await expect(titleCells(page, LIST_TITLE)).toHaveText(
+      inFirstDateOrder(list, jazz)
+    );
 
     // term only: "Concert" (the keyword is emptied by editing the field; the clear button has its own test below)
     await withUnfilterResponseOrder(page, "stale-first", async () => {
@@ -144,7 +160,7 @@ test.describe("Events list @events", () => {
     const concerts = list.titles((e) => e.termName === "Konzert");
     await expect(totalCount(page, concerts.length)).toBeVisible();
     await expect(titleCells(page, LIST_TITLE)).toHaveText(
-      [...concerts].reverse()
+      inFirstDateOrder(list, concerts)
     );
 
     // reset again
@@ -153,7 +169,7 @@ test.describe("Events list @events", () => {
       await filterReset(page).click();
       await expect(totalCount(page, 35)).toBeVisible();
       await expect(titleCells(page, LIST_TITLE)).toHaveText(
-        list.newestFirst.slice(0, 30)
+        firstDateFirst(list).slice(0, 30)
       );
     });
   });
@@ -166,10 +182,10 @@ test.describe("Events list @events", () => {
     const pageSize = page.locator("#pagination").getByRole("combobox");
     await pageSize.selectOption("10");
     await expect(titleCells(page, LIST_TITLE)).toHaveText(
-      list.newestFirst.slice(0, 10)
+      firstDateFirst(list).slice(0, 10)
     );
     await page.getByRole("button", { name: "goto page number 3" }).click();
-    const page3 = list.newestFirst.slice(20, 30);
+    const page3 = firstDateFirst(list).slice(20, 30);
     await expect(titleCells(page, LIST_TITLE)).toHaveText(page3);
 
     await eventRow(page, page3[0])
@@ -232,7 +248,7 @@ test.describe("Events list @events", () => {
     });
     await expect(totalCount(page, 35)).toBeVisible({ timeout: 2_000 });
     await expect(titleCells(page, LIST_TITLE)).toHaveText(
-      list.newestFirst.slice(0, 30),
+      firstDateFirst(list).slice(0, 30),
       { timeout: 2_000 }
     );
   });

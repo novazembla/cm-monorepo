@@ -1,8 +1,9 @@
 /**
  * Admin lists, column set and row actions per role (Events, Locations, Tours, Pages).
  *
- * Pins today's header cells (in order, English) and, per role, which row actions are enabled.
- * The shared table gets new columns in a later step; these tests then change on purpose.
+ * Pins the header cells (in order, English) and, per role, which row actions are enabled. The
+ * owner column (Events, Locations, Tours, Pages) and the Events "First date" column were added on
+ * purpose: the header tests changed with them. The owner and image cell has its own cases below.
  *
  * Action buttons: Delete is a <button> (toBeEnabled is meaningful); Edit is a router link that
  * carries a `disabled` attribute when access is denied. There is no View action on these lists.
@@ -12,6 +13,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
+import i18n from "i18next";
 import { PublishStatus } from "@culturemap/core";
 import { EventsIndex } from "~/modules/Events/Index";
 import { LocationsIndex } from "~/modules/Locations/Index";
@@ -109,12 +111,20 @@ describe("Events list columns and row actions", () => {
       },
     });
 
-  it("AL0-1 the header cells are Id, Last update, status, Title, Actions", async () => {
+  it("AL0-1 the header cells are Id, Last update, First date, status, Title, Owner, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Own jazz/ }))
       .toBeVisible();
-    await expectHeaders(["Id", "Last update", "status", "Title", "Actions"]);
+    await expectHeaders([
+      "Id",
+      "Last update",
+      "First date",
+      "status",
+      "Title",
+      "Owner",
+      "Actions",
+    ]);
   });
 
   it("AL0-2 a contributor can edit and delete their own event, not another's", async () => {
@@ -169,12 +179,19 @@ describe("Locations list columns and row actions", () => {
       handlers: locationHandlers({ list: rows, totalCount: rows.length }),
     });
 
-  it("AL0-4 the header cells are Id, Last update, status, Title, Actions", async () => {
+  it("AL0-4 the header cells are Id, Last update, status, Title, Owner, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Own place/ }))
       .toBeVisible();
-    await expectHeaders(["Id", "Last update", "status", "Title", "Actions"]);
+    await expectHeaders([
+      "Id",
+      "Last update",
+      "status",
+      "Title",
+      "Owner",
+      "Actions",
+    ]);
   });
 
   it("AL0-5 a contributor can edit and delete their own location, not another's", async () => {
@@ -233,7 +250,7 @@ describe("Tours list columns and row actions", () => {
       handlers: { tours: { data: { tours: { tours: rows, totalCount: 2 } } } },
     });
 
-  it("AL0-7 the header cells are Id, status, Order number, Title, Tour Stops, Actions", async () => {
+  it("AL0-7 the header cells are Id, status, Order number, Title, Tour Stops, Owner, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Empty tour/ }))
@@ -244,6 +261,7 @@ describe("Tours list columns and row actions", () => {
       "Order number",
       "Title",
       "Tour Stops",
+      "Owner",
       "Actions",
     ]);
   });
@@ -300,12 +318,12 @@ describe("Pages list columns and row actions", () => {
       handlers: { pages: { data: { pages: { pages: rows, totalCount: 2 } } } },
     });
 
-  it("AL0-10 the header cells are Id, status, Title, Actions", async () => {
+  it("AL0-10 the header cells are Id, status, Title, Owner, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Own imprint/ }))
       .toBeVisible();
-    await expectHeaders(["Id", "status", "Title", "Actions"]);
+    await expectHeaders(["Id", "status", "Title", "Owner", "Actions"]);
   });
 
   it("AL0-11 a contributor can edit and delete their own page, not another's", async () => {
@@ -338,4 +356,258 @@ describe("Pages list columns and row actions", () => {
       );
     }
   );
+});
+
+describe("Owner and image column", () => {
+  const HANNO = { id: 7, firstName: "Hanno", lastName: "Fischer" };
+  const owned = { owner: HANNO, heroImage: { id: 5 } };
+  const unowned = { owner: null, heroImage: null };
+
+  const eventWith = (id: number, title: string, extra: object) => ({
+    ...eventRow(id, title, OTHER_ID),
+    ...extra,
+  });
+  const pageWith = (id: number, title: string, extra: object) => ({
+    id,
+    ownerId: OTHER_ID,
+    title: { de: `${title} (de)`, en: title },
+    slug: { de: `seite-${id}`, en: `page-${id}` },
+    status: PublishStatus.DRAFT,
+    intro: { de: "", en: "" },
+    content: { de: "", en: "" },
+    ...extra,
+  });
+
+  type Screen = {
+    list: string;
+    render: (withOwner: object, without: object) => void;
+    withTitle: RegExp;
+    withoutTitle: RegExp;
+  };
+  const screens: Screen[] = [
+    {
+      list: "Events",
+      withTitle: /With owner/,
+      withoutTitle: /Without owner/,
+      render: (a, b) =>
+        renderWithProviders(<EventsIndex />, {
+          route: "/events",
+          path: "/events",
+          user: "editor",
+          handlers: {
+            events: {
+              data: {
+                events: {
+                  events: [
+                    eventWith(1, "With owner", a),
+                    eventWith(2, "Without owner", b),
+                  ],
+                  totalCount: 2,
+                },
+                moduleTaxonomies: [eventTypeTaxonomy()],
+              },
+            },
+          },
+        }),
+    },
+    {
+      list: "Locations",
+      withTitle: /With owner/,
+      withoutTitle: /Without owner/,
+      render: (a, b) =>
+        renderWithProviders(<LocationsIndex />, {
+          ...LOCATION_INDEX_ROUTE,
+          handlers: locationHandlers({
+            list: [
+              locationListItem({
+                id: 21,
+                title: { de: "Mit (de)", en: "With owner" },
+                ...a,
+              }),
+              locationListItem({
+                id: 22,
+                title: { de: "Ohne (de)", en: "Without owner" },
+                ...b,
+              }),
+            ],
+            totalCount: 2,
+          }),
+        }),
+    },
+    {
+      list: "Tours",
+      withTitle: /With owner/,
+      withoutTitle: /Without owner/,
+      render: (a, b) =>
+        renderWithProviders(<ToursIndex />, {
+          ...TOUR_INDEX_ROUTE,
+          handlers: {
+            tours: {
+              data: {
+                tours: {
+                  tours: [
+                    tourListItem({
+                      id: 31,
+                      title: { de: "Mit (de)", en: "With owner" },
+                      ...a,
+                    }),
+                    tourListItem({
+                      id: 32,
+                      title: { de: "Ohne (de)", en: "Without owner" },
+                      ...b,
+                    }),
+                  ],
+                  totalCount: 2,
+                },
+              },
+            },
+          },
+        }),
+    },
+    {
+      list: "Pages",
+      withTitle: /With owner/,
+      withoutTitle: /Without owner/,
+      render: (a, b) =>
+        renderWithProviders(<PagesIndex />, {
+          route: "/pages",
+          path: "/pages",
+          user: "editor",
+          handlers: {
+            pages: {
+              data: {
+                pages: {
+                  pages: [
+                    pageWith(8, "With owner", a),
+                    pageWith(9, "Without owner", b),
+                  ],
+                  totalCount: 2,
+                },
+              },
+            },
+          },
+        }),
+    },
+  ];
+
+  describe.each(screens)("$list list", (screen) => {
+    it("shows the owner's initials with the full name as accessible name, and the set hero image icon", async () => {
+      screen.render(owned, unowned);
+      const row = page.getByRole("row", { name: screen.withTitle });
+      await expect.element(row).toBeVisible();
+
+      const initials = row.getByRole("img", { name: "Hanno Fischer" });
+      await expect.element(initials).toHaveTextContent("HF");
+      await expect.element(initials).toHaveAttribute("title", "Hanno Fischer");
+      await expect
+        .element(row.getByRole("img", { name: "Hero image set" }))
+        .toBeVisible();
+    });
+
+    it("shows a dash and the crossed-out grey icon without an owner and without a hero image", async () => {
+      screen.render(owned, unowned);
+      const row = page.getByRole("row", { name: screen.withoutTitle });
+      await expect.element(row).toBeVisible();
+
+      await expect.element(row.getByText("–", { exact: true })).toBeVisible();
+      await expect
+        .element(row.getByRole("img", { name: "No hero image" }))
+        .toBeVisible();
+      await expect
+        .element(row.getByRole("img", { name: "Hero image set" }))
+        .not.toBeInTheDocument();
+    });
+
+    it("has a header that does not sort when clicked", async () => {
+      screen.render(owned, unowned);
+      await expect
+        .element(page.getByRole("row", { name: screen.withTitle }))
+        .toBeVisible();
+      const header = page.getByRole("columnheader", { name: "Owner" });
+      await header.click();
+      // one wait: the table debounces a sort change by 100 ms
+      await new Promise((ok) => setTimeout(ok, 400));
+      await expect
+        .element(header.getByLabelText(/^Sorted (ascending|descending)$/))
+        .not.toBeInTheDocument();
+    });
+  });
+
+  it("uses one letter for a single name, capitals for lower-case names", async () => {
+    renderWithProviders(<PagesIndex />, {
+      route: "/pages",
+      path: "/pages",
+      user: "editor",
+      handlers: {
+        pages: {
+          data: {
+            pages: {
+              pages: [
+                pageWith(8, "One name", {
+                  owner: { id: 1, firstName: "madonna", lastName: "" },
+                }),
+                pageWith(9, "Two names", {
+                  owner: { id: 2, firstName: "ada", lastName: "lovelace" },
+                }),
+              ],
+              totalCount: 2,
+            },
+          },
+        },
+      },
+    });
+    await expect
+      .element(page.getByRole("row", { name: /One name/ }))
+      .toBeVisible();
+    await expect
+      .element(
+        page
+          .getByRole("row", { name: /One name/ })
+          .getByRole("img", { name: "madonna" })
+      )
+      .toHaveTextContent("M");
+    await expect
+      .element(
+        page
+          .getByRole("row", { name: /Two names/ })
+          .getByRole("img", { name: "ada lovelace" })
+      )
+      .toHaveTextContent("AL");
+  });
+
+  it("is labelled in German: AutorIn, Titelbild vorhanden, Kein Titelbild", async () => {
+    await i18n.changeLanguage("de");
+    renderWithProviders(<PagesIndex />, {
+      route: "/pages",
+      path: "/pages",
+      user: "editor",
+      handlers: {
+        pages: {
+          data: {
+            pages: {
+              pages: [pageWith(8, "Mit", owned), pageWith(9, "Ohne", unowned)],
+              totalCount: 2,
+            },
+          },
+        },
+      },
+    });
+    await expect
+      .element(page.getByRole("columnheader", { name: "AutorIn" }))
+      .toBeVisible();
+    await expect
+      .element(
+        page
+          .getByRole("row", { name: /Mit/ })
+          .getByRole("img", { name: "Titelbild vorhanden" })
+      )
+      .toBeVisible();
+    await expect
+      .element(
+        page
+          .getByRole("row", { name: /Ohne/ })
+          .getByRole("img", { name: "Kein Titelbild" })
+      )
+      .toBeVisible();
+  });
 });

@@ -40,6 +40,7 @@ import {
   AdminTablePublishStatusCell,
   AdminTableDateCell,
   AdminTableSortBy,
+  OwnerImageCell,
 } from "~/components/ui";
 import { config } from "~/config";
 import { chakra, Button, Box, Flex, Separator } from "@chakra-ui/react";
@@ -60,6 +61,14 @@ const locationsQueryGQL = gql`
       locations {
         id
         ownerId
+        owner {
+          id
+          firstName
+          lastName
+        }
+        heroImage {
+          id
+        }
         title
         slug
         status
@@ -262,6 +271,12 @@ export const LocationsIndex = () => {
       accessorKey: "title",
     } as AdminTableColumn,
     {
+      cell: OwnerImageCell,
+      header: t("module.forms.field.label.author", "Owner"),
+      accessorKey: "owner",
+      enableSorting: false,
+    } as AdminTableColumn,
+    {
       id: "actions",
       cell: AdminTableActionCell,
       header: t("table.label.actions", "Actions"),
@@ -420,6 +435,7 @@ export const LocationsIndex = () => {
               data={tableRows}
               taxonomies={data}
               intitalTableState={tableState}
+              defaultTableState={intitalTableState}
             />
             <Separator mt="3" />
             <chakra.fieldset

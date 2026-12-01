@@ -7,6 +7,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import i18n from "i18next";
 import { PublishStatus } from "@culturemap/core";
 import { EventsIndex } from "~/modules/Events/Index";
 import { renderWithProviders } from "../../support/render";
@@ -21,6 +22,9 @@ const row = (
 ) => ({
   id,
   ownerId,
+  owner: { id: ownerId, firstName: "Editor", lastName: "Test" },
+  heroImage: null,
+  firstEventDate: null,
   title: { de: `${title} (de)`, en: title },
   slug: { de: `slug-${id}`, en: `slug-${id}-en` },
   status,
@@ -108,7 +112,129 @@ describe("Events list", () => {
     expect(lastEventsVars(r)).toEqual({
       pageIndex: 0,
       pageSize: 30,
-      orderBy: { updatedAt: "desc" },
+      orderBy: { firstEventDate: "asc" },
+    });
+  });
+
+  describe("first date column and default sort", () => {
+    const datedRows = [
+      // 00:30 on 2 February in Berlin, still 1 February in UTC
+      {
+        ...row(1, "Jazz night", PublishStatus.PUBLISHED),
+        firstEventDate: "2030-02-01T23:30:00.000Z",
+      },
+      {
+        ...row(2, "Theatre evening", PublishStatus.DRAFT),
+        firstEventDate: null,
+      },
+    ];
+
+    it("shows the first date as dd/MM/yy in Berlin time, and nothing for an event without dates", async () => {
+      renderIndex({ events: datedRows, totalCount: 61 });
+      const jazz = page.getByRole("row", { name: /Jazz night/ });
+      await expect.element(jazz).toBeVisible();
+      // the third cell: Id, Last update, First date
+      await expect
+        .element(jazz.getByRole("cell").nth(2))
+        .toHaveTextContent("02/02/30");
+      await expect
+        .element(page.getByRole("columnheader", { name: "First date" }))
+        .toBeVisible();
+      await expect
+        .element(
+          page
+            .getByRole("row", { name: /Theatre evening/ })
+            .getByRole("cell")
+            .nth(2)
+        )
+        .toBeEmptyDOMElement();
+    });
+
+    it("shows the first date as dd.MM.yy in German, under the header Erster Termin", async () => {
+      await i18n.changeLanguage("de");
+      renderIndex({ events: datedRows, totalCount: 62 });
+      await expect
+        .element(
+          page
+            .getByRole("row", { name: /Jazz night/ })
+            .getByRole("cell")
+            .nth(2)
+        )
+        .toHaveTextContent("02.02.30");
+      await expect
+        .element(page.getByRole("columnheader", { name: "Erster Termin" }))
+        .toBeVisible();
+    });
+
+    it("opens sorted by first date ascending, and a click on the header sorts ascending, then descending", async () => {
+      const r = renderIndex({ events: datedRows, totalCount: 63 });
+      await expect
+        .element(page.getByRole("row", { name: /Jazz night/ }))
+        .toBeVisible();
+      expect(lastEventsVars(r)?.orderBy).toEqual({ firstEventDate: "asc" });
+      await expect
+        .element(
+          page
+            .getByRole("columnheader", { name: "First date" })
+            .getByLabelText("Sorted ascending")
+        )
+        .toBeVisible();
+
+      await page.getByRole("columnheader", { name: "Title" }).click();
+      await expect
+        .poll(() => lastEventsVars(r)?.orderBy)
+        .toEqual({ title_en: "asc" });
+
+      await page.getByRole("columnheader", { name: "First date" }).click();
+      await expect
+        .poll(() => lastEventsVars(r)?.orderBy)
+        .toEqual({ firstEventDate: "asc" });
+
+      await page.getByRole("columnheader", { name: "First date" }).click();
+      await expect
+        .poll(() => lastEventsVars(r)?.orderBy)
+        .toEqual({ firstEventDate: "desc" });
+    });
+
+    it("ignores a table state saved under the old key of the list", async () => {
+      window.localStorage.setItem(
+        "/events/Index",
+        JSON.stringify({
+          pageIndex: 0,
+          pageSize: 10,
+          sortBy: [{ id: "updatedAt", desc: true }],
+          filterKeyword: "",
+          statusFilter: [],
+          taxFilter: [],
+          and: false,
+        })
+      );
+      const r = renderIndex({ events: datedRows, totalCount: 64 });
+      await expect
+        .element(page.getByRole("row", { name: /Jazz night/ }))
+        .toBeVisible();
+      expect(lastEventsVars(r)).toEqual({
+        pageIndex: 0,
+        pageSize: 30,
+        orderBy: { firstEventDate: "asc" },
+      });
+    });
+
+    it("remembers a changed sort for the next visit", async () => {
+      const r = renderIndex({ events: datedRows, totalCount: 65 });
+      await expect
+        .element(page.getByRole("row", { name: /Jazz night/ }))
+        .toBeVisible();
+      await page.getByRole("columnheader", { name: "Title" }).click();
+      await expect
+        .poll(() => lastEventsVars(r)?.orderBy)
+        .toEqual({ title_en: "asc" });
+      r.unmount();
+
+      const again = renderIndex({ events: datedRows, totalCount: 65 });
+      await expect
+        .poll(() => lastEventsVars(again)?.orderBy)
+        .toEqual({ title_en: "asc" });
     });
   });
 
@@ -346,7 +472,7 @@ describe("Events list", () => {
           lang: "en",
           type: "event",
           meta: {
-            orderBy: { updatedAt: "desc" },
+            orderBy: { firstEventDate: "asc" },
             where: { fullText: { contains: "jazz", mode: "insensitive" } },
           },
         },
