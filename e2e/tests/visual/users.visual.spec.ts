@@ -275,7 +275,8 @@ test.describe("Users screenshots @users @visual", () => {
     await expect(
       page.getByText("Total count: 69", { exact: true })
     ).toBeVisible();
-    await expect(userRow(page, "nutzer-65@example.test")).toBeVisible();
+    // the list opens by last name ascending: the first seeded user is on page 1
+    await expect(userRow(page, "nutzer-01@example.test")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "goto page number 3" })
     ).toBeVisible();

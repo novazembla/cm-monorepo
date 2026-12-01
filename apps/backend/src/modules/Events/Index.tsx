@@ -346,11 +346,6 @@ export const EventsIndex = () => {
       accessorKey: "id",
     } as AdminTableColumn,
     {
-      cell: AdminTableDateCell,
-      header: t("table.label.lastUpdate", "Last update"),
-      accessorKey: "updatedAt",
-    } as AdminTableColumn,
-    {
       cell: AdminTableFirstDateCell,
       header: t("table.label.firstDate", "First date"),
       accessorKey: "firstEventDate",
@@ -370,6 +365,11 @@ export const EventsIndex = () => {
       header: t("module.forms.field.label.author", "Owner"),
       accessorKey: "owner",
       enableSorting: false,
+    } as AdminTableColumn,
+    {
+      cell: AdminTableDateCell,
+      header: t("table.label.lastUpdate", "Last update"),
+      accessorKey: "updatedAt",
     } as AdminTableColumn,
     {
       id: "actions",

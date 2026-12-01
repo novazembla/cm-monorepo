@@ -438,8 +438,8 @@ export async function usersSeveralPages(
     firstName: string;
     lastName: string;
   }[] = [];
-  // one second apart, newest last: the list sorts by updatedAt, and rows created in the same
-  // millisecond would come back in any order
+  // one second apart, newest last: a sort by updatedAt then has one order, while rows created
+  // in the same millisecond would come back in any order
   const start = Date.now();
   for (let n = 1; n <= extra; n++) {
     const firstName = `Vorname ${pad(n)}`;

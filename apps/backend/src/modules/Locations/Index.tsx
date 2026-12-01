@@ -256,11 +256,6 @@ export const LocationsIndex = () => {
       accessorKey: "id",
     } as AdminTableColumn,
     {
-      cell: AdminTableDateCell,
-      header: t("table.label.lastUpdate", "Last update"),
-      accessorKey: "updatedAt",
-    } as AdminTableColumn,
-    {
       cell: AdminTablePublishStatusCell,
       header: t("table.label.status", "status"),
       accessorKey: "status",
@@ -275,6 +270,11 @@ export const LocationsIndex = () => {
       header: t("module.forms.field.label.author", "Owner"),
       accessorKey: "owner",
       enableSorting: false,
+    } as AdminTableColumn,
+    {
+      cell: AdminTableDateCell,
+      header: t("table.label.lastUpdate", "Last update"),
+      accessorKey: "updatedAt",
     } as AdminTableColumn,
     {
       id: "actions",

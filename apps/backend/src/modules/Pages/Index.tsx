@@ -42,8 +42,8 @@ const intitalTableState: AdminTableState = {
   pageSize: config.defaultPageSize ?? 30,
   sortBy: [
     {
-      id: "updatedAt",
-      desc: true,
+      id: "title",
+      desc: false,
     },
   ],
   filterKeyword: "",
@@ -65,8 +65,10 @@ let refetchPageIndex: number | undefined = undefined;
 export const PagesIndex = () => {
   const { t, i18n } = useTranslation();
   const [appUser] = useAuthentication();
+  // The key changed with the default sort (title), so a state saved under the old key,
+  // which still holds "last update", is ignored once.
   const [tableState, setTableState] = useLocalStorage(
-    `${moduleRootPath}/Index`,
+    `${moduleRootPath}/Index/titleSort`,
     intitalTableState
   );
 

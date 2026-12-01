@@ -103,7 +103,7 @@ describe("Users list", () => {
     expect(lastListVars(r)).toEqual({
       pageIndex: 0,
       pageSize: 30,
-      orderBy: { updatedAt: "desc" },
+      orderBy: { lastName: "asc" },
     });
   });
 

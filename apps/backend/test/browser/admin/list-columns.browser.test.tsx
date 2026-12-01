@@ -123,18 +123,18 @@ describe("Events list columns and row actions", () => {
       },
     });
 
-  it("AL0-1 the header cells are Id, Last update, First date, status, Title, Owner, Actions", async () => {
+  it("AL0-1 the header cells are Id, First date, status, Title, Owner, Last update, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Own jazz/ }))
       .toBeVisible();
     await expectHeaders([
       "Id",
-      "Last update",
       "First date",
       "status",
       "Title",
       "Owner",
+      "Last update",
       "Actions",
     ]);
   });
@@ -191,17 +191,17 @@ describe("Locations list columns and row actions", () => {
       handlers: locationHandlers({ list: rows, totalCount: rows.length }),
     });
 
-  it("AL0-4 the header cells are Id, Last update, status, Title, Owner, Actions", async () => {
+  it("AL0-4 the header cells are Id, status, Title, Owner, Last update, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Own place/ }))
       .toBeVisible();
     await expectHeaders([
       "Id",
-      "Last update",
       "status",
       "Title",
       "Owner",
+      "Last update",
       "Actions",
     ]);
   });

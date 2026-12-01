@@ -73,7 +73,7 @@ test.describe("Events create and edit @events", () => {
       has: page.getByRole("cell", { name: String(id), exact: true }),
     });
     await expect(newRow.getByText("Draft", { exact: true })).toBeVisible();
-    await expect(page.getByRole("row").nth(1)).toContainText(String(id)); // newest update first
+    await expect(page.getByRole("row").nth(1)).toContainText(String(id)); // first row of the list's first-date sort (the existing event is dated 2030)
     const row = await e2eDb().event.findUnique({ where: { id } });
     expect(row).toMatchObject({
       title_de: "Neues Sommerfest",
@@ -98,7 +98,7 @@ test.describe("Events create and edit @events", () => {
     });
     await expect(row.getByText("Draft", { exact: true })).toBeVisible();
     // which text (German title or a "not translated" marker) is an owner question; it must not be blank
-    const titleCell = row.getByRole("cell").nth(4); // columns: Id, Last update, First date, status, Title, Owner, Actions
+    const titleCell = row.getByRole("cell").nth(3); // columns: Id, First date, status, Title, Owner, Last update, Actions
     await expect(titleCell).toHaveText(/\S/, { timeout: 2_000 });
   });
 
