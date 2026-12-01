@@ -130,6 +130,13 @@ Steps run one after the other (shared files). One step is one commit and leaves 
 - **Gate tier:** T2 (`integration`), covered by the final T4
 - **Undo:** `git revert`
 
+### WP9 Website: world re-recorded, screenshots retaken (D22)
+- **Kind:** consumer update in `../frontend` (written only in this step). Runs after WP6, when every API step is committed; the monorepo tree is clean and HEAD is `staging` (the recorder checks both).
+- **Changes:** `node scripts/test/record-world.mjs --monorepo ../cm-monorepo` (website `docs/testing/README.md` › "Recording the world"); `node scripts/test/check-fixtures.mjs --strict`; website tests that read a nested order from the recording follow it (classified as "order now fixed by the API"); `npm run test:visual` in the website, changed shots collected, never updated without the owner.
+- **Review:** one combined review page with the admin shots of WP6 and the website's changed shots, built with the website's copy of `scripts/visual-review/` (one page across both repos); the owner signs off at the final review. Approved website baselines and the recording are committed in the website, admin baselines here.
+- **Gate:** the website's `test:all` (its own gate) after the re-recording; its e2e against this round's API (`npm run test:e2e`).
+- **Owns:** `../frontend/test/fixtures/world/`, website tests that pin a nested order, `../frontend/test/browser/__screenshots__/` (approved shots only), website `docs/rounds.md` line if its rules ask for one.
+
 ### WP7 Verification
 Runbook §4 step 8: `verify:step` (T4), `verify:build`, `check-bugs --final`, `security-view --check`, `npm run lint`, `fallow:dead-code` against the round start, hygiene grep, every test change classified.
 
@@ -165,7 +172,7 @@ The owner answered Q1–Q14 in a question file of the planning session, and Q15�
 Defaults by analogy: approved as D1, which lists them in full.
 
 ## 7. Orchestration
-- **Order:** WP0 → WP8 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
+- **Order:** WP0 → WP8 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP9 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
 - **Run alone:** WP0, the T3 checkpoints, WP7. No step changes dependencies.
 - **Agents:**
   - `worker` per step;
@@ -178,7 +185,8 @@ Defaults by analogy: approved as D1, which lists them in full.
 - [ ] every step committed, each with its closed and found-and-fixed bugs in the message
 - [ ] full run RESULT OK, 0 regressions; ledger = baseline (KB-21720 open) − KB-21720 (WP8) + any new bugs
 - [ ] `check-bugs --final`, `verify:build`, `fallow:dead-code` (no new findings)
-- [ ] every visual shot matches an owner-approved baseline
+- [ ] every visual shot matches an owner-approved baseline, admin and website (one combined review page, D22)
+- [ ] the website's world re-recorded from this round's `staging`, its gate and e2e green (WP9)
 - [ ] every test change classified and on the handover review list
 - [ ] rule decisions in `docs/rules/` (`admin-app.md`, `content.md`, `permissions.md`, `contract.md`)
 - [ ] the website's maintainer told which orders are now fixed (handover deploy notes)
