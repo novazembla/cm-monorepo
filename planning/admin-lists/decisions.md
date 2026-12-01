@@ -117,3 +117,13 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 ### D24 Slug base of a copy of a copy
 - **What:** the copy's slugs drop a trailing `-duplikat(-n)` / `-copy(-n)` from the source slug only when the source is itself a copy (its German title ends in " - Duplikat" or its English title in " - Copy"); otherwise the source slug is the base as it is. A real slug such as `workshop-copy-2024` keeps its ending.
 - **Who:** orchestrator (2026-12-01), from the WP3 review. **Kind:** rule (`docs/rules/content.md`, with D8). **Undo:** revert of WP3.
+
+### D25 "Last update" is the last data column (Q19)
+- **What:** in the Events and Locations lists, "Last update" moves from after "Id" to the last data column, after "Owner" and right before the pinned actions. Events: Id · First date · Status · Title · Owner · Last update · Actions.
+- **Alternatives:** before Owner; keep it after Id.
+- **Who:** owner (2026-12-01). **Kind:** rule (`docs/rules/admin-app.md`). **Undo:** revert of WP10.
+
+### D26 Pages and Users open by title and last name (Q20)
+- **What:** the Pages list opens sorted by title A–Z, the Users list by last name A–Z (each then by id). Before, both opened by last update, newest first, without showing a last-update column. "Reset" goes back to these defaults.
+- **Alternatives:** add a Last update column to both lists; leave as is.
+- **Who:** owner (2026-12-01). **Kind:** rule (`docs/rules/admin-app.md`). **Undo:** revert of WP10.

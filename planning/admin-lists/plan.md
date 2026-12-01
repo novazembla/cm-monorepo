@@ -137,6 +137,14 @@ Steps run one after the other (shared files). One step is one commit and leaves 
 - **Gate:** the website's `test:all` (its own gate) after the re-recording; its e2e against this round's API (`npm run test:e2e`).
 - **Owns:** `../frontend/test/fixtures/world/`, website tests that pin a nested order, `../frontend/test/browser/__screenshots__/` (approved shots only), website `docs/rounds.md` line if its rules ask for one.
 
+### WP10 Column order and default sorts (D25, D26)
+- **Kind:** admin change, added during the round (owner, 2026-12-01). Runs after WP9 (the website's recorder and e2e need the monorepo tree untouched while they run).
+- **Changes:** Events and Locations: "Last update" becomes the last data column, before the actions (D25). Pages opens by title A–Z, Users by last name A–Z (D26); their saved list state moves to a new key once, as the Events list did (by analogy with D18); "Reset" goes back to the new defaults. `docs/rules/admin-app.md`.
+- **Owns:** `apps/backend/src/modules/{Events,Locations,Pages,Users}/Index.tsx`, `apps/backend/test/browser/{admin,events,locations,pages,users}/` (classified header and default-order changes), `e2e/tests/` specs that pin these column positions or default orders, `e2e/tests/visual/` setup if a shot loses its meaning, `docs/rules/admin-app.md`.
+- **Test changes expected:** header order in the WP0/WP4 column tests (D25); the first list query of Pages and Users (`orderBy`) and any e2e order pins (D26); `e2e/tests/events/edit.spec.ts` title cell index.
+- **Visual:** v1, v8, lv1, lv6 change again (column order), pv1 (row order), the users list shot (row order); collected for the combined review.
+- **Gate tier:** T2 (`browser`, `unit`), the e2e specs of events, locations, users and pages; the final T4 covers the rest.
+
 ### WP7 Verification
 Runbook §4 step 8: `verify:step` (T4), `verify:build`, `check-bugs --final`, `security-view --check`, `npm run lint`, `fallow:dead-code` against the round start, hygiene grep, every test change classified.
 
@@ -172,7 +180,7 @@ The owner answered Q1–Q14 in a question file of the planning session, and Q15�
 Defaults by analogy: approved as D1, which lists them in full.
 
 ## 7. Orchestration
-- **Order:** WP0 → WP8 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP9 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
+- **Order:** WP0 → WP8 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP9 → WP10 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
 - **Run alone:** WP0, the T3 checkpoints, WP7. No step changes dependencies.
 - **Agents:**
   - `worker` per step;
