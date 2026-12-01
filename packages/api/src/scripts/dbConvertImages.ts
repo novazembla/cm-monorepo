@@ -15,21 +15,27 @@ import type { ApiPrismaClient } from "../db/client.js";
 import { createPrismaClient } from "../db/client.js";
 import { runJobCli } from "./lib/jobRun.js";
 
+/** the upload folder is stored with a leading slash by uploads; the URL and the path are built with exactly one slash either way */
+const sizeLocation = (imageMeta: any, newImgFileName: string) => {
+  const apiConfig = getApiConfig();
+  const folder = String(imageMeta.uploadFolder).replace(/^\/+|\/+$/g, "");
+  return {
+    url: `${apiConfig.baseUrl.api}/${folder}/${newImgFileName}`,
+    path: `${apiConfig.baseDir}/${apiConfig.publicDir}/${folder}/${newImgFileName}`,
+  };
+};
+
 const createImageSizeWebP = async (
   size: ApiImageFormatInfo,
   nanoid: string,
   imageMeta: any
 ): Promise<ApiImageSizeInfo> => {
-  const apiConfig = getApiConfig();
-
   return new Promise((resolve, reject) => {
     const newImgFileName = `${nanoid}-${size.width}-${size.height}.webp`;
-    const newImgUrl = `${apiConfig.baseUrl.api}/${imageMeta.uploadFolder}/${newImgFileName}`;
-    const newImgPath =
-      `${apiConfig.baseDir}/${apiConfig.publicDir}/${imageMeta.uploadFolder}/${newImgFileName}`.replace(
-        /\/\//g,
-        "/"
-      );
+    const { url: newImgUrl, path: newImgPath } = sizeLocation(
+      imageMeta,
+      newImgFileName
+    );
 
     sharp(imageMeta.originalFilePath)
       .resize(size.width, size.height, {
@@ -57,12 +63,12 @@ const createImageSizeJpg = async (
   nanoid: string,
   imageMeta: any
 ): Promise<ApiImageSizeInfo> => {
-  const apiConfig = getApiConfig();
-
   return new Promise((resolve, reject) => {
     const newImgFileName = `${nanoid}-${size.width}-${size.height}.jpg`;
-    const newImgUrl = `${apiConfig.baseUrl.api}/${imageMeta.uploadFolder}/${newImgFileName}`;
-    const newImgPath = `${apiConfig.baseDir}/${apiConfig.publicDir}/${imageMeta.uploadFolder}/${newImgFileName}`;
+    const { url: newImgUrl, path: newImgPath } = sizeLocation(
+      imageMeta,
+      newImgFileName
+    );
 
     sharp(imageMeta.originalFilePath)
       .resize(size.width, size.height, {
