@@ -10,7 +10,7 @@
  * V12 the update form's "Place" section with the own place off (element shot of the fieldset),
  * V13 the same section with an own place on: stored full address, point, formatted directions, place terms
  * of three taxonomies and the event place term ticked and disabled
- * (element shot; the map is masked).
+ * (element shot; the map is masked), V14 the duplicate dialog (element shot).
  *
  * Create form rules pictured: required (title, slug, description: V9); description over 2000
  * characters, website / Facebook / Instagram not a URL (V10); slug not unique, set from the API
@@ -103,16 +103,45 @@ async function blurAtTop(page: Page) {
 
 const FULL = { ...SHOT, fullPage: true } as const;
 
-/** 90 published filler events "Archivevent nnn", all older than eventsList35 (pages 2–5 of the list). */
+/** Three owners with different names (so the initials differ in the owner column); every other row has a hero image. */
+const ownerOf = (base: Baseline, n: number) =>
+  [base.users.editor, base.users.contributor, base.users.administrator][n % 3];
+
+/** Give the rows of a seeded list owners and (every second row) a hero image, keeping their update time. */
+async function ownersAndHeroes(
+  f: Factories,
+  base: Baseline,
+  events: { id: number; n: number }[]
+) {
+  for (const { id, n } of events) {
+    const { updatedAt } = await e2eDb().event.findUniqueOrThrow({
+      where: { id },
+      select: { updatedAt: true },
+    });
+    const hero = n % 2 === 0 ? await f.image() : undefined;
+    await e2eDb().event.update({
+      where: { id },
+      data: {
+        updatedAt,
+        owner: { connect: { id: ownerOf(base, n).id } },
+        ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
+      },
+    });
+  }
+}
+
+/** 90 published filler events "Archivevent nnn", all dated after eventsList35 (pages 2–5 of the list, which opens by first date). */
 async function olderEvents(f: Factories, base: Baseline) {
   const pad3 = (n: number) => String(n).padStart(3, "0");
   for (let n = 1; n <= 90; n++) {
     await f.event({
+      ownerId: ownerOf(base, n).id,
+      heroImage: n % 2 === 0,
       title: `Archivevent ${pad3(n)}`,
       slug: { de: `archivevent-${pad3(n)}`, en: `archivevent-${pad3(n)}-en` },
       status: PublishStatus.PUBLISHED,
       termIds: [base.eventType.terms[0].id],
-      dates: [{ day: "2030-04-01", begin: "10:00", end: "18:00" }],
+      dates: [{ day: "2030-06-01", begin: "10:00", end: "18:00" }],
       updatedAt: seededAt(-n),
     });
   }
@@ -148,7 +177,8 @@ test.describe("Events screenshots @events @visual", () => {
     page,
   }) => {
     const { base, f } = await resetAndSeed();
-    await eventsList35(f, base);
+    const { events } = await eventsList35(f, base);
+    await ownersAndHeroes(f, base, events);
     await olderEvents(f, base);
     await loginAs(page, "editor");
     await openEventsList(page, 125);
@@ -466,5 +496,20 @@ test.describe("Events screenshots @events @visual", () => {
       ...SHOT,
       mask: [mapCanvas(page)],
     });
+  });
+
+  test("V14 duplicate dialog", async ({ page }) => {
+    const { base, f } = await resetAndSeed();
+    await eventsList35(f, base);
+    await loginAs(page, "editor");
+    await openEventsList(page, 35);
+    await eventRow(page, "Listevent 35")
+      .getByRole("button", { name: "Duplicate event" })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Duplicate „Listevent 35“?")).toBeVisible();
+    await settle(page);
+    await expect(dialog).toHaveScreenshot("v14-duplicate-dialog.png", SHOT);
   });
 });

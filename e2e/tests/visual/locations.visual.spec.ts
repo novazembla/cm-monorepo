@@ -34,7 +34,7 @@
 import type { Page } from "@playwright/test";
 import { dataImportHeadersLocation } from "@culturemap/core";
 import { test, expect } from "../../support/network";
-import { resetAndSeed } from "../../support/db";
+import { e2eDb, resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
 import { settle } from "../../support/visual";
 import {
@@ -43,6 +43,7 @@ import {
   PublishStatus,
   type Factories,
 } from "../../../packages/api/test/support/factories";
+import type { Baseline } from "../../../packages/api/test/support/baseline";
 import {
   ADDRESS,
   checkFilter,
@@ -86,6 +87,34 @@ async function blurAtTop(page: Page) {
 }
 
 const FULL = { ...SHOT, fullPage: true } as const;
+
+/** Give the 35 listed locations three different owners and (every second row) a hero image, keeping their update time. */
+async function ownersAndHeroes(
+  f: Factories,
+  base: Baseline,
+  locations: { id: number; n: number }[]
+) {
+  const owners = [
+    base.users.editor,
+    base.users.contributor,
+    base.users.administrator,
+  ];
+  for (const { id, n } of locations) {
+    const { updatedAt } = await e2eDb().location.findUniqueOrThrow({
+      where: { id },
+      select: { updatedAt: true },
+    });
+    const hero = n % 2 === 0 ? await f.image() : undefined;
+    await e2eDb().location.update({
+      where: { id },
+      data: {
+        updatedAt,
+        owner: { connect: { id: owners[n % 3].id } },
+        ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
+      },
+    });
+  }
+}
 
 /** 90 published filler locations "Archivort nnn", all older than locationsList35 (pages 2–5 of the list). */
 async function olderLocations(f: Factories) {
@@ -134,8 +163,9 @@ test.describe("Locations screenshots @locations @visual", () => {
   test("list, full page: filter panel open, pagination and export form, then the export form's field error (L-V1 + L-V6)", async ({
     page,
   }) => {
-    const { f } = await resetAndSeed();
-    await locationsList35(f);
+    const { base, f } = await resetAndSeed();
+    const { locations } = await locationsList35(f);
+    await ownersAndHeroes(f, base, locations);
     await olderLocations(f);
     await loginAs(page, "editor");
     await openLocationsList(page, 125);

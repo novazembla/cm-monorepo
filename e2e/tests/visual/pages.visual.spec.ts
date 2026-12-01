@@ -12,9 +12,11 @@
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../support/network";
-import { resetAndSeed } from "../../support/db";
+import { e2eDb, resetAndSeed } from "../../support/db";
 import { loginAs } from "../../support/auth";
 import { pagesList } from "../../support/scenarios";
+import type { Factories } from "../../../packages/api/test/support/factories";
+import type { Baseline } from "../../../packages/api/test/support/baseline";
 import { shoot } from "../../support/visual";
 import { sidebarLink } from "../users/helpers";
 
@@ -28,10 +30,39 @@ async function openPagesList(page: Page) {
   ).toBeVisible();
 }
 
+/** Three owners with different names; every second page has a hero image; the update time stays. */
+async function ownersAndHeroes(
+  f: Factories,
+  base: Baseline,
+  pages: { id: number }[]
+) {
+  const owners = [
+    base.users.editor,
+    base.users.contributor,
+    base.users.administrator,
+  ];
+  for (const [k, { id }] of pages.entries()) {
+    const { updatedAt } = await e2eDb().page.findUniqueOrThrow({
+      where: { id },
+      select: { updatedAt: true },
+    });
+    const hero = k % 2 === 0 ? await f.image() : undefined;
+    await e2eDb().page.update({
+      where: { id },
+      data: {
+        updatedAt,
+        owner: { connect: { id: owners[k % 3].id } },
+        ...(hero ? { heroImage: { connect: { id: hero.id } } } : {}),
+      },
+    });
+  }
+}
+
 test.describe("Pages screenshots @pages @visual", () => {
   test("pages list, full page (P-V1)", async ({ page }) => {
     const { base, f } = await resetAndSeed();
-    await pagesList(f, base);
+    const { pages } = await pagesList(f, base);
+    await ownersAndHeroes(f, base, pages);
     await openPagesList(page);
     await shoot(page, "pv1-pages-list.png");
   });

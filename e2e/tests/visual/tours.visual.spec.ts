@@ -40,6 +40,7 @@ import {
   PublishStatus,
   type Factories,
 } from "../../../packages/api/test/support/factories";
+import type { Baseline } from "../../../packages/api/test/support/baseline";
 import { checkFilter, filterReset, filterToggle } from "../locations/helpers";
 import {
   chooseLocation,
@@ -114,11 +115,18 @@ async function blurAtTop(page: Page) {
 
 const FULL = { ...SHOT, fullPage: true } as const;
 
-/** 125 tours "Rundgang nnn" with order numbers 1..125 (five list pages), mixed status. */
-async function manyTours(f: Factories) {
+/** 125 tours "Rundgang nnn" with order numbers 1..125 (five list pages), mixed status, three owners, every second one with a hero image. */
+async function manyTours(f: Factories, base: Baseline) {
   const pad3 = (n: number) => String(n).padStart(3, "0");
+  const owners = [
+    base.users.editor,
+    base.users.contributor,
+    base.users.administrator,
+  ];
   for (let n = 1; n <= 125; n++) {
     await f.tour({
+      ownerId: owners[n % 3].id,
+      heroImage: n % 2 === 0,
       title: `Rundgang ${pad3(n)}`,
       slug: { de: `rundgang-${pad3(n)}`, en: `walk-${pad3(n)}` },
       status: n % 5 === 0 ? PublishStatus.DRAFT : PublishStatus.PUBLISHED,
@@ -152,8 +160,8 @@ test.describe("Tours screenshots @tours @visual", () => {
   test("list, full page: filter panel open and pagination (T-V1)", async ({
     page,
   }) => {
-    const { f } = await resetAndSeed();
-    await manyTours(f);
+    const { base, f } = await resetAndSeed();
+    await manyTours(f, base);
     await loginAs(page, "editor");
     await openToursList(page, 125);
     await expect(
