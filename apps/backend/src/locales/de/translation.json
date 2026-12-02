@@ -1135,6 +1135,7 @@
       "lastUpdate": "Zuletzt aktualisiert",
       "name": "Name",
       "orderNumber": "Sortierungsnummer",
+      "ownerHero": "AutorIn/Hero",
       "status": "Status",
       "title": "Titel",
       "warnings": "Warnungen"

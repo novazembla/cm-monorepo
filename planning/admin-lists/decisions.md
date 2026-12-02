@@ -127,3 +127,8 @@ Answers of the owner to the plan questions (2026-11-29). The questions with thei
 - **What:** the Pages list opens sorted by title A–Z, the Users list by last name A–Z (each then by id). Before, both opened by last update, newest first, without showing a last-update column. "Reset" goes back to these defaults.
 - **Alternatives:** add a Last update column to both lists; leave as is.
 - **Who:** owner (2026-12-01). **Kind:** rule (`docs/rules/admin-app.md`). **Undo:** revert of WP10.
+
+### D27 Lists start with Id, Title, status; the owner column is "Author/Hero" (review of the shots)
+- **What:** on the Events, Locations, Tours and Pages lists the first columns are Id · Title · status, then the other data columns in their earlier order. Events: Id · Title · status · First date · Author/Hero · Last update · Actions. The owner/image column is headed "Author/Hero" ("AutorIn/Hero", spelled like the edit forms' "AutorIn") instead of the form field's label.
+- **Alternatives:** Id after status; Id last.
+- **Who:** owner (2026-12-02, while reviewing the WP10 shots). **Kind:** rule (`docs/rules/admin-app.md`). **Undo:** revert of WP11.

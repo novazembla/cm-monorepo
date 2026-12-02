@@ -1135,6 +1135,7 @@
       "lastUpdate": "Last update",
       "name": "Name",
       "orderNumber": "Order number",
+      "ownerHero": "Author/Hero",
       "status": "status",
       "title": "Title",
       "warnings": "Warnings"

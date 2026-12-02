@@ -180,6 +180,11 @@ export const ToursIndex = () => {
       accessorKey: "id",
     } as AdminTableColumn,
     {
+      cell: AdminTableMultiLangCell,
+      header: t("table.label.title", "Title"),
+      accessorKey: "title",
+    } as AdminTableColumn,
+    {
       cell: AdminTablePublishStatusCell,
       header: t("table.label.status", "status"),
       accessorKey: "status",
@@ -192,11 +197,6 @@ export const ToursIndex = () => {
       },
     } as AdminTableColumn,
     {
-      cell: AdminTableMultiLangCell,
-      header: t("table.label.title", "Title"),
-      accessorKey: "title",
-    } as AdminTableColumn,
-    {
       header: t("tours.fields.label.tourStopCount", "Tour Stops"),
       accessorKey: "tourStopCount",
       enableSorting: false,
@@ -206,7 +206,7 @@ export const ToursIndex = () => {
     } as AdminTableColumn,
     {
       cell: OwnerImageCell,
-      header: t("module.forms.field.label.author", "Owner"),
+      header: t("table.label.ownerHero", "Author/Hero"),
       accessorKey: "owner",
       enableSorting: false,
     } as AdminTableColumn,

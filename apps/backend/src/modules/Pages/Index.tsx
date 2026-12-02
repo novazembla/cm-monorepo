@@ -182,18 +182,18 @@ export const PagesIndex = () => {
       accessorKey: "id",
     } as AdminTableColumn,
     {
-      cell: AdminTablePublishStatusCell,
-      header: t("table.label.status", "status"),
-      accessorKey: "status",
-    } as AdminTableColumn,
-    {
       cell: AdminTableMultiLangCell,
       header: t("table.label.title", "Title"),
       accessorKey: "title",
     } as AdminTableColumn,
     {
+      cell: AdminTablePublishStatusCell,
+      header: t("table.label.status", "status"),
+      accessorKey: "status",
+    } as AdminTableColumn,
+    {
       cell: OwnerImageCell,
-      header: t("module.forms.field.label.author", "Owner"),
+      header: t("table.label.ownerHero", "Author/Hero"),
       accessorKey: "owner",
       enableSorting: false,
     } as AdminTableColumn,

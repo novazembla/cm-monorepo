@@ -346,9 +346,9 @@ export const EventsIndex = () => {
       accessorKey: "id",
     } as AdminTableColumn,
     {
-      cell: AdminTableFirstDateCell,
-      header: t("table.label.firstDate", "First date"),
-      accessorKey: "firstEventDate",
+      cell: AdminTableMultiLangCell,
+      header: t("table.label.title", "Title"),
+      accessorKey: "title",
     } as AdminTableColumn,
     {
       cell: AdminTablePublishStatusCell,
@@ -356,13 +356,13 @@ export const EventsIndex = () => {
       accessorKey: "status",
     } as AdminTableColumn,
     {
-      cell: AdminTableMultiLangCell,
-      header: t("table.label.title", "Title"),
-      accessorKey: "title",
+      cell: AdminTableFirstDateCell,
+      header: t("table.label.firstDate", "First date"),
+      accessorKey: "firstEventDate",
     } as AdminTableColumn,
     {
       cell: OwnerImageCell,
-      header: t("module.forms.field.label.author", "Owner"),
+      header: t("table.label.ownerHero", "Author/Hero"),
       accessorKey: "owner",
       enableSorting: false,
     } as AdminTableColumn,

@@ -123,17 +123,17 @@ describe("Events list columns and row actions", () => {
       },
     });
 
-  it("AL0-1 the header cells are Id, First date, status, Title, Owner, Last update, Actions", async () => {
+  it("AL0-1 the header cells are Id, Title, status, First date, Author/Hero, Last update, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Own jazz/ }))
       .toBeVisible();
     await expectHeaders([
       "Id",
-      "First date",
-      "status",
       "Title",
-      "Owner",
+      "status",
+      "First date",
+      "Author/Hero",
       "Last update",
       "Actions",
     ]);
@@ -191,16 +191,16 @@ describe("Locations list columns and row actions", () => {
       handlers: locationHandlers({ list: rows, totalCount: rows.length }),
     });
 
-  it("AL0-4 the header cells are Id, status, Title, Owner, Last update, Actions", async () => {
+  it("AL0-4 the header cells are Id, Title, status, Author/Hero, Last update, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Own place/ }))
       .toBeVisible();
     await expectHeaders([
       "Id",
-      "status",
       "Title",
-      "Owner",
+      "status",
+      "Author/Hero",
       "Last update",
       "Actions",
     ]);
@@ -262,18 +262,18 @@ describe("Tours list columns and row actions", () => {
       handlers: { tours: { data: { tours: { tours: rows, totalCount: 2 } } } },
     });
 
-  it("AL0-7 the header cells are Id, status, Order number, Title, Tour Stops, Owner, Actions", async () => {
+  it("AL0-7 the header cells are Id, Title, status, Order number, Tour Stops, Author/Hero, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Empty tour/ }))
       .toBeVisible();
     await expectHeaders([
       "Id",
+      "Title",
       "status",
       "Order number",
-      "Title",
       "Tour Stops",
-      "Owner",
+      "Author/Hero",
       "Actions",
     ]);
   });
@@ -330,12 +330,12 @@ describe("Pages list columns and row actions", () => {
       handlers: { pages: { data: { pages: { pages: rows, totalCount: 2 } } } },
     });
 
-  it("AL0-10 the header cells are Id, status, Title, Owner, Actions", async () => {
+  it("AL0-10 the header cells are Id, Title, status, Author/Hero, Actions", async () => {
     renderAs("editor");
     await expect
       .element(page.getByRole("row", { name: /Own imprint/ }))
       .toBeVisible();
-    await expectHeaders(["Id", "status", "Title", "Owner", "Actions"]);
+    await expectHeaders(["Id", "Title", "status", "Author/Hero", "Actions"]);
   });
 
   it("AL0-11 a contributor can edit and delete their own page, not another's", async () => {
@@ -535,7 +535,7 @@ describe("Owner and image column", () => {
       await expect
         .element(page.getByRole("row", { name: screen.withTitle }))
         .toBeVisible();
-      const header = page.getByRole("columnheader", { name: "Owner" });
+      const header = page.getByRole("columnheader", { name: "Author/Hero" });
       await header.click();
       // one wait: the table debounces a sort change by 100 ms
       await new Promise((ok) => setTimeout(ok, 400));
@@ -587,7 +587,7 @@ describe("Owner and image column", () => {
       .toHaveTextContent("AL");
   });
 
-  it("is labelled in German: AutorIn, Titelbild vorhanden, Kein Titelbild", async () => {
+  it("is labelled in German: AutorIn/Hero, Titelbild vorhanden, Kein Titelbild", async () => {
     await i18n.changeLanguage("de");
     renderWithProviders(<PagesIndex />, {
       route: "/pages",
@@ -605,7 +605,7 @@ describe("Owner and image column", () => {
       },
     });
     await expect
-      .element(page.getByRole("columnheader", { name: "AutorIn" }))
+      .element(page.getByRole("columnheader", { name: "AutorIn/Hero" }))
       .toBeVisible();
     await expect
       .element(

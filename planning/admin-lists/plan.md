@@ -145,6 +145,13 @@ Steps run one after the other (shared files). One step is one commit and leaves 
 - **Visual:** v1, v8, lv1, lv6 change again (column order), pv1 (row order), the users list shot (row order); collected for the combined review.
 - **Gate tier:** T2 (`browser`, `unit`), the e2e specs of events, locations, users and pages; the final T4 covers the rest.
 
+### WP11 Id, Title, status first; "Author/Hero" header (D27)
+- **Kind:** admin change, added during the round (owner, 2026-12-02, from the review of the WP10 shots).
+- **Changes:** column order Id · Title · status · rest on Events, Locations, Tours and Pages; the owner column header becomes the new label `table.label.ownerHero` ("Author/Hero" / "AutorIn/Hero"). `docs/rules/admin-app.md`.
+- **Owns:** `apps/backend/src/modules/{Events,Locations,Tours,Pages}/Index.tsx`, `apps/backend/src/locales/{en,de}/translation.json`, the header and cell-index pins in `apps/backend/test/browser/{admin,events}/` and `e2e/tests/{events,tours}/`, `docs/rules/admin-app.md`.
+- **Visual:** v1, v8, lv1, lv6, tv1, pv1 change again; collected for the combined review.
+- **Gate tier:** T2 (`browser`), the e2e specs of events, locations, tours and pages.
+
 ### WP7 Verification
 Runbook §4 step 8: `verify:step` (T4), `verify:build`, `check-bugs --final`, `security-view --check`, `npm run lint`, `fallow:dead-code` against the round start, hygiene grep, every test change classified.
 
@@ -180,7 +187,7 @@ The owner answered Q1–Q14 in a question file of the planning session, and Q15�
 Defaults by analogy: approved as D1, which lists them in full.
 
 ## 7. Orchestration
-- **Order:** WP0 → WP8 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP9 → WP10 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
+- **Order:** WP0 → WP8 → WP1 (+T3) → WP2 → WP3 → WP4 → WP5 (+T3) → WP6 → WP9 → WP10 → WP11 → WP7. API before admin, because the admin selects the new fields. Stable order first, because WP4's first-date sort relies on it.
 - **Run alone:** WP0, the T3 checkpoints, WP7. No step changes dependencies.
 - **Agents:**
   - `worker` per step;

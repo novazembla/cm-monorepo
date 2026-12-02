@@ -43,7 +43,7 @@ export const tourRows = (page: Page) =>
 export const tourRowById = (page: Page, id: number) =>
   tourRows(page).and(page.getByRole("row", { name: new RegExp(`^${id} `) }));
 
-/** Columns of the Tours list: Id, status, Order number, Title, Tour Stops, Actions. */
+/** Columns of the Tours list: Id, Title, status, Order number, Tour Stops, Author/Hero, Actions. */
 export const STOP_COUNT_COLUMN = 4;
 export const stopCountCell = (row: Locator) =>
   row.getByRole("cell").nth(STOP_COUNT_COLUMN);

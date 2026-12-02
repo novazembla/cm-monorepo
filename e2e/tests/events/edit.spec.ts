@@ -98,7 +98,7 @@ test.describe("Events create and edit @events", () => {
     });
     await expect(row.getByText("Draft", { exact: true })).toBeVisible();
     // which text (German title or a "not translated" marker) is an owner question; it must not be blank
-    const titleCell = row.getByRole("cell").nth(3); // columns: Id, First date, status, Title, Owner, Last update, Actions
+    const titleCell = row.getByRole("cell").nth(1); // columns: Id, Title, status, First date, Author/Hero, Last update, Actions
     await expect(titleCell).toHaveText(/\S/, { timeout: 2_000 });
   });
 

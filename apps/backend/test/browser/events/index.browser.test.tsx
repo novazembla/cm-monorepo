@@ -133,9 +133,9 @@ describe("Events list", () => {
       renderIndex({ events: datedRows, totalCount: 61 });
       const jazz = page.getByRole("row", { name: /Jazz night/ });
       await expect.element(jazz).toBeVisible();
-      // the second cell: Id, First date
+      // the fourth cell: Id, Title, status, First date
       await expect
-        .element(jazz.getByRole("cell").nth(1))
+        .element(jazz.getByRole("cell").nth(3))
         .toHaveTextContent("02/02/30");
       await expect
         .element(page.getByRole("columnheader", { name: "First date" }))
@@ -145,7 +145,7 @@ describe("Events list", () => {
           page
             .getByRole("row", { name: /Theatre evening/ })
             .getByRole("cell")
-            .nth(1)
+            .nth(3)
         )
         .toBeEmptyDOMElement();
     });
@@ -158,7 +158,7 @@ describe("Events list", () => {
           page
             .getByRole("row", { name: /Jazz night/ })
             .getByRole("cell")
-            .nth(1)
+            .nth(3)
         )
         .toHaveTextContent("02.02.30");
       await expect
