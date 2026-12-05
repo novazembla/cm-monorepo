@@ -2,6 +2,7 @@ import { type Page, Prisma } from "../generated/prisma/client.js";
 import type { AppAbility } from "@culturemap/core";
 
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient } from "../db/client.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
@@ -90,7 +91,7 @@ export const daoPageChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number,
-  client?: unknown
+  client?: ApiDbClient
 ): Promise<number> =>
   daoPage.changeOwner(ability, oldOwnerId, newOwnerId, client);
 

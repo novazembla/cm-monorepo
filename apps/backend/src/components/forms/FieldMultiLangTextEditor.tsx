@@ -3,7 +3,7 @@ import { chakra } from "@chakra-ui/react";
 import { TwoColFieldRow } from "./TwoColFieldRow";
 import { useConfig } from "~/hooks";
 import { FieldRow } from "./FieldRow";
-import { TextEditorTypes } from "./TextEditor";
+import type { TextEditorTypes } from "./TextEditor";
 import { FieldTextEditor } from "./FieldTextEditor";
 import type { AnyObjectSchema } from "yup";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
@@ -12,7 +12,7 @@ export interface FieldMultiLangTextEditorSettings {
   required?: boolean;
   className?: string;
   placeholder?: string;
-  defaultValues?: any;
+  defaultValues?: unknown;
   maxLength?: number;
 }
 
@@ -24,7 +24,7 @@ export interface FieldMultiLangTextEditorFieldProps {
   type?: string;
   className?: string;
   placeholder?: string;
-  defaultValue?: any;
+  defaultValue?: string;
 }
 
 export const FieldMultiLangTextEditor = ({
@@ -57,47 +57,48 @@ export const FieldMultiLangTextEditor = ({
   const config = useConfig();
   const languages = activeLanguages ?? config.activeLanguages;
 
-  const fields =
-    languages &&
-    languages.map((lang: any) => {
-      const field_id = `${id ? id : name}_${lang}`;
-      const field_name = `${name}_${lang}`;
-      const field_required =
-        !!isRequired ||
-        yupIsFieldRequired(field_name, validationSchema, requiredValues);
+  const fields = languages?.map((lang) => {
+    const field_id = `${id ? id : name}_${lang}`;
+    const field_name = `${name}_${lang}`;
+    const field_required =
+      !!isRequired ||
+      yupIsFieldRequired(field_name, validationSchema, requiredValues);
 
-      const defaultValue =
-        settings?.defaultValues &&
-        typeof settings?.defaultValues === "object" &&
-        lang in settings.defaultValues
-          ? settings.defaultValues[lang]
-          : undefined;
+    const defaultValues = settings?.defaultValues as
+      | Record<string, string>
+      | undefined;
+    const defaultValue =
+      defaultValues &&
+      typeof defaultValues === "object" &&
+      lang in defaultValues
+        ? defaultValues[lang]
+        : undefined;
 
-      return (
-        <FieldRow key={field_id}>
-          <FieldTextEditor
-            id={field_id}
-            type={type}
-            name={field_name}
-            size={size}
-            label={
-              <chakra.span>
-                {label} (
-                <chakra.span textTransform="uppercase">{lang}</chakra.span>)
-              </chakra.span>
-            }
-            isRequired={field_required}
-            ariaLabel={`${label} (${`${lang}`.toUpperCase()})`}
-            settings={{
-              className: settings?.className,
-              placeholder: settings?.placeholder,
-              maxLength: settings?.maxLength,
-              defaultValue,
-            }}
-          />
-        </FieldRow>
-      );
-    });
+    return (
+      <FieldRow key={field_id}>
+        <FieldTextEditor
+          id={field_id}
+          type={type}
+          name={field_name}
+          size={size}
+          label={
+            <chakra.span>
+              {label} (
+              <chakra.span textTransform="uppercase">{lang}</chakra.span>)
+            </chakra.span>
+          }
+          isRequired={field_required}
+          ariaLabel={`${label} (${`${lang}`.toUpperCase()})`}
+          settings={{
+            className: settings?.className,
+            placeholder: settings?.placeholder,
+            maxLength: settings?.maxLength,
+            defaultValue,
+          }}
+        />
+      </FieldRow>
+    );
+  });
 
   // One language fills the whole width, so the field also fits into a half-width column.
   if (languages?.length === 1) return <>{fields}</>;

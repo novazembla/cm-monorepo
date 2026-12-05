@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useQuery } from "@apollo/client/react";
 import { filteredOutputByWhitelist, taxonomyQueryGQL } from "@culturemap/core";
@@ -26,14 +25,14 @@ import { Separator, Spinner } from "@chakra-ui/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { MultiLangValue } from "~/components/ui";
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { TaxonomyForm } from "./forms";
+import { TaxonomyForm, type TaxonomyReadResult } from "./forms";
 import { multiLangRHFormDataToJson, multiLangSlugUniqueError } from "~/utils";
 
 export const CreateTerm = () => {
@@ -47,15 +46,18 @@ export const CreateTerm = () => {
   const [firstMutation, firstMutationResults] = useTermCreateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
-  const { data, loading, error } = useQuery<any>(taxonomyQueryGQL, {
-    variables: {
-      id: parseInt(router.query.taxId, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<TaxonomyReadResult>(
+    taxonomyQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.taxId, 10),
+      },
+    }
+  );
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModuleTermSchema),
   });
@@ -74,9 +76,7 @@ export const CreateTerm = () => {
     setValue("hasColor", !!data.taxonomy.hasColor);
   }, [data, setValue]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
@@ -123,12 +123,11 @@ export const CreateTerm = () => {
     },
     {
       path: `${moduleRootPath}/${router.query.taxId}/terms`,
-      title:
-        data && data.taxonomy ? (
-          <MultiLangValue json={data.taxonomy.name} />
-        ) : (
-          <Spinner size="xs" color="gray.600" />
-        ),
+      title: data?.taxonomy ? (
+        <MultiLangValue json={data.taxonomy.name} />
+      ) : (
+        <Spinner size="xs" color="gray.600" />
+      ),
     },
     {
       title: t("module.taxonomies.page.title.createterm", "Add new term"),

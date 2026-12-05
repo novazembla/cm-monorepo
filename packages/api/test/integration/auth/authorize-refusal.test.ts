@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { getBaseline, getFactories } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { DataExportStatus, DataImportStatus } from "../../support/factories";
+import { expectFound } from "../../support/graphql-result";
 
 const OWNER = (id: number) => ({ connect: { id } });
 
@@ -151,7 +152,10 @@ describe("a logged-in caller refused by an authorize callback that returns false
   ])("%s answers Access Denied / FORBIDDEN", async (name) => {
     const { api, editorId, records } = await setup();
     const contributor = await api.loginAs("contributor");
-    const probe = refusals(editorId, records).find((r) => r.name === name)!;
+    const probe = expectFound(
+      refusals(editorId, records).find((r) => r.name === name),
+      "refusal probe"
+    );
 
     const res = await api.gql(probe.doc, probe.vars, { as: contributor });
 
@@ -162,9 +166,10 @@ describe("a logged-in caller refused by an authorize callback that returns false
 
   it("an anonymous caller is refused by the helper and keeps Access Denied / FORBIDDEN", async () => {
     const { api, editorId, records } = await setup();
-    const probe = refusals(editorId, records).find(
-      (r) => r.name === "eventUpdate"
-    )!;
+    const probe = expectFound(
+      refusals(editorId, records).find((r) => r.name === "eventUpdate"),
+      "refusal probe"
+    );
 
     const res = await api.gql(probe.doc, probe.vars);
 

@@ -9,7 +9,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
-import type { AnyObjectSchema } from "yup";
+import type { AnyObjectSchema, ValidationError } from "yup";
 import {
   activeLanguages,
   defaultLanguage,
@@ -41,11 +41,16 @@ let getSettingsValidationSchema: () => AnyObjectSchema;
 
 beforeAll(async () => {
   // the HTML rules parse the value with DOMParser; the unit project runs in node
-  (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
+  (globalThis as unknown as { DOMParser?: unknown }).DOMParser ??= new JSDOM(
+    ""
+  ).window.DOMParser;
   await import("~/config/translations");
   ({ settingFields, getSettingsValidationSchema } = (await import(
     "~/config/settings"
-  )) as any);
+  )) as unknown as {
+    settingFields: typeof settingFields;
+    getSettingsValidationSchema: typeof getSettingsValidationSchema;
+  });
 });
 
 const schemaOf = (key: string) => settingFields[key].validationSchema;
@@ -226,12 +231,12 @@ describe("Settings validation schemas: mapped taxonomies", () => {
   });
 
   it("an empty form reports all five", async () => {
-    const err: any = await schemaOf("taxMapping")
+    const err: ValidationError = await schemaOf("taxMapping")
       .validate({}, { abortEarly: false })
       .catch((e) => e);
-    expect(
-      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
-    ).toEqual([...keys].sort());
+    expect([...new Set(err.inner.map((e) => e.path))].sort()).toEqual(
+      [...keys].sort()
+    );
   });
 });
 
@@ -246,7 +251,20 @@ describe("Settings validation schema: the term for event locations", () => {
   });
 
   it("its definition is not required and starts empty", () => {
-    const def = (settingFields as any).eventPlaceTermId;
+    const def = (
+      settingFields as unknown as Record<
+        string,
+        {
+          required: boolean;
+          defaultValue: unknown;
+          getFormComponentProps(def: unknown, value: unknown): unknown;
+          getUpdateValue(
+            def: unknown,
+            values: Record<string, unknown>
+          ): unknown;
+        }
+      >
+    ).eventPlaceTermId;
     expect(def.required).toBe(false);
     expect(def.defaultValue).toBe("");
     expect(def.getFormComponentProps(def, undefined)).toEqual({ value: "" });
@@ -283,12 +301,10 @@ describe("Settings validation schema: the Settings screen's combined schema", ()
   });
 
   it("an empty submit reports every required setting: the default language of the multilingual ones, the map centre and the five mappings", async () => {
-    const err: any = await getSettingsValidationSchema()
+    const err: ValidationError = await getSettingsValidationSchema()
       .validate({}, { abortEarly: false })
       .catch((e) => e);
-    expect(
-      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
-    ).toEqual(
+    expect([...new Set(err.inner.map((e) => e.path))].sort()).toEqual(
       [
         "contactEmail",
         "contactInfo",

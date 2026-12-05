@@ -9,30 +9,25 @@ import { Text, Box } from "@chakra-ui/react";
 
 import {
   getSettingsFieldDefinitions,
-  AppSettingsFieldKeys,
-  AppSettingField,
+  type AppSettingsFieldKeys,
+  type AppSettingField,
 } from "~/config";
 
-import { findSettingDbValueByKey } from "../moduleConfig";
+import { findSettingDbValueByKey, type StoredSetting } from "../moduleConfig";
 import { useTranslation } from "react-i18next";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
-export const UpdateForm = ({
-  data /*, errors */,
-}: {
-  data?: any;
-  errors?: any;
-}) => {
+export const UpdateForm = ({ data }: { data?: StoredSetting[] }) => {
   const { t } = useTranslation();
   const settingsFieldDefinitions = getSettingsFieldDefinitions();
 
-  if (!data) return <></>;
+  if (!data) return null;
 
   return (
     <>
       {Object.entries(settingsFieldDefinitions).map(
-        ([settingKey, fieldDefinition], i) => {
+        ([settingKey, fieldDefinition]) => {
           const value = findSettingDbValueByKey(
             settingKey as AppSettingsFieldKeys,
             data,
@@ -44,11 +39,11 @@ export const UpdateForm = ({
             fieldDefinition.getFormComponentProps
           )
             return (
-              <Box mt="4" _first={{ mt: 0 }} w="100%" key={i}>
+              <Box mt="4" _first={{ mt: 0 }} w="100%" key={settingKey}>
                 <Text>{t(fieldDefinition.label)}</Text>
                 <Box mt="0.5" w="100%">
                   {createElement(fieldDefinition.formComponent, {
-                    key: i,
+                    key: settingKey,
                     ...fieldDefinition.getFormComponentProps(
                       fieldDefinition,
                       value
@@ -60,7 +55,7 @@ export const UpdateForm = ({
 
           if (fieldDefinition.type === "texteditor")
             return (
-              <FieldRow key={i}>
+              <FieldRow key={settingKey}>
                 <FieldTextEditor
                   type="basic"
                   name={settingKey}
@@ -71,14 +66,14 @@ export const UpdateForm = ({
                     fieldDefinition.validationSchema
                   )}
                   settings={{
-                    defaultValue: value,
+                    defaultValue: value as string,
                   }}
                 />
               </FieldRow>
             );
           if (fieldDefinition.type === "multilangtexteditor")
             return (
-              <FieldRow key={i}>
+              <FieldRow key={settingKey}>
                 <FieldMultiLangTextEditor
                   type="basic"
                   name={settingKey}
@@ -93,7 +88,7 @@ export const UpdateForm = ({
             );
           if (fieldDefinition.type === "multilangtextarea")
             return (
-              <FieldRow key={i}>
+              <FieldRow key={settingKey}>
                 <FieldMultiLangTextarea
                   type="basic"
                   name={settingKey}
@@ -107,7 +102,7 @@ export const UpdateForm = ({
               </FieldRow>
             );
           return (
-            <FieldRow key={i}>
+            <FieldRow key={settingKey}>
               <FieldInput
                 name={settingKey}
                 id={settingKey}
@@ -118,7 +113,7 @@ export const UpdateForm = ({
                   fieldDefinition.validationSchema
                 )}
                 settings={{
-                  defaultValue: value,
+                  defaultValue: value as string,
                 }}
               />
             </FieldRow>

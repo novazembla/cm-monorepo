@@ -15,7 +15,11 @@ const state = vi.hoisted(() => ({
     userBanned: false,
     tokenVersion: 0,
     tokens: [] as { id: number }[],
-  } as any,
+  } as {
+    userBanned: boolean;
+    tokenVersion: number;
+    tokens: { id: number }[];
+  } | null,
 }));
 vi.mock("../../../src/dao/token", () => ({
   daoTokenAccessState: vi.fn(async () => state.current),
@@ -41,7 +45,10 @@ const access = (tokenVersion?: number) =>
 const outcome = async (token: string) =>
   (
     await authenticateRequest(
-      { headers: { authorization: `Bearer ${token}` }, cookies: {} } as any,
+      {
+        headers: { authorization: `Bearer ${token}` },
+        cookies: {},
+      } as unknown as Parameters<typeof authenticateRequest>[0],
       { previewAllowed: false }
     )
   ).bearer.outcome;

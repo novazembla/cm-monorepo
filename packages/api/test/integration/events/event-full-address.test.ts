@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { PublishStatus } from "@culturemap/core";
-import { startTestApi } from "../../support/api";
+import { startTestApi, type Session, type TestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { berlin } from "../../support/time";
 import {
@@ -53,7 +53,7 @@ const suggestionData = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const withoutAddress = (data: Record<string, any>) => {
+const withoutAddress = (data: Record<string, unknown>) => {
   const { address: _address, ...rest } = data;
   return rest;
 };
@@ -175,7 +175,11 @@ describe("event full address and directions", () => {
         });
         return { res, before, after };
       };
-      const sendCreate = async (api: any, editor: any, extra: any) => {
+      const sendCreate = async (
+        api: TestApi,
+        editor: Session,
+        extra: Record<string, unknown>
+      ) => {
         const res = await api.gql(
           eventCreateMutationGQL,
           {

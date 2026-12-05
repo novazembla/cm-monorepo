@@ -21,7 +21,7 @@ const errorsOf = (results: LintResult[]) =>
   );
 
 describe("npm run lint", () => {
-  it("still lints packages/api/src, packages/core/src, apps/api/src, apps/backend/, scripts/ and e2e/", () => {
+  it("still lints packages/api (source and tests), packages/core (source and tests), apps/api, apps/backend/, scripts/ and e2e/", () => {
     const scripts = readRepoJson("package.json").scripts;
     expect(scripts.lint).toBe(
       "npm run format:check && npm run package:core:lint && npm run package:api:lint && npm run app:api:lint && npm run app:backend:lint && npm run scripts:lint && npm run e2e:lint"
@@ -31,13 +31,13 @@ describe("npm run lint", () => {
     );
     expect(scripts["e2e:lint"]).toBe("biome lint --error-on-warnings ./e2e");
     expect(scripts["package:api:lint"]).toBe(
-      "biome lint --error-on-warnings ./packages/api/src"
+      "biome lint --error-on-warnings ./packages/api"
     );
     expect(scripts["package:core:lint"]).toBe(
-      "biome lint --error-on-warnings ./packages/core/src"
+      "biome lint --error-on-warnings ./packages/core"
     );
     expect(scripts["app:api:lint"]).toBe(
-      "biome lint --error-on-warnings ./apps/api/src"
+      "biome lint --error-on-warnings ./apps/api"
     );
     expect(scripts["app:backend:lint"]).toBe(
       "biome lint --error-on-warnings ./apps/backend/"
@@ -45,19 +45,19 @@ describe("npm run lint", () => {
   });
 
   it(
-    "Biome reports zero errors on packages/api/src",
+    "Biome reports zero errors on packages/api (source and tests)",
     () => {
-      const { checkedFiles, results } = lintFiles(["packages/api/src"]);
-      expect(checkedFiles).toBeGreaterThan(50);
+      const { checkedFiles, results } = lintFiles(["packages/api"]);
+      expect(checkedFiles).toBeGreaterThan(300);
       expect(errorsOf(results)).toEqual([]);
     },
     LINT_TIMEOUT
   );
 
   it(
-    "Biome reports zero errors on packages/core/src",
+    "Biome reports zero errors on packages/core (source and tests)",
     () => {
-      const { checkedFiles, results } = lintFiles(["packages/core/src"]);
+      const { checkedFiles, results } = lintFiles(["packages/core"]);
       expect(checkedFiles).toBeGreaterThan(10);
       expect(errorsOf(results)).toEqual([]);
     },
@@ -65,9 +65,9 @@ describe("npm run lint", () => {
   );
 
   it(
-    "Biome reports zero errors on apps/api/src",
+    "Biome reports zero errors on apps/api",
     () => {
-      const { checkedFiles, results } = lintFiles(["apps/api/src"]);
+      const { checkedFiles, results } = lintFiles(["apps/api"]);
       expect(checkedFiles).toBeGreaterThan(0);
       expect(errorsOf(results)).toEqual([]);
     },

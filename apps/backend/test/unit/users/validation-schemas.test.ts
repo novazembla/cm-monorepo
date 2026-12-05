@@ -17,7 +17,7 @@
  * - apps/backend/src/validation/yupIsFieldRequired.ts › yupIsFieldRequired
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { AnyObjectSchema } from "yup";
+import type { AnyObjectSchema, ValidationError } from "yup";
 
 vi.mock("~/config", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("~/config/validation")),
@@ -30,7 +30,10 @@ let PasswordReset: AnyObjectSchema;
 let ProfileUpdate: AnyObjectSchema;
 let UsersUpdate: AnyObjectSchema;
 let UsersCreate: AnyObjectSchema;
-let yupIsFieldRequired: (key: string, schema: any) => boolean;
+let yupIsFieldRequired: (
+  key: string,
+  schema: AnyObjectSchema | undefined
+) => boolean;
 let passwordMinimumLength: number;
 
 beforeAll(async () => {
@@ -68,9 +71,10 @@ const errorsOf = async (
   try {
     await schema.validate(values, { abortEarly: false });
     return {} as Record<string, string>;
-  } catch (e: any) {
+  } catch (e) {
     const out: Record<string, string> = {};
-    for (const inner of e.inner) out[inner.path] ??= inner.message;
+    for (const inner of (e as ValidationError).inner)
+      out[inner.path as string] ??= inner.message;
     return out;
   }
 };
@@ -179,7 +183,7 @@ describe("UserSignupValidationSchema", () => {
   it("refuses a confirmation that differs from the password, with the do-not-match key (U-UN9)", async () => {
     const errors = await errorsOf(Signup, {
       ...valid(),
-      confirmPassword: password() + "y",
+      confirmPassword: `${password()}y`,
     });
     expect(errors).toEqual({
       confirmPassword: "validation.page.passwordreset.passwordDoNotMatch",
@@ -237,7 +241,7 @@ describe("PasswordResetValidationSchema", () => {
     expect(
       await errorsOf(PasswordReset, {
         newPassword: password(),
-        confirmPassword: "other-" + password(),
+        confirmPassword: `other-${password()}`,
       })
     ).toEqual({
       confirmPassword: "validation.page.passwordreset.passwordDoNotMatch",
@@ -358,7 +362,7 @@ describe("Users module schemas", () => {
       await errorsOf(UsersCreate, {
         ...update(),
         password: password(),
-        confirmPassword: password() + "y",
+        confirmPassword: `${password()}y`,
       })
     ).toEqual({
       confirmPassword: "module.users.forms.create.field.confirmPasswordNoMatch",

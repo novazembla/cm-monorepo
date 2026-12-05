@@ -66,7 +66,7 @@ import {
   type RoleNames,
 } from "@culturemap/core";
 import { defaultLanguage } from "~/config/internationalization";
-import type { GqlHandler, GqlHandlers } from "./apollo";
+import type { GqlHandler, GqlHandlers, GqlVariables } from "./apollo";
 import { fakeAuthTokens } from "./tokens";
 
 export type Role = "administrator" | "editor" | "contributor" | "user";
@@ -696,7 +696,7 @@ export function tourHandlers(
         tourStopUpdate: {
           id: v.id,
           title: v?.data?.title ?? {},
-          number: (tourStop as any)?.number ?? 1,
+          number: (tourStop as { number?: number } | undefined)?.number ?? 1,
         },
       },
     }),
@@ -826,8 +826,10 @@ export function userHandlers(
       data: {
         userProfilePasswordUpdate: {
           id: v.id,
-          firstName: (profile as any)?.firstName ?? "",
-          lastName: (profile as any)?.lastName ?? "",
+          firstName:
+            (profile as { firstName?: string } | undefined)?.firstName ?? "",
+          lastName:
+            (profile as { lastName?: string } | undefined)?.lastName ?? "",
         },
       },
     }),
@@ -1247,7 +1249,7 @@ export function taxonomyHandlers(
   const known = (id: unknown) => TAXONOMIES.some((t) => t.id === id);
   const knownTerm = (id: unknown) =>
     TAXONOMIES.some((t) => t.terms.some((x) => x.id === id));
-  const echo = (v: Record<string, any>) => ({
+  const echo = (v: GqlVariables) => ({
     name: v?.data?.name ?? {},
     slug: v?.data?.slug ?? {},
   });
@@ -1410,7 +1412,7 @@ export function pageHandlers(
 ): GqlHandlers {
   const pageData = o.page === undefined ? pageFixture() : o.page;
   const list = o.list ?? [pageListItem()];
-  const echo = (v: Record<string, any>) => ({
+  const echo = (v: GqlVariables) => ({
     title: v?.data?.title ?? {},
     slug: v?.data?.slug ?? {},
     intro: v?.data?.intro ?? {},

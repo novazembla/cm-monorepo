@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { DocumentNode } from "@apollo/client";
+import type { DocumentNode } from "@apollo/client";
 import { useLazyQuery } from "@apollo/client/react";
 import { useFormContext } from "react-hook-form";
 
@@ -27,8 +27,13 @@ export interface FieldSingleSelectAutocompleteItem {
 export interface FieldSingleSelectAutocompleteSettings {
   placeholder?: string;
   hideLabel?: boolean;
-  onItemChange?: (item: any) => void;
+  onItemChange?: (item: FieldSingleSelectAutocompleteItem | undefined) => void;
 }
+
+type SearchResultRow = { id: number; title: Record<string, string> | string };
+
+// the answer holds one page of rows under the data key, with its total count next to them
+type SearchResult = Record<string, Record<string, unknown>>;
 
 export const FieldSingleSelectAutocomplete = ({
   settings,
@@ -38,8 +43,8 @@ export const FieldSingleSelectAutocomplete = ({
   name,
   isRequired,
   isDisabled,
-  resultItemToString = (item: any) =>
-    item?.label ?? item?.title ?? item?.name ?? item?.id,
+  resultItemToString = (item: FieldSingleSelectAutocompleteItem) =>
+    item?.label ?? String(item?.id),
   searchQueryGQL,
   searchQueryDataKey,
 }: {
@@ -50,7 +55,7 @@ export const FieldSingleSelectAutocomplete = ({
   isDisabled?: boolean;
   label: string;
   name: string;
-  resultItemToString?: (item: any) => string;
+  resultItemToString?: (item: FieldSingleSelectAutocompleteItem) => string;
   searchQueryGQL: DocumentNode;
   searchQueryDataKey: string;
 }) => {
@@ -58,9 +63,11 @@ export const FieldSingleSelectAutocomplete = ({
 
   const [inputValue, setInputValue] = useState("");
   const lastSearch = useRef("");
-  const [currentItem, setCurrentItem] = useState<any>();
+  const [currentItem, setCurrentItem] = useState<
+    FieldSingleSelectAutocompleteItem | undefined
+  >();
 
-  const [findItems, { loading, data, error }] = useLazyQuery<any>(
+  const [findItems, { loading, data, error }] = useLazyQuery<SearchResult>(
     searchQueryGQL,
     {
       fetchPolicy: "no-cache",
@@ -95,14 +102,14 @@ export const FieldSingleSelectAutocomplete = ({
       data &&
       searchQueryDataKey in data &&
       searchQueryDataKey in data[searchQueryDataKey] &&
-      data[searchQueryDataKey]?.totalCount > 0
+      ((data[searchQueryDataKey]?.totalCount as number | undefined) ?? 0) > 0
     ) {
-      result = data[searchQueryDataKey][searchQueryDataKey].map(
-        (item: any /*, index: number */) => ({
-          id: item.id,
-          label: getMultilangValue(item.title),
-        })
-      );
+      result = (
+        data[searchQueryDataKey][searchQueryDataKey] as SearchResultRow[]
+      ).map((item) => ({
+        id: item.id,
+        label: getMultilangValue(item.title),
+      }));
 
       result.sort(
         (
@@ -131,8 +138,8 @@ export const FieldSingleSelectAutocomplete = ({
     () =>
       createListCollection({
         items: searchResult,
-        itemToString: (item: any) => latestItemToString.current(item),
-        itemToValue: (item: any) => String(item.id),
+        itemToString: (item) => latestItemToString.current(item),
+        itemToValue: (item) => String(item.id),
       }),
     [searchResult]
   );
@@ -284,7 +291,7 @@ export const FieldSingleSelectAutocomplete = ({
               {showList &&
                 !loading &&
                 data &&
-                collection.items.map((item: any) => (
+                collection.items.map((item) => (
                   <Combobox.Item
                     key={item.id}
                     item={item}

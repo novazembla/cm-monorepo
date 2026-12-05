@@ -15,7 +15,7 @@ import { PublishStatus } from "@culturemap/core";
 import { ToursIndex } from "~/modules/Tours/Index";
 import { renderWithProviders } from "../../support/render";
 import { present } from "../../support/narrow";
-import type { GqlHandlers } from "../../support/apollo";
+import type { GqlHandlers, GqlVariables } from "../../support/apollo";
 import {
   TOUR_INDEX_ROUTE,
   tourHandlers,
@@ -251,9 +251,9 @@ describe("Tours list: response order after Reset", () => {
   const orderedTours = (totals: { all: number; filtered: number }) => {
     let staleDelivered: Promise<void> | undefined;
     let markStale: () => void = () => undefined;
-    const handler = async (v: Record<string, any>) => {
+    const handler = async (v: GqlVariables) => {
       const fresh = v.where == null;
-      if (fresh && staleDelivered) await staleDelivered;
+      if (fresh && staleDelivered !== undefined) await staleDelivered;
       // delivered on the next tick, after this answer has reached the link's observer
       if (!fresh) setTimeout(markStale, 0);
       return fresh
@@ -316,7 +316,7 @@ describe("Tours list: response order after Reset", () => {
     const r = renderIndex({
       totalCount: 82,
       extra: {
-        tours: async (variables: Record<string, any>) => {
+        tours: async (variables: GqlVariables) => {
           await new Promise((ok) => setTimeout(ok, 500));
           const keyword = variables.where?.fullText?.contains;
           return {

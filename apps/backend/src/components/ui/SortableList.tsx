@@ -1,8 +1,21 @@
 import { useState, useEffect } from "react";
-import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import {
+  DragDropContext,
+  Droppable,
+  Draggable,
+  type DropResult,
+} from "@hello-pangea/dnd";
 import { Box } from "@chakra-ui/react";
 
-const reorder = (list: any, startIndex: any, endIndex: any) => {
+/** A row of the list: what it shows, or a function that renders it from its position. */
+export type SortableItem = {
+  id: string;
+  content?:
+    | React.ReactNode
+    | ((position: { index: number }) => React.ReactNode);
+};
+
+const reorder = <T,>(list: T[], startIndex: number, endIndex: number) => {
   const result = Array.from(list);
   const [removed] = result.splice(startIndex, 1);
   result.splice(endIndex, 0, removed);
@@ -10,16 +23,16 @@ const reorder = (list: any, startIndex: any, endIndex: any) => {
   return result;
 };
 
-export const SortableList = ({
+export const SortableList = <T extends SortableItem>({
   items,
   onSortUpdate,
 }: {
-  items: any[];
-  onSortUpdate?: (items: any) => void;
+  items: T[];
+  onSortUpdate?: (items: T[]) => void | Promise<void>;
 }) => {
   const [storedItems, setStoredItems] = useState({ items });
   const [isUpdating, setIsUpdating] = useState(false);
-  const onDragEnd = async (result: any) => {
+  const onDragEnd = async (result: DropResult) => {
     // dropped outside the list
     if (!result.destination) {
       return;
@@ -41,7 +54,7 @@ export const SortableList = ({
       try {
         setIsUpdating(true);
         await onSortUpdate.call(null, orderedItems);
-      } catch (err: any) {
+      } catch {
         // do noting
       } finally {
         setIsUpdating(false);

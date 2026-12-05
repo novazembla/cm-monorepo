@@ -52,7 +52,17 @@ async function lookup(a: Street): Promise<Hit | null> {
   );
   await sleep(1100);
   if (!res.ok) throw new Error(`Nominatim ${res.status} for ${addressKey(a)}`);
-  const hits = (await res.json()) as any[];
+  const hits = (await res.json()) as {
+    lat: string;
+    lon: string;
+    address?: {
+      postcode?: string;
+      suburb?: string;
+      quarter?: string;
+      borough?: string;
+      city_district?: string;
+    };
+  }[];
   if (!hits.length) return null;
   const h = hits[0];
   const point = {

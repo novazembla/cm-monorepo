@@ -40,8 +40,8 @@ const Search = () => (
     settings={{ debounceInterval: 10 }}
     onItemSelect={() => undefined}
     createSearchVariables={(q) => ({ q })}
-    processSearchResult={(data) =>
-      (data.probeSearch ?? []).map((i: any) => ({
+    processSearchResult={(data: { probeSearch?: { title: string }[] }) =>
+      (data.probeSearch ?? []).map((i) => ({
         ...i,
         lat: 0,
         lng: 0,

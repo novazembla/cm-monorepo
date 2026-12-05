@@ -52,3 +52,43 @@
 - **Who:** owner
 - **Undo:** none needed.
 - **Kind:** round
+
+### D7 `noThenProperty` off for the Yup schemas
+- **What:** `noThenProperty` is off for `apps/backend/src/modules/*/forms/**` and `apps/backend/src/validation/**`.
+- **Alternatives:** an ignore comment on each `when(…, { then })` call.
+- **Why:** Yup's `when(keys, { is, then, otherwise })` API needs a `then` property; the rule guards against thenables, which these objects are not. It was listed among the defaults by analogy, which the owner approved with the plan (2026-12-05).
+- **Who:** owner (defaults block)
+- **Undo:** remove the override in `biome.json`.
+- **Kind:** rule (`docs/architecture.md` lint bullet)
+
+### D8 Four test-domain rules off for the admin tests
+- **What:** `noDocumentCookie`, `noComponentHookFactories` and `useDomNodeTextContent` are off for `apps/backend/test/**`, as is `useComponentExportOnlyModules`, which was already off. `useButtonType` stays on.
+- **Alternatives:** an ignore comment on each hit.
+- **Why:** every hit was checked and is deliberate test code. The tests set and clear the session cookie, define throwaway harness components, and read the rendered text with `innerText`. It was listed among the defaults by analogy, which the owner approved with the plan (2026-12-05).
+- **Who:** owner (defaults block)
+- **Undo:** remove the override in `biome.json`.
+- **Kind:** rule (`docs/architecture.md` lint bullet)
+
+### D9 The unused `additionalFormData` prop of `FieldFileUpload` goes
+- **What:** the prop, and the loop that appended its entries to the upload form data, are removed.
+- **Alternatives:** fix the check to `d.value !== undefined` with a red-first test.
+- **Why:** no caller anywhere passes the prop, so the wrong `typeof … !== undefined` check that `useValidTypeof` found has no effect a test could show. Removing dead code changes no behaviour. The planned found-and-fixed bug therefore does not happen.
+- **Who:** orchestrator (round scope; the plan's bug handling has no case for dead code)
+- **Undo:** restore the prop from git.
+- **Kind:** round
+
+### D10 Sanitise the settings HTML in the admin app (DOMPurify)
+- **What:** the admin app sanitises HTML from settings before it renders, in `Footer` (contact info), `MultiLangHtml`, and the disabled branch of `FieldTextEditor`. It uses DOMPurify, a new dependency of `apps/backend`. The bug is found and fixed in WP1: a red-first test, no bug ID, and the commit message describes it.
+- **Alternatives:** record it as an open security bug and put a reasoned `biome-ignore` on the four lines.
+- **Why:** the owner chose (a) on Q4 (2026-12-05). Only an administrator can store the HTML, but a stored script would run for every user of the admin app, the login page included.
+- **Who:** owner
+- **Undo:** revert the sanitising and remove the dependency.
+- **Kind:** round (dependency and bug fix)
+
+### D11 The test-helper `any` defaults go in a second step (WP2)
+- **What:** WP1 commits with the nine reasoned `noExplicitAny` ignores on shared test-helper defaults. WP2 then makes those defaults `unknown`, and every test read gets its own type, mostly through `expectData<T>`. After WP2, the only `noExplicitAny` ignores left are for third-party type gaps.
+- **Alternatives:** keep the defaults as a rule; or do the work inside WP1.
+- **Why:** the owner chose (a) on Q5 (2026-12-05).
+- **Who:** owner
+- **Undo:** none needed.
+- **Kind:** round

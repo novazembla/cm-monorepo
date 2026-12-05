@@ -7,24 +7,28 @@ import { useTranslation } from "react-i18next";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath } from "./moduleConfig";
 import { useAuthentication, useConfig } from "~/hooks";
 import { ApiImage } from "~/components/ui";
+import type { UserProfileQueryResult } from "./forms";
 
 export const ProfileIndex = () => {
   const config = useConfig();
   const [appUser] = useAuthentication();
   const { t } = useTranslation();
 
-  const { data, loading, error } = useQuery<any>(userProfileReadQueryGQL, {
-    variables: {
-      id: appUser?.id ?? 0,
-      scope: config.scope,
-    },
-  });
+  const { data, loading, error } = useQuery<UserProfileQueryResult>(
+    userProfileReadQueryGQL,
+    {
+      variables: {
+        id: appUser?.id ?? 0,
+        scope: config.scope,
+      },
+    }
+  );
 
   const breadcrumb = [
     {

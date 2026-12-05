@@ -125,6 +125,7 @@ const DayTable = ({ locale }: { locale: string }) => {
         <DatePicker.TableRow>
           {picker.weekDays.map((weekDay, index) => (
             <DatePicker.TableHeader
+              // biome-ignore lint/suspicious/noArrayIndexKey: the seven weekday columns are fixed and never reordered
               key={index}
               w="40px"
               h="39px"
@@ -147,9 +148,11 @@ const DayTable = ({ locale }: { locale: string }) => {
       </DatePicker.TableHead>
       <DatePicker.TableBody>
         {picker.weeks.map((week, weekIndex) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the rows and cells are grid positions that keep their elements (and the focus) when the month changes
           <DatePicker.TableRow key={weekIndex}>
             {week.map((day, dayIndex) => (
               <DatePicker.TableCell
+                // biome-ignore lint/suspicious/noArrayIndexKey: grid position, see the row
                 key={dayIndex}
                 value={day}
                 p="0"

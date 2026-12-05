@@ -7,7 +7,7 @@
  * (UI stack); it is replaced by the leaf modules with the languages and the yup rules.
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { AnyObjectSchema } from "yup";
+import type { AnyObjectSchema, ValidationError } from "yup";
 import {
   ROWS,
   expectField,
@@ -88,12 +88,16 @@ describe("Taxonomies validation schema: taxonomy", () => {
   });
 
   it("an empty form reports the names and slugs of both languages", async () => {
-    const err: any = await Taxonomy.validate({}, { abortEarly: false }).catch(
-      (e) => e
-    );
-    expect(
-      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
-    ).toEqual(["name_de", "name_en", "slug_de", "slug_en"]);
+    const err: ValidationError = await Taxonomy.validate(
+      {},
+      { abortEarly: false }
+    ).catch((e) => e);
+    expect([...new Set(err.inner.map((e) => e.path))].sort()).toEqual([
+      "name_de",
+      "name_en",
+      "slug_de",
+      "slug_en",
+    ]);
   });
 });
 
@@ -195,12 +199,13 @@ describe("Taxonomies validation schema: term", () => {
     await expect(
       Term.validate(on(), { abortEarly: false })
     ).resolves.toBeTruthy();
-    const err: any = await Term.validate(
+    const err: ValidationError = await Term.validate(
       { ...names(), hasIcons: true, hasColor: true },
       { abortEarly: false }
     ).catch((e) => e);
-    expect(
-      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
-    ).toEqual(["color", "iconKey"]);
+    expect([...new Set(err.inner.map((e) => e.path))].sort()).toEqual([
+      "color",
+      "iconKey",
+    ]);
   });
 });

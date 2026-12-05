@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { SettingsLoader } from "~/components/app/SettingsLoader";
 import { Footer } from "~/components/app/Footer";
+import type { GqlHandler } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";
 import {
@@ -79,7 +80,7 @@ describe("SettingsLoader", () => {
 
 describe("a failed settings load", () => {
   const renderWithFailedLoad = (
-    settings: Parameters<typeof settingsQueryHandler>[0] | any,
+    settings: GqlHandler,
     config?: { mapStyleUrl: string }
   ) =>
     renderAppRoutes({
@@ -113,7 +114,7 @@ describe("a failed settings load", () => {
       .element(page.getByRole("link", { name: "info@test.local" }))
       .toHaveAttribute("href", "mailto:info@test.local");
     await expect.poll(mapBuilt).toBe(true);
-    expect((r.store.getState().settings.settings as any).contactInfo).toEqual({
+    expect(r.store.getState().settings.settings.contactInfo).toEqual({
       key: "contactInfo",
       value: CONTACT_INFO,
     });

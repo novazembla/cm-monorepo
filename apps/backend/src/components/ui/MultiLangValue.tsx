@@ -8,7 +8,7 @@ export const MultiLangValue = ({
 }) => {
   const { t, i18n } = useTranslation();
 
-  if (!json) return <></>;
+  if (!json) return null;
 
   if (typeof json === "string") return <>{json}</>;
 

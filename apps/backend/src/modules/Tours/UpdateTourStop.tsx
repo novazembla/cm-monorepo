@@ -7,9 +7,8 @@ import {
   backButtonAccessRules,
   updateButtonAccessRules,
 } from "~/config/moduleaccessrules";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
@@ -39,7 +38,7 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { MultiLangValue } from "~/components/ui";
@@ -56,7 +55,7 @@ import {
   multiLangTranslationsJsonRHFormData,
 } from "~/utils";
 
-import { TourStopForm } from "./forms";
+import { TourStopForm, type TourStopQueryResult } from "./forms";
 
 export const UpdateTourStop = () => {
   const router = useRouter();
@@ -67,18 +66,21 @@ export const UpdateTourStop = () => {
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
 
-  const { data, loading, error } = useQuery<any>(tourStopReadQueryGQL, {
-    variables: {
-      id: parseInt(router.query.tourStopId, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<TourStopQueryResult>(
+    tourStopReadQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.tourStopId, 10),
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useTourStopUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModuleTourStopUpdateSchema),
   });
@@ -91,7 +93,7 @@ export const UpdateTourStop = () => {
   } = formMethods;
 
   useEffect(() => {
-    if (!data || !data.tourStopRead) return;
+    if (!data?.tourStopRead) return;
 
     reset(
       {
@@ -120,16 +122,14 @@ export const UpdateTourStop = () => {
     );
   }, [reset, data, config.activeLanguages]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleTourStopUpdateSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
       if (appUser) {
         const heroImage =
           newData.heroImage &&
-          !isNaN(newData.heroImage) &&
+          !Number.isNaN(Number(newData.heroImage)) &&
           newData.heroImage > 0
             ? {
                 heroImage: {
@@ -138,7 +138,7 @@ export const UpdateTourStop = () => {
                   },
                   update: {
                     cropPosition: newData.heroImage_cropPosition
-                      ? parseInt(newData.heroImage_cropPosition)
+                      ? parseInt(newData.heroImage_cropPosition, 10)
                       : 0,
                     ...multiLangImageMetaRHFormDataToJson(
                       newData,
@@ -192,12 +192,11 @@ export const UpdateTourStop = () => {
     },
     {
       path: `${moduleRootPath}/update/${parseInt(router.query.tourId, 10)}`,
-      title:
-        data && data?.tourStopRead?.tour ? (
-          <MultiLangValue json={data?.tourStopRead?.tour.title} />
-        ) : (
-          <Spinner size="xs" color="gray.600" />
-        ),
+      title: data?.tourStopRead?.tour ? (
+        <MultiLangValue json={data?.tourStopRead?.tour.title} />
+      ) : (
+        <Spinner size="xs" color="gray.600" />
+      ),
     },
     {
       title: t("module.tours.page.title.updateTourStop", "Update tour stop"),

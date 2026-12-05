@@ -14,9 +14,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { Prisma, PrismaClient } from "../../../src/generated/prisma/client";
+import {
+  type Prisma,
+  PrismaClient,
+} from "../../../src/generated/prisma/client";
 import type { z } from "zod";
 import { defineSystemAbility } from "@culturemap/core";
+import { expectFound } from "../../support/graphql-result";
 import {
   allowlist,
   mailScopeRule,
@@ -45,19 +49,35 @@ import {
   daoUser,
 } from "../../../src/dao";
 
+/** the part of the definition Zod 4 keeps on a schema that is read here */
+interface ZodDefinition {
+  type?: string;
+  shape?: Record<string, z.ZodType>;
+  catchall?: z.ZodType;
+  innerType?: z.ZodType;
+  element?: z.ZodType;
+  options?: z.ZodType[];
+  in?: z.ZodType;
+  out?: z.ZodType;
+  getter?: () => z.ZodType;
+}
+
+const definitionOf = (schema: z.ZodType): ZodDefinition =>
+  (schema as unknown as { _zod: { def: ZodDefinition } })._zod.def;
+
 /** every Zod node below a schema, found through the definitions Zod 4 keeps */
 const nodesOf = (schema: z.ZodType, seen = new Set<unknown>()): z.ZodType[] => {
   if (seen.has(schema)) return [];
   seen.add(schema);
 
-  const def = (schema as any)._zod.def;
+  const def = definitionOf(schema);
   const children: z.ZodType[] = [];
 
-  if (def.shape) children.push(...(Object.values(def.shape) as z.ZodType[]));
+  if (def.shape) children.push(...Object.values(def.shape));
   if (def.catchall) children.push(def.catchall);
   if (def.innerType) children.push(def.innerType);
   if (def.element) children.push(def.element);
-  if (def.options) children.push(...(def.options as z.ZodType[]));
+  if (def.options) children.push(...def.options);
 
   return [schema, ...children.flatMap((child) => nodesOf(child, seen))];
 };
@@ -101,13 +121,13 @@ describe("every object of the allowlist is strict", () => {
     "%s has no loose or stripping object",
     (_name, schema) => {
       const objects = nodesOf(schema).filter(
-        (node) => (node as any)._zod.def.type === "object"
+        (node) => definitionOf(node).type === "object"
       );
 
       expect(objects.length).toBeGreaterThan(0);
       objects.forEach((node) => {
-        const catchall = (node as any)._zod.def.catchall;
-        expect(catchall?._zod.def.type).toBe("never");
+        const catchall = definitionOf(node).catchall;
+        expect(catchall && definitionOf(catchall).type).toBe("never");
       });
     }
   );
@@ -309,7 +329,9 @@ describe("the shapes the admin app and the public site send", () => {
       relation.toMany().safeParse({ connect: [{ id: 1.5 }] }),
       relation.toMany().safeParse({ connect: [{ id: "1" }] }),
       relation.toOne().safeParse({ connect: { id: null } }),
-    ].forEach((result) => expect(result.success).toBe(false));
+    ].forEach((result) => {
+      expect(result.success).toBe(false);
+    });
   });
 });
 
@@ -365,6 +387,11 @@ describe("every model of the layer refuses the relations that the allowlist does
   });
 
   Object.entries(daos).forEach(([model, dao]) => {
+    // the dao objects differ in their input types; the test sends deliberately wrong input
+    const anyDao = dao as unknown as {
+      update(system: unknown, id: number, input: unknown): Promise<unknown>;
+      create(system: unknown, input: unknown): Promise<unknown>;
+    };
     const declared = (action: "create" | "update") =>
       Object.entries(allowlist[model as Prisma.ModelName].relations)
         .filter(([, rule]) => rule.on.includes(action))
@@ -383,8 +410,8 @@ describe("every model of the layer refuses the relations that the allowlist does
           };
           const attempt =
             action === "update"
-              ? (dao as any).update(system, 1, input)
-              : (dao as any).create(system, input);
+              ? anyDao.update(system, 1, input)
+              : anyDao.create(system, input);
 
           await expect(
             attempt,
@@ -400,10 +427,11 @@ describe("every model of the layer refuses the relations that the allowlist does
     it(`${model}: update and create refuse a key that is no column and no relation`, async () => {
       const input = { notAColumn: true, owner: { connect: { id: 1 } } };
 
-      await expect((dao as any).update(system, 1, input)).rejects.toMatchObject(
-        { message: "Invalid notAColumn input", statusCode: 422 }
-      );
-      await expect((dao as any).create(system, input)).rejects.toMatchObject({
+      await expect(anyDao.update(system, 1, input)).rejects.toMatchObject({
+        message: "Invalid notAColumn input",
+        statusCode: 422,
+      });
+      await expect(anyDao.create(system, input)).rejects.toMatchObject({
         message: "Invalid notAColumn input",
         statusCode: 422,
       });
@@ -419,8 +447,8 @@ describe("where and orderBy of the reads", () => {
 
   /** the keys of the object a (lazy) where schema describes */
   const keysOf = (schema: z.ZodType): string[] => {
-    const def = (schema as any)._zod.def;
-    if (def.type === "lazy") return keysOf(def.getter());
+    const def = definitionOf(schema);
+    if (def.type === "lazy" && def.getter) return keysOf(def.getter());
     return Object.keys(def.shape ?? {});
   };
 
@@ -444,20 +472,23 @@ describe("where and orderBy of the reads", () => {
   )(
     "%s (%s): every object of where and orderBy is strict",
     (model, callerClass) => {
-      const { where, orderBy } = allowlist[model].filters!;
+      const { where, orderBy } = expectFound(
+        allowlist[model].filters,
+        "filters"
+      );
       const seen = new Set<unknown>();
-      const objects: any[] = [];
+      const objects: ZodDefinition[] = [];
       const visit = (schema: z.ZodType) => {
         if (seen.has(schema)) return;
         seen.add(schema);
-        const def = (schema as any)._zod.def;
+        const def = definitionOf(schema);
         if (def.type === "object") objects.push(def);
-        if (def.type === "lazy") visit(def.getter());
-        Object.values(def.shape ?? {}).forEach((child) =>
-          visit(child as z.ZodType)
-        );
+        if (def.type === "lazy" && def.getter) visit(def.getter());
+        Object.values(def.shape ?? {}).forEach((child) => {
+          visit(child);
+        });
         [def.innerType, def.element, def.in, def.out]
-          .filter(Boolean)
+          .filter((node): node is z.ZodType => Boolean(node))
           .forEach(visit);
         (def.options ?? []).forEach(visit);
       };
@@ -465,9 +496,9 @@ describe("where and orderBy of the reads", () => {
       visit(orderBy[callerClass]);
 
       expect(objects.length).toBeGreaterThan(0);
-      objects.forEach((def) =>
-        expect(def.catchall?._zod.def.type).toBe("never")
-      );
+      objects.forEach((def) => {
+        expect(def.catchall && definitionOf(def.catchall).type).toBe("never");
+      });
     }
   );
 
@@ -478,41 +509,47 @@ describe("where and orderBy of the reads", () => {
     (model, callerClass) => {
       const fields = dataModel(model).fields.map((f) => f.name);
       const listed = keysOf(
-        allowlist[model].filters!.where[callerClass]
+        expectFound(allowlist[model].filters, "filters").where[callerClass]
       ).filter((key) => !["AND", "OR", "NOT"].includes(key));
 
-      listed.forEach((key) => expect(fields, `${model}.${key}`).toContain(key));
+      listed.forEach((key) => {
+        expect(fields, `${model}.${key}`).toContain(key);
+      });
       ["password", "tokenVersion", "tokens", "meta", "log", "mapping"].forEach(
-        (private_) => expect(listed).not.toContain(private_)
+        (private_) => {
+          expect(listed).not.toContain(private_);
+        }
       );
     }
   );
 
   it("a visitor's class never lists the owner or an owner column on the models that have a status", () => {
     for (const model of ["Event", "Location", "Tour", "Page"] as const) {
-      const listed = keysOf(allowlist[model].filters!.where.public);
+      const listed = keysOf(
+        expectFound(allowlist[model].filters, "filters").where.public
+      );
       expect(listed).not.toContain("owner");
       expect(listed).not.toContain("ownerId");
     }
   });
 
   it("a relation filter reaches the columns of the related row and no further relation", () => {
-    const { filters } = allowlist.Event;
+    const filters = expectFound(allowlist.Event.filters, "filters");
     const nested = { terms: { some: { events: { some: { id: 1 } } } } };
 
     expect(() =>
-      parseFilters(filters!, "public", {
+      parseFilters(filters, "public", {
         where: { terms: { some: { id: 1 } } },
       })
     ).not.toThrow();
-    expect(() => parseFilters(filters!, "public", { where: nested })).toThrow(
+    expect(() => parseFilters(filters, "public", { where: nested })).toThrow(
       "Invalid where input"
     );
     expect(() =>
-      parseFilters(filters!, "editorial", { where: { owner: { id: 1 } } })
+      parseFilters(filters, "editorial", { where: { owner: { id: 1 } } })
     ).not.toThrow();
     expect(() =>
-      parseFilters(filters!, "editorial", {
+      parseFilters(filters, "editorial", {
         where: { owner: { email: "a@b.c" } },
       })
     ).toThrow("Invalid where input");

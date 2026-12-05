@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { DocumentNode } from "@apollo/client";
+import type { DocumentNode } from "@apollo/client";
 import { useLazyQuery } from "@apollo/client/react";
 import {
   Box,
@@ -26,7 +26,7 @@ export interface FieldAutocompleteSettings {
   minimumLength?: number;
 }
 
-export const FieldAutocomplete = ({
+export const FieldAutocomplete = <TData,>({
   settings,
   id,
   label,
@@ -40,10 +40,10 @@ export const FieldAutocomplete = ({
   id: string;
   label: string;
   name: string;
-  onItemSelect: (item: any) => void;
-  createSearchVariables: (value: any) => Record<string, unknown>;
-  processSearchResult: (data: any) => any;
-  resultItemToString: (item: any) => string;
+  onItemSelect: (item: FieldAutocompleteItem) => void;
+  createSearchVariables: (value: string) => Record<string, unknown>;
+  processSearchResult: (data: TData) => FieldAutocompleteItem[];
+  resultItemToString: (item: FieldAutocompleteItem) => string;
   searchQueryGQL: DocumentNode;
 }) => {
   const { t } = useTranslation();
@@ -51,7 +51,7 @@ export const FieldAutocomplete = ({
   const [inputValue, setInputValue] = useState("");
   const lastSearch = useRef("");
 
-  const [findItems, { loading, data, error }] = useLazyQuery<any>(
+  const [findItems, { loading, data, error }] = useLazyQuery<TData>(
     searchQueryGQL,
     {
       fetchPolicy: "no-cache",
@@ -78,8 +78,8 @@ export const FieldAutocomplete = ({
     () =>
       createListCollection({
         items: data ? latest.current.processSearchResult(data) : [],
-        itemToString: (item: any) => latest.current.resultItemToString(item),
-        itemToValue: (item: any) => `${item.title}|${item.lat}|${item.lng}`,
+        itemToString: (item) => latest.current.resultItemToString(item),
+        itemToValue: (item) => `${item.title}|${item.lat}|${item.lng}`,
       }),
     [data]
   );
@@ -137,7 +137,7 @@ export const FieldAutocomplete = ({
             {showList &&
               !loading &&
               data &&
-              collection.items.map((item: any) => (
+              collection.items.map((item) => (
                 <Combobox.Item
                   key={`${item.title}|${item.lat}|${item.lng}`}
                   item={item}

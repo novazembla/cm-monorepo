@@ -5,6 +5,7 @@ import type { DataImport, File } from "../generated/prisma/client.js";
 import { daoDataImport } from "../dao/index.js";
 import { fileCreate, fileGetUploadInfo } from "../services/serviceFile.js";
 import { dataImportParseInitialCsv } from "../services/serviceDataImport.js";
+import { sessionApiUser } from "../uploads/createUploadRoute.js";
 import type {
   UploadContext,
   UploadRouteSpec,
@@ -34,7 +35,9 @@ const notACsvMessage = (lang: string) =>
     : "The uploaded file is not a valid CSV file (UTF-8 text with a delimiter)";
 
 const importIdOf = (connectWith: Record<string, unknown>): number => {
-  const id = (connectWith.dataImports as any)?.connect?.id;
+  const id = (
+    connectWith.dataImports as { connect?: { id?: unknown } } | undefined
+  )?.connect?.id;
   if (!Number.isInteger(id))
     throw new ApiError(httpStatus.BAD_REQUEST, "DataImport file upload failed");
   return id as number;
@@ -47,8 +50,11 @@ const ownImport = async (ctx: UploadContext): Promise<DataImport> => {
   let found: DataImport;
   try {
     found = await daoDataImport.getById(ctx.caller.ability, id);
-  } catch (err: any) {
-    if (err?.statusCode === httpStatus.NOT_FOUND)
+  } catch (err) {
+    if (
+      (err as { statusCode?: number } | null)?.statusCode ===
+      httpStatus.NOT_FOUND
+    )
       throw new ApiError(
         httpStatus.BAD_REQUEST,
         "DataImport file upload failed"
@@ -56,7 +62,7 @@ const ownImport = async (ctx: UploadContext): Promise<DataImport> => {
     throw err;
   }
 
-  if (found.ownerId !== ctx.caller.apiUser!.id)
+  if (found.ownerId !== sessionApiUser(ctx.caller).id)
     throw new ApiError(httpStatus.FORBIDDEN, "Access Denied");
 
   return found;
@@ -88,7 +94,7 @@ export const importUploadSpec: UploadRouteSpec<ImportAnswer> = {
 
     const created = await fileCreate(
       caller.ability,
-      caller.apiUser!.id,
+      sessionApiUser(caller).id,
       file.nanoid,
       createFileMetaInfo(file, true),
       connectWith

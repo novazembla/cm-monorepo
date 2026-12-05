@@ -9,6 +9,7 @@ import {
 
 import { builder } from "./builder.js";
 import { Taxonomy } from "./taxonomy.js";
+import type { TaxonomyShape } from "./taxonomy.js";
 
 // TODO this white listing of keys is rather annoying,
 const FIELD_KEYS_SETTING = [
@@ -76,9 +77,11 @@ builder.queryFields((t) => ({
         }
       );
 
-      if (!module || !(module as any).taxonomies) return null;
+      const taxonomies = (module as { taxonomies?: TaxonomyShape[] } | null)
+        ?.taxonomies;
+      if (!taxonomies) return null;
 
-      return (module as any).taxonomies;
+      return taxonomies;
     },
   }),
 }));

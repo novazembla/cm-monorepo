@@ -17,6 +17,7 @@ import { page, userEvent } from "vitest/browser";
 import { CreateTourStop } from "~/modules/Tours/CreateTourStop";
 import { UpdateTourStop } from "~/modules/Tours/UpdateTourStop";
 import { defaultLanguage } from "~/config";
+import type { GqlVariables } from "../../support/apollo";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import type { Role } from "../../support/data";
@@ -57,7 +58,7 @@ const locationSearch = () =>
 const groupOf = (el: Element) =>
   page.elementLocator(el.closest('[role="group"]') as HTMLElement);
 const searchedTexts = (r: {
-  apollo: { callsOf(n: string): { variables: Record<string, any> }[] };
+  apollo: { callsOf(n: string): { variables: GqlVariables }[] };
 }) =>
   r.apollo
     .callsOf("locations")

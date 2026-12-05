@@ -1,5 +1,5 @@
 import { addMethod, string, number, defaultLocale, Schema } from "yup";
-import type { AnyObject, Flags, Maybe } from "yup";
+import type { AnyObject, AnySchema, Flags, Maybe } from "yup";
 
 export const passwordMinimumLength = 10;
 
@@ -178,16 +178,21 @@ addMethod(string, "emailList", function (message?: string) {
 // yup 1 gives a null in a non-nullable field its own message without the name of the type, but the form
 // message names the type the field must have, so the type is added to the message parameters.
 // (`nullability` is protected in the typings, hence the cast)
-const nullabilityOfSchema = (Schema.prototype as any).nullability;
+const nullabilityOfSchema = (
+  Schema.prototype as unknown as {
+    nullability(nullable: boolean, message?: unknown): AnySchema;
+  }
+).nullability;
 
 addMethod(
   Schema,
   "nullability",
-  function (this: any, nullable: boolean, message?: any) {
+  function (this: AnySchema, nullable: boolean, message?: unknown) {
     const isDefaultMessage =
       typeof message === "function" && message === defaultLocale.mixed?.notNull;
     const withType = isDefaultMessage
-      ? (params: any) => message({ ...params, type: this.type })
+      ? (params: Record<string, unknown>) =>
+          message({ ...params, type: this.type })
       : message;
 
     return nullabilityOfSchema.call(this, nullable, withType);

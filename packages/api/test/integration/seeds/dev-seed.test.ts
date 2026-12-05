@@ -16,8 +16,13 @@ import {
 import { testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { runScript } from "../../support/scripts";
+import { expectFound } from "../../support/graphql-result";
 
 type Counts = Record<string, number>;
+type LabelledItem = { id?: unknown; label?: unknown };
+type MapFeature = {
+  properties?: { type?: string; color?: string; title?: { en?: string } };
+};
 
 const runSeed = (argv: string[]) =>
   runScript("dev-seed", argv) as Promise<Counts>;
@@ -129,7 +134,13 @@ describe("dev seed", () => {
         where: { lat: { not: null } },
         select: { title_de: true, lat: true, lng: true },
       })
-    ).filter((l) => !inArea({ lat: l.lat!, lng: l.lng! }));
+    ).filter(
+      (l) =>
+        !inArea({
+          lat: expectFound(l.lat, "l.lat"),
+          lng: expectFound(l.lng, "l.lng"),
+        })
+    );
     const tax = await db.taxonomy.findFirstOrThrow({
       where: { slug_de: "einrichtungsart" },
       include: {
@@ -281,7 +292,9 @@ describe("dev seed", () => {
             },
           })) > 1,
         upcoming: ownPlaceEvents.every(
-          (e) => e.dates.length > 0 && e.lastEventDate! >= new Date()
+          (e) =>
+            e.dates.length > 0 &&
+            expectFound(e.lastEventDate, "e.lastEventDate") >= new Date()
         ),
       })
       .toEqual({
@@ -386,7 +399,9 @@ describe("dev seed", () => {
     const ready = await db.image.findFirstOrThrow({
       where: { status: ImageStatus.READY },
     });
-    const sizes = Object.keys((ready.meta as any).availableSizes ?? {});
+    const sizes = Object.keys(
+      (ready.meta as { availableSizes?: object }).availableSizes ?? {}
+    );
     expect
       .soft({
         uploaded: await db.image.count({
@@ -401,10 +416,10 @@ describe("dev seed", () => {
     // settings and homepage settings
     const taxMapping = (
       await db.setting.findUniqueOrThrow({ where: { key: "taxMapping" } })
-    ).value as any;
+    ).value as { json: Record<string, unknown> };
     const highlights = (
       await db.setting.findUniqueOrThrow({ where: { key: "highlights" } })
-    ).value as any;
+    ).value as { json: { id?: number; item?: LabelledItem }[] };
     expect
       .soft({
         taxMapping: Object.keys(taxMapping.json).sort(),
@@ -446,8 +461,11 @@ describe("dev seed", () => {
 
     // setting value shapes as the admin's Settings form saves and loads them (strings, { de, en }, { lat, lng })
     const json = async (key: string) =>
-      ((await db.setting.findUniqueOrThrow({ where: { key } })).value as any)
-        .json;
+      (
+        (await db.setting.findUniqueOrThrow({ where: { key } })).value as {
+          json: Record<string, unknown>;
+        }
+      ).json;
     const multilang = [
       "suggestionsIntro",
       "suggestionsIntroEvent",
@@ -474,7 +492,7 @@ describe("dev seed", () => {
     });
 
     // homepage items in the shape the admin's autocomplete saves and shows: { id, label } with a string label
-    const isLabelled = (item: any, id?: number) =>
+    const isLabelled = (item: LabelledItem | undefined, id?: number) =>
       typeof item?.id === "number" &&
       (id === undefined || item.id === id) &&
       typeof item?.label === "string" &&
@@ -482,9 +500,7 @@ describe("dev seed", () => {
     const missionPage = await json("missionStatementPage");
     expect
       .soft({
-        highlightItems: highlights.json.map((h: any) =>
-          isLabelled(h.item, h.id)
-        ),
+        highlightItems: highlights.json.map((h) => isLabelled(h.item, h.id)),
         missionStatementPage: isLabelled(missionPage),
       })
       .toEqual({
@@ -540,7 +556,7 @@ describe("dev seed", () => {
         pageSize: 500,
       });
       const rows: { title: { de: string; en: string } }[] =
-        (list.data as any)?.locations?.locations ?? [];
+        list.data?.locations?.locations ?? [];
       const flags = rows.map(
         (r) => isFeature(r.title.de) || isFeature(r.title.en)
       );
@@ -581,7 +597,7 @@ describe("dev seed", () => {
         pageSize: 500,
       });
       const rows: { title: { de: string; en: string } }[] =
-        (list.data as any)?.events?.events ?? [];
+        list.data?.events?.events ?? [];
       const flags = rows.map(
         (r) => isFeatureEvent(r.title.de) || isFeatureEvent(r.title.en)
       );
@@ -640,7 +656,7 @@ describe("dev seed", () => {
         pageSize: 500,
       });
       const rows: { title: { de: string; en: string } }[] =
-        (res.data as any)?.events?.events ?? [];
+        res.data?.events?.events ?? [];
       filtered[name] = {
         count: rows.length,
         others: rows
@@ -761,8 +777,8 @@ describe("dev seed", () => {
       .toEqual([highlightRow?.lat, highlightRow?.lng]);
     const geojson = await api.rest.get("/geojson");
     const mapEventTitles = (geojson.json().features ?? [])
-      .filter((f: any) => f.properties?.type === "event")
-      .map((f: any) => f.properties?.title?.en);
+      .filter((f: MapFeature) => f.properties?.type === "event")
+      .map((f: MapFeature) => f.properties?.title?.en);
     expect
       .soft(
         ownPlaceTitles.filter((x) => !mapEventTitles.includes(`${x} (EN)`)),
@@ -776,17 +792,17 @@ describe("dev seed", () => {
       .soft({
         errors: frontendSettings.errors,
         eventPlaceTermId: String(
-          (frontendSettings.data as any)?.frontendSettings?.eventPlaceTermId
+          frontendSettings.data?.frontendSettings?.eventPlaceTermId
         ),
         eventColours: [
           ...new Set(
             (geojson.json().features ?? [])
-              .filter((f: any) => f.properties?.type === "event")
-              .map((f: any) => f.properties?.color)
+              .filter((f: MapFeature) => f.properties?.type === "event")
+              .map((f: MapFeature) => f.properties?.color)
           ),
         ],
         filtered: placeFeatures
-          .map((f: any) => [f.properties?.type, f.properties?.title?.en])
+          .map((f: MapFeature) => [f.properties?.type, f.properties?.title?.en])
           .sort(),
       })
       .toEqual({
@@ -802,8 +818,8 @@ describe("dev seed", () => {
       .soft({
         errors: [page4.errors, search.errors],
         page4: page4.data?.locations?.locations?.length,
-        found: (search.data?.locations?.locations ?? []).some((l: any) =>
-          /Weitling/.test(l.title?.de ?? "")
+        found: (search.data?.locations?.locations ?? []).some(
+          (l: { title?: { de?: string } }) => /Weitling/.test(l.title?.de ?? "")
         ),
       })
       .toEqual({

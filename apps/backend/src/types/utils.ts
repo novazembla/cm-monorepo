@@ -5,7 +5,7 @@ export type Complete<T> = {
 };
 
 /** @public */
-export type PartialRecord<K extends keyof any, T> = {
+export type PartialRecord<K extends PropertyKey, T> = {
   [P in K]?: T;
 };
 

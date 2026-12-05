@@ -1,4 +1,4 @@
-import { open } from "fs/promises";
+import { open } from "node:fs/promises";
 import { fileTypeFromFile } from "file-type";
 
 import type { ApiUploadType } from "../config/index.js";
@@ -152,7 +152,7 @@ export const detectUpload = async (
 
   for (const type of types) {
     const rule = BINARY_TYPES[type];
-    if (!rule || !rule.sniffed.includes(sniffed.ext)) continue;
+    if (!rule?.sniffed.includes(sniffed.ext)) continue;
     if (type === "docx" && !(await zipHasEntry(path, "word/document.xml")))
       continue;
     return { type, ext: rule.ext, mimeType: rule.mimeType };

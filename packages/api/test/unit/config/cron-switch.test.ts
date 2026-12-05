@@ -20,7 +20,9 @@ const startWith = async (value: string | undefined) => {
 };
 
 afterEach(() => {
-  started.splice(0).forEach((r) => r.stop());
+  started.splice(0).forEach((r) => {
+    r.stop();
+  });
   vi.unstubAllEnvs();
   vi.resetModules();
 });

@@ -12,7 +12,7 @@ export const htmlToString = (html: string): string | null => {
     } else {
       return html.replace(/(<([^>]+)>)/gi, "");
     }
-  } catch (err) {
+  } catch {
     return "";
   }
 };
@@ -41,9 +41,7 @@ export const convertToHtml = (str: string) => {
   let out = str.replace(/\r\n/g, "\n");
   out = out.replace(/\r/g, "\n");
 
-  return (
-    "<p>" + out.replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>") + "</p>"
-  );
+  return `<p>${out.replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
 };
 
 export const isEmptyHtml = (html: string, fast?: boolean) => {
@@ -60,20 +58,20 @@ export const isEmptyHtml = (html: string, fast?: boolean) => {
     } else {
       return (html ?? "").replace(/(<([^>]+)>)/gi, "").trim().length === 0;
     }
-  } catch (err) {
+  } catch {
     // silence is golden
   }
   return true;
 };
 
 /** @public */
-export const htmlToTrimmedString = (val: any, length: number) => {
+export const htmlToTrimmedString = <T>(val: T, length: number): T | string => {
   if (typeof val !== "string") return val;
 
   const str = htmlToString(val) ?? "";
 
   if (str.length > length)
-    return `${str.replace(new RegExp("^(.{" + length + "}[^\\s]*).*"), "$1")}`;
+    return `${str.replace(new RegExp(`^(.{${length}}[^\\s]*).*`), "$1")}`;
 
   return str;
 };

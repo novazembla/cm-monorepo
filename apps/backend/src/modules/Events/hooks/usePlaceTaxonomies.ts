@@ -9,6 +9,10 @@ import {
 } from "~/components/forms/placeTaxonomies";
 import { useSettings } from "~/hooks";
 
+type PlaceTaxonomiesResult = {
+  taxonomies?: { taxonomies?: (PlaceTaxonomy | null)[] } | null;
+};
+
 /**
  * The taxonomies the settings map for places, for the event form's place section. The term of event
  * locations (`eventPlaceTermId`) is not an option: it is always set, so it comes back as `fixedTerm` and is
@@ -16,11 +20,15 @@ import { useSettings } from "~/hooks";
  */
 export const usePlaceTaxonomies = () => {
   const { taxMapping, eventPlaceTermId } = useSettings();
-  const { data, loading, error } = useQuery<any>(placeTaxonomiesQueryGQL);
+  const { data, loading, error } = useQuery<PlaceTaxonomiesResult>(
+    placeTaxonomiesQueryGQL
+  );
 
   return useMemo(() => {
     const all: PlaceTaxonomy[] = Array.isArray(data?.taxonomies?.taxonomies)
-      ? data.taxonomies.taxonomies.filter(Boolean)
+      ? data.taxonomies.taxonomies.filter(
+          (taxonomy): taxonomy is PlaceTaxonomy => !!taxonomy
+        )
       : [];
     const fixedId =
       eventPlaceTermId === undefined ||

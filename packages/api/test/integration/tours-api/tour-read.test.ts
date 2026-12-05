@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
+import { expectFound } from "../../support/graphql-result";
 import { PublishStatus, TOUR_PATH } from "../../support/factories";
 import {
   TOUR_BY_SLUG_QUERY,
@@ -77,7 +78,7 @@ describe("tour: single record", () => {
       path: TOUR_PATH,
     });
     expect(t.heroImage).toMatchObject({
-      id: tour.heroImage!.id,
+      id: expectFound(tour.heroImage, "tour hero image").id,
       cropPosition: 3,
       alt: { de: "Alt", en: "Alt en" },
       credits: { de: "Foto", en: "Photo" },

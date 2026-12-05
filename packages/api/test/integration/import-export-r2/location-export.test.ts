@@ -58,7 +58,7 @@ describe("location export: target-audience columns", () => {
       data: {
         value: {
           json: {
-            ...(mapping.value as any).json,
+            ...(mapping.value as { json: object }).json,
             targetAudience: String(audience.id),
             typeOfInstitution: String(type.id),
             typeOfOrganisation: String(agency.id),
@@ -84,7 +84,8 @@ describe("location export: target-audience columns", () => {
       where: { id: exp.id },
       include: { file: true },
     });
-    const path = (row?.file?.meta as any)?.originalFilePath;
+    const path = (row?.file?.meta as { originalFilePath?: string } | null)
+      ?.originalFilePath;
     if (!path)
       throw new Error(
         `setup: location export wrote no file (status ${row?.status}, errors ${JSON.stringify(row?.errors)})`
@@ -102,7 +103,7 @@ describe("location export: target-audience columns", () => {
       .filter((v) => v !== "");
 
     expect({
-      headers: expectedHeaders.filter((h, i) => audienceCols[i] >= 0),
+      headers: expectedHeaders.filter((_h, i) => audienceCols[i] >= 0),
       audiences: [...exportedAudiences].sort(),
     }).toEqual({ headers: expectedHeaders, audiences: [...names].sort() });
   });

@@ -16,6 +16,7 @@ import { upload } from "../../support/uploads";
 import { suggestionClaimKey } from "../../support/suggestion-claim";
 import { berlin } from "../../support/time";
 import { EVENT_SUGGESTION } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 const suggestion = (heroImage: unknown) => {
   const [konzert] = getBaseline().eventType.terms;
@@ -55,7 +56,10 @@ describe("eventSuggestion hero image", () => {
     const { editor } = getBaseline().users;
     const image = await f.image({ ownerId: editor.id });
     const { id } = image;
-    const before = await testDb().image.findUnique({ where: { id } });
+    const before = expectFound(
+      await testDb().image.findUnique({ where: { id } }),
+      "before"
+    );
 
     await api.gql(EVENT_SUGGESTION, {
       data: suggestion({
@@ -63,19 +67,19 @@ describe("eventSuggestion hero image", () => {
         update: {
           alt_de: "overwritten by a suggestion",
           status: ImageStatus.DELETED,
-          meta: { ...(before!.meta as object), originalFilePath: "/etc/hosts" },
+          meta: { ...(before.meta as object), originalFilePath: "/etc/hosts" },
         },
       }),
     });
 
     const after = await testDb().image.findUnique({ where: { id } });
     expect(after).toMatchObject({
-      alt_de: before!.alt_de,
-      status: before!.status,
-      ownerId: before!.ownerId,
-      type: before!.type,
+      alt_de: before.alt_de,
+      status: before.status,
+      ownerId: before.ownerId,
+      type: before.type,
     });
-    expect(after?.meta).toEqual(before!.meta);
+    expect(after?.meta).toEqual(before.meta);
   });
 
   it("an anonymous eventSuggestion takes over its own suggestion image: alt text written, type becomes image", async () => {

@@ -31,6 +31,7 @@ import {
   refreshCookieHeader,
   settleTokenDeletes,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const REFUSED_LOGIN = {
   errors: [{ message: "Login Failed", code: "UNAUTHENTICATED" }],
@@ -85,16 +86,20 @@ describe("authLogin", () => {
     const editor = getBaseline().users.editor;
     const res = await login(editor.email.toUpperCase(), editor.password);
     expect(res.errors).toBeUndefined();
-    expect(payloadOf(accessTokenOf(res)!).user.id).toBe(editor.id);
+    expect(
+      payloadOf(expectFound(accessTokenOf(res), "accessTokenOf(res)")).user.id
+    ).toBe(editor.id);
   });
 
   it("the refresh cookie is HttpOnly and SameSite=Lax with the configured lifetime, and the body hides the refresh token (U-A4)", async () => {
     const editor = getBaseline().users.editor;
     const res = await login(editor.email, editor.password);
-    const cookie = refreshCookieHeader(res)!;
+    const cookie = expectFound(refreshCookieHeader(res), "cookie");
     expect(cookie).toMatch(/; HttpOnly/);
     expect(cookie).toMatch(/; SameSite=Lax/);
-    const maxAge = Number(/Max-Age=(\d+)/.exec(cookie)![1]);
+    const maxAge = Number(
+      expectFound(/Max-Age=(\d+)/.exec(cookie), "maxAge")[1]
+    );
     expect(Math.abs(maxAge - 30 * 24 * 3600)).toBeLessThan(120);
     // the JWT scalar rejects the placeholder, so the real token is never in the body
     const api = await startTestApi();
@@ -103,7 +108,12 @@ describe("authLogin", () => {
     );
     expect(JSON.stringify(withToken)).toContain("content is hidden ;-P");
     expect(JSON.stringify(withToken.data)).not.toContain(
-      jwtOfCookie(refreshCookieHeader(withToken)!.split(";")[0])
+      jwtOfCookie(
+        expectFound(
+          refreshCookieHeader(withToken),
+          "refreshCookieHeader(withToken)"
+        ).split(";")[0]
+      )
     );
     expect(
       new Date(withToken.data.authLogin.tokens.refresh.expires).getTime()
@@ -115,7 +125,7 @@ describe("authLogin", () => {
     async (role) => {
       const user = getBaseline().users[role];
       const res = await login(user.email, user.password);
-      const access = payloadOf(accessTokenOf(res)!);
+      const access = payloadOf(expectFound(accessTokenOf(res), "access"));
       expect(access.type).toBe("access");
       expect(access.user).toMatchObject({
         id: user.id,
@@ -174,7 +184,9 @@ describe("authRefresh", () => {
     expect(
       payloadOf(first.data.authRefresh.tokens.access.token).user
     ).toMatchObject({ id: editor.id, role: "editor" });
-    const rotated = refreshCookieHeader(first)!.split(";")[0];
+    const rotated = expectFound(refreshCookieHeader(first), "rotated").split(
+      ";"
+    )[0];
     expect(rotated).not.toBe(old);
 
     const again = await api.gql(
@@ -315,7 +327,7 @@ describe("authLogout", () => {
       api.gql(AUTH_LOGOUT, { userId: editor.id }, { token })
     );
     expect(res.data.authLogout.result).toBe(true);
-    const cookie = refreshCookieHeader(res)!;
+    const cookie = expectFound(refreshCookieHeader(res), "cookie");
     expect(cookie).toMatch(/^refreshToken=;/);
     expect(cookie).toMatch(/Max-Age=0/);
   });

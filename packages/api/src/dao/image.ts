@@ -1,4 +1,4 @@
-import { unlinkSync } from "fs";
+import { unlinkSync } from "node:fs";
 import { type Image, Prisma } from "../generated/prisma/client.js";
 import httpStatus from "http-status";
 import { ImageStatus, caslSubject } from "@culturemap/core";
@@ -6,6 +6,7 @@ import type { AppAbility } from "@culturemap/core";
 
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient } from "../db/client.js";
 import { imageClaimKeyMatches } from "../utils/imageClaimKey.js";
 import { logger } from "../services/serviceLogging.js";
 import {
@@ -26,24 +27,34 @@ import {
 
 /** Removes the files an image row points at; a missing file is logged, never an error. */
 const removeImageFiles = async (image: Image) => {
-  const meta = image?.meta as any;
+  const meta = image?.meta as
+    | {
+        availableSizes?: Record<string, { url: string }>;
+        uploadFolder?: string;
+        originalFilePath?: string;
+      }
+    | null
+    | undefined;
   if (!meta) return;
 
   const apiConfig = getApiConfig();
 
   try {
-    if (meta?.availableSizes) {
+    const sizes = meta.availableSizes;
+    if (sizes) {
       const uploadPath = `${apiConfig.baseDir}/${apiConfig.publicDir}${meta.uploadFolder}/`;
 
-      Object.keys(meta.availableSizes).forEach((size) => {
-        const fileName = meta.availableSizes[size].url.split("/").pop();
+      Object.keys(sizes).forEach((size) => {
+        const fileName = sizes[size].url.split("/").pop();
         unlinkSync(`${uploadPath}${fileName}`);
       });
     } else if (meta?.originalFilePath) {
       unlinkSync(meta?.originalFilePath);
     }
-  } catch (err: any) {
-    logger.error(`[CRON:dbHousekeeping]: image delete error - ${err.message}`);
+  } catch (err) {
+    logger.error(
+      `[CRON:dbHousekeeping]: image delete error - ${(err as Error).message}`
+    );
   }
 };
 
@@ -70,9 +81,9 @@ export const daoImage = defineModelDao<Image>(imageDeclaration);
  * transaction and nothing is stored.
  */
 export const daoImageClaimSuggestionImage = async (
-  client: unknown,
+  client: ApiDbClient,
   connect: { id: number; claimKey?: unknown },
-  update: Record<string, unknown> = {}
+  update: Record<string, unknown> | null = {}
 ): Promise<void> => {
   const delegate = imageDeclaration.delegate(client);
 
@@ -130,7 +141,7 @@ export const daoImageSetToDelete = async (
   if (!ability.can("delete", caslSubject("Image", stored)))
     throw authorizationRejected();
 
-  let image;
+  let image: Image;
   try {
     image = await delegate.update({
       where: isUnrestricted(policy) ? { id } : { id, AND: [policy] },
@@ -162,7 +173,7 @@ export const daoImageChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number,
-  client?: unknown
+  client?: ApiDbClient
 ): Promise<number> =>
   daoImage.changeOwner(ability, oldOwnerId, newOwnerId, client);
 

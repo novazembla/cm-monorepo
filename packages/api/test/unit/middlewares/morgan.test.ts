@@ -51,7 +51,9 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  levels.forEach((level) => spies[level].mockClear());
+  levels.forEach((level) => {
+    spies[level].mockClear();
+  });
 });
 
 // the request line ends up at exactly one level, and only there
@@ -72,7 +74,9 @@ const expectLoggedAt = async (
   expect(lines(level)).toHaveLength(1);
   levels
     .filter((l) => l !== level)
-    .forEach((l) => expect(lines(l), `also logged as ${l}`).toHaveLength(0));
+    .forEach((l) => {
+      expect(lines(l), `also logged as ${l}`).toHaveLength(0);
+    });
 };
 
 describe("request log levels", () => {

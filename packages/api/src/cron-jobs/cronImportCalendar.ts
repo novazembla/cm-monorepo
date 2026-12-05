@@ -15,9 +15,9 @@ export async function cronImportCalendar() {
       `[CRON:importCalendar]: Triggered calendar import script: ${apiConfig.packageBaseDir}/dist/scripts/import.berlin.de.calendar.js`
     );
     logger.info("[CRON:importCalendar]: ran cron job");
-  } catch (Err: any) {
+  } catch (Err) {
     logger.error(
-      `[CRON:importCalendar]: Failed to run cron job. ${Err.name} ${Err.message}`
+      `[CRON:importCalendar]: Failed to run cron job. ${(Err as Error).name} ${(Err as Error).message}`
     );
   }
 }

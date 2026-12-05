@@ -16,6 +16,7 @@ import { startTestApi } from "../../support/api";
 import { setPublicRegistration } from "../../support/public-registration";
 import { makeToken } from "../../support/tokens";
 import { AUTH_LOGOUT, AUTH_PASSWORD_REQUEST, AUTH_REFRESH } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 const REFRESH_HINT = [
   {
@@ -72,7 +73,10 @@ describe("a Bearer token that is not accepted is refused before execution", () =
     "%s on a query anonymous callers may run gets the refresh hint",
     async (name) => {
       const api = await startTestApi();
-      const token = await refusedTokens().find(([n]) => n === name)![1]();
+      const token = await expectFound(
+        refusedTokens().find(([n]) => n === name),
+        "refused token"
+      )[1]();
 
       const res = await api.gql(EVENTS, {}, { token });
 
@@ -101,7 +105,10 @@ describe("a Bearer token that is not accepted is refused before execution", () =
     async (name) => {
       const api = await startTestApi();
       const editor = getBaseline().users.editor;
-      const token = await refusedTokens().find(([n]) => n === name)![1]();
+      const token = await expectFound(
+        refusedTokens().find(([n]) => n === name),
+        "refused token"
+      )[1]();
       const before = await testDb().token.count({
         where: { userId: editor.id },
       });

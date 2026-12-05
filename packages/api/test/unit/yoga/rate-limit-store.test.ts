@@ -80,9 +80,11 @@ describe("WindowStore", () => {
   it("above the cap sweeps at most once per window and never holds more than the cap", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-    const store = new (WindowStore as any)(5) as WindowStore & {
-      sweeps: number;
-    };
+    const store = new (
+      WindowStore as unknown as new (
+        cap: number
+      ) => WindowStore & { sweeps: number }
+    )(5);
     const now = Date.now();
     for (let i = 0; i < 6; i += 1) store.setForIdentity(id(i), [now], 60_000);
     for (let i = 6; i < 50; i += 1) store.setForIdentity(id(i), [now], 60_000);
@@ -110,7 +112,9 @@ describe("fieldRateLimitsPlugin", () => {
 
   it("refuses an unknown key (a typo would leave a limit unset)", () => {
     expect(() =>
-      fieldRateLimitsPlugin({ ...good, authlogin: 5 } as any)
+      fieldRateLimitsPlugin({ ...good, authlogin: 5 } as unknown as Parameters<
+        typeof fieldRateLimitsPlugin
+      >[0])
     ).toThrow(/authlogin is not a known limit/);
   });
 

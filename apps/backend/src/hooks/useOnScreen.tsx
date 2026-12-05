@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 
 export const useOnScreen = (
-  ref: React.MutableRefObject<any>,
+  ref: React.MutableRefObject<Element | null>,
   rootMargin = "0px"
 ) => {
   // State and setter for storing whether element is visible
@@ -23,7 +23,7 @@ export const useOnScreen = (
       observer.observe(current);
     }
     return () => {
-      observer.unobserve(currentRef);
+      if (currentRef) observer.unobserve(currentRef);
     };
   }, [current, rootMargin]); // Empty array ensures that effect is only run on mount and unmount
   return isIntersecting;

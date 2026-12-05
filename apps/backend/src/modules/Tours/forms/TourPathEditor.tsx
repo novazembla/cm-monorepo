@@ -4,7 +4,12 @@ import type { RefObject } from "react";
 import { Box, Heading } from "@chakra-ui/react";
 
 import { geoJSONLineLength, LeafletMapGeoman } from "../utils";
-import type { GeomanLang } from "../utils";
+import type {
+  GeoJsonLineGeometry,
+  GeomanLang,
+  TourGeoJson,
+  TourStopPoint,
+} from "../utils";
 import { NoBaseMapNotice } from "~/components/ui/NoBaseMapNotice";
 import { useConfig } from "~/hooks";
 import { useTranslation } from "react-i18next";
@@ -15,8 +20,8 @@ export const TourPathEditor = ({
   name,
   path,
 }: {
-  tourStops: any[];
-  path: Record<string, any>;
+  tourStops: TourStopPoint[];
+  path: Record<string, unknown>;
   name: string;
 }) => {
   const { setValue, register } = useFormContext();
@@ -27,13 +32,15 @@ export const TourPathEditor = ({
   const refMap = useRef<LeafletMapGeoman>(undefined);
   const refInitialDataSet = useRef<boolean>(true);
 
-  const [geoJSON, setGeoJSON] = useState<any>({});
+  const [geoJSON, setGeoJSON] = useState<Partial<TourGeoJson>>({});
   const [hasBaseMap, setHasBaseMap] = useState(true);
 
   let length = 0;
-  if (geoJSON && geoJSON?.features && Array.isArray(geoJSON?.features)) {
-    length = geoJSON.features.reduce((l: number, f: any) => {
-      return l + geoJSONLineLength(f.geometry);
+  const geoJSONFeatures = geoJSON?.features;
+  if (Array.isArray(geoJSONFeatures)) {
+    length = geoJSONFeatures.reduce((l: number, f) => {
+      // a geometry that is no line has no length
+      return l + (geoJSONLineLength(f.geometry as GeoJsonLineGeometry) ?? 0);
     }, 0);
   }
 
@@ -54,7 +61,7 @@ export const TourPathEditor = ({
 
       return new LeafletMapGeoman(
         container,
-        (gJSON: any) => {
+        (gJSON) => {
           setGeoJSON(gJSON);
           setValue(name, gJSON, { shouldDirty: !refInitialDataSet.current });
         },

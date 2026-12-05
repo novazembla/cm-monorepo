@@ -21,6 +21,7 @@ import {
 } from "../../support/frontend-documents";
 import { makeToken } from "../../support/tokens";
 import { AUTH_LOGIN } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 type Field = "event" | "location" | "page" | "tour";
 interface Seeded {
@@ -32,7 +33,9 @@ interface PreviewCase {
   /** a record of the field type with the given status and owner (a tour comes with one stop at a location of the same status) */
   seed?: (status: number, ownerId: number) => Promise<Seeded>;
   /** extra assertions on the data of a preview read of a DRAFT record */
-  extra?: (data: any) => void;
+  extra?: (data: {
+    tour: { tourStops: unknown[]; tourStopCount: number };
+  }) => void;
 }
 
 const CASES: Record<string, PreviewCase> = {
@@ -73,6 +76,8 @@ const CASES: Record<string, PreviewCase> = {
   },
   homepageQuery: { field: null },
 };
+
+const seedEvent = expectFound(CASES.eventQuery.seed, "seed of the event case");
 
 const docs = previewDocuments();
 const fieldDocs = docs.filter((d) => CASES[d.name]?.field);
@@ -118,22 +123,24 @@ describe("preview reads through the frontend's documents", () => {
     "an editor's preview token as Bearer reads a DRAFT %s through the frontend's %s",
     async (field, name) => {
       const c = CASES[name];
+      const seed = expectFound(c.seed, "seed of the case");
+      const key = expectFound(field, "field of the case");
       const d = doc(name);
       const editorId = getBaseline().users.editor.id;
       const token = await previewToken("editor");
 
-      const published = await c.seed!(PublishStatus.PUBLISHED, editorId);
+      const published = await seed(PublishStatus.PUBLISHED, editorId);
       const reference = await read(d, { slug: published.slug });
       expect(reference.errors).toBeUndefined();
-      expect(reference.data?.[field!]?.id).toBe(published.id);
+      expect(reference.data?.[key]?.id).toBe(published.id);
 
-      const draft = await c.seed!(PublishStatus.DRAFT, editorId);
+      const draft = await seed(PublishStatus.DRAFT, editorId);
       const anonymous = await read(d, { slug: draft.slug });
-      expect(anonymous.data?.[field!] ?? null).toBeNull();
+      expect(anonymous.data?.[key] ?? null).toBeNull();
 
       const preview = await read(d, { slug: draft.slug }, token);
       expect(preview.errors).toBeUndefined();
-      expect(preview.data?.[field!]?.id).toBe(draft.id);
+      expect(preview.data?.[key]?.id).toBe(draft.id);
       expect(preview.data?.frontendSettings).toEqual(
         reference.data?.frontendSettings
       );
@@ -166,17 +173,19 @@ describe("preview reads through the frontend's documents", () => {
     "a contributor's preview token as Bearer reads the contributor's own DRAFT %s through the frontend's %s",
     async (field, name) => {
       const c = CASES[name];
+      const seed = expectFound(c.seed, "seed of the case");
+      const key = expectFound(field, "field of the case");
       const d = doc(name);
       const contributorId = getBaseline().users.contributor.id;
       const token = await previewToken("contributor");
 
-      const draft = await c.seed!(PublishStatus.DRAFT, contributorId);
+      const draft = await seed(PublishStatus.DRAFT, contributorId);
       const anonymous = await read(d, { slug: draft.slug });
-      expect(anonymous.data?.[field!] ?? null).toBeNull();
+      expect(anonymous.data?.[key] ?? null).toBeNull();
 
       const preview = await read(d, { slug: draft.slug }, token);
       expect(preview.errors).toBeUndefined();
-      expect(preview.data?.[field!]?.id).toBe(draft.id);
+      expect(preview.data?.[key]?.id).toBe(draft.id);
       c.extra?.(preview.data);
     }
   );
@@ -190,11 +199,8 @@ describe("preview reads through the frontend's documents", () => {
       type: "preview",
       expired: true,
     });
-    const published = await CASES.eventQuery.seed!(
-      PublishStatus.PUBLISHED,
-      editor.id
-    );
-    const draft = await CASES.eventQuery.seed!(PublishStatus.DRAFT, editor.id);
+    const published = await seedEvent(PublishStatus.PUBLISHED, editor.id);
+    const draft = await seedEvent(PublishStatus.DRAFT, editor.id);
 
     const served = await read(d, { slug: published.slug }, expired);
     expect(served.errors).toBeUndefined();
@@ -259,15 +265,12 @@ describe("a Bearer that is not accepted on the frontend's preview documents", ()
       const d = doc("eventQuery");
       await startTestApi();
       const editor = await getFactories().user({ role: "editor" });
-      const published = await CASES.eventQuery.seed!(
-        PublishStatus.PUBLISHED,
-        editor.id
-      );
-      const draft = await CASES.eventQuery.seed!(
-        PublishStatus.DRAFT,
-        editor.id
-      );
-      const token = await anonymous.find(([n]) => n === name)![1](editor.id);
+      const published = await seedEvent(PublishStatus.PUBLISHED, editor.id);
+      const draft = await seedEvent(PublishStatus.DRAFT, editor.id);
+      const token = await expectFound(
+        anonymous.find(([n]) => n === name),
+        "anonymous token"
+      )[1](editor.id);
 
       const served = await read(d, { slug: published.slug }, token);
       expect(served.status).toBe(200);
@@ -289,11 +292,11 @@ describe("a Bearer that is not accepted on the frontend's preview documents", ()
       const d = doc("eventQuery");
       await startTestApi();
       const editor = await getFactories().user({ role: "editor" });
-      const published = await CASES.eventQuery.seed!(
-        PublishStatus.PUBLISHED,
-        editor.id
-      );
-      const token = await refused.find(([n]) => n === name)![1](editor.id);
+      const published = await seedEvent(PublishStatus.PUBLISHED, editor.id);
+      const token = await expectFound(
+        refused.find(([n]) => n === name),
+        "refused token"
+      )[1](editor.id);
 
       const res = await read(d, { slug: published.slug }, token);
 

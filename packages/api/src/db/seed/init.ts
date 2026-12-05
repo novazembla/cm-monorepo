@@ -18,8 +18,8 @@ const lorem = new LoremIpsum({
   },
 });
 
-const getRandomElements = (arr: any[], n: number) => {
-  const result = new Array(n);
+const getRandomElements = <T>(arr: T[], n: number): T[] => {
+  const result: T[] = new Array(n);
   let len = arr.length;
   const taken = new Array(len);
 
@@ -41,7 +41,7 @@ const getRandomElements = (arr: any[], n: number) => {
 };
 
 const daoSharedGenerateFullText = (
-  data: any,
+  data: Record<string, unknown>,
   keys: string[],
   translatedColumns?: string[]
 ) => {
@@ -54,14 +54,14 @@ const daoSharedGenerateFullText = (
       }
     }
 
-    return `${fullText} ${Object.keys(data[key])
-      .map((oKey) => data[key][oKey])
+    return `${fullText} ${Object.keys(data[key] as Record<string, unknown>)
+      .map((oKey) => (data[key] as Record<string, unknown>)[oKey])
       .join("\n")}`;
   };
 
   return keys.reduce((fullText: string, key) => {
-    if (translatedColumns && translatedColumns.includes(key)) {
-      return ["de", "en"].reduce((fT: string, lang: any) => {
+    if (translatedColumns?.includes(key)) {
+      return ["de", "en"].reduce((fT: string, lang) => {
         if (`${key}_${lang}` in data) {
           return `${fT} ${data[`${key}_${lang}`]}`;
         }

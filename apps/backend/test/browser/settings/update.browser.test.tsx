@@ -20,6 +20,7 @@ import {
 import { SettingsUpdate } from "~/modules/Settings/Update";
 import { SettingsLoader } from "~/components/app/SettingsLoader";
 import { Footer } from "~/components/app/Footer";
+import type { GqlHandlers } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import {
   SETTINGS_TAX_MAPPING,
@@ -57,7 +58,7 @@ const renderUpdate = (
       ...settingsHandlers({
         settings: settingsFixture({ taxMapping: MAPPED, ...overrides }),
       }),
-      ...(handlers as any),
+      ...(handlers as GqlHandlers),
     },
     config: NO_MAP,
   });

@@ -10,6 +10,11 @@ import { getFactories } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 
 const HOMEPAGE = "query { homepage { highlights } }";
+type Highlight = {
+  type: string;
+  id: number;
+  location?: { id: number } | null;
+};
 const PUBLIC_EVENT = /* GraphQL */ `
   query ($id: Int) {
     event(id: $id) { id locations { id } }
@@ -35,7 +40,7 @@ async function highlightOf(id: number) {
   const api = await startTestApi();
   const res = await api.gql(HOMEPAGE);
   expect(res.errors).toBeUndefined();
-  return (res.data.homepage.highlights as any[]).find(
+  return (res.data.homepage.highlights as Highlight[]).find(
     (h) => h.type === "event" && h.id === id
   );
 }

@@ -13,6 +13,7 @@ import { EventsImportUpdate } from "~/modules/Events/ImportUpdate";
 import { LocationsImportUpdate } from "~/modules/Locations/ImportUpdate";
 import i18n from "i18next";
 import { LocationsUpdate } from "~/modules/Locations/Update";
+import type { GqlVariables } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   importFixture,
@@ -119,7 +120,11 @@ describe.each([
           },
         },
         dataImportUpdate: (v) => {
-          const answer = (base.dataImportUpdate as (v: any) => any)(v);
+          const answer = (
+            base.dataImportUpdate as (v: GqlVariables) => {
+              data: { dataImportUpdate: Record<string, unknown> };
+            }
+          )(v);
           return {
             data: {
               dataImportUpdate: {

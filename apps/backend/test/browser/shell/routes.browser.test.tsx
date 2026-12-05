@@ -31,7 +31,10 @@ describe("RoutePrivate", () => {
       .element(page.getByRole("heading", { name: "Login" }))
       .toBeVisible();
     expect(r.history.location.pathname).toBe("/login");
-    expect((r.history.location as any).state?.from?.pathname).toBe("/users");
+    expect(
+      (r.history.location as { state?: { from?: { pathname?: string } } }).state
+        ?.from?.pathname
+    ).toBe("/users");
   });
 
   it("logged in without the permission shows Access denied and stays on the path (U-UI20)", async () => {

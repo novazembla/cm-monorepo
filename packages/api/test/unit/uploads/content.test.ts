@@ -20,7 +20,8 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 let n = 0;
 const file = (content: Buffer | string): string => {
-  const p = join(dir, `f${(n += 1)}.upload`);
+  n += 1;
+  const p = join(dir, `f${n}.upload`);
   writeFileSync(p, content);
   return p;
 };
@@ -154,19 +155,17 @@ describe("CSV text check", () => {
   });
 
   it("refuses a large file without a line break in its first 64 KiB, accepts a short one without any", async () => {
-    expect(await looksLikeCsv(file("a;b\n" + "x".repeat(200 * 1024)))).toBe(
+    expect(await looksLikeCsv(file(`a;b\n${"x".repeat(200 * 1024)}`))).toBe(
       true
     );
-    expect(await looksLikeCsv(file("a;" + "x".repeat(200 * 1024)))).toBe(false);
+    expect(await looksLikeCsv(file(`a;${"x".repeat(200 * 1024)}`))).toBe(false);
     expect(await looksLikeCsv(file("a;b"))).toBe(true);
   });
 
   it("a multi-byte character cut by the end of the 64 KiB prefix is not an error", async () => {
     const head = "a;b\n";
     const filler = "x".repeat(64 * 1024 - head.length - 1);
-    expect(await looksLikeCsv(file(head + filler + "ä" + "\nz;z\n"))).toBe(
-      true
-    );
+    expect(await looksLikeCsv(file(`${head}${filler}ä\nz;z\n`))).toBe(true);
   });
 
   it("a CSV is detected for the import kind and stored as csv", async () => {

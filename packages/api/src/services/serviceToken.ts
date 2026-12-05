@@ -9,7 +9,7 @@ import {
 import type { Response } from "express";
 
 import { getApiConfig } from "../config/index.js";
-import type { AuthPayload } from "../types/auth.js";
+import type { AuthPayload, AuthPayloadToken } from "../types/auth.js";
 import {
   daoTokenCreate,
   daoTokenDeleteMany,
@@ -85,7 +85,7 @@ export const generateToken = (
   // expose roles in token TODO: expose roles
   const payload = {
     user,
-    iat: new Date().getTime() / 1000,
+    iat: Date.now() / 1000,
     exp: expires.getTime() / 1000,
     type,
     // the user's token version when the token was issued
@@ -120,10 +120,10 @@ export const tokenVerify = (token: string): JwtPayload | null => {
       return null;
     }
     return tokenPayload;
-  } catch (err: any) {
+  } catch (err) {
     throw new ApiError(
       httpStatus.UNAUTHORIZED,
-      `Token not authorized (${err.message})`
+      `Token not authorized (${(err as Error).message})`
     );
   }
 };
@@ -135,7 +135,11 @@ export const tokenVerifyInDB = async (
   try {
     const tokenPayload = tokenVerify(token);
 
-    if (!(tokenPayload as any)?.user?.id) {
+    const payloadUserId = (
+      tokenPayload as { user?: { id?: number | string } } | null
+    )?.user?.id;
+
+    if (!payloadUserId) {
       logger.debug(`Error: Supplied token incomplete (VTDB 1)`);
       throw new ApiError(httpStatus.UNAUTHORIZED, "VTDB 1");
     }
@@ -145,25 +149,26 @@ export const tokenVerifyInDB = async (
     const tokenInDB = await daoTokenQueryFirst({
       token,
       type,
-      userId: parseInt((tokenPayload as any).user.id, 10),
+      userId: parseInt(String(payloadUserId), 10),
     });
 
     if (!tokenInDB) {
       logger.debug({
         token,
         type,
-        userId: parseInt((tokenPayload as any).user.id, 10),
+        userId: parseInt(String(payloadUserId), 10),
       });
       logger.debug(`Error: Token not found (VTDB 2)`);
       throw new ApiError(httpStatus.UNAUTHORIZED, "VTDB 2");
     }
 
     return tokenPayload;
-  } catch (err: any) {
-    logger.debug(`Token not authorized (${err.message})`);
+  } catch (err) {
+    const { message } = err as Error;
+    logger.debug(`Token not authorized (${message})`);
     throw new ApiError(
       httpStatus.UNAUTHORIZED,
-      `Token not authorized (${err.message})`
+      `Token not authorized (${message})`
     );
   }
 };
@@ -348,23 +353,24 @@ export const tokenPruneExpired = (userId: number): Promise<number> =>
   });
 
 export const tokenProcessRefreshToken = (
-  res: any, // TODO: this should be properly typed
+  res: Response,
   authPayload: AuthPayload
 ): AuthPayload => {
   const apiConfig = getApiConfig();
 
   const secureCookie = apiConfig.baseUrl.api.indexOf("localhost") === -1;
 
-  res.cookie("refreshToken", (authPayload as any).tokens.refresh.token, {
+  // the payload of a login or a refresh always carries the refresh token
+  const refresh = authPayload.tokens.refresh as AuthPayloadToken;
+
+  res.cookie("refreshToken", refresh.token, {
     sameSite: secureCookie ? "none" : "lax",
     secure: secureCookie ?? undefined,
     httpOnly: true,
-    maxAge:
-      new Date((authPayload as any).tokens.refresh.expires).getTime() -
-      new Date().getTime(),
+    maxAge: new Date(refresh.expires).getTime() - Date.now(),
   });
 
-  (authPayload as any).tokens.refresh.token = "content is hidden ;-P";
+  refresh.token = "content is hidden ;-P";
 
   return authPayload;
 };

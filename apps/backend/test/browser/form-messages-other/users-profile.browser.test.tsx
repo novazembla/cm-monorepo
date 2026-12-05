@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { UsersUpdate } from "~/modules/Users/Update";
 import { ProfileUpdate } from "~/modules/Profile/Update";
+import type { GqlHandler } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import {
   byId,
@@ -40,7 +41,7 @@ const userFixture = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const renderUsersUpdate = (userUpdate: any = never) =>
+const renderUsersUpdate = (userUpdate: GqlHandler = never) =>
   renderWithProviders(<UsersUpdate />, {
     route: "/users/update/4",
     path: "/users/update/:id",
@@ -48,7 +49,7 @@ const renderUsersUpdate = (userUpdate: any = never) =>
     handlers: { userRead: { data: { userRead: userFixture() } }, userUpdate },
   });
 
-const renderProfileUpdate = (userProfileUpdate: any = never) =>
+const renderProfileUpdate = (userProfileUpdate: GqlHandler = never) =>
   renderWithProviders(<ProfileUpdate />, {
     route: "/profile/update",
     path: "/profile/update",

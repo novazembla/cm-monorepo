@@ -24,7 +24,7 @@ export function useRouter() {
       query: {
         ...queryString.parse(location.search), // Convert string to object
         ...params,
-      } as any,
+      } as Record<string, string>,
       // Include the location object so we have
       // access to extra React Router functionality if needed.
       location,

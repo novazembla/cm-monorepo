@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { EventsUpdate } from "~/modules/Events/Update";
-import type { GqlHandler } from "../../support/apollo";
+import type { GqlHandler, GqlVariables } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   BUG_ASSERT,
@@ -20,7 +20,7 @@ import {
   updateRoute,
 } from "./fixtures";
 
-const okUpdate = (vars: Record<string, any>) => ({
+const okUpdate = (vars: GqlVariables) => ({
   data: { eventUpdate: { id: vars.id } },
 });
 
@@ -322,7 +322,7 @@ describe("Events Update: contributor", () => {
 });
 
 describe("Events Update: the status after a save", () => {
-  const answerFORREVIEW = (vars: Record<string, any>) => ({
+  const answerFORREVIEW = (vars: GqlVariables) => ({
     data: {
       eventUpdate: {
         id: vars.id,

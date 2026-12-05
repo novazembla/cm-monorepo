@@ -15,6 +15,7 @@ import { EventsIndex } from "~/modules/Events/Index";
 import { EventsDataExports } from "~/modules/Events/DataExports";
 import { ToursIndex } from "~/modules/Tours/Index";
 import { PagesIndex } from "~/modules/Pages/Index";
+import type { GqlHandlers } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import { BUG_ASSERT, eventTypeTaxonomy } from "../events/fixtures";
 
@@ -34,7 +35,7 @@ const eventRow = (id: number, title: string, ownerId = 2) => ({
   dates: [],
 });
 
-const renderEvents = (extra: Record<string, any> = {}) =>
+const renderEvents = (extra: GqlHandlers = {}) =>
   renderWithProviders(<EventsIndex />, {
     route: "/events",
     path: "/events",

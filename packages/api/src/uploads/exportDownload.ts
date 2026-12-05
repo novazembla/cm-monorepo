@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from "crypto";
-import { stat } from "fs/promises";
-import { join, resolve, sep } from "path";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { stat } from "node:fs/promises";
+import type { Stats } from "node:fs";
+import { join, resolve, sep } from "node:path";
 import type { NextFunction, Request, Response } from "express";
 import httpStatus from "http-status";
 
@@ -125,7 +126,7 @@ export const getExportDownload = (
  */
 export const guardExportsFromStatic = async (
   req: Request,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
@@ -155,7 +156,7 @@ export const guardExportsFromStatic = async (
       return;
     }
 
-    let exportsStat;
+    let exportsStat: Stats;
     try {
       exportsStat = await stat(exportsDir());
     } catch {
@@ -163,7 +164,7 @@ export const guardExportsFromStatic = async (
       return;
     }
 
-    let firstStat;
+    let firstStat: Stats;
     try {
       firstStat = await stat(join(root, first));
     } catch {

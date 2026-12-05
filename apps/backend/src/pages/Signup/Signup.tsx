@@ -43,10 +43,12 @@ export const Signup = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
-    mode: "onTouched",
-    resolver: yupResolver(UserSignupValidationSchema),
-  });
+  const formMethods = useForm<yup.InferType<typeof UserSignupValidationSchema>>(
+    {
+      mode: "onTouched",
+      resolver: yupResolver(UserSignupValidationSchema),
+    }
+  );
 
   const {
     handleSubmit,
@@ -75,180 +77,178 @@ export const Signup = () => {
   // t("page.register.error", "We're sorry something went wrong. Please check your data and try again.")
   // t("page.register.emailtaken", "The given email address is already in use. Maybe you did forget your password?")
   return (
-    <>
-      <AuthenticationPage>
-        <AuthenticationFormContainer>
-          <Box mb="6">
-            <Heading as="h2" mb="2">
-              {t("page.register.title", "Register as new User")}
-            </Heading>
-            <Text>
-              {t(
-                "page.register.prompt",
-                "Please fill in the form to register as a new user."
+    <AuthenticationPage>
+      <AuthenticationFormContainer>
+        <Box mb="6">
+          <Heading as="h2" mb="2">
+            {t("page.register.title", "Register as new User")}
+          </Heading>
+          <Text>
+            {t(
+              "page.register.prompt",
+              "Please fill in the form to register as a new user."
+            )}
+          </Text>
+        </Box>
+        <Separator />
+
+        <FormProvider {...formMethods}>
+          <FormScrollInvalidIntoView />
+          <form noValidate onSubmit={handleSubmit(onSubmit)}>
+            <fieldset disabled={disableForm}>
+              {hasFormError && (
+                <TextErrorMessage
+                  error={`page.register.${isFormEmailError ? "emailtaken" : "error"}`}
+                />
               )}
-            </Text>
-          </Box>
-          <Separator />
 
-          <FormProvider {...formMethods}>
-            <FormScrollInvalidIntoView />
-            <form noValidate onSubmit={handleSubmit(onSubmit)}>
-              <fieldset disabled={disableForm}>
-                {hasFormError && (
-                  <TextErrorMessage
-                    error={`page.register.${isFormEmailError ? "emailtaken" : "error"}`}
-                  />
-                )}
-
-                <TwoColFieldRow>
-                  <FieldRow>
-                    <FieldInput
-                      name="firstName"
-                      id="firstName"
-                      type="text"
-                      label={t(
-                        "page.register.form_field_firstName_label",
-                        "First Name"
-                      )}
-                      isRequired={yupIsFieldRequired(
-                        "firstName",
-                        UserSignupValidationSchema
-                      )}
-                      settings={{
-                        placeholder: t(
-                          "page.register.form_field_firstName_placeholder",
-                          "Your first name"
-                        ),
-                      }}
-                    />
-                  </FieldRow>
-                  <FieldRow>
-                    <FieldInput
-                      name="lastName"
-                      id="lastName"
-                      type="text"
-                      label={t(
-                        "page.register.form_field_lastName_label",
-                        "Last Name"
-                      )}
-                      isRequired={yupIsFieldRequired(
-                        "lastName",
-                        UserSignupValidationSchema
-                      )}
-                      settings={{
-                        placeholder: t(
-                          "page.register.form_field_lastName_placeholder",
-                          "Your last name"
-                        ),
-                      }}
-                    />
-                  </FieldRow>
-                </TwoColFieldRow>
+              <TwoColFieldRow>
                 <FieldRow>
                   <FieldInput
-                    name="email"
-                    id="email"
-                    type="email"
+                    name="firstName"
+                    id="firstName"
+                    type="text"
                     label={t(
-                      "page.register.form_field_registration_label",
-                      "Email Address"
+                      "page.register.form_field_firstName_label",
+                      "First Name"
                     )}
                     isRequired={yupIsFieldRequired(
-                      "email",
+                      "firstName",
                       UserSignupValidationSchema
                     )}
                     settings={{
                       placeholder: t(
-                        "page.register.form_field_registration_placeholder",
-                        "Please enter your email address"
+                        "page.register.form_field_firstName_placeholder",
+                        "Your first name"
                       ),
                     }}
                   />
                 </FieldRow>
                 <FieldRow>
                   <FieldInput
-                    name="password"
-                    id="password"
-                    type="password"
+                    name="lastName"
+                    id="lastName"
+                    type="text"
                     label={t(
-                      "page.register.form_field_password_label",
-                      "Your password"
+                      "page.register.form_field_lastName_label",
+                      "Last Name"
                     )}
                     isRequired={yupIsFieldRequired(
-                      "password",
+                      "lastName",
                       UserSignupValidationSchema
                     )}
                     settings={{
-                      autoComplete: "new-password",
                       placeholder: t(
-                        "page.register.form_field_password_placeholder",
-                        "Please enter your password"
+                        "page.register.form_field_lastName_placeholder",
+                        "Your last name"
                       ),
                     }}
                   />
                 </FieldRow>
-                <FieldRow>
-                  <FieldInput
-                    name="confirmPassword"
-                    id="confirmPassword"
-                    type="password"
-                    label={t(
-                      "page.passwordreset.form_field_password_confirmation_label",
-                      "Confirm your new password"
-                    )}
-                    isRequired={yupIsFieldRequired(
-                      "password",
-                      UserSignupValidationSchema
-                    )}
-                    settings={{
-                      autoComplete: "new-password",
-                      placeholder: t(
-                        "page.passwordreset.form_field_password_confirm_placeholder",
-                        "Please confirm your password"
-                      ),
-                    }}
-                  />
-                </FieldRow>
-                <FieldRow>
-                  <FieldSwitch
-                    name="acceptedTerms"
-                    label={
-                      <span>
-                        {t(
-                          "page.register.accpt_terms_and_conditions",
-                          "I do accept the terms and conditions"
-                        )}
-                      </span>
-                    }
-                    isRequired={yupIsFieldRequired(
-                      "acceptedTerms",
-                      UserSignupValidationSchema
-                    )}
-                  />
-                </FieldRow>
-                <Separator />
-                <FieldRow>
-                  <Flex justify="space-between" alignItems="center" w="100%">
-                    <Link asChild>
-                      <RouterLink to="/login">
-                        {t("page.signup.back_to_login", "Back to login")}
-                      </RouterLink>
-                    </Link>
-                    <Button
-                      loading={isSubmitting}
-                      type="submit"
-                      colorPalette="wine"
-                    >
-                      {t("page.register.form_button_submit", "Register")}
-                    </Button>
-                  </Flex>
-                </FieldRow>
-              </fieldset>
-            </form>
-          </FormProvider>
-        </AuthenticationFormContainer>
-      </AuthenticationPage>
-    </>
+              </TwoColFieldRow>
+              <FieldRow>
+                <FieldInput
+                  name="email"
+                  id="email"
+                  type="email"
+                  label={t(
+                    "page.register.form_field_registration_label",
+                    "Email Address"
+                  )}
+                  isRequired={yupIsFieldRequired(
+                    "email",
+                    UserSignupValidationSchema
+                  )}
+                  settings={{
+                    placeholder: t(
+                      "page.register.form_field_registration_placeholder",
+                      "Please enter your email address"
+                    ),
+                  }}
+                />
+              </FieldRow>
+              <FieldRow>
+                <FieldInput
+                  name="password"
+                  id="password"
+                  type="password"
+                  label={t(
+                    "page.register.form_field_password_label",
+                    "Your password"
+                  )}
+                  isRequired={yupIsFieldRequired(
+                    "password",
+                    UserSignupValidationSchema
+                  )}
+                  settings={{
+                    autoComplete: "new-password",
+                    placeholder: t(
+                      "page.register.form_field_password_placeholder",
+                      "Please enter your password"
+                    ),
+                  }}
+                />
+              </FieldRow>
+              <FieldRow>
+                <FieldInput
+                  name="confirmPassword"
+                  id="confirmPassword"
+                  type="password"
+                  label={t(
+                    "page.passwordreset.form_field_password_confirmation_label",
+                    "Confirm your new password"
+                  )}
+                  isRequired={yupIsFieldRequired(
+                    "password",
+                    UserSignupValidationSchema
+                  )}
+                  settings={{
+                    autoComplete: "new-password",
+                    placeholder: t(
+                      "page.passwordreset.form_field_password_confirm_placeholder",
+                      "Please confirm your password"
+                    ),
+                  }}
+                />
+              </FieldRow>
+              <FieldRow>
+                <FieldSwitch
+                  name="acceptedTerms"
+                  label={
+                    <span>
+                      {t(
+                        "page.register.accpt_terms_and_conditions",
+                        "I do accept the terms and conditions"
+                      )}
+                    </span>
+                  }
+                  isRequired={yupIsFieldRequired(
+                    "acceptedTerms",
+                    UserSignupValidationSchema
+                  )}
+                />
+              </FieldRow>
+              <Separator />
+              <FieldRow>
+                <Flex justify="space-between" alignItems="center" w="100%">
+                  <Link asChild>
+                    <RouterLink to="/login">
+                      {t("page.signup.back_to_login", "Back to login")}
+                    </RouterLink>
+                  </Link>
+                  <Button
+                    loading={isSubmitting}
+                    type="submit"
+                    colorPalette="wine"
+                  >
+                    {t("page.register.form_button_submit", "Register")}
+                  </Button>
+                </Flex>
+              </FieldRow>
+            </fieldset>
+          </form>
+        </FormProvider>
+      </AuthenticationFormContainer>
+    </AuthenticationPage>
   );
 };

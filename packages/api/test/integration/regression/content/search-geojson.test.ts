@@ -9,6 +9,7 @@ import { startTestApi } from "../../../support/api";
 import { getFactories, testDb } from "../../../support/db";
 import { PublishStatus } from "../../../support/factories";
 import { contentPage, contentTour } from "../../content/helpers";
+import { expectFound } from "../../../support/graphql-result";
 
 const QUICK_SEARCH = /* GraphQL */ `
   query quickSearch($search: String!, $lang: String!, $modules: [String]) {
@@ -154,7 +155,7 @@ describe("quickSearch languages", () => {
     });
     expect(res.errors).toBeUndefined();
     const titles = Object.fromEntries(
-      (res.data?.quickSearch as Result[]).flatMap((r) =>
+      (res.data.quickSearch as Result[]).flatMap((r) =>
         r.items.map((i) => [`${i.type}_${i.id}`, i.title])
       )
     );
@@ -181,9 +182,12 @@ describe("quickSearch and /geojson output", () => {
       locationIds: [loc.id],
       heroImage: true,
     });
-    const evRow = await testDb().event.findUnique({ where: { id: ev.id } });
+    const evRow = expectFound(
+      await testDb().event.findUnique({ where: { id: ev.id } }),
+      "evRow"
+    );
     await testDb().image.update({
-      where: { id: evRow!.heroImageId! },
+      where: { id: expectFound(evRow.heroImageId, "evRow.heroImageId") },
       data: {
         meta: {
           mimeType: "image/jpeg",
@@ -207,8 +211,10 @@ describe("quickSearch and /geojson output", () => {
     expect(results.map((r) => r.module).sort()).toEqual(
       [...ALL_MODULES].sort()
     );
-    const evItem = results.find((r) => r.module === "event")!
-      .items[0] as Item & {
+    const evItem = expectFound(
+      results.find((r) => r.module === "event"),
+      "evItem"
+    ).items[0] as Item & {
       locations: { id: number; meta: unknown }[];
     };
     expect(evItem.locations.map((l) => l.id)).toEqual([loc.id]);
@@ -247,7 +253,7 @@ describe("quickSearch and /geojson output", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       type: string;
-      features: Record<string, any>[];
+      features: { properties: Record<string, unknown> }[];
     };
     expect(body.type).toBe("FeatureCollection");
     expect(body.features).toHaveLength(2);

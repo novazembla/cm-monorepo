@@ -14,6 +14,7 @@ import {
   adminTableCreateNewTableState,
   type AdminTableState,
 } from "~/components/ui/admin-table-utils";
+import type { GqlVariables } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import {
   LOCATION_INDEX_ROUTE,
@@ -64,7 +65,7 @@ const renderLocations = (totalCount: number) =>
     }),
   });
 
-type Variables = Record<string, any> | undefined;
+type Variables = GqlVariables | undefined;
 
 const pager = (name: string) => page.getByRole("button", { name, exact: true });
 const pageSizeSelect = () =>

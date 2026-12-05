@@ -50,19 +50,25 @@ export interface FakeAuthTokensOptions {
   expired?: boolean;
 }
 
+/** The claims of a fake token; the fields the tests read are typed. */
+export type FakeTokenPayload = Record<string, unknown> & {
+  type: string;
+  user: AuthenticatedAppUserData;
+};
+
 let counter = 0;
 
 const base64url = (value: unknown) => {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   let binary = "";
-  bytes.forEach((b) => (binary += String.fromCharCode(b)));
+  for (const b of bytes) binary += String.fromCharCode(b);
   return btoa(binary)
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 };
 
-const fromBase64url = (part: string) => {
+const fromBase64url = (part: string): FakeTokenPayload => {
   const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
   return JSON.parse(
@@ -75,7 +81,7 @@ export const fakeJwt = (payload: Record<string, unknown>): string =>
   `${base64url({ alg: "none", typ: "JWT" })}.${base64url(payload)}.fake-signature`;
 
 /** The decoded payload of a fake (or real) JWT. */
-export const fakeTokenPayload = (token: string): Record<string, any> =>
+export const fakeTokenPayload = (token: string): FakeTokenPayload =>
   fromBase64url(token.split(".")[1]);
 
 export function fakeAuthTokens(

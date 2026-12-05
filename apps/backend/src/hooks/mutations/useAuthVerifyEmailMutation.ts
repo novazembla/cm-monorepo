@@ -3,7 +3,7 @@ import { useMutation } from "@apollo/client/react";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useAuthVerifyEmailMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
+  const [mutation, mutationResults] = useMutation<unknown>(
     authVerifyEmailMutationGQL
   );
 

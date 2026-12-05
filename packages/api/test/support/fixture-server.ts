@@ -61,7 +61,7 @@ export async function startFixtureServer(
         path: req.url ?? "/",
         headers: req.headers,
       });
-      const r = queue.length > 1 ? queue.shift()! : queue[0];
+      const r = (queue.length > 1 ? queue.shift() : undefined) ?? queue[0];
       if (r.delayMs) await new Promise((ok) => setTimeout(ok, r.delayMs));
       const payload =
         r.raw !== undefined ? r.raw : JSON.stringify(r.body ?? null);
@@ -107,7 +107,9 @@ const BERLIN = resolve(FIXTURES, "berlin-de");
 const readJson = (f: string) =>
   JSON.parse(readFileSync(resolve(BERLIN, f), "utf8"));
 
+// biome-ignore lint/suspicious/noExplicitAny: recorded JSON; each test types the part it reads
 export const loadBerlinBase = (): any => readJson("base.json");
+// biome-ignore lint/suspicious/noExplicitAny: recorded JSON; each test types the part it reads
 export const loadBerlinMeta = (): any => readJson("base.meta.json");
 export const loadBerlinIndex = (): Record<string, number | number[]> =>
   readJson("index.json");

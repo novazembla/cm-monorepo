@@ -22,11 +22,14 @@ import { sandboxPath } from "../../support/sandbox";
 import { ago, days } from "../../support/time";
 
 const spawned = vi.hoisted(
-  () => [] as { cmd: string; args: string[]; options: any }[]
+  () => [] as { cmd: string; args: string[]; options: unknown }[]
 );
 
-const fakeSpawn = (cmd: string, args: string[], options: any) => {
-  const child: any = new EventEmitter();
+const fakeSpawn = (cmd: string, args: string[], options: unknown) => {
+  const child = new EventEmitter() as EventEmitter & {
+    unref: () => void;
+    pid: number;
+  };
   child.unref = () => undefined;
   child.pid = 0;
   spawned.push({ cmd, args, options });
@@ -34,11 +37,11 @@ const fakeSpawn = (cmd: string, args: string[], options: any) => {
 };
 
 vi.mock("child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 vi.mock("node:child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 

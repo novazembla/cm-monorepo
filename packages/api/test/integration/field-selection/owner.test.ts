@@ -31,23 +31,34 @@ const nameOf = (role: "contributor" | "editor") => {
   return { id: u.id, firstName: u.firstName, lastName: u.lastName };
 };
 
+type Answer = {
+  events?: { events?: unknown };
+  event?: unknown;
+  locations?: { locations?: unknown };
+  location?: unknown;
+  tours?: { tours?: unknown };
+  tour?: unknown;
+  pages?: { pages?: unknown };
+  page?: unknown;
+};
+
 /** One published record per model, with the document that lists and the one that reads it alone. */
 const MODELS = [
   {
     name: "Event",
     seed: (ownerId: number) => getFactories().event({ ownerId }),
     list: `query { events { events { id ${OWNER} } } }`,
-    pick: (data: any) => data?.events?.events,
+    pick: (data: Answer | undefined) => data?.events?.events,
     single: `query ($id: Int!) { event(id: $id) { id ${OWNER} } }`,
-    one: (data: any) => data?.event,
+    one: (data: Answer | undefined) => data?.event,
   },
   {
     name: "Location",
     seed: (ownerId: number) => getFactories().location({ ownerId }),
     list: `query { locations { locations { id ${OWNER} } } }`,
-    pick: (data: any) => data?.locations?.locations,
+    pick: (data: Answer | undefined) => data?.locations?.locations,
     single: `query ($id: Int!) { location(id: $id) { id ${OWNER} } }`,
-    one: (data: any) => data?.location,
+    one: (data: Answer | undefined) => data?.location,
   },
   {
     name: "Tour",
@@ -59,17 +70,17 @@ const MODELS = [
       return tour;
     },
     list: `query { tours { tours { id ${OWNER} } } }`,
-    pick: (data: any) => data?.tours?.tours,
+    pick: (data: Answer | undefined) => data?.tours?.tours,
     single: `query ($id: Int!) { tour(id: $id) { id ${OWNER} } }`,
-    one: (data: any) => data?.tour,
+    one: (data: Answer | undefined) => data?.tour,
   },
   {
     name: "Page",
     seed: (ownerId: number) => getFactories().page({ ownerId }),
     list: `query { pages { pages { id ${OWNER} } } }`,
-    pick: (data: any) => data?.pages?.pages,
+    pick: (data: Answer | undefined) => data?.pages?.pages,
     single: `query ($id: Int!) { page(id: $id) { id ${OWNER} } }`,
-    one: (data: any) => data?.page,
+    one: (data: Answer | undefined) => data?.page,
   },
 ] as const;
 
@@ -407,9 +418,9 @@ describe("owner in a mutation answer", () => {
       ownerId: getBaseline().users.contributor.id,
       status: PublishStatus.DRAFT,
     });
-    const row = (await testDb().location.findUnique({
+    const row = await testDb().location.findUniqueOrThrow({
       where: { id: loc.id },
-    }))!;
+    });
 
     const res = await run(
       `mutation ($id: Int!, $data: LocationUpsertInput!) { locationUpdate(id: $id, data: $data) { id ${OWNER} } }`,

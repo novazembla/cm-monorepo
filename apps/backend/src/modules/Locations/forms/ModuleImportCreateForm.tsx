@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
+import type { AnyObjectSchema } from "yup";
 import { Alert } from "@chakra-ui/react";
 import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { useTranslation } from "react-i18next";
@@ -10,27 +12,24 @@ export const ModuleImportCreateForm = ({
   // validationSchema,
   // setActiveUploadCounter,
 }: {
-  data?: any;
-  errors?: any;
-  validationSchema: any;
+  data?: unknown;
+  errors?: unknown;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
 }) => {
   const { t } = useTranslation();
 
   return (
     <>
       {action === "create" && (
-        <>
-          <Alert.Root borderRadius="lg">
-            <AlertIndicator />
-            {t(
-              "form.info.pleasesafedraft",
-              "Please save a draft to unlock further functionality"
-            )}
-          </Alert.Root>
-        </>
+        <Alert.Root borderRadius="lg">
+          <AlertIndicator />
+          {t(
+            "form.info.pleasesafedraft",
+            "Please save a draft to unlock further functionality"
+          )}
+        </Alert.Root>
       )}
       <FieldRow>
         <FieldInput

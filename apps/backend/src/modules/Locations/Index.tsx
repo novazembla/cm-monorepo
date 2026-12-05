@@ -4,13 +4,12 @@ import { useTranslation } from "react-i18next";
 import { locationDeleteMutationGQL, PublishStatus } from "@culturemap/core";
 import { gql } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import type * as yup from "yup";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -31,18 +30,20 @@ import { ModuleDataExportCreateSchema } from "./forms";
 
 import {
   AdminTable,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableMultiLangCell,
   AdminTablePublishStatusCell,
   AdminTableDateCell,
-  AdminTableSortBy,
+  type AdminTableSortBy,
   OwnerImageCell,
 } from "~/components/ui";
 import { config } from "~/config";
+import type { TaxonomyQueryResult } from "~/types/gql";
 import { chakra, Button, Box, Flex, Separator } from "@chakra-ui/react";
 
 const locationsQueryGQL = gql`
@@ -107,7 +108,11 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchPageIndex: number | undefined = undefined;
+let refetchPageIndex: number | undefined;
+
+type LocationsQueryResult = TaxonomyQueryResult & {
+  locations: { locations: AdminTableRow[]; totalCount: number };
+};
 
 const statusFilter = [
   PublishStatus.DRAFT,
@@ -136,21 +141,18 @@ export const LocationsIndex = () => {
     ({ router }) => router.router.previous
   );
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     defaultValues: {
-      ...tableState.statusFilter.reduce((acc: any, s: PublishStatus) => {
-        return {
-          ...acc,
-          [`filter_status_${s}`]: true,
-        };
-      }, {}),
-      ...tableState.taxFilter.reduce((acc: any, t: number) => {
-        return {
-          ...acc,
-          [`tax_${t}`]: true,
-        };
-      }, {}),
+      ...Object.fromEntries(
+        tableState.statusFilter.map((s: PublishStatus) => [
+          `filter_status_${s}`,
+          true,
+        ])
+      ),
+      ...Object.fromEntries(
+        tableState.taxFilter.map((t: number) => [`tax_${t}`, true])
+      ),
       and: !!tableState.and,
       title: undefined,
     },
@@ -163,18 +165,15 @@ export const LocationsIndex = () => {
 
   const resetFilter = useCallback(() => {
     reset({
-      ...statusFilter.reduce((acc: any, s: PublishStatus) => {
-        return {
-          ...acc,
-          [`filter_status_${s}`]: intitalTableState.statusFilter.includes(s),
-        };
-      }, {}),
-      ...intitalTableState.taxFilter.reduce((acc: any, t: number) => {
-        return {
-          ...acc,
-          [`tax_${t}`]: true,
-        };
-      }, {}),
+      ...Object.fromEntries(
+        statusFilter.map((s) => [
+          `filter_status_${s}`,
+          intitalTableState.statusFilter.includes(s),
+        ])
+      ),
+      ...Object.fromEntries(
+        intitalTableState.taxFilter.map((t) => [`tax_${t}`, true])
+      ),
       and: !!intitalTableState.and,
     });
   }, [reset]);
@@ -189,9 +188,8 @@ export const LocationsIndex = () => {
 
   const [isRefetching, setIsRefetching] = useState(false);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    locationsQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<LocationsQueryResult>(locationsQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(
         tableState,
@@ -199,8 +197,7 @@ export const LocationsIndex = () => {
         i18n.language,
         config.activeLanguages
       ),
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -288,7 +285,7 @@ export const LocationsIndex = () => {
         canEdit: (cell, appUser) =>
           appUser?.can("locationUpdate") ||
           (appUser.can("locationUpdateOwn") &&
-            appUser.id === (cell?.row?.original as any)?.ownerId),
+            appUser.id === cell?.row?.original?.ownerId),
         editPath: `${moduleRootPath}/update/:id`,
         editButtonLabel: t("module.locations.button.edit", "Edit location"),
         // editButtonComponent: undefined,
@@ -297,7 +294,7 @@ export const LocationsIndex = () => {
         canDelete: (cell, appUser) =>
           appUser?.can("locationDelete") ||
           (appUser.can("locationDeleteOwn") &&
-            appUser.id === (cell?.row?.original as any)?.ownerId),
+            appUser.id === cell?.row?.original?.ownerId),
         deleteButtonLabel: t(
           "module.locations.button.delete",
           "Delete location"
@@ -350,17 +347,16 @@ export const LocationsIndex = () => {
     return doRefetch;
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "locations",
-    "locations"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(
+      data,
+      previousData,
+      loading,
+      "locations",
+      "locations"
+    );
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleDataExportCreateSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
 
     try {

@@ -46,7 +46,7 @@ const watchPollInterval = () => {
   window.setInterval = ((
     handler: TimerHandler,
     ms?: number,
-    ...args: any[]
+    ...args: unknown[]
   ) => {
     const id = faked.set(handler, ms, ...args);
     if (ms === POLL_INTERVAL_MS) alive.add(id);

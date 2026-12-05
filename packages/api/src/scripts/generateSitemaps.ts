@@ -9,8 +9,8 @@ import {
   startOfBerlinDay,
   tourStopOrderBy,
 } from "../dao/index.js";
-import path from "path";
-import fs from "fs";
+import path from "node:path";
+import fs from "node:fs";
 
 import { getApiConfig } from "../config/index.js";
 import type { ApiPrismaClient } from "../db/client.js";
@@ -18,6 +18,12 @@ import { createPrismaClient } from "../db/client.js";
 import { ensureDir, runJobCli } from "./lib/jobRun.js";
 
 const SITEMAP_SIZE = 1000;
+
+/** A row of a sitemap query: the translated slug columns come from a computed select. */
+type SitemapItem = { id: number; slug_de: string; slug_en: string };
+type SitemapTour = SitemapItem & {
+  tourStops: Parameters<typeof publicTourStops>[0];
+};
 
 /** Delete step, exported so it can be called on its own: removes every file in `folder` except index.html. */
 export const removeOldSitemaps = (folder: string) => {
@@ -52,7 +58,7 @@ export const buildSitemaps = async (
     let currentFileIndex = 1;
 
     while (processedCount < count) {
-      const items: any[] = await prisma.page.findMany({
+      const items = (await prisma.page.findMany({
         take: SITEMAP_SIZE,
         where: {
           status: PublishStatus.PUBLISHED,
@@ -69,7 +75,7 @@ export const buildSitemaps = async (
           id: true,
           ...daoSharedGetTranslatedSelectColumns(["slug"]),
         },
-      });
+      })) as SitemapItem[];
 
       if (items?.length) {
         processedCount += items.length;
@@ -118,7 +124,7 @@ export const buildSitemaps = async (
     let currentFileIndex = 1;
 
     while (processedCount < count) {
-      const items: any[] = await prisma.location.findMany({
+      const items = (await prisma.location.findMany({
         take: SITEMAP_SIZE,
         where: {
           status: PublishStatus.PUBLISHED,
@@ -135,7 +141,7 @@ export const buildSitemaps = async (
           id: true,
           ...daoSharedGetTranslatedSelectColumns(["slug"]),
         },
-      });
+      })) as SitemapItem[];
 
       if (items?.length) {
         processedCount += items.length;
@@ -184,7 +190,7 @@ export const buildSitemaps = async (
     let currentFileIndex = 1;
 
     while (processedCount < count) {
-      const items: any[] = await prisma.event.findMany({
+      const items = (await prisma.event.findMany({
         take: SITEMAP_SIZE,
         where: {
           ...eventsListed,
@@ -201,7 +207,7 @@ export const buildSitemaps = async (
           id: true,
           ...daoSharedGetTranslatedSelectColumns(["slug"]),
         },
-      });
+      })) as SitemapItem[];
 
       if (items?.length) {
         processedCount += items.length;
@@ -243,7 +249,7 @@ export const buildSitemaps = async (
     let currentFileIndex = 1;
 
     while (processedCount < count) {
-      const items: any[] = await prisma.tour.findMany({
+      const items = (await prisma.tour.findMany({
         take: SITEMAP_SIZE,
         where: {
           status: PublishStatus.PUBLISHED,
@@ -260,7 +266,7 @@ export const buildSitemaps = async (
           id: true,
           ...daoSharedGetTranslatedSelectColumns(["slug"]),
         },
-      });
+      })) as SitemapItem[];
 
       if (items?.length) {
         processedCount += items.length;
@@ -314,7 +320,7 @@ export const buildSitemaps = async (
   let lastTourId = 0;
 
   for (;;) {
-    const tours: any[] = await prisma.tour.findMany({
+    const tours = (await prisma.tour.findMany({
       take: SITEMAP_SIZE,
       where: {
         status: PublishStatus.PUBLISHED,
@@ -340,7 +346,7 @@ export const buildSitemaps = async (
           },
         },
       },
-    });
+    })) as SitemapTour[];
 
     if (!tours.length) break;
 
@@ -441,7 +447,7 @@ const doChores = async () => {
     fs.rmSync(replaced, { recursive: true, force: true });
 
     console.log("Sitemap(s): generated");
-  } catch (err: any) {
+  } catch (err) {
     console.error(err);
     // a build that failed leaves the sitemaps in place; its half-built copy goes
     fs.rmSync(building, { recursive: true, force: true });

@@ -141,7 +141,12 @@ describe("Locations Update: gallery images", () => {
       "the locationUpdate call"
     ).variables.data.images.update;
     expect(
-      update.map((u: any) => [u.where.id, u.data.orderNumber, u.data.alt_de])
+      update.map(
+        (u: {
+          where: { id: number };
+          data: { orderNumber: number; alt_de: string };
+        }) => [u.where.id, u.data.orderNumber, u.data.alt_de]
+      )
     ).toEqual([
       [303, 0, "Bild 303"],
       [302, 1, "Bild 302"],

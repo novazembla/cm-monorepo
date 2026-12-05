@@ -7,6 +7,8 @@
  * - packages/api/src/services/serviceEmail.ts › sendResetPasswordEmail
  * - packages/api/src/services/serviceEmail.ts › sendEmail
  */
+import type Mail from "nodemailer/lib/mailer";
+import type { ApiConfigOverwrite } from "../../../src/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 beforeEach(() => {
@@ -15,11 +17,11 @@ beforeEach(() => {
 
 const load = async (defaultLanguage: string) => {
   const config = await import("../../../src/config");
-  config.updateApiConfig({ defaultLanguage } as any);
+  config.updateApiConfig({ defaultLanguage } as ApiConfigOverwrite);
   const email = await import("../../../src/services/serviceEmail");
   const sendMail = vi
     .spyOn(email.default.transport, "sendMail")
-    .mockResolvedValue({} as any);
+    .mockResolvedValue({} as never);
   const { baseUrl, email: mailConfig, appName } = config.getApiConfig();
   return { email, sendMail, baseUrl, mailConfig, appName };
 };
@@ -29,13 +31,13 @@ describe("verification mail", () => {
     const { email, sendMail, baseUrl, mailConfig, appName } = await load("en");
 
     await email.sendEmailConfirmationEmail(
-      "backend" as any,
+      "backend",
       "new@test.local",
       "verify-123"
     );
 
     expect(sendMail).toHaveBeenCalledTimes(1);
-    const msg: any = sendMail.mock.calls[0][0];
+    const msg = sendMail.mock.calls[0][0] as Mail.Options;
     expect(msg.to).toBe("new@test.local");
     expect(msg.from).toBe(mailConfig.from);
     expect(msg.subject).toBe(
@@ -52,12 +54,12 @@ describe("verification mail", () => {
     const { email, sendMail, baseUrl, mailConfig, appName } = await load("de");
 
     await email.sendEmailConfirmationEmail(
-      "backend" as any,
+      "backend",
       "new@test.local",
       "verify-123"
     );
 
-    const msg: any = sendMail.mock.calls[0][0];
+    const msg = sendMail.mock.calls[0][0] as Mail.Options;
     expect(msg.subject).toBe(
       `${mailConfig.subjectPrefix} Bitte bestätigen Sie Ihre Email Adresse`
     );
@@ -75,12 +77,12 @@ describe("password reset mail", () => {
     const { email, sendMail, baseUrl, mailConfig } = await load("en");
 
     await email.sendResetPasswordEmail(
-      "backend" as any,
+      "backend",
       "editor@test.local",
       "reset-123"
     );
 
-    const msg: any = sendMail.mock.calls[0][0];
+    const msg = sendMail.mock.calls[0][0] as Mail.Options;
     expect(msg.to).toBe("editor@test.local");
     expect(msg.subject).toBe(
       `${mailConfig.subjectPrefix} Password reset requested`

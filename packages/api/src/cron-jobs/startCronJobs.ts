@@ -72,11 +72,12 @@ export const startCronJobs = (): StartedCronJobs => {
   return {
     jobs,
     stop: () => {
-      cronJobDbClearItems.stop();
-      cronJobDbImageResize.stop();
-      cronJobDbHouseKeeping.stop();
-      cronJobGenerateSitemaps.stop();
-      cronJobImportCalendar.stop();
+      // stop() may return a promise that settles when a running tick ends; the caller's stop is synchronous and does not wait for it
+      void cronJobDbClearItems.stop();
+      void cronJobDbImageResize.stop();
+      void cronJobDbHouseKeeping.stop();
+      void cronJobGenerateSitemaps.stop();
+      void cronJobImportCalendar.stop();
     },
   };
 };

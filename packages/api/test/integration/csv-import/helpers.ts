@@ -54,7 +54,7 @@ export interface ImportRead {
   warnings: string[];
   errors: string[];
   mapping: MappingEntry[];
-  file: { id: number; meta: any } | null;
+  file: { id: number; meta: unknown } | null;
 }
 
 export const api = (): Promise<TestApi> => startTestApi();
@@ -138,7 +138,7 @@ export async function prepareImport(o: {
   return {
     importId,
     mapping,
-    filePath: (fileRow?.meta as any)?.originalFilePath,
+    filePath: (fileRow?.meta as { originalFilePath: string })?.originalFilePath,
   };
 }
 
@@ -235,7 +235,11 @@ export function mappingForCsv(csvText: string): MappingEntry[] {
               (label) => label.toLowerCase() === t.toLowerCase()
             )
           );
-    const headerKey = key ?? `unknown-${(unknown += 1)}`;
+    let headerKey = key;
+    if (headerKey === undefined) {
+      unknown += 1;
+      headerKey = `unknown-${unknown}`;
+    }
     acc.push({ header: t, headerKey, row: values[i] ?? "", match: headerKey });
     return acc;
   }, [] as MappingEntry[]);

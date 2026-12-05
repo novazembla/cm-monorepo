@@ -9,7 +9,7 @@ export enum PluginHooksEnum {
 export interface Plugin {
   name: string;
   scope: PluginScopes;
-  hooks: { [key in PluginHooksEnum]?: Function };
+  hooks: { [key in PluginHooksEnum]?: (...args: never[]) => unknown };
 }
 
 export interface Plugins {

@@ -21,8 +21,13 @@ export const useImageStatusPoll = (
 ): [undefined | ImageStatus, undefined | ApiImageMetaInformation] => {
   const [statusInformation, setStatusInformation] = useState(defaultState);
 
-  const [triggerPoll, { data, loading, error }] =
-    useLazyQuery<any>(imageStatusGQL);
+  const [triggerPoll, { data, loading, error }] = useLazyQuery<{
+    imageStatus?: {
+      id?: number;
+      status?: ImageStatus;
+      meta?: ApiImageMetaInformation;
+    };
+  }>(imageStatusGQL);
 
   let runPoll = true;
 

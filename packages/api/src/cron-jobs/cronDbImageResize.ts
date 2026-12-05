@@ -15,9 +15,9 @@ export async function cronDbImageResize() {
       `[CRON:cronDbImageResize]: Triggered image resize script: ${apiConfig.packageBaseDir}/dist/scripts/dbConvertImages.js`
     );
     logger.info("[CRON:cronDbImageResize]: ran cron job");
-  } catch (Err: any) {
+  } catch (Err) {
     logger.error(
-      `[CRON:cronDbImageResize]: Failed to run cron job. ${Err.name} ${Err.message}`
+      `[CRON:cronDbImageResize]: Failed to run cron job. ${(Err as Error).name} ${(Err as Error).message}`
     );
   }
 }

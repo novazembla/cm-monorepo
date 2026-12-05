@@ -48,10 +48,12 @@ async function findAnyTag(httpUrl: string, subject: string): Promise<string[]> {
   const query = encodeURIComponent(`subject:"${subject}"`);
   const res = await fetch(`${httpUrl}/api/v1/search?query=${query}&limit=50`);
   if (!res.ok) throw new Error(`mailpit search: HTTP ${res.status}`);
-  const body: any = await res.json();
+  const body = (await res.json()) as {
+    messages?: { Subject: string; ID: string }[];
+  };
   return (body.messages ?? [])
-    .filter((m: any) => m.Subject === subject)
-    .map((m: any) => m.ID);
+    .filter((m) => m.Subject === subject)
+    .map((m) => m.ID);
 }
 
 describe("smoke: mail capture isolation in the shared Mailpit", () => {

@@ -45,7 +45,7 @@ async function importOne(day: string, from: string, to: string) {
     )
   );
   const e = await eventFor(EVENT_ID);
-  if (!e || e.dates.length !== 1)
+  if (e?.dates.length !== 1)
     throw new Error(
       `setup: expected one imported date, got ${e?.dates.length}`
     );

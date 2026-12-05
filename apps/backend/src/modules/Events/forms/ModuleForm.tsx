@@ -15,10 +15,19 @@ import {
 } from "@chakra-ui/react";
 import { AlertIndicator } from "~/components/chakra/AlertIndicator";
 import { useFormContext, useFieldArray, Controller } from "react-hook-form";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { PublishStatus } from "@culturemap/core";
+import type { AnyObjectSchema } from "yup";
 import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 
 import { yupIsFieldRequired } from "~/validation";
+import type {
+  AdminImage,
+  AdminTerm,
+  MultiLangText,
+  TaxonomyQueryResult,
+} from "~/types/gql";
 import type {
   PlaceTaxonomy,
   PlaceTaxonomyTerm,
@@ -56,7 +65,52 @@ import {
   newDateRow,
 } from "./eventDateRows";
 
-const parseDateToTime = (t: any, fallback: string) => {
+/** What the event update query returns (the create form only reads the taxonomies). */
+export type EventQueryResult = TaxonomyQueryResult & {
+  event?: {
+    id: number;
+    title?: MultiLangText;
+    slug?: MultiLangText;
+    description?: MultiLangText;
+    metaDesc?: MultiLangText;
+    status: PublishStatus;
+    address?: string;
+    fullAddress?: Record<string, unknown> | null;
+    directions?: string;
+    hasOwnPlace?: boolean;
+    lat?: number;
+    lng?: number;
+    placeTerms?: { id: number }[] | null;
+    organiser?: string;
+    isFree?: boolean;
+    ticketFee?: string;
+    isImported?: boolean;
+    meta?: {
+      isSuggestion?: boolean;
+      suggestionSubmittersName?: string;
+      suggestionSubmittersEmail?: string;
+      suggestionSubmittersPhone?: string;
+      suggestionComments?: string;
+      suggestionTandC?: boolean;
+      suggestionIsOwner?: boolean;
+      suggestionImageRightsConfirmation?: boolean;
+    } | null;
+    socialMedia?: Record<string, string | undefined> | null;
+    ownerId: number;
+    terms?: AdminTerm[];
+    primaryTerms?: AdminTerm[];
+    dates?: { id?: number; date: string; begin: string; end: string }[] | null;
+    locations?: { id: number; title: MultiLangText }[] | null;
+    heroImage?: AdminImage | null;
+  } | null;
+  adminUsers?: { id: number; firstName: string; lastName: string }[];
+};
+
+// the stored values of a date row as the form holds them
+type DateRowValues = { date?: unknown; begin?: unknown; end?: unknown };
+type DateFieldErrors = { dates?: { end?: { message?: string } }[] };
+
+const parseDateToTime = (t: unknown, fallback: string) => {
   try {
     return isValidDate(t)
       ? t.toLocaleTimeString(i18n.language, {
@@ -65,7 +119,7 @@ const parseDateToTime = (t: any, fallback: string) => {
           minute: "2-digit",
         })
       : fallback;
-  } catch (err) {
+  } catch {
     // do noting
   }
 
@@ -81,11 +135,10 @@ export const ModuleForm = ({
   fixedPlaceTerm,
   placeTaxonomiesFailed = false,
 }: {
-  data?: any;
-  validationSchema: any;
+  data?: EventQueryResult;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
   /** the taxonomies mapped for places, with the fixed term of event locations left out of their terms */
   placeTaxonomies?: PlaceTaxonomy[];
   /** the term every event location carries (setting `eventPlaceTermId`), shown as read-only text */
@@ -97,7 +150,8 @@ export const ModuleForm = ({
 
   const { t } = useTranslation();
 
-  let updateActions;
+  let updateActions: ReactNode;
+  const event = data?.event;
 
   const {
     formState: { errors },
@@ -116,22 +170,22 @@ export const ModuleForm = ({
   });
 
   if (action === "update") {
-    if (data?.adminUsers) {
+    if (data?.adminUsers && event) {
       updateActions = (
         <>
           <Separator mt="10" />
           <TwoColFieldRow>
             <FieldRow>
               <FieldPublishStatusSelect
-                ownerId={data.event.ownerId}
+                ownerId={event.ownerId}
                 module="event"
-                status={data?.event?.status}
+                status={event.status}
               />
             </FieldRow>
             <FieldRow>
               <FieldOwnerSelect
                 subject="Event"
-                record={data.event}
+                record={event}
                 users={data.adminUsers}
                 isRequired={yupIsFieldRequired("ownerId", validationSchema)}
               />
@@ -268,7 +322,7 @@ export const ModuleForm = ({
         </FieldRow>
       )}
       {updateActions}
-      {data && data?.moduleTaxonomies && (
+      {data?.moduleTaxonomies && (
         <>
           <Separator mt="10" />
           <FieldModuleTaxonomies data={data} />
@@ -602,10 +656,9 @@ export const ModuleForm = ({
           </Table.Header>
           <tbody>
             {fields.map((f, index) => {
-              const field = f as any;
-              const endError = (errors as any)?.dates?.[index]?.end?.message as
-                | string
-                | undefined;
+              const field = f as DateRowValues;
+              const endError = (errors as DateFieldErrors)?.dates?.[index]?.end
+                ?.message;
               return (
                 <tr key={f.fieldId}>
                   <Table.Cell pl="0" borderColor="gray.300">
@@ -671,7 +724,7 @@ export const ModuleForm = ({
                           const time = parseDateToTime(value, "10:00");
                           return (
                             <TimeField
-                              onChange={(event, time) => {
+                              onChange={(_event, time) => {
                                 onChange(
                                   atTime(
                                     getValues(`dates[${index}].date`),
@@ -706,7 +759,7 @@ export const ModuleForm = ({
                           const time = parseDateToTime(value, "18:00");
                           return (
                             <TimeField
-                              onChange={(event, time) => {
+                              onChange={(_event, time) => {
                                 // an overnight end keeps its own day; a stored end that is no date
                                 // (the field then shows its default value) is built on the row's day
                                 const stored = getValues(`dates[${index}].end`);

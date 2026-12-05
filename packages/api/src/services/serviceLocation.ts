@@ -13,8 +13,10 @@ import {
   geocodingGetAddressCandidates,
   geocodingGetBestMatchingLocation,
 } from "../utils/geocoding/index.js";
+import type { Address } from "../types/index.js";
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { SuggestionInput } from "./serviceEvent.js";
 import { sendEmail } from "./serviceEmail.js";
 import { getSettings } from "./serviceSetting.js";
 
@@ -53,7 +55,7 @@ Ihr ${apiConfig.appName} Team`;
 };
 
 export const locationSuggestionCreate = async (
-  data: any
+  data: SuggestionInput & { address?: Address }
 ): Promise<Location> => {
   const locationOwner = await daoUserQueryFirst(defineSystemAbility(), {
     ownsSubmittedSuggestions: true,
@@ -70,7 +72,10 @@ export const locationSuggestionCreate = async (
   // the relation inputs are checked first; the image is claimed in the transaction below, together with the location
   parseSuggestionInput("Location", data);
 
-  const geoCodeCandidates = await geocodingGetAddressCandidates(data.address);
+  const geoCodeCandidates = await geocodingGetAddressCandidates(
+    // without an address the geocoders answer no candidates
+    data.address as Address
+  );
   const point = geocodingGetBestMatchingLocation(
     geoCodeCandidates,
     data?.address?.postCode ?? ""

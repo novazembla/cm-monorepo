@@ -18,8 +18,8 @@ const lorem = new LoremIpsum({
   },
 });
 
-const getRandomElements = (arr: any[], n: number) => {
-  const result = new Array(n);
+const getRandomElements = <T>(arr: T[], n: number): T[] => {
+  const result: T[] = new Array(n);
   let len = arr.length;
   const taken = new Array(len);
 
@@ -40,14 +40,17 @@ const getRandomElements = (arr: any[], n: number) => {
   return result.filter((element) => element);
 };
 
-const daoSharedGenerateFullText = (data: any, keys: string[]) => {
+const daoSharedGenerateFullText = (
+  data: Record<string, unknown>,
+  keys: string[]
+) => {
   return keys.reduce((fullText: string, key) => {
     if (!(key in data)) return fullText;
 
     if (typeof data[key] !== "object") return fullText;
 
-    return `${fullText} ${Object.keys(data[key])
-      .map((oKey) => data[key][oKey])
+    return `${fullText} ${Object.keys(data[key] as Record<string, unknown>)
+      .map((oKey) => (data[key] as Record<string, unknown>)[oKey])
       .join("\n")}`;
   }, "");
 };

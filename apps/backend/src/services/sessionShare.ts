@@ -106,10 +106,10 @@ const readMessage = (
   if (message.preview !== null && !isToken(message.preview)) return null;
 
   const payload = authentication.getTokenPayload(message.access);
-  if (!payload || payload.type !== "access") return null;
+  if (payload?.type !== "access") return null;
   if (message.preview) {
     const previewPayload = authentication.getTokenPayload(message.preview);
-    if (!previewPayload || previewPayload.type !== "preview") return null;
+    if (previewPayload?.type !== "preview") return null;
   }
 
   // a message that arrives late or out of order must not replace a newer token
@@ -138,7 +138,9 @@ const adopt = ({
   adopted += 1;
   const waiting = waiters;
   waiters = [];
-  waiting.forEach((w) => w());
+  waiting.forEach((w) => {
+    w();
+  });
 };
 
 const onMessage = (event: MessageEvent) => {

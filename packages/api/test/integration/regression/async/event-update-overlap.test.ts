@@ -36,7 +36,7 @@ async function twoSaves() {
     ...form,
     dates: [dateRow(berlin, "2030-07-20", "19:00", "22:00")],
   });
-  const save = (data: Record<string, any>) =>
+  const save = (data: Record<string, unknown>) =>
     api.gql(eventUpdateMutationGQL, { id: ev.id, data }, { as: editor });
   return { ev, save, first, second };
 }

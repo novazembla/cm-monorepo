@@ -17,18 +17,18 @@ export const authorizeApiUser = (
   // has no valid access token but a valid refresh cookie is not served,
   // because the admin app must refresh its token first.
   if (
-    !!!doingRefresh &&
+    !doingRefresh &&
     allowPassThrough &&
     (ctx.tokenInfo.validAccessTokenProvided ||
       !ctx.tokenInfo.validRefreshTokenProvided)
   )
     return true;
 
-  if (!!doingRefresh && !ctx.tokenInfo.validRefreshTokenProvided)
+  if (doingRefresh && !ctx.tokenInfo.validRefreshTokenProvided)
     throw authorizationRejected();
 
   if (
-    !!!doingRefresh &&
+    !doingRefresh &&
     !ctx.tokenInfo.validAccessTokenProvided &&
     ctx.tokenInfo.validRefreshTokenProvided
   )

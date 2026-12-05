@@ -4,8 +4,13 @@
  * setting, so the centre of `mapOuterBounds` is used). The provider is a loopback stub.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getApiConfig, updateApiConfig } from "../../../src/config";
+import {
+  type ApiConfigOverwrite,
+  getApiConfig,
+  updateApiConfig,
+} from "../../../src/config";
 import { geocodingGetAddressCandidates } from "../../../src/utils/geocoding";
+import { expectFound } from "../../support/graphql-result";
 import {
   featureCollection,
   startGeocoderStub,
@@ -18,6 +23,33 @@ const DEFAULT_URLS = {
   komoot: "https://photon.komoot.io/api/",
 };
 
+type CandidateArgs = Parameters<typeof geocodingGetAddressCandidates>;
+
+/** The fake Prisma client: no centre of gravity setting. */
+const fakePrisma = () =>
+  ({
+    setting: { findFirst: async () => null },
+  }) as unknown as CandidateArgs[1];
+
+const ALEXANDERPLATZ = {
+  street1: "Alexanderplatz",
+  city: "Berlin",
+} as CandidateArgs[0];
+
+interface Candidate {
+  properties: { distance: number; title?: string };
+}
+
+/** The centre of the configured outer bounds. */
+const outerBoundsCenter = () => {
+  const b = getApiConfig().mapOuterBounds;
+  const coordinate = (key: "lat" | "lng") =>
+    (expectFound(b[0][key], `bounds ${key}`) +
+      expectFound(b[1][key], `bounds ${key}`)) /
+    2;
+  return { lat: coordinate("lat"), lng: coordinate("lng") };
+};
+
 const saved = {
   urls: { ...getApiConfig().geoCodingBaseUrls },
   provider: { ...getApiConfig().geoCodingProvider },
@@ -28,8 +60,8 @@ afterEach(async () => {
   updateApiConfig({
     geoCodingBaseUrls: saved.urls,
     geoCodingProvider: saved.provider,
-  } as any);
-  while (stubs.length) await stubs.pop()!.close();
+  } as ApiConfigOverwrite);
+  for (let stub = stubs.pop(); stub; stub = stubs.pop()) await stub.close();
 });
 
 describe("geocoder config", () => {
@@ -37,7 +69,7 @@ describe("geocoder config", () => {
     expect(getApiConfig().geoCodingBaseUrls).toEqual(DEFAULT_URLS);
     updateApiConfig({
       geoCodingBaseUrls: { nominatim: "http://127.0.0.1:1/" },
-    } as any);
+    } as ApiConfigOverwrite);
     expect(getApiConfig().geoCodingBaseUrls).toEqual({
       ...DEFAULT_URLS,
       nominatim: "http://127.0.0.1:1/",
@@ -47,11 +79,7 @@ describe("geocoder config", () => {
 
 describe("geocodingGetAddressCandidates distance sort", () => {
   it("returns the candidates ordered by distance to the centre, nearest first", async () => {
-    const b = getApiConfig().mapOuterBounds;
-    const center = {
-      lat: (b[0].lat! + b[1].lat!) / 2,
-      lng: (b[0].lng! + b[1].lng!) / 2,
-    };
+    const center = outerBoundsCenter();
     // ten points inside the bounds, at increasing distance north of the centre, shuffled
     const offsets = [0.07, 0.01, 0.09, 0.03, 0.1, 0.05, 0.02, 0.08, 0.04, 0.06];
     const points = offsets.map((d) => ({
@@ -66,17 +94,15 @@ describe("geocodingGetAddressCandidates distance sort", () => {
     updateApiConfig({
       geoCodingBaseUrls: { nominatim: stub.url },
       geoCodingProvider: { autocomplete: "nominatim", import: "nominatim" },
-    } as any);
-    const prisma: any = { setting: { findFirst: async () => null } };
+    } as ApiConfigOverwrite);
+    const prisma = fakePrisma();
 
-    const res: any = await geocodingGetAddressCandidates(
-      { street1: "Alexanderplatz", city: "Berlin" } as any,
+    const res = (await geocodingGetAddressCandidates(
+      ALEXANDERPLATZ,
       prisma
-    );
+    )) as unknown as { geojson: { features: Candidate[] } };
 
-    const distances = res.geojson.features.map(
-      (f: any) => f.properties.distance
-    );
+    const distances = res.geojson.features.map((f) => f.properties.distance);
     expect(distances).toHaveLength(10);
     expect(distances).toEqual(
       [...distances].sort((x: number, y: number) => x - y)
@@ -85,11 +111,7 @@ describe("geocodingGetAddressCandidates distance sort", () => {
   });
 
   it("the distance comparator orders a farther candidate after a nearer one", async () => {
-    const b = getApiConfig().mapOuterBounds;
-    const center = {
-      lat: (b[0].lat! + b[1].lat!) / 2,
-      lng: (b[0].lng! + b[1].lng!) / 2,
-    };
+    const center = outerBoundsCenter();
     const points = [0.05, 0.01, 0.03].map((d) => ({
       lat: center.lat + d,
       lng: center.lng,
@@ -102,29 +124,33 @@ describe("geocodingGetAddressCandidates distance sort", () => {
     updateApiConfig({
       geoCodingBaseUrls: { nominatim: stub.url },
       geoCodingProvider: { autocomplete: "nominatim", import: "nominatim" },
-    } as any);
-    const prisma: any = { setting: { findFirst: async () => null } };
+    } as ApiConfigOverwrite);
+    const prisma = fakePrisma();
 
     // capture the comparator the geocoding code hands to Array.prototype.sort for the candidates
-    let cmp: ((a: any, b: any) => number) | undefined;
+    let cmp: ((a: Candidate, b: Candidate) => number) | undefined;
     const originalSort = Array.prototype.sort;
     const sortSpy = vi
       .spyOn(Array.prototype, "sort")
-      .mockImplementation(function (this: any[], fn?: any) {
+      .mockImplementation(function (
+        this: unknown[],
+        fn?: (a: unknown, b: unknown) => number
+      ) {
         if (
           !cmp &&
           typeof fn === "function" &&
           this.length > 1 &&
-          this.every((x) => typeof x?.properties?.distance === "number")
+          this.every(
+            (x) =>
+              typeof (x as Candidate | undefined)?.properties?.distance ===
+              "number"
+          )
         )
-          cmp = fn;
+          cmp = fn as unknown as typeof cmp;
         return originalSort.call(this, fn);
       });
     try {
-      await geocodingGetAddressCandidates(
-        { street1: "Alexanderplatz", city: "Berlin" } as any,
-        prisma
-      );
+      await geocodingGetAddressCandidates(ALEXANDERPLATZ, prisma);
     } finally {
       sortSpy.mockRestore();
     }

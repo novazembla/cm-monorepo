@@ -4,9 +4,9 @@
  * An image whose sizes are not rendered yet has nothing to show: `null`.
  */
 export const toPublicImageMeta = (meta: unknown) => {
-  const stored = meta as Record<string, any> | null | undefined;
+  const stored = meta as Record<string, unknown> | null | undefined;
 
-  if (stored && stored.availableSizes) {
+  if (stored?.availableSizes) {
     return {
       availableSizes: stored.availableSizes,
       mimeType: stored.mimeType,

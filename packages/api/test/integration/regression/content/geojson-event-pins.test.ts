@@ -4,6 +4,7 @@
  * cache of the unfiltered map plays no part (it has its own file).
  */
 import { describe, expect, it } from "vitest";
+import type { Prisma } from "../../../../src/generated/prisma/client";
 import { startTestApi } from "../../../support/api";
 import { getFactories, testDb } from "../../../support/db";
 import { PublishStatus } from "../../../support/factories";
@@ -14,7 +15,7 @@ const EVENT_PIN_COLOR = "#7A4FD6";
 
 type Feature = {
   geometry: { type: string; coordinates: number[] };
-  properties: Record<string, any>;
+  properties: Record<string, unknown> & { id: string };
 };
 type Body = { type: string; features: Feature[] };
 
@@ -53,8 +54,12 @@ const placed = async (
 const setSetting = (keyName: string, json: unknown) =>
   testDb().setting.upsert({
     where: { key: keyName },
-    create: { scope: "settings", key: keyName, value: { json: json as any } },
-    update: { value: { json: json as any } },
+    create: {
+      scope: "settings",
+      key: keyName,
+      value: { json: json as Prisma.InputJsonValue },
+    },
+    update: { value: { json: json as Prisma.InputJsonValue } },
   });
 
 describe("GET /geojson event pins", () => {
@@ -194,7 +199,7 @@ describe("GET /geojson event pins: drill-down", () => {
                 await testDb().setting.findUnique({
                   where: { key: "taxMapping" },
                 })
-              )?.value as any
+              )?.value as { json?: object } | undefined
             )?.json,
             accessibility: String(access.id),
           },

@@ -9,7 +9,7 @@
  * A call that does not wait for the lock fails the "waiting" assertion.
  */
 import { describe, expect, it } from "vitest";
-import { startTestApi } from "../../support/api";
+import { startTestApi, type GqlResult } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
 import {
   CREATE_STOP,
@@ -168,7 +168,7 @@ describe("numbering of creates", () => {
       CREATE TRIGGER fail_stop_update BEFORE UPDATE ON "TourStop"
       FOR EACH ROW EXECUTE FUNCTION fail_stop_update()`);
 
-    let res;
+    let res: GqlResult;
     try {
       res = await api.gql(
         CREATE_STOP,

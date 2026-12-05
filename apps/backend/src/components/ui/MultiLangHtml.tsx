@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { defaultLanguage } from "~/config/internationalization";
 import { isEmptyHtml } from "~/utils";
-import { Box } from "@chakra-ui/react";
+import { SanitizedHtml } from "./SanitizedHtml";
 
 export const MultiLangHtml = ({
   json,
@@ -14,14 +14,7 @@ export const MultiLangHtml = ({
 
   if (!json) return null;
 
-  if (typeof json === "string")
-    return (
-      <Box
-        dangerouslySetInnerHTML={{
-          __html: json,
-        }}
-      />
-    );
+  if (typeof json === "string") return <SanitizedHtml html={json} />;
 
   const defVal = json[defaultLanguage];
 
@@ -40,11 +33,5 @@ export const MultiLangHtml = ({
 
   if (!value) return null;
 
-  return (
-    <Box
-      dangerouslySetInnerHTML={{
-        __html: value,
-      }}
-    />
-  );
+  return <SanitizedHtml html={value} />;
 };

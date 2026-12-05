@@ -9,7 +9,7 @@ import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -24,13 +24,14 @@ import { listRows } from "~/utils";
 
 import {
   AdminTable,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableDateCell,
-  AdminTableSortBy,
+  type AdminTableSortBy,
   AdminTableDataExportStatusCell,
 } from "~/components/ui";
 import { config } from "~/config";
@@ -50,7 +51,11 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchPageIndex: number | undefined = undefined;
+let refetchPageIndex: number | undefined;
+
+type DataExportsQueryResult = {
+  dataExports: { dataExports: AdminTableRow[]; totalCount: number };
+};
 
 export const EventsDataExports = () => {
   const { t, i18n } = useTranslation();
@@ -73,9 +78,8 @@ export const EventsDataExports = () => {
       setIsTableStateReset(true);
     }
   }, [previousRoute, setTableState, isTableStateReset]);
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    dataExportsQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<DataExportsQueryResult>(dataExportsQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(
         tableState,
@@ -86,8 +90,7 @@ export const EventsDataExports = () => {
           type: dataImportExportType,
         }
       ),
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -161,7 +164,7 @@ export const EventsDataExports = () => {
         appUser,
         showView: true,
         // the own-export branch does not apply: a contributor's own export stays a disabled action
-        canView: (cell, appUser) => !!appUser?.can("eventUpdate"),
+        canView: (_cell, appUser) => !!appUser?.can("eventUpdate"),
         viewPath: `${moduleRootPath}/export/:id`,
         viewButtonLabel: t(
           "module.locations.exports.button.view",
@@ -172,8 +175,8 @@ export const EventsDataExports = () => {
           return (
             (appUser?.can("eventDelete") ||
               (appUser.can("eventDeleteOwn") &&
-                appUser.id === (cell?.row?.original as any)?.ownerId)) &&
-            (cell?.row?.original as any).status !== DataExportStatus.PROCESSING
+                appUser.id === cell?.row?.original?.ownerId)) &&
+            cell.row.original.status !== DataExportStatus.PROCESSING
           );
         },
         deleteButtonLabel: t(
@@ -229,13 +232,14 @@ export const EventsDataExports = () => {
     return doRefetch;
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "dataExports",
-    "dataExports"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(
+      data,
+      previousData,
+      loading,
+      "dataExports",
+      "dataExports"
+    );
 
   const tablePageCount =
     tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;

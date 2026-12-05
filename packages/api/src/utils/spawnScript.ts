@@ -1,7 +1,7 @@
-import { spawn } from "child_process";
-import type { ChildProcess } from "child_process";
-import fs from "fs";
-import path from "path";
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
 import { logger } from "../services/serviceLogging.js";
 
@@ -122,10 +122,10 @@ export const spawnScript = ({
     if (onEnd) {
       Promise.resolve()
         .then(() => onEnd(result))
-        .catch((err: any) =>
+        .catch((err: unknown) =>
           logger.error(
             `[${label}]: could not record the end of ${run}: ${
-              err?.message ?? err
+              (err as { message?: string } | null)?.message ?? err
             }`
           )
         );

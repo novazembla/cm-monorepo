@@ -9,6 +9,7 @@ import {
   HStack,
   Button,
 } from "@chakra-ui/react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { MultiLangValue, SortableList } from "~/components/ui";
 import { useRouter } from "~/hooks";
@@ -16,21 +17,32 @@ import { moduleRootPath } from "../moduleConfig";
 import { HiOutlineTrash } from "react-icons/hi";
 import { FiEdit } from "react-icons/fi";
 import { GrDrag } from "react-icons/gr";
+import type { MultiLangText } from "~/types/gql";
+
+type TourStopListed = { id: number; title: MultiLangText; number: number };
+
+/** A row of the sortable list of tour stops. */
+export type TourStopListItem = {
+  id: string;
+  tourStopId: number;
+  currentNumber: number;
+  content: (position: { index: number }) => ReactNode;
+};
 
 export const TourStopListing = ({
   tourStops,
   onSortUpdate,
   onStopDelete,
 }: {
-  tourStops: any[];
-  onSortUpdate: (items: any) => void;
+  tourStops: TourStopListed[];
+  onSortUpdate: (items: TourStopListItem[]) => void | Promise<void>;
   onStopDelete: (id: number) => void;
 }) => {
   const { t } = useTranslation();
   const router = useRouter();
 
-  let stops = Array.isArray(tourStops)
-    ? tourStops.map((stop: any) => {
+  let stops: TourStopListItem[] = Array.isArray(tourStops)
+    ? tourStops.map((stop) => {
         return {
           id: `stop-${stop.id}`,
           tourStopId: stop.id,
@@ -98,7 +110,7 @@ export const TourStopListing = ({
       })
     : [];
 
-  stops = stops.sort((a: any, b: any) => {
+  stops = stops.sort((a, b) => {
     if (a.currentNumber > b.currentNumber) return 1;
     if (a.currentNumber < b.currentNumber) return -1;
 

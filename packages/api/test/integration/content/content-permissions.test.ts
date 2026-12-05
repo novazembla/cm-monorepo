@@ -8,6 +8,7 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import { contentPage, contentTour } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const ml = (s: string) => ({ de: s, en: s });
 
@@ -28,7 +29,10 @@ async function ownDraft(kind: Kind) {
       ownerId,
       status: PublishStatus.DRAFT,
     });
-    const row = (await testDb().location.findUnique({ where: { id } }))!;
+    const row = expectFound(
+      await testDb().location.findUnique({ where: { id } }),
+      "location"
+    );
     return {
       id,
       data: {
@@ -194,7 +198,18 @@ describe("contributor updates an own page", () => {
 
 const KINDS: Kind[] = ["location", "tour", "page"];
 
-const modelOf = (kind: Kind): any =>
+type ModelDelegate = {
+  update: (args: {
+    where: { id: number };
+    data: Record<string, unknown>;
+  }) => Promise<unknown>;
+  count: () => Promise<number>;
+  findUniqueOrThrow: (args: {
+    where: { id: number };
+  }) => Promise<{ heroImageId: number | null }>;
+};
+
+const modelOf = (kind: Kind): ModelDelegate =>
   kind === "location"
     ? testDb().location
     : kind === "tour"
@@ -543,7 +558,8 @@ describe.each(["tour", "page"] as const)(
 
       expect(res.errors).toBeUndefined();
       expect(
-        (await modelOf(kind).findUnique({ where: { id: own.id } })).heroImageId
+        (await modelOf(kind).findUniqueOrThrow({ where: { id: own.id } }))
+          .heroImageId
       ).toBe(image.id);
     });
   }

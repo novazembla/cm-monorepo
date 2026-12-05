@@ -7,7 +7,7 @@
  * `FieldErrorMessage`) or a plain translation-key string. A passing field is `"valid"`.
  */
 import { expect } from "vitest";
-import type { AnyObjectSchema } from "yup";
+import type { AnyObjectSchema, ValidationError } from "yup";
 
 /** The values every field is probed with; `untouched` is a field that was never set. */
 export const PROBES: Record<string, unknown> = {
@@ -29,9 +29,10 @@ export const outcomeAt = async (
   try {
     await schema.validateAt(path, values);
     return "valid";
-  } catch (err: any) {
-    if (err?.name !== "ValidationError") throw err;
-    return { path: err.path, message: err.message };
+  } catch (err) {
+    if ((err as Error | undefined)?.name !== "ValidationError") throw err;
+    const failure = err as ValidationError;
+    return { path: failure.path ?? "", message: failure.message };
   }
 };
 

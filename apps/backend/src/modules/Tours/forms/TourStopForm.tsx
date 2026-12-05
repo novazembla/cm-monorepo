@@ -1,3 +1,6 @@
+import type { Dispatch, SetStateAction } from "react";
+import type { AnyObjectSchema } from "yup";
+import type { FieldErrors } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Alert, chakra, Separator } from "@chakra-ui/react";
 import { AlertIndicator } from "~/components/chakra/AlertIndicator";
@@ -14,6 +17,25 @@ import {
 import { getMultilangValue } from "~/utils";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
+import type { AdminImage, MultiLangText } from "~/types/gql";
+
+/** What the tour stop query returns. */
+export type TourStopQueryResult = {
+  tourStopRead?: {
+    id: number;
+    title: MultiLangText;
+    number: number;
+    teaser: MultiLangText;
+    description: MultiLangText;
+    metaDesc: MultiLangText;
+    locationId: number;
+    tourId?: number;
+    location?: { id: number; title: MultiLangText } | null;
+    tour?: { id: number; title: MultiLangText } | null;
+    heroImage?: AdminImage | null;
+    images?: AdminImage[] | null;
+  } | null;
+};
 
 export const TourStopForm = ({
   data,
@@ -22,27 +44,24 @@ export const TourStopForm = ({
   validationSchema,
   setActiveUploadCounter,
 }: {
-  data?: any;
-  errors?: any;
-  validationSchema: any;
+  data?: TourStopQueryResult;
+  errors?: FieldErrors;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
 }) => {
   const { t } = useTranslation();
 
   return (
     <>
       {action === "create" && (
-        <>
-          <Alert.Root borderRadius="lg">
-            <AlertIndicator />
-            {t(
-              "form.info.pleasesafedraft",
-              "Please save a draft to unlock further functionality"
-            )}
-          </Alert.Root>
-        </>
+        <Alert.Root borderRadius="lg">
+          <AlertIndicator />
+          {t(
+            "form.info.pleasesafedraft",
+            "Please save a draft to unlock further functionality"
+          )}
+        </Alert.Root>
       )}
       <FieldMultiLangInput
         name="title"
@@ -66,7 +85,7 @@ export const TourStopForm = ({
           label={t("forms.field.label.location", "Location")}
           isRequired={yupIsFieldRequired("locationId", validationSchema)}
           item={
-            data?.tourStopRead?.location && data?.tourStopRead?.location?.id
+            data?.tourStopRead?.location?.id
               ? {
                   label: getMultilangValue(data?.tourStopRead?.location.title),
                   id: data?.tourStopRead?.location.id,

@@ -64,7 +64,6 @@ export async function seedTours(
 ): Promise<{ id: number; title: { de: string; en: string } }> {
   const { users } = ctx;
   let order = 0;
-  let highlight: { id: number; title: { de: string; en: string } } | undefined;
 
   const tour = async (
     key: string,
@@ -83,8 +82,9 @@ export async function seedTours(
   ) => {
     const points = stopKeys
       .map((k) => ctx.locations[k])
-      .filter((l) => l.lat != null)
-      .map((l) => ({ lat: l.lat!, lng: l.lng! }));
+      .flatMap((l) =>
+        l.lat != null && l.lng != null ? [{ lat: l.lat, lng: l.lng }] : []
+      );
     const path = o.longPath ? densify(points, 200) : points;
     const distance = km(points);
     const minutes = Math.max(
@@ -187,7 +187,7 @@ export async function seedTours(
   ].map(fillerKey);
 
   // feature tours
-  highlight = await tour(
+  const highlight = await tour(
     "complete",
     t("complete"),
     [
@@ -346,5 +346,5 @@ export async function seedTours(
     }
   );
 
-  return highlight!;
+  return highlight;
 }

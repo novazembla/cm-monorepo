@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
 import { keepSavedValuesAsDefaults } from "~/components/forms/helpers";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
@@ -28,20 +27,20 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
-import { AppSettings } from "~/config";
+import type { AppSettings } from "~/config";
 
-import { moduleRootPath } from "./moduleConfig";
+import { moduleRootPath, type SettingsQueryResult } from "./moduleConfig";
 
 import { UpdateForm } from "./forms";
 import {
   getSettingsFieldKeys,
   getSettingsValidationSchema,
   getSettingsFieldDefinitions,
-  AppSettingField,
-  AppSettingsFieldKeys,
+  type AppSettingField,
+  type AppSettingsFieldKeys,
 } from "~/config";
 import { isObject } from "~/utils";
 
@@ -52,11 +51,14 @@ export const SettingsUpdate = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
 
-  const { data, loading, error } = useQuery<any>(settingsQueryGQL, {
-    variables: {
-      scope: "settings",
-    },
-  });
+  const { data, loading, error } = useQuery<SettingsQueryResult>(
+    settingsQueryGQL,
+    {
+      variables: {
+        scope: "settings",
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useSettingsUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
@@ -65,7 +67,7 @@ export const SettingsUpdate = () => {
 
   const settingsValidationSchema = getSettingsValidationSchema();
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(settingsValidationSchema),
   });
@@ -78,30 +80,27 @@ export const SettingsUpdate = () => {
 
   useEffect(() => {
     if (
-      !data ||
-      !data.settings ||
+      !data?.settings ||
       !Array.isArray(data.settings) ||
       data.settings.length === 0
     )
       return;
     const settingKeys = getSettingsFieldKeys();
 
-    reset(
-      data.settings.reduce((acc: any, setting: any) => {
-        if (settingKeys.includes(setting.key) && isObject(setting.value.json))
-          return {
-            ...acc,
-            ...setting.value.json,
-          };
+    const values: FieldValues = {};
 
-        return acc;
-      }, {})
-    );
+    for (const setting of data.settings) {
+      if (
+        (settingKeys as string[]).includes(setting.key) &&
+        isObject(setting.value.json)
+      )
+        Object.assign(values, setting.value.json);
+    }
+
+    reset(values);
   }, [reset, data]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof settingsValidationSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
@@ -126,23 +125,25 @@ export const SettingsUpdate = () => {
         const { errors } = await firstMutation(mutationData);
 
         if (!errors) {
-          const settingInRedux = (
-            Object.keys(fieldDefinitions) as AppSettingsFieldKeys[]
-          ).reduce((acc, key) => {
-            const fieldDef: AppSettingField = fieldDefinitions[
-              key
-            ] as AppSettingField;
-            // the store keeps `{ key, value }` per setting, as the settings loader stores it
-            return {
-              ...acc,
-              [key]: {
-                key,
-                value: fieldDef.getUpdateValue
-                  ? fieldDef.getUpdateValue(fieldDef, newData)
-                  : newData[key],
-              },
-            };
-          }, {} as AppSettings);
+          // the store keeps `{ key, value }` per setting, as the settings loader stores it
+          const settingInRedux: AppSettings = Object.fromEntries(
+            (Object.keys(fieldDefinitions) as AppSettingsFieldKeys[]).map(
+              (key) => {
+                const fieldDef: AppSettingField = fieldDefinitions[
+                  key
+                ] as AppSettingField;
+                return [
+                  key,
+                  {
+                    key,
+                    value: fieldDef.getUpdateValue
+                      ? fieldDef.getUpdateValue(fieldDef, newData)
+                      : newData[key],
+                  },
+                ];
+              }
+            )
+          );
 
           dispatch(settingsSet(settingInRedux));
 

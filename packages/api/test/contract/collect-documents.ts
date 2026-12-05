@@ -82,10 +82,9 @@ export function extractGqlTemplates(
   file: string
 ): InlineDocument[] {
   const out: InlineDocument[] = [];
-  let m: RegExpExecArray | null;
   let n = 0;
   GQL_TEMPLATE.lastIndex = 0;
-  while ((m = GQL_TEMPLATE.exec(text))) {
+  for (let m = GQL_TEMPLATE.exec(text); m; m = GQL_TEMPLATE.exec(text)) {
     n += 1;
     const source = m[2];
     if (source.includes("${")) {
@@ -121,8 +120,7 @@ export function collectSpaCoreImports(
   for (const f of walk(root, [".ts", ".tsx"])) {
     const text = readFileSync(f, "utf8");
     CORE_IMPORT.lastIndex = 0;
-    let m: RegExpExecArray | null;
-    while ((m = CORE_IMPORT.exec(text))) {
+    for (let m = CORE_IMPORT.exec(text); m; m = CORE_IMPORT.exec(text)) {
       for (const part of m[1].split(",")) {
         const name = part
           .trim()

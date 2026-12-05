@@ -1,6 +1,8 @@
 import { Box, Alert, chakra, Separator } from "@chakra-ui/react";
 import { AlertIndicator } from "~/components/chakra/AlertIndicator";
-import { useFormContext } from "react-hook-form";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { AnyObjectSchema } from "yup";
+import { useFormContext, type FieldErrors } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   FieldMultiLangInput,
@@ -13,6 +15,23 @@ import {
 } from "~/components/forms";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
+import type { AdminImage, MultiLangText } from "~/types/gql";
+
+/** What the page update query returns: the page and the users that can own it. */
+export type PageQueryResult = {
+  page?: {
+    id: number;
+    title: MultiLangText;
+    slug: MultiLangText;
+    intro: MultiLangText;
+    content: MultiLangText;
+    metaDesc: MultiLangText;
+    status: number;
+    ownerId: number;
+    heroImage?: AdminImage | null;
+  } | null;
+  adminUsers?: { id: number; firstName: string; lastName: string }[];
+};
 
 export const PageForm = ({
   data,
@@ -21,35 +40,35 @@ export const PageForm = ({
   validationSchema,
   setActiveUploadCounter,
 }: {
-  data?: any;
-  errors?: any;
-  validationSchema: any;
+  data?: PageQueryResult;
+  errors?: FieldErrors;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
 }) => {
   const { t } = useTranslation();
   const { register } = useFormContext();
 
-  let updateActions;
+  let updateActions: ReactNode;
+  const page = data?.page;
 
   if (action === "update") {
-    if (data?.adminUsers) {
+    if (data?.adminUsers && page) {
       updateActions = (
         <>
           <Separator mt="10" />
           <TwoColFieldRow>
             <FieldRow>
               <FieldPublishStatusSelect
-                ownerId={data.page.ownerId}
+                ownerId={page.ownerId}
                 module="page"
-                status={data?.page?.status}
+                status={page.status}
               />
             </FieldRow>
             <FieldRow>
               <FieldOwnerSelect
                 subject="Page"
-                record={data.page}
+                record={page}
                 users={data.adminUsers}
                 isRequired={yupIsFieldRequired("ownerId", validationSchema)}
               />
@@ -60,7 +79,7 @@ export const PageForm = ({
             id="heroImage"
             name="heroImage"
             label={t("forms.heroImage.label", "Featured image")}
-            currentImage={data?.page?.heroImage}
+            currentImage={page.heroImage}
             setActiveUploadCounter={setActiveUploadCounter}
             settings={{}}
             validationSchema={validationSchema}
@@ -68,7 +87,7 @@ export const PageForm = ({
             connectWith={{
               heroImagePages: {
                 connect: {
-                  id: data?.page?.id,
+                  id: page.id,
                 },
               },
             }}
@@ -84,15 +103,13 @@ export const PageForm = ({
   return (
     <Box w="100%">
       {action === "create" && (
-        <>
-          <Alert.Root borderRadius="lg">
-            <AlertIndicator />
-            {t(
-              "form.info.pleasesafedraft",
-              "Please save a draft to unlock further functionality"
-            )}
-          </Alert.Root>
-        </>
+        <Alert.Root borderRadius="lg">
+          <AlertIndicator />
+          {t(
+            "form.info.pleasesafedraft",
+            "Please save a draft to unlock further functionality"
+          )}
+        </Alert.Root>
       )}
 
       <FieldMultiLangInput

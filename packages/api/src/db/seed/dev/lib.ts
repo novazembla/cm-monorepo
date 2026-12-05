@@ -15,7 +15,56 @@ export { slugify };
 export const assetPath = (rel: string) =>
   fileURLToPath(new URL(`./assets/${rel}`, import.meta.url));
 
-export const readJsonAsset = <T = any>(rel: string): T =>
+/** A venue or organiser of the recorded berlin.de feed. */
+export interface BerlinFeedPlace {
+  id: number;
+  name: string;
+  strasse: string;
+  hausnummer: string;
+  plz: string;
+  ort: string;
+  adresszusatz?: string;
+  lat?: number | null;
+  lng?: number | null;
+  barrierefreiheit?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+/** One date of an event in the recorded berlin.de feed. */
+export interface BerlinFeedDate {
+  tag_von: string;
+  uhrzeit_von: string;
+  uhrzeit_bis: string;
+  [key: string]: unknown;
+}
+
+/** One event of the recorded berlin.de feed. */
+export interface BerlinFeedEvent {
+  event_id: number;
+  event_titel_de: string;
+  event_titel_en: string;
+  event_beschreibung_de: string;
+  event_beschreibung_en: string;
+  event_veranstalter_id: number;
+  event_veranstaltungsort_id: number;
+  event_homepage: string;
+  event_ist_gratis: number | string;
+  termine: Record<string, BerlinFeedDate>;
+  kategorie_ids?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+/** The recorded berlin.de feed in assets/berlin-de-events.json. */
+export interface BerlinEventData {
+  recordedOn: string;
+  kategorien: Record<string, { DE: string; EN: string }>;
+  veranstalter: Record<string, BerlinFeedPlace>;
+  veranstaltungsorte: Record<string, BerlinFeedPlace>;
+  events: BerlinFeedEvent[];
+  [key: string]: unknown;
+}
+
+export const readJsonAsset = <T = unknown>(rel: string): T =>
   JSON.parse(readFileSync(assetPath(rel), "utf8")) as T;
 
 /* ------------------------------------------------------------------ guard */

@@ -5,18 +5,29 @@ import type { AppAbility } from "@culturemap/core";
 import { authorizationRejected } from "../errors/index.js";
 import { getPrismaClient } from "../db/client.js";
 import { allowlist, invalidInput } from "./allowlist.js";
+import type { ModelDelegate, Row } from "./model.js";
 import type { LinkRule, RelationAction } from "./allowlist.js";
 
-type Row = Record<string, any>;
+type IdRow = Row & { id: number };
 
-const delegateOf = (model: Prisma.ModelName): any =>
-  (getPrismaClient() as any)[model.charAt(0).toLowerCase() + model.slice(1)];
+/** what a write sends for one relation: the parts the allowlist lets through */
+interface RelationInput {
+  connect?: { id?: number };
+  set?: unknown;
+  disconnect?: unknown;
+  update?: unknown;
+}
+
+const delegateOf = (model: Prisma.ModelName): ModelDelegate =>
+  (getPrismaClient() as unknown as Record<string, ModelDelegate>)[
+    model.charAt(0).toLowerCase() + model.slice(1)
+  ];
 
 /** the ids of one reference or a list of them */
 const idsOf = (refs: unknown): number[] => {
   if (refs === undefined || refs === null) return [];
 
-  return (Array.isArray(refs) ? refs : [refs]).map((ref: Row) => ref.id);
+  return (Array.isArray(refs) ? refs : [refs]).map((ref: IdRow) => ref.id);
 };
 
 /** one relation of the input: the rows it newly links, and the images whose texts it writes */
@@ -48,34 +59,36 @@ export const assertCanLink = async (
   stored: Row | null,
   action: RelationAction
 ): Promise<void> => {
-  const entries = Object.entries(allowlist[prismaModel].relations).filter(
+  const entries = Object.entries(allowlist[prismaModel].relations).flatMap(
     ([key, rule]) =>
       rule.link && rule.on.includes(action) && input[key] !== undefined
+        ? [{ key, link: rule.link }]
+        : []
   );
 
   if (entries.length === 0) return;
 
-  const toMany = entries.filter(([, rule]) => !rule.link!.column);
+  const toMany = entries.filter(({ link }) => !link.column);
 
   // the rows that are linked now: only a stored record has any, and only lists need them
-  let linkedNow: Row = {};
+  let linkedNow: Record<string, IdRow[] | undefined> = {};
   if (stored && toMany.length > 0) {
     linkedNow =
-      (await delegateOf(prismaModel).findUnique({
+      ((await delegateOf(prismaModel).findUnique({
         where: { id: stored.id },
         select: Object.fromEntries(
-          toMany.map(([key]) => [key, { select: { id: true } }])
+          toMany.map(({ key }) => [key, { select: { id: true } }])
         ),
-      })) ?? {};
+      })) as Record<string, IdRow[] | undefined> | null) ?? {};
   }
 
-  const plans: Plan[] = entries.map(([key, rule]) => {
-    const link = rule.link!;
-    const value = input[key] as Row;
+  const plans: Plan[] = entries.map(({ key, link }) => {
+    const value = input[key] as RelationInput;
 
     if (link.column) {
-      const storedId: number | null = stored?.[link.column] ?? null;
-      const connectId: number | undefined = value.connect?.id;
+      const storedId =
+        (stored?.[link.column] as number | null | undefined) ?? null;
+      const connectId = value.connect?.id;
       const target = connectId ?? storedId;
 
       if (link.writesImages && value.update && target === null)
@@ -88,14 +101,12 @@ export const assertCanLink = async (
           connectId !== undefined && connectId !== storedId ? [connectId] : [],
         written:
           link.writesImages && value.update
-            ? [{ id: target as number, data: value.update }]
+            ? [{ id: target as number, data: value.update as Row }]
             : [],
       };
     }
 
-    const linked = new Set<number>(
-      ((linkedNow[key] as Row[] | undefined) ?? []).map((row) => row.id)
-    );
+    const linked = new Set<number>((linkedNow[key] ?? []).map((row) => row.id));
     const connected = idsOf(value.connect);
     const set = value.set === undefined ? undefined : idsOf(value.set);
     const afterwards = new Set<number>(set ?? [...linked, ...connected]);
@@ -104,7 +115,11 @@ export const assertCanLink = async (
     });
 
     const written: Plan["written"] = [];
-    ((value.update as Row[] | undefined) ?? []).forEach((one) => {
+    (
+      (value.update as
+        | Array<{ where: { id: number }; data: Row }>
+        | undefined) ?? []
+    ).forEach((one) => {
       // only an image of the gallery that results from this save can be changed through it
       if (!afterwards.has(one.where.id)) throw invalidInput(key);
 
@@ -131,37 +146,38 @@ export const assertCanLink = async (
 
   const rows = new Map<Prisma.ModelName, Map<number, Row>>();
   for (const [target, ids] of wanted) {
-    const found: Row[] =
+    const found =
       ids.size === 0
         ? []
-        : await delegateOf(target).findMany({
+        : ((await delegateOf(target).findMany({
             where: { id: { in: [...ids] } },
-          });
+          })) as IdRow[]);
     rows.set(target, new Map(found.map((row) => [row.id, row])));
   }
 
   const parents = new Map<Prisma.ModelName, Map<number, Row>>();
   for (const { rule, newIds } of plans) {
-    if (!rule.parent || newIds.length === 0) continue;
+    const parentRule = rule.parent;
+    if (!parentRule || newIds.length === 0) continue;
 
     const parentIds = newIds
-      .map((id) => rows.get(rule.target)!.get(id)?.[rule.parent!.column])
+      .map((id) => rows.get(rule.target)?.get(id)?.[parentRule.column])
       .filter((id): id is number => typeof id === "number");
 
-    const found: Row[] = await delegateOf(rule.parent.target).findMany({
+    const found = (await delegateOf(parentRule.target).findMany({
       where: { id: { in: parentIds } },
-    });
+    })) as IdRow[];
     parents.set(
-      rule.parent.target,
+      parentRule.target,
       new Map([
-        ...(parents.get(rule.parent.target) ?? []),
+        ...(parents.get(parentRule.target) ?? []),
         ...found.map((row): [number, Row] => [row.id, row]),
       ])
     );
   }
 
   plans.forEach(({ key, rule, newIds, written }) => {
-    const targets = rows.get(rule.target)!;
+    const targets = rows.get(rule.target) ?? new Map<number, Row>();
 
     newIds.forEach((id) => {
       const row = targets.get(id);
@@ -170,7 +186,7 @@ export const assertCanLink = async (
       if (rule.parent) {
         const parent = parents
           .get(rule.parent.target)
-          ?.get(row[rule.parent.column]);
+          ?.get(row[rule.parent.column] as number);
         if (!parent) throw invalidInput(key);
 
         if (!ability.can(rule.action, caslSubject(rule.parent.subject, parent)))
@@ -218,7 +234,7 @@ export const assertChildrenOf = async (
 ): Promise<void> => {
   const unique = [...new Set(ids)];
 
-  const rows: Row[] = await delegateOf(model).findMany({
+  const rows = await delegateOf(model).findMany({
     where: { id: { in: unique } },
     select: { id: true, [parentColumn]: true },
   });

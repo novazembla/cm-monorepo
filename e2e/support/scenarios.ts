@@ -221,7 +221,7 @@ export function eventCsv(rows: CsvEventRow[] = DEFAULT_CSV_ROWS): string {
       r.dates.map(dateCell).join(","),
     ].join(";")
   );
-  return [header.join(";"), ...lines].join("\n") + "\n";
+  return `${[header.join(";"), ...lines].join("\n")}\n`;
 }
 
 /** The mapping the server derives from eventCsv() headers (the unknown column comes back as "unknown-1"). */

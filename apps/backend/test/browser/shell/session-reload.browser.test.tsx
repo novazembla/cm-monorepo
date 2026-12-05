@@ -29,9 +29,10 @@ describe("Session page load before the login was saved", () => {
       v: Record<string, unknown>
     ) => unknown;
     session.setHandlers({
-      authRefresh: async (v: Record<string, unknown>) => (
-        await held, answer(v)
-      ),
+      authRefresh: async (v: Record<string, unknown>) => {
+        await held;
+        return answer(v);
+      },
     } as never);
     // the page start: tokens are gone with the old page, the refresh cookie is valid, the saved store holds no login
     authentication.removeAuthToken();
@@ -108,7 +109,9 @@ for (const strict of [false, true]) {
       // released with a refusal, so that its late answer ends in a logout and never logs the user back in
       afterEach(() => {
         refused = true;
-        releases.splice(0).forEach((release) => release());
+        releases.splice(0).forEach((release) => {
+          release();
+        });
       });
 
       beforeEach(() => {
@@ -125,10 +128,10 @@ for (const strict of [false, true]) {
         ) => unknown;
         session.setHandlers({
           ...userHandlers({ role }),
-          authRefresh: async (v: Record<string, unknown>) => (
-            await held,
-            refused ? REFRESH_REFUSED : settle ? settle() : answer(v)
-          ),
+          authRefresh: async (v: Record<string, unknown>) => {
+            await held;
+            return refused ? REFRESH_REFUSED : settle ? settle() : answer(v);
+          },
         } as never);
         authentication.removeAuthToken();
         session.store.dispatch(userLogout());

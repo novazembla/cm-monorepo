@@ -1,6 +1,13 @@
 import { ImageStatus } from "@culturemap/core";
 import type { ApiImageMetaInformation } from "@culturemap/core";
-import { Box, Flex, Text, Image, Spinner } from "@chakra-ui/react";
+import {
+  Box,
+  Flex,
+  Text,
+  Image,
+  Spinner,
+  type ImageProps,
+} from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import { useImageStatusPoll } from "~/hooks";
@@ -9,14 +16,14 @@ export type ApiImageProps = {
   id: number | undefined;
   alt: string;
   meta?: ApiImageMetaInformation;
-  status: ImageStatus;
+  status: ImageStatus | undefined;
   forceAspectRatioPB?: number;
   useImageAspectRatioPB?: boolean;
   showPlaceholder?: boolean;
   placeholder?: string;
   sizes?: string;
-  objectFit?: string;
-  objectPosition?: string;
+  objectFit?: ImageProps["objectFit"];
+  objectPosition?: ImageProps["objectPosition"];
 };
 
 export const ApiImage = ({
@@ -36,8 +43,8 @@ export const ApiImage = ({
 
   const [polledStatus, polledMeta] = useImageStatusPoll(id, status);
 
-  let content;
-  let imageAspectRatioPB;
+  let content: React.ReactNode;
+  let imageAspectRatioPB: number | undefined;
 
   if (status === ImageStatus.READY || polledStatus === ImageStatus.READY) {
     const aSizes =
@@ -51,21 +58,21 @@ export const ApiImage = ({
       if (useImageAspectRatioPB && originalWidth > 0)
         imageAspectRatioPB = Math.floor((originalHeight / originalWidth) * 100);
 
-      const sourceWebp = Object.keys(aSizes).reduce((acc: any, key: any) => {
+      const sourceWebp = Object.keys(aSizes).reduce<string[]>((acc, key) => {
         const size = aSizes[key];
         if (!size.isWebP) return acc;
 
         acc.push(`${size.url} ${size.width}w`);
         return acc;
-      }, [] as string[]);
+      }, []);
 
-      const sourceJpg = Object.keys(aSizes).reduce((acc: any, key: any) => {
+      const sourceJpg = Object.keys(aSizes).reduce<string[]>((acc, key) => {
         const size = aSizes[key];
         if (!size.isJpg) return acc;
 
         acc.push(`${size.url} ${size.width}w`);
         return acc;
-      }, [] as string[]);
+      }, []);
 
       if (originalUrl) {
         content = (
@@ -89,8 +96,8 @@ export const ApiImage = ({
               alt={alt}
               width={originalWidth}
               height={originalHeight}
-              objectFit={(objectFit ?? "contain") as any}
-              objectPosition={(objectPosition ?? "center center") as any}
+              objectFit={objectFit ?? "contain"}
+              objectPosition={objectPosition ?? "center center"}
             />
           </picture>
         );

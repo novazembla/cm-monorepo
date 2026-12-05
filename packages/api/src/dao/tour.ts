@@ -6,6 +6,7 @@ import type { AppAbility } from "@culturemap/core";
 import { ApiError } from "../utils/index.js";
 import { authorizationRejected } from "../errors/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient } from "../db/client.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { readShape } from "./ability.js";
@@ -188,7 +189,7 @@ export const daoTourChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number,
-  client?: unknown
+  client?: ApiDbClient
 ): Promise<number> =>
   daoTour.changeOwner(ability, oldOwnerId, newOwnerId, client);
 

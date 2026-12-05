@@ -24,6 +24,7 @@ import {
   defineSystemAbility,
   readsPublishedOnly,
   roles,
+  type AppSubjectName,
   type PermissionNames,
   type RoleNames,
 } from "@culturemap/core";
@@ -53,7 +54,7 @@ const permissionSets: Array<[string, PermissionNames[]]> = [
 ];
 
 const record = (model: string, overrides: Record<string, unknown> = {}) =>
-  caslSubject(model as any, {
+  caslSubject(model as AppSubjectName, {
     id: 1,
     ownerId: ME,
     status: PublishStatus.DRAFT,
@@ -211,11 +212,11 @@ describe("contributor field rules", () => {
   );
 
   it("may set the statuses of the contributor list and no other", () => {
-    CONTRIBUTOR_STATUSES.forEach((status) =>
+    CONTRIBUTOR_STATUSES.forEach((status) => {
       expect(
         contributor.can("update", record("Event", { status }), "status")
-      ).toBe(true)
-    );
+      ).toBe(true);
+    });
     RESTRICTED_STATUSES.forEach((status) => {
       expect(
         contributor.can("update", record("Event", { status }), "status")
@@ -283,9 +284,7 @@ describe("the conditions of the rules", () => {
           if (isPrimitive(value)) return;
           const keys = Object.keys(value as object);
           expect(keys).toEqual(["in"]);
-          expect(((value as any).in as unknown[]).every(isPrimitive)).toBe(
-            true
-          );
+          expect((value as { in: unknown[] }).in.every(isPrimitive)).toBe(true);
         });
       });
     });
@@ -295,14 +294,18 @@ describe("the conditions of the rules", () => {
 describe("the permission list", () => {
   it("every permission is consumed by the content rules or listed as read by the other rules or by no rule", () => {
     const registered = new Set<PermissionNames>();
-    ROLE_NAMES.forEach((r) =>
-      roles.getOwnPermissions(r).forEach((p) => registered.add(p))
-    );
+    ROLE_NAMES.forEach((r) => {
+      roles.getOwnPermissions(r).forEach((p) => {
+        registered.add(p);
+      });
+    });
 
     const consumed = new Set<PermissionNames>(["canAccessTrash"]);
-    CONTENT_SUBJECTS.forEach(({ prefix }) =>
-      contentPermissionsOf(prefix).forEach((p) => consumed.add(p))
-    );
+    CONTENT_SUBJECTS.forEach(({ prefix }) => {
+      contentPermissionsOf(prefix).forEach((p) => {
+        consumed.add(p);
+      });
+    });
 
     const listed = [...OTHER_SUBJECT_PERMISSIONS, ...NOT_IN_RULES];
     const unaccounted = [...registered].filter(
@@ -336,9 +339,9 @@ describe("users", () => {
     caslSubject("User", { id, role: "editor", userBanned: false, ...extra });
 
   it("an administrator reads, creates, updates and deletes other users", () => {
-    (["read", "create", "update", "delete"] as const).forEach((action) =>
-      expect(admin.can(action, user(OTHER))).toBe(true)
-    );
+    (["read", "create", "update", "delete"] as const).forEach((action) => {
+      expect(admin.can(action, user(OTHER))).toBe(true);
+    });
     expect(admin.can("update", user(OTHER), "role")).toBe(true);
     expect(admin.can("update", user(OTHER), "userBanned")).toBe(true);
   });
@@ -409,15 +412,19 @@ describe("taxonomies, terms, modules and settings", () => {
   it("everybody reads; editors write taxonomies and terms; only administrators write settings", () => {
     const guest = defineAbilityFor(null);
 
-    ["Taxonomy", "Term", "Module", "Setting"].forEach((model) =>
-      expect(guest.can("read", model as any)).toBe(true)
-    );
+    ["Taxonomy", "Term", "Module", "Setting"].forEach((model) => {
+      expect(guest.can("read", model as AppSubjectName)).toBe(true);
+    });
 
     ["Taxonomy", "Term"].forEach((model) => {
       (["create", "update", "delete"] as const).forEach((action) => {
-        expect(abilityOf("editor").can(action, model as any)).toBe(true);
-        expect(abilityOf("contributor").can(action, model as any)).toBe(false);
-        expect(guest.can(action, model as any)).toBe(false);
+        expect(abilityOf("editor").can(action, model as AppSubjectName)).toBe(
+          true
+        );
+        expect(
+          abilityOf("contributor").can(action, model as AppSubjectName)
+        ).toBe(false);
+        expect(guest.can(action, model as AppSubjectName)).toBe(false);
       });
     });
 

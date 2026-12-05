@@ -7,19 +7,34 @@ import {
   TwoColFieldRow,
 } from "~/components/forms";
 import { useFormContext } from "react-hook-form";
+import type { AnyObjectSchema } from "yup";
 
 import { yupIsFieldRequired } from "~/validation";
 
+/** A user as the user query returns it. */
+export type UserRecord = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  emailVerified?: boolean;
+  role: string;
+  userBanned?: boolean;
+  ownsEventImports?: boolean;
+  ownsContentOnDelete?: boolean;
+  ownsSubmittedSuggestions?: boolean;
+};
+
+export type UserReadResult = { userRead?: UserRecord };
+
 export const UserForm = ({
   data,
-  // errors,
   action,
   validationSchema,
   isOwnUser = false,
 }: {
-  data?: any;
-  errors?: any;
-  validationSchema: any;
+  data?: UserRecord;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
   /** the signed-in user edits their own record: the API refuses a ban and a change of role, so the form does not offer them */
   isOwnUser?: boolean;

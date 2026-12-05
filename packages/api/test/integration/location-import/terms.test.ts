@@ -40,11 +40,11 @@ describe("location CSV import: term names", () => {
       primaryTerms: sortedIds(loc.primaryTerms),
     }).toEqual({
       terms: [
-        terms.agency["Öffentlich"],
-        terms.type["Galerie"],
-        terms.audience["Kinder"],
+        terms.agency.Öffentlich,
+        terms.type.Galerie,
+        terms.audience.Kinder,
       ].sort((a, b) => a - b),
-      primaryTerms: [terms.type["Galerie"]],
+      primaryTerms: [terms.type.Galerie],
     });
   });
 

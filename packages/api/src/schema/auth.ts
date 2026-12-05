@@ -105,7 +105,7 @@ builder.mutationFields((t) => ({
       const authPayload = await authRefresh(args.scope, token);
 
       logger.debug("Auth refresh #3");
-      if (!authPayload || !authPayload?.tokens?.refresh?.token)
+      if (!authPayload?.tokens?.refresh?.token)
         throw apiGraphQLError("Access Denied", "UNAUTHENTICATED");
 
       logger.debug("Auth refresh #4");

@@ -47,6 +47,10 @@ export interface MakeTokenOptions {
   row?: boolean;
 }
 
+type GenerateTokenArgs = Parameters<
+  typeof import("../../src/services/serviceToken").generateToken
+>;
+
 export async function makeToken(o: MakeTokenOptions): Promise<string> {
   const type = o.type ?? "access";
   const tokenService = await apiModule<
@@ -90,8 +94,8 @@ export async function makeToken(o: MakeTokenOptions): Promise<string> {
       id: o.userId,
       ...(o.firstName ? { firstName: o.firstName } : {}),
       ...(o.lastName ? { lastName: o.lastName } : {}),
-    } as any,
-    role as any,
+    } as GenerateTokenArgs[1],
+    role as GenerateTokenArgs[2],
     expires,
     type,
     o.secret

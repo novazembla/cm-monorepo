@@ -54,7 +54,7 @@ const Thrower = (): never => {
 function renderInBoundary(routes: RouteObject[], route: string) {
   const caught: unknown[] = [];
   const router = createMemoryRouter(routes, { initialEntries: [route] });
-  renderWithProviders(<></>, {
+  renderWithProviders(null, {
     besides: (
       <RecordingBoundary onError={(e) => caught.push(e)}>
         <RouterProvider router={router} useTransitions={false} />

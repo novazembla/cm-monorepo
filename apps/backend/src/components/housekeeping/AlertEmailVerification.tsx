@@ -43,7 +43,9 @@ export const AlertEmailVerification = () => {
 
   const [appUser, { isLoggedIn }] = useAuthentication();
 
-  const { data, error } = useQuery<any>(GET_EMAIL_VERIFICATION_STATUS, {
+  const { data, error } = useQuery<{
+    userProfileRead?: { emailVerified?: boolean };
+  }>(GET_EMAIL_VERIFICATION_STATUS, {
     skip: !isLoggedIn() || emailVerified === "yes",
     variables: {
       scope: config.scope,

@@ -36,8 +36,8 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const deployOutput = (run: () => string): string => {
   try {
     return run();
-  } catch (err: any) {
-    return String(err?.message ?? err);
+  } catch (err) {
+    return String((err as { message?: unknown } | null)?.message ?? err);
   }
 };
 

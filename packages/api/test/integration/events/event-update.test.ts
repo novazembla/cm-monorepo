@@ -12,6 +12,7 @@ import { PublishStatus } from "../../support/factories";
 import { berlin } from "../../support/time";
 import { dateRow, eventUpdateMutationGQL, updatePayload } from "./documents";
 import { formStateOf, idsOf } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const SEARCH = /* GraphQL */ `
   query events($where: JSON) {
@@ -88,7 +89,7 @@ describe("eventUpdate: fields and relations", () => {
     });
     const editor = await api.loginAs("editor");
     const form = await formStateOf(ev.id);
-    const [keep, change, drop] = form.dates!;
+    const [keep, change, drop] = expectFound(form.dates, "form.dates");
 
     const changed = dateRow(berlin, "2030-05-12", "20:00", "23:00", change.id);
     const added = dateRow(berlin, "2030-05-20", "11:00", "13:00");
@@ -106,16 +107,26 @@ describe("eventUpdate: fields and relations", () => {
     });
     expect(rows).toHaveLength(3);
     const byId = new Map(rows.map((r) => [r.id, r]));
-    expect(byId.get(keep.id!)?.begin.toISOString()).toBe(keep.begin);
-    expect(byId.get(keep.id!)?.end.toISOString()).toBe(keep.end);
-    expect(byId.get(change.id!)?.date.toISOString()).toBe(changed.date);
-    expect(byId.get(change.id!)?.begin.toISOString()).toBe(changed.begin);
-    expect(byId.get(change.id!)?.end.toISOString()).toBe(changed.end);
-    expect(byId.has(drop.id!)).toBe(false);
+    expect(byId.get(expectFound(keep.id, "keep.id"))?.begin.toISOString()).toBe(
+      keep.begin
+    );
+    expect(byId.get(expectFound(keep.id, "keep.id"))?.end.toISOString()).toBe(
+      keep.end
+    );
+    expect(
+      byId.get(expectFound(change.id, "change.id"))?.date.toISOString()
+    ).toBe(changed.date);
+    expect(
+      byId.get(expectFound(change.id, "change.id"))?.begin.toISOString()
+    ).toBe(changed.begin);
+    expect(
+      byId.get(expectFound(change.id, "change.id"))?.end.toISOString()
+    ).toBe(changed.end);
+    expect(byId.has(expectFound(drop.id, "drop.id"))).toBe(false);
     const fresh = rows.filter((r) => r.id !== keep.id && r.id !== change.id);
     expect(fresh).toHaveLength(1);
     expect(fresh[0].begin.toISOString()).toBe(added.begin);
-    expect(fresh[0].id).toBeGreaterThan(drop.id!);
+    expect(fresh[0].id).toBeGreaterThan(expectFound(drop.id, "drop.id"));
   });
 
   it("E23 eventUpdate without `dates` deletes all dates (intended for now, Q17)", async () => {
@@ -249,7 +260,7 @@ describe("eventUpdate: fields and relations", () => {
     const data = updatePayload({
       ...form,
       heroImage: {
-        id: form.heroImage!.id,
+        id: expectFound(form.heroImage, "form.heroImage").id,
         cropPosition: 3,
         alt: { de: "Neu", en: "New" },
         credits: { de: "C", en: "C" },
@@ -262,7 +273,7 @@ describe("eventUpdate: fields and relations", () => {
     );
     expect(res.errors).toBeUndefined();
     const image = await testDb().image.findUnique({
-      where: { id: form.heroImage!.id },
+      where: { id: expectFound(form.heroImage, "form.heroImage").id },
     });
     expect(image).toMatchObject({
       cropPosition: 3,

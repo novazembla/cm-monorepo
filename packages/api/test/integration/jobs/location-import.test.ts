@@ -64,11 +64,12 @@ function writeCsv(rows: Record<string, string>[]): string {
   );
   const dir = sandboxPath("csv", "locations");
   mkdirSync(dir, { recursive: true });
+  csvCounter += 1;
   const path = resolve(
     dir,
-    `locations-${Date.now().toString(36)}-${(csvCounter += 1)}.csv`
+    `locations-${Date.now().toString(36)}-${csvCounter}.csv`
   );
-  writeFileSync(path, [header, ...lines].join("\n") + "\n");
+  writeFileSync(path, `${[header, ...lines].join("\n")}\n`);
   return path;
 }
 

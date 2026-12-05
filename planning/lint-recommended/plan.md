@@ -105,6 +105,21 @@ No dependency changes. Biome stays at its pinned version.
   - plus `fallow:dead-code` against the WP0 numbers.
 - **Undo:** `git revert <commit>`
 
+### WP2 Test helpers without `any` defaults (D11)
+- **Kind:** implementing (test code only)
+- **Changes:**
+  - The `noExplicitAny` ignores on shared test-helper defaults go.
+    - In `packages/api/test/support`: `GqlResult`, `gql`, `json`, `sql`, `apiModule`, and the berlin.de JSON loaders.
+    - In `apps/backend/test/support/apollo.ts`: `GqlVariables`.
+    - In `scripts/test/repo-checks/support.ts`: `readRepoJson`.
+  - Each default becomes `unknown`. Every test read gets its own type: `expectData<T>(res)` for answers that must succeed, a local result type, `Record<string, unknown>` for variables.
+  - Afterwards the only `noExplicitAny` ignores left are third-party type gaps.
+- **Owns:** those support files, and the test files under `packages/api/test`, `apps/backend/test` and `scripts/test` that read through them.
+- **Workers:** at most three at a time, on disjoint folders: the API integration tests in two halves, then the admin tests together with `scripts/test`.
+- **Keeps:** every test, assertion and title. Types and lint fixes only.
+- **Gate tier:** T4 (`verify:step`) plus `npm run lint`. No visual run: no production code changes.
+- **Undo:** `git revert <commit>`
+
 ## 5. Harness changes and seams
 | File | Change | Why | Smoke that proves it |
 |---|---|---|---|

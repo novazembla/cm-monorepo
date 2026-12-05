@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { LocationsUpdate } from "~/modules/Locations/Update";
+import type { GqlVariables } from "../../support/apollo";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import {
@@ -45,7 +46,7 @@ const mapBuilt = () => !!document.querySelector(".leaflet-container canvas");
  * shows no state to wait for, so the helper waits longer than the debounce before reading the calls.
  */
 const settledGeocodeCalls = async (
-  r: { apollo: { callsOf(n: string): { variables: Record<string, any> }[] } },
+  r: { apollo: { callsOf(n: string): { variables: GqlVariables }[] } },
   typed: string
 ) => {
   await expect

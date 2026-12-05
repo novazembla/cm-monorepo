@@ -42,7 +42,7 @@ describe("location CSV import: taxMapping", () => {
     });
     const before = await locationByTitle("Kunsthalle Mitte");
     const expected = [
-      terms.agency["Öffentlich"],
+      terms.agency.Öffentlich,
       terms.type.Museum,
       terms.audience.Kinder,
     ].sort((a, b) => a - b);

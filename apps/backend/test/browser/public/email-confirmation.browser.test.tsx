@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { EmailConfirmation } from "~/pages/EmailConfirmation/EmailConfirmation";
+import type { GqlHandlers } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import { userHandlers } from "../../support/data";
 import { fakeJwt } from "../../support/tokens";
@@ -26,7 +27,7 @@ const verifyToken = (o: { exp?: number; userId?: number | null } = {}) =>
 
 const render = (
   query: string,
-  o: { user?: "editor" | null; handlers?: Record<string, any> } = {}
+  o: { user?: "editor" | null; handlers?: GqlHandlers } = {}
 ) =>
   renderWithProviders(<EmailConfirmation />, {
     route: `/email-confirmation${query}`,

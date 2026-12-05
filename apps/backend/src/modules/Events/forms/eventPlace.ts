@@ -43,6 +43,16 @@ const asText = (value: unknown) =>
 const asPoint = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
+/** The place fields of a stored event, as the update query returns them. */
+type EventPlaceSource = {
+  hasOwnPlace?: boolean | null;
+  lat?: number | null;
+  lng?: number | null;
+  directions?: string | null;
+  fullAddress?: unknown;
+  placeTerms?: ({ id?: number } | null)[] | null;
+};
+
 /**
  * The form values of an event's own place: the full address (one key per field, empty text for a missing
  * one), the switch, the point (`null` when there is none, as the API sends it and the map picker writes it), the directions (HTML) and one checkbox per place term. A stored
@@ -50,7 +60,7 @@ const asPoint = (value: unknown): number | null =>
  * locations) is checked too, so a save sends it back and keeps it.
  */
 export const eventPlaceToFormValues = (
-  event: Record<string, any> | null | undefined,
+  event: EventPlaceSource | null | undefined,
   placeTaxonomies: PlaceTaxonomy[]
 ): Record<string, unknown> => {
   const fullAddress =
@@ -69,8 +79,8 @@ export const eventPlaceToFormValues = (
 
   const stored = new Set<number>(
     (Array.isArray(event?.placeTerms) ? event.placeTerms : [])
-      .map((term: { id?: number } | null) => term?.id)
-      .filter((id: unknown): id is number => typeof id === "number")
+      .map((term) => term?.id)
+      .filter((id): id is number => typeof id === "number")
   );
   const shown = new Set<number>();
 
@@ -94,7 +104,7 @@ export const eventPlaceToFormValues = (
  * create connects them, and only when there are any.
  */
 export const eventPlaceFromFormValues = (
-  values: Record<string, any>,
+  values: Record<string, unknown>,
   mode: "create" | "update"
 ): Record<string, unknown> => {
   const fullAddress: Record<string, string> = {};

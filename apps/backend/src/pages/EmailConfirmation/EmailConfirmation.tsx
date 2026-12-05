@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { LoadingIcon } from "~/components/ui";
 
-import { decodeJwt, JWTPayload } from "jose";
+import { decodeJwt, type JWTPayload } from "jose";
 
 import {
   useAuthVerifyEmailMutation,
@@ -19,7 +19,7 @@ import {
   AuthenticationPage,
   AuthenticationFormContainer,
 } from "~/components/ui";
-import { AuthenticatedApiUserData } from "@culturemap/core";
+import type { AuthenticatedApiUserData } from "@culturemap/core";
 
 export interface TokenPayload extends JWTPayload {
   exp: number;
@@ -85,7 +85,7 @@ export const EmailConfirmation = () => {
       }
     };
 
-    if (token) confirmToken();
+    if (token) void confirmToken();
     else setIsTokenError(true);
   }, []);
 
@@ -149,7 +149,7 @@ export const EmailConfirmation = () => {
               "We've send you another email. Please check your inbox."
             )}
         </Text>
-        <>{buttonDashboardLogin}</>
+        {buttonDashboardLogin}
       </>
     );
 
@@ -178,19 +178,17 @@ export const EmailConfirmation = () => {
         </Text>
 
         {isLoggedIn() && (
-          <>
-            <Text>
-              <Button
-                onClick={requestAnotherEmail}
-                loading={requestMutationResults.loading}
-              >
-                {t(
-                  "page.emailconfirmation.requestanotheremail",
-                  "Request a new verification email."
-                )}
-              </Button>
-            </Text>
-          </>
+          <Text>
+            <Button
+              onClick={requestAnotherEmail}
+              loading={requestMutationResults.loading}
+            >
+              {t(
+                "page.emailconfirmation.requestanotheremail",
+                "Request a new verification email."
+              )}
+            </Button>
+          </Text>
         )}
         {!isLoggedIn() && <>{buttonDashboardLogin}</>}
       </>
@@ -211,7 +209,7 @@ export const EmailConfirmation = () => {
           )}
         </Text>
 
-        <>{buttonDashboardLogin}</>
+        {buttonDashboardLogin}
       </>
     );
 

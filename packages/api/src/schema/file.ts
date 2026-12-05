@@ -17,9 +17,17 @@ export const File = builder.objectRef<FileShape>("File").implement({
       // we want to prune the meta data from some values that are maybe giving somethis away (like server paths)
       // so only expose save attributes
       resolve: (p) => {
-        const meta = (p as any)?.meta;
+        const meta = (p as { meta?: unknown } | null | undefined)?.meta as
+          | {
+              originalFileUrl?: string;
+              originalFileName?: string;
+              mimeType?: string;
+              size?: number;
+            }
+          | null
+          | undefined;
 
-        if (meta && meta?.originalFileUrl) {
+        if (meta?.originalFileUrl) {
           return {
             originalFileUrl: meta?.originalFileUrl,
             originalFileName: meta?.originalFileName,

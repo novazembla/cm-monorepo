@@ -65,7 +65,7 @@ describe("R2 WP0 smoke: script seams keep their direct-run path", () => {
   it("importing the guarded scripts runs nothing and exits nothing (N1, N3, N5, location export)", async () => {
     const exit = vi
       .spyOn(process, "exit")
-      .mockImplementation((() => undefined) as any);
+      .mockImplementation((() => undefined) as unknown as typeof process.exit);
     try {
       const sitemaps = await import("../../../src/scripts/generateSitemaps");
       const convert = await import("../../../src/scripts/dbConvertImages");
@@ -104,11 +104,11 @@ describe("R2 WP0 smoke: script seams keep their direct-run path", () => {
 
 describe("R2 WP0 smoke: process handlers (N6)", () => {
   const fakeProcess = () => {
-    const p: any = new EventEmitter();
-    p.pid = 4242;
-    p.stderr = { write: vi.fn() };
-    p.exit = vi.fn();
-    return p;
+    return Object.assign(new EventEmitter(), {
+      pid: 4242,
+      stderr: { write: vi.fn() },
+      exit: vi.fn(),
+    });
   };
 
   // The exception, rejection and signal handling moved to the process-lifetime module
@@ -127,7 +127,7 @@ describe("R2 WP0 smoke: process handlers (N6)", () => {
       "../../../../../apps/api/src/processHandlers"
     );
     const p = fakeProcess();
-    installProcessHandlers(p);
+    installProcessHandlers(p as unknown as NodeJS.Process);
     expect(EVENTS.map((e) => p.listenerCount(e))).toEqual([0, 0, 1, 0, 0]);
     expect(EVENTS.map((e) => process.listenerCount(e))).toEqual(real);
   });

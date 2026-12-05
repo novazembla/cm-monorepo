@@ -22,6 +22,7 @@ import {
 import { builder } from "./builder.js";
 import { listArgs, translatedField } from "./fields.js";
 import { Image } from "./image.js";
+import type { ImageShape } from "./image.js";
 import { Module } from "./module.js";
 import type { ModuleShape } from "./module.js";
 import { BooleanResult } from "./shared.js";
@@ -32,7 +33,7 @@ import type { TourStopShape } from "./tourStop.js";
 export type TourShape = TourRow & {
   _count?: { tourStops?: number };
   tourStops?: TourStopShape[];
-  heroImage?: Record<string, unknown> | null;
+  heroImage?: ImageShape | null;
   owner?: OwnerShape | null;
   modules?: ModuleShape[];
 };
@@ -138,8 +139,8 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let tours;
+      let totalCount: number | undefined;
+      let tours: TourShape[] | undefined;
 
       if (selected.has("totalCount")) {
         totalCount = await daoTour.count(ctx.ability, args.where);
@@ -245,7 +246,12 @@ builder.mutationFields((t) => ({
       if (!currentTour || !Array.isArray(args.data) || args.data.length < 1)
         throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Update failed");
 
-      await daoTourStopReorder(args.id, args.data);
+      // the input type leaves the ids optional; the data layer refuses a stop
+      // that does not belong to the tour
+      await daoTourStopReorder(
+        args.id,
+        args.data as { id: number; number?: number | null }[]
+      );
 
       // the answer is the tour as the reorder left it
       const fields = selectedFields(info);

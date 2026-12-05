@@ -123,7 +123,7 @@ for (const path of walk(frontend)) {
   let found = 0;
   ASSIGNED.lastIndex = 0;
   let m;
-  while ((m = ASSIGNED.exec(text))) {
+  for (m = ASSIGNED.exec(text); m; m = ASSIGNED.exec(text)) {
     found += 1;
     const [, name, raw] = m;
     const used = [];
@@ -172,7 +172,7 @@ for (const path of walk(frontend)) {
   // build-time reads go through the website's queryForBuild helper; older code called client.query
   const QUERY_CALL = /(?:\.query|\bqueryForBuild)\(\s*\{/g;
   let q;
-  while ((q = QUERY_CALL.exec(text))) {
+  for (q = QUERY_CALL.exec(text); q; q = QUERY_CALL.exec(text)) {
     const block = objectAt(text, q.index + q[0].length - 1);
     if (!/authorization:\s*`Bearer /.test(block)) continue;
     const id = /\bquery:\s*([A-Za-z_$][\w$]*)/.exec(block);

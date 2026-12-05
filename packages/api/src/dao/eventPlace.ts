@@ -1,5 +1,7 @@
 import { invalidInput, allowlist, parseOrReject } from "./allowlist.js";
-import { settingId } from "../utils/settings.js";
+import type { TaxMapping } from "@culturemap/core";
+import type { ApiDbClient } from "../db/client.js";
+import { settingId, settingJson } from "../utils/settings.js";
 
 /**
  * The own place of an event: the values it has after a write, and the rules
@@ -68,12 +70,16 @@ export const eventPlaceProblem = (
 };
 
 /** the ids a place-term input adds to an event: `connect` and `set`, not `disconnect` */
-const addedTermIds = (input: any): number[] => {
+const addedTermIds = (input: unknown): number[] => {
   const ids: number[] = [];
 
   for (const key of ["connect", "set"]) {
-    const value = input?.[key];
-    for (const item of Array.isArray(value) ? value : value ? [value] : [])
+    const value = (input as Record<string, unknown> | null | undefined)?.[key];
+    for (const item of (Array.isArray(value)
+      ? value
+      : value
+        ? [value]
+        : []) as ({ id?: unknown } | null | undefined)[])
       if (typeof item?.id === "number") ids.push(item.id);
   }
 
@@ -85,7 +91,11 @@ const addedTermIds = (input: any): number[] => {
  * taxonomy mapped for places. Terms that are stored already are not looked at
  * again, so a later change of the mapping never blocks another save.
  */
-const assertPlaceTerms = async (db: any, input: any, id?: number) => {
+const assertPlaceTerms = async (
+  db: ApiDbClient,
+  input: unknown,
+  id?: number
+) => {
   if (input === undefined || input === null) return;
 
   parseOrReject(
@@ -112,7 +122,7 @@ const assertPlaceTerms = async (db: any, input: any, id?: number) => {
   const setting = await db.setting.findFirst({
     where: { scope: "settings", key: "taxMapping" },
   });
-  const mapping = (setting?.value as any)?.json;
+  const mapping = settingJson<TaxMapping>(setting);
   const mapped = new Set<number>();
 
   for (const key of PLACE_TAXONOMY_KEYS) {
@@ -138,13 +148,13 @@ const assertPlaceTerms = async (db: any, input: any, id?: number) => {
  * A create starts from the defaults of an event without an own place.
  */
 export const daoEventAssertPlace = async (
-  db: any,
-  input: Record<string, any>,
+  db: ApiDbClient,
+  input: Record<string, unknown>,
   id?: number
 ): Promise<void> => {
   await assertPlaceTerms(db, input.placeTerms, id);
 
-  const stored: EventPlace =
+  const stored: EventPlace | null =
     id === undefined
       ? { hasOwnPlace: false, lat: null, lng: null, fullAddress: {} }
       : await db.event.findUnique({
@@ -161,11 +171,11 @@ export const daoEventAssertPlace = async (
   if (!stored) return;
 
   const pick = <K extends keyof EventPlace>(key: K): EventPlace[K] =>
-    input[key] === undefined ? stored[key] : input[key];
+    input[key] === undefined ? stored[key] : (input[key] as EventPlace[K]);
 
   const problem = eventPlaceProblem({
     // a `null` switch means "not given"
-    hasOwnPlace: input.hasOwnPlace ?? stored.hasOwnPlace,
+    hasOwnPlace: (input.hasOwnPlace as boolean | null) ?? stored.hasOwnPlace,
     lat: pick("lat"),
     lng: pick("lng"),
     fullAddress: pick("fullAddress"),

@@ -3,7 +3,7 @@ import { isPlainObject } from "is-plain-object";
 
 import { appConfig } from "./tmpappconfig";
 
-import { AppSettingsFieldDefinitions } from "./settings";
+import type { AppSettingsFieldDefinitions } from "./settings";
 import { activeLanguages, defaultLanguage } from "./internationalization";
 import type { Complete, GeoLocation } from "~/types";
 

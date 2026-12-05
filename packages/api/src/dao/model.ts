@@ -16,6 +16,7 @@ import {
 import { authorizationRejected } from "../errors/index.js";
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient, ApiTransactionClient } from "../db/client.js";
 import type { CulturemapScopes } from "../config/index.js";
 import {
   allowlist,
@@ -33,6 +34,7 @@ import {
   daoSharedCheckSlugUnique,
   daoSharedGenerateFullText,
 } from "./shared.js";
+import type { Where } from "./ability.js";
 import {
   abilityWhere,
   andWhere,
@@ -44,8 +46,27 @@ import {
   refusedOrMissing,
 } from "./ability.js";
 
-type Row = Record<string, any>;
-type Where = Record<string, any>;
+/** A row as the data layer sees it: the columns by name. */
+export type Row = Record<string, unknown>;
+
+/**
+ * What the data layer needs of a Prisma model delegate. The delegates of the
+ * generated client have generic argument types that no plain interface
+ * matches, so a declaration hands its delegate over with
+ * `as unknown as ModelDelegate`.
+ */
+export interface ModelDelegate<R extends Row = Row> {
+  findMany(args?: object): Promise<R[]>;
+  findFirst(args?: object): Promise<R | null>;
+  findUnique(args: object): Promise<R | null>;
+  create(args: object): Promise<R>;
+  update(args: object): Promise<R>;
+  upsert(args: object): Promise<R>;
+  delete(args: object): Promise<R>;
+  updateMany(args: object): Promise<{ count: number }>;
+  deleteMany(args?: object): Promise<{ count: number }>;
+  count(args?: object): Promise<number>;
+}
 
 export type IncludeView = "public" | "editorial";
 
@@ -55,7 +76,7 @@ export interface ModelDeclaration<R extends Row = Row> {
   /** the Prisma model: its entry in the allowlist says which relations a write may carry */
   prismaModel: Prisma.ModelName;
   /** read at call time, so tests and scripts get the client in use; inside a transaction the transaction client is passed */
-  delegate: (client?: any) => any;
+  delegate: (client?: ApiDbClient) => ModelDelegate<R>;
   /** the columns of the model: only these take part in the before/after check */
   scalarFields: readonly string[];
   privateKeysScope: CulturemapScopes;
@@ -95,7 +116,11 @@ export interface ModelDeclaration<R extends Row = Row> {
   /** per use (list, single, ...): the include of the requested fields */
   includes?: Record<
     string,
-    (fields: Set<string>, view: IncludeView, ability: AppAbility) => any
+    (
+      fields: Set<string>,
+      view: IncludeView,
+      ability: AppAbility
+    ) => object | undefined
   >;
   /**
    * follow-up work after a create or update; a returned row replaces the written
@@ -105,8 +130,8 @@ export interface ModelDeclaration<R extends Row = Row> {
   afterWrite?: (
     row: R,
     action: "create" | "update",
-    client?: any
-  ) => Promise<R | void>;
+    client?: ApiDbClient
+  ) => Promise<R | undefined>;
   /**
    * An update of a row of this model locks the row and runs in one transaction
    * with `afterUpdateInTransaction`, so what that step derives from the stored
@@ -114,11 +139,14 @@ export interface ModelDeclaration<R extends Row = Row> {
    */
   lockOnUpdate?: true;
   /** runs in the transaction of an update, after the row is written; the transaction's client is passed */
-  afterUpdateInTransaction?: (row: R, tx: any) => Promise<void>;
+  afterUpdateInTransaction?: (
+    row: R,
+    tx: ApiTransactionClient
+  ) => Promise<void>;
   /** a delete marks the record's hero image, and with `gallery` its gallery images too, as DELETED in the same transaction, so housekeeping removes their files */
   contentImages?: { gallery: boolean };
   /** runs in the same transaction as the delete: a refused delete leaves its work undone */
-  beforeDelete?: (id: number, tx: any) => Promise<void>;
+  beforeDelete?: (id: number, tx: ApiTransactionClient) => Promise<void>;
   /** runs after the row is gone, e.g. to remove its files; the deleted row is passed */
   afterDelete?: (row: R) => Promise<void>;
   /** the answer when the database refuses the delete because another row still points here (a row added after `beforeDelete` looked) */
@@ -132,7 +160,7 @@ export interface UpdateOptions {
    * it is written (models with `lockOnUpdate` only): it throws to refuse the
    * update when what the caller based its input on is no longer stored.
    */
-  check?: (tx: any) => Promise<void>;
+  check?: (tx: ApiTransactionClient) => Promise<void>;
 }
 
 type ContentModelKey = "event" | "location" | "tour" | "page" | "tourStop";
@@ -153,21 +181,22 @@ export type ContentImageTargets = Partial<
  * alone. Called with the client of the transaction that deletes the records, before they go.
  */
 export const markContentImagesDeleted = async (
-  tx: any,
+  tx: ApiDbClient,
   targets: ContentImageTargets
 ): Promise<number> => {
   const imageIds = new Set<number>();
   for (const [model, target] of Object.entries(targets)) {
     if (!target || target.ids.length === 0) continue;
 
-    const rows: { heroImageId: number | null; images?: { id: number }[] }[] =
-      await tx[model].findMany({
-        where: { id: { in: target.ids } },
-        select: {
-          heroImageId: true,
-          ...(target.gallery ? { images: { select: { id: true } } } : {}),
-        },
-      });
+    const rows = (await (tx as unknown as Record<string, ModelDelegate>)[
+      model
+    ].findMany({
+      where: { id: { in: target.ids } },
+      select: {
+        heroImageId: true,
+        ...(target.gallery ? { images: { select: { id: true } } } : {}),
+      },
+    })) as { heroImageId: number | null; images?: { id: number }[] }[];
     for (const row of rows) {
       if (row.heroImageId !== null) imageIds.add(row.heroImageId);
       for (const image of row.images ?? []) imageIds.add(image.id);
@@ -211,10 +240,7 @@ export const jsonNullToDbNull = <T extends Row>(
   const out: Row = { ...data };
 
   jsonColumns.forEach((column) => {
-    if (
-      Object.prototype.hasOwnProperty.call(out, column) &&
-      out[column] === null
-    )
+    if (Object.hasOwn(out, column) && out[column] === null)
       out[column] = Prisma.DbNull;
   });
 
@@ -263,9 +289,11 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
   const privateKeys = () =>
     getApiConfig().db.privateJSONDataKeys[d.privateKeysScope];
 
-  const output = (rows: any) => filteredOutputByBlacklist(rows, privateKeys());
-  const outputOrNotFound = (row: any) =>
-    filteredOutputByBlacklistOrNotFound(row, privateKeys());
+  const output = <T extends object | object[] | null | undefined>(rows: T) =>
+    filteredOutputByBlacklist(rows, privateKeys());
+  const outputOrNotFound = <T extends object | object[] | null | undefined>(
+    row: T
+  ) => filteredOutputByBlacklistOrNotFound(row, privateKeys());
 
   /** the rules as a `where` of this model, through the parent relation when the parent decides */
   const policyWhere = (
@@ -325,7 +353,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
     const result = await daoSharedCheckSlugUnique(
       d.delegate().findMany,
-      data.slug,
+      data.slug as Record<string, string>,
       d.slug.uniqueInObject,
       id
     );
@@ -452,13 +480,13 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
   /** runs the follow-up work of a write; its row, when it returns one, is the answer */
   const finish = async (
-    row: any,
+    row: Row | null | undefined,
     action: "create" | "update",
-    client?: any
+    client?: ApiDbClient
   ) => {
     if (!row || !d.afterWrite) return row;
 
-    return (await d.afterWrite(row, action, client)) ?? row;
+    return (await d.afterWrite(row as R, action, client)) ?? row;
   };
 
   const loadBefore = async (id: number): Promise<Row> => {
@@ -471,7 +499,9 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
   const policyRowOf = async (row: Row): Promise<Row> => {
     if (!d.policyParent) return row;
 
-    const parent = await d.policyParent.load(row[d.policyParent.column]);
+    const parent = await d.policyParent.load(
+      row[d.policyParent.column] as number
+    );
     if (!parent) throw notFound();
 
     return parent;
@@ -501,7 +531,9 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
   /** the parent row of a row that does not exist yet: `{ relation: { connect: { id } } }` */
   const policyRowOfNew = async (data: Row): Promise<Row> => {
-    const relation = d.policyParent!.relation;
+    if (!d.policyParent) throw notFound();
+
+    const relation = d.policyParent.relation;
     const parentId = parentIdOf(data[relation]);
 
     if (parentId === null)
@@ -510,7 +542,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         `Invalid ${relation} input`
       );
 
-    const parent = await d.policyParent!.load(parentId);
+    const parent = await d.policyParent.load(parentId);
     if (!parent) throw notFound();
 
     return parent;
@@ -518,7 +550,11 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
   return {
     /** the include of the fields a resolver asked for, for one use (list, single, ...) */
-    includeFor(use: string, ability: AppAbility, fields: Set<string>): any {
+    includeFor(
+      use: string,
+      ability: AppAbility,
+      fields: Set<string>
+    ): object | undefined {
       const view: IncludeView = readShape(ability, d.model).publishedOnly
         ? "public"
         : "editorial";
@@ -536,19 +572,19 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       guardFilters(ability, input);
     },
 
-    async query(
+    async query<T extends Row = R>(
       ability: AppAbility,
       a: {
         where?: Where | null;
-        include?: any;
-        select?: any;
-        orderBy?: any;
+        include?: object;
+        select?: object;
+        orderBy?: unknown;
         pageIndex?: number;
         pageSize?: number;
         /** every matching row, for the few-rows models and housekeeping; no page */
         unbounded?: true;
       } = {}
-    ): Promise<R[]> {
+    ): Promise<T[]> {
       guardFilters(ability, a);
 
       const where = readWhere(ability, a.where);
@@ -561,7 +597,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         ...(a.unbounded ? {} : pageOf(a.pageIndex, a.pageSize)),
       });
 
-      return output(rows);
+      return output(rows) as unknown as T[];
     },
 
     async count(
@@ -576,11 +612,11 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       return d.delegate().count({ where });
     },
 
-    async getFirst(
+    async getFirst<T extends Row = R>(
       ability: AppAbility,
       clientWhere: Where | null | undefined,
-      a: { include?: any; select?: any } = {}
-    ): Promise<R> {
+      a: { include?: object; select?: object } = {}
+    ): Promise<T> {
       guardFilters(ability, { where: clientWhere });
 
       const where = readWhere(ability, clientWhere);
@@ -591,14 +627,14 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         ...(a.select ? { select: a.select } : { include: a.include }),
       });
 
-      return outputOrNotFound(row);
+      return outputOrNotFound(row) as T;
     },
 
-    async getById(
+    async getById<T extends Row = R>(
       ability: AppAbility,
       id: number,
-      a: { include?: any; select?: any } = {}
-    ): Promise<R> {
+      a: { include?: object; select?: object } = {}
+    ): Promise<T> {
       const where = readWhere(ability, { id });
       if (where === null) throw notFound();
 
@@ -607,7 +643,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         ...(a.select ? { select: a.select } : { include: a.include }),
       });
 
-      return outputOrNotFound(row);
+      return outputOrNotFound(row) as T;
     },
 
     /**
@@ -620,7 +656,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
     async create(
       ability: AppAbility,
       clientData: Row,
-      options: { server?: Row; client?: any } = {}
+      options: { server?: Row; client?: ApiDbClient } = {}
     ): Promise<R> {
       const data: Row = { ...clientData, ...options.server };
       const ownerId = d.owner ? ownerIdOf(data[d.owner.relation]) : undefined;
@@ -632,7 +668,9 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       let after: Row = {
         ...before,
         ...mappedScalarsOf(data),
-        ...(ownerId !== undefined ? { [d.owner!.column]: ownerId } : {}),
+        ...(ownerId !== undefined && d.owner
+          ? { [d.owner.column]: ownerId }
+          : {}),
       };
 
       let input: Row = data;
@@ -658,7 +696,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       const row = await finish(created, "create", options.client);
 
-      return outputOrNotFound(row);
+      return outputOrNotFound(row) as R;
     },
 
     async update(
@@ -714,7 +752,9 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
           : {
               ...before,
               ...mappedScalarsOf(input),
-              ...(ownerId !== undefined ? { [d.owner!.column]: ownerId } : {}),
+              ...(ownerId !== undefined && d.owner
+                ? { [d.owner.column]: ownerId }
+                : {}),
             };
 
         if (
@@ -735,7 +775,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
         await checkSlug(input, id);
 
-        const write = (client?: any) =>
+        const write = (client?: ApiDbClient) =>
           d.delegate(client).update({
             where: {
               ...writeWhere(ability, "update", id),
@@ -747,7 +787,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         try {
           if (!d.lockOnUpdate) return await write();
 
-          return await getPrismaClient().$transaction(async (tx: any) => {
+          return await getPrismaClient().$transaction(async (tx) => {
             await tx.$queryRaw`SELECT "id" FROM ${Prisma.raw(`"${d.prismaModel}"`)} WHERE "id" = ${id} FOR UPDATE`;
             await options.check?.(tx);
 
@@ -785,11 +825,15 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       const row = await finish(updated as R, "update");
 
-      return outputOrNotFound(row);
+      return outputOrNotFound(row) as R;
     },
 
     /** `client` is the transaction's client when the delete is one step of a larger transaction */
-    async delete(ability: AppAbility, id: number, client?: any): Promise<R> {
+    async delete(
+      ability: AppAbility,
+      id: number,
+      client?: ApiDbClient
+    ): Promise<R> {
       const before = await policyRowOf(await loadBefore(id));
 
       if (!ability.can("delete", caslSubject(d.model, before)))
@@ -797,7 +841,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       const where = writeWhere(ability, "delete", id);
 
-      const inTransaction = async (tx: any) => {
+      const inTransaction = async (tx: ApiTransactionClient) => {
         // the row is locked first, as an update does, so a delete and an
         // update of one record never wait for each other's rows
         if (d.lockOnUpdate)
@@ -816,7 +860,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
         return d.delegate(tx).delete({ where });
       };
 
-      let row;
+      let row: R;
       try {
         row =
           d.beforeDelete || d.contentImages
@@ -833,7 +877,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
 
       if (d.afterDelete) await d.afterDelete(row);
 
-      return outputOrNotFound(row);
+      return outputOrNotFound(row) as R;
     },
 
     /** hands the rows of one owner to another; the caller needs the right to update them */
@@ -841,7 +885,7 @@ export const defineModelDao = <R extends Row = Row>(d: ModelDeclaration<R>) => {
       ability: AppAbility,
       oldOwnerId: number,
       newOwnerId: number,
-      client?: any
+      client?: ApiDbClient
     ): Promise<number> {
       const where = policyWhere(ability, "update");
       if (where === null) throw authorizationRejected();

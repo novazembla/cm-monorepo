@@ -7,9 +7,8 @@ import {
   backButtonAccessRules,
   updateButtonAccessRules,
 } from "~/config/moduleaccessrules";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
@@ -37,12 +36,12 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { PageForm } from "./forms";
+import { PageForm, type PageQueryResult } from "./forms";
 import {
   multiLangJsonToRHFormData,
   multiLangRHFormDataToJson,
@@ -92,7 +91,7 @@ export const PagesUpdate = () => {
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
 
-  const { data, loading, error } = useQuery<any>(
+  const { data, loading, error } = useQuery<PageQueryResult>(
     pageAndContentAuthorsQueryGQL,
     {
       variables: {
@@ -106,7 +105,7 @@ export const PagesUpdate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModulePageUpdateSchema),
   });
@@ -121,7 +120,7 @@ export const PagesUpdate = () => {
   } = formMethods;
 
   useEffect(() => {
-    if (!data || !data.page) return;
+    if (!data?.page) return;
 
     reset(
       {
@@ -147,14 +146,14 @@ export const PagesUpdate = () => {
     );
   }, [reset, data, config.activeLanguages]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModulePageUpdateSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
 
     const heroImage =
-      newData.heroImage && !isNaN(newData.heroImage) && newData.heroImage > 0
+      newData.heroImage &&
+      !Number.isNaN(Number(newData.heroImage)) &&
+      newData.heroImage > 0
         ? {
             heroImage: {
               connect: {
@@ -162,7 +161,7 @@ export const PagesUpdate = () => {
               },
               update: {
                 cropPosition: newData.heroImage_cropPosition
-                  ? parseInt(newData.heroImage_cropPosition)
+                  ? parseInt(newData.heroImage_cropPosition, 10)
                   : 0,
                 ...multiLangImageMetaRHFormDataToJson(
                   newData,
@@ -257,7 +256,7 @@ export const PagesUpdate = () => {
       isDisabled:
         !!error ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
-          parseInt(watch("status") ?? "0")
+          parseInt(watch("status") ?? "0", 10)
         ),
     },
     {

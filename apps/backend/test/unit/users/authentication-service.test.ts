@@ -62,7 +62,9 @@ describe("getTokenPayload", () => {
   });
 
   it("returns null for no token (U-UN11)", () => {
-    expect(getTokenPayload(null as any)).toBeNull();
+    expect(
+      getTokenPayload(null as unknown as Parameters<typeof getTokenPayload>[0])
+    ).toBeNull();
   });
 
   it("returns null when the token's `expires` is in the past, even for a valid JWT (U-UN11)", () => {

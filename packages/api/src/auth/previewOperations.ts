@@ -46,7 +46,7 @@ export const isPreviewOperation = (
 ): boolean => {
   const operation = selectOperation(document, operationName);
 
-  if (!operation || operation.operation !== "query") return false;
+  if (operation?.operation !== "query") return false;
 
   const selections = operation.selectionSet?.selections ?? [];
   if (selections.length === 0) return false;

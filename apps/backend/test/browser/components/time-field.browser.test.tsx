@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { EventsUpdate } from "~/modules/Events/Update";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   eventFixture,
@@ -38,7 +39,10 @@ describe("TimeField", () => {
     await expect.element(begin).toHaveValue("14:30");
     await button("Update").click();
     await expect.poll(() => r.apollo.callsOf("eventUpdate").length).toBe(1);
-    const [row] = r.apollo.lastCall("eventUpdate")?.variables.data.dates;
+    const [row] = present(
+      r.apollo.lastCall("eventUpdate"),
+      "the eventUpdate call"
+    ).variables.data.dates;
     expect(row.id).toBe(101);
     expect(row.begin).toBe("2030-05-01T12:30:00.000Z"); // 14:30 CEST
     expect(row.end).toBe("2030-05-01T16:00:00.000Z"); // unchanged 18:00 CEST

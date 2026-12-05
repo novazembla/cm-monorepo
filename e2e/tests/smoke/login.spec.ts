@@ -99,7 +99,8 @@ test.describe("WP0 smoke", () => {
     });
     expect(row?.status).toBe(DataExportStatus.PROCESSED);
     // the job gets the API's BASE_URL_API, so the download link points at the e2e API; it is signed, the plain path is refused
-    const fileUrl = (row?.file?.meta as any)?.originalFileUrl as string;
+    const fileUrl = (row?.file?.meta as { originalFileUrl?: string } | null)
+      ?.originalFileUrl as string;
     expect(new URL(fileUrl).origin + new URL(fileUrl).pathname).toMatch(
       /^http:\/\/localhost:4499\/exports\/.+\.xlsx$/
     );

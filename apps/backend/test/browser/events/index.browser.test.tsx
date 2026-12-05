@@ -10,6 +10,7 @@ import { page, userEvent } from "vitest/browser";
 import i18n from "i18next";
 import { PublishStatus } from "@culturemap/core";
 import { EventsIndex } from "~/modules/Events/Index";
+import type { GqlHandlers, GqlVariables } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import { present } from "../../support/narrow";
 import { eventTypeTaxonomy } from "./fixtures";
@@ -32,7 +33,7 @@ const row = (
   isFree: false,
   isImported: false,
   meta: {},
-  updatedAt: "2030-01-0" + (id % 9) + "T10:00:00.000Z",
+  updatedAt: `2030-01-0${id % 9}T10:00:00.000Z`,
   dates: [],
 });
 
@@ -42,7 +43,10 @@ const ROWS = [
   row(3, "Open studio", PublishStatus.FORREVIEW, 3),
 ];
 
-const eventsResult = (events = ROWS, totalCount = events.length) => ({
+const eventsResult = (
+  events: Record<string, unknown>[] = ROWS,
+  totalCount = events.length
+) => ({
   data: {
     events: { events, totalCount },
     moduleTaxonomies: [eventTypeTaxonomy()],
@@ -52,9 +56,9 @@ const eventsResult = (events = ROWS, totalCount = events.length) => ({
 const renderIndex = (
   opts: {
     user?: "editor" | "contributor";
-    events?: any[];
+    events?: Record<string, unknown>[];
     totalCount?: number;
-    extra?: Record<string, any>;
+    extra?: GqlHandlers;
   } = {}
 ) =>
   renderWithProviders(<EventsIndex />, {
@@ -356,7 +360,7 @@ describe("Events list", () => {
     const r = renderIndex({
       totalCount: 3,
       extra: {
-        events: async (variables: Record<string, any>) => {
+        events: async (variables: GqlVariables) => {
           await new Promise((ok) => setTimeout(ok, 500));
           const keyword = variables.where?.fullText?.contains;
           return eventsResult(keyword ? [ROWS[0]] : ROWS, keyword ? 1 : 3);
@@ -397,7 +401,7 @@ describe("Events list", () => {
     const r = renderIndex({
       totalCount: 3,
       extra: {
-        events: async (variables: Record<string, any>) => {
+        events: async (variables: GqlVariables) => {
           await new Promise((ok) => setTimeout(ok, 500));
           const keyword = variables.where?.fullText?.contains;
           return eventsResult(keyword ? [ROWS[0]] : ROWS, keyword ? 1 : 3);

@@ -18,6 +18,7 @@ import {
   seedImport,
   seedLocationTaxonomies,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 beforeEach(async () => {
   await hereStub();
@@ -88,7 +89,8 @@ describe("location CSV import: re-import of an existing location", () => {
   it("a re-import with an empty cell keeps the stored value of that column (L-CSV10)", async () => {
     const { editor, loc } = await firstImport();
     if (
-      (loc.contactInfo as any)?.phone1 !== "030 2222222" ||
+      (loc.contactInfo as { phone1?: unknown } | null)?.phone1 !==
+        "030 2222222" ||
       loc.description_en !== "<p>First description.</p>"
     )
       throw new Error(
@@ -101,11 +103,14 @@ describe("location CSV import: re-import of an existing location", () => {
     });
 
     expect(second.status).toBe(DataImportStatus.PROCESSED);
-    const after = await locationByTitle("Kunsthalle Mitte");
+    const after = expectFound(
+      await locationByTitle("Kunsthalle Mitte"),
+      "after"
+    );
     expect({
-      id: after!.id,
-      phone1: (after!.contactInfo as any)?.phone1,
-      description_en: after!.description_en,
+      id: after.id,
+      phone1: (after.contactInfo as { phone1?: unknown } | null)?.phone1,
+      description_en: after.description_en,
     }).toEqual({
       id: loc.id,
       phone1: "030 2222222",

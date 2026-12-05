@@ -6,11 +6,11 @@ import {
   PublishStatus,
 } from "@culturemap/core";
 import { useQuery } from "@apollo/client/react";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -25,14 +25,15 @@ import { listRows } from "~/utils";
 
 import {
   AdminTable,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableColumn,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableMultiLangCell,
   AdminTablePublishStatusCell,
-  AdminTableSortBy,
+  type AdminTableSortBy,
+  type AdminTableRow,
   OwnerImageCell,
 } from "~/components/ui";
 import { config } from "~/config";
@@ -60,7 +61,11 @@ const statusFilter = [
   PublishStatus.TRASHED,
 ];
 
-let refetchPageIndex: number | undefined = undefined;
+let refetchPageIndex: number | undefined;
+
+type ToursQueryResult = {
+  tours: { tours: AdminTableRow[]; totalCount: number };
+};
 
 export const ToursIndex = () => {
   const { t, i18n } = useTranslation();
@@ -76,21 +81,18 @@ export const ToursIndex = () => {
     ({ router }) => router.router.previous
   );
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     defaultValues: {
-      ...tableState.statusFilter.reduce((acc: any, s: PublishStatus) => {
-        return {
-          ...acc,
-          [`filter_status_${s}`]: true,
-        };
-      }, {}),
-      ...tableState.taxFilter.reduce((acc: any, t: number) => {
-        return {
-          ...acc,
-          [`tax_${t}`]: true,
-        };
-      }, {}),
+      ...Object.fromEntries(
+        tableState.statusFilter.map((s: PublishStatus) => [
+          `filter_status_${s}`,
+          true,
+        ])
+      ),
+      ...Object.fromEntries(
+        tableState.taxFilter.map((t: number) => [`tax_${t}`, true])
+      ),
       and: !!tableState.and,
     },
   });
@@ -99,18 +101,15 @@ export const ToursIndex = () => {
 
   const resetFilter = useCallback(() => {
     reset({
-      ...statusFilter.reduce((acc: any, s: PublishStatus) => {
-        return {
-          ...acc,
-          [`filter_status_${s}`]: intitalTableState.statusFilter.includes(s),
-        };
-      }, {}),
-      ...intitalTableState.taxFilter.reduce((acc: any, t: number) => {
-        return {
-          ...acc,
-          [`tax_${t}`]: true,
-        };
-      }, {}),
+      ...Object.fromEntries(
+        statusFilter.map((s) => [
+          `filter_status_${s}`,
+          intitalTableState.statusFilter.includes(s),
+        ])
+      ),
+      ...Object.fromEntries(
+        intitalTableState.taxFilter.map((t) => [`tax_${t}`, true])
+      ),
       and: !!intitalTableState.and,
     });
   }, [reset]);
@@ -124,9 +123,8 @@ export const ToursIndex = () => {
     }
   }, [previousRoute, setTableState, isTableStateReset, resetFilter]);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    toursQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<ToursQueryResult>(toursQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(
         tableState,
@@ -134,8 +132,7 @@ export const ToursIndex = () => {
         i18n.language,
         config.activeLanguages
       ),
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -222,7 +219,7 @@ export const ToursIndex = () => {
         canEdit: (cell, appUser) =>
           appUser?.can("tourUpdate") ||
           (appUser.can("tourUpdateOwn") &&
-            appUser.id === (cell?.row?.original as any)?.ownerId),
+            appUser.id === cell?.row?.original?.ownerId),
         editPath: `${moduleRootPath}/update/:id`,
         editButtonLabel: t("module.tours.button.edit", "Edit tour"),
         // editButtonComponent: undefined,
@@ -232,8 +229,9 @@ export const ToursIndex = () => {
           return (
             (appUser?.can("tourDelete") ||
               (appUser.can("tourDeleteOwn") &&
-                appUser.id === (cell?.row?.original as any)?.ownerId)) &&
-            (cell as any).row.original.tourStopCount === 0
+                appUser.id === cell?.row?.original?.ownerId)) &&
+            (cell.row.original as AdminTableRow & { tourStopCount?: number })
+              .tourStopCount === 0
           );
         },
         deleteButtonLabel: t("module.tours.button.delete", "Delete tour"),
@@ -284,13 +282,8 @@ export const ToursIndex = () => {
     return doRefetch;
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "tours",
-    "tours"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(data, previousData, loading, "tours", "tours");
 
   const tablePageCount =
     tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;

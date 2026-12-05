@@ -6,11 +6,11 @@ import {
   PublishStatus,
 } from "@culturemap/core";
 import { useQuery } from "@apollo/client/react";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -25,14 +25,15 @@ import { listRows } from "~/utils";
 
 import {
   AdminTable,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableMultiLangCell,
   AdminTablePublishStatusCell,
-  AdminTableSortBy,
+  type AdminTableSortBy,
   OwnerImageCell,
 } from "~/components/ui";
 import { config } from "~/config";
@@ -60,7 +61,11 @@ const statusFilter = [
   PublishStatus.TRASHED,
 ];
 
-let refetchPageIndex: number | undefined = undefined;
+let refetchPageIndex: number | undefined;
+
+type PagesQueryResult = {
+  pages: { pages: AdminTableRow[]; totalCount: number };
+};
 
 export const PagesIndex = () => {
   const { t, i18n } = useTranslation();
@@ -78,21 +83,18 @@ export const PagesIndex = () => {
     ({ router }) => router.router.previous
   );
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     defaultValues: {
-      ...tableState.statusFilter.reduce((acc: any, s: PublishStatus) => {
-        return {
-          ...acc,
-          [`filter_status_${s}`]: true,
-        };
-      }, {}),
-      ...tableState.taxFilter.reduce((acc: any, t: number) => {
-        return {
-          ...acc,
-          [`tax_${t}`]: true,
-        };
-      }, {}),
+      ...Object.fromEntries(
+        tableState.statusFilter.map((s: PublishStatus) => [
+          `filter_status_${s}`,
+          true,
+        ])
+      ),
+      ...Object.fromEntries(
+        tableState.taxFilter.map((t: number) => [`tax_${t}`, true])
+      ),
       and: !!tableState.and,
     },
   });
@@ -101,18 +103,15 @@ export const PagesIndex = () => {
 
   const resetFilter = useCallback(() => {
     reset({
-      ...statusFilter.reduce((acc: any, s: PublishStatus) => {
-        return {
-          ...acc,
-          [`filter_status_${s}`]: intitalTableState.statusFilter.includes(s),
-        };
-      }, {}),
-      ...intitalTableState.taxFilter.reduce((acc: any, t: number) => {
-        return {
-          ...acc,
-          [`tax_${t}`]: true,
-        };
-      }, {}),
+      ...Object.fromEntries(
+        statusFilter.map((s) => [
+          `filter_status_${s}`,
+          intitalTableState.statusFilter.includes(s),
+        ])
+      ),
+      ...Object.fromEntries(
+        intitalTableState.taxFilter.map((t) => [`tax_${t}`, true])
+      ),
       and: !!intitalTableState.and,
     });
   }, [reset]);
@@ -126,9 +125,8 @@ export const PagesIndex = () => {
     }
   }, [previousRoute, setTableState, isTableStateReset, resetFilter]);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    pagesQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<PagesQueryResult>(pagesQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(
         tableState,
@@ -136,8 +134,7 @@ export const PagesIndex = () => {
         i18n.language,
         config.activeLanguages
       ),
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -209,7 +206,7 @@ export const PagesIndex = () => {
         canEdit: (cell, appUser) =>
           appUser?.can("pageUpdate") ||
           (appUser.can("pageUpdateOwn") &&
-            appUser.id === (cell?.row?.original as any)?.ownerId),
+            appUser.id === cell?.row?.original?.ownerId),
         editPath: `${moduleRootPath}/update/:id`,
         editButtonLabel: t("module.pages.button.edit", "Edit page"),
         // editButtonComponent: undefined,
@@ -218,7 +215,7 @@ export const PagesIndex = () => {
         canDelete: (cell, appUser) =>
           appUser?.can("pageDelete") ||
           (appUser.can("pageDeleteOwn") &&
-            appUser.id === (cell?.row?.original as any)?.ownerId),
+            appUser.id === cell?.row?.original?.ownerId),
         deleteButtonLabel: t("module.pages.button.delete", "Delete page"),
         // deleteButtonComponent?: React.FC<any>;
 
@@ -267,13 +264,8 @@ export const PagesIndex = () => {
     return doRefetch;
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "pages",
-    "pages"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(data, previousData, loading, "pages", "pages");
 
   const tablePageCount =
     tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;

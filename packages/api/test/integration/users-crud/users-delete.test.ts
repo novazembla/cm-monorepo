@@ -37,6 +37,7 @@ import {
   isRefused,
   refreshCookieFor,
 } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 const SCOPE = "backend";
 
@@ -299,18 +300,21 @@ describe("userProfileImageDelete", () => {
       heroImage: true,
       ownerId: editor.user.id,
     });
-    const hero = (await testDb().event.findUnique({ where: { id: event.id } }))
-      ?.heroImageId;
+    const hero = expectFound(
+      (await testDb().event.findUnique({ where: { id: event.id } }))
+        ?.heroImageId,
+      "event hero image"
+    );
     expect(hero).toBeTruthy();
     const res = await api.gql(
       USER_PROFILE_IMAGE_DELETE,
-      { scope: SCOPE, id: hero! },
+      { scope: SCOPE, id: hero },
       { as: editor }
     );
     expect(res.data ?? null).toBeNull();
     expect(res.errors).toHaveLength(1);
     expect(
-      await testDb().image.findUnique({ where: { id: hero! } })
+      await testDb().image.findUnique({ where: { id: hero } })
     ).toMatchObject({ status: ImageStatus.READY });
     expect(
       await testDb().event.findUnique({ where: { id: event.id } })
@@ -324,11 +328,14 @@ describe("userProfileImageDelete", () => {
       heroImage: true,
       ownerId: editor.user.id,
     });
-    const hero = (await testDb().event.findUnique({ where: { id: event.id } }))
-      ?.heroImageId;
+    const hero = expectFound(
+      (await testDb().event.findUnique({ where: { id: event.id } }))
+        ?.heroImageId,
+      "event hero image"
+    );
     const res = await api.gql(
       USER_PROFILE_IMAGE_DELETE,
-      { scope: SCOPE, id: hero! },
+      { scope: SCOPE, id: hero },
       { as: editor }
     );
     expect(res.errors).toEqual([

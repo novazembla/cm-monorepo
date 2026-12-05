@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { EventsUpdate } from "~/modules/Events/Update";
+import type { GqlVariables } from "../../support/apollo";
+import { present } from "../../support/narrow";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   BUG_ASSERT,
@@ -13,7 +15,7 @@ import {
   updateRoute,
 } from "./fixtures";
 
-const okUpdate = (vars: Record<string, any>) => ({
+const okUpdate = (vars: GqlVariables) => ({
   data: { eventUpdate: { id: vars.id } },
 });
 
@@ -120,7 +122,10 @@ describe("Events dates table", () => {
 
     await page.getByRole("button", { name: "Update" }).click();
     await expect.poll(() => r.apollo.lastCall("eventUpdate")).toBeDefined();
-    const [row] = r.apollo.lastCall("eventUpdate")?.variables.data.dates;
+    const [row] = present(
+      r.apollo.lastCall("eventUpdate"),
+      "the eventUpdate call"
+    ).variables.data.dates;
     expect(row.id).toBe(101);
     expect(row.begin).toBe("2030-05-01T09:30:00.000Z"); // 11:30 CEST
     expect(row.end).toBe("2030-05-01T18:15:00.000Z"); // 20:15 CEST

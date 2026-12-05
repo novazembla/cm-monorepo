@@ -1,4 +1,4 @@
-import { ChangeEventHandler, ChangeEvent } from "react";
+import type { ChangeEventHandler, ChangeEvent } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { Input, chakra, Flex, Field } from "@chakra-ui/react";
@@ -17,7 +17,7 @@ export interface FieldMultiLangInputSettings {
   autoComplete?: string;
   className?: string;
   placeholder?: string;
-  defaultValues?: any;
+  defaultValues?: unknown;
   valid?: boolean;
 }
 
@@ -28,7 +28,7 @@ export interface FieldMultiLangInputFieldProps {
   type?: string;
   className?: string;
   placeholder?: string;
-  defaultValue?: any;
+  defaultValue?: string;
   valid?: boolean;
 }
 
@@ -78,13 +78,16 @@ export const FieldMultiLangInput = ({
   const onChangeHandler: ChangeEventHandler = (
     event: ChangeEvent<HTMLInputElement>
   ) => {
-    settings?.onChange && settings?.onChange.call(null, event);
+    settings?.onChange?.call(null, event);
   };
 
   const flattenedErrors = flattenErrors(errors);
+  const defaultValues = settings?.defaultValues as
+    | Record<string, string>
+    | undefined;
   const content =
     (activeLanguages ?? config.activeLanguages) &&
-    (activeLanguages ?? config.activeLanguages).map((lang: any) => {
+    (activeLanguages ?? config.activeLanguages).map((lang) => {
       const field_id = `${id}_${lang}`;
       const field_name = `${name}_${lang}`;
       const field_required =
@@ -94,8 +97,7 @@ export const FieldMultiLangInput = ({
         required: field_required,
       });
 
-      if (settings?.defaultValues && settings.defaultValues[lang])
-        fieldProps.defaultValue = settings.defaultValues[lang];
+      if (defaultValues?.[lang]) fieldProps.defaultValue = defaultValues[lang];
 
       if (flattenedErrors[field_name]?.message) fieldProps.valid = undefined;
 
@@ -120,11 +122,13 @@ export const FieldMultiLangInput = ({
               <Input
                 name={field_name}
                 onBlur={(event) => {
-                  onBlur(event);
+                  // the form validates in the background; the handler does not wait for it
+                  void onBlur(event);
                   onChangeHandler(event);
                 }}
                 onChange={(event) => {
-                  onChange(event);
+                  // the form validates in the background; the handler does not wait for it
+                  void onChange(event);
                   onChangeHandler(event);
                 }}
                 {...fieldProps}

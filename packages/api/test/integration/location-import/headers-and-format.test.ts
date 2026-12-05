@@ -16,6 +16,7 @@ import {
   PublishStatus,
   seedLocationTaxonomies,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 let here: GeocoderStub;
 let terms: Awaited<ReturnType<typeof seedLocationTaxonomies>>;
@@ -38,9 +39,15 @@ async function expectBasicThreeLocations(ownerId: number) {
       lat: POINT_A.lat,
       lng: POINT_A.lng,
     });
-    expect((l.geoCodingInfo as any)?.count).toBe(1);
+    expect((l.geoCodingInfo as { count?: unknown } | null)?.count).toBe(1);
     expect(
-      (l.geoCodingInfo as any)?.geojson?.features?.[0]?.geometry?.coordinates
+      (
+        l.geoCodingInfo as {
+          geojson?: {
+            features?: { geometry?: { coordinates?: number[] } }[];
+          };
+        } | null
+      )?.geojson?.features?.[0]?.geometry?.coordinates
     ).toEqual([POINT_A.lng, POINT_A.lat]);
   }
 
@@ -51,7 +58,7 @@ async function expectBasicThreeLocations(ownerId: number) {
     agency: nord.agency,
     address: nord.address,
     contactInfo: nord.contactInfo,
-    website: (nord.socialMedia as any)?.website,
+    website: (nord.socialMedia as { website?: unknown } | null)?.website,
     description_de: nord.description_de,
     description_en: nord.description_en,
     eventLocationId: nord.eventLocationId,
@@ -80,25 +87,25 @@ async function expectBasicThreeLocations(ownerId: number) {
   });
   expect(nord.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
     [
-      agency["Öffentlich"],
-      type["Museum"],
-      type["Galerie"],
-      audience["Kinder"],
-      audience["Familien"],
+      agency.Öffentlich,
+      type.Museum,
+      type.Galerie,
+      audience.Kinder,
+      audience.Familien,
     ].sort((a, b) => a - b)
   );
-  expect(nord.primaryTerms.map((t) => t.id)).toEqual([type["Museum"]]);
+  expect(nord.primaryTerms.map((t) => t.id)).toEqual([type.Museum]);
 
-  expect((sued.address as any)?.street2).toBe("Hinterhof");
-  expect(sued.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
-    [agency["Privat"], type["Galerie"], audience["Familien"]].sort(
-      (a, b) => a - b
-    )
+  expect((sued.address as { street2?: unknown } | null)?.street2).toBe(
+    "Hinterhof"
   );
-  expect(sued.primaryTerms.map((t) => t.id)).toEqual([type["Galerie"]]);
+  expect(sued.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
+    [agency.Privat, type.Galerie, audience.Familien].sort((a, b) => a - b)
+  );
+  expect(sued.primaryTerms.map((t) => t.id)).toEqual([type.Galerie]);
 
-  expect(west.terms.map((t) => t.id)).toEqual([type["Bühne"]]);
-  expect(west.primaryTerms.map((t) => t.id)).toEqual([type["Bühne"]]);
+  expect(west.terms.map((t) => t.id)).toEqual([type.Bühne]);
+  expect(west.primaryTerms.map((t) => t.id)).toEqual([type.Bühne]);
 }
 
 describe("location CSV import: headers and format", () => {
@@ -212,12 +219,12 @@ describe("location CSV import: headers and format", () => {
     });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
-    const loc = await locationByTitle("Umgeordnet");
+    const loc = expectFound(await locationByTitle("Umgeordnet"), "loc");
     expect(loc).not.toBeNull();
     expect({
-      website: (loc!.socialMedia as any)?.website,
-      facebook: (loc!.socialMedia as any)?.facebook,
-      description_en: loc!.description_en,
+      website: (loc.socialMedia as { website?: unknown } | null)?.website,
+      facebook: (loc.socialMedia as { facebook?: unknown } | null)?.facebook,
+      description_en: loc.description_en,
     }).toEqual({
       website: "https://website.test",
       facebook: "https://facebook.test/remapped",
@@ -292,17 +299,17 @@ describe("location CSV import: headers and format", () => {
       lang: "de",
     });
 
-    const loc = await locationByTitle("Deutsche Meldungen");
+    const loc = expectFound(await locationByTitle("Deutsche Meldungen"), "loc");
     expect(loc).not.toBeNull();
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.log).toEqual([
       "Beginne DataImport ...",
       "Importierung beendet: 1 Zeilen bearbeitet",
-      `Neuer Kartenpunkt mit der ID ${loc!.id} erstellt`,
+      `Neuer Kartenpunkt mit der ID ${loc.id} erstellt`,
     ]);
     expect(result.warnings).toEqual([
       'Unbekannter Begriff: "Senioren" in Zeile #1 Spalte "Angebote für (1)"',
-      `Falsche Email Addresse: Kartenpunkt ID: (${loc!.id}) - Zeile #1 Email Addresse (1) ist nicht korrekt`,
+      `Falsche Email Addresse: Kartenpunkt ID: (${loc.id}) - Zeile #1 Email Addresse (1) ist nicht korrekt`,
     ]);
   });
 });

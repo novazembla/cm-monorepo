@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
+import { expectFound } from "../../support/graphql-result";
 
 const PAGE_FIELDS =
   "id title slug intro content metaDesc fullText ownerId status heroImage { id } createdAt updatedAt";
@@ -95,7 +96,7 @@ describe("reading pages", () => {
             fullText: null, // the data layer never lets the search text out
             ownerId: getBaseline().users.editor.id,
             status: PublishStatus.PUBLISHED,
-            heroImage: { id: page.heroImage!.id },
+            heroImage: { id: expectFound(page.heroImage, "page.heroImage").id },
             createdAt: row.createdAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
           },
@@ -182,7 +183,7 @@ describe("reading pages", () => {
       fullText: null, // the data layer never lets the search text out
       ownerId: getBaseline().users.editor.id,
       status: PublishStatus.PUBLISHED,
-      heroImage: { id: page.heroImage!.id },
+      heroImage: { id: expectFound(page.heroImage, "page.heroImage").id },
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };

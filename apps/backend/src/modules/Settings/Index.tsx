@@ -8,66 +8,70 @@ import { useTranslation } from "react-i18next";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 import {
   getSettingsFieldDefinitions,
-  AppSettingsFieldKeys,
-  AppSettingField,
-  AppSettingsFieldDefinitions,
+  type AppSettingsFieldKeys,
+  type AppSettingField,
+  type AppSettingsFieldDefinitions,
+  type SettingFieldProps,
 } from "~/config";
 
 import { MultiLangHtml } from "~/components/ui";
 
-import { moduleRootPath, findSettingDbValueByKey } from "./moduleConfig";
+import {
+  moduleRootPath,
+  findSettingDbValueByKey,
+  type SettingsQueryResult,
+} from "./moduleConfig";
 
 const Setting = ({
   setting,
   valueInDb,
 }: {
   setting: AppSettingsFieldKeys;
-  valueInDb: any;
+  valueInDb: unknown;
 }) => {
   const settingsFieldDefinitions: AppSettingsFieldDefinitions =
     getSettingsFieldDefinitions();
   const { t } = useTranslation();
 
-  let value = valueInDb ?? settingsFieldDefinitions[setting]?.defaultValue;
+  const value = valueInDb ?? settingsFieldDefinitions[setting]?.defaultValue;
 
-  let print;
+  let print: React.ReactNode;
 
-  if (settingsFieldDefinitions[setting]?.printComponent) {
-    let props = value;
-    if (typeof value !== "object") props = { value };
+  const printComponent = settingsFieldDefinitions[setting]?.printComponent;
 
-    print = createElement(
-      settingsFieldDefinitions[setting]?.printComponent as React.FC<any>,
-      props
-    );
+  if (printComponent) {
+    const props = (
+      typeof value !== "object" ? { value } : value
+    ) as SettingFieldProps;
+
+    print = createElement(printComponent, props);
   } else {
     if (
       ["multilangtexteditor", "multilangtextarea", "texteditor"].includes(
         settingsFieldDefinitions[setting]?.type ?? ""
       )
     ) {
-      print = <MultiLangHtml json={value} />;
+      print = <MultiLangHtml json={value as Record<string, string> | string} />;
     } else {
       if (typeof value === "object") {
-        print = Object.entries(value)
+        print = Object.entries(value as Record<string, unknown>)
           .map(([, value]) => value)
           .join(", ");
       } else {
-        if (!value)
-          value = (
-            <Text color="red.600">
-              {t(
-                "settings.empty.defaultvalue",
-                "Empty! Please update the settings"
-              )}
-            </Text>
-          );
-
-        print = value;
+        print = value ? (
+          (value as React.ReactNode)
+        ) : (
+          <Text color="red.600">
+            {t(
+              "settings.empty.defaultvalue",
+              "Empty! Please update the settings"
+            )}
+          </Text>
+        );
       }
     }
   }
@@ -91,11 +95,14 @@ export const SettingsIndex = () => {
     getSettingsFieldDefinitions();
   const { t } = useTranslation();
 
-  const { data, loading, error } = useQuery<any>(settingsQueryGQL, {
-    variables: {
-      scope: "settings",
-    },
-  });
+  const { data, loading, error } = useQuery<SettingsQueryResult>(
+    settingsQueryGQL,
+    {
+      variables: {
+        scope: "settings",
+      },
+    }
+  );
 
   const breadcrumb = [
     {
@@ -119,13 +126,13 @@ export const SettingsIndex = () => {
       <ModulePage isLoading={loading} isError={!!error}>
         {Array.isArray(data?.settings) &&
           Object.entries(settingsFieldDefinitions).map(
-            ([settingKey, fieldDefinition], index: number) => {
+            ([settingKey, fieldDefinition]) => {
               return (
                 <Setting
-                  key={index}
+                  key={settingKey}
                   valueInDb={findSettingDbValueByKey(
                     settingKey as AppSettingsFieldKeys,
-                    data.settings,
+                    data.settings ?? [],
                     fieldDefinition as AppSettingField
                   )}
                   setting={settingKey as AppSettingsFieldKeys}

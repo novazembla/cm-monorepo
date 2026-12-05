@@ -38,7 +38,13 @@ async function rawTagged(
     `${c.httpUrl}/api/v1/search?query=${query}&limit=500`
   );
   if (!res.ok) throw new Error(`mailpit search: HTTP ${res.status}`);
-  return ((await res.json()) as any).messages ?? [];
+  return (
+    (
+      (await res.json()) as {
+        messages?: { ID: string; To: { Address: string }[] }[];
+      }
+    ).messages ?? []
+  );
 }
 
 describe("smoke: mail capture keeper in the shared Mailpit", () => {

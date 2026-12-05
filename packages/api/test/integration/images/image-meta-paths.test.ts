@@ -17,19 +17,23 @@ import { ImageStatus } from "../../support/factories";
 import { apiModule } from "../../support/interleave";
 import { sandboxPath } from "../../support/sandbox";
 import { IMAGE_DELETE, IMAGE_UPDATE } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 const fakeSpawn = () => {
-  const child: any = new EventEmitter();
+  const child = new EventEmitter() as EventEmitter & {
+    unref: () => void;
+    pid: number;
+  };
   child.unref = () => undefined;
   child.pid = 0;
   return child;
 };
 vi.mock("child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 vi.mock("node:child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 
@@ -40,7 +44,10 @@ describe("image meta file paths", () => {
     const victim = sandboxPath("not-an-upload.txt");
     writeFileSync(victim, "a file the API process can write, but no upload");
     const { id } = await getFactories().image({ ownerId: contributor.user.id });
-    const before = await testDb().image.findUnique({ where: { id } });
+    const before = expectFound(
+      await testDb().image.findUnique({ where: { id } }),
+      "before"
+    );
 
     await api.gql(
       IMAGE_UPDATE,
@@ -48,7 +55,7 @@ describe("image meta file paths", () => {
         id,
         data: {
           ownerId: contributor.user.id,
-          meta: { ...(before!.meta as object), originalFilePath: victim },
+          meta: { ...(before.meta as object), originalFilePath: victim },
         },
       },
       { as: contributor }
@@ -84,8 +91,11 @@ describe("image meta file paths", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     const { id } = await getFactories().image({ ownerId: contributor.user.id });
-    const before = await testDb().image.findUnique({ where: { id } });
-    const meta = before!.meta as Record<string, unknown>;
+    const before = expectFound(
+      await testDb().image.findUnique({ where: { id } }),
+      "before"
+    );
+    const meta = before.meta as Record<string, unknown>;
 
     const answers: unknown[] = [];
     for (const changed of [
@@ -111,7 +121,7 @@ describe("image meta file paths", () => {
       Array(4).fill(["Invalid meta input", "BAD_USER_INPUT"])
     );
     expect((await testDb().image.findUnique({ where: { id } }))?.meta).toEqual(
-      before!.meta
+      before.meta
     );
   });
 
@@ -127,7 +137,7 @@ describe("image meta file paths", () => {
 
     expect(
       (
-        (await testDb().image.findUnique({ where: { id } }))?.meta as {
+        (await testDb().image.findUniqueOrThrow({ where: { id } })).meta as {
           originalFilePath: string;
         }
       ).originalFilePath

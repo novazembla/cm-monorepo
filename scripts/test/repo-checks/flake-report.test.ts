@@ -78,7 +78,13 @@ describe("flake-report", () => {
 
   it("lists each unexpected test with how often, when and its last error, most frequent first", () => {
     const sum = summariseHistory(parseHistory(HISTORY).records);
-    expect(sum.tests.map((t: any) => [t.key, t.count, t.kinds])).toEqual([
+    expect(
+      sum.tests.map((t: { key: string; count: number; kinds: string[] }) => [
+        t.key,
+        t.count,
+        t.kinds,
+      ])
+    ).toEqual([
       ["apps/x.browser.test.tsx › lists [BUG] A8 refetch", 2, ["bug-unknown"]],
       [
         "packages/api/test/integration/smoke/mail.test.ts › mail arrives",

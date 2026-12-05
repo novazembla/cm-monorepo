@@ -1,5 +1,6 @@
 import * as Prisma from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
+import type { ITXClientDenyList } from "@prisma/client/runtime/client";
 
 import { getApiConfig } from "../config/index.js";
 import { logger } from "../services/serviceLogging.js";
@@ -17,6 +18,15 @@ const buildClient = (options: ConstructorParameters<typeof PrismaClient>[0]) =>
   new PrismaClient({ ...options, omit: { user: { password: true } } });
 
 export type ApiPrismaClient = ReturnType<typeof buildClient>;
+
+/**
+ * The client inside `$transaction(async (tx) => ...)`. `Prisma.TransactionClient`
+ * does not fit: it does not know the omitted password column of this client.
+ */
+export type ApiTransactionClient = Omit<ApiPrismaClient, ITXClientDenyList>;
+
+/** Either the client or the one of a transaction: what a DAO or service takes to run in either. */
+export type ApiDbClient = ApiPrismaClient | ApiTransactionClient;
 
 declare const global: {
   prisma: ApiPrismaClient | undefined;
@@ -72,7 +82,7 @@ export const getPrismaClient = (): ApiPrismaClient => {
   return instance;
 };
 
-export const prismaDisconnect = async function () {
+export const prismaDisconnect = async () => {
   const client = instance ?? global.prisma;
   instance = undefined;
   global.prisma = undefined;

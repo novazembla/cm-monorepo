@@ -2,17 +2,18 @@ import { Checkbox, Box, Flex, chakra, Field, Fieldset } from "@chakra-ui/react";
 import { CheckboxMark } from "~/components/chakra/CheckboxMark";
 import { useFormContext, Controller } from "react-hook-form";
 import { MultiLangValue } from "~/components/ui";
+import type { MultiLangText } from "~/types/gql";
 import { FieldErrorMessage, flattenErrors } from ".";
 
 export type FieldRadioOrCheckboxGroupOption = {
-  label: string;
+  label?: MultiLangText | string;
   id: string | number;
 };
 
 /** An option that is always set: shown ticked and disabled, kept out of the form values. */
 export type FieldRadioOrCheckboxGroupFixedOption = {
   id: string | number;
-  label: any;
+  label: MultiLangText | string;
 };
 
 export const FieldRadioOrCheckboxGroup = ({
@@ -33,7 +34,7 @@ export const FieldRadioOrCheckboxGroup = ({
   label: string | React.ReactNode;
   name: string;
   options: FieldRadioOrCheckboxGroupOption[];
-  defaultValues?: any[];
+  defaultValues?: Record<string, unknown>;
   fixedOption?: FieldRadioOrCheckboxGroupFixedOption;
 }) => {
   const {
@@ -41,7 +42,7 @@ export const FieldRadioOrCheckboxGroup = ({
     control,
   } = useFormContext();
 
-  if ((!options || options.length === 0) && !fixedOption) return <></>;
+  if ((!options || options.length === 0) && !fixedOption) return null;
 
   const flattenedErrors = flattenErrors(errors);
 
@@ -95,9 +96,7 @@ export const FieldRadioOrCheckboxGroup = ({
               key={`${name}_${option.id}`}
               control={control}
               name={`${name}_${option.id}`}
-              defaultValue={
-                defaultValues && defaultValues[`${name}_${option.id}` as any]
-              }
+              defaultValue={defaultValues?.[`${name}_${option.id}`]}
               render={({ field: { onChange, onBlur, value /*, ref */ } }) => {
                 return (
                   <Checkbox.Root

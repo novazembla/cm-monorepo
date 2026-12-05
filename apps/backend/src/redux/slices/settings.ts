@@ -1,6 +1,6 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-import { AppSettings, AppSetting } from "~/config";
+import type { AppSettings, AppSetting } from "~/config";
 
 const settingSlice = createSlice({
   name: "settings",

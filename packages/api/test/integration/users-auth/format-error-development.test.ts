@@ -13,6 +13,7 @@ import { getBaseline } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { makeToken } from "../../support/tokens";
 import { AUTH_PASSWORD_RESET, USERS_EMAILS } from "../auth/documents";
+import { expectFound } from "../../support/graphql-result";
 
 vi.stubEnv("NODE_ENV", "development");
 
@@ -25,7 +26,7 @@ const refusedReset = async () => {
     password: "a-long-password-1",
     token: "garbage",
   });
-  return res.errors![0] as {
+  return expectFound(res.errors, "res.errors")[0] as {
     message: string;
     extensions?: { code?: string; exception?: { stacktrace?: string[] } };
   };

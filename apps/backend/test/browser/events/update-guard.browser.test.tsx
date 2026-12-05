@@ -6,10 +6,11 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { EventsUpdate } from "~/modules/Events/Update";
+import type { GqlVariables } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { eventFixture, updateQueryResult, updateRoute } from "./fixtures";
 
-const answer = (status: number) => (vars: Record<string, any>) => ({
+const answer = (status: number) => (vars: GqlVariables) => ({
   data: {
     eventUpdate: {
       id: vars.id,

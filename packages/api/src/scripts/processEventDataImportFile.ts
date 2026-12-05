@@ -29,7 +29,7 @@ import {
   termLookupByName,
   trimString,
 } from "./lib/importRun.js";
-import type { ImportRowContext } from "./lib/importRun.js";
+import type { ImportRow, ImportRowContext } from "./lib/importRun.js";
 import { loadMappedTaxonomies, runJobCli } from "./lib/jobRun.js";
 
 import { daoSharedGenerateFullText } from "../dao/shared.js";
@@ -85,7 +85,7 @@ const EVENT_TYPE_KEYS = [
 /** The event-type terms of the row; a value that names no term creates one. */
 const getTermsOfRow = async (
   c: ImportRowContext<EventImportSetup>,
-  row: any
+  row: ImportRow
 ): Promise<{ id: number }[]> => {
   const { prisma, state, mapping, setup } = c;
 
@@ -154,7 +154,7 @@ const getTermsOfRow = async (
 
 const processDataImportedRow = async (
   c: ImportRowContext<EventImportSetup>,
-  row: any
+  row: ImportRow
 ) => {
   const { prisma, state, mapping, ownerId, ability, setup } = c;
 
@@ -164,7 +164,7 @@ const processDataImportedRow = async (
     let titleDe = value("title-de");
     let titleEn = value("title-en");
     const eventId = value("eventId");
-    const rowLabel = row["###" as any] ? ` #${row["###" as any]}` : "";
+    const rowLabel = row["###"] ? ` #${row["###"]}` : "";
 
     // every row without an Event ID would hash to the same value and update
     // one shared event, so such rows are skipped and nothing is changed
@@ -251,14 +251,14 @@ const processDataImportedRow = async (
 
     let hasWarnings = false;
 
-    if (eventLocationId !== "" && parseInt(eventLocationId)) {
+    if (eventLocationId !== "" && parseInt(eventLocationId, 10)) {
       if (
         !setup.locations[eventLocationId] &&
         !setup.locationsResolved[eventLocationId]
       ) {
         locationInDb = await prisma.location.findFirst({
           where: {
-            eventLocationId: parseInt(eventLocationId),
+            eventLocationId: parseInt(eventLocationId, 10),
           },
         });
 
@@ -301,7 +301,7 @@ const processDataImportedRow = async (
     };
 
     const datesCol = value("dates");
-    let datesForDb: any = [];
+    let datesForDb: { date: Date; begin: Date; end: Date }[] = [];
 
     if (datesCol !== "") {
       datesForDb = datesCol
@@ -325,7 +325,7 @@ const processDataImportedRow = async (
 
           return false;
         })
-        .filter((d) => !!d);
+        .filter((d) => d !== false);
     }
 
     // rows of one Event ID in this run make one event: the later rows add their dates
@@ -339,7 +339,7 @@ const processDataImportedRow = async (
 
     let writtenId: number | undefined;
 
-    if (eventInDb && eventInDb.id) {
+    if (eventInDb?.id) {
       if (!earlierRow)
         await prisma.eventDate.deleteMany({
           where: {
@@ -458,8 +458,8 @@ const processDataImportedRow = async (
 
     if (writtenId !== undefined)
       setup.eventsThisRun.set(eventId, { warned: hasWarnings });
-  } catch (err: any) {
-    state.errors.push(`${err.name} ${err.message}`);
+  } catch (err) {
+    state.errors.push(`${(err as Error).name} ${(err as Error).message}`);
   }
 };
 

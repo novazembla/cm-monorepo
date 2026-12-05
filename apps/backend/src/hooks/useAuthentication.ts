@@ -10,7 +10,7 @@ export const useAuthentication = () => {
   const { authenticated, appUserData } = useTypedSelector(({ user }) => user);
   const config = useConfig();
   const appUser =
-    appUserData && appUserData?.id && appUserData.firstName
+    appUserData?.id && appUserData.firstName
       ? createAuthenticatedAppUser(appUserData, "backend")
       : null;
 

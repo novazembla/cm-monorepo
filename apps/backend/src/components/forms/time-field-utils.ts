@@ -4,7 +4,7 @@ export const TIME_FIELD_DEFAULT_VALUE_FULL = `00${TIME_FIELD_DEFAULT_COLON}00${T
 
 export function isNumber<T>(value: T): boolean {
   const number = Number(value);
-  return !isNaN(number) && String(value) === String(number);
+  return !Number.isNaN(number) && String(value) === String(number);
 }
 
 export function formatTimeItem(value?: string | number): string {

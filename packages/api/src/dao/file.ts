@@ -1,4 +1,4 @@
-import { unlinkSync } from "fs";
+import { unlinkSync } from "node:fs";
 import httpStatus from "http-status";
 import { type File, Prisma } from "../generated/prisma/client.js";
 import { FileStatus, caslSubject } from "@culturemap/core";
@@ -11,6 +11,7 @@ import {
 import { authorizationRejected } from "../errors/index.js";
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient } from "../db/client.js";
 import { logger } from "../services/serviceLogging.js";
 import {
   abilityWhere,
@@ -26,13 +27,15 @@ export const daoFileTranslatedColumns = ["alt", "credits"];
 
 /** Removes the file a row points at; a missing file is logged, never an error. */
 const removeStoredFile = async (file: File) => {
-  const meta = file?.meta as any;
+  const meta = file?.meta as { originalFilePath?: string } | null | undefined;
   if (!meta?.originalFilePath) return;
 
   try {
     unlinkSync(`${meta.originalFilePath}`);
-  } catch (err: any) {
-    logger.error(`[CRON:dbHousekeeping]: file delete error - ${err.message}`);
+  } catch (err) {
+    logger.error(
+      `[CRON:dbHousekeeping]: file delete error - ${(err as Error).message}`
+    );
   }
 };
 
@@ -68,7 +71,7 @@ export const daoFileSetToDelete = async (
   if (!ability.can("delete", caslSubject("File", stored)))
     throw authorizationRejected();
 
-  let file;
+  let file: File;
   try {
     file = await delegate.update({
       where: isUnrestricted(policy) ? { id } : { id, AND: [policy] },
@@ -105,7 +108,7 @@ export const daoFileChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number,
-  client?: unknown
+  client?: ApiDbClient
 ): Promise<number> =>
   daoFile.changeOwner(ability, oldOwnerId, newOwnerId, client);
 

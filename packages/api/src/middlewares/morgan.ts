@@ -4,7 +4,7 @@ import { GRAPHQL_PATH } from "../server.js";
 import { logger } from "../services/serviceLogging.js";
 
 morgan.token("message", (_req: Request, res: Response) => {
-  return res?.locals?.lastErr && res?.locals?.lastErr?.name
+  return res?.locals?.lastErr?.name
     ? `- message: ${res?.locals?.lastErr?.name}: ${res?.locals?.lastErr?.message}`
     : "";
 });

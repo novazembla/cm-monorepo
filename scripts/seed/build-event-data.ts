@@ -43,6 +43,16 @@ type Venue = {
   [k: string]: unknown;
 };
 
+/** An event of the berlin.de calendar feed, as far as this script reads it. */
+type FeedEvent = {
+  event_id: number;
+  event_veranstaltungsort_id?: unknown;
+  event_veranstalter_id?: unknown;
+  kategorie_ids?: Record<string, unknown>;
+  termine?: Record<string, { tag_von: string }>;
+  [k: string]: unknown;
+};
+
 async function geocode(v: Venue): Promise<{ lat: number; lng: number } | null> {
   const street = clean(
     `${clean(v.hausnummer)} ${clean(v.strasse)}`.replace(/\//g, " ")
@@ -82,8 +92,16 @@ let scrubbed = 0;
 function scrubText<T>(v: T): T {
   if (typeof v === "string") {
     const out = v
-      .replace(EMAIL_RE, (m) => (m === EMAIL ? m : (scrubbed++, EMAIL)))
-      .replace(PHONE_RE, (m) => (m === PHONE ? m : (scrubbed++, PHONE)));
+      .replace(EMAIL_RE, (m) => {
+        if (m === EMAIL) return m;
+        scrubbed++;
+        return EMAIL;
+      })
+      .replace(PHONE_RE, (m) => {
+        if (m === PHONE) return m;
+        scrubbed++;
+        return PHONE;
+      });
     return out as T;
   }
   if (Array.isArray(v)) return v.map(scrubText) as T;
@@ -106,20 +124,30 @@ async function main() {
     ? JSON.parse(readFileSync(OUT_FILE, "utf8"))
     : null;
   const knownCoords: Record<string, { lat: number; lng: number } | null> = {};
-  for (const v of Object.values<any>(previous?.veranstaltungsorte ?? {}))
+  for (const v of Object.values<{
+    id: number;
+    lat: number | null;
+    lng: number;
+  }>(previous?.veranstaltungsorte ?? {}))
     knownCoords[String(v.id)] =
       v.lat == null ? null : { lat: v.lat, lng: v.lng };
   for (const v of previous?.outOfRange ?? [])
     knownCoords[String(v.id)] =
       v.lat == null ? null : { lat: v.lat, lng: v.lng };
 
-  const events: any[] = Object.values(feed.events);
+  const events: FeedEvent[] = Object.values(feed.events);
   const usedVenueIds = [
     ...new Set(events.map((e) => String(e.event_veranstaltungsort_id))),
   ];
 
   const inRange: Record<string, Venue> = {};
-  const outOfRange: any[] = [];
+  const outOfRange: {
+    id: number;
+    name: string;
+    lat: number | null;
+    lng: number | null;
+    distanceM: number | null;
+  }[] = [];
   for (const id of usedVenueIds) {
     const v: Venue | undefined = feed.veranstaltungsorte[id];
     if (!v) continue;
@@ -160,7 +188,7 @@ async function main() {
         Object.keys(e.termine ?? {}).length > 0
     )
     .sort((a, b) => a.event_id - b.event_id);
-  const byCategory = new Map<string, any[]>();
+  const byCategory = new Map<string, FeedEvent[]>();
   for (const e of candidates) {
     const key = Object.keys(e.kategorie_ids ?? {}).sort()[0] ?? "none";
     byCategory.set(key, [...(byCategory.get(key) ?? []), e]);
@@ -169,10 +197,10 @@ async function main() {
   for (const list of byCategory.values())
     list.sort(
       (a, b) =>
-        Object.keys(b.termine).length - Object.keys(a.termine).length ||
-        a.event_id - b.event_id
+        Object.keys(b.termine ?? {}).length -
+          Object.keys(a.termine ?? {}).length || a.event_id - b.event_id
     );
-  const picked: any[] = [];
+  const picked: FeedEvent[] = [];
   while (
     picked.length < EVENT_TARGET &&
     [...byCategory.values()].some((l) => l.length)
@@ -190,10 +218,8 @@ async function main() {
   const usedOrganisers = new Set(
     picked.map((e) => String(e.event_veranstalter_id))
   );
-  const allDates = Object.values<any>(raw.events)
-    .flatMap((e: any) =>
-      Object.values<any>(e.termine ?? {}).map((t) => t.tag_von)
-    )
+  const allDates = Object.values<FeedEvent>(raw.events)
+    .flatMap((e) => Object.values(e.termine ?? {}).map((t) => t.tag_von))
     .sort();
 
   const out = {

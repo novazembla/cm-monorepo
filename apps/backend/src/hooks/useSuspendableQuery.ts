@@ -1,8 +1,8 @@
 // fallow-ignore-file unused-file
-import type { ApolloClient } from "@apollo/client";
+import type { ApolloClient, DocumentNode } from "@apollo/client";
 import { useApolloClient } from ".";
 
-const suspend = <TData = any>(
+const suspend = <TData = unknown>(
   promise: Promise<ApolloClient.QueryResult<TData>>
 ) => {
   let status = "pending";
@@ -32,15 +32,15 @@ const suspend = <TData = any>(
   return { read };
 };
 
-export const useSuspendableQuery = ({
+export const useSuspendableQuery = <TData = unknown>({
   query,
   options,
 }: {
-  query: any;
-  options?: any;
+  query: DocumentNode;
+  options?: Omit<ApolloClient.QueryOptions<TData>, "query">;
 }) => {
   const client = useApolloClient();
-  const gqlQuery = client.query({ query, ...options });
+  const gqlQuery = client.query<TData>({ query, ...options });
 
-  return suspend(gqlQuery).read().data;
+  return suspend<TData>(gqlQuery).read().data;
 };

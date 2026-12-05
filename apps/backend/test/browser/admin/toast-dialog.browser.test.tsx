@@ -24,7 +24,11 @@ const ToastHarness = ({
   status: ToastStatus;
 }) => {
   const toast = useAppToast(title, "Message", status);
-  return <button onClick={() => toast()}>Show toast</button>;
+  return (
+    <button type="button" onClick={() => toast()}>
+      Show toast
+    </button>
+  );
 };
 
 /** Computed colour of a theme token, as the browser reports it. */

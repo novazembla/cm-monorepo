@@ -15,7 +15,10 @@ import {
   FormScrollInvalidIntoView,
 } from "~/components/forms";
 
-import { UserProfileUpdateValidationSchema } from "./forms";
+import {
+  UserProfileUpdateValidationSchema,
+  type UserProfileQueryResult,
+} from "./forms";
 import { useUserProfileUpdateMutation } from "./hooks";
 import {
   useAuthentication,
@@ -38,7 +41,7 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath } from "./moduleConfig";
@@ -54,21 +57,26 @@ export const ProfileUpdate = () => {
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
 
-  const [disableNavigation, setDisableNavigation] = useState(false);
+  const [disableNavigation] = useState(false);
 
-  const { data, loading, error } = useQuery<any>(userProfileReadQueryGQL, {
-    variables: {
-      id: appUser?.id ?? 0,
-      scope: config.scope,
-    },
-  });
+  const { data, loading, error } = useQuery<UserProfileQueryResult>(
+    userProfileReadQueryGQL,
+    {
+      variables: {
+        id: appUser?.id ?? 0,
+        scope: config.scope,
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useUserProfileUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<
+    yup.InferType<typeof UserProfileUpdateValidationSchema>
+  >({
     mode: "onTouched",
     resolver: yupResolver(UserProfileUpdateValidationSchema),
   });
@@ -183,7 +191,6 @@ export const ProfileUpdate = () => {
               <UpdateForm
                 data={data?.userProfileRead}
                 setActiveUploadCounter={setActiveUploadCounter}
-                disableNavigation={setDisableNavigation}
               />
             </ModulePage>
           </fieldset>

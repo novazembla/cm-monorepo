@@ -3,9 +3,9 @@
  * with the owner's changes: colours for Einrichtungsart, "Ausstellungen" spelled correctly, icons and
  * berlin.de keys for Barrierefreiheit, and the berlin.de categories the seeded events use in Veranstaltungsart.
  */
-import { readJsonAsset } from "../lib.js";
+import { type BerlinEventData, readJsonAsset } from "../lib.js";
 
-const eventData = readJsonAsset("berlin-de-events.json");
+const eventData = readJsonAsset<BerlinEventData>("berlin-de-events.json");
 
 export type TermSpec = {
   key: string;
@@ -237,9 +237,7 @@ const eventType: TermSpec[] = (() => {
     { key: "lesung", de: "Lesung", en: "Lecture" },
   ];
   const seen = new Set(terms.map((t) => t.de));
-  for (const [id, cat] of Object.entries(
-    (eventData as any).kategorien as Record<string, { DE: string; EN: string }>
-  )) {
+  for (const [id, cat] of Object.entries(eventData.kategorien)) {
     const de = cat.DE.trim();
     if (!de || seen.has(de)) continue;
     seen.add(de);

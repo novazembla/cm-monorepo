@@ -15,6 +15,7 @@ import { geocoderConfig, startGeocoderStub } from "../../support/geocoder";
 import { apiModule } from "../../support/interleave";
 import { ago, days, toBerlinDay, useClock } from "../../support/time";
 import { refusedUrl } from "../../support/fixture-server";
+import { expectFound } from "../../support/graphql-result";
 
 describe("R2 WP0 smoke: N1 sitemaps", () => {
   it("runScript('generateSitemaps') builds the sitemaps into the sandbox", async () => {
@@ -43,7 +44,7 @@ describe("R2 WP0 smoke: N2 trash purge / clear items", () => {
     const ev = await getFactories().event({
       title: "Past event",
       dates: [{ day: toBerlinDay(ago(days(2))) }],
-    } as any);
+    });
     const { cronDbClearItems } = await apiModule<
       typeof import("../../../src/cron-jobs/cronDbClearItems")
     >("cron-jobs/cronDbClearItems");
@@ -57,9 +58,12 @@ describe("R2 WP0 smoke: N2 trash purge / clear items", () => {
     const ev = await getFactories().event({
       status: PublishStatus.TRASHED,
       updatedAt: ago(days(400)),
-    } as any);
-    const row = await testDb().event.findUnique({ where: { id: ev.id } });
-    expect(row!.updatedAt.getTime()).toBeLessThan(
+    });
+    const row = expectFound(
+      await testDb().event.findUnique({ where: { id: ev.id } }),
+      "row"
+    );
+    expect(row.updatedAt.getTime()).toBeLessThan(
       new Date("2030-01-01").getTime()
     );
   });
@@ -70,10 +74,13 @@ describe("R2 WP0 smoke: N3 image conversion with real sharp", () => {
     const img = await fixtureImages();
     const { id } = await uploadedImageRow(img.jpeg);
     await runScript("dbConvertImages");
-    const row: any = await testDb().image.findUnique({ where: { id } });
+    const row = await testDb().image.findUniqueOrThrow({ where: { id } });
     expect(row.status).toBe(ImageStatus.READY);
-    expect(Object.keys(row.meta.availableSizes)).toContain("original");
-    expect(Object.keys(row.meta.availableSizes).length).toBeGreaterThan(1);
+    const { availableSizes } = row.meta as {
+      availableSizes: Record<string, unknown>;
+    };
+    expect(Object.keys(availableSizes)).toContain("original");
+    expect(Object.keys(availableSizes).length).toBeGreaterThan(1);
   }, 30_000);
 
   it("the fixture set has a corrupt file sharp rejects and large/wide images with the stated sizes", async () => {
@@ -120,32 +127,37 @@ describe("R2 WP0 smoke: N4 geocoder base URLs", () => {
     };
     try {
       config.updateApiConfig(
-        geocoderConfig(stubs.here, stubs.nominatim, stubs.komoot) as any
+        geocoderConfig(
+          stubs.here,
+          stubs.nominatim,
+          stubs.komoot
+        ) as unknown as Parameters<typeof config.updateApiConfig>[0]
       );
       const address = {
         street1: "Alexanderplatz",
         houseNumber: "1",
         postCode: "10178",
         city: "Berlin",
-      } as any;
+      } as Parameters<typeof geo.GeoCoderKomoot.prototype.query>[0];
       const n = await new geo.GeoCoderNominatim().query(address, "import");
       const h = await new geo.GeoCoderHere().query(address, "import");
-      const k = await new geo.GeoCoderKomoot().query(
-        address,
-        prisma as any,
-        { lat: 52.5, lng: 13.4 } as any
-      );
+      const k = await new geo.GeoCoderKomoot().query(address, prisma, {
+        lat: 52.5,
+        lng: 13.4,
+      });
       expect(stubs.nominatim.requests[0].path).toMatch(/^\/search\?/);
       expect(stubs.here.requests[0].path).toMatch(/^\/geocode\?/);
       expect(stubs.komoot.requests).toHaveLength(1);
-      expect([n, h, k].map((r: any) => r.features.length)).toEqual([1, 1, 1]);
+      expect([n, h, k].map((r) => r.features.length)).toEqual([1, 1, 1]);
 
       stubs.nominatim.respondWith({ status: 500 });
       const before = stubs.nominatim.requests.length;
       await new geo.GeoCoderNominatim().query(address, "import");
       expect(stubs.nominatim.requests.length - before).toBeGreaterThan(1); // axios-retry repeats 5xx
     } finally {
-      config.updateApiConfig({ geoCodingBaseUrls: defaults } as any);
+      config.updateApiConfig({
+        geoCodingBaseUrls: defaults,
+      } as unknown as Parameters<typeof config.updateApiConfig>[0]);
       for (const s of Object.values(stubs)) await s.close();
     }
   }, 30_000);

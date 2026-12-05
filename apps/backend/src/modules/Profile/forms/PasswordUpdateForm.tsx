@@ -7,13 +7,7 @@ import {
   yupIsFieldRequired,
 } from "~/validation";
 
-export const PasswordUpdateForm = ({
-  data,
-  // errors,
-}: {
-  data?: any;
-  errors?: any;
-}) => {
+export const PasswordUpdateForm = () => {
   const { t } = useTranslation();
 
   return (

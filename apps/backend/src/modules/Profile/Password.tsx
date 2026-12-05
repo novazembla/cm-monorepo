@@ -18,7 +18,7 @@ import { Separator } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -37,7 +37,9 @@ export const ProfilePassword = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<
+    yup.InferType<typeof PasswordResetValidationSchema>
+  >({
     mode: "onTouched",
     resolver: yupResolver(PasswordResetValidationSchema),
   });

@@ -15,6 +15,7 @@ import {
   prepareImportFromText,
   PublishStatus,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const sortedIds = (rows: { id: number }[]) =>
   rows.map((r) => r.id).sort((a, b) => a - b);
@@ -44,15 +45,21 @@ const SLUG_ROWS: SlugRow[] = [
     run: async () => {
       const editor = await (await ev.api()).loginAs("editor");
       await ev.importCsv({ csv: "events-reimport-1.csv", as: editor });
-      const event = await ev.eventByTitle("Original Title");
+      const event = expectFound(
+        await ev.eventByTitle("Original Title"),
+        "event"
+      );
       // an editor publishes the imported event (DB write: eventUpdate without dates would drop them, Q17)
       await testDb().event.update({
-        where: { id: event!.id },
+        where: { id: event.id },
         data: { status: PublishStatus.PUBLISHED },
       });
-      const before = await testDb().event.findUnique({
-        where: { id: event!.id },
-      });
+      const before = expectFound(
+        await testDb().event.findUnique({
+          where: { id: event.id },
+        }),
+        "before"
+      );
 
       const second = await ev.importCsv({
         csv: "events-reimport-2.csv",
@@ -61,16 +68,19 @@ const SLUG_ROWS: SlugRow[] = [
       if (second.status !== DataImportStatus.PROCESSED)
         throw new Error(`setup: the re-import ended ${second.status}`);
 
-      const after = await testDb().event.findUnique({
-        where: { id: event!.id },
-      });
+      const after = expectFound(
+        await testDb().event.findUnique({
+          where: { id: event.id },
+        }),
+        "after"
+      );
       return {
-        before: { slug_de: before!.slug_de, slug_en: before!.slug_en },
+        before: { slug_de: before.slug_de, slug_en: before.slug_en },
         after: {
-          content: after!.title_en,
-          slug_de: after!.slug_de,
-          slug_en: after!.slug_en,
-          status: after!.status,
+          content: after.title_en,
+          slug_de: after.slug_de,
+          slug_en: after.slug_en,
+          status: after.status,
         },
         expectedContent: "Changed Title",
       };
@@ -95,9 +105,12 @@ const SLUG_ROWS: SlugRow[] = [
         where: { id: loc.id },
         data: { status: PublishStatus.PUBLISHED },
       });
-      const before = await testDb().location.findUnique({
-        where: { id: loc.id },
-      });
+      const before = expectFound(
+        await testDb().location.findUnique({
+          where: { id: loc.id },
+        }),
+        "before"
+      );
 
       const second = await lo.importCsv({
         csv: "locations-reimport-description.csv",
@@ -106,16 +119,19 @@ const SLUG_ROWS: SlugRow[] = [
       if (second.status !== DataImportStatus.PROCESSED)
         throw new Error(`setup: the re-import ended ${second.status}`);
 
-      const after = await testDb().location.findUnique({
-        where: { id: loc.id },
-      });
+      const after = expectFound(
+        await testDb().location.findUnique({
+          where: { id: loc.id },
+        }),
+        "after"
+      );
       return {
-        before: { slug_de: before!.slug_de, slug_en: before!.slug_en },
+        before: { slug_de: before.slug_de, slug_en: before.slug_en },
         after: {
-          content: after!.description_en,
-          slug_de: after!.slug_de,
-          slug_en: after!.slug_en,
-          status: after!.status,
+          content: after.description_en,
+          slug_de: after.slug_de,
+          slug_en: after.slug_en,
+          status: after.status,
         },
         expectedContent: "<p>New description.</p>",
       };
@@ -187,16 +203,19 @@ const TERM_ROWS: TermRow[] = [
         DataImportStatus.PROCESSED
       )
         throw new Error("setup: the re-import did not end PROCESSED");
-      const after = await testDb().event.findUnique({
-        where: { id: event.id },
-        include: { terms: { orderBy: { id: "asc" } } },
-      });
+      const after = expectFound(
+        await testDb().event.findUnique({
+          where: { id: event.id },
+          include: { terms: { orderBy: { id: "asc" } } },
+        }),
+        "after"
+      );
       return {
         expected: [
           getBaseline().eventType.terms[0].id,
           audience.terms[0].id,
         ].sort((a, b) => a - b),
-        actual: sortedIds(after!.terms),
+        actual: sortedIds(after.terms),
       };
     },
   },
@@ -215,9 +234,9 @@ const TERM_ROWS: TermRow[] = [
       const loc = await lo.locationByTitle("Kunsthalle Mitte");
       if (!loc) throw new Error("setup: first import created no location");
       const expected = [
-        terms.agency["Öffentlich"],
-        terms.type["Museum"],
-        terms.audience["Kinder"],
+        terms.agency.Öffentlich,
+        terms.type.Museum,
+        terms.audience.Kinder,
       ].sort((a, b) => a - b);
       if (JSON.stringify(sortedIds(loc.terms)) !== JSON.stringify(expected))
         throw new Error(
@@ -231,8 +250,11 @@ const TERM_ROWS: TermRow[] = [
       if (second.status !== DataImportStatus.PROCESSED)
         throw new Error(`setup: the re-import ended ${second.status}`);
 
-      const after = await lo.locationByTitle("Kunsthalle Mitte");
-      return { expected, actual: sortedIds(after!.terms) };
+      const after = expectFound(
+        await lo.locationByTitle("Kunsthalle Mitte"),
+        "after"
+      );
+      return { expected, actual: sortedIds(after.terms) };
     },
   },
 ];

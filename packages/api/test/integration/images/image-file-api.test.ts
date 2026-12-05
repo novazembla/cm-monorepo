@@ -65,7 +65,12 @@ async function storedImage(ownerId?: number) {
 }
 
 /** The public part of the stored meta. */
-const publicMeta = (meta: any) => ({
+const publicMeta = (meta: {
+  availableSizes: unknown;
+  imageType: unknown;
+  mimeType: unknown;
+  size: unknown;
+}) => ({
   availableSizes: meta.availableSizes,
   imageType: meta.imageType,
   mimeType: meta.mimeType,
@@ -80,7 +85,7 @@ const imageAnswer = (row: Awaited<ReturnType<typeof storedImage>>) => ({
   nanoid: row.nanoid,
   status: row.status,
   cropPosition: row.cropPosition,
-  meta: publicMeta(row.meta),
+  meta: publicMeta(row.meta as Parameters<typeof publicMeta>[0]),
   orderNumber: row.orderNumber,
   alt: { de: row.alt_de, en: row.alt_en },
   credits: { de: row.credits_de, en: row.credits_en },

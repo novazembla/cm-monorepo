@@ -1,6 +1,6 @@
 import { parse } from "@fast-csv/parse";
-import { access } from "fs/promises";
-import { createReadStream } from "fs";
+import { access } from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import { customAlphabet } from "nanoid";
 
 import type * as Prisma from "../../generated/prisma/client.js";
@@ -93,6 +93,16 @@ export interface ImportRunState {
   t: (de: string, en: string) => string;
 }
 
+/** One column assignment of an import: the field `match` reads the file column `headerKey`. */
+export interface ImportMapping {
+  match?: string;
+  headerKey?: string;
+  [key: string]: unknown;
+}
+
+/** One row of the file, by header key. */
+export type ImportRow = Record<string, string>;
+
 export interface ImportRowContext<S> {
   prisma: ApiPrismaClient;
   state: ImportRunState;
@@ -100,20 +110,20 @@ export interface ImportRowContext<S> {
   setup: S;
   ability: AppAbility;
   ownerId: number;
-  mapping: any[];
+  mapping: ImportMapping[];
 }
 
 export const trimString = (str: string, length: number) =>
-  str.length > length ? str.substring(0, length - 3) + "..." : str;
+  str.length > length ? `${str.substring(0, length - 3)}...` : str;
 
 /** The header key of the file column assigned to `key`, when the file has it. */
 export const mapKeyToHeader = (
   state: ImportRunState,
-  mapping: any[],
+  mapping: ImportMapping[],
   key: string
 ): string | undefined => {
   const match = mapping.find((m) => m.match === key);
-  if (!match || !match.headerKey || !state.headers.includes(match.headerKey))
+  if (!match?.headerKey || !state.headers.includes(match.headerKey))
     return undefined;
   // a retired column is never read, whatever field a mapping assigns it to
   if (isIgnoredImportKey(match.headerKey)) return undefined;
@@ -124,8 +134,8 @@ export const mapKeyToHeader = (
 /** The trimmed cell of the column assigned to `key`; "" when there is none. */
 export const rowValue = (
   state: ImportRunState,
-  mapping: any[],
-  row: any,
+  mapping: ImportMapping[],
+  row: ImportRow,
   key: string
 ): string => {
   try {
@@ -142,8 +152,8 @@ export const rowValue = (
 /** Whether the column assigned to `key` has a value in the row. */
 export const rowHasValue = (
   state: ImportRunState,
-  mapping: any[],
-  row: any,
+  mapping: ImportMapping[],
+  row: ImportRow,
   key: string
 ): boolean => {
   try {
@@ -304,14 +314,17 @@ export const runImportJob = async <S>(o: {
   let file: string;
   let ability: AppAbility;
   try {
-    file = (importInDb.file?.meta as any)?.originalFilePath;
-    if (!file)
+    const originalFilePath = (
+      importInDb.file?.meta as { originalFilePath?: string } | null
+    )?.originalFilePath;
+    if (!originalFilePath)
       throw Error(
         state.t(
           `Keine Datei für DataImport id ${importInDb.id} gefunden`,
           `No file uploaded for import id ${importInDb.id}`
         )
       );
+    file = originalFilePath;
 
     if (!importInDb.owner?.id)
       throw Error(
@@ -334,12 +347,12 @@ export const runImportJob = async <S>(o: {
       warnings: state.warnings,
       errors: state.errors,
     });
-  } catch (err: any) {
+  } catch (err) {
     const stillThere = await prisma.dataImport.findUnique({
       where: { id: importInDb.id },
     });
     if (stillThere) {
-      state.errors.push(`${err.name} - ${err.message}`);
+      state.errors.push(`${(err as Error).name} - ${(err as Error).message}`);
       await write({
         status: DataImportStatus.ERROR,
         log: state.log,
@@ -395,7 +408,7 @@ export const runImportJob = async <S>(o: {
       setup,
       ability,
       ownerId: importInDb.owner.id,
-      mapping: mapping as any[],
+      mapping: mapping as unknown as ImportMapping[],
     };
 
     for (const [index, row] of rows.entries()) {
@@ -408,12 +421,12 @@ export const runImportJob = async <S>(o: {
           errors: state.errors,
         });
         await o.afterRow?.(state);
-      } catch (err: any) {
-        state.errors.push(`${err.name} ${err.message}`);
+      } catch (err) {
+        state.errors.push(`${(err as Error).name} ${(err as Error).message}`);
       }
     }
-  } catch (err: any) {
-    state.errors.push(err.message);
+  } catch (err) {
+    state.errors.push((err as Error).message);
   }
 
   const failed = state.errors.length > 0;

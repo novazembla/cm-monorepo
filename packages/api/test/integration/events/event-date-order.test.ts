@@ -5,19 +5,25 @@
  * A date that ends at its begin or later is accepted.
  */
 import { describe, expect, it } from "vitest";
-import { startTestApi } from "../../support/api";
+import { startTestApi, type GqlResult } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { berlin } from "../../support/time";
 import { EVENT_SUGGESTION } from "../images/documents";
-import { createPayload, dateRow, eventCreateMutationGQL } from "./documents";
+import {
+  createPayload,
+  type DateRow,
+  dateRow,
+  eventCreateMutationGQL,
+} from "./documents";
 import { eventUpdateMutationGQL, updatePayload } from "./documents";
 import { formStateOf } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 type Api = Awaited<ReturnType<typeof startTestApi>>;
 
 /** the answer of an operation, and the stored dates it concerns before and after it ran */
 interface Outcome {
-  res: any;
+  res: GqlResult;
   before: StoredDate[];
   stored: () => Promise<StoredDate[]>;
 }
@@ -105,7 +111,10 @@ const operations: Array<
         eventUpdateMutationGQL,
         {
           id: ev.id,
-          data: updatePayload({ ...form, dates: [...form.dates!, row] }),
+          data: updatePayload({
+            ...form,
+            dates: [...expectFound(form.dates, "form.dates"), row],
+          }),
         },
         { as: editor }
       );
@@ -118,7 +127,7 @@ const operations: Array<
       const ev = await getFactories().event({ dates: 1 });
       const editor = await api.loginAs("editor");
       const form = await formStateOf(ev.id);
-      const kept = form.dates![0];
+      const kept = expectFound(form.dates, "form.dates")[0];
       const before = await storedDates(ev.id);
       const res = await api.gql(
         eventUpdateMutationGQL,
@@ -146,7 +155,7 @@ describe("event dates: the end lies before the begin", () => {
       expect(res.errors).toHaveLength(1);
       expect(res.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
       expect(res.errors?.[0]?.message).toMatch(/begin/i);
-      expect(res.errors[0].message).toMatch(/end/i);
+      expect(res.errors?.[0]?.message).toMatch(/end/i);
     }
   );
 
@@ -187,7 +196,7 @@ describe("event dates: a changed date that sends only one of begin and end", () 
       });
       const editor = await api.loginAs("editor");
       const form = await formStateOf(ev.id);
-      const kept = form.dates![0];
+      const kept = expectFound(form.dates, "form.dates")[0];
       const before = await storedDates(ev.id);
 
       const res = await api.gql(
@@ -196,7 +205,13 @@ describe("event dates: a changed date that sends only one of begin and end", () 
           id: ev.id,
           data: updatePayload({
             ...form,
-            dates: [{ id: kept.id, date: kept.date, ...sendOnly(kind) } as any],
+            dates: [
+              {
+                id: kept.id,
+                date: kept.date,
+                ...sendOnly(kind),
+              } as unknown as DateRow,
+            ],
           }),
         },
         { as: editor }

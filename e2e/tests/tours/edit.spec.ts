@@ -123,7 +123,10 @@ test.describe("Tours edit @tours", () => {
     await expect(savedToast(page)).toBeVisible();
 
     const row = await e2eDb().tour.findUnique({ where: { id: t.tour.id } });
-    const path = row?.path as any;
+    const path = row?.path as {
+      type?: string;
+      features: { geometry: { type: string; coordinates: unknown[] } }[];
+    };
     expect(path?.type).toBe("FeatureCollection");
     expect(path?.features).toHaveLength(1);
     expect(path.features[0].geometry.type).toBe("LineString");

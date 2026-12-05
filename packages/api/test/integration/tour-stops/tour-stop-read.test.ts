@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi, type GqlResult, type Session } from "../../support/api";
 import { getBaseline, getFactories } from "../../support/db";
+import { expectFound } from "../../support/graphql-result";
 import { PublishStatus } from "../../support/factories";
 import { READ_STOP } from "./documents";
 
@@ -96,7 +97,7 @@ describe("tourStopRead: editor", () => {
       tour: { id: tour.id, title: { de: "Rundgang", en: "Rundgang" } },
       location: { id: loc.id },
       heroImage: {
-        id: stop.heroImage!.id,
+        id: expectFound(stop.heroImage, "stop hero image").id,
         alt: { de: "Held", en: "Hero" },
         cropPosition: 2,
       },

@@ -54,9 +54,12 @@ describe("location export: run status", () => {
       err: null,
       status: DataExportStatus.PROCESSED,
     });
-    expect(existsSync((row?.file?.meta as any)?.originalFilePath ?? "")).toBe(
-      true
-    );
+    expect(
+      existsSync(
+        (row?.file?.meta as { originalFilePath?: string } | null)
+          ?.originalFilePath ?? ""
+      )
+    ).toBe(true);
   });
 
   it("a run on an export that is not in PROCESS leaves its status unchanged", async () => {

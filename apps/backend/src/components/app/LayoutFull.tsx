@@ -4,7 +4,7 @@ import { Footer, Header, Sidebar } from ".";
 
 import { useAuthTabWideLogInOutReload } from "~/hooks";
 
-import { AppProps } from "~/types";
+import type { AppProps } from "~/types";
 
 export const LayoutFull = ({ children }: AppProps) => {
   const [loginStatus] = useAuthTabWideLogInOutReload();

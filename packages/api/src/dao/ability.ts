@@ -7,6 +7,10 @@ import type { AppAbility, AppAction, AppSubjectName } from "@culturemap/core";
 
 import { authorizationRejected } from "../errors/index.js";
 import { ApiError } from "../utils/ApiError.js";
+import type { ModelDelegate } from "./model.js";
+
+/** A Prisma `where`, as the rules and the callers build it. */
+export type Where = Record<string, unknown>;
 
 /**
  * The Prisma `where` of the rows the caller may `action` on `model`, or `null`
@@ -19,11 +23,16 @@ export const abilityWhere = (
   ability: AppAbility,
   action: AppAction,
   model: AppSubjectName
-): Record<string, any> | null => {
+): Where | null => {
   if (!ability.can(action, model)) return null;
 
   try {
-    return (accessibleBy(ability, action) as any).ofType(model) ?? {};
+    // the typings of `accessibleBy` are per Prisma model; the subject is chosen at runtime
+    const accessible = accessibleBy(ability, action) as unknown as {
+      ofType(subject: AppSubjectName): Where | undefined;
+    };
+
+    return accessible.ofType(model) ?? {};
   } catch (err) {
     if (err instanceof ForbiddenError) return null;
     throw err;
@@ -31,7 +40,7 @@ export const abilityWhere = (
 };
 
 /** True for the `where` of a caller who may do it on every row. */
-export const isUnrestricted = (where: Record<string, any>): boolean =>
+export const isUnrestricted = (where: Where): boolean =>
   Object.keys(where).length === 0;
 
 /** True for the ability of the system itself (cron jobs, scripts): it filters with its own `where`, no client sent it. */
@@ -39,11 +48,9 @@ export const isSystemAbility = (ability: AppAbility): boolean =>
   ability.can("manage", "all");
 
 /** Joins `where` parts with AND and leaves out the empty ones. */
-export const andWhere = (
-  ...parts: Array<Record<string, any> | undefined | null>
-) => {
+export const andWhere = (...parts: Array<Where | undefined | null>): Where => {
   const used = parts.filter(
-    (part): part is Record<string, any> => !!part && !isUnrestricted(part)
+    (part): part is Where => !!part && !isUnrestricted(part)
   );
 
   if (used.length === 0) return {};
@@ -76,7 +83,7 @@ export const readShape = (ability: AppAbility, model: AppSubjectName) => {
  * (what the client sees as "Access Denied"), no row means "Not found".
  */
 export const refusedOrMissing = async (
-  delegate: { findUnique: (args: any) => Promise<unknown> },
+  delegate: Pick<ModelDelegate, "findUnique">,
   id: number
 ): Promise<never> => {
   const row = await delegate.findUnique({

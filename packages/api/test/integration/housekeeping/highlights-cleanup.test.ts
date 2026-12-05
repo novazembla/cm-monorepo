@@ -31,8 +31,15 @@ const RUNS: { label: string; run: () => Promise<unknown> }[] = [
 
 const futureDay = () => addDays(toBerlinDay(new Date()), 5);
 
-const highlightsRow = async (): Promise<any> =>
-  testDb().setting.findUnique({ where: { key: "highlights" } });
+const highlightsRow = async (): Promise<{
+  value: { json: unknown };
+  updatedAt: Date;
+}> => {
+  const row = await testDb().setting.findUniqueOrThrow({
+    where: { key: "highlights" },
+  });
+  return { value: row.value as { json: unknown }, updatedAt: row.updatedAt };
+};
 
 async function setHighlights(json: { type: string; id: number }[]) {
   await getFactories().setting({

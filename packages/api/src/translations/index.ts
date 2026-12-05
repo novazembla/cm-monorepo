@@ -18,10 +18,10 @@ import { isObject } from "../utils/tools.js";
  * dropped. Objects without a prototype (inline GraphQL literals) work like
  * any other.
  */
-export const mapJsonToTranslatedColumns = <T extends Record<string, any>>(
+export const mapJsonToTranslatedColumns = <T extends Record<string, unknown>>(
   data: T,
   translatedColumns: readonly string[]
-): Record<string, any> => {
+): Record<string, unknown> => {
   const { activeLanguages } = getApiConfig();
 
   if (!data) return data;
@@ -29,7 +29,7 @@ export const mapJsonToTranslatedColumns = <T extends Record<string, any>>(
   if (!Array.isArray(activeLanguages) || activeLanguages.length === 0)
     return { ...data };
 
-  const out: Record<string, any> = { ...data };
+  const out: Record<string, unknown> = { ...data };
 
   translatedColumns.forEach((column) => {
     if (!(column in out)) return;

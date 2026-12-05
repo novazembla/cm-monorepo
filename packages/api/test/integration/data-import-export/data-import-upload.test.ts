@@ -19,6 +19,7 @@ import {
   csvFilesInSandbox,
   importState,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 /** An editor's import in ASSIGN with an uploaded file, a mapping and a log (target of the D21/D22/D25 attacks). */
 async function editorsAssignedImport() {
@@ -79,9 +80,9 @@ describe("POST /import with the editor's session", () => {
       ownerId: editor.user.id,
       status: FileStatus.UPLOADED,
     });
-    expect((file?.meta as any)?.originalFilePath).toMatch(
-      /\/csv\/\d{4}\/\d{1,2}\/[^/]+\.csv$/
-    );
+    expect(
+      (file?.meta as { originalFilePath?: string } | null)?.originalFilePath
+    ).toMatch(/\/csv\/\d{4}\/\d{1,2}\/[^/]+\.csv$/);
 
     const state = await importState(imp.id);
     expect(state).toMatchObject({
@@ -93,9 +94,11 @@ describe("POST /import with the editor's session", () => {
     expect(state?.mapping).toEqual(
       CSV_DE_VALID_MAPPING.map((m) => ({ ...m, match: m.headerKey }))
     );
-    expect((state?.mapping as any[]).some((m) => m.header === "###")).toBe(
-      false
-    );
+    expect(
+      (expectFound(state, "import state").mapping as { header: string }[]).some(
+        (m) => m.header === "###"
+      )
+    ).toBe(false);
   });
 
   it("D7 missing required header groups are listed as warnings; the import still moves to ASSIGN", async () => {
@@ -128,7 +131,11 @@ describe("POST /import with the editor's session", () => {
     const state = await importState(imp.id);
     expect(state?.status).toBe(DataImportStatus.ASSIGN);
     expect(state?.warnings).toEqual(expect.arrayContaining(expectedWarnings));
-    expect((state?.mapping as any[]).map((m) => m.headerKey)).toEqual([
+    expect(
+      (
+        expectFound(state, "import state").mapping as { headerKey: string }[]
+      ).map((m) => m.headerKey)
+    ).toEqual([
       "eventId",
       "title-de",
       "title-en",
@@ -310,7 +317,7 @@ describe("POST /import with a large CSV", () => {
     });
     const header =
       "Event ID;Title (EN);Description (EN);Dates (ISO);Organiser;Event type";
-    const row = "e-1;Title;" + "d".repeat(100) + ";2030-01-01;Org;Concert";
+    const row = `e-1;Title;${"d".repeat(100)};2030-01-01;Org;Concert`;
     const content = [header, ...Array.from({ length: 10_000 }, () => row)].join(
       "\r"
     );

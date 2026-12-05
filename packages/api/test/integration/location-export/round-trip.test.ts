@@ -58,7 +58,7 @@ function sheetToCsv(rows: unknown[][]): string {
   const lines = rows.map((r) =>
     Array.from({ length: COLUMN_COUNT }, (_, i) => csvCell(r[i])).join(";")
   );
-  writeFileSync(path, lines.join("\n") + "\n");
+  writeFileSync(path, `${lines.join("\n")}\n`);
   return path;
 }
 

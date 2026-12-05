@@ -395,7 +395,8 @@ function flakeRecord(ok) {
   const unexpected = [];
   for (const t of tests) {
     const pr = project(t);
-    const c = (counts[pr] ??= { passed: 0, bug: 0, other: 0, skipped: 0 });
+    counts[pr] ??= { passed: 0, bug: 0, other: 0, skipped: 0 };
+    const c = counts[pr];
     const m = meta.get(`${t.file}|${t.title}`) ?? {};
     const error = firstLine(m.firstError ?? t.message);
     if (t.status === "skipped") c.skipped++;

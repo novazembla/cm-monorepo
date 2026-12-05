@@ -12,6 +12,7 @@ import {
   LOCATIONS_WITH_RELATIONS_QUERY,
 } from "./documents";
 import { idsOf } from "../events/helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const { DRAFT, FORREVIEW, PUBLISHED, TRASHED, SUGGESTION } = PublishStatus;
 
@@ -346,7 +347,7 @@ describe("locations: selected fields and relations", () => {
       { id: kunst, name: { de: "Kunst", en: "Kunst" } },
     ]);
     expect(row?.heroImage).toEqual({
-      id: loc.heroImage!.id,
+      id: expectFound(loc.heroImage, "hero image").id,
       cropPosition: 2,
       alt: { de: "Fassade", en: "Facade" },
     });

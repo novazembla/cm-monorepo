@@ -18,26 +18,36 @@ import { apiModule, apiPrisma } from "../../support/interleave";
 type Config = typeof import("../../../src/config");
 type Geo = typeof import("../../../src/utils/geocoding");
 type Logging = typeof import("../../../src/services/serviceLogging");
+type ApiConfig = ReturnType<Config["getApiConfig"]>;
+type ConfigUpdate = Parameters<Config["updateApiConfig"]>[0];
+type Address = Parameters<Geo["geocodingGetAddressCandidates"]>[0];
 
 let config: Config;
 let geo: Geo;
 let logging: Logging;
 let stubs: Record<"here" | "nominatim" | "komoot", GeocoderStub>;
-let saved: { urls: any; provider: any };
+let saved: {
+  urls: ApiConfig["geoCodingBaseUrls"];
+  provider: ApiConfig["geoCodingProvider"];
+};
 
 /** A logger.error call about the provider's 403 answer (not e.g. the missing HERE_API_KEY notice). */
 const logged403 = (args: unknown[]) =>
-  args.some(
-    (a: any) =>
-      a?.response?.status === 403 || /\b403\b/.test(String(a?.message ?? a))
-  );
+  args.some((arg) => {
+    const a = arg as
+      | { response?: { status?: number }; message?: unknown }
+      | undefined;
+    return (
+      a?.response?.status === 403 || /\b403\b/.test(String(a?.message ?? arg))
+    );
+  });
 
 const ADDRESS = {
   street1: "Unter den Linden",
   houseNumber: "1",
   postCode: "10117",
   city: "Berlin",
-} as any;
+} as Address;
 
 beforeAll(async () => {
   config = await apiModule<Config>("config");
@@ -62,24 +72,21 @@ const useStubs = (provider?: { autocomplete: string; import: string }) => {
   config.updateApiConfig({
     ...geocoderConfig(stubs.here, stubs.nominatim, stubs.komoot),
     ...(provider ? { geoCodingProvider: provider } : {}),
-  } as any);
+  } as unknown as ConfigUpdate);
 };
 
 afterEach(() => {
   config.updateApiConfig({
     geoCodingBaseUrls: saved.urls,
     geoCodingProvider: saved.provider,
-  } as any);
+  } as unknown as ConfigUpdate);
   vi.restoreAllMocks();
 });
 
 describe("import geocoding provider", () => {
   it("import geocoding uses the provider configured for imports", async () => {
     useStubs({ autocomplete: "here", import: "nominatim" });
-    await geo.geocodingGetAddressCandidates(
-      ADDRESS,
-      (await apiPrisma()) as any
-    );
+    await geo.geocodingGetAddressCandidates(ADDRESS, await apiPrisma());
     expect({
       nominatim: stubs.nominatim.requests.length,
       here: stubs.here.requests.length,
@@ -88,9 +95,9 @@ describe("import geocoding provider", () => {
 
   it("with the same provider for both scopes, import geocoding uses it", async () => {
     useStubs({ autocomplete: "nominatim", import: "nominatim" });
-    const res: any = await geo.geocodingGetAddressCandidates(
+    const res = await geo.geocodingGetAddressCandidates(
       ADDRESS,
-      (await apiPrisma()) as any
+      await apiPrisma()
     );
     expect(stubs.nominatim.requests).toHaveLength(1);
     expect(stubs.here.requests).toHaveLength(0);
@@ -122,11 +129,10 @@ describe("geocoder requests", () => {
 
   it("Photon receives the location bias as lat and lon", async () => {
     useStubs();
-    await new geo.GeoCoderKomoot().query(
-      ADDRESS,
-      (await apiPrisma()) as any,
-      { lat: 52.5, lng: 13.4 } as any
-    );
+    await new geo.GeoCoderKomoot().query(ADDRESS, await apiPrisma(), {
+      lat: 52.5,
+      lng: 13.4,
+    });
     const q = stubs.komoot.requests[0].query;
     expect({ lat: q.get("lat"), lon: q.get("lon") }).toEqual({
       lat: "52.5",
@@ -136,11 +142,10 @@ describe("geocoder requests", () => {
 
   it("Photon receives the query text URL-encoded once", async () => {
     useStubs();
-    await new geo.GeoCoderKomoot().query(
-      ADDRESS,
-      (await apiPrisma()) as any,
-      { lat: 52.5, lng: 13.4 } as any
-    );
+    await new geo.GeoCoderKomoot().query(ADDRESS, await apiPrisma(), {
+      lat: 52.5,
+      lng: 13.4,
+    });
     expect(stubs.komoot.requests[0].query.get("q")).toBe(
       "Berlin, Unter den Linden, 10117"
     );
@@ -182,9 +187,11 @@ describe("geocoder error handling", () => {
     stubs.here.respondWith({ status: 403, body: { error: "forbidden" } });
     const error = vi
       .spyOn(logging.logger, "error")
-      .mockImplementation((() => logging.logger) as any);
+      .mockImplementation(
+        (() => logging.logger) as unknown as typeof logging.logger.error
+      );
     vi.spyOn(logging.logger, "debug").mockImplementation(
-      (() => logging.logger) as any
+      (() => logging.logger) as unknown as typeof logging.logger.error
     );
     await new geo.GeoCoderHere().query(ADDRESS, "import");
     expect(stubs.here.requests).toHaveLength(1);
@@ -196,15 +203,16 @@ describe("geocoder error handling", () => {
     stubs.komoot.respondWith({ status: 403, body: { error: "forbidden" } });
     const error = vi
       .spyOn(logging.logger, "error")
-      .mockImplementation((() => logging.logger) as any);
+      .mockImplementation(
+        (() => logging.logger) as unknown as typeof logging.logger.error
+      );
     vi.spyOn(logging.logger, "debug").mockImplementation(
-      (() => logging.logger) as any
+      (() => logging.logger) as unknown as typeof logging.logger.error
     );
-    await new geo.GeoCoderKomoot().query(
-      ADDRESS,
-      (await apiPrisma()) as any,
-      { lat: 52.5, lng: 13.4 } as any
-    );
+    await new geo.GeoCoderKomoot().query(ADDRESS, await apiPrisma(), {
+      lat: 52.5,
+      lng: 13.4,
+    });
     expect(stubs.komoot.requests).toHaveLength(1);
     expect(error.mock.calls.some(logged403)).toBe(true);
   });
@@ -214,12 +222,14 @@ describe("geocoder error handling", () => {
     stubs.nominatim.respondWith({ status: 403, body: { error: "forbidden" } });
     const error = vi
       .spyOn(logging.logger, "error")
-      .mockImplementation((() => logging.logger) as any);
+      .mockImplementation(
+        (() => logging.logger) as unknown as typeof logging.logger.error
+      );
     vi.spyOn(logging.logger, "warn").mockImplementation(
-      (() => logging.logger) as any
+      (() => logging.logger) as unknown as typeof logging.logger.error
     );
     vi.spyOn(logging.logger, "debug").mockImplementation(
-      (() => logging.logger) as any
+      (() => logging.logger) as unknown as typeof logging.logger.error
     );
     await new geo.GeoCoderNominatim().query(ADDRESS, "import");
     expect(error.mock.calls.some(logged403)).toBe(true);

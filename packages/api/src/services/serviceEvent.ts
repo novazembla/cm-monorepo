@@ -30,6 +30,38 @@ import { sendEmail } from "./serviceEmail.js";
 import { getSettings } from "./serviceSetting.js";
 import { getPrismaClient } from "../db/client.js";
 
+/** One date of an event as the form sends it. */
+type EventDateInput = {
+  id?: number | string | null;
+  date?: Date | null;
+  begin?: Date | null;
+  end?: Date | null;
+};
+
+/** What a caller sends to create or change an event. */
+type EventInput = {
+  isImported?: boolean | null;
+  hasOwnPlace?: boolean | null;
+  dates?: EventDateInput[] | null;
+  [key: string]: unknown;
+};
+
+/** What a visitor sends to suggest an event or a location. */
+export type SuggestionInput = {
+  heroImage?: {
+    connect?: { id: number; claimKey?: unknown } | null;
+    update?: Record<string, unknown> | null;
+  } | null;
+  directions?: unknown;
+  fullAddress?: unknown;
+  meta?: {
+    website?: unknown;
+    instagram?: unknown;
+    facebook?: unknown;
+  } | null;
+  [key: string]: unknown;
+};
+
 /** an id as the form sends it (a number or its text) against a stored id */
 const sameId = (sent: unknown, stored: number) =>
   sent !== null && sent !== undefined && sent !== "" && Number(sent) === stored;
@@ -43,7 +75,7 @@ const time = (value: unknown) => new Date(value as string | Date).getTime();
  */
 export const eventCreate = async (
   ability: AppAbility,
-  data: any
+  data: EventInput
 ): Promise<Event> => {
   const { isImported, hasOwnPlace, ...rest } = data;
   const input = {
@@ -62,14 +94,14 @@ export const eventCreate = async (
 export const eventUpdate = async (
   ability: AppAbility,
   id: number,
-  data: any
+  data: EventInput
 ): Promise<Event> => {
   const currentEventDates = await daoEventGetDatesById(ability, id);
 
   // `null` means "not given", as it does when an event is created
   const { isImported, hasOwnPlace, ...rest } = data;
 
-  const sentDates: any[] | undefined = Array.isArray(data.dates)
+  const sentDates: EventDateInput[] | undefined = Array.isArray(data.dates)
     ? data.dates
     : undefined;
 
@@ -95,10 +127,11 @@ export const eventUpdate = async (
     const stored = currentEventDates.find((d) => sameId(date.id, d.id));
 
     if (!stored) {
+      // a new date is sent with all its values
       dateArgs.create.push({
-        date: date.date,
-        begin: date.begin,
-        end: date.end,
+        date: date.date as Date,
+        begin: date.begin as Date,
+        end: date.end as Date,
       });
       continue;
     }
@@ -141,7 +174,7 @@ export const eventUpdate = async (
     // the dates above were worked out from the stored ones: another save
     // that changed them in the meantime must not be overwritten silently
     {
-      check: async (tx: any) => {
+      check: async (tx) => {
         await daoEventExpectDates(id, currentEventDates)(tx);
         // the saved row has to keep the rules of the own place, whatever was sent
         await daoEventAssertPlace(tx, data, id);
@@ -260,7 +293,9 @@ Ihr ${apiConfig.appName} Team`;
 //     t.json("terms");
 //     t.json("heroImage");
 
-export const eventSuggestionCreate = async (data: any): Promise<Event> => {
+export const eventSuggestionCreate = async (
+  data: SuggestionInput
+): Promise<Event> => {
   const eventOwner = await daoUserQueryFirst(defineSystemAbility(), {
     ownsSubmittedSuggestions: true,
   });

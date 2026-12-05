@@ -1,8 +1,8 @@
 import type { DataImport } from "../generated/prisma/client.js";
 import { parse } from "@fast-csv/parse";
 import httpStatus from "http-status";
-import { access, open } from "fs/promises";
-import { createReadStream } from "fs";
+import { access, open } from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import {
   dataImportHeadersLocation,
   dataImportRequiredHeadersLocation,
@@ -21,7 +21,7 @@ import { logger } from "./serviceLogging.js";
 import { daoDataImport, daoFileSetToDelete } from "../dao/index.js";
 
 const trimString = (str: string, length: number) =>
-  str.length > length ? str.substring(0, length - 3) + "..." : str;
+  str.length > length ? `${str.substring(0, length - 3)}...` : str;
 
 /** the initial parse reads at most this many bytes of the file */
 const PARSE_WINDOW_BYTES = 1024 * 1024;
@@ -53,19 +53,27 @@ const parseWindowEnd = async (
   }
 };
 
+/** One column of the uploaded CSV as the import screen maps it to a database column. */
+interface ImportMappingEntry {
+  header: string;
+  headerKey: string;
+  row: string;
+  match: string;
+}
+
 export const dataImportParseInitialCsv = async (
   type: string,
   file: string,
   numRows: number,
   lang: string
 ) => {
-  const log: any[] = [];
-  const errors: any[] = [];
-  const warnings: any[] = [];
-  const rows: any[] = [];
-  let mapping: any[] = [];
-  let headers: any[] = [];
-  let headersUnparsed: any = {};
+  const log: string[] = [];
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const rows: Record<string, string>[] = [];
+  let mapping: ImportMappingEntry[] = [];
+  let headers: string[] = [];
+  const headersUnparsed: Record<string, string> = {};
   let unknownHeadersCounter = 0;
   let ignoredHeadersCounter = 0;
   let missingRequiredHeadersCounter = 0;
@@ -167,16 +175,15 @@ export const dataImportParseInitialCsv = async (
                 }
               });
 
-              const requiredHeadersCheck = Object.keys(
-                requiredImportHeaders
-              ).reduce((agg, rhKey) => {
-                return {
-                  ...agg,
-                  [rhKey]: !!requiredImportHeaders[rhKey].find((key) =>
-                    mappedHeaders.includes(key)
-                  ),
-                };
-              }, {} as any);
+              const requiredHeadersCheck: Record<string, boolean> =
+                Object.fromEntries(
+                  Object.keys(requiredImportHeaders).map((rhKey) => [
+                    rhKey,
+                    !!requiredImportHeaders[rhKey].find((key) =>
+                      mappedHeaders.includes(key)
+                    ),
+                  ])
+                );
 
               Object.keys(requiredHeadersCheck).forEach((key) => {
                 if (!requiredHeadersCheck[key]) {
@@ -244,8 +251,8 @@ export const dataImportParseInitialCsv = async (
           resolve(true);
         });
     });
-  } catch (err: any) {
-    errors.push(err.message);
+  } catch (err) {
+    errors.push((err as Error).message);
   }
 
   if (headers.length === 0)
@@ -272,7 +279,7 @@ export const dataImportParseInitialCsv = async (
           match: col,
         });
         return agg;
-      }, [] as any[]);
+      }, [] as ImportMappingEntry[]);
     } else {
       errors.push(
         lang === "de"

@@ -4,8 +4,8 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useMemo,
-  ChangeEvent,
-  ChangeEventHandler,
+  type ChangeEvent,
+  type ChangeEventHandler,
   useRef,
   createElement,
 } from "react";
@@ -17,7 +17,7 @@ import {
   DataImportStatus,
   PublishStatus,
 } from "@culturemap/core";
-import type { AuthenticatedAppUser } from "@culturemap/core";
+import type { AuthenticatedAppUser, RoleNames } from "@culturemap/core";
 import { Link as RouterLink } from "react-router";
 import {
   Box,
@@ -75,9 +75,20 @@ import {
   FieldSwitch,
 } from "~/components/forms";
 
+import type { TaxonomyQueryResult } from "~/types/gql";
+
 import type { AdminTableSortBy, AdminTableState } from "./admin-table-utils";
 
-export type AdminTableRow = Record<string, any>;
+/**
+ * A row of a list table. The columns the table reads itself are typed; every other field is `unknown`
+ * until the column reads it.
+ */
+export type AdminTableRow = Record<string, unknown> & {
+  id?: number;
+  ownerId?: number;
+  role?: RoleNames;
+  title?: string;
+};
 
 // Structural on purpose: the cell type below depends on the features object, which
 // depends on the column meta, which refers to these callbacks.
@@ -100,14 +111,14 @@ export type AdminTableColumnMeta = {
   viewPath?: string;
   editButtonLabel?: string;
   viewButtonLabel?: string;
-  editButtonComponent?: React.FC<any>;
-  viewButtonComponent?: React.FC<any>;
+  editButtonComponent?: React.ComponentType<AdminTableButtonProps>;
+  viewButtonComponent?: React.ComponentType<AdminTableButtonProps>;
 
   canEdit?: AdminTableAccess;
   canView?: AdminTableAccess;
   canDelete?: AdminTableAccess;
   deleteButtonLabel?: string;
-  deleteButtonComponent?: React.FC<any>;
+  deleteButtonComponent?: React.ComponentType<AdminTableButtonProps>;
   deleteButtonOnClick?: (cell: AdminTableCellLike) => void;
   canDuplicate?: AdminTableAccess;
   duplicateButtonLabel?: string;
@@ -128,13 +139,15 @@ export type AdminTableFeatures = typeof adminTableFeatures;
 export type AdminTableColumn = ColumnDef<
   AdminTableFeatures,
   AdminTableRow,
-  any
+  unknown
 >;
 export type AdminTableCellProps = CellContext<
   AdminTableFeatures,
   AdminTableRow,
-  any
+  unknown
 >;
+/** The action button components get the cell they sit in. */
+export type AdminTableButtonProps = AdminTableCellProps;
 
 // One stable empty array, so an empty list does not look like new data on every render.
 const NO_ROWS: AdminTableRow[] = [];
@@ -186,9 +199,10 @@ export const AdminTableErrorsCountCell = (cell: AdminTableCellProps) => {
   let count = 0;
   let color = "gray";
 
-  if (Array.isArray(cell.getValue()) && cell.getValue().length > 0) {
+  const value = cell.getValue();
+  if (Array.isArray(value) && value.length > 0) {
     color = "red";
-    count = cell.getValue().length;
+    count = value.length;
   }
 
   return (
@@ -209,9 +223,10 @@ export const AdminTableWarningsCountCell = (cell: AdminTableCellProps) => {
   let count = 0;
   let color = "gray";
 
-  if (Array.isArray(cell.getValue()) && cell.getValue().length > 0) {
+  const value = cell.getValue();
+  if (Array.isArray(value) && value.length > 0) {
     color = "orange";
-    count = cell.getValue().length;
+    count = value.length;
   }
 
   return (
@@ -243,7 +258,7 @@ export const AdminTableActionButtonEdit = (cell: AdminTableCellProps) => {
       asChild
     >
       <RouterLink
-        to={`${column.editPath}`.replace(":id", cell.row.original.id)}
+        to={`${column.editPath}`.replace(":id", String(cell.row.original.id))}
       >
         <FiEdit />
       </RouterLink>
@@ -279,7 +294,7 @@ export const AdminTableActionButtonView = (cell: AdminTableCellProps) => {
       asChild
     >
       <RouterLink
-        to={`${column.viewPath}`.replace(":id", cell.row.original.id)}
+        to={`${column.viewPath}`.replace(":id", String(cell.row.original.id))}
       >
         <BsEye />
       </RouterLink>
@@ -532,7 +547,7 @@ export const AdminTableDateCell = (cell: AdminTableCellProps) => {
   let date = "-";
 
   try {
-    date = new Date(cell.getValue()).toLocaleString();
+    date = new Date(cell.getValue() as string).toLocaleString();
   } catch (err) {
     return null;
   }
@@ -541,7 +556,7 @@ export const AdminTableDateCell = (cell: AdminTableCellProps) => {
 };
 
 export const AdminTableMultiLangCell = (cell: AdminTableCellProps) => (
-  <MultiLangValue json={cell.getValue()} />
+  <MultiLangValue json={cell.getValue() as Record<string, string>} />
 );
 
 export const AdminTable = ({
@@ -561,8 +576,8 @@ export const AdminTable = ({
   statusFilter = [],
   resetFilter,
 }: {
-  data: any[];
-  taxonomies?: any[];
+  data: AdminTableRow[];
+  taxonomies?: TaxonomyQueryResult;
   columns: AdminTableColumn[];
   isLoading: boolean;
   isRefetching: boolean;
@@ -914,7 +929,7 @@ export const AdminTable = ({
 
                             return value;
                           })
-                          .sort((a: any, b: any) => {
+                          .sort((a, b) => {
                             if (a.label < b.label) return -1;
                             if (a.label > b.label) return 1;
                             return 0;

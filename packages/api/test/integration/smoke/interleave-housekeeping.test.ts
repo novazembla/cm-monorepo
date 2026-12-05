@@ -16,18 +16,21 @@ const spawned = vi.hoisted(() => [] as { cmd: string; args: string[] }[]);
 
 const fakeSpawn = (cmd: string, args: string[]) => {
   spawned.push({ cmd, args });
-  const child: any = new EventEmitter();
+  const child = new EventEmitter() as EventEmitter & {
+    unref: () => void;
+    pid: number;
+  };
   child.unref = () => undefined;
   child.pid = 0;
   return child;
 };
 
 vi.mock("child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 vi.mock("node:child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 

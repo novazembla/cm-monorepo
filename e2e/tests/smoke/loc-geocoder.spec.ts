@@ -110,7 +110,7 @@ test.describe("Locations WP0 smoke", () => {
     const path = resolve(dir, `import-${Date.now()}.csv`);
     writeFileSync(
       path,
-      [
+      `${[
         ["###", ...keys.map((k) => dataImportHeadersLocation[k].en)].join(";"),
         [
           "1",
@@ -122,7 +122,7 @@ test.describe("Locations WP0 smoke", () => {
           "10117",
           "Berlin",
         ].join(";"),
-      ].join("\n") + "\n"
+      ].join("\n")}\n`
     );
     const file = await f.file({ path });
     const imp = await f.dataImport({

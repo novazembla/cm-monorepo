@@ -1,12 +1,13 @@
-import fs from "fs";
-import path from "path";
-import { pathToFileURL } from "url";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import type { Term } from "../../generated/prisma/client.js";
 import type { ApiPrismaClient } from "../../db/client.js";
 import { getApiConfig, updateApiConfig } from "../../config/index.js";
 import logger from "../../services/serviceLogging.js";
 import { isMainModule } from "../../utils/isMainModule.js";
+import { settingJson } from "../../utils/settings.js";
 
 /** The exported `run()` of a job script: resolves when the job is done, rejects when it failed. */
 type JobRun = (argv?: string[]) => Promise<unknown>;
@@ -40,8 +41,10 @@ export const runJobCli = (
   name: string,
   body: (argv: string[]) => Promise<unknown>
 ): JobRun => {
-  process.on("unhandledRejection", (reason: any /* promise */) => {
-    logger.error(`Unhandled Rejection at: ${reason?.stack || reason}`);
+  process.on("unhandledRejection", (reason: unknown /* promise */) => {
+    logger.error(
+      `Unhandled Rejection at: ${(reason as { stack?: string } | null | undefined)?.stack || reason}`
+    );
   });
 
   const run: JobRun = async (argv = process.argv.slice(2)) => {
@@ -129,7 +132,7 @@ export const loadMappedTaxonomies = async <K extends TaxMappingKey>(
   const setting = await prisma.setting.findFirst({
     where: { scope: "settings", key: "taxMapping" },
   });
-  const mapping = (setting?.value as any)?.json ?? {};
+  const mapping = settingJson<Record<string, unknown>>(setting) ?? {};
 
   const ids = keys.map((key) => {
     const raw = mapping[key];

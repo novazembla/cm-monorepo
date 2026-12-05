@@ -9,17 +9,38 @@ import isEmpty from "lodash/isEmpty";
 /** The toolbar languages Geoman ships. */
 export type GeomanLang = L.PM.SupportLocales;
 
+/** The paths the map draws, as GeoJSON. */
+export type TourGeoJson = {
+  type: string;
+  features: GeoJSON.Feature[];
+};
+
+/** A numbered stop that the map shows as a marker. */
+export type TourStopPoint = { number?: number; lat?: number; lng?: number };
+
+/** What the map tracks of a layer it manages itself. */
+type PathLayer = L.Polyline | L.Marker | L.CircleMarker;
+
+/** A layer that Leaflet built from a GeoJSON feature, before it is recreated as its own shape. */
+type FeatureLayer = {
+  _latlng?: unknown;
+  feature: { properties: { type?: string } };
+  options: L.PathOptions & L.MarkerOptions;
+  getLatLng(): L.LatLng;
+  getLatLngs(): unknown;
+};
+
 export class LeafletMapGeoman {
   map: L.Map | undefined;
   lang: GeomanLang;
   /** False when the browser cannot draw the vector base map (no WebGL2). */
   readonly hasBaseMap: boolean = false;
   bounds: [[number, number], [number, number]];
-  setGeoJson: (geoJson: any) => void;
+  setGeoJson: (geoJson: TourGeoJson) => void;
 
   constructor(
     refContainer: React.RefObject<HTMLDivElement | null>,
-    setGeoJson: (geoJson: any) => void,
+    setGeoJson: (geoJson: TourGeoJson) => void,
     topLat: number,
     topLng: number,
     bottomLat: number,
@@ -128,11 +149,11 @@ export class LeafletMapGeoman {
     this.map = undefined;
   }
 
-  attachEvents(layer: any) {
+  attachEvents(layer: L.Layer) {
     layer.on("pm:edit", () => {
       this.generateGeoJson();
     });
-    layer.on("pm:cut", (e: any) => {
+    layer.on("pm:cut", (e) => {
       this.attachEvents(e.layer);
       this.generateGeoJson();
     });
@@ -143,7 +164,7 @@ export class LeafletMapGeoman {
 
     const geo = {
       type: "FeatureCollection",
-      features: [] as any[],
+      features: [] as GeoJSON.Feature[],
     };
 
     layers.forEach((layer) => {
@@ -152,10 +173,14 @@ export class LeafletMapGeoman {
         geoJson.properties = {};
       }
 
-      geoJson.properties.options = pick(layer.options, ["weight", "color"]);
+      geoJson.properties.options = pick(layer.options as L.PathOptions, [
+        "weight",
+        "color",
+      ]);
 
-      if (layer.options.radius) {
-        const radius = parseFloat(layer.options.radius);
+      const circleRadius = (layer.options as L.CircleMarkerOptions).radius;
+      if (circleRadius) {
+        const radius = parseFloat(String(circleRadius));
         if (radius % 1 !== 0) {
           geoJson.properties.options.radius = radius.toFixed(6);
         } else {
@@ -187,7 +212,7 @@ export class LeafletMapGeoman {
   }
 
   findLayers() {
-    let layers: any[] = [];
+    let layers: PathLayer[] = [];
 
     if (!this.map) return layers;
 
@@ -206,15 +231,17 @@ export class LeafletMapGeoman {
     layers = layers.filter((layer) => !!layer.pm);
 
     // filter out everything that's leaflet-geoman specific temporary stuff
-    layers = layers.filter((layer) => !layer._pmTempLayer);
+    layers = layers.filter(
+      (layer) => !(layer as { _pmTempLayer?: boolean })._pmTempLayer
+    );
 
     return layers;
   }
 
   hashCode(str: string) {
-    let hash = 0,
-      i,
-      chr;
+    let hash = 0;
+    let i: number;
+    let chr: number;
     if (str.length === 0) return hash;
     for (i = 0; i < str.length; i++) {
       chr = str.charCodeAt(i);
@@ -225,13 +252,13 @@ export class LeafletMapGeoman {
   }
 
   // fallow-ignore-next-line unused-class-member -- called through the map ref in TourPathEditor
-  setTourStops(stops: any[]) {
+  setTourStops(stops: TourStopPoint[]) {
     if (!this.map) return;
 
     if (!Array.isArray(stops)) return;
 
-    this.map.eachLayer((layer: any) => {
-      if (!layer.pm && layer instanceof L.Marker) {
+    this.map.eachLayer((layer) => {
+      if (!(layer as { pm?: unknown }).pm && layer instanceof L.Marker) {
         layer.remove();
       }
     });
@@ -248,8 +275,9 @@ export class LeafletMapGeoman {
       },
     }));
 
-    L.geoJSON(points as any, {
-      pointToLayer: function (feature, latlng) {
+    // Leaflet takes a plain list of features as well
+    L.geoJSON(points as unknown as GeoJSON.FeatureCollection, {
+      pointToLayer: (feature, latlng) => {
         const numberIcon = L.divIcon({
           className: "number-icon",
           iconSize: [20, 20],
@@ -267,7 +295,7 @@ export class LeafletMapGeoman {
   }
 
   // fallow-ignore-next-line unused-class-member -- called through the map ref in TourPathEditor
-  loadGeoJson(features: any) {
+  loadGeoJson(features: Record<string, unknown>) {
     if (!this.map) return;
 
     this.findLayers().forEach((layer) => {
@@ -277,57 +305,73 @@ export class LeafletMapGeoman {
     if (isEmpty(features)) return;
 
     try {
-      const geoLayer = L.geoJSON(features, {
+      const geoLayer = L.geoJSON(features as unknown as GeoJSON.GeoJsonObject, {
         style: (feature) => {
           return feature?.properties?.options;
         },
         pointToLayer: (feature, latlng) => {
           switch (feature.properties.type) {
             case "marker":
-              return new L.Marker(latlng) as any;
+              return new L.Marker(latlng);
             case "circle":
-              return new L.Circle(latlng, feature.properties.options) as any;
+              return new L.Circle(latlng, feature.properties.options);
             case "circlemarker":
-              return new L.CircleMarker(
-                latlng,
-                feature.properties.options
-              ) as any;
+              return new L.CircleMarker(latlng, feature.properties.options);
           }
-          return null;
+          // Leaflet leaves out a point that gets no layer
+          return null as unknown as L.Layer;
         },
       });
 
-      geoLayer.getLayers().forEach((layer: any) => {
+      geoLayer.getLayers().forEach((geoJsonLayer) => {
         if (!this.map) return;
 
-        let latlng;
+        const layer = geoJsonLayer as unknown as FeatureLayer;
+        // the layer kinds differ in what they take, and the GeoJSON names the kind
+        let latlng: unknown;
         if (layer._latlng) {
           latlng = layer.getLatLng();
         } else {
           latlng = layer.getLatLngs();
         }
 
-        let newLayer;
+        let newLayer: L.Layer | undefined;
         switch (layer.feature.properties.type) {
           case "rectangle":
-            newLayer = new L.Rectangle(latlng, layer.options).addTo(this.map);
+            newLayer = new L.Rectangle(
+              latlng as L.LatLngBoundsExpression,
+              layer.options
+            ).addTo(this.map);
             break;
           case "circle":
-            newLayer = new L.Circle(latlng, layer.options).addTo(this.map);
+            newLayer = new L.Circle(
+              latlng as L.LatLngExpression,
+              layer.options
+            ).addTo(this.map);
             break;
           case "polygon":
-            newLayer = new L.Polygon(latlng, layer.options).addTo(this.map);
+            newLayer = new L.Polygon(
+              latlng as L.LatLngExpression[],
+              layer.options
+            ).addTo(this.map);
             break;
           case "polyline":
-            newLayer = new L.Polyline(latlng, layer.options).addTo(this.map);
+            newLayer = new L.Polyline(
+              latlng as L.LatLngExpression[],
+              layer.options
+            ).addTo(this.map);
             break;
           case "marker":
-            newLayer = new L.Marker(latlng, layer.options).addTo(this.map);
+            newLayer = new L.Marker(
+              latlng as L.LatLngExpression,
+              layer.options
+            ).addTo(this.map);
             break;
           case "circlemarker":
-            newLayer = new L.CircleMarker(latlng, layer.options).addTo(
-              this.map
-            );
+            newLayer = new L.CircleMarker(
+              latlng as L.LatLngExpression,
+              layer.options
+            ).addTo(this.map);
             break;
         }
 

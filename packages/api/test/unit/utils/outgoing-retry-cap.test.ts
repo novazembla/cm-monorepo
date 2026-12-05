@@ -6,7 +6,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { getApiConfig, updateApiConfig } from "../../../src/config";
+import {
+  type ApiConfigOverwrite,
+  getApiConfig,
+  updateApiConfig,
+} from "../../../src/config";
 import { GeoCoderNominatim } from "../../../src/utils/geocoding";
 import { featureCollection } from "../../support/geocoder";
 
@@ -24,11 +28,16 @@ vi.mock("../../../src/utils/retryDelay", async (importOriginal) => {
   };
 });
 
+type GeocoderQuery = Parameters<GeoCoderNominatim["query"]>[0];
+interface GeocoderResult {
+  features: { properties: { title: string } }[];
+}
+
 const savedUrls = { ...getApiConfig().geoCodingBaseUrls };
 const servers: Server[] = [];
 
 afterEach(async () => {
-  updateApiConfig({ geoCodingBaseUrls: savedUrls } as any);
+  updateApiConfig({ geoCodingBaseUrls: savedUrls } as ApiConfigOverwrite);
   computed.delays = [];
   while (servers.length) {
     const server = servers.pop();
@@ -58,16 +67,14 @@ describe("geocoding client retry delay", () => {
     const port = (server.address() as AddressInfo).port;
     updateApiConfig({
       geoCodingBaseUrls: { nominatim: `http://127.0.0.1:${port}/` },
-    } as any);
+    } as ApiConfigOverwrite);
 
-    const result: any = await new GeoCoderNominatim().query({
+    const result = (await new GeoCoderNominatim().query({
       street1: "Alexanderplatz",
-    } as any);
+    } as GeocoderQuery)) as unknown as GeocoderResult;
 
     expect(count).toBe(2);
     expect(computed.delays).toEqual([20_000]);
-    expect(result.features.map((f: any) => f.properties.title)).toEqual([
-      "Capped",
-    ]);
+    expect(result.features.map((f) => f.properties.title)).toEqual(["Capped"]);
   });
 });

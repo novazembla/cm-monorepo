@@ -8,13 +8,14 @@ import { startTestApi } from "../../../support/api";
 import { getFactories, testDb } from "../../../support/db";
 import { eventUpdateMutationGQL, updatePayload } from "../../events/documents";
 import { formStateOf } from "../../events/helpers";
+import { expectFound } from "../../../support/graphql-result";
 
 describe("event hero image alt text", () => {
   it("an event update with an empty English alt text clears the image's English alt text and keeps the German one", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ heroImage: true });
     const form = await formStateOf(ev.id);
-    const imageId = form.heroImage!.id;
+    const imageId = expectFound(form.heroImage, "form.heroImage").id;
     await testDb().image.update({
       where: { id: imageId },
       data: {

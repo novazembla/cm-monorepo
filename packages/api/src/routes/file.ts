@@ -1,5 +1,6 @@
 import type { File } from "../generated/prisma/client.js";
 import { fileCreate, fileGetUploadInfo } from "../services/serviceFile.js";
+import { sessionApiUser } from "../uploads/createUploadRoute.js";
 import type { UploadRouteSpec } from "../uploads/createUploadRoute.js";
 import { createFileMetaInfo } from "./shared.js";
 
@@ -14,7 +15,7 @@ export const fileUploadSpec: UploadRouteSpec<File> = {
   handle: async ({ caller, file, connectWith, keep }) => {
     const created = await fileCreate(
       caller.ability,
-      caller.apiUser!.id,
+      sessionApiUser(caller).id,
       file.nanoid,
       createFileMetaInfo(file, false),
       connectWith

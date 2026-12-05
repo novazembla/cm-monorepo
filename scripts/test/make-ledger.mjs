@@ -32,8 +32,9 @@ const counts = {},
   notAssertion = [],
   passingBug = [];
 for (const t of tests) {
-  const pr = project(t),
-    c = (counts[pr] ??= { passed: 0, bugFailed: 0, other: 0, skipped: 0 });
+  const pr = project(t);
+  counts[pr] ??= { passed: 0, bugFailed: 0, other: 0, skipped: 0 };
+  const c = counts[pr];
   const id = BUG_IN_TITLE.exec(t.title)?.[1] ?? null;
   if (t.status === "skipped") c.skipped++;
   else if (t.status === "passed") {
@@ -53,7 +54,7 @@ entries.sort((a, b) => key(a).localeCompare(key(b)));
 const ids = new Set(entries.map((e) => e.id));
 writeFileSync(
   `${out}/ledger.json`,
-  JSON.stringify(
+  `${JSON.stringify(
     {
       run: dir,
       counts,
@@ -63,7 +64,7 @@ writeFileSync(
     },
     null,
     1
-  ) + "\n"
+  )}\n`
 );
 const md = [
   `# ${title}`,

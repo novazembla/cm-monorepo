@@ -241,7 +241,7 @@ export interface CreateOptions {
 }
 
 /** Variables `data` exactly as Create.tsx builds them (status DRAFT, slug.en = slug.de + "-en", isImported false). */
-export const createPayload = (o: CreateOptions): Record<string, any> => {
+export const createPayload = (o: CreateOptions): Record<string, unknown> => {
   const slugDe = o.slugDe ?? "neues-event";
   return {
     owner: { connect: { id: o.ownerId } },
@@ -288,7 +288,7 @@ export interface UpdateOptions {
 }
 
 /** Variables `data` exactly as Update.tsx builds them. */
-export const updatePayload = (o: UpdateOptions): Record<string, any> => ({
+export const updatePayload = (o: UpdateOptions): Record<string, unknown> => ({
   owner: { connect: { id: o.ownerId } },
   ...(o.locationId
     ? { locations: { set: { id: o.locationId } } }

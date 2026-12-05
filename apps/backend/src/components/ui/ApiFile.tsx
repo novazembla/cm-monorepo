@@ -17,7 +17,7 @@ export const ApiFile = ({
 }: ApiFileProps) => {
   const { t } = useTranslation();
 
-  let content;
+  let content: React.ReactNode;
 
   if (status === FileStatus.UPLOADED) {
     content = (

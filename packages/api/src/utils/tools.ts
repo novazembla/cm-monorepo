@@ -46,7 +46,9 @@ export const slugify = (text: string) => {
  * (GraphQL inline literals arrive that way). Arrays, class instances, dates
  * and `null` are not.
  */
-export const isObject = (objValue: any): boolean => {
+export const isObject = (
+  objValue: unknown
+): objValue is Record<string, unknown> => {
   if (!objValue || typeof objValue !== "object") return false;
 
   const proto = Object.getPrototypeOf(objValue);

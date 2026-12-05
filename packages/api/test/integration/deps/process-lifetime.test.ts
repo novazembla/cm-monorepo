@@ -82,7 +82,7 @@ async function startBuiltApi(trigger?: "exception" | "rejection") {
       }
     });
     child.stderr?.on("data", (b) => (stderr += b.toString()));
-    exited.then((e) => {
+    void exited.then((e) => {
       clearTimeout(timer);
       fail(
         new Error(

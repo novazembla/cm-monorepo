@@ -6,7 +6,9 @@ import {
 
 // A retired column (keyed ignore-<n>) is never read, even when a mapping sent with "Schedule" assigns it to a field.
 describe("import run: a retired column is never read", () => {
-  const state = { headers: ["title-de", "ignore-1", "bluesky"] } as any;
+  const state = {
+    headers: ["title-de", "ignore-1", "bluesky"],
+  } as unknown as Parameters<typeof mapKeyToHeader>[0];
 
   it("a mapping that assigns the retired column to a field gives no column and no value", () => {
     const mapping = [{ headerKey: "ignore-1", match: "bluesky" }];

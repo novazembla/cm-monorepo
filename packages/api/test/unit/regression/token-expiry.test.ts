@@ -23,11 +23,11 @@ describe("token expiry", () => {
     freezeDate(FIXED_NOW);
     const token = tokenExpiringAt(new Date(FIXED_NOW.getTime() - ONE_SECOND));
 
-    let error: any = null;
+    let error: { statusCode?: number } | null = null;
     try {
       tokenVerify(token);
     } catch (e) {
-      error = e;
+      error = e as { statusCode?: number };
     }
     expect(error?.statusCode).toBe(401);
   });

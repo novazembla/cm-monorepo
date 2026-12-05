@@ -58,9 +58,11 @@ describe("Tours harness smoke: tour stop reorder by keyboard", () => {
     await moveDownByKeyboard(51);
 
     await expect.poll(() => onSortUpdate.mock.calls.length).toBe(1);
-    expect(onSortUpdate.mock.calls[0][0].map((s: any) => s.tourStopId)).toEqual(
-      [52, 51, 53]
-    );
+    expect(
+      onSortUpdate.mock.calls[0][0].map(
+        (s: { tourStopId: number }) => s.tourStopId
+      )
+    ).toEqual([52, 51, 53]);
     expect(onStopDelete).not.toHaveBeenCalled();
   });
 

@@ -14,18 +14,23 @@ const LOCATION_SCRIPTS = [
 ] as const;
 
 const [script, ...argv] = process.argv.slice(2);
-if (!LOCATION_SCRIPTS.includes(script as any)) {
+if (!(LOCATION_SCRIPTS as readonly string[]).includes(script)) {
   console.error(`[job-entry] unknown location script "${script}"`);
   process.exit(2);
 }
 
-const config: any = await import("../../packages/api/src/config/index.ts");
+// the real update type demands the full config, while the job accepts a partial override
+const config = (await import(
+  "../../packages/api/src/config/index.ts"
+)) as unknown as { updateApiConfig(update: Record<string, unknown>): unknown };
 config.updateApiConfig({
   ...e2eGeocoderApiConfig(readGeocoderState()),
   geoCodingThrottle: 0,
 });
 
-const mod: any = await import(`../../packages/api/src/scripts/${script}.ts`);
+const mod = (await import(`../../packages/api/src/scripts/${script}.ts`)) as {
+  run?: (argv: string[]) => Promise<unknown>;
+};
 if (typeof mod.run !== "function") {
   console.error(`[job-entry] ${script} exports no run()`);
   process.exit(2);
@@ -33,7 +38,9 @@ if (typeof mod.run !== "function") {
 try {
   await mod.run(argv);
   process.exit(0);
-} catch (err: any) {
-  console.error(`[job-entry] ${script} failed: ${err?.message ?? err}`);
+} catch (err) {
+  console.error(
+    `[job-entry] ${script} failed: ${(err as { message?: string })?.message ?? err}`
+  );
   process.exit(1);
 }

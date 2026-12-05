@@ -154,7 +154,7 @@ const textbox = (page: Page, name: string) =>
 
 /** Text of exactly n characters (words, so it wraps), for the length rules. */
 const textOfLength = (n: number) =>
-  "Wort ".repeat(Math.ceil(n / 5)).slice(0, n - 1) + "x";
+  `${"Wort ".repeat(Math.ceil(n / 5)).slice(0, n - 1)}x`;
 
 /** Put text into a rich-text editor of the form (one input event, not one per key). */
 async function insertRichText(page: Page, name: string, text: string) {

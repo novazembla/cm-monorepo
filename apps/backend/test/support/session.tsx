@@ -53,7 +53,7 @@ import { system } from "~/theme/system";
 import { Toaster } from "~/components/chakra/toaster";
 import { STORAGE_ITEM_NAME } from "~/hooks/useAuthTabWideLogInOutReload";
 
-import type { GqlHandler, GqlHandlerResult } from "./apollo";
+import type { GqlHandler, GqlHandlerResult, GqlVariables } from "./apollo";
 import type { Role } from "./data";
 import { mockWindowFetch, historyOf, type TestHistory } from "./render";
 import { createAppRoutes } from "~/app/appRoutes";
@@ -104,7 +104,7 @@ export const httpAnswer = (
 export type SessionHandler =
   | GqlHandler
   | HttpAnswer
-  | ((variables: Record<string, any>) => HttpAnswer);
+  | ((variables: GqlVariables) => HttpAnswer);
 export type SessionHandlers = Record<
   string,
   SessionHandler | (SessionHandler | undefined)[]
@@ -112,7 +112,7 @@ export type SessionHandlers = Record<
 
 export interface SessionRequest {
   operationName: string;
-  variables: Record<string, any>;
+  variables: GqlVariables;
   /** The `authorization` header sent with the request ("Bearer …"), or undefined. */
   authorization?: string;
   /** The `accept` header sent with the request, or undefined. */
@@ -154,7 +154,9 @@ export interface SessionMode {
 }
 
 const isHttpAnswer = (v: unknown): v is HttpAnswer =>
-  !!v && typeof v === "object" && (v as any)[HTTP_ANSWER] === true;
+  !!v &&
+  typeof v === "object" &&
+  (v as Record<PropertyKey, unknown>)[HTTP_ANSWER] === true;
 
 const headerOf = (
   init: RequestInit | undefined,
@@ -202,7 +204,7 @@ export function useSessionMode(
   };
 
   const answer = async (
-    body: { operationName?: string; variables?: Record<string, any> },
+    body: { operationName?: string; variables?: GqlVariables },
     init?: RequestInit
   ) => {
     const operationName = body.operationName ?? "(anonymous)";
@@ -228,7 +230,10 @@ export function useSessionMode(
         })
       );
     }
-    const result = typeof h === "function" ? await (h as any)(variables) : h;
+    const result =
+      typeof h === "function"
+        ? await (h as (variables: GqlVariables) => unknown)(variables)
+        : h;
     if (isHttpAnswer(result))
       return json(result.status, result.body, result.headers);
     return json(200, JSON.stringify(result));
@@ -322,7 +327,9 @@ export function useSessionMode(
         );
       authentication.setAuthToken(t.access);
       authentication.setPreviewToken(t.preview);
-      authentication.setRefreshCookie(t.refresh as any);
+      authentication.setRefreshCookie(
+        t.refresh as Parameters<typeof authentication.setRefreshCookie>[0]
+      );
       await user.login(payload.user);
       return t;
     },

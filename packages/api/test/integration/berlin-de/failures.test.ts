@@ -8,7 +8,6 @@
  * tests of the same situations assert DB state only and accept either outcome of run().
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { testDb } from "../../support/db";
 import { DataImportStatus } from "../../support/factories";
 import { refusedUrl, type FixtureResponse } from "../../support/fixture-server";
 import {

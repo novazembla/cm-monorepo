@@ -99,8 +99,8 @@ const git = (...args: string[]): string => {
 const isServeApi = (pid: number): boolean => {
   try {
     process.kill(pid, 0);
-  } catch (err: any) {
-    if (err?.code !== "EPERM") return false;
+  } catch (err) {
+    if ((err as { code?: string }).code !== "EPERM") return false;
   }
   try {
     return execFileSync("ps", ["-o", "command=", "-p", String(pid)], {
@@ -114,7 +114,7 @@ const isServeApi = (pid: number): boolean => {
 };
 
 function shutdown(code: number): Promise<never> {
-  if (stopping) {
+  if (stopping !== undefined) {
     log("already stopping");
     return stopping;
   }
@@ -198,8 +198,8 @@ function claimStateFile(): void {
         { flag: "wx" }
       );
       return;
-    } catch (err: any) {
-      if (err?.code !== "EEXIST") throw err;
+    } catch (err) {
+      if ((err as { code?: string }).code !== "EEXIST") throw err;
       checkEarlierRun();
     }
   }
@@ -264,7 +264,7 @@ async function waitUntilServing(): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   let last = "no answer";
   while (Date.now() < deadline) {
-    if (stopping) await stopping;
+    if (stopping !== undefined) await stopping;
     try {
       const res = await fetch(`${API_URL}/graphql`, {
         method: "POST",
@@ -274,7 +274,9 @@ async function waitUntilServing(): Promise<void> {
         },
         body: JSON.stringify({ query: "{ __typename }" }),
       });
-      const body: any = await res.json().catch(() => ({}));
+      const body = (await res.json().catch(() => ({}))) as {
+        data?: { __typename?: string };
+      };
       if (
         res.status === 200 &&
         body?.data?.__typename === "Query" &&
@@ -291,6 +293,24 @@ async function waitUntilServing(): Promise<void> {
     `the API did not answer within ${READY_TIMEOUT_MS} ms (${last})`
   );
 }
+
+/** The parts of the dynamically imported API modules this entry point uses. */
+type SeedModule = { run(args: string[]): Promise<unknown> };
+type ApiConfigModule = {
+  getApiConfig(): { db: { url: string } };
+  updateApiConfig(update: Record<string, unknown>): unknown;
+};
+type ConfigModule = Pick<ApiConfigModule, "getApiConfig">;
+type ExpressHandler = (
+  req: unknown,
+  res: { send(body: string): unknown }
+) => unknown;
+type ApiModule = {
+  app: { get(path: string, handler: ExpressHandler): unknown };
+  config: ApiConfigModule;
+  initializeExpressApp(): void;
+  startApi(): Promise<unknown>;
+};
 
 const SIGNAL_EVENTS = [
   "SIGTERM",
@@ -329,7 +349,7 @@ async function main(): Promise<void> {
 
   ensureCoreBuilt();
   ensurePrerequisites();
-  if (stopping) await stopping;
+  if (stopping !== undefined) await stopping;
 
   tmpCwd = mkdtempSync(join(tmpdir(), TMP_PREFIX));
   state.cwd = tmpCwd;
@@ -342,47 +362,49 @@ async function main(): Promise<void> {
   state.databaseUrl = pg.url;
   writeState();
   log(`postgres up (${pg.containerId.slice(0, 12)})`);
-  if (stopping) await stopping;
+  if (stopping !== undefined) await stopping;
   const containerUrl = pg.url;
   assertDbUrl(pg.url, containerUrl);
   migrate(pg.url);
-  if (stopping) await stopping;
+  if (stopping !== undefined) await stopping;
 
   Object.assign(process.env, BASE_ENV, SERVE_ENV, { DATABASE_URL: pg.url });
   assertDbUrl(process.env.DATABASE_URL, containerUrl);
   // config computes its paths from the cwd at load and the logger opens ./logs
   process.chdir(tmpCwd);
 
-  const seed: any = await import(
+  const seed = (await import(
     resolve(REPO_ROOT, "packages/api/src/db/seed/dev/index.ts")
-  );
-  const config: any = await import(
+  )) as SeedModule;
+  const config = (await import(
     resolve(REPO_ROOT, "packages/api/src/config/index.ts")
-  );
+  )) as ConfigModule;
   assertDbUrl(config.getApiConfig().db.url, containerUrl);
   log("seeding");
   await seed.run(["--reset"]);
-  if (stopping) await stopping;
+  if (stopping !== undefined) await stopping;
 
-  const api: any = await import(
+  const api = (await import(
     resolve(REPO_ROOT, "packages/api/src/index.ts")
-  );
+  )) as ApiModule;
   await configureApi(api);
   assertDbUrl(api.config.getApiConfig().db.url, containerUrl);
   api.initializeExpressApp();
-  api.app.get("/health", (_req: any, res: any) => res.send("ok"));
-  api.app.get("/", (_req: any, res: any) => res.send("ok"));
+  api.app.get("/health", (_req, res) => res.send("ok"));
+  api.app.get("/", (_req, res) => res.send("ok"));
   afterExpress(api);
 
   // startApi() installs the API's process lifetime (signals, uncaught errors), which would exit
   // before our shutdown could stop the container; only our own handlers stay
+  const emitter: NodeJS.EventEmitter = process;
   const before = new Map(
-    SIGNAL_EVENTS.map((e) => [e, new Set(process.listeners(e as any))])
+    SIGNAL_EVENTS.map((e) => [e, new Set(emitter.listeners(e))])
   );
   await api.startApi();
   for (const e of SIGNAL_EVENTS)
-    for (const l of process.listeners(e as any))
-      if (!before.get(e)?.has(l)) process.removeListener(e as any, l as any);
+    for (const l of emitter.listeners(e))
+      if (!before.get(e)?.has(l))
+        emitter.removeListener(e, l as (...args: unknown[]) => void);
 
   await waitUntilServing();
   state.readyAt = new Date().toISOString();

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { ImageStatus, PublishStatus, TOUR_PATH } from "../../support/factories";
+import { expectFound } from "../../support/graphql-result";
 
 describe("Tours helpers smoke: f.tourStop options", () => {
   it("ownerFromTour gives the stop the tour's owner and numberByCount appends 1, 2, 3", async () => {
@@ -69,26 +70,32 @@ describe("Tours helpers smoke: f.tourStop options", () => {
       images: 2,
     });
 
-    expect(stop.heroImage!.files).toHaveLength(2);
+    expect(expectFound(stop.heroImage, "stop.heroImage").files).toHaveLength(2);
     expect(stop.images).toHaveLength(2);
     const files = [
-      ...stop.heroImage!.files,
+      ...expectFound(stop.heroImage, "stop.heroImage").files,
       ...stop.images.flatMap((i) => i.files),
     ];
     expect(files.every((p) => existsSync(p))).toBe(true);
 
-    const row = await testDb().tourStop.findUnique({
-      where: { id: stop.id },
-      include: { heroImage: true, images: { orderBy: { orderNumber: "asc" } } },
-    });
-    expect(row!.heroImage).toMatchObject({
-      id: stop.heroImage!.id,
+    const row = expectFound(
+      await testDb().tourStop.findUnique({
+        where: { id: stop.id },
+        include: {
+          heroImage: true,
+          images: { orderBy: { orderNumber: "asc" } },
+        },
+      }),
+      "row"
+    );
+    expect(row.heroImage).toMatchObject({
+      id: expectFound(stop.heroImage, "stop.heroImage").id,
       status: ImageStatus.READY,
       ownerId: base.users.contributor.id,
       alt_de: "Alt",
     });
     expect(
-      row!.images.map((i) => [i.id, i.orderNumber, i.status, i.ownerId])
+      row.images.map((i) => [i.id, i.orderNumber, i.status, i.ownerId])
     ).toEqual([
       [stop.images[0].id, 0, ImageStatus.READY, base.users.contributor.id],
       [stop.images[1].id, 1, ImageStatus.READY, base.users.contributor.id],
@@ -142,7 +149,10 @@ describe("Tours helpers smoke: f.tourStop options", () => {
       description: { de: "Beschreibung", en: "Description" },
       metaDesc: { de: "Metawort", en: "Metaword" },
     });
-    const row = await testDb().tourStop.findUnique({ where: { id: stop.id } });
+    const row = expectFound(
+      await testDb().tourStop.findUnique({ where: { id: stop.id } }),
+      "row"
+    );
     expect(row).toMatchObject({
       title_de: "Halt",
       title_en: "Stop",
@@ -150,7 +160,7 @@ describe("Tours helpers smoke: f.tourStop options", () => {
       description_de: "Beschreibung",
       metaDesc_de: "Metawort",
     });
-    expect(row!.fullText).toBe(
+    expect(row.fullText).toBe(
       " Halt Stop Beschreibung Description Metawort Metaword Anriss Teaser"
     );
   });
@@ -207,7 +217,10 @@ describe("Tours helpers smoke: f.tour options", () => {
       path: TOUR_PATH,
       heroImage: true,
     });
-    const row = await testDb().tour.findUnique({ where: { id: tour.id } });
+    const row = expectFound(
+      await testDb().tour.findUnique({ where: { id: tour.id } }),
+      "row"
+    );
     expect(row).toMatchObject({
       title_de: "Rundgang",
       title_en: "Walk",
@@ -216,11 +229,15 @@ describe("Tours helpers smoke: f.tour options", () => {
       distance_en: "3 km",
       orderNumber: 7,
       path: TOUR_PATH,
-      heroImageId: tour.heroImage!.id,
+      heroImageId: expectFound(tour.heroImage, "tour.heroImage").id,
     });
-    expect(row!.fullText).toBe(
+    expect(row.fullText).toBe(
       " Rundgang Walk rundgang walk 2 Stunden 2 hours 3 km 3 km Anriss Teaser Beschreibung Description Meta Meta en"
     );
-    expect(tour.heroImage!.files.every((p) => existsSync(p))).toBe(true);
+    expect(
+      expectFound(tour.heroImage, "tour.heroImage").files.every((p) =>
+        existsSync(p)
+      )
+    ).toBe(true);
   });
 });

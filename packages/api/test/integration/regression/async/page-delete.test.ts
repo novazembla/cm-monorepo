@@ -4,6 +4,7 @@
  * is recorded, so the test does not depend on timing.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Prisma } from "../../../../src/generated/prisma/client";
 import { startTestApi } from "../../../support/api";
 import { testDb } from "../../../support/db";
 import { apiPrisma, holdCall, type Hold } from "../../../support/interleave";
@@ -19,25 +20,25 @@ describe("pageDelete", () => {
     const prisma = await apiPrisma();
     // the delete runs inside a transaction (it marks the page's hero image DELETED first), so
     // the hold sits on the `page.delete` of the transaction's client
-    let reachedDelete!: (hold: Hold<any[]>) => void;
-    const reachedHold = new Promise<Hold<any[]>>((ok) => (reachedDelete = ok));
+    let reachedDelete!: (hold: Hold) => void;
+    const reachedHold = new Promise<Hold>((ok) => (reachedDelete = ok));
     const transaction = prisma.$transaction.bind(prisma) as (
-      ...a: any[]
+      ...a: unknown[]
     ) => Promise<unknown>;
     const spy = vi.spyOn(prisma, "$transaction").mockImplementation(((
-      body: any,
-      ...rest: any[]
+      body: unknown,
+      ...rest: unknown[]
     ) =>
       typeof body !== "function"
         ? transaction(body, ...rest)
         : transaction(
-            (tx: any) => {
+            (tx: Prisma.TransactionClient) => {
               const h = holdCall(tx.page, "delete");
               reachedDelete(h);
               return body(tx);
             },
             ...rest
-          )) as any);
+          )) as unknown as typeof prisma.$transaction);
     const order: string[] = [];
 
     const answer = api

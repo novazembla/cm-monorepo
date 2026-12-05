@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { AlertEmailVerification } from "~/components/housekeeping/AlertEmailVerification";
+import type { GqlHandlers } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import { userHandlers } from "../../support/data";
 import { BUG_ASSERT } from "../form-messages-other/helpers";
@@ -23,7 +24,7 @@ const requestButton = () =>
 const render = (
   o: {
     emailVerified?: "yes" | "no" | "unknown";
-    handlers?: Record<string, any>;
+    handlers?: GqlHandlers;
     user?: "editor" | null;
   } = {}
 ) =>

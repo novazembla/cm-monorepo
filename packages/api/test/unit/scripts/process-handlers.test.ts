@@ -6,7 +6,7 @@
  * installs the process lifetime (`installProcessLifetime`, built on close-with-grace, which
  * listens on the global `process`) with its shutdown steps, which exits once they have finished.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { installProcessHandlers } from "../../../../../apps/api/src/processHandlers";
 import { installProcessLifetime } from "../../../src/processLifetime";
@@ -25,22 +25,31 @@ const EVENT_METHODS = [
   "listenerCount",
 ] as const;
 
-const fakeProcess = () => {
+/** The fake process: the event methods of an EventEmitter plus the spies the tests read. */
+interface FakeProcess extends EventEmitter {
+  pid: number;
+  stderr: { write: Mock };
+  exit: Mock;
+  exitCode?: number;
+}
+
+const fakeProcess = (): FakeProcess => {
   const events = new EventEmitter();
-  const own: Record<string | symbol, any> = {
+  const own: Record<string | symbol, unknown> = {
     pid: 4242,
     stderr: { write: vi.fn() },
     exit: vi.fn(),
     exitCode: undefined,
   };
-  for (const m of EVENT_METHODS) own[m] = (events as any)[m].bind(events);
+  for (const m of EVENT_METHODS)
+    own[m] = (events[m] as (...args: unknown[]) => unknown).bind(events);
   // Node calls signal listeners with the signal's name
   own.emit = (event: string, ...args: unknown[]) =>
     events.emit(
       event,
       ...(args.length === 0 && event.startsWith("SIG") ? [event] : args)
     );
-  const p: any = new Proxy(process, {
+  const p = new Proxy(process, {
     get: (target, key) => {
       if (key in own) return own[key];
       const v = Reflect.get(target, key);
@@ -52,7 +61,7 @@ const fakeProcess = () => {
     },
   });
   vi.stubGlobal("process", p);
-  return p;
+  return p as unknown as FakeProcess;
 };
 
 /** Lets the process lifetime finish its (asynchronous) shutdown and exit. */
@@ -70,16 +79,16 @@ let lifetime: { uninstall: () => void } | undefined;
 
 /** What index.ts and startApi install on the (here: fake) process. */
 const installApiProcess = (
-  p: any,
+  p: FakeProcess,
   steps: Array<() => unknown> = [],
   timeoutMs?: number
 ) => {
-  installProcessHandlers(p);
+  installProcessHandlers(p as unknown as NodeJS.Process);
   lifetime = installProcessLifetime(steps, timeoutMs);
 };
 
 /** The stderr text written so far. */
-const stderrText = (p: any) =>
+const stderrText = (p: FakeProcess) =>
   p.stderr.write.mock.calls.map((c: unknown[]) => String(c[0])).join("");
 
 describe("API process handlers on a fake process", () => {

@@ -2,7 +2,7 @@
  * GraphQL documents and small helpers shared by the user, profile and admin-list tests in this
  * directory. Auth documents (login, refresh, password reset) come from `../auth/documents`.
  */
-import type { GqlResult, Session, TestApi } from "../../support/api";
+import type { GqlResult } from "../../support/api";
 
 export const USERS_LIST = /* GraphQL */ `
   query users($pageIndex: Int, $pageSize: Int, $orderBy: JSON, $where: JSON) {

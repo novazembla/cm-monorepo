@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ApolloClient } from "@apollo/client";
+import type { ApolloClient } from "@apollo/client";
 import { initializeClient } from "~/services/apollo";
 import { useConfig } from ".";
 

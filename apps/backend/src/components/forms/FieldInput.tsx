@@ -1,7 +1,7 @@
 import {
-  ChangeEventHandler,
-  ChangeEvent,
-  MouseEventHandler,
+  type ChangeEventHandler,
+  type ChangeEvent,
+  type MouseEventHandler,
   useRef,
   useState,
   useEffect,
@@ -24,7 +24,7 @@ export interface FieldInputSettings {
   type?: string;
   className?: string;
   placeholder?: string;
-  defaultValue?: any;
+  defaultValue?: string | number;
   valid?: boolean;
   autoResize?: {
     min: number;
@@ -81,18 +81,17 @@ export const FieldInput = ({
   const onChangeHandler: ChangeEventHandler = (
     event: ChangeEvent<HTMLInputElement>
   ) => {
-    settings?.onChange && settings?.onChange.call(null, event);
+    settings?.onChange?.call(null, event);
 
     if (settings?.autoResize) {
       (event.target as HTMLInputElement).style.height = "";
-      (event.target as HTMLInputElement).style.height =
-        Math.max(
-          settings?.autoResize ? settings?.autoResize.min : 0,
-          Math.min(
-            settings?.autoResize ? settings?.autoResize.min : 1000,
-            (event.target as HTMLInputElement).scrollHeight
-          )
-        ) + "px";
+      (event.target as HTMLInputElement).style.height = `${Math.max(
+        settings?.autoResize ? settings?.autoResize.min : 0,
+        Math.min(
+          settings?.autoResize ? settings?.autoResize.min : 1000,
+          (event.target as HTMLInputElement).scrollHeight
+        )
+      )}px`;
     }
   };
 
@@ -111,11 +110,13 @@ export const FieldInput = ({
     <Input
       name={name}
       onBlur={(event) => {
-        onBlur(event);
+        // the form validates in the background; the handler does not wait for it
+        void onBlur(event);
         onChangeHandler(event);
       }}
       onChange={(event) => {
-        onChange(event);
+        // the form validates in the background; the handler does not wait for it
+        void onChange(event);
         onChangeHandler(event);
       }}
       {...fieldProps}
@@ -133,7 +134,7 @@ export const FieldInput = ({
   useEffect(() => {
     let counter = 0;
     const interval = setInterval(() => {
-      if (fieldRef.current && fieldRef.current.value) {
+      if (fieldRef.current?.value) {
         setValue(name, fieldRef.current.value);
         clearInterval(interval);
       }

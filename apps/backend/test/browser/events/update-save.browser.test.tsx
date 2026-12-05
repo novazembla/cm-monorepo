@@ -8,7 +8,7 @@ import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { EventsUpdate } from "~/modules/Events/Update";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
-import type { GqlHandlers } from "../../support/apollo";
+import type { GqlHandlers, GqlVariables } from "../../support/apollo";
 import {
   BUG_ASSERT,
   eventFixture,
@@ -17,7 +17,7 @@ import {
   updateRoute,
 } from "./fixtures";
 
-const okUpdate = (vars: Record<string, any>) => ({
+const okUpdate = (vars: GqlVariables) => ({
   data: { eventUpdate: { id: vars.id } },
 });
 
@@ -218,7 +218,7 @@ describe("Events Update: unsaved-changes guard", () => {
 
     await userEvent.type(titleDe(), " live");
     await expect.poll(guardArmed).toBe(true);
-    expect((window.onbeforeunload as any)()).toBe(
+    expect((window.onbeforeunload as unknown as () => string)()).toBe(
       "It looks like you've unsaved changes. Leave without saving?"
     );
   });

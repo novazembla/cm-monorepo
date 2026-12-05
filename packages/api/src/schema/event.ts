@@ -32,6 +32,7 @@ import {
 import { builder } from "./builder.js";
 import { listArgs, translatedField } from "./fields.js";
 import { Image } from "./image.js";
+import type { ImageShape } from "./image.js";
 import { BooleanResult } from "./shared.js";
 import { Location } from "./location.js";
 import type { LocationShape } from "./location.js";
@@ -54,7 +55,7 @@ export type EventShape = EventRow & {
   primaryTerms?: TermShape[];
   placeTerms?: TermShape[];
   locations?: LocationShape[];
-  heroImage?: Record<string, unknown> | null;
+  heroImage?: ImageShape | null;
   owner?: OwnerShape | null;
 };
 
@@ -92,7 +93,7 @@ Event.implement({
       // have `eventReadOwn` (contributors have it); anyone else gets the rest
       // of `meta` without it
       resolve: (p, _args, ctx) => {
-        const meta = (p as any)?.meta;
+        const meta = (p as { meta?: unknown } | null | undefined)?.meta;
 
         if (apiUserCan(ctx, "eventReadOwn") || !isObject(meta)) return meta;
 
@@ -222,8 +223,8 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let events;
+      let totalCount: number | undefined;
+      let events: EventShape[] | undefined;
 
       // The public sees an event until its last day is over in Berlin, like the
       // map and quick search. One condition serves the count and the rows. The

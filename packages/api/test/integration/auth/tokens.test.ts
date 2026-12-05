@@ -122,32 +122,34 @@ describe("other token types as Bearer access token", () => {
     const admin = getBaseline().users.administrator;
     const preview = await makeToken({ userId: admin.id, type: "preview" });
     // fetch refuses a body on GET, so the request is sent with node:http
-    const body = await new Promise<any>((resolve, reject) => {
-      const target = new URL(
-        `${api.url}/graphql?query=${encodeURIComponent(
-          "{ users { users { email } } }"
-        )}`
-      );
-      const payload = JSON.stringify({ query: "query { frontendSettings }" });
-      const req = request(
-        target,
-        {
-          method: "GET",
-          headers: {
-            authorization: `Bearer ${preview}`,
-            "content-type": "application/json",
-            "content-length": Buffer.byteLength(payload),
+    const body = await new Promise<{ data?: { users?: unknown } }>(
+      (resolve, reject) => {
+        const target = new URL(
+          `${api.url}/graphql?query=${encodeURIComponent(
+            "{ users { users { email } } }"
+          )}`
+        );
+        const payload = JSON.stringify({ query: "query { frontendSettings }" });
+        const req = request(
+          target,
+          {
+            method: "GET",
+            headers: {
+              authorization: `Bearer ${preview}`,
+              "content-type": "application/json",
+              "content-length": Buffer.byteLength(payload),
+            },
           },
-        },
-        (res) => {
-          let text = "";
-          res.on("data", (c) => (text += c));
-          res.on("end", () => resolve(JSON.parse(text || "{}")));
-        }
-      );
-      req.on("error", reject);
-      req.end(payload);
-    });
+          (res) => {
+            let text = "";
+            res.on("data", (c) => (text += c));
+            res.on("end", () => resolve(JSON.parse(text || "{}")));
+          }
+        );
+        req.on("error", reject);
+        req.end(payload);
+      }
+    );
     expect(body?.data?.users ?? null).toBeNull();
   });
 

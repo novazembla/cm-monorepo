@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 /** @public */
-// biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-export const useAsync = (asyncFunction: Function, immediate = true) => {
+export const useAsync = <T,>(
+  asyncFunction: () => Promise<T>,
+  immediate = true
+) => {
   const [status, setStatus] = useState("idle");
-  const [value, setValue] = useState(null);
-  const [error, setError] = useState(null);
+  const [value, setValue] = useState<T | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   // The execute function wraps asyncFunction and
   // handles setting state for pending, value, and error.
@@ -15,11 +17,11 @@ export const useAsync = (asyncFunction: Function, immediate = true) => {
     setValue(null);
     setError(null);
     return asyncFunction()
-      .then((response: any) => {
+      .then((response) => {
         setValue(response);
         setStatus("success");
       })
-      .catch((error: any) => {
+      .catch((error: unknown) => {
         setError(error);
         setStatus("error");
       });
@@ -30,7 +32,7 @@ export const useAsync = (asyncFunction: Function, immediate = true) => {
   // in an onClick handler.
   useEffect(() => {
     if (immediate) {
-      execute();
+      void execute();
     }
   }, [execute, immediate]);
   return { execute, status, value, error };

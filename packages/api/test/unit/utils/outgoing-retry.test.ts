@@ -8,7 +8,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
-import { getApiConfig, updateApiConfig } from "../../../src/config";
+import {
+  type ApiConfigOverwrite,
+  getApiConfig,
+  updateApiConfig,
+} from "../../../src/config";
 import { GeoCoderNominatim } from "../../../src/utils/geocoding";
 import {
   MAX_RETRY_DELAY_MS,
@@ -21,12 +25,17 @@ import {
   type GeocoderStub,
 } from "../../support/geocoder";
 
+type GeocoderQuery = Parameters<GeoCoderNominatim["query"]>[0];
+interface GeocoderResult {
+  features: { properties: { title: string } }[];
+}
+
 const savedUrls = { ...getApiConfig().geoCodingBaseUrls };
 const stubs: GeocoderStub[] = [];
 const servers: Server[] = [];
 
 afterEach(async () => {
-  updateApiConfig({ geoCodingBaseUrls: savedUrls } as any);
+  updateApiConfig({ geoCodingBaseUrls: savedUrls } as ApiConfigOverwrite);
   while (stubs.length) {
     const stub = stubs.pop();
     if (stub) await stub.close();
@@ -56,14 +65,16 @@ describe("geocoding client retries", () => {
       { status: 429, raw: "slow down" },
       { body: featureCollection([point]) },
     ]);
-    updateApiConfig({ geoCodingBaseUrls: { nominatim: stub.url } } as any);
+    updateApiConfig({
+      geoCodingBaseUrls: { nominatim: stub.url },
+    } as ApiConfigOverwrite);
 
-    const result: any = await new GeoCoderNominatim().query({
+    const result = (await new GeoCoderNominatim().query({
       street1: "Alexanderplatz",
-    } as any);
+    } as GeocoderQuery)) as unknown as GeocoderResult;
 
     expect(stub.requests).toHaveLength(2);
-    expect(result.features.map((f: any) => f.properties.title)).toEqual([
+    expect(result.features.map((f) => f.properties.title)).toEqual([
       "Retried Berlin",
     ]);
   });
@@ -85,11 +96,11 @@ describe("geocoding client retries", () => {
     const port = (server.address() as AddressInfo).port;
     updateApiConfig({
       geoCodingBaseUrls: { nominatim: `http://127.0.0.1:${port}/` },
-    } as any);
+    } as ApiConfigOverwrite);
 
-    const result: any = await new GeoCoderNominatim().query({
+    const result = (await new GeoCoderNominatim().query({
       street1: "Alexanderplatz",
-    } as any);
+    } as GeocoderQuery)) as unknown as GeocoderResult;
 
     expect(arrivals).toHaveLength(2);
     expect(arrivals[1] - arrivals[0]).toBeGreaterThanOrEqual(950);

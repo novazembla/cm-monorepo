@@ -1,9 +1,9 @@
 import {
-  ChangeEvent,
+  type ChangeEvent,
   cloneElement,
   Component,
-  CSSProperties,
-  ReactElement,
+  type CSSProperties,
+  type ReactElement,
 } from "react";
 import {
   isNumber,
@@ -192,10 +192,8 @@ export class TimeField extends Component<Props, State> {
       /* colon, */ ...props
     } = this.props;
     const onChangeHandler = (event: ChangeEvent<HTMLInputElement>) =>
-      this.onInputChange(
-        event,
-        (e: ChangeEvent<HTMLInputElement>, v: string) =>
-          onChange && onChange(e, v)
+      this.onInputChange(event, (e: ChangeEvent<HTMLInputElement>, v: string) =>
+        onChange?.(e, v)
       );
 
     if (input) {

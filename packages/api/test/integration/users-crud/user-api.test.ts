@@ -14,11 +14,7 @@ import { getBaseline, getFactories, testDb } from "../../support/db";
 import { setPublicRegistration } from "../../support/public-registration";
 import {
   ADMIN_USERS,
-  USER_CREATE,
   USER_DELETE,
-  USER_PROFILE_READ,
-  USER_PROFILE_UPDATE,
-  USER_READ,
   USER_SIGNUP,
   USER_UPDATE,
   createInput,
@@ -191,10 +187,11 @@ describe("reading users", () => {
           cropPosition: 3,
           // only the public keys of the stored meta: no file paths, no upload folder
           meta: {
-            availableSizes: (row.meta as any).availableSizes,
+            availableSizes: (row.meta as { availableSizes: unknown })
+              .availableSizes,
             imageType: "normal",
             mimeType: "image/jpeg",
-            size: (row.meta as any).size,
+            size: (row.meta as { size: unknown }).size,
           },
           orderNumber: 7,
           alt: { de: "Foto", en: "Photo" },

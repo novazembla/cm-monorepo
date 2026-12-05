@@ -15,6 +15,7 @@
 import { expect, it } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { DashBoard } from "~/modules/DashBoard/DashBoard";
+import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import {
   HOMEPAGE_ROUTE,
@@ -29,7 +30,13 @@ import {
 
 const REQUIRED = "This field is a required field";
 
-type SentSetting = { key: string; scope: string; value: any };
+type SentSetting = { key: string; scope: string; value: unknown };
+
+type HighlightRow = {
+  type: unknown;
+  id: unknown;
+  item?: { id?: unknown; label?: unknown };
+};
 
 const renderHomepage = () =>
   renderWithProviders(<DashBoard />, {
@@ -85,12 +92,12 @@ const saveAndRead = async (r: ReturnType<typeof renderHomepage>) => {
 };
 
 const highlightsOf = (sent: SentSetting[]) =>
-  (sent.find((s) => s.key === "highlights")?.value as any[]).map((h) => [
-    h.type,
-    h.id,
-    h.item?.id,
-    h.item?.label,
-  ]);
+  (
+    present(
+      sent.find((s) => s.key === "highlights"),
+      "the highlights setting"
+    ).value as HighlightRow[]
+  ).map((h) => [h.type, h.id, h.item?.id, h.item?.label]);
 
 it("an unchanged save sends all four homepage keys equal to what is stored AG-DB1", async () => {
   const r = await renderLoaded();

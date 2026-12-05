@@ -27,8 +27,10 @@
  */
 import axios, {
   AxiosError,
+  type AxiosProgressEvent,
   type AxiosRequestConfig,
   type AxiosResponse,
+  type InternalAxiosRequestConfig,
 } from "axios";
 import { afterEach, vi } from "vitest";
 import { FileStatus, ImageStatus } from "@culturemap/core";
@@ -243,7 +245,7 @@ export function stubUploads(
         } else fields[key] = value;
       });
     }
-    let connectWith: unknown = undefined;
+    let connectWith: unknown;
     if (typeof fields.connectWith === "string") {
       try {
         connectWith = JSON.parse(fields.connectWith);
@@ -276,7 +278,7 @@ export function stubUploads(
             progress: total ? loaded / total : undefined,
             bytes: loaded,
             lengthComputable: true,
-          } as any);
+          } as AxiosProgressEvent);
         },
       };
       requests.push(req);
@@ -303,7 +305,7 @@ export function stubUploads(
             new AxiosError(
               `Request failed with status code ${status}`,
               AxiosError.ERR_BAD_RESPONSE,
-              config as any,
+              config as InternalAxiosRequestConfig,
               null,
               response
             )
@@ -328,7 +330,7 @@ export function stubUploads(
       if (h) h.arrive(req, answer);
       else void Promise.resolve().then(() => answer());
     });
-  }) as any);
+  }) as unknown as typeof axios.request);
 
   const stub: UploadStub = {
     requests,

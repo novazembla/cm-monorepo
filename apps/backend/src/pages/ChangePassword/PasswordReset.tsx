@@ -48,7 +48,9 @@ export const PasswordReset = () => {
 
   const { t } = useTranslation();
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<
+    yup.InferType<typeof PasswordResetValidationSchema>
+  >({
     mode: "onTouched",
     resolver: yupResolver(PasswordResetValidationSchema),
   });

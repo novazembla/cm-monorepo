@@ -3,14 +3,14 @@ import { useMutation } from "@apollo/client/react";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useSettingsUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
+  const [mutation, mutationResults] = useMutation<unknown>(
     settingsUpdateMutationGQL,
     {
       // onCompleted: (data) => {},
     }
   );
 
-  const execute = (data: any) => {
+  const execute = (data: Record<string, unknown>[]) => {
     return mutation({
       variables: {
         data,

@@ -7,9 +7,8 @@ import {
   backButtonAccessRules,
   updateButtonAccessRules,
 } from "~/config/moduleaccessrules";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { tourStopDeleteMutationGQL } from "@culturemap/core";
 
@@ -42,12 +41,17 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, multiLangFieldsTour } from "./moduleConfig";
 
-import { TourForm, TourPathEditor } from "./forms";
+import {
+  TourForm,
+  TourPathEditor,
+  type TourQueryResult,
+  type TourStopRow,
+} from "./forms";
 import {
   multiLangJsonToRHFormData,
   multiLangRHFormDataToJson,
@@ -111,9 +115,9 @@ export const ToursUpdate = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
-  const [tourStops, setTourStops] = useState<any[]>([]);
+  const [tourStops, setTourStops] = useState<TourStopRow[]>([]);
 
-  const { data, loading, error } = useQuery<any>(
+  const { data, loading, error } = useQuery<TourQueryResult>(
     tourAndContentAuthorsQueryGQL,
     {
       variables: {
@@ -133,14 +137,14 @@ export const ToursUpdate = () => {
     useDeleteByIdButton(
       tourStopDeleteMutationGQL,
       (id: number | undefined) => {
-        setTourStops(tourStops.filter((ts: any) => ts.id !== id));
+        setTourStops(tourStops.filter((ts) => ts.id !== id));
       },
       {
         requireTextualConfirmation: false,
       }
     );
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModuleTourSchemaUpdate),
   });
@@ -155,7 +159,7 @@ export const ToursUpdate = () => {
   } = formMethods;
 
   useEffect(() => {
-    if (!data || !data?.tour) return;
+    if (!data?.tour) return;
 
     setTourStops(data?.tour?.tourStops ?? []);
 
@@ -183,16 +187,14 @@ export const ToursUpdate = () => {
     );
   }, [reset, data, config.activeLanguages]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleTourSchemaUpdate>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
       if (appUser) {
         const heroImage =
           newData.heroImage &&
-          !isNaN(newData.heroImage) &&
+          !Number.isNaN(Number(newData.heroImage)) &&
           newData.heroImage > 0
             ? {
                 heroImage: {
@@ -201,7 +203,7 @@ export const ToursUpdate = () => {
                   },
                   update: {
                     cropPosition: newData.heroImage_cropPosition
-                      ? parseInt(newData.heroImage_cropPosition)
+                      ? parseInt(newData.heroImage_cropPosition, 10)
                       : 0,
                     ...multiLangImageMetaRHFormDataToJson(
                       newData,
@@ -250,13 +252,13 @@ export const ToursUpdate = () => {
               [],
               multiLangFieldsTour
             ),
-            status: parseInt(newData.status),
-            orderNumber: parseInt(newData.orderNumber),
+            status: parseInt(newData.status, 10),
+            orderNumber: parseInt(newData.orderNumber, 10),
             path: newData.path,
             ...heroImage,
             owner: {
               connect: {
-                id: parseInt(newData.ownerId),
+                id: parseInt(newData.ownerId, 10),
               },
             },
           }
@@ -267,7 +269,7 @@ export const ToursUpdate = () => {
           // the API decides the stored status (an owner's save of a published tour goes back to review):
           // the form holds it before it takes the saved values as its defaults
           const savedStatus =
-            saved?.tourUpdate?.status ?? parseInt(newData.status);
+            saved?.tourUpdate?.status ?? parseInt(newData.status, 10);
           if (savedStatus !== Number(newData.status))
             setValue("status", savedStatus);
 
@@ -325,7 +327,7 @@ export const ToursUpdate = () => {
       isDisabled:
         !!error ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
-          parseInt(watch("status") ?? "0")
+          parseInt(watch("status") ?? "0", 10)
         ),
     },
     {
@@ -365,7 +367,7 @@ export const ToursUpdate = () => {
               />
               <TourStopListing
                 tourStops={tourStops}
-                onSortUpdate={async (stops: any) => {
+                onSortUpdate={async (stops) => {
                   // the list has already shown the new order: a failed save shows the error and
                   // renders the stored order again
                   const restoreStoredOrder = () => {
@@ -374,9 +376,9 @@ export const ToursUpdate = () => {
                   };
                   try {
                     const { errors } = await reorderMutation(
-                      parseInt(router.query.tourId),
-                      stops.map((stop: any, index: number) => ({
-                        id: parseInt(stop.tourStopId),
+                      parseInt(router.query.tourId, 10),
+                      stops.map((stop, index) => ({
+                        id: stop.tourStopId,
                         number: index + 1,
                       }))
                     );
@@ -384,20 +386,18 @@ export const ToursUpdate = () => {
                       restoreStoredOrder();
                       return;
                     }
-                    const newStopsOrder = stops.map(
-                      (newStop: any, index: number) => {
-                        const s = tourStops.find(
-                          (ts) => ts.id === newStop.tourStopId
-                        );
+                    const newStopsOrder = stops.map((newStop, index) => {
+                      const s = tourStops.find(
+                        (ts) => ts.id === newStop.tourStopId
+                      );
 
-                        return {
-                          ...s,
-                          number: index + 1,
-                        };
-                      }
-                    );
+                      return {
+                        ...s,
+                        number: index + 1,
+                      };
+                    });
 
-                    setTourStops(newStopsOrder);
+                    setTourStops(newStopsOrder as TourStopRow[]);
                     setHasFormError(false);
                   } catch (err) {
                     console.log(err);

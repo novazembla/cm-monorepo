@@ -1,9 +1,8 @@
 import { useState } from "react";
-import type * as yup from "yup";
-import { object } from "yup";
+import { object, type AnyObjectSchema } from "yup";
 import { requiredChoiceShape } from "~/validation/rules";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { filteredOutputByWhitelist } from "@culturemap/core";
 
@@ -28,10 +27,14 @@ import { Separator } from "@chakra-ui/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
-import { moduleRootPath, multiLangFields } from "./moduleConfig";
+import {
+  moduleRootPath,
+  multiLangFields,
+  modulesWithTaxonomies,
+} from "./moduleConfig";
 
 import { TaxonomyForm } from "./forms";
 import {
@@ -55,22 +58,20 @@ export const TaxonomiesCreate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const activeModules = Object.keys(modules).reduce((acc: any, k: string) => {
-    if (modules[k].withTaxonomies) acc.push(modules[k]);
-    return acc;
-  }, []);
+  const activeModules = modulesWithTaxonomies(modules);
 
-  const moduleKeys = activeModules.map((m: any) => `modules_${m.id}`);
+  const moduleKeys = activeModules.map((m) => `modules_${m.id}`);
 
-  const ExtendedModuleTaxonomySchema = ModuleTaxonomySchema.concat(
-    object().shape({
-      // t("validation.array.minOneItem", "Please select at least one item")
+  const ExtendedModuleTaxonomySchema: AnyObjectSchema =
+    ModuleTaxonomySchema.concat(
+      object().shape({
+        // t("validation.array.minOneItem", "Please select at least one item")
 
-      ...requiredChoiceShape("modules", moduleKeys),
-    })
-  );
+        ...requiredChoiceShape("modules", moduleKeys),
+      })
+    );
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ExtendedModuleTaxonomySchema),
   });
@@ -81,9 +82,7 @@ export const TaxonomiesCreate = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ExtendedModuleTaxonomySchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     try {
       if (appUser) {
@@ -103,14 +102,7 @@ export const TaxonomiesCreate = () => {
           collectPrimaryTerm: newData.collectPrimaryTerm,
           isRequired: newData.isRequired,
           modules: {
-            connect: mapGroupOptionsToData(
-              newData,
-              Object.keys(modules).reduce((acc: any, k: string) => {
-                if (modules[k].withTaxonomies) acc.push(modules[k]);
-                return acc;
-              }, []),
-              "modules"
-            ),
+            connect: mapGroupOptionsToData(newData, activeModules, "modules"),
           },
         });
 

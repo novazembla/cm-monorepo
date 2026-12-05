@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { defineSystemAbility } from "@culturemap/core";
-import type { AppAbility } from "@culturemap/core";
+import type { AppAbility, SettingsByScope } from "@culturemap/core";
 
 import {
   daoSettingUpsert,
@@ -43,13 +43,23 @@ export const settingUpsertSettings = async (
   }
 };
 
-export const getSettings = async (scope: string) => {
+/**
+ * The settings of a scope by key. The scopes the API knows return their value
+ * types; for any other scope the caller names the type.
+ */
+export async function getSettings<S extends keyof SettingsByScope>(
+  scope: S
+): Promise<SettingsByScope[S]>;
+export async function getSettings<T = Record<string, unknown>>(
+  scope: string
+): Promise<T>;
+export async function getSettings(scope: string): Promise<unknown> {
   // the server reads its own settings: the caller of a page does not need a right for that
   const settingsInDb = await daoSettingQuery(defineSystemAbility(), {
     scope,
   });
   return parseSettings(settingsInDb);
-};
+}
 
 const defaults = {
   getSettings,

@@ -66,9 +66,10 @@ describe("migrations (M1)", () => {
         // DATABASE_URL stays the dummy (it must differ from the shadow database and is never contacted)
         { env: { SHADOW_DATABASE_URL: scratchUrl } }
       );
-    } catch (err: any) {
+    } catch (error) {
+      const err = error as { status?: number; message?: string };
       status = err?.status ?? -1;
-      output = err?.message ?? String(err);
+      output = err?.message ?? String(error);
       // exit 1 is a CLI/database error, not drift: surface it as such
       if (status !== 2) throw err;
     }
@@ -89,8 +90,8 @@ describe("migrations (M1)", () => {
         PRISMA_SCHEMA,
         "--exit-code",
       ]);
-    } catch (err: any) {
-      status = err?.status ?? -1;
+    } catch (error) {
+      status = (error as { status?: number })?.status ?? -1;
     }
     expect(status).toBe(2);
   }, 90_000);

@@ -2,7 +2,7 @@ import { chakra, Flex } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { MdHideImage, MdImage } from "react-icons/md";
 
-import type { AdminTableCellProps } from "./AdminTable";
+import type { AdminTableCellProps, AdminTableRow } from "./AdminTable";
 
 type CellOwner = { id?: number; firstName?: string; lastName?: string };
 
@@ -25,7 +25,10 @@ const ownerInitials = (owner: CellOwner | null | undefined) =>
 // whether the row has a hero image. Used by the Events, Locations, Tours and Pages lists.
 export const OwnerImageCell = (cell: AdminTableCellProps) => {
   const { t } = useTranslation();
-  const row = cell.row.original;
+  const row = cell.row.original as AdminTableRow & {
+    owner?: CellOwner | null;
+    heroImage?: { id?: number } | null;
+  };
   const fullName = ownerFullName(row.owner);
   const initials = ownerInitials(row.owner);
   const hasHeroImage = !!row.heroImage?.id;

@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
+import { expectFound } from "../../support/graphql-result";
 
 const QUICK_SEARCH_LOCATIONS = /* GraphQL */ `
   query quickSearch($search: String!, $lang: String!, $modules: [String]) {
@@ -67,7 +68,14 @@ const listings: Array<
         (r: { module: string; items: Item[] }) =>
           r.module === "location" ? r.items : []
       );
-      return items.map((i) => [i.id, i.geopoint!.lat!, i.geopoint!.lng!]);
+      return items.map((i) => {
+        const point = expectFound(i.geopoint, "location geopoint");
+        return [
+          i.id,
+          expectFound(point.lat, "geopoint lat"),
+          expectFound(point.lng, "geopoint lng"),
+        ];
+      });
     },
   ],
 ];

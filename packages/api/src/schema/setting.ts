@@ -1,5 +1,6 @@
 import httpStatus from "http-status";
 import { PublishStatus, filteredOutputByWhitelist } from "@culturemap/core";
+import type { SiteSettings, TaxMapping } from "@culturemap/core";
 
 import {
   daoSettingQuery,
@@ -15,6 +16,7 @@ import { builder } from "./builder.js";
 import { BooleanResult } from "./shared.js";
 import { Taxonomy } from "./taxonomy.js";
 import type { TaxonomyShape } from "./taxonomy.js";
+import type { TermShape } from "./term.js";
 import { byIdOrder } from "../dao/order.js";
 
 // TODO this white listing of keys is rather annoying,
@@ -125,18 +127,16 @@ builder.queryFields((t) => ({
         scope: "settings",
       });
 
-      const settings = parseSettings(settingsInDb);
+      const settings = parseSettings<SiteSettings>(settingsInDb);
 
-      const taxonomies = await daoTaxonomy.query(ctx.ability, {
+      const taxMapping = settings?.taxMapping;
+
+      const taxonomies = await daoTaxonomy.query<TaxonomyShape>(ctx.ability, {
         where: {
           id: {
-            in: settings?.taxMapping
-              ? Object.keys(settings.taxMapping).reduce(
-                  (acc: any, key: any) => {
-                    acc.push(parseInt(settings.taxMapping[key] ?? "0"));
-                    return acc;
-                  },
-                  []
+            in: taxMapping
+              ? Object.keys(taxMapping).map((key) =>
+                  parseInt(taxMapping[key as keyof TaxMapping] ?? "0", 10)
                 )
               : [],
           },
@@ -176,17 +176,22 @@ builder.queryFields((t) => ({
         defaultMetaDesc: settings?.defaultMetaDesc,
         suggestionsTandCInfo: settings?.suggestionsTandCInfo,
         taxonomies: taxonomies?.length
-          ? taxonomies.map((tax: any) => ({
+          ? taxonomies.map((tax) => ({
               ...tax,
               terms:
-                tax?.terms?.length > 0
-                  ? tax?.terms.map((tt: any) => ({
-                      ...tt,
-                      _count: {
-                        locations: tt?._count?.locations ?? 0,
-                        events: tt?._count?.events ?? 0,
-                      },
-                    }))
+                (tax?.terms?.length ?? 0) > 0
+                  ? tax?.terms?.map((tt) => {
+                      const count = (tt as TermShape)._count as
+                        | { locations?: number; events?: number }
+                        | undefined;
+                      return {
+                        ...tt,
+                        _count: {
+                          locations: count?.locations ?? 0,
+                          events: count?.events ?? 0,
+                        },
+                      };
+                    })
                   : [],
             }))
           : [],

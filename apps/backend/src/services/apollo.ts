@@ -15,6 +15,7 @@ import { RetryLink } from "@apollo/client/link/retry";
 import { OperationTypeNode } from "graphql";
 
 import { authentication, user } from ".";
+import type { Token } from "./authentication";
 import {
   adoptedCount,
   lockHeldHere,
@@ -25,9 +26,15 @@ import {
   SHARE_WAIT_MS,
 } from "./sessionShare";
 
-import { getAppConfig, AppConfig } from "~/config";
+import { getAppConfig, type AppConfig } from "~/config";
 
 const config = getAppConfig();
+
+type AuthRefreshResult = {
+  authRefresh?: {
+    tokens?: { access?: Token; preview?: Token; refresh?: Token };
+  };
+};
 
 export let client: ApolloClient | null = null;
 
@@ -121,7 +128,7 @@ const refresh = async (): Promise<string> => {
           if (late) return late;
         }
 
-        const { data, error }: any = await client.mutate({
+        const { data, error } = await client.mutate<AuthRefreshResult>({
           fetchPolicy: "no-cache",
           mutation: authRefreshMutationGQL,
           variables: {
@@ -224,12 +231,12 @@ const retryWithRefreshTokenLink = new ErrorLink(
 // Log any GraphQL errors or network error that occurred
 const errorLink = new ErrorLink(({ error }) => {
   if (CombinedGraphQLErrors.is(error)) {
-    error.errors.forEach((err) =>
+    error.errors.forEach((err) => {
       console.log(
         err,
         `[GQLError error]: ${err.message} ${err?.extensions?.code ?? ""}`
-      )
-    );
+      );
+    });
   } else {
     console.log(`[Network error]: ${error}`);
   }

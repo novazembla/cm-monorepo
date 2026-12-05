@@ -9,7 +9,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
-import type { AnyObjectSchema } from "yup";
+import type { AnyObjectSchema, ValidationError } from "yup";
 import {
   ROWS,
   expectField,
@@ -31,7 +31,9 @@ let otherLanguage: string;
 const languages = ["de", "en"];
 
 beforeAll(async () => {
-  (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
+  (globalThis as unknown as { DOMParser?: unknown }).DOMParser ??= new JSDOM(
+    ""
+  ).window.DOMParser;
   await import("~/config/translations");
   ({ defaultLanguage } = await import("~/config/internationalization"));
   otherLanguage = defaultLanguage === "de" ? "en" : "de";
@@ -123,12 +125,11 @@ describe("Pages validation schema: create", () => {
     await expect(
       Create.validate(base(), { abortEarly: false })
     ).resolves.toBeTruthy();
-    const err: any = await Create.validate({}, { abortEarly: false }).catch(
-      (e) => e
-    );
-    expect(
-      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
-    ).toEqual(
+    const err: ValidationError = await Create.validate(
+      {},
+      { abortEarly: false }
+    ).catch((e) => e);
+    expect([...new Set(err.inner.map((e) => e.path))].sort()).toEqual(
       [
         "slug_de",
         "slug_en",

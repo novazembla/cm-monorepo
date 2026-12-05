@@ -22,6 +22,7 @@ import {
   refreshWithCookie,
   settlesWithin,
 } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 type TokenDao = typeof import("../../../src/dao/token");
 
@@ -169,13 +170,13 @@ describe("logout and password reset token delete", () => {
       email: editor.email,
     });
     expect(req.data?.authPasswordRequest?.result).toBe(true);
-    const row = await resetTokenOf(editor.id);
+    const row = expectFound(await resetTokenOf(editor.id), "row");
     expect(row?.token).toBeTruthy();
 
     const hold = holdCall(await tokenDao(), "daoTokenDeleteMany");
     const reset = api.gql(AUTH_PASSWORD_RESET, {
       password: "a-new-password-1",
-      token: row!.token,
+      token: row.token,
     });
     await hold.reached;
     if (!(await settlesWithin(reset, FALLBACK_MS))) {
@@ -207,10 +208,10 @@ describe("password reset and tokens issued before", () => {
       scope: "backend",
       email: editor.email,
     });
-    const row = await resetTokenOf(editor.id);
+    const row = expectFound(await resetTokenOf(editor.id), "row");
     const reset = await api.gql(AUTH_PASSWORD_RESET, {
       password: "a-new-password-1",
-      token: row!.token,
+      token: row.token,
     });
     expect(reset.data?.authPasswordReset?.result).toBe(true);
 

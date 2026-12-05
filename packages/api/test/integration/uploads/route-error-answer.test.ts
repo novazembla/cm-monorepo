@@ -32,7 +32,9 @@ describe("a REST route that fails with an error of the server's own", () => {
     const logging = await apiModule<Logging>("services/serviceLogging");
     const logged = vi
       .spyOn(logging.logger, "error")
-      .mockImplementation((() => logging.logger) as any);
+      .mockImplementation(
+        (() => logging.logger) as unknown as typeof logging.logger.error
+      );
 
     const res = await api.rest.get(`${url.pathname}${url.search}`);
 

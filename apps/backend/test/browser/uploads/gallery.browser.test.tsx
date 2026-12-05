@@ -74,7 +74,12 @@ describe("Locations Update: gallery images", () => {
       .poll(() => lastImages(r)?.set)
       .toEqual([{ id: 303 }, { id: 302 }]);
     expect(
-      lastImages(r).update.map((u: any) => [u.where.id, u.data.orderNumber])
+      lastImages(r).update.map(
+        (u: { where: { id: number }; data: { orderNumber: number } }) => [
+          u.where.id,
+          u.data.orderNumber,
+        ]
+      )
     ).toEqual([
       [303, 0],
       [302, 1],

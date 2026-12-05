@@ -10,6 +10,7 @@ import {
   IMAGE_DELETE_MUTATION,
   eventDeleteMutationGQL,
 } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 describe("eventDelete", () => {
   it("E32 editor deletes with `{ id, scope }` as the SPA sends: result true; event, dates and join rows gone; hero image marked DELETED", async () => {
@@ -26,9 +27,10 @@ describe("eventDelete", () => {
       locationIds: [loc],
       heroImage: true,
     });
-    const heroImageId = (
-      await testDb().event.findUnique({ where: { id: ev.id } })
-    )?.heroImageId;
+    const heroImageId = expectFound(
+      (await testDb().event.findUnique({ where: { id: ev.id } }))?.heroImageId,
+      "heroImageId"
+    );
     expect(heroImageId).toBeTruthy();
     const editor = await api.loginAs("editor");
 
@@ -58,7 +60,7 @@ describe("eventDelete", () => {
     expect(location).not.toBeNull();
     expect(location?.events).toEqual([]);
     expect(
-      (await testDb().image.findUnique({ where: { id: heroImageId! } }))?.status
+      (await testDb().image.findUnique({ where: { id: heroImageId } }))?.status
     ).toBe(ImageStatus.DELETED);
   });
 

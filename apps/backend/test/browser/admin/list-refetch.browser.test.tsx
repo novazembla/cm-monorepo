@@ -19,7 +19,7 @@ import { EventsIndex } from "~/modules/Events/Index";
 import { LocationsIndex } from "~/modules/Locations/Index";
 import { ToursIndex } from "~/modules/Tours/Index";
 import { renderWithProviders } from "../../support/render";
-import type { GqlHandlerResult } from "../../support/apollo";
+import type { GqlHandlerResult, GqlVariables } from "../../support/apollo";
 import {
   LOCATION_INDEX_ROUTE,
   TOUR_INDEX_ROUTE,
@@ -54,7 +54,7 @@ interface Variant {
   second: RegExp;
   render(
     totalCount: number,
-    listHandler: (variables: Record<string, any>) => Promise<GqlHandlerResult>
+    listHandler: (variables: GqlVariables) => Promise<GqlHandlerResult>
   ): void;
   answer(
     firstOrSecond: "first" | "second",

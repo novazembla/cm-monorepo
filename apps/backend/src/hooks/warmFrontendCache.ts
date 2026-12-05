@@ -23,7 +23,7 @@ export const warmFrontendCache = async (
 
   try {
     await Promise.all(urls.map((url) => fetch(url, { method: "GET" })));
-  } catch (err: any) {
+  } catch (err) {
     console.error(err);
   }
 };

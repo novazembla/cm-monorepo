@@ -40,9 +40,11 @@ describe("a contributor's admin list", () => {
       [ownDraft.id, ownPublished.id].sort((a, b) => a - b)
     );
     expect(res.data?.events?.totalCount).toBe(2);
-    expect(res.data?.events?.events.every((e: any) => e.ownerId === own)).toBe(
-      true
-    );
+    expect(
+      res.data?.events?.events.every(
+        (e: { ownerId: number }) => e.ownerId === own
+      )
+    ).toBe(true);
   });
 
   it("AL0-14 locations: own draft and own published come back, another user's draft and published do not", async () => {

@@ -9,11 +9,11 @@ type TypeErrorMessage = {
 export const TextErrorMessage = ({
   error,
 }: {
-  error: TypeErrorMessage | string;
+  error: TypeErrorMessage | string | undefined;
 }): React.JSX.Element | null => {
   const { t } = useTranslation();
 
-  let message;
+  let message: string | undefined;
 
   if (typeof error === "string") {
     message = t(error);

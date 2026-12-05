@@ -39,10 +39,11 @@ describe("GET /geojson: two overlapping unfiltered requests", () => {
     expect(second.status).toBe(200);
     const firstBody = await firstRes.json();
     const secondBody = await second.json();
-    expect(firstBody.features.map((x: any) => x.properties.id)).toEqual([
-      `loc-${alpha.id}`,
-      `loc-${beta.id}`,
-    ]);
+    expect(
+      firstBody.features.map(
+        (x: { properties: { id: string } }) => x.properties.id
+      )
+    ).toEqual([`loc-${alpha.id}`, `loc-${beta.id}`]);
     expect(secondBody.features).toEqual(firstBody.features);
   });
 });

@@ -28,7 +28,7 @@ const EVENT_PLACE_TERM = {
 const taxonomies = () => {
   const [type, audience] = locationTaxonomies();
   return [
-    { ...type, terms: [...(type.terms as any[]), EVENT_PLACE_TERM] },
+    { ...type, terms: [...(type.terms as unknown[]), EVENT_PLACE_TERM] },
     audience,
   ];
 };
@@ -71,7 +71,7 @@ describe("Locations: the term for event locations", () => {
       handlers: locationHandlers({
         location: {
           ...location,
-          terms: [...(location.terms as any[]), EVENT_PLACE_TERM],
+          terms: [...(location.terms as unknown[]), EVENT_PLACE_TERM],
         },
         taxonomies: taxonomies(),
       }),

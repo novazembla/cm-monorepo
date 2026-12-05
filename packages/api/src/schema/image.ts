@@ -1,4 +1,5 @@
 import httpStatus from "http-status";
+import type { Image as ImageRow } from "../generated/prisma/client.js";
 
 import { ApiError, toPublicImageMeta } from "../utils/index.js";
 import { requestedPageSize, selectedFields } from "./helpers/index.js";
@@ -16,7 +17,7 @@ import { BooleanResult } from "./shared.js";
  * An image as the data layer returns it, or as a parent that includes one
  * holds it. Loose on purpose: every module that has an image names this type.
  */
-export type ImageShape = Record<string, any>;
+export type ImageShape = ImageRow;
 
 export const Image = builder.objectRef<ImageShape>("Image").implement({
   fields: (t) => ({
@@ -29,7 +30,7 @@ export const Image = builder.objectRef<ImageShape>("Image").implement({
       type: "JSON",
       // we want to prune the meta data from some values that are maybe giving somethis away (like server paths)
       // so only expose save attributes
-      resolve: (p) => toPublicImageMeta((p as any)?.meta),
+      resolve: (p) => toPublicImageMeta(p.meta),
     }),
     orderNumber: t.exposeInt("orderNumber"),
     alt: translatedField(t, "alt"),
@@ -81,8 +82,8 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let images;
+      let totalCount: number | undefined;
+      let images: ImageShape[] | undefined;
 
       if (selected.has("totalCount")) {
         totalCount = await daoImage.count(ctx.ability, args.where);

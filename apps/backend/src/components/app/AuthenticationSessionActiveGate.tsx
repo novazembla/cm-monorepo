@@ -41,7 +41,8 @@ export const AuthenticationSessionActiveGate = ({
     };
 
     if (!user.isLocalSessionValid()) {
-      processLogout();
+      // the gate renders at once; the logout finishes in the background
+      void processLogout();
 
       if (
         !publicRoutesPaths.includes(
@@ -51,11 +52,11 @@ export const AuthenticationSessionActiveGate = ({
         void navigate("/login");
     } else if (!holdsValidAccessToken()) {
       // sets the refresh flags before it returns, so the first route that renders sees a refresh running
-      refreshToken();
+      void refreshToken();
     }
     // after the refresh has started, never before
     setWaiting(false);
   }, []);
 
-  return waiting ? <LoadingIcon type="light" size={120} /> : <>{children}</>;
+  return waiting ? <LoadingIcon type="light" size={120} /> : children;
 };

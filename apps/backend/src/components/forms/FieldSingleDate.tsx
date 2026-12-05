@@ -5,9 +5,9 @@ import { useFormContext, Controller } from "react-hook-form";
 import { FieldErrorMessage, flattenErrors } from ".";
 import { SingleDatePicker } from "./SingleDatePicker";
 
-const isValidDate = (d: any) => {
+const isValidDate = (d: unknown): boolean => {
   if (Object.prototype.toString.call(d) === "[object Date]") {
-    return !isNaN(d.getTime());
+    return !Number.isNaN((d as Date).getTime());
   }
   return false;
 };

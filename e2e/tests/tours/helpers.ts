@@ -97,6 +97,7 @@ export const stopMarkers = (page: Page) =>
 export const lengthBox = (page: Page) =>
   page.getByText(/^~\d+\.\d\dkm \/ \d+\.\d\dmi$/);
 export async function shownKm(page: Page): Promise<number> {
+  // biome-ignore lint/performance/useDomNodeTextContent: Playwright locator.innerText(), not the DOM property
   const text = (await lengthBox(page).innerText()).trim();
   return Number(text.match(/^~(\d+\.\d\d)km/)?.[1] ?? NaN);
 }

@@ -93,8 +93,8 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let taxonomies;
+      let totalCount: number | undefined;
+      let taxonomies: TaxonomyShape[] | undefined;
       let include = {};
       const taxonomyFields = selectedSubFields(info, "taxonomies");
 

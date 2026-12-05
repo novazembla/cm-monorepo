@@ -1,135 +1,116 @@
 import { filteredOutputByBlacklist } from "@culturemap/core";
 import i18n from "i18next";
 
+type FormRecord = Record<string, unknown>;
+
+/** The translations of a field: language code to text. */
+type Translations = Record<string, unknown> | null | undefined;
+
 export const multiLangJsonToRHFormData = (
-  data: any,
+  data: FormRecord,
   multiLangFields: string[],
   activeLanguages: string[]
 ) => {
-  let changedData = multiLangFields.reduce((acc, fieldName) => {
-    acc = {
-      ...acc,
-      ...activeLanguages.reduce((accLang, lang) => {
-        if (!data[fieldName] || !data[fieldName][lang]) return accLang;
+  const flattened: FormRecord = Object.fromEntries(
+    multiLangFields.flatMap((fieldName) =>
+      activeLanguages.flatMap((lang) => {
+        const translations = data[fieldName] as Translations;
+        if (!translations?.[lang]) return [];
 
-        accLang = {
-          ...accLang,
-          [`${fieldName}_${lang}`]: data[fieldName][lang],
-        };
+        return [[`${fieldName}_${lang}`, translations[lang]]];
+      })
+    )
+  );
 
-        return accLang;
-      }, {}),
-    };
-
-    return acc;
-  }, {});
-
-  changedData = {
+  const changedData = {
     ...data,
-    ...changedData,
+    ...flattened,
   };
 
   return filteredOutputByBlacklist(changedData, multiLangFields);
 };
 
 export const multiLangRHFormDataToJson = (
-  data: any,
+  data: FormRecord,
   multiLangFields: string[],
   activeLanguages: string[]
 ) => {
-  let changedData = multiLangFields.reduce((acc, fieldName) => {
-    acc = {
-      ...acc,
-      [fieldName]: activeLanguages.reduce((accLang, lang) => {
-        // an emptied language is sent as "", so the stored text is cleared
-        const value = data[`${fieldName}_${lang}`];
-        if (value === undefined || value === null) return accLang;
+  const joined: FormRecord = Object.fromEntries(
+    multiLangFields.map((fieldName) => [
+      fieldName,
+      Object.fromEntries(
+        activeLanguages.flatMap((lang) => {
+          // an emptied language is sent as "", so the stored text is cleared
+          const value = data[`${fieldName}_${lang}`];
+          if (value === undefined || value === null) return [];
 
-        accLang = {
-          ...accLang,
-          [lang]: value,
-        };
+          return [[lang, value]];
+        })
+      ),
+    ])
+  );
 
-        return accLang;
-      }, {}),
-    };
-
-    return acc;
-  }, {});
-
-  changedData = {
+  const changedData = {
     ...data,
-    ...changedData,
+    ...joined,
   };
 
-  const filterNamesAndLang = multiLangFields.reduce(
-    (acc: string[], fieldName) => {
-      return [...acc, ...activeLanguages.map((lang) => `${fieldName}_${lang}`)];
-    },
-    []
+  const filterNamesAndLang = multiLangFields.flatMap((fieldName) =>
+    activeLanguages.map((lang) => `${fieldName}_${lang}`)
   );
 
   return filteredOutputByBlacklist(changedData, filterNamesAndLang);
 };
 
 export const multiLangImageMetaRHFormDataToJson = (
-  data: any,
+  data: FormRecord,
   fieldName: string,
   imageMultiLangFields: string[],
   activeLanguages: string[]
-) => {
-  return imageMultiLangFields.reduce((accFields, key) => {
-    return {
-      ...activeLanguages.reduce((accLangs, lang) => {
-        return {
-          ...accLangs,
-          [`${key}_${lang}`]: data[`${fieldName}_${key}_${lang}`] ?? "",
-        };
-      }, accFields),
-    };
-  }, {});
-};
+): Record<string, unknown> =>
+  Object.fromEntries(
+    imageMultiLangFields.flatMap((key) =>
+      activeLanguages.map((lang) => [
+        `${key}_${lang}`,
+        data[`${fieldName}_${key}_${lang}`] ?? "",
+      ])
+    )
+  );
 
 export const multiLangImageMetaRHFormFieldsDataToJson = (
-  fieldData: any,
+  fieldData: FormRecord,
   imageMultiLangFields: string[],
   activeLanguages: string[]
-) => {
-  return imageMultiLangFields.reduce((accFields, key) => {
-    return {
-      ...activeLanguages.reduce((accLangs, lang) => {
-        return {
-          ...accLangs,
-          [`${key}_${lang}`]: fieldData[`${key}_${lang}`] ?? "",
-        };
-      }, accFields),
-    };
-  }, {});
-};
+): Record<string, unknown> =>
+  Object.fromEntries(
+    imageMultiLangFields.flatMap((key) =>
+      activeLanguages.map((lang) => [
+        `${key}_${lang}`,
+        fieldData[`${key}_${lang}`] ?? "",
+      ])
+    )
+  );
 
 export const multiLangTranslationsJsonRHFormData = (
-  data: any,
+  data: FormRecord | null | undefined,
   imageMultiLangFields: string[],
   activeLanguages: string[],
   prefix?: string
-) => {
+): Record<string, unknown> => {
   if (!data) return {};
 
-  return imageMultiLangFields.reduce((accFields, fieldName) => {
-    return {
-      ...accFields,
-      ...activeLanguages.reduce((accLangs, lang) => {
-        if (!data[fieldName] || !(lang in data[fieldName])) return accLangs;
+  return Object.fromEntries(
+    imageMultiLangFields.flatMap((fieldName) =>
+      activeLanguages.flatMap((lang) => {
+        const translations = data[fieldName] as Translations;
+        if (!translations || !(lang in translations)) return [];
 
         const key = `${prefix ? `${prefix}_` : ""}${fieldName}_${lang}`;
 
-        return {
-          ...accLangs,
-          [key]: data[fieldName][lang],
-        };
-      }, accFields),
-    };
-  }, {});
+        return [[key, translations[lang]]];
+      })
+    )
+  );
 };
 
 /**
@@ -140,20 +121,17 @@ export const multiLangTranslationsJsonRHFormData = (
  * but show the German one only).
  */
 export const multiLangSlugUniqueError = (
-  errors: any,
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setError: Function,
+  errors: unknown,
+  setError: (name: string, error: { type: string; message: string }) => void,
   shownLanguages?: string[]
 ): boolean => {
   if (Array.isArray(errors) && errors.length) {
-    if (
-      errors[0].message &&
-      errors[0].message.indexOf("Slug is not unique") > -1
-    ) {
+    const first = errors[0] as { message: string };
+    if (first.message && first.message.indexOf("Slug is not unique") > -1) {
       const regex = /\[(.*?)\]/;
-      const result = errors[0].message.match(regex);
+      const result = first.message.match(regex);
       const sameInRecord =
-        errors[0].message.indexOf("must differ between languages") > -1;
+        first.message.indexOf("must differ between languages") > -1;
 
       if (result && result.length >= 2) {
         const fields = (result[1] as string)

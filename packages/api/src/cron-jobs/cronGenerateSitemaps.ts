@@ -15,9 +15,9 @@ export async function cronGenerateSitemaps() {
       `[CRON:generateSitemaps]: Triggered sitemap generation script: ${apiConfig.packageBaseDir}/dist/scripts/generateSitemaps.js`
     );
     logger.info("[CRON:generateSitemaps]: ran cron job");
-  } catch (Err: any) {
+  } catch (Err) {
     logger.error(
-      `[CRON:generateSitemaps]: Failed to run cron job. ${Err.name} ${Err.message}`
+      `[CRON:generateSitemaps]: Failed to run cron job. ${(Err as Error).name} ${(Err as Error).message}`
     );
   }
 }

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { backButtonAccessRules } from "~/config/moduleaccessrules";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 
@@ -26,7 +25,7 @@ import { Separator } from "@chakra-ui/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, multiLangFieldsTour } from "./moduleConfig";
@@ -47,7 +46,7 @@ export const ToursCreate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModuleTourSchemaCreate),
   });
@@ -58,9 +57,7 @@ export const ToursCreate = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleTourSchemaCreate>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     try {
       if (appUser) {

@@ -20,6 +20,7 @@ import { ImageStatus, PublishStatus } from "@culturemap/core";
 import { getApiConfig } from "../../../config/index.js";
 import { createPrismaClient } from "../../client.js";
 import type { ApiPrismaClient } from "../../client.js";
+import type { Prisma } from "../../../generated/prisma/client.js";
 import {
   daoEventFullTextKeys,
   daoEventTranslatedColumns,
@@ -58,6 +59,8 @@ import {
   offset,
   p,
   readJsonAsset,
+  type BerlinEventData,
+  type BerlinFeedPlace,
   slugify,
   TODAY,
   OTHER_EVENTS_SHIFT_DAYS,
@@ -123,7 +126,7 @@ async function createContext(
         { lat: number; lng: number; postCode: string; suburb: string }
       >
     >("coordinates.json");
-  const eventData = readJsonAsset("berlin-de-events.json");
+  const eventData = readJsonAsset<BerlinEventData>("berlin-de-events.json");
   const publicRoot = join(apiConfig.baseDir, apiConfig.publicDir);
   const users: Record<string, { id: number; role: string }> = {};
   const terms: Record<string, Record<string, number>> = {};
@@ -432,6 +435,13 @@ async function seedTaxonomies(ctx: SeedContext) {
 
 /* --------------------------------------------------------------- settings */
 
+/** The value of an optional seed input that the calling case always sets; fails the seed otherwise. */
+function must<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined)
+    throw new Error(`[dev-seed] missing ${what}`);
+  return value;
+}
+
 async function setting(
   ctx: SeedContext,
   scope: string,
@@ -439,7 +449,7 @@ async function setting(
   json: unknown
 ) {
   await ctx.prisma.setting.create({
-    data: { scope, key, value: { json } as any },
+    data: { scope, key, value: { json } as Prisma.InputJsonValue },
   });
 }
 
@@ -659,9 +669,9 @@ async function createLocation(ctx: SeedContext, o: LocInput) {
       status: o.status ?? PublishStatus.PUBLISHED,
       lat: o.point?.lat ?? null,
       lng: o.point?.lng ?? null,
-      address: (o.address ?? {}) as any,
-      contactInfo: (o.contactInfo ?? {}) as any,
-      socialMedia: (o.socialMedia ?? {}) as any,
+      address: (o.address ?? {}) as Prisma.InputJsonValue,
+      contactInfo: (o.contactInfo ?? {}) as Prisma.InputJsonValue,
+      socialMedia: (o.socialMedia ?? {}) as Prisma.InputJsonValue,
       eventLocationId: o.eventLocationId ?? null,
       agency: o.agency ?? null,
       visibleFrom: o.visibleFrom ?? null,
@@ -751,7 +761,7 @@ async function createFeatureLocation(
           street1: "Frankfurter Allee",
           street2: "Hinterhaus, 2. OG",
           houseNumber: "150",
-          postCode: c!.postCode,
+          postCode: must(c, "coordinates of the complete location").postCode,
           city: "Berlin",
         },
         description: {
@@ -830,9 +840,18 @@ async function createFeatureLocation(
       return createLocation(ctx, {
         ...b,
         title: { de: title.de, en: "" },
-        description: { de: b.description!.de, en: "" },
-        offers: { de: b.offers!.de, en: "" },
-        metaDesc: { de: b.metaDesc!.de, en: "" },
+        description: {
+          de: must(b.description, "description of the base location").de,
+          en: "",
+        },
+        offers: {
+          de: must(b.offers, "offers of the base location").de,
+          en: "",
+        },
+        metaDesc: {
+          de: must(b.metaDesc, "metaDesc of the base location").de,
+          en: "",
+        },
         accessibilityInformation: b.accessibilityInformation
           ? { de: b.accessibilityInformation.de, en: "" }
           : undefined,
@@ -843,9 +862,18 @@ async function createFeatureLocation(
       return createLocation(ctx, {
         ...b,
         title: { de: "", en: title.en },
-        description: { de: "", en: b.description!.en },
-        offers: { de: "", en: b.offers!.en },
-        metaDesc: { de: "", en: b.metaDesc!.en },
+        description: {
+          de: "",
+          en: must(b.description, "description of the base location").en,
+        },
+        offers: {
+          de: "",
+          en: must(b.offers, "offers of the base location").en,
+        },
+        metaDesc: {
+          de: "",
+          en: must(b.metaDesc, "metaDesc of the base location").en,
+        },
         accessibilityInformation: b.accessibilityInformation
           ? { de: "", en: b.accessibilityInformation.en }
           : undefined,
@@ -959,7 +987,14 @@ async function createFeatureLocation(
       });
     case "nextToAnother": {
       const a = ctx.locations["feature-sameAddressA"];
-      const near = offset({ lat: a.lat!, lng: a.lng! }, 5, 90);
+      const near = offset(
+        {
+          lat: must(a.lat, "latitude of the first same-address location"),
+          lng: must(a.lng, "longitude of the first same-address location"),
+        },
+        5,
+        90
+      );
       return createLocation(ctx, {
         ...base(),
         point: near,
@@ -1042,7 +1077,7 @@ async function seedLocations(ctx: SeedContext) {
   let n = 0;
 
   // berlin.de venues (eventLocationId links the imported events, as in the import)
-  for (const v of Object.values<any>(ctx.eventData.veranstaltungsorte)) {
+  for (const v of Object.values(ctx.eventData.veranstaltungsorte)) {
     const profile = VENUES[String(v.id)];
     if (!profile)
       throw new Error(
@@ -1056,7 +1091,7 @@ async function seedLocations(ctx: SeedContext) {
       key: `venue-${v.id}`,
       title: name,
       ownerId: rng.pick(staff),
-      point: v.lat == null ? null : { lat: v.lat, lng: v.lng },
+      point: v.lat == null || v.lng == null ? null : { lat: v.lat, lng: v.lng },
       address: {
         co: "",
         street1: v.strasse,
@@ -1127,8 +1162,23 @@ async function seedLocations(ctx: SeedContext) {
 
 /* ------------------------------------------------- events (berlin.de dump) */
 
+/** What the imported event's full text reads from the event columns and its feed meta. */
+type ImportedEventText = {
+  description_de: string;
+  description_en: string;
+  title_de: string;
+  title_en: string;
+  slug_de: string;
+  slug_en: string;
+  isFree: boolean;
+  meta?: {
+    veranstaltungsort?: { name?: string; strasse?: string } | null;
+    veranstalter?: { name?: string; strasse?: string } | null;
+  };
+};
+
 /** fullText as import.berlin.de.calendar.ts › extractFullText writes it for imported events. */
-const importFullText = (data: any) => `
+const importFullText = (data: ImportedEventText) => `
   ${data.description_de} ${data.description_en}
   ${data.title_de} ${data.title_en}
   ${data.slug_de} ${data.slug_en}
@@ -1140,7 +1190,7 @@ const importFullText = (data: any) => `
 `;
 
 const v = (x: unknown) => (x ? `${x}`.trim() : "");
-const postal = (o: any) =>
+const postal = (o: BerlinFeedPlace | null | undefined) =>
   o
     ? convertToHtml(
         `${v(o.name)}\n${v(o.strasse)} ${v(o.hausnummer)}\n${v(o.plz)} ${v(
@@ -1162,7 +1212,7 @@ async function seedImportedEvents(ctx: SeedContext) {
     where: { taxonomyId: ctx.taxonomyIds.eventType },
     select: { id: true, name_de: true },
   });
-  for (const [id, cat] of Object.entries<any>(data.kategorien)) {
+  for (const [id, cat] of Object.entries(data.kategorien)) {
     const t = eventTypeTerms.find((x) => x.name_de === cat.DE.trim());
     if (t) catTerm[id] = t.id;
   }
@@ -1174,12 +1224,12 @@ async function seedImportedEvents(ctx: SeedContext) {
     select: { id: true, berlinDeKey: true },
   });
 
-  for (const event of data.events as any[]) {
+  for (const event of data.events) {
     const venue =
       data.veranstaltungsorte[String(event.event_veranstaltungsort_id)] ?? null;
     const organiser =
       data.veranstalter[String(event.event_veranstalter_id)] ?? null;
-    const dates: DateRow[] = Object.values<any>(event.termine)
+    const dates: DateRow[] = Object.values(event.termine)
       .map((t) => ({ ...t, tag_von: addDays(t.tag_von, shift) }))
       .filter((t) => t.tag_von >= TODAY) // the import keeps upcoming dates only
       // only after the filter, so the same events and dates survive as without the extra shift
@@ -1226,8 +1276,8 @@ async function seedImportedEvents(ctx: SeedContext) {
         ...columns,
         organiser: postal(organiser),
         address: postal(venue),
-        socialMedia: { website: event.event_homepage } as any,
-        meta: meta as any,
+        socialMedia: { website: event.event_homepage },
+        meta: meta as Prisma.InputJsonValue,
         isFree,
         isImported: true,
         importedEventHash: hash({ id: event.event_id }),
@@ -1344,7 +1394,7 @@ export async function createEvent(
       directions: o.directions ?? null,
       fullAddress: (o.fullAddress
         ? { co: "", street2: "", ...o.fullAddress }
-        : {}) as any,
+        : {}) as Prisma.InputJsonValue,
       ...(placeTermIds.length
         ? { placeTerms: { connect: placeTermIds.map((id) => ({ id })) } }
         : {}),
@@ -1352,8 +1402,8 @@ export async function createEvent(
       ticketFee: o.ticketFee ?? "",
       organiser: o.organiser ?? "",
       address: o.address ?? "",
-      socialMedia: (o.socialMedia ?? {}) as any,
-      meta: (o.meta ?? {}) as any,
+      socialMedia: (o.socialMedia ?? {}) as Prisma.InputJsonValue,
+      meta: (o.meta ?? {}) as Prisma.InputJsonValue,
       isImported: o.isImported ?? false,
       importedEventHash: o.importedEventHash ?? null,
       fullText: fullText(
@@ -1428,7 +1478,7 @@ export async function createTour(
       ...columns,
       orderNumber: o.orderNumber,
       status: o.status ?? PublishStatus.PUBLISHED,
-      path: o.path as any,
+      path: o.path as Prisma.InputJsonValue,
       fullText: fullText(
         columns,
         daoTourFullTextKeys,

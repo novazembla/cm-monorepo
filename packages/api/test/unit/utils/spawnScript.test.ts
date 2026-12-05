@@ -18,6 +18,9 @@ const script = (name: string, code: string) => {
   return path;
 };
 
+// the logger call is replaced by a no-op that still returns the logger, as the real one does
+const silentError = (() => logger) as unknown as typeof logger.error;
+
 const run = (path: string) =>
   new Promise<{ end: ScriptEnd; child: ReturnType<typeof spawnScript> }>(
     (done) => {
@@ -40,7 +43,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("spawnScript", () => {
   it("logs the stderr output and the exit code of a script that fails, and removes the capture file", async () => {
-    vi.spyOn(logger, "error").mockImplementation((() => logger) as any);
+    vi.spyOn(logger, "error").mockImplementation(silentError);
     const { end } = await run(
       script("fails", `console.error("boom: out of memory"); process.exit(3);`)
     );
@@ -52,7 +55,7 @@ describe("spawnScript", () => {
   });
 
   it("reports a script killed by a signal", async () => {
-    vi.spyOn(logger, "error").mockImplementation((() => logger) as any);
+    vi.spyOn(logger, "error").mockImplementation(silentError);
     const { end } = await run(
       script("killed", `process.kill(process.pid, "SIGKILL");`)
     );
@@ -62,7 +65,7 @@ describe("spawnScript", () => {
   });
 
   it("a script that succeeds quietly logs no error", async () => {
-    vi.spyOn(logger, "error").mockImplementation((() => logger) as any);
+    vi.spyOn(logger, "error").mockImplementation(silentError);
     const { end } = await run(script("quiet", `console.log("only stdout");`));
 
     expect(end).toEqual({ ok: true, reason: "exit code 0" });
@@ -71,7 +74,7 @@ describe("spawnScript", () => {
   });
 
   it("a script that succeeds but writes to stderr has that output logged as an error", async () => {
-    vi.spyOn(logger, "error").mockImplementation((() => logger) as any);
+    vi.spyOn(logger, "error").mockImplementation(silentError);
     const { end } = await run(
       script("warns", `console.error("caught: sitemap folder missing");`)
     );
@@ -81,7 +84,7 @@ describe("spawnScript", () => {
   });
 
   it("the child has no pipes to this process", async () => {
-    vi.spyOn(logger, "error").mockImplementation((() => logger) as any);
+    vi.spyOn(logger, "error").mockImplementation(silentError);
     const { child } = await run(script("nopipes", ``));
 
     expect(child.stdin).toBeNull();
@@ -90,7 +93,7 @@ describe("spawnScript", () => {
   });
 
   it("a script that cannot be found is reported as a failed run", async () => {
-    vi.spyOn(logger, "error").mockImplementation((() => logger) as any);
+    vi.spyOn(logger, "error").mockImplementation(silentError);
     const { end } = await run(join(scriptDir, "missing.js"));
 
     expect(end.ok).toBe(false);

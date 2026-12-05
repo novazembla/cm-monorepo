@@ -59,10 +59,12 @@ describe("plain text from HTML for cards", () => {
     const res = await api.gql(HOMEPAGE);
 
     expect(res.errors).toBeUndefined();
-    const texts = res.data.homepage.highlights.map((h: any) => ({
-      type: h.type,
-      text: h.type === "tour" ? h.teaser : h.description,
-    }));
+    const texts = res.data.homepage.highlights.map(
+      (h: { type: string; teaser: unknown; description: unknown }) => ({
+        type: h.type,
+        text: h.type === "tour" ? h.teaser : h.description,
+      })
+    );
     expect(texts).toEqual([
       {
         type: "location",
@@ -132,10 +134,12 @@ describe("plain text from HTML for cards", () => {
 
     expect(res.errors).toBeUndefined();
     const excerpts = Object.fromEntries(
-      res.data.quickSearch[0].items.map((item: any) => [
-        item.id,
-        item.excerpt.de,
-      ])
+      res.data.quickSearch[0].items.map(
+        (item: { id: number; excerpt: { de: string } }) => [
+          item.id,
+          item.excerpt.de,
+        ]
+      )
     );
     expect(events.map((e) => excerpts[e.id])).toEqual([
       CASES.paragraphs.text,

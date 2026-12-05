@@ -167,7 +167,7 @@ for (const strict of [false, true]) {
           .toBe(true);
         // the navigation of an adopted session would be on its way by the time this answer is back
         await session.client
-          .query<any>({ query: PROBE })
+          .query<unknown>({ query: PROBE })
           .catch(() => undefined);
         expect(authentication.getAuthToken()?.token).toBe(tokens.access.token);
         expect(r.history.location.pathname).toBe("/email-confirmation");
@@ -208,7 +208,7 @@ for (const strict of [false, true]) {
           .poll(() => authentication.getAuthToken()?.token)
           .toBe(fresh.access.token);
         await session.client
-          .query<any>({ query: PROBE })
+          .query<unknown>({ query: PROBE })
           .catch(() => undefined);
         expect(session.lastCall("firstProbe")?.authorization).toBe(
           `Bearer ${fresh.access.token}`
@@ -513,15 +513,16 @@ for (const strict of [false, true]) {
               unauthenticated({ firstProbe: null }),
               { data: { firstProbe: "ok" } },
             ],
-            authRefresh: (async (v: Record<string, unknown>) => (
-              await answerHeld, answer(v)
-            )) as never,
+            authRefresh: (async (v: Record<string, unknown>) => {
+              await answerHeld;
+              return answer(v);
+            }) as never,
           });
           await session.loginAs("administrator");
           const r = session.render({ ui: <Header />, strict });
           open();
           const query = session.client
-            .query<any>({ query: PROBE })
+            .query<unknown>({ query: PROBE })
             .catch(() => undefined);
           await expect
             .poll(() => session.callsOf("authRefresh").length)
@@ -558,7 +559,7 @@ for (const strict of [false, true]) {
           await expect.poll(async () => (await lockCounts()).pending).toBe(1);
           // the refresh of the tab queues behind the logout
           const query = session.client
-            .query<any>({ query: PROBE })
+            .query<unknown>({ query: PROBE })
             .catch(() => undefined);
           await expect.poll(async () => (await lockCounts()).pending).toBe(2);
           release();
@@ -657,7 +658,7 @@ for (const strict of [false, true]) {
           );
           // messages and tasks queued before this one have run once the probe answers
           await session.client
-            .query<any>({ query: PROBE })
+            .query<unknown>({ query: PROBE })
             .catch(() => undefined);
 
           expect(visited).toEqual(["/users"]);

@@ -4,7 +4,8 @@
  * (a non-operational error is masked in every environment, stack only in development) and the 404 converter.
  * Plain unit tests with fake req/res/next, no app and no DB.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import {
   errorConvert404ToApiError,
   errorDisplayInResponse,
@@ -12,21 +13,33 @@ import {
 } from "../../../src/middlewares/error";
 import { ApiError } from "../../../src/utils/ApiError";
 
-const fakeRes = () => {
-  const res: any = { locals: {} };
-  res.status = vi.fn(() => res);
-  res.json = vi.fn(() => res);
+interface FakeRes {
+  locals: Record<string, unknown>;
+  status: Mock;
+  json: Mock;
+  headersSent?: boolean;
+}
+
+const noReq = {} as Request;
+const asResponse = (res: object) => res as Response;
+
+const fakeRes = (): FakeRes => {
+  const res: FakeRes = {
+    locals: {},
+    status: vi.fn(() => res),
+    json: vi.fn(() => res),
+  };
   return res;
 };
 
-const process_ = (err: any, res: any = fakeRes()) => {
+const process_ = (err: unknown, res: FakeRes = fakeRes()) => {
   const next = vi.fn();
-  errorProcessErrors(err, {} as any, res, next);
+  errorProcessErrors(err, noReq, asResponse(res), next);
   return { res, next };
 };
 
-const display = (err: any, res: any = fakeRes()) => {
-  errorDisplayInResponse(err, {} as any, res, vi.fn());
+const display = (err: unknown, res: FakeRes = fakeRes()) => {
+  errorDisplayInResponse(err, noReq, asResponse(res), vi.fn());
   return res;
 };
 
@@ -85,7 +98,7 @@ describe("errorProcessErrors", () => {
   it("passes an ApiError through when res has no locals", () => {
     const err = new ApiError(400, "bad");
     const next = vi.fn();
-    errorProcessErrors(err, {} as any, {} as any, next);
+    errorProcessErrors(err, noReq, asResponse({}), next);
     expect(next).toHaveBeenCalledWith(err);
   });
 });
@@ -109,8 +122,16 @@ describe("errorDisplayInResponse", () => {
 
   it("works when res has no locals", () => {
     vi.stubEnv("NODE_ENV", "test");
-    const res: any = { status: vi.fn(() => res), json: vi.fn() };
-    errorDisplayInResponse(new ApiError(400, "bad"), {} as any, res, vi.fn());
+    const res: Pick<FakeRes, "status" | "json"> = {
+      status: vi.fn(() => res),
+      json: vi.fn(),
+    };
+    errorDisplayInResponse(
+      new ApiError(400, "bad"),
+      noReq,
+      asResponse(res),
+      vi.fn()
+    );
     expect(res.json).toHaveBeenCalledWith({ code: 400, message: "bad" });
   });
 
@@ -164,7 +185,7 @@ describe("errorDisplayInResponse", () => {
     const err = new ApiError(400, "bad");
     const res = { ...fakeRes(), headersSent: true };
     const next = vi.fn();
-    errorDisplayInResponse(err, {} as any, res, next);
+    errorDisplayInResponse(err, noReq, asResponse(res), next);
     expect(next).toHaveBeenCalledWith(err);
     expect(res.json).not.toHaveBeenCalled();
   });
@@ -195,7 +216,7 @@ describe("errorDisplayInResponse", () => {
 describe("errorConvert404ToApiError", () => {
   it("hands an operational 404 ApiError to next()", () => {
     const next = vi.fn();
-    errorConvert404ToApiError({} as any, {} as any, next);
+    errorConvert404ToApiError(noReq, asResponse({}), next);
     expect(next).toHaveBeenCalledOnce();
     const err = next.mock.calls[0][0];
     expect(err).toBeInstanceOf(ApiError);

@@ -158,7 +158,7 @@ export const userRead = async (
 
 export const userDelete = async (
   ability: AppAbility,
-  scope: string,
+  _scope: string,
   userId: number,
   apiUserId?: number
 ): Promise<User> => {

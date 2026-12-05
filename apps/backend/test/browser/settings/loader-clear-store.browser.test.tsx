@@ -16,6 +16,7 @@ import {
   settingsFixture,
   settingsQueryHandler,
 } from "../../support/data";
+import type { GqlHandlerResult, GqlVariables } from "../../support/apollo";
 import { useSessionMode } from "../../support/session";
 
 describe("SettingsLoader and a logout", () => {
@@ -31,9 +32,9 @@ describe("SettingsLoader and a logout", () => {
       modules: moduleRows(),
     });
     session.setHandlers({
-      settings: async (variables: Record<string, any>) => {
+      settings: async (variables: GqlVariables) => {
         await held;
-        return (answer as any)(variables);
+        return (answer as (v: GqlVariables) => GqlHandlerResult)(variables);
       },
     });
     session.render({ ui: <SettingsLoader /> });

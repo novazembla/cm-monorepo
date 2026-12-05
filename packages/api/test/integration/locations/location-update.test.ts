@@ -13,6 +13,7 @@ import {
   updatePayload,
 } from "./documents";
 import { idsOf } from "../events/helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const { DRAFT, FORREVIEW, PUBLISHED, TRASHED } = PublishStatus;
 
@@ -131,17 +132,20 @@ describe("locationUpdate: fields and relations", () => {
       lat: 52.4,
       lng: 13.3,
     });
-    const before = await testDb().location.findUnique({
-      where: { id: loc.id },
-      include: { terms: true, images: true },
-    });
+    const before = expectFound(
+      await testDb().location.findUnique({
+        where: { id: loc.id },
+        include: { terms: true, images: true },
+      }),
+      "location"
+    );
     const editor = await api.loginAs("editor");
 
     const data = {
       title: { de: "Haus neu", en: "House new" },
-      slug: { de: before!.slug_de, en: before!.slug_en },
-      status: before!.status,
-      owner: { connect: { id: before!.ownerId } },
+      slug: { de: before.slug_de, en: before.slug_en },
+      status: before.status,
+      owner: { connect: { id: before.ownerId } },
     };
     const res = await api.gql(
       locationUpdateMutationGQL,
@@ -171,7 +175,7 @@ describe("locationUpdate: fields and relations", () => {
       socialMedia: before?.socialMedia,
       lat: 52.4,
       lng: 13.3,
-      heroImageId: loc.heroImage!.id,
+      heroImageId: expectFound(loc.heroImage, "hero image").id,
       description_de: before?.description_de,
       terms: [tax.terms[0].id],
       images: [loc.images[0].id],
@@ -324,9 +328,9 @@ describe("locationUpdate: multilingual input", () => {
   it("a location title sent as an inline JSON literal is saved like one sent as a variable (L-A30)", async () => {
     const api = await startTestApi();
     const loc = await getFactories().location({ title: "Alt" });
-    const row = (await testDb().location.findUnique({
+    const row = await testDb().location.findUniqueOrThrow({
       where: { id: loc.id },
-    }))!;
+    });
     const editor = await api.loginAs("editor");
 
     const doc = /* GraphQL */ `

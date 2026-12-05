@@ -1,6 +1,6 @@
 import type { File } from "../generated/prisma/client.js";
 import httpStatus from "http-status";
-import { mkdir } from "fs/promises";
+import { mkdir } from "node:fs/promises";
 import type { AppAbility, ApiFileMetaInformation } from "@culturemap/core";
 import { FileStatus } from "@culturemap/core";
 import { ApiError } from "../utils/index.js";

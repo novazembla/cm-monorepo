@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DocumentNode } from "@apollo/client";
+import type { DocumentNode } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 import {
@@ -14,15 +14,14 @@ import { useTranslation } from "react-i18next";
 type dZADState = {
   open: boolean;
   id: number | undefined;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  onDelete: Function | undefined;
+  onDelete: ((id: number) => void) | undefined;
 };
 
 type useDeleteByIdButtonOptions = {
   requireTextualConfirmation?: boolean;
   title?: string;
   message?: string;
-  additionalDeleteData?: any;
+  additionalDeleteData?: Record<string, unknown>;
 };
 
 export const useDeleteByIdButton = (
@@ -36,7 +35,7 @@ export const useDeleteByIdButton = (
   const [appUser] = useAuthentication();
   const config = useConfig();
   const [deleteMutation, { loading, error, data }] =
-    useMutation<any>(deleteMutationGQL);
+    useMutation<unknown>(deleteMutationGQL);
   const successfullyDeletedToast = useSuccessfullyDeletedToast();
   const [dZAD, setDZAD] = useState<dZADState>({
     open: false,
@@ -88,7 +87,7 @@ export const useDeleteByIdButton = (
         );
         if (!errors) {
           if (typeof dZAD.onDelete === "function")
-            dZAD.onDelete.call(null, dZAD.id);
+            dZAD.onDelete.call(null, dZAD.id as number);
 
           setDZAD({
             open: false,

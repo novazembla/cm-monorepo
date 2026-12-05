@@ -34,5 +34,7 @@ const init = async () =>
     // for all options read: https://www.i18next.com/overview/configuration-options
     .init(config);
 
-init();
+init().catch((error) => {
+  console.error("The translations could not be initialised", error);
+});
 export default i18n;

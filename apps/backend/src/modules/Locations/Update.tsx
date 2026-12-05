@@ -3,12 +3,11 @@ import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
 } from "~/components/forms/helpers";
-import type * as yup from "yup";
-import { object } from "yup";
+import { object, type AnyObjectSchema, type ObjectShape } from "yup";
 import { requiredChoiceShape } from "~/validation/rules";
 import { Link as RouterLink } from "react-router";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import pick from "lodash/pick";
 
@@ -46,12 +45,12 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { ModuleForm } from "./forms";
+import { ModuleForm, type LocationQueryResult } from "./forms";
 import {
   multiLangJsonToRHFormData,
   multiLangRHFormDataToJson,
@@ -151,11 +150,10 @@ export const LocationsUpdate = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
-  const [extendedValidationSchema, setExtendedValidationSchema] = useState(
-    ModuleLocationUpdateSchema
-  );
+  const [extendedValidationSchema, setExtendedValidationSchema] =
+    useState<AnyObjectSchema>(ModuleLocationUpdateSchema);
 
-  const { data, loading, error } = useQuery<any>(
+  const { data, loading, error } = useQuery<LocationQueryResult>(
     locationAndContentAuthorsQueryGQL,
     {
       variables: {
@@ -169,7 +167,7 @@ export const LocationsUpdate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(extendedValidationSchema),
   });
@@ -184,25 +182,24 @@ export const LocationsUpdate = () => {
   } = formMethods;
 
   useEffect(() => {
-    if (!data || !data.location) return;
+    if (!data?.location) return;
 
-    let moduleTerms = {};
+    const location = data.location;
+    const moduleTerms: Record<string, boolean> = {};
 
-    if (data?.moduleTaxonomies) {
-      const requiredModules = data.moduleTaxonomies.reduce(
-        (acc: any, m: any) => {
-          if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
-            return acc;
+    if (data.moduleTaxonomies) {
+      const requiredModules: ObjectShape = {};
+      for (const m of data.moduleTaxonomies) {
+        if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
+          continue;
 
-          const keys = m.terms.map((t: any) => `tax_${m.id}_${t.id}`);
+        const keys = m.terms.map((t) => `tax_${m.id}_${t.id}`);
 
-          return {
-            ...acc,
-            ...requiredChoiceShape(`tax_${m.id}`, keys),
-          };
-        },
-        {}
-      );
+        Object.assign(
+          requiredModules,
+          requiredChoiceShape(`tax_${m.id}`, keys)
+        );
+      }
 
       if (Object.keys(requiredModules).length > 0) {
         setExtendedValidationSchema(
@@ -215,14 +212,14 @@ export const LocationsUpdate = () => {
         );
       }
 
-      moduleTerms = data.moduleTaxonomies.reduce((acc: any, m: any) => {
-        if (!Array.isArray(m.terms) || m.terms.length === 0) return acc;
+      for (const m of data.moduleTaxonomies) {
+        if (!Array.isArray(m.terms) || m.terms.length === 0) continue;
 
-        return {
-          ...acc,
-          ...mapDataToGroupOptions(data.location.terms, m.terms, `tax_${m.id}`),
-        };
-      }, {});
+        Object.assign(
+          moduleTerms,
+          mapDataToGroupOptions(location.terms, m.terms, `tax_${m.id}`)
+        );
+      }
     }
 
     reset(
@@ -248,7 +245,7 @@ export const LocationsUpdate = () => {
         lng: data.location?.lng,
         geoCodingInfo: data?.location?.geoCodingInfo,
         eventLocationId: data.location?.eventLocationId
-          ? parseInt(data.location?.eventLocationId)
+          ? parseInt(String(data.location?.eventLocationId), 10)
           : undefined,
         agency: data.location?.agency,
         ...pick(data?.location?.address, [
@@ -283,9 +280,7 @@ export const LocationsUpdate = () => {
     );
   }, [reset, data, config.activeLanguages]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof extendedValidationSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
 
@@ -293,7 +288,7 @@ export const LocationsUpdate = () => {
       if (appUser) {
         const heroImage =
           newData.heroImage &&
-          !isNaN(newData.heroImage) &&
+          !Number.isNaN(Number(newData.heroImage)) &&
           newData.heroImage > 0
             ? {
                 heroImage: {
@@ -302,7 +297,7 @@ export const LocationsUpdate = () => {
                   },
                   update: {
                     cropPosition: newData.heroImage_cropPosition
-                      ? parseInt(newData.heroImage_cropPosition)
+                      ? parseInt(newData.heroImage_cropPosition, 10)
                       : 0,
                     ...multiLangImageMetaRHFormDataToJson(
                       newData,
@@ -315,21 +310,19 @@ export const LocationsUpdate = () => {
               }
             : undefined;
 
-        let terms = [];
+        const terms: { id: number }[] = [];
         if (Array.isArray(data?.moduleTaxonomies)) {
-          terms = data?.moduleTaxonomies.reduce((acc: any, module: any) => {
+          for (const module of data.moduleTaxonomies) {
             if (Array.isArray(module.terms) && module.terms.length > 0) {
-              return [
-                ...acc,
+              terms.push(
                 ...mapGroupOptionsToData(
                   newData,
                   module.terms,
                   `tax_${module.id}`
-                ),
-              ];
+                )
+              );
             }
-            return acc;
-          }, []);
+          }
         }
 
         const primaryTerms = mapPrimaryTermsToData(
@@ -339,16 +332,10 @@ export const LocationsUpdate = () => {
         );
 
         if (primaryTerms?.primaryTerms?.set) {
-          terms = primaryTerms?.primaryTerms?.set.reduce(
-            (acc: any, term: any) => {
-              if (!acc.find((t: any) => t.id === term.id))
-                acc.push({
-                  id: term.id,
-                });
-              return acc;
-            },
-            terms
-          );
+          for (const term of primaryTerms.primaryTerms.set) {
+            if (!terms.find((t) => t.id === term.id))
+              terms.push({ id: term.id });
+          }
         }
 
         const { data: saved, errors } = await firstMutation(
@@ -363,7 +350,7 @@ export const LocationsUpdate = () => {
             lat: newData.lat,
             lng: newData.lng,
             eventLocationId: newData.eventLocationId
-              ? parseInt(newData.eventLocationId)
+              ? parseInt(newData.eventLocationId, 10)
               : undefined,
             // an empty agency is stored as NULL
             agency: newData.agency || null,
@@ -476,7 +463,7 @@ export const LocationsUpdate = () => {
       isDisabled:
         !!error ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
-          parseInt(watch("status") ?? "0")
+          parseInt(watch("status") ?? "0", 10)
         ),
     },
     {
@@ -581,59 +568,54 @@ export const LocationsUpdate = () => {
                           </chakra.td>
                         </tr>
                       )}
-                      {data.location.events.length > 0 && (
-                        <>
-                          {data.location.events.map((event: any) => (
-                            <tr key={`event-${event.id}`}>
-                              <Table.Cell pl="0" borderColor="gray.300">
-                                <MultiLangValue json={event.title} />
-                              </Table.Cell>
+                      {data.location.events.length > 0 &&
+                        data.location.events.map((event) => (
+                          <tr key={`event-${event.id}`}>
+                            <Table.Cell pl="0" borderColor="gray.300">
+                              <MultiLangValue json={event.title} />
+                            </Table.Cell>
 
-                              <Table.Cell
-                                px="0"
-                                borderColor="gray.300"
-                                _last={{
-                                  position: "sticky",
-                                  right: 0,
-                                  p: 0,
-                                  "& > div": {
-                                    p: 4,
-                                    h: "100%",
-                                    bg: "rgba(255,255,255,0.9)",
-                                  },
-                                }}
-                              >
-                                <Flex justifyContent="center">
-                                  <HStack mx="auto">
-                                    <IconButton
-                                      variant="outline"
-                                      fontSize="lg"
-                                      aria-label={t(
-                                        "module.locations.fields.label.viewevent",
-                                        "View event"
-                                      )}
-                                      title={t(
-                                        "module.locations.fields.label.viewevent",
-                                        "View event"
-                                      )}
-                                      disabled={
-                                        !(appUser && appUser.can("eventUpdate"))
-                                      }
-                                      asChild
+                            <Table.Cell
+                              px="0"
+                              borderColor="gray.300"
+                              _last={{
+                                position: "sticky",
+                                right: 0,
+                                p: 0,
+                                "& > div": {
+                                  p: 4,
+                                  h: "100%",
+                                  bg: "rgba(255,255,255,0.9)",
+                                },
+                              }}
+                            >
+                              <Flex justifyContent="center">
+                                <HStack mx="auto">
+                                  <IconButton
+                                    variant="outline"
+                                    fontSize="lg"
+                                    aria-label={t(
+                                      "module.locations.fields.label.viewevent",
+                                      "View event"
+                                    )}
+                                    title={t(
+                                      "module.locations.fields.label.viewevent",
+                                      "View event"
+                                    )}
+                                    disabled={!appUser?.can("eventUpdate")}
+                                    asChild
+                                  >
+                                    <RouterLink
+                                      to={`/events/update/${event.id}`}
                                     >
-                                      <RouterLink
-                                        to={`/events/update/${event.id}`}
-                                      >
-                                        <BsEye />
-                                      </RouterLink>
-                                    </IconButton>
-                                  </HStack>
-                                </Flex>
-                              </Table.Cell>
-                            </tr>
-                          ))}
-                        </>
-                      )}
+                                      <BsEye />
+                                    </RouterLink>
+                                  </IconButton>
+                                </HStack>
+                              </Flex>
+                            </Table.Cell>
+                          </tr>
+                        ))}
                     </tbody>
                   </Table.Root>
                 </Box>

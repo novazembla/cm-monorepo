@@ -88,7 +88,7 @@ describe("R2 WP0 smoke: clock", () => {
     const auto = await getFactories().event();
     const explicit = await getFactories().event({
       updatedAt: ago(days(8)),
-    } as any);
+    });
     const rows = await testDb().event.findMany({
       where: { id: { in: [auto.id, explicit.id] } },
       orderBy: { id: "asc" },

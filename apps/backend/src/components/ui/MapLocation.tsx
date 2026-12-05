@@ -113,7 +113,7 @@ export const MapLocation = ({ lat, lng }: { lat: number; lng: number }) => {
     });
   }, [lat, lng, config.mapOuterBounds, config.mapStyleUrl]);
 
-  const format = (val: any) => {
+  const format = (val: string | number) => {
     try {
       if (typeof val === "string") {
         return parseFloat(val).toFixed(8);

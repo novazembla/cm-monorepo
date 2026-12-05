@@ -7,6 +7,7 @@ import {
   FieldRadioOrCheckboxGroup,
 } from "~/components/forms";
 import { useSettings } from "~/hooks";
+import type { TaxonomyQueryResult } from "~/types/gql";
 import {
   getMultilangSortedList,
   getMultilangValue,
@@ -17,7 +18,7 @@ export const FieldModuleTaxonomies = ({
   data,
   isFilter,
 }: {
-  data: any;
+  data: TaxonomyQueryResult | undefined;
   isFilter?: boolean;
 }) => {
   const { t } = useTranslation();
@@ -31,11 +32,11 @@ export const FieldModuleTaxonomies = ({
       ? undefined
       : String(eventPlaceTermId);
 
-  if (!data || !data?.moduleTaxonomies) return <></>;
+  if (!data?.moduleTaxonomies) return null;
 
   return (
     <>
-      {data?.moduleTaxonomies.map((taxonomy: any) => {
+      {data.moduleTaxonomies.map((taxonomy) => {
         let primaryTermId: string | number | undefined;
         if (!isFilter && taxonomy?.collectPrimaryTerm) {
           const primaryTerm = mapTermDataToPrimaryTerm(
@@ -46,7 +47,7 @@ export const FieldModuleTaxonomies = ({
         }
 
         const terms = (taxonomy.terms ?? []).filter(
-          (term: any) => String(term.id) !== hiddenTermId
+          (term) => String(term.id) !== hiddenTermId
         );
 
         return (
@@ -67,17 +68,17 @@ export const FieldModuleTaxonomies = ({
                     "(primary term)"
                   )}`}
                   isRequired={false}
-                  options={taxonomy.terms
+                  options={(taxonomy.terms ?? [])
                     .filter(
-                      (term: any) =>
+                      (term) =>
                         String(term.id) !== hiddenTermId ||
                         term.id === primaryTermId
                     )
-                    .map((term: any) => ({
+                    .map((term) => ({
                       label: getMultilangValue(term.name),
                       value: term.id,
                     }))
-                    .sort((a: any, b: any) => {
+                    .sort((a, b) => {
                       if (a.label < b.label) return -1;
                       if (b.label > a.label) return -1;
                       return 0;
@@ -100,7 +101,7 @@ export const FieldModuleTaxonomies = ({
                 label={<MultiLangValue json={taxonomy.name} />}
                 type="checkbox"
                 options={getMultilangSortedList(
-                  terms.map((term: any) => ({
+                  terms.map((term) => ({
                     label: term.name,
                     id: term.id,
                   })),

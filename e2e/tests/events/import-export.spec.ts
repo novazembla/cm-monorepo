@@ -139,7 +139,7 @@ test.describe("Events export and import @events", () => {
         async () =>
           (
             (await e2eDb().dataImport.findUnique({ where: { id: importId } }))
-              ?.mapping as any[]
+              ?.mapping as { match?: string }[] | null
           )?.[3]?.match
       )
       .toBe("description-de");

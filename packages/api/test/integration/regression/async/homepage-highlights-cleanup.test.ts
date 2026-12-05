@@ -65,7 +65,7 @@ async function keepsTomorrowsEventsInOrder() {
   const row = await testDb().setting.findUnique({
     where: { key: "highlights" },
   });
-  expect((row?.value as any)?.json).toEqual([
+  expect((row?.value as { json?: unknown } | undefined)?.json).toEqual([
     highlights[0],
     highlights[1],
     highlights[3],

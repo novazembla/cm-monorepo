@@ -12,6 +12,7 @@ import {
   withDeadline,
 } from "../../support/child-api";
 import { getFactories } from "../../support/db";
+import { expectFound } from "../../support/graphql-result";
 
 const alive = (pid: number) => {
   try {
@@ -37,7 +38,9 @@ describe("R2 WP0 smoke: child-process API", () => {
       10_000
     );
     expect(res.timedOut).toBe(false);
-    expect(JSON.parse(res.body!).data.events.totalCount).toBe(1);
+    expect(
+      JSON.parse(expectFound(res.body, "res.body")).data.events.totalCount
+    ).toBe(1);
     const pid = child.pid;
     const exit = await child.stop();
     expect(exit.code !== null || exit.signal !== null).toBe(true);

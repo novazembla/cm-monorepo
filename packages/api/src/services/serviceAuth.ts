@@ -56,7 +56,9 @@ export const authSendEmailConfirmationEmail = async (
     userId
   );
 
-  sendEmailConfirmationEmail(scope, email, emailVerificationToken);
+  // the mail is not awaited: the caller does not wait for the mail server, and
+  // a failed send is logged by the mail service
+  void sendEmailConfirmationEmail(scope, email, emailVerificationToken);
   return true;
 };
 
@@ -97,8 +99,9 @@ export const authAuthenticateUserByToken = (
     const tokenPayload = tokenVerify(token);
 
     if (tokenPayload) return authApiUserFromPayload(tokenPayload);
-  } catch (err: any) {
-    logger.debug(`[auth.authenticateUserByToken]: ${err.name}: ${err.message}`);
+  } catch (err) {
+    const { name, message } = err as Error;
+    logger.debug(`[auth.authenticateUserByToken]: ${name}: ${message}`);
   }
 
   return null;
@@ -222,7 +225,9 @@ const sendPasswordResetIfRegistered = async (
       userInDB.email
     );
 
-    sendResetPasswordEmail(scope, email, passwordResetToken);
+    // not awaited on purpose: waiting for the mail server would make a
+    // registered address answer more slowly than an unknown one
+    void sendResetPasswordEmail(scope, email, passwordResetToken);
   } catch (error) {
     // no account for this address: nothing is sent
     if (error instanceof ApiError && error.statusCode === httpStatus.NOT_FOUND)

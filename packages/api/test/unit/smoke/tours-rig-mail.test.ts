@@ -39,7 +39,9 @@ describe("Mailpit failed to start", () => {
   it("the global setup resolves without a teardown, logs the error and provides it to the workers", async () => {
     const provide = vi.fn();
 
-    await expect(setup({ provide } as any)).resolves.toBeUndefined();
+    await expect(
+      setup({ provide } as unknown as Parameters<typeof setup>[0])
+    ).resolves.toBeUndefined();
 
     expect(startMailpit).toHaveBeenCalledTimes(1);
     expect(provide.mock.calls).toEqual([["mailpit", { error: START_ERROR }]]);
@@ -50,7 +52,7 @@ describe("Mailpit failed to start", () => {
 
   it("a mail file's capture then fails with a clear message; a started Mailpit passes through", async () => {
     const provide = vi.fn();
-    await setup({ provide } as any);
+    await setup({ provide } as unknown as Parameters<typeof setup>[0]);
     const provided = provide.mock.calls[0][1];
 
     expect(() => providedMailpitOrThrow(provided)).toThrow(

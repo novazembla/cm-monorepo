@@ -188,7 +188,7 @@ describe("AdminTable dimming on a page or sort change", () => {
     return {
       handler: async () => {
         dimmedWhenSent.push(tableIsLoading());
-        if (gate) await gate;
+        if (gate !== undefined) await gate;
         return answer;
       },
       dimmedWhenSent,

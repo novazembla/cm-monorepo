@@ -1,8 +1,8 @@
 import {
   useRef,
   useState,
-  ChangeEventHandler,
-  ChangeEvent,
+  type ChangeEventHandler,
+  type ChangeEvent,
   useEffect,
 } from "react";
 import {

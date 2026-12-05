@@ -17,6 +17,7 @@ import {
   PublishStatus,
   seedLocationTaxonomies,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 let here: GeocoderStub;
 
@@ -50,17 +51,17 @@ describe("location CSV import: geocoding of new locations", () => {
 
     const result = await importCsv({ csv: "locations-single.csv", as: editor });
 
-    const loc = await locationByTitle("Ohne Treffer");
+    const loc = expectFound(await locationByTitle("Ohne Treffer"), "loc");
     expect(loc).not.toBeNull();
     expect(here.requests).toHaveLength(1);
-    expect({ status: loc!.status, lat: loc!.lat, lng: loc!.lng }).toEqual({
+    expect({ status: loc.status, lat: loc.lat, lng: loc.lng }).toEqual({
       status: PublishStatus.IMPORTEDWARNINGS,
       lat: null,
       lng: null,
     });
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.warnings).toEqual([
-      `Geocoding: Location ID: (${loc!.id}) - row #1 could not find location on map`,
+      `Geocoding: Location ID: (${loc.id}) - row #1 could not find location on map`,
     ]);
   });
 });
@@ -74,8 +75,8 @@ describe("location CSV import: contact and social media checks", () => {
       as: editor,
     });
 
-    const email = await locationByTitle("Falsche Email");
-    const link = await locationByTitle("Falscher Link");
+    const email = expectFound(await locationByTitle("Falsche Email"), "email");
+    const link = expectFound(await locationByTitle("Falscher Link"), "link");
     const valid = await locationByTitle("Alles Richtig");
     expect([email?.status, link?.status, valid?.status]).toEqual([
       PublishStatus.IMPORTEDWARNINGS,
@@ -84,12 +85,16 @@ describe("location CSV import: contact and social media checks", () => {
     ]);
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.warnings).toEqual([
-      `Invalid email: location ID: (${email!.id}) - row #1 Email (1) is not valid email address`,
-      `Invalid URL: location ID: (${link!.id}) - row #2 "website" is not valid url`,
+      `Invalid email: location ID: (${email.id}) - row #1 Email (1) is not valid email address`,
+      `Invalid URL: location ID: (${link.id}) - row #2 "website" is not valid url`,
     ]);
     // the values are stored as given
-    expect((email!.contactInfo as any)?.email1).toBe("keine-email");
-    expect((link!.socialMedia as any)?.website).toBe("kein-link");
+    expect((email.contactInfo as { email1?: unknown } | null)?.email1).toBe(
+      "keine-email"
+    );
+    expect((link.socialMedia as { website?: unknown } | null)?.website).toBe(
+      "kein-link"
+    );
   });
 });
 
@@ -107,13 +112,16 @@ describe("location CSV import: re-geocoding on re-import", () => {
     expect(hereQuery(here.requests[0].path).street).toBe(
       "Torstraße, Hinterhaus"
     );
-    const after = await locationByTitle("Kunsthalle Mitte");
+    const after = expectFound(
+      await locationByTitle("Kunsthalle Mitte"),
+      "after"
+    );
     expect({
-      id: after!.id,
-      street1: (after!.address as any)?.street1,
-      lat: after!.lat,
-      lng: after!.lng,
-      status: after!.status,
+      id: after.id,
+      street1: (after.address as { street1?: unknown } | null)?.street1,
+      lat: after.lat,
+      lng: after.lng,
+      status: after.status,
     }).toEqual({
       id: loc.id,
       street1: "Torstraße",
@@ -133,13 +141,16 @@ describe("location CSV import: re-geocoding on re-import", () => {
 
     await importCsv({ csv: "locations-reimport-city.csv", as: editor });
 
-    const after = await locationByTitle("Kunsthalle Mitte");
-    if ((after!.address as any)?.city !== "Berlin-Mitte")
+    const after = expectFound(
+      await locationByTitle("Kunsthalle Mitte"),
+      "after"
+    );
+    if ((after.address as { city?: unknown } | null)?.city !== "Berlin-Mitte")
       throw new Error("setup: the city was not updated");
     expect({
       requests: here.requests.length,
-      lat: after!.lat,
-      lng: after!.lng,
+      lat: after.lat,
+      lng: after.lng,
     }).toEqual({
       requests: 1,
       lat: POINT_B.lat,
@@ -153,13 +164,18 @@ describe("location CSV import: re-geocoding on re-import", () => {
 
     await importCsv({ csv: "locations-reimport-street2.csv", as: editor });
 
-    const after = await locationByTitle("Kunsthalle Mitte");
-    if ((after!.address as any)?.street2 !== "Vorderhaus")
+    const after = expectFound(
+      await locationByTitle("Kunsthalle Mitte"),
+      "after"
+    );
+    if (
+      (after.address as { street2?: unknown } | null)?.street2 !== "Vorderhaus"
+    )
       throw new Error("setup: street 2 was not updated");
     expect({
       requests: here.requests.length,
-      lat: after!.lat,
-      lng: after!.lng,
+      lat: after.lat,
+      lng: after.lng,
     }).toEqual({
       requests: 1,
       lat: POINT_B.lat,
@@ -175,11 +191,14 @@ describe("location CSV import: re-geocoding on re-import", () => {
 
     // axios-retry: one failing request plus three retries
     expect(here.requests).toHaveLength(4);
-    const after = await locationByTitle("Kunsthalle Mitte");
+    const after = expectFound(
+      await locationByTitle("Kunsthalle Mitte"),
+      "after"
+    );
     expect({
-      street1: (after!.address as any)?.street1,
-      lat: after!.lat,
-      lng: after!.lng,
+      street1: (after.address as { street1?: unknown } | null)?.street1,
+      lat: after.lat,
+      lng: after.lng,
     }).toEqual({
       street1: "Torstraße",
       lat: loc.lat,

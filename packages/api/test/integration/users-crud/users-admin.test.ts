@@ -31,6 +31,7 @@ import {
   refreshCookieFor,
   updateInput,
 } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 const SCOPE = "backend";
 let mail: MailCapture;
@@ -80,9 +81,12 @@ describe("userCreate", () => {
         ownsContentOnDelete: i === 2,
         ownsSubmittedSuggestions: i === 3,
       });
-      const row = await testDb().user.findUnique({ where: { email } });
+      const row = expectFound(
+        await testDb().user.findUnique({ where: { email } }),
+        "user"
+      );
       expect(row?.password).not.toBe(`password-for-${role}`);
-      expect(await bcrypt.compare(`password-for-${role}`, row!.password)).toBe(
+      expect(await bcrypt.compare(`password-for-${role}`, row.password)).toBe(
         true
       );
       expect(row).toMatchObject({ emailVerified: false, acceptedTerms: true });
@@ -92,7 +96,7 @@ describe("userCreate", () => {
       expect(msg.text).toMatch(/token=[\w.-]+/);
 
       const session = await api.login(email, `password-for-${role}`);
-      expect(session.user.id).toBe(row!.id);
+      expect(session.user.id).toBe(row.id);
     }
   });
 
@@ -476,9 +480,12 @@ describe("userUpdate", () => {
       { as: admin }
     );
     expect(res.errors).toBeUndefined();
-    const access = await refreshWithCookie(api, cookie);
+    const access = expectFound(
+      await refreshWithCookie(api, cookie),
+      "refreshed access"
+    );
     expect(access).toBeTruthy();
-    expect(rolePayload(access!)).toBe("editor");
+    expect(rolePayload(access)).toBe("editor");
   });
 
   it("editor, contributor, user and anonymous callers are refused and nothing changes (U-B27)", async () => {

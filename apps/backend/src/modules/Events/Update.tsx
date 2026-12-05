@@ -7,12 +7,11 @@ import {
   backButtonAccessRules,
   updateButtonAccessRules,
 } from "~/config/moduleaccessrules";
-import type * as yup from "yup";
-import { object } from "yup";
+import { object, type AnyObjectSchema, type ObjectShape } from "yup";
 import { requiredChoiceShape } from "~/validation/rules";
 import pick from "lodash/pick";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
@@ -41,13 +40,14 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
 import {
   ModuleForm,
+  type EventQueryResult,
   eventPlaceFromFormValues,
   eventPlaceToFormValues,
 } from "./forms";
@@ -139,11 +139,13 @@ const eventAndContentAuthorsQueryGQL = gql`
   }
 `;
 
-const parseIncomingDates = (dates: any) => {
+type IncomingDate = { id?: number; date: string; begin: string; end: string };
+
+const parseIncomingDates = (dates: IncomingDate[] | null | undefined) => {
   if (!dates) return [];
 
   if (Array.isArray(dates))
-    return dates.reduce((acc, date) => {
+    return dates.reduce<Record<string, unknown>[]>((acc, date) => {
       try {
         acc.push({
           id: date.id,
@@ -151,7 +153,7 @@ const parseIncomingDates = (dates: any) => {
           begin: new Date(date.begin),
           end: new Date(date.end),
         });
-      } catch (err) {
+      } catch {
         // do nothing
       }
       return acc;
@@ -169,11 +171,10 @@ export const EventsUpdate = () => {
 
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
-  const [extendedValidationSchema, setExtendedValidationSchema] = useState(
-    ModuleEventUpdateSchema
-  );
+  const [extendedValidationSchema, setExtendedValidationSchema] =
+    useState<AnyObjectSchema>(ModuleEventUpdateSchema);
 
-  const { data, loading, error } = useQuery<any>(
+  const { data, loading, error } = useQuery<EventQueryResult>(
     eventAndContentAuthorsQueryGQL,
     {
       variables: {
@@ -194,7 +195,7 @@ export const EventsUpdate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(extendedValidationSchema),
     defaultValues: {
@@ -214,25 +215,24 @@ export const EventsUpdate = () => {
 
   useEffect(() => {
     // the place term checkboxes need the place taxonomies, so the form is filled once they are known
-    if (!data || !data.event || placeLoading) return;
+    if (!data?.event || placeLoading) return;
 
-    let moduleTerms = {};
+    const event = data.event;
+    const moduleTerms: Record<string, boolean> = {};
 
-    if (data?.moduleTaxonomies) {
-      const requiredModules = data.moduleTaxonomies.reduce(
-        (acc: any, m: any) => {
-          if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
-            return acc;
+    if (data.moduleTaxonomies) {
+      const requiredModules: ObjectShape = {};
+      for (const m of data.moduleTaxonomies) {
+        if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
+          continue;
 
-          const keys = m.terms.map((t: any) => `tax_${m.id}_${t.id}`);
+        const keys = m.terms.map((t) => `tax_${m.id}_${t.id}`);
 
-          return {
-            ...acc,
-            ...requiredChoiceShape(`tax_${m.id}`, keys),
-          };
-        },
-        {}
-      );
+        Object.assign(
+          requiredModules,
+          requiredChoiceShape(`tax_${m.id}`, keys)
+        );
+      }
 
       if (Object.keys(requiredModules).length > 0) {
         setExtendedValidationSchema(
@@ -245,14 +245,14 @@ export const EventsUpdate = () => {
         );
       }
 
-      moduleTerms = data.moduleTaxonomies.reduce((acc: any, m: any) => {
-        if (!Array.isArray(m.terms) || m.terms.length === 0) return acc;
+      for (const m of data.moduleTaxonomies) {
+        if (!Array.isArray(m.terms) || m.terms.length === 0) continue;
 
-        return {
-          ...acc,
-          ...mapDataToGroupOptions(data.event.terms, m.terms, `tax_${m.id}`),
-        };
-      }, {});
+        Object.assign(
+          moduleTerms,
+          mapDataToGroupOptions(event.terms, m.terms, `tax_${m.id}`)
+        );
+      }
     }
 
     reset(
@@ -278,10 +278,9 @@ export const EventsUpdate = () => {
         isImported: !!data.event.isImported,
         date: new Date("12/20/2021"),
         dates: parseIncomingDates(data?.event?.dates),
-        locationId:
-          data?.event?.locations && data?.event?.locations.length
-            ? data?.event?.locations[0].id
-            : 0,
+        locationId: data?.event?.locations?.length
+          ? data.event.locations[0].id
+          : 0,
         heroImage: data.event.heroImage?.id,
         heroImage_cropPosition: data.event.heroImage?.cropPosition,
         ...multiLangTranslationsJsonRHFormData(
@@ -299,16 +298,14 @@ export const EventsUpdate = () => {
     );
   }, [reset, data, config.activeLanguages, placeTaxonomies, placeLoading]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof extendedValidationSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
       if (appUser) {
         const heroImage =
           newData.heroImage &&
-          !isNaN(newData.heroImage) &&
+          !Number.isNaN(Number(newData.heroImage)) &&
           newData.heroImage > 0
             ? {
                 heroImage: {
@@ -317,7 +314,7 @@ export const EventsUpdate = () => {
                   },
                   update: {
                     cropPosition: newData.heroImage_cropPosition
-                      ? parseInt(newData.heroImage_cropPosition)
+                      ? parseInt(newData.heroImage_cropPosition, 10)
                       : 0,
                     ...multiLangImageMetaRHFormDataToJson(
                       newData,
@@ -330,21 +327,19 @@ export const EventsUpdate = () => {
               }
             : undefined;
 
-        let terms = [];
+        const terms: { id: number }[] = [];
         if (Array.isArray(data?.moduleTaxonomies)) {
-          terms = data?.moduleTaxonomies.reduce((acc: any, module: any) => {
+          for (const module of data.moduleTaxonomies) {
             if (Array.isArray(module.terms) && module.terms.length > 0) {
-              return [
-                ...acc,
+              terms.push(
                 ...mapGroupOptionsToData(
                   newData,
                   module.terms,
                   `tax_${module.id}`
-                ),
-              ];
+                )
+              );
             }
-            return acc;
-          }, []);
+          }
         }
 
         const primaryTerms = mapPrimaryTermsToData(
@@ -355,14 +350,10 @@ export const EventsUpdate = () => {
 
         // a primary term is always one of the event's terms
         if (primaryTerms?.primaryTerms?.set) {
-          terms = primaryTerms.primaryTerms.set.reduce(
-            (acc: any, term: any) => {
-              if (!acc.find((t: any) => t.id === term.id))
-                acc.push({ id: term.id });
-              return acc;
-            },
-            terms
-          );
+          for (const term of primaryTerms.primaryTerms.set) {
+            if (!terms.find((t) => t.id === term.id))
+              terms.push({ id: term.id });
+          }
         }
 
         const { data: saved, errors } = await firstMutation(
@@ -474,7 +465,7 @@ export const EventsUpdate = () => {
       isDisabled:
         !!error ||
         [PublishStatus.TRASHED, PublishStatus.DELETED].includes(
-          parseInt(watch("status") ?? "0")
+          parseInt(watch("status") ?? "0", 10)
         ),
     },
     {

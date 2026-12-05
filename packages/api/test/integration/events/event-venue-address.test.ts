@@ -93,7 +93,9 @@ describe("event venues in the public view", () => {
     expect(locations[0].id).toBe(venue.id);
     expect(locations[0].address).toMatchObject(ADDRESS);
     expect(
-      [...locations[0].terms].sort((a: any, b: any) => a.id - b.id)
+      [...locations[0].terms].sort(
+        (a: { id: number }, b: { id: number }) => a.id - b.id
+      )
     ).toEqual([
       { id: wheelchair.id, taxonomyId: tax.id, iconKey: "wheelchair" },
       { id: lift.id, taxonomyId: tax.id, iconKey: "lift" },
@@ -106,7 +108,9 @@ describe("event venues in the public view", () => {
 
     const res = await api.gql(EVENTS_VENUE_ADDRESS_QUERY);
     expect(res.errors).toBeUndefined();
-    const item = res.data?.events?.events.find((e: any) => e.id === ev.id);
+    const item = res.data?.events?.events.find(
+      (e: { id: number }) => e.id === ev.id
+    );
     expect(item?.locations).toHaveLength(1);
     expect(item.locations[0].id).toBe(venue.id);
     expect(item.locations[0].address).toMatchObject(ADDRESS);

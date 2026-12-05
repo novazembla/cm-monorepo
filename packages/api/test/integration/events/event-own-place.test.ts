@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { PublishStatus } from "@culturemap/core";
-import { startTestApi } from "../../support/api";
+import { startTestApi, type Session, type TestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import {
   EVENT_SUGGESTION_MUTATION,
@@ -105,8 +105,8 @@ const setup = async () => {
 };
 
 const create = async (
-  api: any,
-  editor: any,
+  api: TestApi,
+  editor: Session,
   slugDe: string,
   extra: Record<string, unknown>
 ) =>
@@ -119,7 +119,10 @@ const create = async (
   );
 
 /** an event of the editor, optionally with stored values, and the form state an admin sends back */
-const storedEvent = async (editor: any, data: Record<string, unknown> = {}) => {
+const storedEvent = async (
+  editor: Session,
+  data: Record<string, unknown> = {}
+) => {
   const event = await getFactories().event({
     ownerId: editor.user.id,
     status: PublishStatus.DRAFT,
@@ -130,8 +133,8 @@ const storedEvent = async (editor: any, data: Record<string, unknown> = {}) => {
 };
 
 const update = async (
-  api: any,
-  editor: any,
+  api: TestApi,
+  editor: Session,
   id: number,
   extra: Record<string, unknown>
 ) =>
@@ -181,9 +184,9 @@ describe("event own place", () => {
       lng: POINT.lng,
       fullAddress: FULL,
     });
-    expect(read.data.event.placeTerms.map((t: any) => t.id).sort()).toEqual(
-      [terms.institution, terms.audience].sort()
-    );
+    expect(
+      read.data.event.placeTerms.map((t: { id: number }) => t.id).sort()
+    ).toEqual([terms.institution, terms.audience].sort());
 
     const list = await api.gql(
       LIST_QUERY,
@@ -191,7 +194,9 @@ describe("event own place", () => {
       { as: editor }
     );
     expect(list.errors).toBeUndefined();
-    const item = list.data.events.events.find((e: any) => e.id === id);
+    const item = list.data.events.events.find(
+      (e: { id: number }) => e.id === id
+    );
     expect(item).toMatchObject({ hasOwnPlace: true, lat: POINT.lat });
     expect(item.placeTerms).toHaveLength(2);
   });
@@ -410,9 +415,9 @@ describe("event own place", () => {
       lng: POINT.lng,
       fullAddress: FULL,
     });
-    expect(readOn.data.event.placeTerms.map((t: any) => t.id)).toEqual([
-      terms.organisation,
-    ]);
+    expect(
+      readOn.data.event.placeTerms.map((t: { id: number }) => t.id)
+    ).toEqual([terms.organisation]);
   });
 
   it("hasOwnPlace null keeps the stored value, on create the default", async () => {

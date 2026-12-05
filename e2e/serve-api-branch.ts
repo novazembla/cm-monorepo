@@ -52,16 +52,18 @@ export function migrate(url: string): void {
 }
 
 /** Applies the site configuration and the rate limit; runs before `initializeExpressApp()`. */
-export async function configureApi(api: any): Promise<void> {
-  const cm: any = await import(
+export async function configureApi(api: {
+  config: { updateApiConfig(update: Record<string, unknown>): unknown };
+}): Promise<void> {
+  const cm = (await import(
     resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js")
-  );
+  )) as { default: Record<string, unknown> };
   api.config.updateApiConfig(cm.default);
   // the frontend's preview login from tests must not meet the production limit of 10 per minute
   api.config.updateApiConfig({ graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT });
 }
 
 /** Runs after `initializeExpressApp()` and the health routes, before `startApi()`. */
-export function afterExpress(_api: any): void {
+export function afterExpress(_api: unknown): void {
   // nothing to add on this branch
 }

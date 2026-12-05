@@ -4,8 +4,8 @@ export interface i18nTranslationProps {
   path: string;
   type: string;
   value?: boolean;
-  values?: any;
-  unknown?: any;
+  values?: unknown;
+  unknown?: unknown;
   length?: number;
   less?: number;
   more?: number;

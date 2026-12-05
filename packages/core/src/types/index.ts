@@ -1,5 +1,7 @@
-export type PartialRecord<K extends keyof any, T> = {
-  [P in K]?: T;
+export * from "./settings.js";
+
+export type PartialRecord<K extends PropertyKey, V> = {
+  [P in K]?: V;
 };
 
 export type Complete<T> = {
@@ -39,7 +41,7 @@ export type ApiImageMetaInformation = {
   originalFileUrl: string;
   originalFilePath: string;
   imageType: ApiImageSizeInfoType;
-  mimeType: any;
+  mimeType: string;
   size: number;
   availableSizes?: Record<string, ApiImageSizeInfo>;
 };
@@ -49,6 +51,6 @@ export type ApiFileMetaInformation = {
   originalFileName: string;
   originalFileUrl: string;
   originalFilePath: string;
-  mimeType: any;
+  mimeType: string;
   size: number;
 };

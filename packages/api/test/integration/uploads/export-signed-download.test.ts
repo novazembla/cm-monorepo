@@ -16,6 +16,7 @@ import {
   readExportSheet,
   runExport,
 } from "../xlsx-export/helpers";
+import { expectFound } from "../../support/graphql-result";
 
 type Signing = typeof import("../../../src/uploads/exportDownload");
 
@@ -29,7 +30,10 @@ async function exportedFile() {
   expect(await runExport(id)).toBeNull();
   const { fileName } = await readExportSheet(id);
   const row = await exportRow(id);
-  const url = new URL((row?.file?.meta as any).originalFileUrl as string);
+  const meta = expectFound(row?.file, "export file").meta as {
+    originalFileUrl: string;
+  };
+  const url = new URL(meta.originalFileUrl);
   return { api, fileName, url, pathAndQuery: `${url.pathname}${url.search}` };
 }
 
@@ -61,7 +65,7 @@ describe("signed export downloads", () => {
         new Date(Date.now() + 3_600_000)
       )
     );
-    const tampered = `${url.pathname}?expires=${url.searchParams.get("expires")}&signature=${url.searchParams.get("signature")!.slice(0, -2)}xx`;
+    const tampered = `${url.pathname}?expires=${url.searchParams.get("expires")}&signature=${expectFound(url.searchParams.get("signature"), "tampered").slice(0, -2)}xx`;
     const longer = `${url.pathname}?expires=${Number(url.searchParams.get("expires")) + 1000}&signature=${url.searchParams.get("signature")}`;
 
     const paths = [

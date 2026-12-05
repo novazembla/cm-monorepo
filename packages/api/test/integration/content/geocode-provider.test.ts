@@ -22,7 +22,7 @@ describe("geocode and the configured provider", () => {
       config: {
         ...geocoderConfig(nominatim, komoot),
         geoCodingProvider: { autocomplete: "komoot", import: "komoot" },
-      } as any,
+      },
     });
 
     const res = await api.gql(GEOCODE, { q: "Unter den Linden 1" });

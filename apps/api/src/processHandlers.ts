@@ -6,6 +6,6 @@
  */
 export const installProcessHandlers = (proc: NodeJS.Process = process) => {
   proc.on("exit", (code) => {
-    console.log("Process exited with code: ".concat(code as any));
+    console.log(`Process exited with code: ${code}`);
   });
 };

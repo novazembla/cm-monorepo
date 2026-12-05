@@ -2,12 +2,17 @@ import { pageUpdateMutationGQL } from "@culturemap/core";
 import { useMutation } from "@apollo/client/react";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 
+type PageUpdateResult = { pageUpdate: { id: number; status: number } };
+
 export const usePageUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(pageUpdateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<
+    PageUpdateResult,
+    { id: number; data: Record<string, unknown> }
+  >(pageUpdateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
-  const execute = (id: number, data: any) => {
+  const execute = (id: number, data: Record<string, unknown>) => {
     return mutation({
       variables: {
         id,

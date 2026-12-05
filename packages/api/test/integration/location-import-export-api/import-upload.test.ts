@@ -21,6 +21,7 @@ import {
   csvFilesInSandbox,
   importState,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 async function editorWithLocationImport(lang: "de" | "en") {
   const api = await startTestApi();
@@ -58,9 +59,9 @@ describe("POST /import with a location import", () => {
       ownerId: editor.user.id,
       status: FileStatus.UPLOADED,
     });
-    expect((file?.meta as any)?.originalFilePath).toMatch(
-      /\/csv\/\d{4}\/\d{1,2}\/[^/]+\.csv$/
-    );
+    expect(
+      (file?.meta as { originalFilePath?: string } | null)?.originalFilePath
+    ).toMatch(/\/csv\/\d{4}\/\d{1,2}\/[^/]+\.csv$/);
 
     const state = await importState(importId);
     expect(state).toMatchObject({
@@ -125,7 +126,11 @@ describe("POST /import with a location import", () => {
     const state = await importState(importId);
     expect(state?.status).toBe(DataImportStatus.ASSIGN);
     expect(state?.warnings).toEqual(expectedWarnings);
-    expect((state?.mapping as any[]).map((m) => m.headerKey)).toEqual([
+    expect(
+      (
+        expectFound(state, "import state").mapping as { headerKey: string }[]
+      ).map((m) => m.headerKey)
+    ).toEqual([
       "title-de",
       "description-de",
       "tax-type-1",

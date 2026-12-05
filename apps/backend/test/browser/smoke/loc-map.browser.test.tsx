@@ -204,11 +204,13 @@ describe("Locations harness smoke: list handlers", () => {
         id: 21,
       });
 
-      const created = await r.apollo.client.mutate<any>({
+      const created = await r.apollo.client.mutate<{
+        locationCreate: { id: number };
+      }>({
         mutation: locationCreateMutationGQL,
         variables: { data: { status: 1 } },
       });
-      expect(created.data.locationCreate.id).toBe(99);
+      expect(created.data?.locationCreate.id).toBe(99);
 
       // every operation the screen sent had a handler
       const handled = new Set(Object.keys(handlers));

@@ -51,9 +51,9 @@ export async function cronDbClearItems() {
         `[CRON:dbClearItems]: Purged ${removed.length} highlight(s) from homepage settings`
       );
     logger.info("[CRON:dbClearItems]: ran cron job");
-  } catch (Err: any) {
+  } catch (Err) {
     logger.error(
-      `[CRON:dbClearItems]: Failed to run cron job. ${Err.name} ${Err.message}`
+      `[CRON:dbClearItems]: Failed to run cron job. ${(Err as Error).name} ${(Err as Error).message}`
     );
   }
 }

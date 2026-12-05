@@ -48,7 +48,7 @@ describe("WP0 smoke: browser", () => {
       }
     `;
     const Comp = () => {
-      const { data } = useQuery<any>(Q, {
+      const { data } = useQuery<{ events?: { totalCount?: number } }>(Q, {
         variables: { where: { status: 4 } },
       });
       return <p>Total: {data?.events?.totalCount ?? "…"}</p>;

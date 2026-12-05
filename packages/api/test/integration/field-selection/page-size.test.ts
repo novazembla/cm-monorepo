@@ -29,7 +29,8 @@ async function seeded(kind: (typeof KINDS)[number]) {
 }
 
 describe.each(KINDS)("$root: page size", (kind) => {
-  const rows = (res: { data: any }) => res.data[kind.root][kind.root];
+  const rows = (res: { data: Record<string, Record<string, unknown>> }) =>
+    res.data[kind.root][kind.root];
 
   it("a pageSize written into the document is used", async () => {
     const { api, as } = await seeded(kind);

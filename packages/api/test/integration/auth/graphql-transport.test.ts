@@ -14,6 +14,14 @@ import { startTestApi } from "../../support/api";
 const EVIL = "https://evil.example";
 const QUERY = "{ events { totalCount } }";
 
+interface TransportBody {
+  data?: {
+    events?: { totalCount?: number };
+    __schema?: { queryType?: { name?: string } };
+  };
+  errors?: { message?: string; extensions?: { code?: string } }[];
+}
+
 const post = async (body: string, headers: Record<string, string>) => {
   const api = await startTestApi();
   const res = await fetch(`${api.url}/graphql`, {
@@ -22,7 +30,7 @@ const post = async (body: string, headers: Record<string, string>) => {
     body,
   });
   const text = await res.text();
-  let json: any;
+  let json: TransportBody | undefined;
   try {
     json = JSON.parse(text);
   } catch {

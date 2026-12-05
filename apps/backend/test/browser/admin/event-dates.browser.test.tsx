@@ -7,9 +7,15 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
+import {
+  FormProvider,
+  useForm,
+  type FieldValues,
+  type UseFormReturn,
+} from "react-hook-form";
 import { EventsUpdate } from "~/modules/Events/Update";
 import { ModuleEventCreateSchema, ModuleForm } from "~/modules/Events/forms";
+import type { GqlVariables } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   BUG_ASSERT,
@@ -18,7 +24,7 @@ import {
   updateRoute,
 } from "../events/fixtures";
 
-const okUpdate = (vars: Record<string, any>) => ({
+const okUpdate = (vars: GqlVariables) => ({
   data: { eventUpdate: { id: vars.id } },
 });
 
@@ -43,9 +49,9 @@ const titleDe = () => page.getByRole("textbox", { name: "Title (de)" });
  * form's values between user actions (the screens only expose them on submit).
  */
 const renderFormWithRow = (row: { date: Date; begin: Date; end: Date }) => {
-  const form: { current?: UseFormReturn<any> } = {};
+  const form: { current?: UseFormReturn<FieldValues> } = {};
   const Harness = () => {
-    const methods = useForm<any>({
+    const methods = useForm<FieldValues>({
       defaultValues: { dates: [{ id: 1, ...row }] },
     });
     form.current = methods;

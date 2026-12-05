@@ -9,7 +9,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
-import type { AnyObjectSchema } from "yup";
+import type { AnyObjectSchema, ValidationError } from "yup";
 import {
   ROWS,
   expectField,
@@ -29,7 +29,9 @@ let defaultLanguage: string;
 let otherLanguage: string;
 
 beforeAll(async () => {
-  (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
+  (globalThis as unknown as { DOMParser?: unknown }).DOMParser ??= new JSDOM(
+    ""
+  ).window.DOMParser;
   await import("~/config/translations");
   ({ defaultLanguage } = await import("~/config/internationalization"));
   otherLanguage = defaultLanguage === "de" ? "en" : "de";
@@ -149,14 +151,14 @@ describe("Dashboard validation schema", () => {
   });
 
   it("highlights: a row without an item is refused with the required message at that row's item", async () => {
-    const err: any = await Dashboard.validate(
+    const err: ValidationError = await Dashboard.validate(
       {
         ...base(),
         highlights: [{ type: "event", id: 12 }, { type: "event" }],
       },
       { abortEarly: false }
     ).catch((e) => e);
-    expect(err.inner.map((e: any) => [e.path, e.message])).toEqual([
+    expect(err.inner.map((e) => [e.path, e.message])).toEqual([
       ["highlights[1].item", "validation.mixed.required"],
     ]);
   });
@@ -179,13 +181,11 @@ describe("Dashboard validation schema", () => {
   });
 
   it("an empty form reports the default language's statement and the mission statement page", async () => {
-    const err: any = await Dashboard.validate(
+    const err: ValidationError = await Dashboard.validate(
       { highlights: [{ type: "event", id: 12 }] },
       { abortEarly: false }
     ).catch((e) => e);
-    expect(
-      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
-    ).toEqual(
+    expect([...new Set(err.inner.map((e) => e.path))].sort()).toEqual(
       ["missionStatementPage", `missionStatement_${defaultLanguage}`].sort()
     );
   });

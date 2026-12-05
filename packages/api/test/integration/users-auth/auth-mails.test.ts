@@ -35,6 +35,7 @@ import {
   AUTH_VERIFY_EMAIL,
 } from "../auth/documents";
 import { bodyOf, settleTokenDeletes } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 let mail: MailCapture;
 
@@ -90,20 +91,23 @@ describe("authPasswordRequest mail", () => {
     expect(res.data.authPasswordRequest.result).toBe(true);
 
     // the token is made after the answer
-    const row = await vi.waitFor(async () => {
-      const found = await testDb().token.findFirst({
-        where: { userId: editor.id, type: "resetPassword" },
-      });
-      expect(found).toBeTruthy();
-      return found;
-    });
-    const minutes = (row!.expires.getTime() - Date.now()) / 60_000;
+    const row = expectFound(
+      await vi.waitFor(async () => {
+        const found = await testDb().token.findFirst({
+          where: { userId: editor.id, type: "resetPassword" },
+        });
+        expect(found).toBeTruthy();
+        return found;
+      }),
+      "row"
+    );
+    const minutes = (row.expires.getTime() - Date.now()) / 60_000;
     expect(Math.abs(minutes - 240)).toBeLessThan(2);
 
     const [msg] = await mail.waitFor(editor.email);
     expect(msg.to).toEqual([editor.email]);
     expect(msg.text).toContain(
-      `${await backendUrl()}/reset-password/?token=${row!.token}`
+      `${await backendUrl()}/reset-password/?token=${row.token}`
     );
   });
 
@@ -145,13 +149,16 @@ describe("authPasswordRequest mail", () => {
       })
     ).toBe(2);
 
-    const first = await testDb().token.findFirst({
-      where: { userId: editor.id, type: "resetPassword" },
-      orderBy: { id: "asc" },
-    });
+    const first = expectFound(
+      await testDb().token.findFirst({
+        where: { userId: editor.id, type: "resetPassword" },
+        orderBy: { id: "asc" },
+      }),
+      "first"
+    );
     const res = await settleTokenDeletes(() =>
       api.gql(
-        `mutation { authPasswordReset(password: "a-new-password-1", token: "${first!.token}") { result } }`
+        `mutation { authPasswordReset(password: "a-new-password-1", token: "${first.token}") { result } }`
       )
     );
     expect(res.data.authPasswordReset.result).toBe(true);
@@ -196,10 +203,13 @@ describe("authPasswordRequest mail", () => {
       answer.timedOut ? "no answer within 2 s" : answer.value.data
     ).toEqual({ authPasswordRequest: { result: true } });
     const [msg] = await mail.waitFor(editor.email);
-    const row = await testDb().token.findFirst({
-      where: { userId: editor.id, type: "resetPassword" },
-    });
-    expect(msg.text).toContain(`/reset-password/?token=${row!.token}`);
+    const row = expectFound(
+      await testDb().token.findFirst({
+        where: { userId: editor.id, type: "resetPassword" },
+      }),
+      "row"
+    );
+    expect(msg.text).toContain(`/reset-password/?token=${row.token}`);
   });
 
   it("a failing mail transport still answers true (U-A24)", async () => {
@@ -249,13 +259,16 @@ describe("authRequestEmailVerificationEmail mail", () => {
       expect(res.errors).toBeUndefined();
       expect(res.data.authRequestEmailVerificationEmail.result).toBe(true);
 
-      const row = await testDb().token.findFirst({
-        where: { userId: user.id, type: "verifyEmail" },
-      });
+      const row = expectFound(
+        await testDb().token.findFirst({
+          where: { userId: user.id, type: "verifyEmail" },
+        }),
+        "row"
+      );
       expect(row).toBeTruthy();
       const [msg] = await mail.waitFor(user.email);
       expect(msg.text).toContain(
-        `${await backendUrl()}/email-confirmation/?token=${row!.token}`
+        `${await backendUrl()}/email-confirmation/?token=${row.token}`
       );
       expect(msg.subject).toBe("[test] Please verify your email");
     }
@@ -290,7 +303,9 @@ describe("authRequestEmailVerificationEmail mail", () => {
     );
     const [msg] = await mail.waitFor(u.email);
     const res = await settleTokenDeletes(() =>
-      api.gql(AUTH_VERIFY_EMAIL, { token: tokenOf(msg.text)! })
+      api.gql(AUTH_VERIFY_EMAIL, {
+        token: expectFound(tokenOf(msg.text), "tokenOf(msg.text)"),
+      })
     );
     expect(res.data.authVerifyEmail.result).toBe(true);
     expect(
@@ -328,9 +343,12 @@ describe("userSignup mail", () => {
     const res = await api.gql(USER_SIGNUP, { scope: "backend", data });
     expect(res.errors).toBeUndefined();
 
-    const user = await testDb().user.findUnique({
-      where: { email: data.email },
-    });
+    const user = expectFound(
+      await testDb().user.findUnique({
+        where: { email: data.email },
+      }),
+      "user"
+    );
     expect(user).toMatchObject({
       role: "user",
       emailVerified: false,
@@ -338,11 +356,11 @@ describe("userSignup mail", () => {
       firstName: "Neu",
       lastName: "Nutzer",
     });
-    expect(user!.password).not.toBe(data.password);
-    expect(await bcrypt.compare(data.password, user!.password)).toBe(true);
+    expect(user.password).not.toBe(data.password);
+    expect(await bcrypt.compare(data.password, user.password)).toBe(true);
 
     const tokens = res.data.userSignup.tokens;
-    expect(res.data.userSignup.user.id).toBe(user!.id);
+    expect(res.data.userSignup.user.id).toBe(user.id);
     expect(tokens.access.token).toBeTruthy();
     expect(tokens.preview.token).toBeTruthy();
     expect(tokens.refresh.expires).toBeTruthy();
@@ -355,15 +373,17 @@ describe("userSignup mail", () => {
       `${await backendUrl()}/email-confirmation/?token=`
     );
     const verified = await settleTokenDeletes(() =>
-      api.gql(AUTH_VERIFY_EMAIL, { token: tokenOf(msg.text)! })
+      api.gql(AUTH_VERIFY_EMAIL, {
+        token: expectFound(tokenOf(msg.text), "tokenOf(msg.text)"),
+      })
     );
     expect(verified.data.authVerifyEmail.result).toBe(true);
     expect(
-      (await testDb().user.findUnique({ where: { id: user!.id } }))
+      (await testDb().user.findUnique({ where: { id: user.id } }))
         ?.emailVerified
     ).toBe(true);
 
-    expect((await api.login(data.email, data.password)).user.id).toBe(user!.id);
+    expect((await api.login(data.email, data.password)).user.id).toBe(user.id);
   });
 
   it("with public registration off the signup is refused as Not authorized / UNAUTHENTICATED, creates no user and sends no mail (U-A43)", async () => {

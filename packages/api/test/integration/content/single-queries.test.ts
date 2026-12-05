@@ -9,6 +9,7 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import { contentPage, contentTour } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 describe("the 404 answer used as reference", () => {
   it("event(id) of a missing event (editor) answers Not found", async () => {
@@ -151,19 +152,22 @@ describe("setting(id)", () => {
   it("setting(id) gives an administrator the stored setting", async () => {
     const api = await startTestApi();
     const admin = await api.loginAs("administrator");
-    const row = await testDb().setting.findUnique({
-      where: { key: "taxMapping" },
-    });
+    const row = expectFound(
+      await testDb().setting.findUnique({
+        where: { key: "taxMapping" },
+      }),
+      "row"
+    );
 
     const res = await api.gql(
       "query ($id: Int!) { setting(id: $id) { id key value } }",
-      { id: row!.id },
+      { id: row.id },
       { as: admin }
     );
     expect(res.errors).toBeUndefined();
     // the field is declared as a list; the answer holds exactly the requested row
     expect([res.data?.setting].flat()).toEqual([
-      { id: row!.id, key: "taxMapping", value: row!.value },
+      { id: row.id, key: "taxMapping", value: row.value },
     ]);
   });
 });

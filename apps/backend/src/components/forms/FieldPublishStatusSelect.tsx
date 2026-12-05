@@ -1,5 +1,5 @@
 import { useFormContext, useWatch, Controller } from "react-hook-form";
-import { PublishStatus, PermissionNames } from "@culturemap/core";
+import { PublishStatus, type PermissionNames } from "@culturemap/core";
 import type { AppSubjectName } from "@culturemap/core";
 import { useTranslation } from "react-i18next";
 

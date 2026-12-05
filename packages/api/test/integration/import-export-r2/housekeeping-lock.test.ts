@@ -23,18 +23,21 @@ const spawned = vi.hoisted(() => [] as { cmd: string; args: string[] }[]);
 
 const fakeSpawn = (cmd: string, args: string[]) => {
   spawned.push({ cmd, args });
-  const child: any = new EventEmitter();
+  const child = new EventEmitter() as EventEmitter & {
+    unref: () => void;
+    pid: number;
+  };
   child.unref = () => undefined;
   child.pid = 0;
   return child;
 };
 
 vi.mock("child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 vi.mock("node:child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 
@@ -46,7 +49,10 @@ const housekeeping = () =>
 /** Starts two job runs, holds the first one's `findFirst` on `delegate`, lets the other finish, then releases. */
 async function twoOverlappingRuns(delegate: object) {
   const cron = await housekeeping();
-  const hold = holdCall(delegate as any, "findFirst");
+  const hold = holdCall(
+    delegate as { findFirst: (...args: unknown[]) => unknown },
+    "findFirst"
+  );
   const first = cron.cronDbHouseKeepingRun();
   const second = cron.cronDbHouseKeepingRun();
   // today only the run that is not held can finish now; after a fix that serialises the job

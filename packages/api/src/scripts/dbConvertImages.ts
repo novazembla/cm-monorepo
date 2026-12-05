@@ -15,8 +15,14 @@ import type { ApiPrismaClient } from "../db/client.js";
 import { createPrismaClient } from "../db/client.js";
 import { runJobCli } from "./lib/jobRun.js";
 
+/** The part of the image meta data that locates the original and its sizes on disk. */
+type ImageFileMeta = Pick<
+  ApiImageMetaInformation,
+  "uploadFolder" | "originalFilePath"
+>;
+
 /** the upload folder is stored with a leading slash by uploads; the URL and the path are built with exactly one slash either way */
-const sizeLocation = (imageMeta: any, newImgFileName: string) => {
+const sizeLocation = (imageMeta: ImageFileMeta, newImgFileName: string) => {
   const apiConfig = getApiConfig();
   const folder = String(imageMeta.uploadFolder).replace(/^\/+|\/+$/g, "");
   return {
@@ -28,7 +34,7 @@ const sizeLocation = (imageMeta: any, newImgFileName: string) => {
 const createImageSizeWebP = async (
   size: ApiImageFormatInfo,
   nanoid: string,
-  imageMeta: any
+  imageMeta: ImageFileMeta
 ): Promise<ApiImageSizeInfo> => {
   return new Promise((resolve, reject) => {
     const newImgFileName = `${nanoid}-${size.width}-${size.height}.webp`;
@@ -61,7 +67,7 @@ const createImageSizeWebP = async (
 const createImageSizeJpg = async (
   size: ApiImageFormatInfo,
   nanoid: string,
-  imageMeta: any
+  imageMeta: ImageFileMeta
 ): Promise<ApiImageSizeInfo> => {
   return new Promise((resolve, reject) => {
     const newImgFileName = `${nanoid}-${size.width}-${size.height}.jpg`;
@@ -148,14 +154,13 @@ const convertImage = async (
         isJpg: originalImageMetaData.format === "jpeg",
         isWebP: originalImageMetaData.format === "webp",
       },
-      ...processedSizesMetaInfo.reduce(
-        (acc: object, sizeMetaInfo: ApiImageSizeInfo) => ({
-          ...acc,
-          [`${sizeMetaInfo.width}-${sizeMetaInfo.height}-${
+      ...Object.fromEntries(
+        processedSizesMetaInfo.map((sizeMetaInfo) => [
+          `${sizeMetaInfo.width}-${sizeMetaInfo.height}-${
             sizeMetaInfo.isWebP ? "webp" : "jpg"
-          }`]: sizeMetaInfo,
-        }),
-        {}
+          }`,
+          sizeMetaInfo,
+        ])
       ),
     },
   };
@@ -210,9 +215,9 @@ const doChores = async () => {
           try {
             await convertImage(prisma, image);
             count += 1;
-          } catch (err: any) {
+          } catch (err) {
             logger.error(
-              `[WORKER:DbConvertImages]: Image ${image.id} could not be converted. ${err?.name} ${err?.message}`
+              `[WORKER:DbConvertImages]: Image ${image.id} could not be converted. ${(err as Error | undefined)?.name} ${(err as Error | undefined)?.message}`
             );
             try {
               await prisma.image.update({
@@ -229,9 +234,9 @@ const doChores = async () => {
 
     logger.info(`[WORKER:DbConvertImages]: Processed ${count} images`);
     logger.info("DbConvertImages: done");
-  } catch (Err: any) {
+  } catch (Err) {
     logger.error(
-      `[WORKER:DbConvertImages]: Failed to run worker. ${Err.name} ${Err.message}`
+      `[WORKER:DbConvertImages]: Failed to run worker. ${(Err as Error).name} ${(Err as Error).message}`
     );
     throw Err;
   } finally {

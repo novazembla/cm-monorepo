@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { Login } from "~/pages/Login/Login";
+import type { GqlHandlers } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import { textbox } from "../form-messages-other/helpers";
 
@@ -16,7 +17,7 @@ const byId = (id: string) =>
   page.elementLocator(document.getElementById(id) as HTMLElement);
 
 const renderLogin = (
-  handlers: Record<string, any> = {},
+  handlers: GqlHandlers = {},
   config: Record<string, unknown> = {}
 ) =>
   renderWithProviders(<Login />, {

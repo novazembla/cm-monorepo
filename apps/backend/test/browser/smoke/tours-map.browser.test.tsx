@@ -91,9 +91,9 @@ describe("Tours harness smoke: Update screen with the real map", () => {
     expect(id).toBe(31);
     expect(data.title).toEqual({ de: "Rundgang Mitte", en: "Walk Mitte" });
     expect(data.path.type).toBe("FeatureCollection");
-    expect(data.path.features.map((f: any) => f.geometry)).toEqual(
-      TOUR_PATH.features.map((f) => f.geometry)
-    );
+    expect(
+      data.path.features.map((f: { geometry: unknown }) => f.geometry)
+    ).toEqual(TOUR_PATH.features.map((f) => f.geometry));
     expect(unhandled(r, handlers)).toEqual([]);
   });
 

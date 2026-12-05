@@ -3,6 +3,7 @@ import {
   imageGetUploadInfo,
   suggestionImageCreate,
 } from "../services/serviceImage.js";
+import { sessionApiUser } from "../uploads/createUploadRoute.js";
 import type { UploadRouteSpec } from "../uploads/createUploadRoute.js";
 import { imageClaimKey } from "../utils/imageClaimKey.js";
 import { toPublicImageMeta } from "../utils/imageMeta.js";
@@ -39,7 +40,7 @@ export const imageUploadSpec: UploadRouteSpec<ImageAnswer> = {
   handle: async ({ caller, file, connectWith, keep }) => {
     const image = await imageCreate(
       caller.ability,
-      caller.apiUser!.id,
+      sessionApiUser(caller).id,
       file.nanoid,
       createImageMetaInfo(file, "normal"),
       "image",
@@ -61,7 +62,7 @@ export const profileImageUploadSpec: UploadRouteSpec<ImageAnswer> = {
   handle: async ({ caller, file, keep }) => {
     const image = await imageCreate(
       caller.ability,
-      caller.apiUser!.id,
+      sessionApiUser(caller).id,
       file.nanoid,
       createImageMetaInfo(file, "square"),
       "profile"

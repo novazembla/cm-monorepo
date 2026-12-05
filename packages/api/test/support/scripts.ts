@@ -27,6 +27,7 @@
  * runs do not pile up listeners.
  */
 import { vi } from "vitest";
+import type { ApiConfigOverwrite } from "../../src/config";
 
 export type ScriptName =
   | "import.berlin.de.calendar"
@@ -39,25 +40,27 @@ export type ScriptName =
   | "settings.homepage.highlights.clear" // no argv
   | "dev-seed"; // dev seed src/db/seed/dev/index.ts, argv ["--reset", "--skip-image-conversion"?]
 
-const loaders: Record<
-  ScriptName,
-  () => Promise<{ run: (argv?: string[]) => Promise<unknown> }>
-> = {
+type ScriptModule = { run: (argv?: string[]) => Promise<unknown> };
+// the scripts' run() signatures differ; the runner calls them with argv or none
+const asScript = (loaded: Promise<unknown>) => loaded as Promise<ScriptModule>;
+
+const loaders: Record<ScriptName, () => Promise<ScriptModule>> = {
   "import.berlin.de.calendar": () =>
-    import("../../src/scripts/import.berlin.de.calendar") as any,
+    asScript(import("../../src/scripts/import.berlin.de.calendar")),
   processEventDataImportFile: () =>
-    import("../../src/scripts/processEventDataImportFile") as any,
+    asScript(import("../../src/scripts/processEventDataImportFile")),
   processEventDataExportFile: () =>
-    import("../../src/scripts/processEventDataExportFile") as any,
+    asScript(import("../../src/scripts/processEventDataExportFile")),
   processLocationDataImportFile: () =>
-    import("../../src/scripts/processLocationDataImportFile") as any,
+    asScript(import("../../src/scripts/processLocationDataImportFile")),
   processLocationDataExportFile: () =>
-    import("../../src/scripts/processLocationDataExportFile") as any,
-  generateSitemaps: () => import("../../src/scripts/generateSitemaps") as any,
-  dbConvertImages: () => import("../../src/scripts/dbConvertImages") as any,
+    asScript(import("../../src/scripts/processLocationDataExportFile")),
+  generateSitemaps: () =>
+    asScript(import("../../src/scripts/generateSitemaps")),
+  dbConvertImages: () => asScript(import("../../src/scripts/dbConvertImages")),
   "settings.homepage.highlights.clear": () =>
-    import("../../src/scripts/settings.homepage.highlights.clear") as any,
-  "dev-seed": () => import("../../src/db/seed/dev/index") as any,
+    asScript(import("../../src/scripts/settings.homepage.highlights.clear")),
+  "dev-seed": () => asScript(import("../../src/db/seed/dev/index")),
 };
 
 export interface RunScriptOptions {
@@ -83,7 +86,7 @@ export async function runScript(
     "beforeExit",
   ] as const;
   const listenersBefore = new Map(
-    watched.map((e) => [e, new Set(process.listeners(e as any))])
+    watched.map((e) => [e, new Set(process.listeners(e))])
   );
   const saved: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(opts.env ?? {})) {
@@ -95,7 +98,7 @@ export async function runScript(
     vi.resetModules();
     if (opts.config) {
       const config = await import("../../src/config");
-      config.updateApiConfig(opts.config as any);
+      config.updateApiConfig(opts.config as unknown as ApiConfigOverwrite);
     }
     const mod = await loader();
     if (typeof mod.run !== "function")
@@ -113,9 +116,8 @@ export async function runScript(
     // test does not pick up e.g. a db.url injected for this run
     vi.resetModules();
     for (const e of watched) {
-      for (const l of process.listeners(e as any)) {
-        if (!listenersBefore.get(e)!.has(l))
-          process.removeListener(e as any, l as any);
+      for (const l of process.listeners(e)) {
+        if (!listenersBefore.get(e)?.has(l)) process.removeListener(e, l);
       }
     }
     for (const [k, v] of Object.entries(saved)) {

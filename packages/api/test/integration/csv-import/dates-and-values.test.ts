@@ -14,6 +14,7 @@ import {
   readImport,
   runImportSettled,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 describe("CSV import: dates and values", () => {
   it("CSV-c7 stores one range, several ranges and ranges separated by ',\\n' (export format); first/last event date set", async () => {
@@ -23,9 +24,9 @@ describe("CSV import: dates and values", () => {
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.errors).toEqual([]);
 
-    const one = await eventByTitle("One Range");
+    const one = expectFound(await eventByTitle("One Range"), "one");
     expect(
-      one!.dates.map((d) => [iso(d.date), iso(d.begin), iso(d.end)])
+      one.dates.map((d) => [iso(d.date), iso(d.begin), iso(d.end)])
     ).toEqual([
       [
         "2030-07-01T08:00:00.000Z",
@@ -33,28 +34,28 @@ describe("CSV import: dates and values", () => {
         "2030-07-01T10:00:00.000Z",
       ],
     ]);
-    expect([iso(one!.firstEventDate), iso(one!.lastEventDate)]).toEqual([
+    expect([iso(one.firstEventDate), iso(one.lastEventDate)]).toEqual([
       "2030-07-01T08:00:00.000Z",
       "2030-07-01T08:00:00.000Z",
     ]);
 
-    const three = await eventByTitle("Three Ranges");
-    expect(three!.dates.map((d) => [iso(d.begin), iso(d.end)])).toEqual([
+    const three = expectFound(await eventByTitle("Three Ranges"), "three");
+    expect(three.dates.map((d) => [iso(d.begin), iso(d.end)])).toEqual([
       ["2030-07-03T08:00:00.000Z", "2030-07-03T10:00:00.000Z"],
       ["2030-07-04T18:00:00.000Z", "2030-07-04T20:00:00.000Z"],
       ["2030-07-05T08:00:00.000Z", "2030-07-05T10:00:00.000Z"],
     ]);
-    expect([iso(three!.firstEventDate), iso(three!.lastEventDate)]).toEqual([
+    expect([iso(three.firstEventDate), iso(three.lastEventDate)]).toEqual([
       "2030-07-03T08:00:00.000Z",
       "2030-07-05T08:00:00.000Z",
     ]);
 
-    const exp = await eventByTitle("Export Format");
-    expect(exp!.dates.map((d) => [iso(d.begin), iso(d.end)])).toEqual([
+    const exp = expectFound(await eventByTitle("Export Format"), "exp");
+    expect(exp.dates.map((d) => [iso(d.begin), iso(d.end)])).toEqual([
       ["2030-07-10T08:00:00.000Z", "2030-07-10T10:00:00.000Z"],
       ["2030-07-11T08:00:00.000Z", "2030-07-11T10:00:00.000Z"],
     ]);
-    expect([iso(exp!.firstEventDate), iso(exp!.lastEventDate)]).toEqual([
+    expect([iso(exp.firstEventDate), iso(exp.lastEventDate)]).toEqual([
       "2030-07-10T08:00:00.000Z",
       "2030-07-11T08:00:00.000Z",
     ]);
@@ -71,9 +72,9 @@ describe("CSV import: dates and values", () => {
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.errors).toEqual([]);
     expect(result.warnings).toEqual([]);
-    const ev = await eventByTitle("Bad Separator");
+    const ev = expectFound(await eventByTitle("Bad Separator"), "ev");
     expect(ev).not.toBeNull();
-    expect(ev!.dates.map((d) => [iso(d.begin), iso(d.end)])).toEqual([
+    expect(ev.dates.map((d) => [iso(d.begin), iso(d.end)])).toEqual([
       ["2030-07-02T08:00:00.000Z", "2030-07-02T10:00:00.000Z"],
     ]);
   });
@@ -107,8 +108,8 @@ describe("CSV import: dates and values", () => {
     });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
-    const ev = await eventByTitle("No Offset");
-    expect(ev!.dates.map((d) => [iso(d.begin), iso(d.end)])).toEqual([
+    const ev = expectFound(await eventByTitle("No Offset"), "ev");
+    expect(ev.dates.map((d) => [iso(d.begin), iso(d.end)])).toEqual([
       ["2030-05-01T08:00:00.000Z", "2030-05-01T10:00:00.000Z"],
     ]);
   });

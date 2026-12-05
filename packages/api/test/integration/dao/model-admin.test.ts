@@ -120,9 +120,9 @@ describe("a caller without any rule", () => {
           model.getById(denyAll(), ids[index])
         ).rejects.toMatchObject({ message: "Not found", statusCode: 404 });
       }
-      spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
     } finally {
-      spies.forEach((spy) => spy.mockRestore());
+      for (const spy of spies) spy.mockRestore();
     }
   });
 });

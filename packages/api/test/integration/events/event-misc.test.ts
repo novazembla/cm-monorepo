@@ -197,7 +197,9 @@ describe("Events screen side queries", () => {
       isRequired: false,
     });
     expect(
-      [...(tax?.terms ?? [])].sort((a: any, b: any) => a.id - b.id)
+      [...(tax?.terms ?? [])].sort(
+        (a: { id: number }, b: { id: number }) => a.id - b.id
+      )
     ).toEqual(
       base.eventType.terms.map((t) => ({
         id: t.id,
@@ -215,7 +217,7 @@ describe("Events screen side queries", () => {
     const res = await api.gql(ADMIN_USERS_QUERY, {}, { as: editor });
     expect(res.errors).toBeUndefined();
     const users = res.data?.adminUsers ?? [];
-    expect(users.map((u: any) => u.id).sort()).toEqual(
+    expect(users.map((u: { id: number }) => u.id).sort()).toEqual(
       [
         base.users.administrator.id,
         base.users.editor.id,
@@ -224,7 +226,9 @@ describe("Events screen side queries", () => {
     );
     for (const u of users)
       expect(Object.keys(u).sort()).toEqual(["firstName", "id", "lastName"]);
-    expect(users.find((u: any) => u.id === base.users.editor.id)).toEqual({
+    expect(
+      users.find((u: { id: number }) => u.id === base.users.editor.id)
+    ).toEqual({
       id: base.users.editor.id,
       firstName: "Editor",
       lastName: "Test",

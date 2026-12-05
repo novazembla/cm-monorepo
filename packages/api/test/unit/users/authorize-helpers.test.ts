@@ -44,13 +44,13 @@ const ctxOf = ({
       validRefreshTokenProvided: refresh,
     },
     apiUser: user,
-  }) as any;
+  }) as unknown as Parameters<typeof authorizeApiUser>[0];
 
 const message = (fn: () => unknown) => {
   try {
     fn();
-  } catch (e: any) {
-    return e.message;
+  } catch (e) {
+    return (e as Error).message;
   }
   return undefined;
 };
@@ -86,9 +86,9 @@ describe("authorizeApiUser", () => {
 
   it("accepts a user who has any one permission of a list (U-UN1)", () => {
     const ctx = ctxOf({ access: true, user: userOf(1, "administrator") });
-    expect(authorizeApiUser(ctx, ["userRead", "noSuchPermission" as any])).toBe(
-      true
-    );
+    expect(
+      authorizeApiUser(ctx, ["userRead", "noSuchPermission" as never])
+    ).toBe(true);
   });
 
   it("asks for a refresh when only the refresh token is valid (U-UN1)", () => {
@@ -127,7 +127,7 @@ describe("authorizeApiUser", () => {
       message(() =>
         authorizeApiUser(
           ctxOf({ refresh: true }),
-          "authRefresh" as any,
+          "authRefresh" as never,
           false,
           true
         )
@@ -226,7 +226,7 @@ describe("apiUserCan", () => {
     const ctx = {
       tokenInfo: { validAccessTokenProvided: true },
       apiUser: { id: 1, permissions: ["userRead"] },
-    } as any;
+    } as unknown as Parameters<typeof apiUserCan>[0];
     expect(apiUserCan(ctx, "userRead")).toBe(false);
   });
 

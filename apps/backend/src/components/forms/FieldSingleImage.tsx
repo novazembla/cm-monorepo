@@ -1,6 +1,12 @@
-import { ImageCropPosition, imageDeleteMutationGQL } from "@culturemap/core";
+import {
+  ImageCropPosition,
+  imageDeleteMutationGQL,
+  type ApiImageMetaInformation,
+  type ImageStatus,
+} from "@culturemap/core";
 
-import { DocumentNode } from "@apollo/client";
+import type { Dispatch, SetStateAction } from "react";
+import type { DocumentNode } from "@apollo/client";
 import { Box, chakra, Grid, Fieldset } from "@chakra-ui/react";
 import {
   FieldMultiLangInput,
@@ -12,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { useFormContext } from "react-hook-form";
 import { useConfig } from "~/hooks";
 import type { AnyObjectSchema } from "yup";
+import type { AdminImage } from "~/types/gql";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export interface FieldSingleImageSettings {
@@ -50,10 +57,9 @@ export const FieldSingleImage = ({
   doNotCollectCropPosition?: boolean;
   label: string;
   name: string;
-  currentImage: Record<string, any>;
-  connectWith?: any;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  currentImage: AdminImage | null | undefined;
+  connectWith?: Record<string, unknown>;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
   activeLanguages?: string[];
   /** the rules of the form: the stars of the image, its alt text and credits follow them */
   validationSchema?: AnyObjectSchema | null;
@@ -68,7 +74,7 @@ export const FieldSingleImage = ({
   let mappedCropPosition = "center";
 
   const watchedValue = watch(`${name}_cropPosition`)
-    ? parseInt(watch(`${name}_cropPosition`))
+    ? parseInt(watch(`${name}_cropPosition`), 10)
     : 0;
 
   switch (watchedValue) {
@@ -140,9 +146,11 @@ export const FieldSingleImage = ({
                 aspectRatioPB: settings?.aspectRatio ?? 75, // % bottom padding
 
                 image: {
-                  status: currentImage?.status,
+                  status: currentImage?.status as ImageStatus,
                   id: currentImage?.id,
-                  meta: currentImage?.meta,
+                  meta: currentImage?.meta as
+                    | ApiImageMetaInformation
+                    | undefined,
                   alt: label,
                   forceAspectRatioPB: settings?.aspectRatio ?? 75,
                   showPlaceholder: true,
@@ -185,7 +193,7 @@ export const FieldSingleImage = ({
             <FieldRow>
               <FieldImageCropPositionSelect
                 name={`${name}_cropPosition`}
-                cropPosition={currentImage?.cropPosition}
+                cropPosition={currentImage?.cropPosition as ImageCropPosition}
               />
             </FieldRow>
           )}

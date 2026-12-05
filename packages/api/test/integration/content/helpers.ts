@@ -8,6 +8,7 @@
  *   const page = await contentPage({ title: "Über uns" });
  *   await contentSetting("homepage", "highlights", [...]);
  */
+import type { Prisma } from "../../../src/generated/prisma/client";
 import { getBaseline, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 
@@ -95,7 +96,7 @@ export async function contentSetting(
   json: unknown
 ) {
   const row = await testDb().setting.create({
-    data: { scope, key, value: { json } as any },
+    data: { scope, key, value: { json } as Prisma.InputJsonValue },
   });
   return { id: row.id };
 }

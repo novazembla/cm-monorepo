@@ -33,7 +33,9 @@ describe("contract: inline gql documents of the admin SPA (C3)", () => {
     );
   });
 
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the title names the ${…} interpolation the collector rejects
   it("C3 the collector fails loudly on a ${…} interpolation", () => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a gql source text with a ${…} interpolation, as the collector sees it
     const src = "const q = gql`\n  query x { ...F }\n  ${FRAGMENT}\n`;";
     expect(() => extractGqlTemplates(src, "synthetic.tsx")).toThrow(
       /synthetic\.tsx gql template #1 \(q\) contains a \$\{…\} interpolation/

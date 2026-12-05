@@ -6,10 +6,11 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { PagesUpdate } from "~/modules/Pages/Update";
+import type { GqlVariables } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { pageFixture, pageHandlers, pageUpdateRoute } from "../../support/data";
 
-const answerWith = (status: number, vars: Record<string, any>) => ({
+const answerWith = (status: number, vars: GqlVariables) => ({
   data: {
     pageUpdate: {
       id: vars.id,
@@ -31,7 +32,7 @@ const renderUpdate = (answered: number = PublishStatus.FORREVIEW) => {
       ...pageHandlers({
         page: pageFixture({ status: PublishStatus.PUBLISHED }),
       }),
-      pageUpdate: (v: Record<string, any>) => answerWith(answered, v),
+      pageUpdate: (v: GqlVariables) => answerWith(answered, v),
     },
   });
 };

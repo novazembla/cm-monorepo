@@ -3,10 +3,14 @@ import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
 } from "~/components/forms/helpers";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
 
-import { useForm, FormProvider, useFieldArray } from "react-hook-form";
+import {
+  useForm,
+  FormProvider,
+  useFieldArray,
+  type FieldValues,
+} from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import {
   locationsSearchGQL,
@@ -55,7 +59,7 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { multiLangRHFormDataToJson } from "~/utils";
@@ -64,8 +68,17 @@ import { ModuleDashboardSchema } from "./forms";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 import { multiLangFields } from "./moduleConfig";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
+import type { FieldSingleSelectAutocompleteItem } from "~/components/forms/FieldSingleSelectAutocomplete";
 
-const getJsonValue = (settings: any[], key: string) => {
+type SettingRow = { key: string; value?: { json?: unknown } | null };
+type SettingsQueryResult = { settings?: SettingRow[] };
+type HighlightRow = {
+  type?: string;
+  id?: number;
+  item?: FieldSingleSelectAutocompleteItem;
+};
+
+const getJsonValue = (settings: SettingRow[] | undefined, key: string) => {
   if (!settings || !Array.isArray(settings) || settings.length === 0)
     return undefined;
 
@@ -85,18 +98,21 @@ export const DashBoard = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
 
-  const { data, loading, error } = useQuery<any>(settingsQueryGQL, {
-    variables: {
-      scope: "homepage",
-    },
-  });
+  const { data, loading, error } = useQuery<SettingsQueryResult>(
+    settingsQueryGQL,
+    {
+      variables: {
+        scope: "homepage",
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useSettingsUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModuleDashboardSchema),
   });
@@ -123,79 +139,67 @@ export const DashBoard = () => {
 
   useEffect(() => {
     if (
-      !data ||
-      !data.settings ||
+      !data?.settings ||
       !Array.isArray(data.settings) ||
       data.settings.length === 0
     )
       return;
 
-    reset(
-      data.settings.reduce((acc: any, setting: any) => {
-        if (
-          setting.key === "highlights" &&
-          setting?.value?.json &&
-          Array.isArray(setting?.value?.json)
-        ) {
-          return {
-            ...acc,
-            highlights: setting.value.json.reduce(
-              (acc: any[], highlight: any) => {
-                try {
-                  acc.push({
-                    type: highlight.type ?? defaultType,
-                    id: highlight.id,
-                    item: highlight.item,
-                  });
-                } catch (err) {
-                  // silence is golden
-                }
-                return acc;
-              },
-              []
-            ),
-          };
-        }
+    const values: Record<string, unknown> = {};
+    for (const setting of data.settings) {
+      const json = setting?.value?.json;
+      if (setting.key === "highlights" && json && Array.isArray(json)) {
+        values.highlights = (json as HighlightRow[]).reduce<HighlightRow[]>(
+          (acc, highlight) => {
+            try {
+              acc.push({
+                type: highlight.type ?? defaultType,
+                id: highlight.id,
+                item: highlight.item,
+              });
+            } catch {
+              // silence is golden
+            }
+            return acc;
+          },
+          []
+        );
+        continue;
+      }
 
-        if (setting.key === "missionStatement" && setting?.value?.json)
-          return {
-            ...acc,
-            ...Object.keys(setting?.value?.json).reduce(
-              (accMs, lang) => ({
-                ...accMs,
-                [`missionStatement_${lang}`]: setting.value.json[lang],
-              }),
-              {}
-            ),
-          };
+      if (setting.key === "missionStatement" && json) {
+        const texts = json as Record<string, unknown>;
+        Object.assign(
+          values,
+          Object.fromEntries(
+            Object.keys(texts).map((lang) => [
+              `missionStatement_${lang}`,
+              texts[lang],
+            ])
+          )
+        );
+        continue;
+      }
 
-        if (setting.key === "metaDesc" && setting?.value?.json)
-          return {
-            ...acc,
-            ...Object.keys(setting?.value?.json).reduce(
-              (accMs, lang) => ({
-                ...accMs,
-                [`metaDesc_${lang}`]: setting.value.json[lang],
-              }),
-              {}
-            ),
-          };
+      if (setting.key === "metaDesc" && json) {
+        const texts = json as Record<string, unknown>;
+        Object.assign(
+          values,
+          Object.fromEntries(
+            Object.keys(texts).map((lang) => [`metaDesc_${lang}`, texts[lang]])
+          )
+        );
+        continue;
+      }
 
-        if (setting.key === "missionStatementPage" && setting?.value?.json)
-          return {
-            ...acc,
-            missionStatementPage: setting.value.json,
-          };
+      if (setting.key === "missionStatementPage" && json)
+        values.missionStatementPage = json;
+    }
 
-        return acc;
-      }, {}),
-      resetOnLoadOptions
-    );
+    reset(values, resetOnLoadOptions);
   }, [reset, data]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleDashboardSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
@@ -292,7 +296,8 @@ export const DashBoard = () => {
                 <Box>
                   {fields && fields.length > 0 && (
                     <Box borderTop="1px solid" borderColor="gray.300" pt="2">
-                      {fields.map((f: any, index) => {
+                      {fields.map((f, index) => {
+                        const row = f as typeof f & HighlightRow;
                         const currentType =
                           watchedHighlights?.[index]?.type ??
                           getValues(`highlights.${index}.type`);
@@ -352,14 +357,14 @@ export const DashBoard = () => {
                                       "Tour"
                                     ),
                                   },
-                                ].sort((a: any, b: any) => {
+                                ].sort((a, b) => {
                                   if (a.label < b.label) return -1;
                                   if (a.label > b.label) return 1;
                                   return 0;
                                 })}
                                 settings={{
                                   hideLabel: true,
-                                  defaultValue: f.type ?? defaultType,
+                                  defaultValue: row.type ?? defaultType,
                                 }}
                               />
                             </Box>
@@ -379,7 +384,7 @@ export const DashBoard = () => {
                                   "highlights[0].item",
                                   ModuleDashboardSchema
                                 )}
-                                item={f.item}
+                                item={row.item}
                                 searchQueryGQL={searchGQL}
                                 searchQueryDataKey={`${currentType}s`}
                                 settings={{
@@ -388,7 +393,7 @@ export const DashBoard = () => {
                                     "module.homepage.field.autocomplete",
                                     "Please enter a search phrase"
                                   ),
-                                  onItemChange: (item: any) => {
+                                  onItemChange: (item) => {
                                     setValue(`highlights.${index}.item`, item);
                                     setValue(
                                       `highlights.${index}.id`,
@@ -551,12 +556,15 @@ export const DashBoard = () => {
                     "missionStatementPage",
                     ModuleDashboardSchema
                   )}
-                  item={data?.settings?.reduce((acc: any, setting: any) => {
+                  item={data?.settings?.reduce<
+                    FieldSingleSelectAutocompleteItem | undefined
+                  >((acc, setting) => {
                     if (
                       setting.key === "missionStatementPage" &&
                       setting?.value?.json
                     )
-                      return setting.value.json;
+                      return setting.value
+                        .json as FieldSingleSelectAutocompleteItem;
 
                     return acc;
                   }, undefined)}
@@ -567,7 +575,7 @@ export const DashBoard = () => {
                       "module.homepage.field.autocomplete",
                       "Please enter a search phrase"
                     ),
-                    onItemChange: (item: any) => {
+                    onItemChange: (item) => {
                       setValue(`missionStatementPage`, item);
                     },
                   }}

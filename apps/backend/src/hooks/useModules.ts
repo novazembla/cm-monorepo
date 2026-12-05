@@ -1,13 +1,7 @@
+import type { AppModule } from "~/types";
 import { useTypedSelector } from ".";
 
-export const useModules = (): Record<
-  string,
-  {
-    id: number;
-    key: string;
-    withTaxonomies: boolean;
-  }
-> => {
+export const useModules = (): Record<string, AppModule> => {
   const { modules } = useTypedSelector(({ modules }) => modules);
 
   return modules;

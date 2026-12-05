@@ -58,13 +58,18 @@ export function prismaCli(
       env,
       stdio: "pipe",
     }).toString();
-  } catch (err: any) {
-    const out = `${err?.stdout ?? ""}\n${err?.stderr ?? ""}`;
+  } catch (err) {
+    const failure = err as {
+      status?: number;
+      stdout?: unknown;
+      stderr?: unknown;
+    } | null;
+    const out = `${failure?.stdout ?? ""}\n${failure?.stderr ?? ""}`;
     const e = new Error(
-      `prisma ${args.join(" ")} failed (exit ${err?.status}):\n${out}`
+      `prisma ${args.join(" ")} failed (exit ${failure?.status}):\n${out}`
     ) as Error & { status?: number; stdout?: string };
-    e.status = err?.status;
-    e.stdout = `${err?.stdout ?? ""}`;
+    e.status = failure?.status;
+    e.stdout = `${failure?.stdout ?? ""}`;
     throw e;
   }
 }

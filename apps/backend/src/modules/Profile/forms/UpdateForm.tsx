@@ -1,4 +1,9 @@
-import { userProfileImageDeleteMutationGQL } from "@culturemap/core";
+import type { Dispatch, SetStateAction } from "react";
+import {
+  userProfileImageDeleteMutationGQL,
+  type ApiImageMetaInformation,
+  type ImageStatus,
+} from "@culturemap/core";
 
 import { Box, Grid } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -13,18 +18,29 @@ import { yupIsFieldRequired } from "~/validation";
 import { UserProfileUpdateValidationSchema } from ".";
 import { useConfig } from "~/hooks";
 
+/** The profile as the profile query returns it. */
+export type UserProfile = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  emailVerified?: boolean;
+  profileImageId?: number | null;
+  profileImage?: {
+    id: number;
+    status: ImageStatus;
+    meta?: ApiImageMetaInformation;
+  } | null;
+};
+
+export type UserProfileQueryResult = { userProfileRead?: UserProfile };
+
 export const UpdateForm = ({
   data,
-  // errors,
-  // disableNavigation,
   setActiveUploadCounter,
 }: {
-  data?: any;
-  errors?: any;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  disableNavigation?: Function;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  data?: UserProfile;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
 }) => {
   const config = useConfig();
   const { t } = useTranslation();

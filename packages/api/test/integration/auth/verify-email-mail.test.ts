@@ -18,6 +18,7 @@ import {
   AUTH_VERIFY_EMAIL,
   settlesWithin,
 } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 let mail: MailCapture;
 const FALLBACK_MS = 5_000; // only reached once the code waits for the held delete (after a fix); bcrypt in login needs headroom under load
@@ -43,9 +44,9 @@ async function pendingVerification(): Promise<{
   );
   expect(res.data?.authRequestEmailVerificationEmail?.result).toBe(true);
   const [msg] = await mail.waitFor(u.email);
-  const token = /token=([\w.-]+)/.exec(msg.text)?.[1];
+  const token = expectFound(/token=([\w.-]+)/.exec(msg.text)?.[1], "token");
   expect(token).toBeTruthy();
-  return { id: u.id, email: u.email, token: token! };
+  return { id: u.id, email: u.email, token: token };
 }
 
 /** Verifies with `token` and waits until the verify mutation's token delete has finished. */

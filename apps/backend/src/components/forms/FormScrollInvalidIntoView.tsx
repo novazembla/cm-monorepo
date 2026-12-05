@@ -30,5 +30,5 @@ export const FormScrollInvalidIntoView = ({
       }
     }
   }, [errorString, errors, hasFormError]);
-  return <></>;
+  return null;
 };

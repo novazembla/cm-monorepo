@@ -5,6 +5,7 @@ import type { AppAbility } from "@culturemap/core";
 
 import { ApiError } from "../utils/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient, ApiTransactionClient } from "../db/client.js";
 
 import { daoSharedGetTranslatedSelectColumns } from "./shared.js";
 import { abilityWhere, readShape } from "./ability.js";
@@ -65,9 +66,9 @@ export const publicTourStops = <S extends PublicStopRow>(stops: S[]): S[] =>
  */
 const withLockedTour = async <T>(
   tourId: number,
-  work: (tx: any) => Promise<T>
+  work: (tx: ApiTransactionClient) => Promise<T>
 ): Promise<T> =>
-  getPrismaClient().$transaction(async (tx: any) => {
+  getPrismaClient().$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Tour" WHERE "id" = ${tourId} FOR NO KEY UPDATE`;
 
     return work(tx);
@@ -79,7 +80,7 @@ const withLockedTour = async <T>(
  * inside the transaction that holds the lock of the tour.
  */
 const renumberTourStops = async (
-  tx: any,
+  tx: ApiTransactionClient,
   tourId: number
 ): Promise<TourStop[]> => {
   const stops: TourStop[] = await tx.tourStop.findMany({
@@ -110,13 +111,13 @@ const renumberTourStops = async (
  */
 export const daoTourStopReorder = async (
   id: number,
-  data: any
+  data: { id: number; number?: number | null }[]
 ): Promise<number> => {
   await assertChildrenOf(
     "TourStop",
     "tourId",
     id,
-    data.map((tS: any) => tS.id),
+    data.map((tS) => tS.id),
     "tourStops"
   );
 
@@ -379,7 +380,7 @@ export const daoTourStopChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number,
-  client?: unknown
+  client?: ApiDbClient
 ): Promise<number> =>
   daoTourStop.changeOwner(ability, oldOwnerId, newOwnerId, client);
 

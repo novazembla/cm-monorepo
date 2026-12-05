@@ -42,9 +42,13 @@ const [cmd, ...args] = argv.slice(sep + 1);
 const env = { ...process.env, ...TEST_ENV };
 let cwd = process.cwd();
 for (let i = 0; i < opts.length; i += 1) {
-  if (opts[i] === "--db") env.DATABASE_URL = opts[(i += 1)] ?? "";
-  else if (opts[i] === "--cwd") cwd = resolve(opts[(i += 1)]);
-  else if (opts[i] === "--vite") Object.assign(env, TEST_VITE_ENV);
+  if (opts[i] === "--db") {
+    i += 1;
+    env.DATABASE_URL = opts[i] ?? "";
+  } else if (opts[i] === "--cwd") {
+    i += 1;
+    cwd = resolve(opts[i]);
+  } else if (opts[i] === "--vite") Object.assign(env, TEST_VITE_ENV);
   else if (opts[i] === "--no-proxy")
     for (const k of Object.keys(NETWORK_GUARD_ENV)) delete env[k];
   else {

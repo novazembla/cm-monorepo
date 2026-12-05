@@ -14,6 +14,7 @@ import { selectedFields } from "./helpers/index.js";
 import { builder } from "./builder.js";
 import { translatedField } from "./fields.js";
 import { Image } from "./image.js";
+import type { ImageShape } from "./image.js";
 import { BooleanResult } from "./shared.js";
 import { Location } from "./location.js";
 import type { LocationShape } from "./location.js";
@@ -25,8 +26,8 @@ const { pick } = lodash;
 /** A tour stop row as the data layer returns it, with what a query included. */
 export type TourStopShape = TourStopRow & {
   number?: number | null;
-  heroImage?: Record<string, unknown> | null;
-  images?: Record<string, unknown>[];
+  heroImage?: ImageShape | null;
+  images?: ImageShape[];
   location?: LocationShape | null;
   tour?: TourShape | null;
 };

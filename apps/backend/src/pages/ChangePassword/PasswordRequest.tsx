@@ -43,7 +43,9 @@ export const PasswordRequest = () => {
 
   const { t } = useTranslation();
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<
+    yup.InferType<typeof PasswordRequestValidationSchema>
+  >({
     mode: "onTouched",
     resolver: yupResolver(PasswordRequestValidationSchema),
   });

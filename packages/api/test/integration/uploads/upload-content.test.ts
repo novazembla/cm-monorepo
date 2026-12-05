@@ -83,7 +83,9 @@ describe("an accepted upload stays on disk where its row says", () => {
     ]) {
       expect(
         files.some((f) =>
-          String((row.meta as any).originalFilePath).endsWith(f)
+          String(
+            (row.meta as { originalFilePath?: unknown }).originalFilePath
+          ).endsWith(f)
         )
       ).toBe(true);
     }
@@ -116,7 +118,7 @@ describe("images: the stored type and name come from the content", () => {
     });
 
     expect(res.status).toBe(200);
-    const meta = (await testDb().image.findFirstOrThrow()).meta as any;
+    const meta = (await testDb().image.findFirstOrThrow()).meta;
     expect(meta).toMatchObject({
       mimeType: "image/webp",
       originalFileName: expect.stringMatching(/\.webp$/),
@@ -299,7 +301,7 @@ describe("documents on /file", () => {
     expect(statuses).toEqual([200, 200, 200]);
     const names = (
       await testDb().file.findMany({ orderBy: { id: "asc" } })
-    ).map((f) => (f.meta as any).originalFileName as string);
+    ).map((f) => (f.meta as { originalFileName: string }).originalFileName);
     expect(names.map((n) => n.split(".").pop())).toEqual([
       "pdf",
       "doc",
@@ -377,7 +379,7 @@ describe("/import with a file that is no CSV", () => {
       importId: imp.id,
       content: Buffer.from([
         0x61, 0x3b, 0xe4, 0x0a, 0x31, 0x3b, 0x32, 0x0a,
-      ]) as any,
+      ]) as unknown as string,
       filename: "x.csv",
       as: editor,
     });

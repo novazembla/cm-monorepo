@@ -33,7 +33,9 @@ import {
   importRows,
   role,
   sync,
+  lastUpdateOf,
 } from "./sync-helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const RUN1 = "08:00";
 const RUN2 = "09:00";
@@ -68,9 +70,12 @@ describe("berlin.de sync – second run", () => {
     const after = await events();
     expect(after.map((e) => e.id)).toEqual(before.map((e) => e.id));
     for (const e of after) {
-      const b = before.find((x) => x.id === e.id)!;
+      const b = expectFound(
+        before.find((x) => x.id === e.id),
+        "b"
+      );
       expect(dateIds(e)).toEqual(dateIds(b));
-      expect((e.meta as any).lastUpdate).toBe((b.meta as any).lastUpdate);
+      expect(lastUpdateOf(e)).toBe(lastUpdateOf(b));
     }
     const rows = await importRows();
     expect(rows.map((r) => r.status)).toEqual([
@@ -93,10 +98,13 @@ describe("berlin.de sync – second run", () => {
     const after = await events();
     expect(after.map((e) => e.id)).toEqual(before.map((e) => e.id));
     for (const e of after) {
-      const b = before.find((x) => x.id === e.id)!;
+      const b = expectFound(
+        before.find((x) => x.id === e.id),
+        "b"
+      );
       expect(e.dates).toHaveLength(b.dates.length);
       expect(dateIds(e)).not.toEqual(dateIds(b));
-      expect((e.meta as any).lastUpdate).toBe(at(RUN2).toUTCString());
+      expect(lastUpdateOf(e)).toBe(at(RUN2).toUTCString());
     }
   });
 
@@ -111,7 +119,10 @@ describe("berlin.de sync – second run", () => {
     const after = await events();
     expect(after.map((e) => e.id)).toEqual(before.map((e) => e.id));
     for (const e of after) {
-      const b = before.find((x) => x.id === e.id)!;
+      const b = expectFound(
+        before.find((x) => x.id === e.id),
+        "b"
+      );
       expect(dateIds(e)).toEqual(dateIds(b));
     }
   });
@@ -129,12 +140,12 @@ describe("berlin.de sync – second run", () => {
         ])
       )
     );
-    const created = await eventFor(id);
+    const created = expectFound(await eventFor(id), "created");
     expect(created).toBeDefined();
     // editor unpublishes the event and hands it to another user
     const other = getBaseline().users.administrator.id;
     await testDb().event.update({
-      where: { id: created!.id },
+      where: { id: created.id },
       data: { status: PublishStatus.DRAFT, owner: { connect: { id: other } } },
     });
 
@@ -153,22 +164,22 @@ describe("berlin.de sync – second run", () => {
       )
     );
 
-    const e = await eventFor(id);
+    const e = expectFound(await eventFor(id), "e");
     expect(e).toBeDefined();
-    expect(e!.id).toBe(created!.id);
-    expect(e!.title_de).toBe("LiteraturDialog geändert");
-    expect(e!.dates.map((d) => d.begin.toISOString())).toEqual([
+    expect(e.id).toBe(created.id);
+    expect(e.title_de).toBe("LiteraturDialog geändert");
+    expect(e.dates.map((d) => d.begin.toISOString())).toEqual([
       berlin(`${addDays(DAY, 10)} 15:00`).toISOString(),
       berlin(`${addDays(DAY, 20)} 16:00`).toISOString(),
     ]);
-    expect(e!.firstEventDate?.toISOString()).toBe(
+    expect(e.firstEventDate?.toISOString()).toBe(
       berlin(addDays(DAY, 10)).toISOString()
     );
-    expect(e!.lastEventDate?.toISOString()).toBe(
+    expect(e.lastEventDate?.toISOString()).toBe(
       berlin(addDays(DAY, 20)).toISOString()
     );
-    expect(e!.status).toBe(PublishStatus.DRAFT);
-    expect(e!.ownerId).toBe(other);
+    expect(e.status).toBe(PublishStatus.DRAFT);
+    expect(e.ownerId).toBe(other);
     expect(owner.id).not.toBe(other);
   });
 
@@ -176,9 +187,9 @@ describe("berlin.de sync – second run", () => {
     const id = role("paid");
     const feed = variant(base(), pick([id]), setLastMod("all", UNCHANGED()));
     await sync(feed);
-    const before = await eventFor(id);
+    const before = expectFound(await eventFor(id), "before");
     expect(before).toBeDefined();
-    expect(before!.locations).toEqual([]);
+    expect(before.locations).toEqual([]);
 
     const loc = await getFactories().location({
       eventLocationId: feed.events[id].event_veranstaltungsort_id,
@@ -186,10 +197,10 @@ describe("berlin.de sync – second run", () => {
     freezeAt(RUN2);
     await sync(feed);
 
-    const after = await eventFor(id);
+    const after = expectFound(await eventFor(id), "after");
     expect(after).toBeDefined();
-    expect(after!.id).toBe(before!.id);
-    expect(after!.locations.map((l) => l.id)).toEqual([loc.id]);
+    expect(after.id).toBe(before.id);
+    expect(after.locations.map((l) => l.id)).toEqual([loc.id]);
   });
 
   it("BD-c21 an imported event without future termine is hard-deleted (Q3)", async () => {
@@ -198,7 +209,7 @@ describe("berlin.de sync – second run", () => {
     await sync(
       variant(base(), pick([id, keep]), setLastMod("all", UNCHANGED()))
     );
-    const gone = await eventFor(id);
+    const gone = expectFound(await eventFor(id), "gone");
     expect(gone).toBeDefined();
 
     freezeAt(RUN2);
@@ -212,10 +223,10 @@ describe("berlin.de sync – second run", () => {
     );
 
     expect(
-      await testDb().event.findUnique({ where: { id: gone!.id } })
+      await testDb().event.findUnique({ where: { id: gone.id } })
     ).toBeNull();
     expect(
-      await testDb().eventDate.count({ where: { eventId: gone!.id } })
+      await testDb().eventDate.count({ where: { eventId: gone.id } })
     ).toBe(0);
     expect(await eventFor(keep)).toBeDefined();
     const log = asStrings((await importRows())[1].log);
@@ -257,7 +268,7 @@ describe("berlin.de sync – second run", () => {
     const a = role("paid");
     const b = role("multiDate");
     await sync(variant(base(), pick([a, b]), setLastMod("all", UNCHANGED())));
-    const removed = await eventFor(b);
+    const removed = expectFound(await eventFor(b), "removed");
     expect(removed).toBeDefined();
 
     freezeAt(RUN2);
@@ -271,7 +282,7 @@ describe("berlin.de sync – second run", () => {
     );
 
     expect(
-      await testDb().event.findUnique({ where: { id: removed!.id } })
+      await testDb().event.findUnique({ where: { id: removed.id } })
     ).toBeNull();
     expect(await eventFor(a)).toBeDefined();
   });
@@ -285,7 +296,10 @@ describe("berlin.de sync – second run", () => {
       status: PublishStatus.DRAFT,
       dates: [{ day: "2030-05-01" }],
     });
-    const before = (await events()).find((e) => e.id === taken.id)!;
+    const before = expectFound(await events()).find(
+      (e) => e.id === taken.id,
+      "before"
+    );
 
     await sync(
       variant(
@@ -313,7 +327,10 @@ describe("berlin.de sync – second run", () => {
       isImported: false,
       importedEventHash: eventHash(9000098),
     });
-    const before = (await events()).find((e) => e.id === taken.id)!;
+    const before = expectFound(await events()).find(
+      (e) => e.id === taken.id,
+      "before"
+    );
 
     await sync(variant(base(), pick([role("paid")])));
 
@@ -324,7 +341,7 @@ describe("berlin.de sync – second run", () => {
   it("an event whose event_id arrives as a string on the second run is updated in place (id stable), not deleted and re-created", async () => {
     const id = role("paid");
     await sync(variant(base(), pick([id]), setLastMod("all", UNCHANGED())));
-    const first = await eventFor(id);
+    const first = expectFound(await eventFor(id), "first");
     expect(first).toBeDefined();
 
     freezeAt(RUN2);
@@ -341,7 +358,7 @@ describe("berlin.de sync – second run", () => {
     const all = await events();
     expect(all).toHaveLength(1);
     expect(all[0].title_de).toBe("DAS KLEINE THEATER (neu)");
-    expect(all[0].id).toBe(first!.id);
+    expect(all[0].id).toBe(first.id);
   });
 
   it("BD-c34 manually added locations and terms on an imported event are replaced by the feed's when the event changes (Q7)", async () => {
@@ -351,18 +368,19 @@ describe("berlin.de sync – second run", () => {
       eventLocationId: feed1.events[id].event_veranstaltungsort_id,
     });
     await sync(feed1);
-    const created = await eventFor(id);
+    const created = expectFound(await eventFor(id), "created");
     expect(created).toBeDefined();
-    const feedTermIds = created!.terms.map((t) => t.id);
+    const feedTermIds = created.terms.map((t) => t.id);
     expect(feedTermIds.length).toBeGreaterThan(0);
-    expect(created!.locations.map((l) => l.id)).toEqual([venueLoc.id]);
+    expect(created.locations.map((l) => l.id)).toEqual([venueLoc.id]);
 
     const manualLoc = await getFactories().location({ title: "Manuell" });
-    const manualTerm = getBaseline().eventType.terms.find(
-      (t) => t.name_de === "Ausstellung"
-    )!;
+    const manualTerm = expectFound(
+      getBaseline().eventType.terms.find((t) => t.name_de === "Ausstellung"),
+      "manualTerm"
+    );
     await testDb().event.update({
-      where: { id: created!.id },
+      where: { id: created.id },
       data: {
         locations: { connect: [{ id: manualLoc.id }] },
         terms: { connect: [{ id: manualTerm.id }] },
@@ -379,11 +397,11 @@ describe("berlin.de sync – second run", () => {
       )
     );
 
-    const e = await eventFor(id);
+    const e = expectFound(await eventFor(id), "e");
     expect(e).toBeDefined();
-    expect(e!.title_de).toBe("DAS KLEINE THEATER (geändert)");
-    expect(e!.locations.map((l) => l.id)).toEqual([venueLoc.id]);
-    expect(e!.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
+    expect(e.title_de).toBe("DAS KLEINE THEATER (geändert)");
+    expect(e.locations.map((l) => l.id)).toEqual([venueLoc.id]);
+    expect(e.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
       [...feedTermIds].sort((a, b) => a - b)
     );
   });

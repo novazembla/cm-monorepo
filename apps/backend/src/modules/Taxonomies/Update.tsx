@@ -3,13 +3,12 @@ import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
 } from "~/components/forms/helpers";
-import type * as yup from "yup";
 import type { AnyObjectSchema } from "yup";
 import { object } from "yup";
 import { requiredChoiceShape } from "~/validation/rules";
 
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
@@ -36,12 +35,16 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
-import { moduleRootPath, multiLangFields } from "./moduleConfig";
+import {
+  moduleRootPath,
+  multiLangFields,
+  modulesWithTaxonomies,
+} from "./moduleConfig";
 
-import { TaxonomyForm } from "./forms";
+import { TaxonomyForm, type TaxonomyReadResult } from "./forms";
 import {
   multiLangJsonToRHFormData,
   multiLangRHFormDataToJson,
@@ -60,11 +63,14 @@ export const TaxonomiesUpdate = () => {
 
   const modules = useModules();
 
-  const { data, loading, error } = useQuery<any>(taxonomyQueryGQL, {
-    variables: {
-      id: parseInt(router.query.id, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<TaxonomyReadResult>(
+    taxonomyQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.id, 10),
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useTaxonomyUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
@@ -73,7 +79,7 @@ export const TaxonomiesUpdate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(extendedValidationSchema),
   });
@@ -86,14 +92,11 @@ export const TaxonomiesUpdate = () => {
   } = formMethods;
 
   useEffect(() => {
-    if (!data || !data.taxonomy) return;
+    if (!data?.taxonomy) return;
 
-    const activeModules = Object.keys(modules).reduce((acc: any, k: string) => {
-      if (modules[k].withTaxonomies) acc.push(modules[k]);
-      return acc;
-    }, []);
+    const activeModules = modulesWithTaxonomies(modules);
 
-    const moduleKeys = activeModules.map((m: any) => `modules_${m.id}`);
+    const moduleKeys = activeModules.map((m) => `modules_${m.id}`);
 
     if (moduleKeys.length) {
       setExtendedValidationSchema(
@@ -130,9 +133,7 @@ export const TaxonomiesUpdate = () => {
     );
   }, [reset, data, config.activeLanguages, modules]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof extendedValidationSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
@@ -155,10 +156,7 @@ export const TaxonomiesUpdate = () => {
           modules: {
             set: mapGroupOptionsToData(
               newData,
-              Object.keys(modules).reduce((acc: any, k: string) => {
-                if (modules[k].withTaxonomies) acc.push(modules[k]);
-                return acc;
-              }, []),
+              modulesWithTaxonomies(modules),
               "modules"
             ),
           },

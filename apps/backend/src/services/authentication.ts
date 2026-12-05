@@ -1,4 +1,4 @@
-import Cookies, { CookieSetOptions } from "universal-cookie";
+import Cookies, { type CookieSetOptions } from "universal-cookie";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 import { type JWTPayload, decodeJwt } from "jose";
 
@@ -47,8 +47,7 @@ export const getTokenPayload = (token: Token): TokenPayload | null => {
       if (payload.exp && payload.exp * 1000 < Date.now()) return null;
 
       if (
-        !payload.user ||
-        !payload.user.id ||
+        !payload.user?.id ||
         !Array.isArray(payload.user.roles) ||
         !Array.isArray(payload.user.permissions)
       )

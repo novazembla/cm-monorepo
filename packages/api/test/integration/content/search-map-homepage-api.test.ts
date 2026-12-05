@@ -17,6 +17,7 @@ import {
 import { PublishStatus } from "../../support/factories";
 import { berlin, freezeDate, useTimeZone } from "../../support/time";
 import { connectLocationTerms, contentSetting } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const QUICK_SEARCH = `query ($search: String!, $lang: String!, $modules: [String], $termIds: [Int]) {
   quickSearch(search: $search, lang: $lang, modules: $modules, termIds: $termIds) {
@@ -406,8 +407,14 @@ describe("homepage", () => {
                 },
               ],
             },
-            firstEventDate: eventRow.firstEventDate!.toISOString(),
-            lastEventDate: eventRow.lastEventDate!.toISOString(),
+            firstEventDate: expectFound(
+              eventRow.firstEventDate,
+              "eventRow.firstEventDate"
+            ).toISOString(),
+            lastEventDate: expectFound(
+              eventRow.lastEventDate,
+              "eventRow.lastEventDate"
+            ).toISOString(),
           },
           {
             id: loc.id,
@@ -477,7 +484,7 @@ describe("homepage", () => {
       { type: "location", id: loc.id, item: { id: loc.id } },
     ]);
     const image = await testDb().image.findUniqueOrThrow({
-      where: { id: loc.heroImage!.id },
+      where: { id: expectFound(loc.heroImage, "loc.heroImage").id },
     });
 
     const res = await api.gql(HOMEPAGE);

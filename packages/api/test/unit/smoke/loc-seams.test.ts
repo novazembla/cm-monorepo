@@ -43,7 +43,7 @@ describe("Locations WP0 smoke: highlights clean-up script keeps its direct-run p
   it("importing the script runs nothing and exits nothing; run is exported", async () => {
     const exit = vi
       .spyOn(process, "exit")
-      .mockImplementation((() => undefined) as any);
+      .mockImplementation((() => undefined) as unknown as typeof process.exit);
     try {
       const mod = await import(
         "../../../src/scripts/settings.homepage.highlights.clear"

@@ -60,12 +60,13 @@
   "linter": {
     "enabled": true,
     "includes": [
-      "packages/api/src/**",
-      "packages/core/src/**",
-      "apps/api/src/**",
-      "apps/backend/**",
-      "scripts/**",
-      "e2e/**"
+      "**",
+      "!**/package.json",
+      "!**/*.graphql",
+      "!**/test/fixtures/**",
+      "!**/__snapshots__/**",
+      "!packages/api/src/db/seed/dev/assets/**",
+      "!apps/backend/public/**"
     ],
     "domains": {
       "react": "none",
@@ -76,7 +77,11 @@
       "vue": "none"
     },
     "rules": {
-      "preset": "none"
+      "preset": "recommended",
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      }
     }
   },
   "plugins": [
@@ -103,6 +108,28 @@
   ],
   "overrides": [
     {
+      "includes": ["apps/backend/**"],
+      "linter": {
+        "domains": {
+          "react": "recommended"
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/test/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "e2e/**",
+        "scripts/test/**"
+      ],
+      "linter": {
+        "domains": {
+          "test": "recommended"
+        }
+      }
+    },
+    {
       "includes": [
         "packages/core/src/**",
         "packages/api/src/**",
@@ -126,14 +153,7 @@
                 }
               }
             },
-            "noUnusedImports": "error",
-            "noInvalidUseBeforeDeclaration": "error",
-            "noEmptyCharacterClassInRegex": "warn",
-            "noEmptyPattern": "warn",
-            "noSelfAssign": "warn",
-            "noUnusedLabels": "warn",
-            "useIsNan": "warn",
-            "useYield": "warn"
+            "noUnusedImports": "error"
           },
           "style": {
             "useImportType": "error",
@@ -261,54 +281,19 @@
           "complexity": {
             "useLiteralKeys": "warn",
             "noUselessConstructor": "error",
-            "noCommaOperator": "warn",
             "noUselessLabel": "warn",
             "noUselessLoneBlockStatements": "warn",
-            "noAdjacentSpacesInRegex": "warn",
             "noUselessStringConcat": "warn",
             "noUselessRename": "warn",
             "noUselessEscapeInRegex": "warn"
           },
           "suspicious": {
-            "noDuplicateClassMembers": "error",
             "noLoopFunc": "error",
-            "noRedeclare": "error",
-            "noUnusedExpressions": "error",
-            "useIterableCallbackReturn": "warn",
-            "noDoubleEquals": {
-              "level": "warn",
-              "options": {
-                "ignoreNull": true
-              }
-            },
-            "noAssignInExpressions": "warn",
-            "noControlCharactersInRegex": "warn",
-            "noDuplicateCase": "warn",
-            "noCatchAssign": "warn",
-            "noFallthroughSwitchClause": "warn",
-            "noLabelVar": "warn",
-            "noConfusingLabels": "warn",
-            "noGlobalAssign": "warn",
-            "noUnsafeNegation": "warn",
-            "noOctalEscape": "warn",
-            "noSelfCompare": "warn",
-            "noShadowRestrictedNames": "warn",
-            "noSparseArray": "warn",
-            "noTemplateCurlyInString": "warn",
-            "noRedundantUseStrict": "warn",
-            "noWith": "warn",
-            "noUselessEscapeInString": "warn"
-          },
-          "security": {
-            "noGlobalEval": "warn",
-            "noScriptUrl": "warn"
+            "noUnusedExpressions": "error"
           },
           "nursery": {
-            "noImpliedEval": "error",
-            "noArgumentsCallerOrCallee": "warn",
             "noExtendNative": "warn",
             "noObjectConstructor": "warn",
-            "noOctal": "warn",
             "noJsRestrictedProperties": {
               "level": "error",
               "options": {
@@ -331,7 +316,17 @@
       }
     },
     {
-      "includes": ["apps/backend/**"],
+      "includes": [
+        "apps/backend/**",
+        "scripts/**/*.ts",
+        "e2e/**/*.ts",
+        "scripts/**/*.mjs",
+        "scripts/**/*.js",
+        "e2e/**/*.mjs",
+        "e2e/**/*.js",
+        "packages/api/test/**",
+        "packages/core/test/**"
+      ],
       "linter": {
         "rules": {
           "correctness": {
@@ -343,20 +338,9 @@
                   "variable": ["err", "Err", "error", "e"]
                 }
               }
-            },
-            "noUnusedImports": "warn",
-            "useValidForDirection": "error",
-            "noSwitchDeclarations": "error",
-            "noConstantCondition": "error",
-            "noEmptyCharacterClassInRegex": "error",
-            "noEmptyPattern": "error",
-            "noInnerDeclarations": "error",
-            "noUnsafeFinally": "error",
-            "useHookAtTopLevel": "error",
-            "useExhaustiveDependencies": "warn"
+            }
           },
           "style": {
-            "noNonNullAssertion": "warn",
             "noNamespace": "error",
             "noInferrableTypes": "error",
             "useArrayLiterals": "error",
@@ -373,41 +357,18 @@
                   }
                 }
               }
-            },
-            "useComponentExportOnlyModules": {
-              "level": "warn",
-              "options": {
-                "allowConstantExport": true
-              }
             }
           },
           "suspicious": {
             "noEmptyBlockStatements": "error",
             "noTsIgnore": "error",
-            "noEmptyInterface": "error",
             "noExtraNonNullAssertion": "error",
-            "noMisleadingInstantiator": "error",
-            "noNonNullAssertedOptionalChain": "error",
-            "useNamespaceKeyword": "error",
             "noVar": "error",
             "useAdjacentOverloadSignatures": "error",
-            "noAsyncPromiseExecutor": "error",
-            "noClassAssign": "error",
-            "noCompareNegZero": "error",
-            "noAssignInExpressions": "error",
-            "noControlCharactersInRegex": "error",
-            "noDebugger": "error",
-            "noDuplicateElseIf": "error",
-            "noDuplicateCase": "error",
             "noCatchAssign": "error",
-            "noFallthroughSwitchClause": "error",
-            "noGlobalAssign": "error",
             "noIrregularWhitespace": "error",
-            "noMisleadingCharacterClass": "error",
             "noPrototypeBuiltins": "error",
-            "noSparseArray": "error",
-            "noUselessEscapeInString": "error",
-            "noWith": "error"
+            "noUselessEscapeInString": "error"
           },
           "complexity": {
             "noExtraBooleanCast": "error",
@@ -420,6 +381,36 @@
           "nursery": {
             "noOctal": "error",
             "noTripleSlashReference": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/backend/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useComponentExportOnlyModules": {
+              "level": "warn",
+              "options": {
+                "allowConstantExport": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "scripts/**/*.mjs",
+        "scripts/**/*.js",
+        "e2e/**/*.mjs",
+        "e2e/**/*.js"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredVariables": "error"
           }
         }
       }
@@ -435,204 +426,33 @@
       }
     },
     {
-      "includes": ["apps/backend/test/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useComponentExportOnlyModules": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["scripts/**/*.ts", "e2e/**/*.ts"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noUnusedVariables": {
-              "level": "warn",
-              "options": {
-                "ignoreRestSiblings": true,
-                "ignore": {
-                  "variable": ["err", "Err", "error", "e"]
-                }
-              }
-            },
-            "noUnusedImports": "warn",
-            "useValidForDirection": "error",
-            "noSwitchDeclarations": "error",
-            "noConstantCondition": "error",
-            "noEmptyCharacterClassInRegex": "error",
-            "noEmptyPattern": "error",
-            "noInnerDeclarations": "error",
-            "noUnsafeFinally": "error"
-          },
-          "style": {
-            "noNonNullAssertion": "warn",
-            "noNamespace": "error",
-            "noInferrableTypes": "error",
-            "useArrayLiterals": "error",
-            "noCommonJs": "error",
-            "useAsConstAssertion": "error",
-            "useConst": "error",
-            "useSpreadOverApply": "error",
-            "noRestrictedTypes": {
-              "level": "error",
-              "options": {
-                "types": {
-                  "object": {
-                    "message": "The `object` type is currently hard to use (see https://github.com/microsoft/TypeScript/issues/21732). Consider using `Record<string, unknown>` instead, as it allows you to more easily inspect and use the keys."
-                  }
-                }
-              }
-            }
-          },
-          "suspicious": {
-            "noEmptyBlockStatements": "error",
-            "noTsIgnore": "error",
-            "noEmptyInterface": "error",
-            "noExtraNonNullAssertion": "error",
-            "noMisleadingInstantiator": "error",
-            "noNonNullAssertedOptionalChain": "error",
-            "useNamespaceKeyword": "error",
-            "noVar": "error",
-            "useAdjacentOverloadSignatures": "error",
-            "noAsyncPromiseExecutor": "error",
-            "noClassAssign": "error",
-            "noCompareNegZero": "error",
-            "noControlCharactersInRegex": "error",
-            "noDebugger": "error",
-            "noDuplicateElseIf": "error",
-            "noDuplicateCase": "error",
-            "noCatchAssign": "error",
-            "noFallthroughSwitchClause": "error",
-            "noGlobalAssign": "error",
-            "noIrregularWhitespace": "error",
-            "noMisleadingCharacterClass": "error",
-            "noPrototypeBuiltins": "error",
-            "noShadowRestrictedNames": "error",
-            "noSparseArray": "error",
-            "noUselessEscapeInString": "error",
-            "noWith": "error"
-          },
-          "complexity": {
-            "noExtraBooleanCast": "error",
-            "noUselessCatch": "error",
-            "noBannedTypes": "error",
-            "noUselessThisAlias": "error",
-            "noArguments": "error",
-            "noUselessEscapeInRegex": "error"
-          },
-          "nursery": {
-            "noOctal": "error",
-            "noTripleSlashReference": "error"
-          }
-        }
-      }
-    },
-    {
       "includes": [
-        "scripts/**/*.mjs",
-        "scripts/**/*.js",
-        "e2e/**/*.mjs",
-        "e2e/**/*.js"
+        "apps/backend/src/modules/*/forms/**",
+        "apps/backend/src/validation/**"
       ],
       "linter": {
         "rules": {
+          "suspicious": {
+            "noThenProperty": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/backend/test/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noDocumentCookie": "off"
+          },
           "correctness": {
-            "noUnusedVariables": {
-              "level": "warn",
-              "options": {
-                "ignoreRestSiblings": true,
-                "ignore": {
-                  "variable": ["err", "Err", "error", "e"]
-                }
-              }
-            },
-            "noUnusedImports": "warn",
-            "useValidForDirection": "error",
-            "noSwitchDeclarations": "error",
-            "noConstantCondition": "error",
-            "noEmptyCharacterClassInRegex": "error",
-            "noEmptyPattern": "error",
-            "noInnerDeclarations": "error",
-            "noUnsafeFinally": "error",
-            "noInvalidConstructorSuper": "error",
-            "noConstAssign": "error",
-            "noInvalidBuiltinInstantiation": "error",
-            "noGlobalObjectCalls": "error",
-            "noSetterReturn": "error",
-            "noUnreachableSuper": "error",
-            "noUndeclaredVariables": "error",
-            "noUnreachable": "error",
-            "useValidTypeof": "error"
+            "noComponentHookFactories": "off"
+          },
+          "performance": {
+            "useDomNodeTextContent": "off"
           },
           "style": {
-            "noNonNullAssertion": "warn",
-            "noNamespace": "error",
-            "noInferrableTypes": "error",
-            "useArrayLiterals": "error",
-            "noCommonJs": "error",
-            "useAsConstAssertion": "error",
-            "useConst": "error",
-            "useSpreadOverApply": "error",
-            "noRestrictedTypes": {
-              "level": "error",
-              "options": {
-                "types": {
-                  "object": {
-                    "message": "The `object` type is currently hard to use (see https://github.com/microsoft/TypeScript/issues/21732). Consider using `Record<string, unknown>` instead, as it allows you to more easily inspect and use the keys."
-                  }
-                }
-              }
-            }
-          },
-          "suspicious": {
-            "noEmptyBlockStatements": "error",
-            "noTsIgnore": "error",
-            "noEmptyInterface": "error",
-            "noExtraNonNullAssertion": "error",
-            "noMisleadingInstantiator": "error",
-            "noNonNullAssertedOptionalChain": "error",
-            "useNamespaceKeyword": "error",
-            "noVar": "error",
-            "useAdjacentOverloadSignatures": "error",
-            "noAsyncPromiseExecutor": "error",
-            "noClassAssign": "error",
-            "noCompareNegZero": "error",
-            "noControlCharactersInRegex": "error",
-            "noDebugger": "error",
-            "noDuplicateElseIf": "error",
-            "noDuplicateCase": "error",
-            "noCatchAssign": "error",
-            "noFallthroughSwitchClause": "error",
-            "noGlobalAssign": "error",
-            "noIrregularWhitespace": "error",
-            "noMisleadingCharacterClass": "error",
-            "noPrototypeBuiltins": "error",
-            "noShadowRestrictedNames": "error",
-            "noSparseArray": "error",
-            "noUselessEscapeInString": "error",
-            "noWith": "error",
-            "useGetterReturn": "error",
-            "noDuplicateParameters": "error",
-            "noDuplicateObjectKeys": "error",
-            "noFunctionAssign": "error",
-            "noImportAssign": "error",
-            "noRedeclare": "error",
-            "noDuplicateClassMembers": "error"
-          },
-          "complexity": {
-            "noExtraBooleanCast": "error",
-            "noUselessCatch": "error",
-            "noBannedTypes": "error",
-            "noUselessThisAlias": "error",
-            "noArguments": "error",
-            "noUselessEscapeInRegex": "error"
-          },
-          "nursery": {
-            "noOctal": "error",
-            "noTripleSlashReference": "error"
+            "useComponentExportOnlyModules": "off"
           }
         }
       }

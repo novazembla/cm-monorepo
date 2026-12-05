@@ -126,14 +126,16 @@ export const fieldRateLimitsPlugin = (
 
   const field = (
     name: keyof typeof perField,
-    identifyFn: (ctx: any, args: Record<string, unknown>) => string
+    identifyFn: (ctx: ResolverContext, args: Record<string, unknown>) => string
   ) => ({
     type: "Mutation",
     field: name,
     max: perField[name],
     window,
     message: MESSAGE,
-    identifyFn,
+    // the plugin hands the context over as `unknown`; it is the resolver context
+    identifyFn: (ctx: unknown, args: Record<string, unknown>) =>
+      identifyFn(ctx as ResolverContext, args),
   });
 
   return rateLimiterPlugin({

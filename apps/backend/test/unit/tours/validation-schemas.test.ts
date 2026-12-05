@@ -14,7 +14,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
-import type { AnyObjectSchema } from "yup";
+import type { AnyObjectSchema, ValidationError } from "yup";
 
 vi.mock("~/config", async () => ({
   ...(await vi.importActual<Record<string, unknown>>(
@@ -31,7 +31,9 @@ let defaultLanguage: string;
 let other: string;
 
 beforeAll(async () => {
-  (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
+  (globalThis as unknown as { DOMParser?: unknown }).DOMParser ??= new JSDOM(
+    ""
+  ).window.DOMParser;
   ({ defaultLanguage } = await import("~/config/internationalization"));
   other = defaultLanguage === "de" ? "en" : "de";
   ({
@@ -89,11 +91,13 @@ const errors = async (
   try {
     await schema.validate(values, { abortEarly: false });
     return {};
-  } catch (err: any) {
-    if (!Array.isArray(err?.inner)) throw err;
-    return Object.fromEntries(
-      err.inner.map((e: any) => [e.path, e.message])
-    ) as Record<string, string>;
+  } catch (err) {
+    const inner = (err as ValidationError | undefined)?.inner;
+    if (!Array.isArray(inner)) throw err;
+    return Object.fromEntries(inner.map((e) => [e.path, e.message])) as Record<
+      string,
+      string
+    >;
   }
 };
 const errorPaths = async (

@@ -16,6 +16,7 @@ import { makeToken } from "../../support/tokens";
 import { ROLES } from "../../support/baseline";
 import { ImageStatus } from "../../support/factories";
 import { USER_PROFILE_READ, USER_READ, isDenied, isRefused } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 const SCOPE = "backend";
 
@@ -150,7 +151,10 @@ describe("userProfileRead", () => {
         { as: s }
       );
       expect(isDenied(foreign, "userProfileRead")).toBe(true);
-      const otherRole = ROLES.find((r) => r !== role)!;
+      const otherRole = expectFound(
+        ROLES.find((r) => r !== role),
+        "another role"
+      );
       const second = await api.gql(
         USER_PROFILE_READ,
         { scope: SCOPE, id: base[otherRole].id },

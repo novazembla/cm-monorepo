@@ -35,12 +35,12 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath } from "./moduleConfig";
 
-import { UserForm } from "./forms";
+import { UserForm, type UserReadResult } from "./forms";
 
 export const UsersUpdate = () => {
   const router = useRouter();
@@ -51,7 +51,7 @@ export const UsersUpdate = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
 
-  const { data, loading, error } = useQuery<any>(userReadQueryGQL, {
+  const { data, loading, error } = useQuery<UserReadResult>(userReadQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
       scope: config.scope,
@@ -63,7 +63,7 @@ export const UsersUpdate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<yup.InferType<typeof ModuleUsersUpdateSchema>>({
     mode: "onTouched",
     resolver: yupResolver(ModuleUsersUpdateSchema),
   });

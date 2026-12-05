@@ -1,14 +1,16 @@
 import i18n from "i18next";
 import { defaultLanguage } from "~/config/internationalization";
 
-export const isObject = (objValue: any) => {
+export const isObject = (objValue: unknown): boolean => {
   return (
-    objValue && typeof objValue === "object" && objValue.constructor === Object
+    !!objValue &&
+    typeof objValue === "object" &&
+    objValue.constructor === Object
   );
 };
 
 export const getMultilangValue = (
-  json: Record<string, string> | string
+  json: Record<string, string> | string | null | undefined
 ): string => {
   if (!json) return "";
 
@@ -25,7 +27,11 @@ export const getMultilangValue = (
   return current ?? defVal ?? marker;
 };
 
-export const getMultilangSortedList = (arr: any[], accessor: string): any[] => {
+/** Sorts the rows by the translated value of `accessor`, in the active language. */
+export const getMultilangSortedList = <T extends object>(
+  arr: T[],
+  accessor: string
+): T[] => {
   if (!Array.isArray(arr) || arr.length === 0) return arr;
 
   if (!isObject(arr[0]) || !(accessor in arr[0])) {
@@ -35,9 +41,14 @@ export const getMultilangSortedList = (arr: any[], accessor: string): any[] => {
     return arr;
   }
 
+  const textOf = (row: T) =>
+    getMultilangValue(
+      (row as Record<string, Record<string, string> | string>)[accessor]
+    ).toLowerCase();
+
   return [...arr].sort((a, b) => {
-    const valueA = getMultilangValue(a[accessor]).toLowerCase();
-    const valueB = getMultilangValue(b[accessor]).toLowerCase();
+    const valueA = textOf(a);
+    const valueB = textOf(b);
 
     if (valueA < valueB) return -1;
     if (valueA > valueB) return 1;

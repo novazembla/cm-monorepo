@@ -1,15 +1,23 @@
 import type { Setting } from "../generated/prisma/client.js";
 
-export const parseSettings = (settings: Setting[] | null | undefined): any => {
-  if (!settings || !Array.isArray(settings)) return {};
+/**
+ * The json of each setting by its key. The value type is the caller's claim
+ * about what is stored, as the settings screen writes it.
+ */
+export const parseSettings = <T = Record<string, unknown>>(
+  settings: Setting[] | null | undefined
+): T => {
+  if (!settings || !Array.isArray(settings)) return {} as T;
 
-  return settings.reduce((acc, setting: any) => {
-    return {
-      ...acc,
-      [setting.key]: setting?.value?.json,
-    };
-  }, {});
+  return Object.fromEntries(
+    settings.map((setting) => [setting.key, settingJson(setting)])
+  ) as T;
 };
+
+/** The json of one setting's value, or undefined when there is no setting. */
+export const settingJson = <T = unknown>(
+  setting: Pick<Setting, "value"> | null | undefined
+): T | undefined => (setting?.value as { json?: T } | null | undefined)?.json;
 
 /** the largest id a 32-bit integer id column holds */
 const MAX_ID = 2147483647;

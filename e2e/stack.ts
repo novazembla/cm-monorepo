@@ -69,10 +69,28 @@ Object.assign(process.env, TEST_ENV, API_ENV, {
 });
 assertTestDatabaseUrl(process.env.DATABASE_URL, adminUrl);
 
-const api: any = await import("../packages/api/src/index.ts");
-const cm: any = await import(
+/**
+ * The parts of the API entry this file uses. The real config update type demands the full
+ * config, while the running API accepts a partial override.
+ */
+type ApiModule = {
+  app: {
+    get(
+      path: string,
+      handler: (req: unknown, res: { send(body: string): unknown }) => unknown
+    ): unknown;
+  };
+  config: { updateApiConfig(update: Record<string, unknown>): unknown };
+  initializeExpressApp(): void;
+  startApi(): Promise<unknown>;
+};
+
+const api = (await import(
+  "../packages/api/src/index.ts"
+)) as unknown as ApiModule;
+const cm = (await import(
   resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js")
-);
+)) as { default: Record<string, unknown> };
 api.config.updateApiConfig(cm.default);
 api.config.updateApiConfig(e2eGeocoderApiConfig(geocoder));
 // the specs log in through the UI many times per user and minute
@@ -80,8 +98,8 @@ api.config.updateApiConfig({
   graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT,
 });
 api.initializeExpressApp();
-api.app.get("/health", (_req: any, res: any) => res.send("ok"));
-api.app.get("/", (_req: any, res: any) => res.send("ok"));
+api.app.get("/health", (_req, res) => res.send("ok"));
+api.app.get("/", (_req, res) => res.send("ok"));
 await api.startApi();
 console.log(
   `[stack] API on :${API_PORT}, db ${state.containerId.slice(0, 12)}, geocoder stubs ${geocoder.nominatim} ${geocoder.here}`

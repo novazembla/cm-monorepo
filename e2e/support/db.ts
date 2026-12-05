@@ -57,10 +57,10 @@ async function pgClient(): Promise<pg.Client> {
   if (!client) {
     client = new pg.Client({ connectionString: readState().databaseUrl });
     await client.connect();
-    const { rows } = await client.query(
+    const { rows } = await client.query<{ tablename: string }>(
       "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename"
     );
-    truncateSql = `TRUNCATE ${rows.map((r: any) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`;
+    truncateSql = `TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`;
   }
   return client;
 }

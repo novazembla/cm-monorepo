@@ -27,7 +27,7 @@ const appUserData = {
   scope: "backend",
   firstName: "Ada",
   lastName: "Lovelace",
-} as any;
+} as unknown as Parameters<typeof userLogin>[0]["appUserData"];
 const initial = () => reducer(undefined, { type: "@@init" });
 const loggedIn = () =>
   reducer(

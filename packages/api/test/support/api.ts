@@ -26,9 +26,11 @@ import type { Server } from "node:http";
 import { readFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { print, type DocumentNode } from "graphql";
+import { expectFound } from "./graphql-result";
 import { getBaseline, onFileTeardown, testDb } from "./db";
 import type { Role } from "./baseline";
 import { REPO_ROOT } from "./paths";
+import type { ApiConfigOverwrite } from "../../src/config";
 import { TEST_GRAPHQL_RATE_LIMIT } from "./rate-limits";
 
 export interface Session {
@@ -46,6 +48,7 @@ export interface RequestOptions {
   headers?: Record<string, string>;
 }
 
+// biome-ignore lint/suspicious/noExplicitAny: the default is the untyped answer most tests read directly; a test that wants a typed answer names it (api.gql<T>, expectData<T>)
 export interface GqlResult<T = any> {
   status: number;
   data: T | null | undefined;
@@ -64,6 +67,7 @@ export interface RestResult {
   headers: Headers;
   body: Buffer;
   text(): string;
+  // biome-ignore lint/suspicious/noExplicitAny: the default is the untyped body; a test that wants a typed body names it
   json<T = any>(): T;
 }
 
@@ -80,6 +84,7 @@ export interface UploadFile {
 
 export interface TestApi {
   url: string;
+  // biome-ignore lint/suspicious/noExplicitAny: the default is the untyped answer most tests read directly; a test that wants a typed answer names it
   gql<T = any>(
     doc: DocumentNode | string,
     variables?: Record<string, unknown>,
@@ -175,15 +180,16 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
   if (opts.rateLimits !== "production")
     config.updateApiConfig({
       graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT,
-    } as any);
-  if (opts.config) config.updateApiConfig(opts.config as any);
+    } as ApiConfigOverwrite);
+  if (opts.config)
+    config.updateApiConfig(opts.config as unknown as ApiConfigOverwrite);
 
   const appMod = await import("../../src/app");
   const serverMod = await import("../../src/server");
   const dbClient = await import("../../src/db/client");
 
   appMod.initializeExpressApp();
-  appMod.app.get("/", (_req: any, res: any) => res.send("ok"));
+  appMod.app.get("/", (_req, res) => res.send("ok"));
   const graphql = await serverMod.mountGraphQL(appMod.app);
   appMod.addTerminatingErrorHandlingToApp();
 
@@ -206,7 +212,7 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
   };
   onFileTeardown(close);
 
-  const gql = async <T = any>(
+  const gql = async <T>(
     doc: DocumentNode | string,
     variables?: Record<string, unknown>,
     o?: RequestOptions
@@ -218,7 +224,7 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
       body: JSON.stringify({ query, variables: variables ?? {} }),
     });
     const text = await res.text();
-    let json: any = {};
+    let json: { data?: unknown; errors?: GqlResult["errors"] } = {};
     try {
       json = JSON.parse(text);
     } catch {
@@ -232,7 +238,7 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
     }
     return {
       status: res.status,
-      data: json.data,
+      data: json.data as T | null | undefined,
       errors: json.errors,
       headers: res.headers,
       setCookie: res.headers.getSetCookie(),
@@ -240,7 +246,9 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
   };
 
   const login = async (email: string, password: string): Promise<Session> => {
-    const res = await gql(LOGIN_MUTATION, {
+    const res = await gql<{
+      authLogin?: { tokens?: { access?: { token?: string } } };
+    }>(LOGIN_MUTATION, {
       scope: "backend",
       email,
       password,
@@ -258,7 +266,7 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
     return {
       accessToken,
       refreshCookie: raw.split(";")[0],
-      user: { id: user!.id, email },
+      user: { id: expectFound(user, `user ${email}`).id, email },
     };
   };
 
@@ -285,7 +293,7 @@ async function boot(opts: StartTestApiOptions): Promise<TestApi> {
     const appendFile = () =>
       form.append(
         o.field ?? "file",
-        new Blob([content as any], {
+        new Blob([content as BlobPart], {
           type: o.file.type ?? "application/octet-stream",
         }),
         filename

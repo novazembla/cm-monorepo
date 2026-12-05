@@ -1,4 +1,4 @@
-import { AppConfigSettings } from "./config";
+import type { AppConfigSettings } from "./config";
 
 // this is the full list of the keys that are used for custom settings.
 // replace "none"

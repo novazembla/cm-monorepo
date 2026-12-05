@@ -402,6 +402,7 @@ test.describe("Users session @users", () => {
           if (!held) {
             held = true;
             // the poll that loses the race must not reject later: it ends quietly
+            // biome-ignore lint/correctness/noPlaywrightMissingAwait: the poll is raced against the other request on purpose; the promise is awaited through Promise.race
             const lockPending = expect
               .poll(
                 () =>

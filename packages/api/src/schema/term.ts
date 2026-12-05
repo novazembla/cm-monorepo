@@ -1,5 +1,6 @@
 import httpStatus from "http-status";
 import lodash from "lodash";
+import type { Row } from "../dao/model.js";
 import type {
   Taxonomy as TaxonomyRow,
   Term as TermRow,
@@ -90,8 +91,8 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let terms;
+      let totalCount: number | undefined;
+      let terms: TermShape[] | undefined;
 
       if (selected.has("totalCount")) {
         totalCount = await daoTerm.count(ctx.ability, {
@@ -169,7 +170,7 @@ builder.mutationFields((t) => ({
           "hasReducedVisibility",
           "iconKey",
           "berlinDeKey",
-        ]) as any),
+        ]) as Row),
         taxonomy: {
           connect: { id: args.data.taxonomyId },
         },
@@ -200,7 +201,7 @@ builder.mutationFields((t) => ({
           "hasReducedVisibility",
           "iconKey",
           "berlinDeKey",
-        ]) as any),
+        ]) as Row),
       });
 
       if (!term)

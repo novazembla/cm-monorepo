@@ -6,6 +6,7 @@ import type { ApiPrismaClient } from "../../db/client.js";
 import pkg from "lodash";
 
 import type { GeoLocation, Address } from "../../types/index.js";
+import type { GeocodingResult } from "./import.js";
 import { geocodingGetCenterOfGravity } from "./index.js";
 import logger from "../../services/serviceLogging.js";
 import { getApiConfig } from "../../config/index.js";
@@ -16,7 +17,11 @@ axiosRetry(axios, { retries: 3, retryDelay: cappedExponentialDelay });
 // https://photon.komoot.io/
 
 export class GeoCoderKomoot {
-  async query(address: Address, prisma?: ApiPrismaClient, point?: GeoLocation) {
+  async query(
+    address: Address,
+    prisma?: ApiPrismaClient,
+    point?: GeoLocation
+  ): Promise<GeocodingResult> {
     const centerOfGravity =
       point ?? (await geocodingGetCenterOfGravity(prisma));
 
@@ -25,7 +30,7 @@ export class GeoCoderKomoot {
     });
     axiosRetry(client, { retries: 3, retryDelay: retryAfterDelay });
 
-    let result = { features: [], type: "FeatureCollection" } as any;
+    let result: GeocodingResult = { features: [], type: "FeatureCollection" };
 
     if (!address) return result;
 
@@ -55,12 +60,12 @@ export class GeoCoderKomoot {
         .get(`?q=${query.join(", ")}${latLon}`, {
           headers: { "User-Agent": "CultureMap 1.0" },
         })
-        .then((response: AxiosResponse<any>) => {
+        .then((response: AxiosResponse<GeocodingResult>) => {
           if (response.data) {
             result = response.data;
 
             if (result.features && Array.isArray(result.features))
-              result.features = result.features.map((feature: any) => {
+              result.features = result.features.map((feature) => {
                 const titleAttr = pick(feature.properties, [
                   "name",
                   "street",
@@ -68,10 +73,10 @@ export class GeoCoderKomoot {
                   "postcode",
                   "city",
                   "country",
-                ]) as any;
+                ]) as Record<string, string>;
 
                 const title = Object.keys(titleAttr)
-                  .map((key: any) => titleAttr[key])
+                  .map((key) => titleAttr[key])
                   .join(", ");
                 return {
                   ...feature,
@@ -86,9 +91,10 @@ export class GeoCoderKomoot {
         .catch((err) => {
           throw err;
         });
-    } catch (err: any) {
-      if (err.response) {
-        const status = parseInt(err.response.status);
+    } catch (err) {
+      const failure = err as { response?: { status?: unknown } };
+      if (failure.response) {
+        const status = parseInt(String(failure.response.status), 10);
 
         if (status >= 400) logger.error(err);
       }

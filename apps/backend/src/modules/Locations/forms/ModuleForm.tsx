@@ -1,5 +1,8 @@
 import { chakra, Alert, Box, Separator } from "@chakra-ui/react";
 import { AlertIndicator } from "~/components/chakra/AlertIndicator";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { AnyObjectSchema } from "yup";
+import type { PublishStatus } from "@culturemap/core";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -18,7 +21,54 @@ import {
 } from "~/components/forms";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
 
+import type { GeocodeFeature } from "~/components/forms/LocationPicker";
+import type {
+  AdminImage,
+  AdminTerm,
+  MultiLangText,
+  TaxonomyQueryResult,
+} from "~/types/gql";
 import { yupIsFieldRequired } from "~/validation";
+
+/** What the location update query returns (the create form only reads the taxonomies). */
+export type LocationQueryResult = TaxonomyQueryResult & {
+  location?: {
+    id: number;
+    title?: MultiLangText;
+    slug?: MultiLangText;
+    description?: MultiLangText;
+    metaDesc?: MultiLangText;
+    offers?: MultiLangText;
+    accessibilityInformation?: MultiLangText;
+    address?: Record<string, unknown> | null;
+    contactInfo?: Record<string, unknown> | null;
+    socialMedia?: Record<string, string> | null;
+    geoCodingInfo?: {
+      count?: number;
+      geojson?: { features?: GeocodeFeature[] };
+    } | null;
+    meta?: {
+      suggestionSubmittersName?: string;
+      suggestionSubmittersEmail?: string;
+      suggestionComments?: string;
+      suggestionTandC?: boolean;
+      suggestionIsOwner?: boolean;
+      suggestionImageRightsConfirmation?: boolean;
+    } | null;
+    lat?: number;
+    lng?: number;
+    eventLocationId?: string | number | null;
+    agency?: string | null;
+    status: PublishStatus;
+    ownerId: number;
+    terms?: AdminTerm[];
+    primaryTerms?: AdminTerm[];
+    events?: { id: number; title: MultiLangText }[] | null;
+    images?: AdminImage[] | null;
+    heroImage?: AdminImage | null;
+  } | null;
+  adminUsers?: { id: number; firstName: string; lastName: string }[];
+};
 
 export const ModuleForm = ({
   data,
@@ -28,45 +78,47 @@ export const ModuleForm = ({
   setActiveUploadCounter,
   clearAlternatives,
 }: {
-  data?: any;
-  errors?: any;
-  validationSchema: any;
+  data?: LocationQueryResult;
+  errors?: unknown;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
   clearAlternatives?: () => void;
 }) => {
   const { t } = useTranslation();
   const { register } = useFormContext();
 
-  let updateActions;
+  let updateActions: ReactNode;
 
-  let alternativeLocations;
+  let alternativeLocations: GeocodeFeature[] | undefined;
 
+  const location = data?.location;
+  const geoCodingInfo = location?.geoCodingInfo;
+  const features = geoCodingInfo?.geojson?.features;
   if (
-    data?.location?.geoCodingInfo?.count > 1 &&
-    Array.isArray(data?.location?.geoCodingInfo?.geojson?.features) &&
-    data?.location?.geoCodingInfo?.geojson?.features?.length > 0
+    (geoCodingInfo?.count ?? 0) > 1 &&
+    Array.isArray(features) &&
+    features.length > 0
   )
-    alternativeLocations = data?.location?.geoCodingInfo?.geojson?.features;
+    alternativeLocations = features;
 
   if (action === "update") {
-    if (data?.adminUsers) {
+    if (data?.adminUsers && location) {
       updateActions = (
         <>
           <Separator mt="10" />
           <TwoColFieldRow>
             <FieldRow>
               <FieldPublishStatusSelect
-                ownerId={data.location.ownerId}
+                ownerId={location.ownerId}
                 module="location"
-                status={data?.location?.status}
+                status={location.status}
               />
             </FieldRow>
             <FieldRow>
               <FieldOwnerSelect
                 subject="Location"
-                record={data.location}
+                record={location}
                 users={data.adminUsers}
                 isRequired={yupIsFieldRequired("ownerId", validationSchema)}
               />
@@ -101,15 +153,13 @@ export const ModuleForm = ({
   return (
     <>
       {action === "create" && (
-        <>
-          <Alert.Root borderRadius="lg">
-            <AlertIndicator />
-            {t(
-              "form.info.pleasesafedraft",
-              "Please save a draft to unlock further functionality"
-            )}
-          </Alert.Root>
-        </>
+        <Alert.Root borderRadius="lg">
+          <AlertIndicator />
+          {t(
+            "form.info.pleasesafedraft",
+            "Please save a draft to unlock further functionality"
+          )}
+        </Alert.Root>
       )}
 
       <FieldMultiLangInput

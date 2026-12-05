@@ -1,7 +1,7 @@
 import { lazy } from "react";
 
 import { getAppConfig } from "~/config/config";
-import {
+import type {
   RouteParams,
   RoutePrivateParams,
   RoutePrivateModuleParams,

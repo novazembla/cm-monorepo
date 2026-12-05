@@ -21,6 +21,7 @@ export const REPO_ROOT = resolve(
   "../../.."
 );
 export const repoPath = (...p: string[]): string => resolve(REPO_ROOT, ...p);
+// biome-ignore lint/suspicious/noExplicitAny: callers read arbitrary repo JSON files field by field; a stricter default would need a type per file
 export const readRepoJson = <T = any>(p: string): T =>
   JSON.parse(readFileSync(repoPath(p), "utf8"));
 

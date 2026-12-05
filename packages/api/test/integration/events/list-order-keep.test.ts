@@ -57,7 +57,7 @@ describe("orders that later steps keep", () => {
     });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.events.events.map((e: any) => e.id)).toEqual([
+    expect(res.data.events.events.map((e: { id: number }) => e.id)).toEqual([
       first.id,
       second.id,
       earlyB.id,
@@ -81,12 +81,9 @@ describe("orders that later steps keep", () => {
     });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.locations.locations.map((l: any) => l.id)).toEqual([
-      first.id,
-      second.id,
-      bravo.id,
-      charlie.id,
-    ]);
+    expect(
+      res.data.locations.locations.map((l: { id: number }) => l.id)
+    ).toEqual([first.id, second.id, bravo.id, charlie.id]);
   });
 
   it("AL0-17 tours by orderNumber answer in orderNumber order", async () => {
@@ -99,7 +96,7 @@ describe("orders that later steps keep", () => {
     const res = await api.gql(TOURS, { orderBy: { orderNumber: "asc" } });
 
     expect(res.errors).toBeUndefined();
-    expect(res.data.tours.tours.map((t: any) => t.id)).toEqual([
+    expect(res.data.tours.tours.map((t: { id: number }) => t.id)).toEqual([
       first.id,
       second.id,
       third.id,

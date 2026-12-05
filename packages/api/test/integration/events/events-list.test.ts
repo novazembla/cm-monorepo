@@ -46,7 +46,7 @@ describe("events: visibility by role", () => {
     expect(res.data?.events?.totalCount).toBe(2);
     expect(
       res.data?.events?.events.every(
-        (e: any) => e.status === PublishStatus.PUBLISHED
+        (e: { status: number }) => e.status === PublishStatus.PUBLISHED
       )
     ).toBe(true);
   });
@@ -81,7 +81,9 @@ describe("events: visibility by role", () => {
     expect(idsOf(res.data?.events?.events)).toEqual(own);
     expect(res.data?.events?.totalCount).toBe(4);
     expect(
-      new Set(res.data?.events?.events.map((e: any) => e.ownerId))
+      new Set(
+        res.data?.events?.events.map((e: { ownerId: number }) => e.ownerId)
+      )
     ).toEqual(new Set([c]));
   });
 
@@ -158,7 +160,7 @@ describe("events: pagination, sorting, filters", () => {
       pageSize: 2,
     });
     expect(res.errors).toBeUndefined();
-    expect(res.data?.events?.events.map((e: any) => e.id)).toEqual([
+    expect(res.data?.events?.events.map((e: { id: number }) => e.id)).toEqual([
       ids[2],
       ids[3],
     ]);
@@ -169,7 +171,9 @@ describe("events: pagination, sorting, filters", () => {
       pageIndex: 2,
       pageSize: 2,
     });
-    expect(last.data?.events?.events.map((e: any) => e.id)).toEqual([ids[4]]);
+    expect(last.data?.events?.events.map((e: { id: number }) => e.id)).toEqual([
+      ids[4],
+    ]);
     expect(last.data?.events?.totalCount).toBe(5);
   });
 
@@ -182,18 +186,16 @@ describe("events: pagination, sorting, filters", () => {
 
     const asc = await api.gql(LIST, { orderBy: { title_de: "asc" } });
     expect(asc.errors).toBeUndefined();
-    expect(asc.data?.events?.events.map((e: any) => e.title.de)).toEqual([
-      "Alpha",
-      "Bravo",
-      "Charlie",
-    ]);
+    expect(
+      asc.data?.events?.events.map((e: { title: { de: string } }) => e.title.de)
+    ).toEqual(["Alpha", "Bravo", "Charlie"]);
 
     const desc = await api.gql(LIST, { orderBy: { title_de: "desc" } });
-    expect(desc.data?.events?.events.map((e: any) => e.title.de)).toEqual([
-      "Charlie",
-      "Bravo",
-      "Alpha",
-    ]);
+    expect(
+      desc.data?.events?.events.map(
+        (e: { title: { de: string } }) => e.title.de
+      )
+    ).toEqual(["Charlie", "Bravo", "Alpha"]);
   });
 
   it("E8 admin filter (AND of fullText contains insensitive, status in, terms some id in) returns only matching rows", async () => {
@@ -297,7 +299,9 @@ describe("events: pagination, sorting, filters", () => {
       'query { events(orderBy: { id: "asc" }) { events { id } } }'
     );
     expect(itemsOnly.errors).toBeUndefined();
-    expect(itemsOnly.data?.events?.events.map((e: any) => e.id)).toEqual(ids);
+    expect(
+      itemsOnly.data?.events?.events.map((e: { id: number }) => e.id)
+    ).toEqual(ids);
     // totalCount is not computed (resolver returns undefined); GraphQL only shows what was selected
     expect(itemsOnly.data?.events).not.toHaveProperty("totalCount");
 
@@ -348,11 +352,15 @@ describe("events: relations", () => {
     });
     expect(anon.errors).toBeUndefined();
     const e = anon.data?.events?.events?.[0];
-    const days = (e?.dates ?? []).map((d: any) => new Date(d.date).getTime());
+    const days = (e?.dates ?? []).map((d: { date: string }) =>
+      new Date(d.date).getTime()
+    );
     expect(days).toHaveLength(3);
     expect([...days].sort((x, y) => x - y)).toEqual(days);
     expect(idsOf(e?.terms)).toEqual([konzert.id, theater.id]);
-    expect(e?.terms?.find((t: any) => t.id === konzert.id)?.name).toEqual({
+    expect(
+      e?.terms?.find((t: { id: number }) => t.id === konzert.id)?.name
+    ).toEqual({
       de: "Konzert",
       en: "Concert",
     });

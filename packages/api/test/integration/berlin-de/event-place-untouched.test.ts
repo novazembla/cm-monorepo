@@ -20,6 +20,7 @@ import {
   role,
   sync,
 } from "./sync-helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const FULL_ADDRESS = {
   street1: "Parkweg",
@@ -37,13 +38,13 @@ describe("berlin.de sync – fields the sync does not write", () => {
   it("an update keeps ticket fee, hero image, primary terms, full address and directions of the event (EP-07)", async () => {
     const id = role("multiDate");
     await sync(variant(base(), pick([id]), setLastMod("all", at("07:00"))));
-    const created = await eventFor(id);
+    const created = expectFound(await eventFor(id), "created");
     expect(created).toBeDefined();
 
     const [konzert] = getBaseline().eventType.terms;
     const hero = await getFactories().image();
     await testDb().event.update({
-      where: { id: created!.id },
+      where: { id: created.id },
       data: {
         ticketFee: "12 EUR, ermäßigt 8 EUR",
         fullAddress: FULL_ADDRESS,
@@ -64,7 +65,7 @@ describe("berlin.de sync – fields the sync does not write", () => {
     );
 
     const after = await testDb().event.findUnique({
-      where: { id: created!.id },
+      where: { id: created.id },
       include: { primaryTerms: true },
     });
     expect(after?.title_de).toBe("Titel nach Änderung");
@@ -81,12 +82,12 @@ describe("berlin.de sync – fields the sync does not write", () => {
     const venue = feed.events[id].event_veranstaltungsort_id as number;
     const location = await getFactories().location({ eventLocationId: venue });
     await sync(variant(feed, pick([id]), setLastMod("all", at("07:00"))));
-    const created = await eventFor(id);
+    const created = expectFound(await eventFor(id), "created");
     expect(created).toBeDefined();
     expect(
       (
         await testDb().event.findUnique({
-          where: { id: created!.id },
+          where: { id: created.id },
           include: { locations: true },
         })
       )?.locations.map((l) => l.id)
@@ -98,7 +99,7 @@ describe("berlin.de sync – fields the sync does not write", () => {
       terms: ["Museum"],
     });
     await testDb().event.update({
-      where: { id: created!.id },
+      where: { id: created.id },
       data: {
         hasOwnPlace: true,
         lat: 52.52,
@@ -120,7 +121,7 @@ describe("berlin.de sync – fields the sync does not write", () => {
     );
 
     const after = await testDb().event.findUnique({
-      where: { id: created!.id },
+      where: { id: created.id },
       include: { placeTerms: true, locations: true },
     });
     expect(after?.title_de).toBe("Titel nach Änderung");

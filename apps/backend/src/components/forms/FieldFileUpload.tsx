@@ -1,6 +1,13 @@
-import { useState, useMemo, ChangeEventHandler, useEffect } from "react";
+import {
+  useState,
+  useMemo,
+  type ChangeEventHandler,
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+} from "react";
 import axios from "axios";
-import { DocumentNode } from "@apollo/client";
+import type { DocumentNode } from "@apollo/client";
 import {
   Box,
   chakra,
@@ -21,9 +28,14 @@ import {
   useDeleteByIdButton,
   useAxiosCancelToken,
 } from "~/hooks";
-import { useFormContext } from "react-hook-form";
+import {
+  useFormContext,
+  type FieldValues,
+  type UseFormClearErrors,
+  type UseFormSetValue,
+} from "react-hook-form";
 
-import { ApiFile, ApiFileProps } from "../ui";
+import { ApiFile, type ApiFileProps } from "../ui";
 
 import { FieldErrorMessage, flattenErrors } from ".";
 
@@ -32,7 +44,7 @@ import { authentication } from "~/services";
 const humanFileSize = (size: number | undefined, decimalPlaces = 0): string => {
   if (!size || size === 0) return "0";
   const i: number = Math.floor(Math.log(size) / Math.log(1024));
-  return `${(size / Math.pow(1024, i)).toFixed(decimalPlaces)} ${
+  return `${(size / 1024 ** i).toFixed(decimalPlaces)} ${
     ["B", "KB", "MB", "GB", "TB"][i]
   }`;
 };
@@ -95,13 +107,13 @@ export type FieldFileUploaderProgessInfo = {
   percent: number;
 };
 
+/** What the API answers to a file upload: the id of the stored file and anything else the route adds. */
+export type FileUploadResponse = { id?: number } & Record<string, unknown>;
+
 export type FieldFileFormFunctions = {
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  clearErrors: Function;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setUploadedFileId: Function;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setValue: Function;
+  clearErrors: UseFormClearErrors<FieldValues>;
+  setUploadedFileId: Dispatch<SetStateAction<number | undefined>>;
+  setValue: UseFormSetValue<FieldValues>;
 };
 
 const initialProgressInfo: FieldFileUploaderProgessInfo = {
@@ -127,7 +139,6 @@ export const FieldFileUploader = ({
   setActiveUploadCounter,
   shouldSetFormDirtyOnUpload = false,
   // shouldSetFormDirtyOnDelete = false,
-  additionalFormData,
   additionalDeleteData,
 }: {
   settings?: FieldFileUploaderSettings;
@@ -142,16 +153,14 @@ export const FieldFileUploader = ({
   name: string;
   deleteButtonGQL: DocumentNode;
   onDelete?: (id?: number) => void;
-  onUpload?: (data: any, formFunctions: FieldFileFormFunctions) => void;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
-  connectWith?: any;
+  onUpload?: (
+    data: FileUploadResponse,
+    formFunctions: FieldFileFormFunctions
+  ) => void;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
+  connectWith?: Record<string, unknown>;
   route?: string;
-  additionalFormData?: any[];
-  // biome-ignore lint/complexity/noBannedTypes: the caller decides which fields it adds
-  additionalDeleteData?: {
-    // silence is golden
-  };
+  additionalDeleteData?: Record<string, unknown>;
 }) => {
   const [appUser] = useAuthentication();
   const { t } = useTranslation();
@@ -162,7 +171,7 @@ export const FieldFileUploader = ({
     useState<FieldFileUploaderProgessInfo>(initialProgressInfo);
   const [isUploading, setIsUploading] = useState(false);
   const [isUploadError, setIsUploadError] = useState(false);
-  const [uploadedFileId, setUploadedFileId] = useState();
+  const [uploadedFileId, setUploadedFileId] = useState<number | undefined>();
   const [fileIsDeleted, setfileIsDeleted] = useState(false);
 
   const [showFileDropError, setShowFileDropError] = useState(false);
@@ -215,19 +224,13 @@ export const FieldFileUploader = ({
           formData.append("ownerId", `${appUser.id}`);
           formData.append("connectWith", JSON.stringify(connectWith));
 
-          if (Array.isArray(additionalFormData))
-            additionalFormData.forEach((d) => {
-              if (d?.name && typeof d?.value !== undefined)
-                formData.append(d.name, d.value);
-            });
-
           const cancelToken = createNewCancelToken();
 
           if (setActiveUploadCounter)
-            setActiveUploadCounter((state: number) => state + 1);
+            setActiveUploadCounter((state) => state + 1);
 
           await axios
-            .request({
+            .request<FileUploadResponse>({
               method: "post",
               url: `${config.apiUrl}/${route}`,
               headers: {
@@ -254,7 +257,7 @@ export const FieldFileUploader = ({
                   });
               },
             })
-            .then(({ data }: { data: any }) => {
+            .then(({ data }) => {
               if (getCancelToken()) {
                 setIsUploading(false);
                 setfileIsDeleted(false);
@@ -288,7 +291,7 @@ export const FieldFileUploader = ({
             .finally(() => {
               // every end of the request (done, failed, cancelled) releases the upload slot exactly once
               if (setActiveUploadCounter)
-                setActiveUploadCounter((state: number) => state - 1);
+                setActiveUploadCounter((state) => state - 1);
             });
         }
       } catch (err) {
@@ -322,12 +325,13 @@ export const FieldFileUploader = ({
       }
     );
 
-  let currentFile: any =
-    settings?.file && settings?.file?.id ? settings.file : {};
+  let currentFile: Partial<ApiFileProps> = settings?.file?.id
+    ? settings.file
+    : {};
 
   if (fileIsDeleted) currentFile = {};
 
-  const showFile = (currentFile && currentFile?.id) || !!uploadedFileId;
+  const showFile = currentFile?.id || !!uploadedFileId;
 
   const hasMin = settings?.minFileSize && settings?.minFileSize > 0;
   const hasMax = settings?.maxFileSize && settings?.maxFileSize > 0;
@@ -400,156 +404,153 @@ export const FieldFileUploader = ({
   const flattenedErrors = flattenErrors(errors);
 
   return (
-    <>
-      <Field.Root
-        id={id}
-        invalid={!!flattenedErrors[name]?.message}
-        required={!!isRequired}
-        disabled={!!isDisabled}
-      >
-        <Field.Label htmlFor={id} mb="0.5">
-          {label}
-          <Field.RequiredIndicator />
-        </Field.Label>
+    <Field.Root
+      id={id}
+      invalid={!!flattenedErrors[name]?.message}
+      required={!!isRequired}
+      disabled={!!isDisabled}
+    >
+      <Field.Label htmlFor={id} mb="0.5">
+        {label}
+        <Field.RequiredIndicator />
+      </Field.Label>
 
-        {showFile && (
-          <Box position="relative" h="80px">
-            <ApiFile
-              id={uploadedFileId ?? currentFile?.id ?? undefined}
-              status={currentFile?.status ?? 0}
-              meta={currentFile?.meta}
-              allowDownload={!!isPrivate}
-            />
-            {canDelete && (
-              <IconButton
-                position="absolute"
-                top="3"
-                right="3"
-                fontSize="xl"
-                onClick={() => {
-                  deleteButtonOnClick(uploadedFileId ?? currentFile?.id);
-                }}
-                aria-label={t("fileuploader.button.deletefile", "Delete file")}
-                title={t("fileuploader.button.deletefile", "Delete file")}
-              >
-                <HiOutlineTrash />
-              </IconButton>
-            )}
-          </Box>
-        )}
-        {isDeleteError && (
-          <Text fontSize="sm" mt="0.5" color="red.500">
-            {t(
-              "fileuploader.deletefile.error",
-              "Unfortunately, we could not process you deletion request please try again later"
-            )}
-          </Text>
-        )}
-        {DeleteAlertDialog}
-
-        {!showFile && (
-          <Box h="100px" position="relative">
-            <FileUpload.RootProvider
-              value={fileUpload}
-              display="block"
-              gap="0"
-              alignItems="stretch"
+      {showFile && (
+        <Box position="relative" h="80px">
+          <ApiFile
+            id={uploadedFileId ?? currentFile?.id ?? undefined}
+            status={currentFile?.status ?? 0}
+            meta={currentFile?.meta}
+            allowDownload={!!isPrivate}
+          />
+          {canDelete && (
+            <IconButton
+              position="absolute"
+              top="3"
+              right="3"
+              fontSize="xl"
+              onClick={() => {
+                deleteButtonOnClick(
+                  (uploadedFileId ?? currentFile?.id) as number
+                );
+              }}
+              aria-label={t("fileuploader.button.deletefile", "Delete file")}
+              title={t("fileuploader.button.deletefile", "Delete file")}
             >
-              <FileUpload.HiddenInput />
+              <HiOutlineTrash />
+            </IconButton>
+          )}
+        </Box>
+      )}
+      {isDeleteError && (
+        <Text fontSize="sm" mt="0.5" color="red.500">
+          {t(
+            "fileuploader.deletefile.error",
+            "Unfortunately, we could not process you deletion request please try again later"
+          )}
+        </Text>
+      )}
+      {DeleteAlertDialog}
 
-              <FileUpload.Dropzone
-                justifyContent="center"
-                textAlign="center"
-                alignItems="center"
-                flexDirection="column"
-                css={style}
-                h="100%"
-              >
-                {(!isUploading || progressInfo.total < 0.01) && (
-                  <>
-                    {showFileDropError && (
-                      <Text color="white" fontWeight="bold">
-                        {fileDropErrorMessage}
-                      </Text>
-                    )}
-                    {!showFileDropError && (
-                      <Text w="90%">
-                        {t(
-                          "fileuploader.pleasedroporclick",
-                          "Drag & drop a file here, or click to select one"
-                        )}
-                      </Text>
-                    )}
+      {!showFile && (
+        <Box h="100px" position="relative">
+          <FileUpload.RootProvider
+            value={fileUpload}
+            display="block"
+            gap="0"
+            alignItems="stretch"
+          >
+            <FileUpload.HiddenInput />
 
-                    {fileSizeInfo && <Text fontSize="sm">{fileSizeInfo}</Text>}
-                  </>
-                )}
-
-                {isUploading && progressInfo.total > 0.01 && (
-                  <>
-                    <chakra.span fontSize="md">
-                      {t("fileuploader.uploading", "Uploading")}
-                      <br />
-                      <chakra.span fontSize="xl">
-                        {`${Math.round(
-                          (progressInfo.loaded / progressInfo.total) * 100
-                        )}`}
-                        %
-                      </chakra.span>
-                    </chakra.span>
-
-                    <IconButton
-                      position="absolute"
-                      top="3"
-                      right="3"
-                      fontSize="2xl"
-                      color="red.600"
-                      bg="white"
-                      borderColor="gray.600"
-                      _hover={{
-                        bg: "red.100",
-                      }}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        const canceler = getCanceler();
-                        if (typeof canceler === "function") canceler();
-                        setIsUploading(false);
-                      }}
-                      aria-label={t(
-                        "fileuploader.cancelupload",
-                        "Cancel upload"
+            <FileUpload.Dropzone
+              justifyContent="center"
+              textAlign="center"
+              alignItems="center"
+              flexDirection="column"
+              css={style}
+              h="100%"
+            >
+              {(!isUploading || progressInfo.total < 0.01) && (
+                <>
+                  {showFileDropError && (
+                    <Text color="white" fontWeight="bold">
+                      {fileDropErrorMessage}
+                    </Text>
+                  )}
+                  {!showFileDropError && (
+                    <Text w="90%">
+                      {t(
+                        "fileuploader.pleasedroporclick",
+                        "Drag & drop a file here, or click to select one"
                       )}
-                      title={t("fileuploader.cancelupload", "Cancel upload")}
-                    >
-                      <ImCancelCircle />
-                    </IconButton>
-                  </>
-                )}
-              </FileUpload.Dropzone>
-            </FileUpload.RootProvider>
-          </Box>
-        )}
-        {isUploadError && (
-          <Text fontSize="sm" mt="0.5" color="red.500">
-            {t(
-              "fileuploader.error",
-              "Unfortunately, we could not finish you upload please try again later"
-            )}
-          </Text>
-        )}
+                    </Text>
+                  )}
 
-        <input
-          {...{ valid: !flattenedErrors[name]?.message ? "valid" : undefined }}
-          type="hidden"
-          defaultValue={currentFile?.id}
-          {...register(name, {
-            required: isRequired,
-          })}
-        />
+                  {fileSizeInfo && <Text fontSize="sm">{fileSizeInfo}</Text>}
+                </>
+              )}
 
-        <FieldErrorMessage error={flattenedErrors[name]?.message} />
-      </Field.Root>
-    </>
+              {isUploading && progressInfo.total > 0.01 && (
+                <>
+                  <chakra.span fontSize="md">
+                    {t("fileuploader.uploading", "Uploading")}
+                    <br />
+                    <chakra.span fontSize="xl">
+                      {`${Math.round(
+                        (progressInfo.loaded / progressInfo.total) * 100
+                      )}`}
+                      %
+                    </chakra.span>
+                  </chakra.span>
+
+                  <IconButton
+                    position="absolute"
+                    top="3"
+                    right="3"
+                    fontSize="2xl"
+                    color="red.600"
+                    bg="white"
+                    borderColor="gray.600"
+                    _hover={{
+                      bg: "red.100",
+                    }}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const canceler = getCanceler();
+                      if (typeof canceler === "function") canceler();
+                      setIsUploading(false);
+                    }}
+                    aria-label={t("fileuploader.cancelupload", "Cancel upload")}
+                    title={t("fileuploader.cancelupload", "Cancel upload")}
+                  >
+                    <ImCancelCircle />
+                  </IconButton>
+                </>
+              )}
+            </FileUpload.Dropzone>
+          </FileUpload.RootProvider>
+        </Box>
+      )}
+      {isUploadError && (
+        <Text fontSize="sm" mt="0.5" color="red.500">
+          {t(
+            "fileuploader.error",
+            "Unfortunately, we could not finish you upload please try again later"
+          )}
+        </Text>
+      )}
+
+      <input
+        {...{ valid: !flattenedErrors[name]?.message ? "valid" : undefined }}
+        type="hidden"
+        defaultValue={currentFile?.id}
+        {...register(name, {
+          required: isRequired,
+        })}
+      />
+
+      <FieldErrorMessage error={flattenedErrors[name]?.message} />
+    </Field.Root>
   );
 };

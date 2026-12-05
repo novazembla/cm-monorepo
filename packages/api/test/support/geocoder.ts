@@ -134,7 +134,8 @@ export async function startGeocoderStub(
       query: u.searchParams,
       headers: req.headers,
     });
-    const r = queue.length > 1 ? queue.shift()! : (queue[0] ?? fallback);
+    const r =
+      (queue.length > 1 ? queue.shift() : undefined) ?? queue[0] ?? fallback;
     const held = pendingHolds.shift();
     const answer = () => {
       if (held) held.settled = true;

@@ -28,7 +28,7 @@ builder.queryFields((t) => ({
       return {
         geojson: result,
         count: Array.isArray(result?.features) ? result?.features?.length : 0,
-      } as any;
+      };
     },
   }),
 }));

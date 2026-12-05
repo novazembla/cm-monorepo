@@ -6,7 +6,7 @@ import { Spinner } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -22,16 +22,18 @@ import { listRows } from "~/utils";
 
 import {
   AdminTable,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableMultiLangCell,
   MultiLangValue,
-  AdminTableSortBy,
+  type AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
+import type { TaxonomyReadResult } from "./forms";
 
 const intitalTableState: AdminTableState = {
   pageIndex: 0,
@@ -43,7 +45,11 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchPageIndex: number | undefined = undefined;
+type TermsQueryResult = TaxonomyReadResult & {
+  terms: { terms: AdminTableRow[]; totalCount: number };
+};
+
+let refetchPageIndex: number | undefined;
 
 export const Terms = () => {
   const router = useRouter();
@@ -68,9 +74,8 @@ export const Terms = () => {
     }
   }, [previousRoute, setTableState, isTableStateReset]);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    termsQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<TermsQueryResult>(termsQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: {
         taxonomyId: parseInt(router.query.taxId, 10),
@@ -81,8 +86,7 @@ export const Terms = () => {
           config.activeLanguages
         ),
       },
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -110,12 +114,11 @@ export const Terms = () => {
       title: t("module.terms.title", "Taxonomies"),
     },
     {
-      title:
-        data && data.taxonomy ? (
-          <MultiLangValue json={data.taxonomy.name} />
-        ) : (
-          <Spinner size="xs" color="gray.600" />
-        ),
+      title: data?.taxonomy ? (
+        <MultiLangValue json={data.taxonomy.name} />
+      ) : (
+        <Spinner size="xs" color="gray.600" />
+      ),
     },
   ];
 
@@ -154,13 +157,13 @@ export const Terms = () => {
         isCentered: true,
         appUser,
         showEdit: true,
-        canEdit: (cell, appUser) => appUser?.can("taxUpdate"),
+        canEdit: (_cell, appUser) => appUser?.can("taxUpdate"),
         editPath: `${moduleRootPath}/${router.query.taxId}/update/:id`,
         editButtonLabel: t("module.terms.button.edit", "Edit term"),
         // editButtonComponent: undefined,
 
         showDelete: true,
-        canDelete: (cell, appUser) => appUser?.can("taxDelete"),
+        canDelete: (_cell, appUser) => appUser?.can("taxDelete"),
         deleteButtonLabel: t("module.terms.button.delete", "Delete term"),
         // deleteButtonComponent?: React.FC<any>;
 
@@ -208,13 +211,8 @@ export const Terms = () => {
     return doRefetch;
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "terms",
-    "terms"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(data, previousData, loading, "terms", "terms");
 
   const tablePageCount =
     tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;

@@ -12,7 +12,7 @@ import {
   FieldRow,
   FieldNumberInput,
   FieldAutocomplete,
-  FieldAutocompleteItem,
+  type FieldAutocompleteItem,
 } from ".";
 
 import type { GeoLocation } from "~/types";
@@ -32,6 +32,19 @@ const DefaultIcon = L.icon({
 });
 
 L.Marker.prototype.options.icon = DefaultIcon;
+
+/** A candidate of the geocoder (GeoJSON point) as the location queries return it. */
+export type GeocodeFeature = {
+  geometry?: { type?: string; coordinates: number[] };
+  properties?: { title?: string; distance?: number };
+};
+
+type GeocodeQueryResult = {
+  geocode?: { count?: number; geojson?: { features?: GeocodeFeature[] } };
+};
+
+/** The point the form holds; both parts are missing while a new record has no position yet. */
+type PickerPoint = Partial<GeoLocation>;
 
 class LeafletLocationPicker {
   pin: L.Marker | undefined;
@@ -136,12 +149,12 @@ export const LocationPicker = ({
   alternativeLocations,
   clearAlternatives,
 }: {
-  lat: number;
-  lng: number;
+  lat: number | undefined;
+  lng: number | undefined;
   required: boolean;
   fieldNameLat?: string;
   fieldNameLng?: string;
-  alternativeLocations?: any[];
+  alternativeLocations?: GeocodeFeature[];
   clearAlternatives?: () => void;
 }) => {
   const settings = useSettings();
@@ -154,17 +167,17 @@ export const LocationPicker = ({
   const [hasBaseMap, setHasBaseMap] = useState(true);
   const [hideAlternatives, setHideAlternatives] = useState(false);
   const [shouldSetIsDirty, setShouldSetIsDirty] = useState(false);
-  const [point, setPoint] = useState<GeoLocation>({
+  const [point, setPoint] = useState<PickerPoint>({
     lat,
     lng,
   });
 
-  const [initialState, setInitialState] = useState<GeoLocation>();
+  const [initialState, setInitialState] = useState<PickerPoint>();
 
   const { setValue } = useFormContext();
 
   const setNewPoint = useCallback(
-    (point: GeoLocation) => {
+    (point: PickerPoint) => {
       if (Number.isNaN(point.lat) || Number.isNaN(point.lng)) return;
 
       setPoint(point);
@@ -210,7 +223,7 @@ export const LocationPicker = ({
       point.lat &&
       point.lng
     ) {
-      refMap.current.setPoint(point);
+      refMap.current.setPoint({ lat: point.lat, lng: point.lng });
     }
 
     if (!initialState) {
@@ -268,67 +281,58 @@ export const LocationPicker = ({
             createSearchVariables={(value) => ({
               q: value,
             })}
-            processSearchResult={(data) => {
+            processSearchResult={(data: GeocodeQueryResult) => {
               if (
-                data &&
-                data?.geocode &&
                 data?.geocode?.geojson &&
-                data?.geocode?.count > 0 &&
+                (data?.geocode?.count ?? 0) > 0 &&
                 Array.isArray(data?.geocode?.geojson?.features)
               ) {
-                const result = data.geocode.geojson.features.reduce(
-                  (agg: any, item: any) => {
-                    if (
-                      item?.geometry?.coordinates &&
-                      item?.geometry?.type === "Point" &&
-                      // lng
-                      item?.geometry?.coordinates[0] >= bounds[0][1] &&
-                      item?.geometry?.coordinates[0] <= bounds[1][1] &&
-                      // lat
-                      item?.geometry?.coordinates[1] >= bounds[0][0] &&
-                      item?.geometry?.coordinates[1] <= bounds[1][0]
-                    ) {
-                      agg.push({
-                        lng: item?.geometry?.coordinates[0],
-                        lat: item?.geometry?.coordinates[1],
-                        title: item?.properties?.title,
-                        distance: distance(
-                          {
-                            lng: item?.geometry?.coordinates[0],
-                            lat: item?.geometry?.coordinates[1],
-                          },
-                          centerOfGravity
-                        ),
-                      });
-                    }
-                    return agg;
-                  },
-
-                  []
-                );
+                const result = data.geocode.geojson.features.reduce<
+                  FieldAutocompleteItem[]
+                >((agg, item) => {
+                  if (
+                    item?.geometry?.coordinates &&
+                    item?.geometry?.type === "Point" &&
+                    // lng
+                    item?.geometry?.coordinates[0] >= bounds[0][1] &&
+                    item?.geometry?.coordinates[0] <= bounds[1][1] &&
+                    // lat
+                    item?.geometry?.coordinates[1] >= bounds[0][0] &&
+                    item?.geometry?.coordinates[1] <= bounds[1][0]
+                  ) {
+                    agg.push({
+                      lng: item?.geometry?.coordinates[0],
+                      lat: item?.geometry?.coordinates[1],
+                      title: item?.properties?.title as string,
+                      distance: distance(
+                        {
+                          lng: item?.geometry?.coordinates[0],
+                          lat: item?.geometry?.coordinates[1],
+                        },
+                        centerOfGravity
+                      ),
+                    });
+                  }
+                  return agg;
+                }, []);
 
                 if (result.length > 1) {
-                  result.sort(
-                    (
-                      item: FieldAutocompleteItem,
-                      item2: FieldAutocompleteItem
-                    ) => {
-                      if (item.distance < item2.distance) {
-                        return -1;
-                      }
-                      if (item.distance > item2.distance) {
-                        return 1;
-                      }
-                      return 0;
+                  result.sort((item, item2) => {
+                    if (item.distance < item2.distance) {
+                      return -1;
                     }
-                  );
+                    if (item.distance > item2.distance) {
+                      return 1;
+                    }
+                    return 0;
+                  });
                 }
 
                 return result;
               }
               return [];
             }}
-            onItemSelect={(item: any) => {
+            onItemSelect={(item) => {
               setShouldSetIsDirty(true);
               setNewPoint({
                 lat: parseFloat(
@@ -339,7 +343,7 @@ export const LocationPicker = ({
                 ),
               });
             }}
-            resultItemToString={(item: any) => item.title}
+            resultItemToString={(item) => item.title}
             settings={{
               debounceInterval: 1000,
               minimumLength: 5,
@@ -447,6 +451,7 @@ export const LocationPicker = ({
               <Box mt="4" borderTop="1px solid" borderColor="gray.200" w="100%">
                 {alternativeLocations.map((feature, index) => {
                   return (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the candidates come from the import and are never reordered or edited here
                     <Box key={`alternative-${index}`} w="100%">
                       {feature?.geometry?.type === "Point" &&
                         feature?.properties?.distance && (
@@ -473,8 +478,10 @@ export const LocationPicker = ({
                               onClick={() => {
                                 setShouldSetIsDirty(true);
                                 setNewPoint({
-                                  lng: feature?.geometry?.coordinates[0],
-                                  lat: feature?.geometry?.coordinates[1],
+                                  lng: feature?.geometry
+                                    ?.coordinates[0] as number,
+                                  lat: feature?.geometry
+                                    ?.coordinates[1] as number,
                                 });
                               }}
                               disabled={

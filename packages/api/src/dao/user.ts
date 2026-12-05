@@ -15,6 +15,7 @@ import {
 import { authorizationRejected } from "../errors/index.js";
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiTransactionClient } from "../db/client.js";
 import { daoImageSetToDelete } from "./image.js";
 import {
   abilityWhere,
@@ -29,14 +30,16 @@ import {
   userRoleRule,
 } from "./allowlist.js";
 import { defineModelDao } from "./model.js";
-import type { ModelDeclaration } from "./model.js";
+import type { ModelDeclaration, ModelDelegate } from "./model.js";
 
 export const daoUserFullTextKeys = ["email", "firstName", "lastName"];
 
 const userDeclaration: ModelDeclaration<User> = {
   model: "User",
   prismaModel: "User",
-  delegate: (client = getPrismaClient()) => client.user,
+  // the client of this API leaves the password out of every read, which the plain model type does not know
+  delegate: (client = getPrismaClient()) =>
+    client.user as unknown as ModelDelegate<User>,
   scalarFields: Object.values(Prisma.UserScalarFieldEnum),
   privateKeysScope: "user",
   fullTextKeys: daoUserFullTextKeys,
@@ -99,8 +102,8 @@ export const daoUserCheckIsEmailTaken = async (
 
 /** runs the steps in one database transaction; the transaction's client is passed on */
 export const daoUserTransaction = <T>(
-  steps: (tx: unknown) => Promise<T>
-): Promise<T> => getPrismaClient().$transaction((tx: any) => steps(tx));
+  steps: (tx: ApiTransactionClient) => Promise<T>
+): Promise<T> => getPrismaClient().$transaction((tx) => steps(tx));
 
 /**
  * The database refuses a second address that differs only in letter case

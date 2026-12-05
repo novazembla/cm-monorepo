@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, sql, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
+import { expectFound } from "../../support/graphql-result";
 
 type Table = "Event" | "Location" | "Term" | "Image";
 
@@ -91,7 +92,7 @@ describe("lists inside a record", () => {
       where: { eventId: ev.id },
       orderBy: { begin: "asc" },
     });
-    expect(res.data.event.dates.map((d: any) => d.begin)).toEqual(
+    expect(res.data.event.dates.map((d: { begin: string }) => d.begin)).toEqual(
       stored.map((d) => d.begin.toISOString())
     );
   });
@@ -185,13 +186,15 @@ describe("lists inside a record", () => {
 
     const res = await api.gql(LOCATION_SINGLE, { id: loc.id });
     expect(res.errors).toBeUndefined();
-    const shown = res.data.location.events.find((e: any) => e.id === ev.id);
+    const shown = res.data.location.events.find(
+      (e: { id: number; dates: { begin: string }[] }) => e.id === ev.id
+    );
     const stored = await testDb().eventDate.findMany({
       where: { eventId: ev.id },
       orderBy: { begin: "asc" },
       take: 3,
     });
-    expect(shown.dates.map((d: any) => d.begin)).toEqual(
+    expect(shown.dates.map((d: { begin: string }) => d.begin)).toEqual(
       stored.map((d) => d.begin.toISOString())
     );
   });
@@ -264,7 +267,7 @@ describe("lists inside a record", () => {
     );
     expect(res.errors).toBeUndefined();
     const tax = res.data.frontendSettings.taxonomies.find(
-      (t: any) => t.id === getBaseline().eventType.taxonomyId
+      (t: { id: number }) => t.id === getBaseline().eventType.taxonomyId
     );
     expect(idsOf(tax.terms)).toEqual(ascending(termIds));
   });
@@ -285,11 +288,17 @@ describe("lists inside a record", () => {
     // a filtered request never reads the route's cache
     const res = await fetch(`${api.url}/geojson?s=pinned%20venue`);
     expect(res.status).toBe(200);
-    const body: any = await res.json();
+    const body = (await res.json()) as {
+      features: {
+        properties: { id?: string; primaryTermId?: number };
+      }[];
+    };
     const feature = body.features.find(
-      (ft: any) => ft.properties?.id === `loc-${loc.id}`
+      (ft) => ft.properties?.id === `loc-${loc.id}`
     );
     expect(feature, "the location is a pin").toBeDefined();
-    expect(feature.properties.primaryTermId).toBe(Math.min(...termIds));
+    expect(
+      expectFound(feature, "the location pin").properties.primaryTermId
+    ).toBe(Math.min(...termIds));
   });
 });

@@ -1,8 +1,10 @@
-import { object, string, ObjectSchema } from "yup";
-import { PartialRecord } from "@culturemap/core";
+import { object, string, type AnyObjectSchema } from "yup";
+import type { ComponentType } from "react";
+import type { FieldValues } from "react-hook-form";
+import type { PartialRecord } from "@culturemap/core";
 
 import { getAppConfig } from "./config";
-import { AppConfigSettingsFieldKeys } from "./tmpappconfig";
+import type { AppConfigSettingsFieldKeys } from "./tmpappconfig";
 
 import { MapLocation } from "~/components/ui";
 import { LocationPicker } from "~/components/forms";
@@ -21,20 +23,47 @@ import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 export type AppSetting = {
   key: string;
-  value: any;
+  value: unknown;
 };
+
+/** The props a setting's print or form component gets from `getFormComponentProps` or the stored value. */
+export type SettingFieldProps = Record<string, unknown>;
 
 export type AppSettingField = {
   type: string;
   label: string;
-  validationSchema: ObjectSchema<any>;
-  defaultValue: any;
+  validationSchema: AnyObjectSchema;
+  defaultValue: unknown;
   required: boolean;
-  printComponent?: React.FC<any>;
-  formComponent?: React.FC<any>;
-  getFormComponentProps?(fieldDefs: AppSettingField, value: any): any;
-  getUpdateValue?(fieldDefs: AppSettingField, newData: any): any;
+  printComponent?: ComponentType<SettingFieldProps>;
+  formComponent?: ComponentType<SettingFieldProps>;
+  getFormComponentProps?(
+    fieldDefs: AppSettingField,
+    value: unknown
+  ): SettingFieldProps;
+  getUpdateValue?(fieldDefs: AppSettingField, newData: FieldValues): unknown;
 };
+
+/**
+ * The setting components take their own props, so they are widened to the props every setting component
+ * gets. The props come from the same setting's `getFormComponentProps`.
+ */
+const asSettingComponent = (component: ComponentType<never>) =>
+  component as unknown as ComponentType<SettingFieldProps>;
+
+/** The default value of the settings that hold a record, read as one. */
+const defaultsOf = (fieldDefs: AppSettingField) =>
+  fieldDefs.defaultValue as Record<string, unknown>;
+
+/** The update value of a multilingual setting: the text of every active language by its code. */
+const multilangUpdateValue =
+  (key: string) => (_fieldDefs: AppSettingField, newData: FieldValues) =>
+    Object.fromEntries(
+      getAppConfig().activeLanguages.map((lang) => [
+        lang,
+        newData[`${key}_${lang}`],
+      ])
+    );
 
 export type AppSettingsDefaultFieldKeys =
   | "contactEmail"
@@ -73,7 +102,7 @@ const multilangSettingSchema = (key: string, html: boolean) =>
           : defaultLanguageText(lang),
       ])
     )
-  ) as ObjectSchema<any>;
+  );
 
 // t("settings.error.label", "No label translation key has been defined")
 export const settingFields: AppSettingsFieldDefinitions = {
@@ -84,7 +113,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.contactEmail.label",
     validationSchema: object().shape({
       contactEmail: string().emailList().required(),
-    }) as ObjectSchema<any>,
+    }),
     required: true,
   },
   contactInfo: {
@@ -96,7 +125,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
       contactInfo: string()
         .nonEmptyHtml()
         .required("validation.mixed.required"),
-    }) as ObjectSchema<any>,
+    }),
     required: true,
   },
   suggestionsIntro: {
@@ -106,17 +135,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.suggestionsIntro.label",
     validationSchema: multilangSettingSchema("suggestionsIntro", true),
     required: true,
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
-      const config = getAppConfig();
-      return config.activeLanguages.reduce(
-        (acc: any, lang: any) => ({
-          ...acc,
-
-          [lang]: newData[`suggestionsIntro_${lang}`],
-        }),
-        {}
-      );
-    },
+    getUpdateValue: multilangUpdateValue("suggestionsIntro"),
   },
   suggestionsIntroEvent: {
     defaultValue: "",
@@ -125,17 +144,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.suggestionsIntroEvent.label",
     validationSchema: multilangSettingSchema("suggestionsIntroEvent", true),
     required: true,
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
-      const config = getAppConfig();
-      return config.activeLanguages.reduce(
-        (acc: any, lang: any) => ({
-          ...acc,
-
-          [lang]: newData[`suggestionsIntroEvent_${lang}`],
-        }),
-        {}
-      );
-    },
+    getUpdateValue: multilangUpdateValue("suggestionsIntroEvent"),
   },
   suggestionsTandCInfo: {
     defaultValue: "",
@@ -144,17 +153,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.suggestionsTandCInfo.label",
     validationSchema: multilangSettingSchema("suggestionsTandCInfo", true),
     required: true,
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
-      const config = getAppConfig();
-      return config.activeLanguages.reduce(
-        (acc: any, lang: any) => ({
-          ...acc,
-
-          [lang]: newData[`suggestionsTandCInfo_${lang}`],
-        }),
-        {}
-      );
-    },
+    getUpdateValue: multilangUpdateValue("suggestionsTandCInfo"),
   },
   suggestionsMetaDesc: {
     defaultValue: "",
@@ -163,17 +162,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.suggestionsMetaDesc.label",
     validationSchema: multilangSettingSchema("suggestionsMetaDesc", false),
     required: true,
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
-      const config = getAppConfig();
-      return config.activeLanguages.reduce(
-        (acc: any, lang: any) => ({
-          ...acc,
-
-          [lang]: newData[`suggestionsMetaDesc_${lang}`],
-        }),
-        {}
-      );
-    },
+    getUpdateValue: multilangUpdateValue("suggestionsMetaDesc"),
   },
   quickSearchInfo: {
     defaultValue: "",
@@ -182,17 +171,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.quickSearchInfo.label",
     validationSchema: multilangSettingSchema("quickSearchInfo", true),
     required: true,
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
-      const config = getAppConfig();
-      return config.activeLanguages.reduce(
-        (acc: any, lang: any) => ({
-          ...acc,
-
-          [lang]: newData[`quickSearchInfo_${lang}`],
-        }),
-        {}
-      );
-    },
+    getUpdateValue: multilangUpdateValue("quickSearchInfo"),
   },
   defaultMetaDesc: {
     defaultValue: "",
@@ -201,17 +180,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     label: "settings.defaultMetaDesc.label",
     validationSchema: multilangSettingSchema("defaultMetaDesc", true),
     required: true,
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
-      const config = getAppConfig();
-      return config.activeLanguages.reduce(
-        (acc: any, lang: any) => ({
-          ...acc,
-
-          [lang]: newData[`defaultMetaDesc_${lang}`],
-        }),
-        {}
-      );
-    },
+    getUpdateValue: multilangUpdateValue("defaultMetaDesc"),
   },
   centerOfGravity: {
     defaultValue: {
@@ -227,22 +196,24 @@ export const settingFields: AppSettingsFieldDefinitions = {
       lat: latitudeRule("form.error.notCorrectLatitude"),
       // t("form.error.notCorrectLongitude","This seems not to be a longitude value")
       lng: longitudeRule("form.error.notCorrectLongitude"),
-    }) as ObjectSchema<any>,
-    printComponent: MapLocation,
-    formComponent: LocationPicker,
-    getFormComponentProps: (fieldDefs: AppSettingField, value: any) => {
+    }),
+    printComponent: asSettingComponent(MapLocation),
+    formComponent: asSettingComponent(LocationPicker),
+    getFormComponentProps: (fieldDefs, value) => {
+      const stored = value as Record<string, unknown>;
+      const defaults = defaultsOf(fieldDefs);
       return {
-        lng: value["lng"] ?? fieldDefs.defaultValue.lng,
-        lat: value["lat"] ?? fieldDefs.defaultValue.lat,
+        lng: stored.lng ?? defaults.lng,
+        lat: stored.lat ?? defaults.lat,
         required:
           yupIsFieldRequired("lat", fieldDefs.validationSchema) ||
           yupIsFieldRequired("lng", fieldDefs.validationSchema),
       };
     },
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
+    getUpdateValue: (_fieldDefs, newData) => {
       return {
-        lng: newData["lng"],
-        lat: newData["lat"],
+        lng: newData.lng,
+        lat: newData.lat,
       };
     },
   },
@@ -264,32 +235,30 @@ export const settingFields: AppSettingsFieldDefinitions = {
       targetAudience: string().required(),
       eventType: string().required(),
       accessibility: string().required(),
-    }) as ObjectSchema<any>,
-    printComponent: MappedTaxonomies,
-    formComponent: MappedTaxonomiesPicker,
-    getFormComponentProps: (fieldDefs: AppSettingField, value: any) => {
+    }),
+    printComponent: asSettingComponent(MappedTaxonomies),
+    formComponent: asSettingComponent(MappedTaxonomiesPicker),
+    getFormComponentProps: (fieldDefs, value) => {
+      const stored = value as Record<string, unknown>;
+      const defaults = defaultsOf(fieldDefs);
       return {
         validationSchema: fieldDefs.validationSchema,
         typeOfInstitution:
-          value["typeOfInstitution"] ??
-          fieldDefs.defaultValue.typeOfInstitution,
+          stored.typeOfInstitution ?? defaults.typeOfInstitution,
         typeOfOrganisation:
-          value["typeOfOrganisation"] ??
-          fieldDefs.defaultValue.typeOfOrganisation,
-        targetAudience:
-          value["targetAudience"] ?? fieldDefs.defaultValue.targetAudience,
-        eventType: value["eventType"] ?? fieldDefs.defaultValue.eventType,
-        accessibility:
-          value["accessibility"] ?? fieldDefs.defaultValue.accessibility,
+          stored.typeOfOrganisation ?? defaults.typeOfOrganisation,
+        targetAudience: stored.targetAudience ?? defaults.targetAudience,
+        eventType: stored.eventType ?? defaults.eventType,
+        accessibility: stored.accessibility ?? defaults.accessibility,
       };
     },
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) => {
+    getUpdateValue: (_fieldDefs, newData) => {
       return {
-        typeOfInstitution: newData["typeOfInstitution"],
-        typeOfOrganisation: newData["typeOfOrganisation"],
-        targetAudience: newData["targetAudience"],
-        eventType: newData["eventType"],
-        accessibility: newData["accessibility"],
+        typeOfInstitution: newData.typeOfInstitution,
+        typeOfOrganisation: newData.typeOfOrganisation,
+        targetAudience: newData.targetAudience,
+        eventType: newData.eventType,
+        accessibility: newData.accessibility,
       };
     },
   },
@@ -301,45 +270,38 @@ export const settingFields: AppSettingsFieldDefinitions = {
     required: false,
     validationSchema: object().shape({
       eventPlaceTermId: string(),
-    }) as ObjectSchema<any>,
-    printComponent: EventPlaceTerm,
-    formComponent: EventPlaceTermPicker,
-    getFormComponentProps: (fieldDefs: AppSettingField, value: any) => ({
+    }),
+    printComponent: asSettingComponent(EventPlaceTerm),
+    formComponent: asSettingComponent(EventPlaceTermPicker),
+    getFormComponentProps: (_fieldDefs, value) => ({
       value: value === undefined || value === null ? "" : String(value),
     }),
-    getUpdateValue: (fieldDefs: AppSettingField, newData: any) =>
-      newData.eventPlaceTermId ?? "",
+    getUpdateValue: (_fieldDefs, newData) => newData.eventPlaceTermId ?? "",
   },
 };
 
 export const getSettingsDefaultSettings = (): AppSettings => {
-  let defaultSettings: AppSettings = Object.keys(settingFields).reduce(
-    (acc, key) => ({
-      ...acc,
-      [key]: {
+  const defaultSettings: AppSettings = Object.fromEntries(
+    Object.keys(settingFields).map((key) => [
+      key,
+      {
         key,
         value: settingFields[key as AppSettingsFieldKeys]?.defaultValue ?? "",
       },
-    }),
-    {}
+    ])
   );
 
   const config = getAppConfig();
 
   if (config.settings && Array.isArray(Object.keys(config.settings)))
-    defaultSettings = Object.keys(config.settings).reduce(
-      (acc, key) => ({
-        ...acc,
-        [key]: {
-          key,
-          value: config?.settings
-            ? (config?.settings[key as AppSettingsFieldKeys]?.defaultValue ??
-              "")
-            : "",
-        },
-      }),
-      defaultSettings
-    );
+    for (const key of Object.keys(config.settings)) {
+      defaultSettings[key as AppSettingsFieldKeys] = {
+        key,
+        value: config?.settings
+          ? (config?.settings[key as AppSettingsFieldKeys]?.defaultValue ?? "")
+          : "",
+      };
+    }
 
   return defaultSettings;
 };
@@ -352,20 +314,20 @@ export const getSettingsFieldDefinitions = (): AppSettingsFieldDefinitions => {
 export const getSettingsFieldKeys = (): AppSettingsFieldKeys[] =>
   Object.keys(getSettingsFieldDefinitions()) as AppSettingsFieldKeys[];
 
-export const getSettingsValidationSchema = () => {
+export const getSettingsValidationSchema = (): AnyObjectSchema => {
   const fieldDefs = getSettingsFieldDefinitions();
 
-  let completeSchema: any = undefined;
+  let completeSchema: AnyObjectSchema | undefined;
 
-  (Object.keys(fieldDefs) as AppSettingsFieldKeys[]).forEach((setting) => {
+  for (const setting of Object.keys(fieldDefs) as AppSettingsFieldKeys[]) {
+    const schema = fieldDefs[setting]?.validationSchema;
     if (!completeSchema) {
-      completeSchema = fieldDefs[setting]?.validationSchema;
+      completeSchema = schema;
     } else {
-      completeSchema = completeSchema.concat(
-        fieldDefs[setting]?.validationSchema
-      );
+      completeSchema = completeSchema.concat(schema as AnyObjectSchema);
     }
-  });
+  }
 
-  return completeSchema;
+  // the default settings are always there, so at least one schema is
+  return completeSchema as AnyObjectSchema;
 };

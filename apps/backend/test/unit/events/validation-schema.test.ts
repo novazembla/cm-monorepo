@@ -13,7 +13,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
-import type { AnyObjectSchema } from "yup";
+import type { AnyObjectSchema, ValidationError } from "yup";
 import {
   ROWS,
   expectField,
@@ -40,7 +40,9 @@ const formLanguage = "de";
 const otherLanguage = "en";
 
 beforeAll(async () => {
-  (globalThis as any).DOMParser ??= new JSDOM("").window.DOMParser;
+  (globalThis as unknown as { DOMParser?: unknown }).DOMParser ??= new JSDOM(
+    ""
+  ).window.DOMParser;
   await import("~/config/translations");
   ({
     ModuleEventCreateSchema: Create,
@@ -106,12 +108,15 @@ describe("Events validation schema: create", () => {
         { abortEarly: false }
       )
     ).resolves.toBeTruthy();
-    const err: any = await Create.validate({}, { abortEarly: false }).catch(
-      (e) => e
-    );
-    expect(
-      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
-    ).toEqual(["description_de", "slug_de", "title_de"]);
+    const err: ValidationError = await Create.validate(
+      {},
+      { abortEarly: false }
+    ).catch((e) => e);
+    expect([...new Set(err.inner.map((e) => e.path))].sort()).toEqual([
+      "description_de",
+      "slug_de",
+      "title_de",
+    ]);
   });
 
   it("a description with only an empty paragraph is refused (no text)", async () => {
@@ -321,12 +326,10 @@ describe("Events validation schema: the place", () => {
   };
 
   it("an own place needs street, house number, post code, city and a point", async () => {
-    const err: any = await Create.validate(own, { abortEarly: false }).catch(
-      (e) => e
-    );
-    expect(
-      [...new Set<string>(err.inner.map((e: any) => e.path))].sort()
-    ).toEqual(
+    const err: ValidationError = await Create.validate(own, {
+      abortEarly: false,
+    }).catch((e) => e);
+    expect([...new Set(err.inner.map((e) => e.path))].sort()).toEqual(
       ["city", "houseNumber", "lat", "lng", "postCode", "street1"].sort()
     );
   });

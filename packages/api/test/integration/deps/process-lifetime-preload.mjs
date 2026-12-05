@@ -36,6 +36,6 @@ if (trigger === "exception" || trigger === "rejection") {
       setTimeout(() => {
         throw new Error("pin: uncaught exception");
       }, 0);
-    else Promise.reject(new Error("pin: unhandled rejection"));
+    else void Promise.reject(new Error("pin: unhandled rejection"));
   });
 }

@@ -12,6 +12,7 @@ import { testDb } from "../../support/db";
 import { startTestApi } from "../../support/api";
 import { setPublicRegistration } from "../../support/public-registration";
 import { bodyOf } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const USER_SIGNUP = /* GraphQL */ `
   mutation userSignup($scope: String!, $data: UserSignupInput!) {
@@ -45,7 +46,7 @@ describe("userSignup", () => {
     const res = await signup(data({ acceptedTerms: false }));
     expect(res.data).toBeNull();
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe(
+    expect(expectFound(res.errors, "res.errors")[0].message).toBe(
       "Please accept our terms and conditions"
     );
     expect(await userCount("signup-new@test.local")).toBe(0);
@@ -71,8 +72,10 @@ describe("userSignup", () => {
     const res = await signup(data({ role: "administrator" }));
     expect(res.status).toBe(400);
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].extensions?.code).toBe("BAD_USER_INPUT");
-    expect(res.errors![0].message).toContain(
+    expect(expectFound(res.errors, "res.errors")[0].extensions?.code).toBe(
+      "BAD_USER_INPUT"
+    );
+    expect(expectFound(res.errors, "res.errors")[0].message).toContain(
       'Variable "$data" has invalid value: Expected value of type "UserSignupInput" not to include unknown field "role"'
     );
     expect(await userCount("signup-new@test.local")).toBe(0);

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Box, Text, chakra } from "@chakra-ui/react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import type { AnyObjectSchema } from "yup";
 
 import { locationsSearchGQL } from "@culturemap/core";
 import {
@@ -21,6 +22,7 @@ import { getMultilangSortedList, getMultilangValue } from "~/utils";
 import { yupIsFieldRequired } from "~/validation";
 import { DIRECTIONS_MAX_LENGTH } from "./ModuleEventValidationSchema";
 import { FULL_ADDRESS_KEYS, directionsToEditorHtml } from "./eventPlace";
+import type { EventQueryResult } from "./ModuleForm";
 
 const PLACE_FIELDS = [...FULL_ADDRESS_KEYS, "lat", "lng", "directions"];
 
@@ -61,8 +63,8 @@ export const EventPlaceSection = ({
   fixedTerm,
   taxonomiesFailed = false,
 }: {
-  data?: any;
-  validationSchema: any;
+  data?: EventQueryResult;
+  validationSchema: AnyObjectSchema;
   taxonomies: PlaceTaxonomy[];
   fixedTerm?: PlaceTaxonomyTerm;
   /** the taxonomy query failed: an empty list then does not mean the settings map nothing */

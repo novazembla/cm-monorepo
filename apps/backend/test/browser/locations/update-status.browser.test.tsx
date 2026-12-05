@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { LocationsUpdate } from "~/modules/Locations/Update";
+import type { GqlVariables } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
   locationFixture,
@@ -14,7 +15,7 @@ import {
 } from "../../support/data";
 import { NO_MAP } from "./helpers";
 
-const answerWith = (status: number, vars: Record<string, any>) => ({
+const answerWith = (status: number, vars: GqlVariables) => ({
   data: {
     locationUpdate: {
       id: vars.id,
@@ -36,7 +37,7 @@ const renderUpdate = (answered: number = PublishStatus.FORREVIEW) => {
       ...locationHandlers({
         location: locationFixture({ status: PublishStatus.PUBLISHED }),
       }),
-      locationUpdate: (v: Record<string, any>) => answerWith(answered, v),
+      locationUpdate: (v: GqlVariables) => answerWith(answered, v),
     },
     config: NO_MAP,
   });

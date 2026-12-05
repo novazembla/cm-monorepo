@@ -125,7 +125,9 @@ export async function withUnfilterResponseOrder(
     Promise.race([p, new Promise<void>((r) => setTimeout(r, 3_000))]);
 
   const handler = async (route: Route) => {
-    let body: any;
+    let body:
+      | { operationName?: string; variables?: { where?: unknown } }
+      | undefined;
     try {
       body = route.request().postDataJSON();
     } catch {

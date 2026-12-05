@@ -70,12 +70,12 @@ const CSV_HEADER = [
   "Beschreibung",
 ];
 const locationCsv = () =>
-  [
+  `${[
     CSV_HEADER.join(";"),
     ...CSV_ROWS.map((r) =>
       [r.de, r.en, r.type, r.street, r.no, r.plz, "Berlin", r.desc].join(";")
     ),
-  ].join("\n") + "\n";
+  ].join("\n")}\n`;
 
 test.describe("Locations export and import @locations", () => {
   let f: Factories;
@@ -192,7 +192,7 @@ test.describe("Locations export and import @locations", () => {
         async () =>
           (
             (await e2eDb().dataImport.findUnique({ where: { id: importId } }))
-              ?.mapping as any[]
+              ?.mapping as { match?: string }[] | null
           )?.[CSV_HEADER.length - 1]?.match
       )
       .toBe("description-de");

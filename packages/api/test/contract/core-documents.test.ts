@@ -33,8 +33,9 @@ beforeAll(async () => {
 });
 
 const messages = (name: string) => {
-  const doc = all.find((d) => d.name === name)!.doc;
-  return validate(schema, doc).map((e) => e.message);
+  const found = all.find((d) => d.name === name);
+  if (!found) throw new Error(`no core document named ${name}`);
+  return validate(schema, found.doc).map((e) => e.message);
 };
 
 describe("contract: @culturemap/core documents (C2)", () => {

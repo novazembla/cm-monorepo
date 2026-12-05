@@ -12,14 +12,7 @@ import { describe, expect, it } from "vitest";
 import { getFactories, sql, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import { apiModule } from "../../support/interleave";
-import {
-  addDays,
-  ago,
-  berlin,
-  days,
-  freezeDate,
-  toBerlinDay,
-} from "../../support/time";
+import { addDays, ago, days, toBerlinDay } from "../../support/time";
 
 const clearItems = async () =>
   (
@@ -37,8 +30,15 @@ const today = () => toBerlinDay(new Date());
 const pastDay = () => addDays(today(), -3);
 const futureDay = () => addDays(today(), 5);
 
-const highlightsRow = async (): Promise<any> =>
-  testDb().setting.findUnique({ where: { key: "highlights" } });
+const highlightsRow = async (): Promise<{
+  value: { json: unknown };
+  updatedAt: Date;
+}> => {
+  const row = await testDb().setting.findUniqueOrThrow({
+    where: { key: "highlights" },
+  });
+  return { value: row.value as { json: unknown }, updatedAt: row.updatedAt };
+};
 
 async function setHighlights(json: { type: string; id: number }[]) {
   const { id } = await getFactories().setting({
@@ -71,8 +71,9 @@ describe("clear items: expired events", () => {
       dates: [{ day: pastDay() }],
     });
     await setUpdatedAt("Event", ev.id, ago(days(2)));
-    const before = (await testDb().event.findUnique({ where: { id: ev.id } }))!
-      .updatedAt;
+    const before = (
+      await testDb().event.findUniqueOrThrow({ where: { id: ev.id } })
+    ).updatedAt;
 
     await clearItems();
 

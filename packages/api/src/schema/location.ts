@@ -19,6 +19,7 @@ import { locationSuggestionCreate } from "../services/serviceLocation.js";
 import { builder } from "./builder.js";
 import { listArgs, translatedField } from "./fields.js";
 import { Image } from "./image.js";
+import type { ImageShape } from "./image.js";
 import { BooleanResult } from "./shared.js";
 import { Event } from "./event.js";
 import type { EventShape } from "./event.js";
@@ -32,9 +33,9 @@ import type { TermShape } from "./term.js";
  */
 export type LocationShape = Pick<LocationRow, "id" | "ownerId" | "status"> &
   Partial<LocationRow> & {
-    heroImage?: Record<string, unknown> | null;
+    heroImage?: ImageShape | null;
     owner?: OwnerShape | null;
-    images?: Record<string, unknown>[];
+    images?: ImageShape[];
     terms?: TermShape[];
     primaryTerms?: TermShape[];
     events?: EventShape[];
@@ -69,7 +70,7 @@ Location.implement({
       type: "JSON",
       resolve: (p, _args, ctx) => {
         if (!apiUserCan(ctx, "locationReadOwn")) return null;
-        return (p as any)?.meta;
+        return (p as { meta?: unknown } | null | undefined)?.meta;
       },
     }),
     eventLocationId: t.exposeInt("eventLocationId"),
@@ -179,8 +180,8 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let locations;
+      let totalCount: number | undefined;
+      let locations: LocationShape[] | undefined;
 
       if (selected.has("totalCount")) {
         totalCount = await daoLocation.count(ctx.ability, args.where);

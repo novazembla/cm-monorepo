@@ -15,10 +15,12 @@ import {
 } from "../events/documents";
 import { formStateOf } from "../events/helpers";
 import { contentTour, contentTourStop } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const TAX_CREATE =
   "mutation ($data: TaxonomyUpsertInput!) { taxonomyCreate(data: $data) { id } }";
-const codeOf = (res: { errors?: any[] }) => res.errors?.[0]?.extensions?.code;
+const codeOf = (res: { errors?: { extensions?: { code?: string } }[] }) =>
+  res.errors?.[0]?.extensions?.code;
 const LOCATION_UPDATE =
   "mutation ($id: Int!, $data: LocationUpsertInput!) { locationUpdate(id: $id, data: $data) { id } }";
 
@@ -44,7 +46,10 @@ async function ownRecord(target: Target) {
     return { api, contributor, save };
   }
   const loc = await f.location({ ownerId, status: PublishStatus.DRAFT });
-  const row = (await testDb().location.findUnique({ where: { id: loc.id } }))!;
+  const row = expectFound(
+    await testDb().location.findUnique({ where: { id: loc.id } }),
+    "location"
+  );
   const base = {
     title: { de: row.title_de, en: row.title_en },
     slug: { de: row.slug_de, en: row.slug_en },

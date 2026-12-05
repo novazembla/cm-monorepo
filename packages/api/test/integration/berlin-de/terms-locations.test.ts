@@ -26,7 +26,10 @@ import {
   role,
   sync,
   syncSettled,
+  type FeedEvent,
+  feedEventId,
 } from "./sync-helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const setTaxMapping = (json: Record<string, string>) =>
   testDb().setting.update({
@@ -46,14 +49,14 @@ describe("berlin.de sync – locations and terms", () => {
       feed.events[id].event_veranstaltungsort_id as number;
     const allVenues = [
       ...new Set(
-        Object.values<any>(feed.events).map(
+        (Object.values(feed.events) as FeedEvent[]).map(
           (e) => e.event_veranstaltungsort_id as number
         )
       ),
     ];
     // the venue used by most events gets a Location; all others stay unresolved
     const counts = new Map<number, number>();
-    for (const e of Object.values<any>(feed.events))
+    for (const e of Object.values(feed.events) as FeedEvent[])
       counts.set(
         e.event_veranstaltungsort_id,
         (counts.get(e.event_veranstaltungsort_id) ?? 0) + 1
@@ -67,7 +70,7 @@ describe("berlin.de sync – locations and terms", () => {
     await sync(feed);
 
     for (const e of await events()) {
-      const venue = venueOf((e.meta as any).event.event_id);
+      const venue = venueOf(feedEventId(e));
       expect(e.locations.map((l) => l.id)).toEqual(
         venue === linkedVenue ? [loc.id] : []
       );
@@ -115,15 +118,15 @@ describe("berlin.de sync – locations and terms", () => {
 
     await sync(feed);
 
-    const withAcc = await eventFor(id);
+    const withAcc = expectFound(await eventFor(id), "withAcc");
     expect(withAcc).toBeDefined();
-    const accTermIds = withAcc!.terms
+    const accTermIds = withAcc.terms
       .filter((t) => t.taxonomyId === tax.id)
       .map((t) => t.id);
     expect(accTermIds).toEqual([tax.terms[0].id]);
-    const plain = await eventFor(other);
+    const plain = expectFound(await eventFor(other), "plain");
     expect(plain).toBeDefined();
-    expect(plain!.terms.filter((t) => t.taxonomyId === tax.id)).toEqual([]);
+    expect(plain.terms.filter((t) => t.taxonomyId === tax.id)).toEqual([]);
 
     const row = (await importRows())[0];
     const warnings = asStrings(row.warnings);
@@ -158,18 +161,24 @@ describe("berlin.de sync – locations and terms", () => {
 
     await sync(feed);
 
-    const music = await testDb().term.findFirst({
-      where: { name_de: "Musik, Konzerte" },
-    });
+    const music = expectFound(
+      await testDb().term.findFirst({
+        where: { name_de: "Musik, Konzerte" },
+      }),
+      "music"
+    );
     expect(music).toMatchObject({
       taxonomyId: etTax,
       name_en: "Music, Concerts",
       slug_de: "ecat-musik-konzerte",
       slug_en: "ecat-en-music-concerts",
     });
-    const school = await testDb().term.findFirst({
-      where: { name_de: "Bildung, Schule" },
-    });
+    const school = expectFound(
+      await testDb().term.findFirst({
+        where: { name_de: "Bildung, Schule" },
+      }),
+      "school"
+    );
     expect(school).toMatchObject({
       taxonomyId: etTax,
       name_en: "Bildung, Schule",
@@ -182,10 +191,10 @@ describe("berlin.de sync – locations and terms", () => {
       })
     ).toBe(0);
 
-    const e = await eventFor(id);
+    const e = expectFound(await eventFor(id), "e");
     expect(e).toBeDefined();
-    expect(e!.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
-      [music!.id, school!.id].sort((a, b) => a - b)
+    expect(e.terms.map((t) => t.id).sort((a, b) => a - b)).toEqual(
+      [music.id, school.id].sort((a, b) => a - b)
     );
 
     const warnings = asStrings((await importRows())[0].warnings);
@@ -207,9 +216,10 @@ describe("berlin.de sync – locations and terms", () => {
 
   it("BD-c10 an existing term with the same name_de in the eventType taxonomy is reused; no new term", async () => {
     const id = role("paid");
-    const existing = getBaseline().eventType.terms.find(
-      (t) => t.name_de === "Theater"
-    )!;
+    const existing = expectFound(
+      getBaseline().eventType.terms.find((t) => t.name_de === "Theater"),
+      "existing"
+    );
     const feed = variant(
       base(),
       pick([id]),
@@ -225,9 +235,9 @@ describe("berlin.de sync – locations and terms", () => {
       1
     );
     expect(await testDb().term.count()).toBe(termsBefore);
-    const e = await eventFor(id);
+    const e = expectFound(await eventFor(id), "e");
     expect(e).toBeDefined();
-    expect(e!.terms.map((t) => t.id)).toEqual([existing.id]);
+    expect(e.terms.map((t) => t.id)).toEqual([existing.id]);
   });
 
   it("when a term with the same name_de exists only in another taxonomy, a new term is created in the eventType taxonomy and the foreign term is not linked", async () => {
@@ -248,14 +258,17 @@ describe("berlin.de sync – locations and terms", () => {
 
     await sync(feed);
 
-    const e = await eventFor(id);
+    const e = expectFound(await eventFor(id), "e");
     expect(e).toBeDefined();
-    expect(e!.terms.map((t) => t.id)).not.toContain(foreign.terms[0].id);
-    const own = await testDb().term.findFirst({
-      where: { name_de: "Theater am Ort", taxonomyId: etTax },
-    });
+    expect(e.terms.map((t) => t.id)).not.toContain(foreign.terms[0].id);
+    const own = expectFound(
+      await testDb().term.findFirst({
+        where: { name_de: "Theater am Ort", taxonomyId: etTax },
+      }),
+      "own"
+    );
     expect(own).not.toBeNull();
-    expect(e!.terms.map((t) => t.id)).toEqual([own!.id]);
+    expect(e.terms.map((t) => t.id)).toEqual([own.id]);
   });
 
   it("BD-c12 an unknown category id is ignored: the event is created with its known terms only, no error", async () => {
@@ -272,12 +285,12 @@ describe("berlin.de sync – locations and terms", () => {
 
     await sync(feed);
 
-    const e = await eventFor(id);
+    const e = expectFound(await eventFor(id), "e");
     expect(e).toBeDefined();
     const expected = Object.keys(base().events[id].kategorie_ids).map((k) =>
       base().kategorien[k].DE.trim()
     );
-    expect(e!.terms.map((t) => t.name_de).sort()).toEqual(
+    expect(e.terms.map((t) => t.name_de).sort()).toEqual(
       [...new Set(expected)].sort()
     );
     expect(asStrings((await importRows())[0].errors)).toEqual([]);
@@ -304,9 +317,9 @@ describe("berlin.de sync – locations and terms", () => {
   it("when an existing imported event loses all its categories, its category terms are cleared", async () => {
     const id = role("multiCategory");
     await sync(variant(base(), pick([id]), setLastMod("all", at("07:00"))));
-    const first = await eventFor(id);
+    const first = expectFound(await eventFor(id), "first");
     expect(first).toBeDefined();
-    expect(first!.terms.length).toBeGreaterThan(0);
+    expect(first.terms.length).toBeGreaterThan(0);
 
     freezeAt("09:00");
     await sync(
@@ -319,9 +332,9 @@ describe("berlin.de sync – locations and terms", () => {
       )
     );
 
-    const e = await eventFor(id);
+    const e = expectFound(await eventFor(id), "e");
     expect(e).toBeDefined();
-    expect(e!.title_de).toBe("Ohne Kategorien"); // the update ran (not skipped)
-    expect(e!.terms.map((t) => t.name_de)).toEqual([]);
+    expect(e.title_de).toBe("Ohne Kategorien"); // the update ran (not skipped)
+    expect(e.terms.map((t) => t.name_de)).toEqual([]);
   });
 });

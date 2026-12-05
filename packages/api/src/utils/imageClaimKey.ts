@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import httpStatus from "http-status";
 import { getApiConfig } from "../config/index.js";
 import { ApiError } from "./ApiError.js";

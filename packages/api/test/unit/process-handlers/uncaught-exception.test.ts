@@ -9,7 +9,7 @@
  * - packages/api/src/processLifetime.ts › installProcessLifetime (unhandledRejection)
  * - apps/api/src/processHandlers.ts › installProcessHandlers (installed alongside, as in index.ts)
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { installProcessHandlers } from "../../../../../apps/api/src/processHandlers";
 import { installProcessLifetime } from "../../../src/processLifetime";
@@ -28,16 +28,25 @@ const EVENT_METHODS = [
   "listenerCount",
 ] as const;
 
-const fakeProcess = () => {
+/** The fake process: the event methods of an EventEmitter plus the spies the tests read. */
+interface FakeProcess extends EventEmitter {
+  pid: number;
+  stderr: { write: Mock };
+  exit: Mock;
+  exitCode?: number;
+}
+
+const fakeProcess = (): FakeProcess => {
   const events = new EventEmitter();
-  const own: Record<string | symbol, any> = {
+  const own: Record<string | symbol, unknown> = {
     pid: 4242,
     stderr: { write: vi.fn() },
     exit: vi.fn(),
     exitCode: undefined,
   };
-  for (const m of EVENT_METHODS) own[m] = (events as any)[m].bind(events);
-  const p: any = new Proxy(process, {
+  for (const m of EVENT_METHODS)
+    own[m] = (events[m] as (...args: unknown[]) => unknown).bind(events);
+  const p = new Proxy(process, {
     get: (target, key) => {
       if (key in own) return own[key];
       const v = Reflect.get(target, key);
@@ -49,7 +58,7 @@ const fakeProcess = () => {
     },
   });
   vi.stubGlobal("process", p);
-  return p;
+  return p as unknown as FakeProcess;
 };
 
 /** Lets the process lifetime finish its (asynchronous) shutdown and exit. */
@@ -58,8 +67,8 @@ const settle = () => new Promise((ok) => setImmediate(ok));
 let lifetime: { uninstall: () => void } | undefined;
 
 /** What index.ts and startApi install on the (here: fake) process; no shutdown steps. */
-const installApiProcess = (p: any) => {
-  installProcessHandlers(p);
+const installApiProcess = (p: FakeProcess) => {
+  installProcessHandlers(p as unknown as NodeJS.Process);
   lifetime = installProcessLifetime([]);
 };
 

@@ -9,12 +9,19 @@ import {
 import { useMutation } from "@apollo/client/react";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 
+type TourVariables = { id: number; data: Record<string, unknown> };
+type TourCreateVariables = { data: Record<string, unknown> };
+type TourWriteResult = { id: number; status?: number };
+
 export const useTourCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(tourCreateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<
+    { tourCreate: TourWriteResult },
+    TourCreateVariables
+  >(tourCreateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
-  const execute = (data: any) => {
+  const execute = (data: Record<string, unknown>) => {
     return mutation({
       variables: {
         data,
@@ -25,11 +32,14 @@ export const useTourCreateMutation = () => {
 };
 
 export const useTourUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(tourUpdateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<
+    { tourUpdate: TourWriteResult },
+    TourVariables
+  >(tourUpdateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
-  const execute = (id: number, data: any) => {
+  const execute = (id: number, data: Record<string, unknown>) => {
     return mutation({
       variables: {
         id,
@@ -41,14 +51,14 @@ export const useTourUpdateMutation = () => {
 };
 
 export const useTourReorderTourStopsMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
-    tourReorderTourStopsMutationGQL,
-    {
-      // onCompleted: (data) => {},
-    }
-  );
+  const [mutation, mutationResults] = useMutation<
+    unknown,
+    { id: number; data: Record<string, unknown>[] }
+  >(tourReorderTourStopsMutationGQL, {
+    // onCompleted: (data) => {},
+  });
 
-  const execute = (id: number, data: any[]) => {
+  const execute = (id: number, data: Record<string, unknown>[]) => {
     return mutation({
       variables: {
         id,
@@ -60,14 +70,14 @@ export const useTourReorderTourStopsMutation = () => {
 };
 
 export const useTourStopCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
-    tourStopCreateMutationGQL,
-    {
-      // onCompleted: (data) => {},
-    }
-  );
+  const [mutation, mutationResults] = useMutation<
+    { tourStopCreate: TourWriteResult },
+    TourCreateVariables
+  >(tourStopCreateMutationGQL, {
+    // onCompleted: (data) => {},
+  });
 
-  const execute = (data: any) => {
+  const execute = (data: Record<string, unknown>) => {
     return mutation({
       variables: {
         data,
@@ -78,14 +88,14 @@ export const useTourStopCreateMutation = () => {
 };
 
 export const useTourStopUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
-    tourStopUpdateMutationGQL,
-    {
-      // onCompleted: (data) => {},
-    }
-  );
+  const [mutation, mutationResults] = useMutation<
+    { tourStopUpdate: TourWriteResult },
+    TourVariables
+  >(tourStopUpdateMutationGQL, {
+    // onCompleted: (data) => {},
+  });
 
-  const execute = (id: number, data: any) => {
+  const execute = (id: number, data: Record<string, unknown>) => {
     return mutation({
       variables: {
         id,
@@ -98,7 +108,7 @@ export const useTourStopUpdateMutation = () => {
 
 /** @public */
 export const useTourStopDeleteMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
+  const [mutation, mutationResults] = useMutation<unknown, { id: number }>(
     tourStopDeleteMutationGQL
   );
 

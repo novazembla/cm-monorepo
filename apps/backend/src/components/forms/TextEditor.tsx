@@ -1,7 +1,7 @@
 import {
   useState,
-  MouseEventHandler,
-  FormEvent,
+  type MouseEventHandler,
+  type FormEvent,
   useEffect,
   useRef,
 } from "react";
@@ -19,8 +19,8 @@ import {
   useEditor,
   useEditorState,
   EditorContent,
-  Editor,
-  Content,
+  type Editor,
+  type Content,
 } from "@tiptap/react";
 import {
   Dropcursor,
@@ -371,8 +371,8 @@ export const TextEditor = ({
   name: string;
   size?: string;
   type: TextEditorTypes;
-  onChange: (content: string | Record<string, any>) => void;
-  content: Content;
+  onChange: (content: string | Record<string, unknown>) => void;
+  content: Content | undefined;
   contentType?: "html" | "json";
   placeholder?: string;
   maxLength?: number;
@@ -452,7 +452,7 @@ export const TextEditor = ({
     },
   });
 
-  if (!editor) return <></>;
+  if (!editor) return null;
 
   return (
     <Box

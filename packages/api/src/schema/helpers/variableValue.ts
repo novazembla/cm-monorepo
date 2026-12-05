@@ -11,6 +11,6 @@ export const variableValue = (
   name: string
 ): { provided: boolean; value: unknown } => {
   const { coerced } = info.variableValues as VariableValues;
-  const provided = Object.prototype.hasOwnProperty.call(coerced, name);
+  const provided = Object.hasOwn(coerced, name);
   return { provided, value: provided ? coerced[name] : undefined };
 };

@@ -22,8 +22,10 @@ const doChores = async () => {
       logger.info(`Removing ${removed.length} highlight(s)`);
 
     logger.info("settings highlights clear: done");
-  } catch (err: any) {
-    logger.error(`settings highlights clear: ${err.name} ${err.message}`);
+  } catch (err) {
+    logger.error(
+      `settings highlights clear: ${(err as Error).name} ${(err as Error).message}`
+    );
     logger.debug(JSON.stringify(err));
     throw err;
   } finally {

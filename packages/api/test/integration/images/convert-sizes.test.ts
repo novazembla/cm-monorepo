@@ -13,10 +13,14 @@ import { runScript } from "../../support/scripts";
 
 /** width × height of every generated size (the original itself excluded). */
 async function derivedSizes(id: number) {
-  const row: any = await testDb().image.findUnique({ where: { id } });
+  const row = await testDb().image.findUniqueOrThrow({ where: { id } });
   expect(row.status).toBe(ImageStatus.READY);
   return Object.entries(
-    row.meta.availableSizes as Record<string, { width: number; height: number }>
+    (
+      row.meta as {
+        availableSizes: Record<string, { width: number; height: number }>;
+      }
+    ).availableSizes
   )
     .filter(([key]) => key !== "original")
     .map(([key, s]) => ({ key, width: s.width, height: s.height }));

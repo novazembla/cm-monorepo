@@ -61,7 +61,7 @@ describe("quickSearch: tours", () => {
       third.id,
     ]);
     expect(
-      (res.data?.quickSearch as Result[]).find((r) => r.module === "tour")
+      (res.data.quickSearch as Result[]).find((r) => r.module === "tour")
         ?.totalCount
     ).toBe(3);
   });

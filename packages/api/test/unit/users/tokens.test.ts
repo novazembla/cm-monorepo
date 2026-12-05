@@ -19,13 +19,24 @@ import { FIXED_NOW, freezeDate } from "../../support/time";
 const MINUTE = 60_000;
 const later = () => new Date(FIXED_NOW.getTime() + 30 * MINUTE);
 const person = { id: 7, firstName: "Ada", lastName: "Lovelace" };
-const decode = (token: string) => jwt.decode(token) as any;
+interface DecodedToken {
+  type?: string;
+  iat?: number;
+  exp?: number;
+  user: {
+    role?: string;
+    roles?: string[];
+    permissions: string[];
+    [key: string]: unknown;
+  };
+}
+const decode = (token: string) => jwt.decode(token) as DecodedToken;
 
 const verifyError = (token: string) => {
   try {
     tokenVerify(token);
-  } catch (e: any) {
-    return e;
+  } catch (e) {
+    return e as { statusCode?: number; message?: string };
   }
   return null;
 };

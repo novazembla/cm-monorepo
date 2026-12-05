@@ -11,6 +11,7 @@ import {
   importCsv,
   PublishStatus,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 describe("CSV import: event-type terms", () => {
   it("CSV-c12 links existing event-type terms by their DE or EN name", async () => {
@@ -26,11 +27,17 @@ describe("CSV import: event-type terms", () => {
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.warnings).toEqual([]);
-    expect((await eventByTitle("German Name"))!.terms.map((t) => t.id)).toEqual(
-      [konzert]
-    );
     expect(
-      (await eventByTitle("English Name"))!.terms.map((t) => t.id)
+      expectFound(
+        await eventByTitle("German Name"),
+        "event German Name"
+      ).terms.map((t) => t.id)
+    ).toEqual([konzert]);
+    expect(
+      expectFound(
+        await eventByTitle("English Name"),
+        "event English Name"
+      ).terms.map((t) => t.id)
     ).toEqual([theater, ausstellung]);
     expect(await testDb().term.count()).toBe(3);
   });
@@ -47,9 +54,11 @@ describe("CSV import: event-type terms", () => {
     });
     expect(created).toHaveLength(1);
     expect(created[0].taxonomyId).toBe(base.eventType.taxonomyId);
-    expect((await eventByTitle("New Term"))!.terms.map((t) => t.id)).toEqual([
-      created[0].id,
-    ]);
+    expect(
+      expectFound(await eventByTitle("New Term"), "event New Term").terms.map(
+        (t) => t.id
+      )
+    ).toEqual([created[0].id]);
     // text of the warning is not asserted here (the language of the text is pinned by KB-402 in `import-export-r2/csv-import.test.ts`)
     expect(result.warnings.filter((w) => w.includes("Lesung"))).toHaveLength(1);
   });
@@ -85,10 +94,10 @@ describe("CSV import: locations", () => {
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
     expect(result.warnings).toEqual([]);
-    const ev = await eventByTitle("Known Location");
-    expect(ev!.locations.map((l) => l.id)).toEqual([loc.id]);
-    expect(ev!.status).toBe(PublishStatus.IMPORTED);
-    expect(ev!.meta).toMatchObject({ eventLocationId: "4711" });
+    const ev = expectFound(await eventByTitle("Known Location"), "ev");
+    expect(ev.locations.map((l) => l.id)).toEqual([loc.id]);
+    expect(ev.status).toBe(PublishStatus.IMPORTED);
+    expect(ev.meta).toMatchObject({ eventLocationId: "4711" });
   });
 
   it("CSV-c17 an unknown eventLocationId gives a warning and status IMPORTEDWARNINGS", async () => {
@@ -105,9 +114,9 @@ describe("CSV import: locations", () => {
     expect(result.warnings[0]).toMatch(
       /Failed to retrieve location from Event Location ID 9999/
     );
-    const ev = await eventByTitle("Unknown Location");
-    expect(ev!.status).toBe(PublishStatus.IMPORTEDWARNINGS);
-    expect(ev!.locations).toEqual([]);
+    const ev = expectFound(await eventByTitle("Unknown Location"), "ev");
+    expect(ev.status).toBe(PublishStatus.IMPORTEDWARNINGS);
+    expect(ev.locations).toEqual([]);
   });
 
   it("CSV-2 a second row with the same unknown eventLocationId is also IMPORTEDWARNINGS", async () => {

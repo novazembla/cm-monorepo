@@ -49,7 +49,7 @@ describe("privateJSONDataKeys from the site config", () => {
   });
 
   it("built-in private keys stay hidden: fullText is not part of the event output", async () => {
-    const api = await startTestApi();
+    await startTestApi();
     const ev = await getFactories().event();
     const prismaRow = await testDb().event.findUnique({ where: { id: ev.id } });
     expect(prismaRow?.fullText).toBeTruthy();

@@ -17,6 +17,7 @@ import {
   runImportSettled,
   seedImport,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const eventSnapshot = async (id: number) => {
   const e = await testDb().event.findUnique({
@@ -44,8 +45,11 @@ describe("CSV import: re-import of an existing Event ID", () => {
 
     const first = await importCsv({ csv: "events-reimport-1.csv", as: editor });
     expect(first.status).toBe(DataImportStatus.PROCESSED);
-    const original = await eventByTitle("Original Title");
-    expect(original!.terms.map((t) => t.id)).toEqual([konzert, ausstellung]);
+    const original = expectFound(
+      await eventByTitle("Original Title"),
+      "original"
+    );
+    expect(original.terms.map((t) => t.id)).toEqual([konzert, ausstellung]);
 
     const second = await importCsv({
       csv: "events-reimport-2.csv",
@@ -55,7 +59,7 @@ describe("CSV import: re-import of an existing Event ID", () => {
 
     const events = await eventsInDb();
     expect(events).toHaveLength(1);
-    expect(events[0].id).toBe(original!.id);
+    expect(events[0].id).toBe(original.id);
     expect(events[0].title_de).toBe("Geänderter Titel");
     expect(events[0].title_en).toBe("Changed Title");
     expect(events[0].terms.map((t) => t.id)).toEqual([theater]);

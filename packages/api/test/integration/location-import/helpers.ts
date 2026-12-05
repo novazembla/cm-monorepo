@@ -307,7 +307,11 @@ export function mappingForCsv(csvText: string): MappingEntry[] {
               (label) => label.toLowerCase() === t.toLowerCase()
             )
           );
-    const headerKey = key ?? `unknown-${(unknown += 1)}`;
+    let headerKey = key;
+    if (headerKey === undefined) {
+      unknown += 1;
+      headerKey = `unknown-${unknown}`;
+    }
     acc.push({ header: t, headerKey, row: values[i] ?? "", match: headerKey });
     return acc;
   }, [] as MappingEntry[]);

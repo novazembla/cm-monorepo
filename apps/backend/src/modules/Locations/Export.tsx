@@ -1,32 +1,64 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { MdContentCopy } from "react-icons/md";
 import { useRouter } from "~/hooks";
 import { Box, IconButton, List, useClipboard } from "@chakra-ui/react";
-import { dataExportReadQueryGQL, DataExportStatus } from "@culturemap/core";
+import {
+  dataExportReadQueryGQL,
+  DataExportStatus,
+  type ApiFileMetaInformation,
+  type FileStatus,
+} from "@culturemap/core";
 
 import { useQuery } from "@apollo/client/react";
 import { FieldRow } from "~/components/forms";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { ApiFile, ExportStatusAlert } from "~/components/ui";
 
 import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 
+type ExportQueryResult = {
+  dataExportRead: {
+    id: number;
+    title: string;
+    status: number;
+    file?: {
+      id: number;
+      status: FileStatus;
+      meta?: ApiFileMetaInformation;
+    } | null;
+    errors: string[];
+    log: string[];
+  };
+};
+
+// the lines of an error list or a log have no id: each list is replaced as a whole and never
+// reordered
+const lineItems = (prefix: string, lines: string[]) =>
+  lines.map((line, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: log lines have no id and the list is never reordered
+    <List.Item key={`${prefix}-${index}`}>{line}</List.Item>
+  ));
+
 export const LocationsExport = () => {
   const router = useRouter();
 
   const { t } = useTranslation();
 
-  const { data, loading, error } = useQuery<any>(dataExportReadQueryGQL, {
-    variables: {
-      id: parseInt(router.query.id, 10),
-      type: dataImportExportType,
-    },
-  });
+  const { data, loading, error } = useQuery<ExportQueryResult>(
+    dataExportReadQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.id, 10),
+        type: dataImportExportType,
+      },
+    }
+  );
 
   const breadcrumb = [
     {
@@ -51,24 +83,20 @@ export const LocationsExport = () => {
     },
   ];
 
-  let errorList = undefined;
+  let errorList: ReactNode[] | undefined;
   let errorValue = "";
-  if (data?.dataExportRead.errors.length > 0) {
-    errorList = data?.dataExportRead.errors.map((err: any, index: number) => (
-      <List.Item key={`error-${index}`}>{err}</List.Item>
-    ));
+  if (data && data.dataExportRead.errors.length > 0) {
+    errorList = lineItems("error", data.dataExportRead.errors);
     errorValue = data?.dataExportRead.errors
       .map((e: string, index: number) => `${index + 1}. ${e}`)
       .join("\n");
   }
   const clipboardErrors = useClipboard({ value: errorValue, timeout: 1500 });
 
-  let logList = undefined;
+  let logList: ReactNode[] | undefined;
   let logValue = "";
-  if (data?.dataExportRead.log.length > 0) {
-    logList = data?.dataExportRead.log.map((err: any, index: number) => (
-      <List.Item key={`log-${index}`}>{err}</List.Item>
-    ));
+  if (data && data.dataExportRead.log.length > 0) {
+    logList = lineItems("log", data.dataExportRead.log);
     logValue = data?.dataExportRead.log.join("\n");
   }
   const clipboardLog = useClipboard({ value: logValue, timeout: 1500 });

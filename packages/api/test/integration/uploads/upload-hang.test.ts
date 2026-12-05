@@ -62,7 +62,7 @@ const uploadForm = (
 ) => {
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  form.append(field, new Blob([content as any], { type }), filename);
+  form.append(field, new Blob([new Uint8Array(content)], { type }), filename);
   return form;
 };
 

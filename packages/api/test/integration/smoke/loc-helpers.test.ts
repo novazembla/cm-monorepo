@@ -25,19 +25,23 @@ import { apiModule } from "../../support/interleave";
 import { runScript } from "../../support/scripts";
 import { sandboxDir } from "../../support/sandbox";
 import { seedLocationTaxonomies } from "../location-import/helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const fakeSpawn = () => {
-  const child: any = new EventEmitter();
+  const child = new EventEmitter() as EventEmitter & {
+    unref: () => void;
+    pid: number;
+  };
   child.unref = () => undefined;
   child.pid = 0;
   return child;
 };
 vi.mock("child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 vi.mock("node:child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 
@@ -64,7 +68,7 @@ describe("Locations helpers smoke: factories", () => {
       status: PublishStatus.DRAFT,
     });
 
-    const row: any = await testDb().location.findUnique({
+    const row = await testDb().location.findUniqueOrThrow({
       where: { id: loc.id },
       include: {
         terms: true,
@@ -78,19 +82,18 @@ describe("Locations helpers smoke: factories", () => {
       street1: "Unter den Linden",
       city: "Berlin",
     });
-    expect(row.terms.map((t: any) => t.id).sort()).toEqual(
+    expect(row.terms.map((t) => t.id).sort()).toEqual(
       tax.terms.map((t) => t.id).sort()
     );
-    expect(row.primaryTerms.map((t: any) => t.id)).toEqual([tax.terms[0].id]);
-    expect(row.heroImage.id).toBe(loc.heroImage!.id);
-    expect(row.heroImage.status).toBe(ImageStatus.READY);
-    expect(row.images.map((i: any) => i.id)).toEqual(
-      loc.images.map((i) => i.id)
-    );
-    expect(row.images.map((i: any) => i.orderNumber)).toEqual([0, 1]);
+    expect(row.primaryTerms.map((t) => t.id)).toEqual([tax.terms[0].id]);
+    const rowHero = expectFound(row.heroImage, "row.heroImage");
+    expect(rowHero.id).toBe(expectFound(loc.heroImage, "loc.heroImage").id);
+    expect(rowHero.status).toBe(ImageStatus.READY);
+    expect(row.images.map((i) => i.id)).toEqual(loc.images.map((i) => i.id));
+    expect(row.images.map((i) => i.orderNumber)).toEqual([0, 1]);
 
     const files = [
-      ...loc.heroImage!.files,
+      ...expectFound(loc.heroImage, "loc.heroImage").files,
       ...loc.images.flatMap((i) => i.files),
     ];
     expect(files).toHaveLength(6);
@@ -177,10 +180,14 @@ describe("Locations helpers smoke: factories", () => {
     expect(await db.page.findUnique({ where: { id: page.id } })).toMatchObject({
       status: PublishStatus.TRASHED,
       slug_de: "page-1",
-      heroImageId: page.heroImage!.id,
+      heroImageId: expectFound(page.heroImage, "page.heroImage").id,
       updatedAt: new Date("2030-01-01T00:00:00Z"),
     });
-    expect(page.heroImage!.files.every((p) => existsSync(p))).toBe(true);
+    expect(
+      expectFound(page.heroImage, "page.heroImage").files.every((p) =>
+        existsSync(p)
+      )
+    ).toBe(true);
     expect(await db.tour.findUnique({ where: { id: tour.id } })).toMatchObject({
       title_de: "Rundgang",
       status: PublishStatus.PUBLISHED,
@@ -250,12 +257,12 @@ describe("Locations helpers smoke: geocoder stub hold()", () => {
     const path = join(dir, `hold-${Date.now()}.csv`);
     writeFileSync(
       path,
-      [
+      `${[
         ["###", ...keys.map((k) => dataImportHeadersLocation[k].en)].join(";"),
         ["1", "Haus", "House", "Unter den Linden", "1", "10117", "Berlin"].join(
           ";"
         ),
-      ].join("\n") + "\n"
+      ].join("\n")}\n`
     );
     const file = await f.file({ path });
     const imp = await f.dataImport({
@@ -314,9 +321,9 @@ describe("Locations helpers smoke: runScript for the homepage highlights clean-u
       runScript("settings.homepage.highlights.clear")
     ).resolves.toBeUndefined();
 
-    const row: any = await testDb().setting.findUnique({
+    const row = await testDb().setting.findUniqueOrThrow({
       where: { key: "highlights" },
     });
-    expect(row.value.json).toEqual([highlights[1]]);
+    expect((row.value as { json: unknown }).json).toEqual([highlights[1]]);
   });
 });

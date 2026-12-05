@@ -1,4 +1,5 @@
 import { gql } from "@apollo/client";
+import type { MultiLangText } from "~/types/gql";
 
 /** The taxonomies the settings map for places, in the order the place section shows them. */
 export const PLACE_TAXONOMY_KEYS = [
@@ -9,13 +10,13 @@ export const PLACE_TAXONOMY_KEYS = [
 
 export type PlaceTaxonomyTerm = {
   id: number;
-  name: any;
+  name: MultiLangText;
   /** only on the fixed term: the taxonomy it belongs to */
   taxonomyId?: number;
 };
 export type PlaceTaxonomy = {
   id: number;
-  name: any;
+  name: MultiLangText;
   terms: PlaceTaxonomyTerm[];
 };
 

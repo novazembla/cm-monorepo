@@ -7,9 +7,10 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories, testDb } from "../../support/db";
-import { apiModule, apiPrisma, holdCall } from "../../support/interleave";
+import { apiModule, holdCall } from "../../support/interleave";
 import { eventUpdateMutationGQL, updatePayload } from "../events/documents";
 import { formStateOf } from "../events/helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const sortedDateIds = async (eventId: number) =>
   (
@@ -44,7 +45,10 @@ describe("eventUpdate: matching sent dates with stored dates", () => {
     const before = await sortedDateIds(ev.id);
     const form = await formStateOf(ev.id);
     const data = updatePayload(form);
-    data.dates = form.dates!.map((d) => ({ ...d, id: String(d.id) }));
+    data.dates = expectFound(form.dates, "form.dates").map((d) => ({
+      ...d,
+      id: String(d.id),
+    }));
 
     const res = await api.gql(
       eventUpdateMutationGQL,
@@ -176,9 +180,12 @@ describe("event queries: declared types and nested fields", () => {
   it("events returns the heroImage of a listed event", async () => {
     const api = await startTestApi();
     const ev = await getFactories().event({ heroImage: true });
-    const { heroImageId } = (await testDb().event.findUnique({
-      where: { id: ev.id },
-    }))!;
+    const { heroImageId } = expectFound(
+      await testDb().event.findUnique({
+        where: { id: ev.id },
+      }),
+      "event"
+    );
 
     const res = await api.gql(
       "query { events { events { id heroImage { id } } } }"
@@ -194,9 +201,12 @@ describe("event queries: declared types and nested fields", () => {
     const f = getFactories();
     const loc = await f.location({ title: "Galerie" });
     const ev = await f.event({ locationIds: [loc.id] });
-    const { slug_de, slug_en } = (await testDb().location.findUnique({
-      where: { id: loc.id },
-    }))!;
+    const { slug_de, slug_en } = expectFound(
+      await testDb().location.findUnique({
+        where: { id: loc.id },
+      }),
+      "location"
+    );
 
     const res = await api.gql(
       "query { events { events { id locations { id slug } } } }"

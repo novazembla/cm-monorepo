@@ -30,7 +30,10 @@ import {
   importRows,
   sync,
   syncSettled,
+  type FeedEvent,
+  type FeedTermin,
 } from "./sync-helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const DAYS = seasonDays(DAY);
 const EVENT_ID = 9000301;
@@ -61,10 +64,10 @@ async function importOne(
       addEvent({ id: EVENT_ID, termine: [termin({ day, from, to, toUse })] })
     )
   );
-  const e = await eventFor(EVENT_ID);
+  const e = expectFound(await eventFor(EVENT_ID), "e");
   expect(e).toBeDefined();
-  expect(e!.dates).toHaveLength(1);
-  return e!.dates[0];
+  expect(e.dates).toHaveLength(1);
+  return e.dates[0];
 }
 
 describe.each(["Europe/Berlin", "UTC"])(
@@ -90,7 +93,7 @@ describe.each(["Europe/Berlin", "UTC"])(
       it(`BD-c32 ${label} (${day}) 11:00 Berlin is stored as ${expectedBeginUtc}`, async () => {
         const d = await importOne(day, "11:00", "12:00");
         const expected = berlin(`${day} 11:00`);
-        expect(expected.toISOString().slice(11, 16) + "Z").toBe(
+        expect(`${expected.toISOString().slice(11, 16)}Z`).toBe(
           expectedBeginUtc
         ); // sanity of the expectation itself
         expect(d.begin.toISOString()).toBe(expected.toISOString());
@@ -126,7 +129,8 @@ describe("berlin.de sync – a termin without a time (Europe/Berlin)", () => {
             termine: [termin({ day, from: "11:00", to: "12:00" })],
           }),
           patchEvent(EVENT_ID, (ev) => {
-            for (const t of Object.values<any>(ev.termine)) delete t[field];
+            for (const t of Object.values((ev as FeedEvent).termine))
+              delete t[field];
           })
         )
       );
@@ -176,7 +180,9 @@ describe("berlin.de sync – a re-synced event whose termin lost its time (Europ
       feed([
         setLastMod("all", at("08:30")),
         patchEvent(EVENT_ID, (ev) => {
-          delete Object.values<any>(ev.termine)[1].uhrzeit_von;
+          delete (
+            Object.values((ev as FeedEvent).termine)[1] as Partial<FeedTermin>
+          ).uhrzeit_von;
           ev.event_titel_de = "Geändert";
         }),
       ])

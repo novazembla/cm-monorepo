@@ -17,7 +17,7 @@ import { page, userEvent } from "vitest/browser";
 import { PublishStatus } from "@culturemap/core";
 import { EventsCreate } from "~/modules/Events/Create";
 import { EventsUpdate } from "~/modules/Events/Update";
-import type { GqlHandlers } from "../../support/apollo";
+import type { GqlHandlers, GqlVariables } from "../../support/apollo";
 import { settingsState } from "../../support/data";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import {
@@ -110,7 +110,7 @@ const STORED_PLACE = {
   placeTerms: [{ id: 1002 }, { id: 1101 }],
 };
 
-const okUpdate = (vars: Record<string, any>) => ({
+const okUpdate = (vars: GqlVariables) => ({
   data: { eventUpdate: { id: vars.id } },
 });
 

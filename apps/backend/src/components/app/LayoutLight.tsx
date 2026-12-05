@@ -27,7 +27,7 @@ export const LayoutLight = ({ children }: AppProps) => {
 
         {children}
         <Box my="4">
-          <Footer type="light" />
+          <Footer />
         </Box>
       </Container>
       <FixedLanguageButtons />

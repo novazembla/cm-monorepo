@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
+import { expectData, expectFound } from "../../support/graphql-result";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import {
@@ -21,6 +22,19 @@ import {
 import { idsOf } from "../events/helpers";
 
 const { DRAFT, PUBLISHED, TRASHED, DELETED } = PublishStatus;
+
+/** the fields of the Update screen query that the first test reads */
+interface LocationScreenData {
+  location: {
+    terms: { id: number }[];
+    primaryTerms: { id: number }[];
+    images: { id: number; alt: { de: string } }[];
+    heroImage: unknown;
+    events: unknown;
+  };
+  adminUsers: { id: number }[];
+  moduleTaxonomies: { id: number }[];
+}
 
 describe("location(id) for the admin Update screen", () => {
   it("an editor gets address, contact, social media, geocoding info, meta, terms, primary terms, ordered images, hero image with crop position, events, admin users and taxonomies (L-A12)", async () => {
@@ -71,8 +85,8 @@ describe("location(id) for the admin Update screen", () => {
       { id: loc.id },
       { as: editor }
     );
-    expect(res.errors).toBeUndefined();
-    const l = res.data?.location;
+    const data = expectData<LocationScreenData>(res);
+    const l = data.location;
     expect(l).toMatchObject({
       id: loc.id,
       title: { de: "Haus am See", en: "Haus am See" },
@@ -92,28 +106,23 @@ describe("location(id) for the admin Update screen", () => {
       lat: 52.52,
       lng: 13.405,
     });
-    expect(idsOf(l?.terms)).toEqual([kunst, musik].sort((a, b) => a - b));
-    expect(l?.primaryTerms.map((t: { id: number }) => t.id)).toEqual([kunst]);
-    expect(l?.images.map((i: { id: number }) => i.id)).toEqual([
+    expect(idsOf(l.terms)).toEqual([kunst, musik].sort((a, b) => a - b));
+    expect(l.primaryTerms.map((t) => t.id)).toEqual([kunst]);
+    expect(l.images.map((i) => i.id)).toEqual([
       loc.images[1].id,
       loc.images[0].id,
     ]);
-    expect(l?.images.map((i: { alt: { de: string } }) => i.alt.de)).toEqual([
-      "Erstes",
-      "Zweites",
-    ]);
-    expect(l?.heroImage).toMatchObject({
-      id: loc.heroImage!.id,
+    expect(l.images.map((i) => i.alt.de)).toEqual(["Erstes", "Zweites"]);
+    expect(l.heroImage).toMatchObject({
+      id: expectFound(loc.heroImage, "hero image").id,
       cropPosition: 2,
       alt: { de: "Fassade", en: "Facade" },
     });
-    expect(l?.events).toEqual([
+    expect(l.events).toEqual([
       { id: ev.id, title: { de: "Konzert am See", en: "Konzert am See" } },
     ]);
 
-    const adminIds = (res.data?.adminUsers ?? []).map(
-      (u: { id: number }) => u.id
-    );
+    const adminIds = data.adminUsers.map((u) => u.id);
     expect(adminIds).toEqual(
       expect.arrayContaining([
         base.users.administrator.id,
@@ -122,9 +131,7 @@ describe("location(id) for the admin Update screen", () => {
       ])
     );
     expect(adminIds).not.toContain(base.users.user.id);
-    expect(
-      (res.data?.moduleTaxonomies ?? []).map((t: { id: number }) => t.id)
-    ).toContain(tax.id);
+    expect(data.moduleTaxonomies.map((t) => t.id)).toContain(tax.id);
   });
 
   it("an anonymous caller finds a published location by slug_de and by slug_en; an unpublished one answers Not found with data null (L-A13)", async () => {
@@ -139,12 +146,14 @@ describe("location(id) for the admin Update screen", () => {
     });
 
     const byDe = await api.gql(LOCATION_BY_SLUG_QUERY, { slug: "haus-am-see" });
-    expect(byDe.errors).toBeUndefined();
-    expect(byDe.data?.location?.id).toBe(pub.id);
+    expect(expectData<{ location: { id: number } }>(byDe).location.id).toBe(
+      pub.id
+    );
 
     const byEn = await api.gql(LOCATION_BY_SLUG_QUERY, { slug: "lake-house" });
-    expect(byEn.errors).toBeUndefined();
-    expect(byEn.data?.location?.id).toBe(pub.id);
+    expect(expectData<{ location: { id: number } }>(byEn).location.id).toBe(
+      pub.id
+    );
 
     const draft = await api.gql(LOCATION_BY_SLUG_QUERY, { slug: "entwurf" });
     expect(draft.errors?.[0]?.message).toBe("Not found");

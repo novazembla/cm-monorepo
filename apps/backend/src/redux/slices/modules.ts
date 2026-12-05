@@ -1,5 +1,5 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { AppModule } from "~/types";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { AppModule } from "~/types";
 
 const modulesSlice = createSlice({
   name: "modules",

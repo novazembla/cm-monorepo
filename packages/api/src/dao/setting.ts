@@ -13,7 +13,7 @@ import type { ModelDeclaration } from "./model.js";
 export type SettingUpdateData = {
   key: string;
   scope: string;
-  value: any;
+  value: Prisma.InputJsonValue;
 };
 
 const settingDeclaration: ModelDeclaration<Setting> = {

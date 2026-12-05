@@ -6,6 +6,7 @@ import { authorizationRejected } from "../errors/index.js";
 import { filteredOutputByBlacklistOrNotFound } from "../utils/index.js";
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient } from "../db/client.js";
 import { abilityWhere, andWhere } from "./ability.js";
 import { defineModelDao } from "./model.js";
 import type { ModelDeclaration } from "./model.js";
@@ -71,11 +72,11 @@ export const daoDataImportQueryExpired = (
   ability: AppAbility,
   before: Date
 ): Promise<Array<DataImport & { file: { id: number } | null }>> =>
-  daoDataImport.query(ability, {
+  daoDataImport.query<DataImport & { file: { id: number } | null }>(ability, {
     where: { updatedAt: { lt: before } },
     include: { file: true },
     unbounded: true,
-  }) as Promise<any>;
+  });
 
 /** deletes every import that has not been touched since `before` */
 export const daoDataImportDeleteExpired = async (
@@ -96,7 +97,7 @@ export const daoDataImportChangeOwner = (
   ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number,
-  client?: unknown
+  client?: ApiDbClient
 ): Promise<number> =>
   daoDataImport.changeOwner(ability, oldOwnerId, newOwnerId, client);
 

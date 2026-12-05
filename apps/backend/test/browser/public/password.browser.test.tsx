@@ -14,6 +14,7 @@ import i18n from "i18next";
 import { PasswordRequest } from "~/pages/ChangePassword/PasswordRequest";
 import { PasswordReset } from "~/pages/ChangePassword/PasswordReset";
 import { PasswordHasBeenReset } from "~/pages/ChangePassword/PasswordHasBeenReset";
+import type { GqlHandlers } from "../../support/apollo";
 import { renderWithProviders } from "../../support/render";
 import { userHandlers } from "../../support/data";
 import { textbox } from "../form-messages-other/helpers";
@@ -24,7 +25,7 @@ const PASSWORD = "a-long-enough-password";
 const requestButton = () =>
   page.getByRole("button", { name: "Request reset link", exact: true });
 
-const renderRequest = (handlers: Record<string, any> = userHandlers()) =>
+const renderRequest = (handlers: GqlHandlers = userHandlers()) =>
   renderWithProviders(<PasswordRequest />, {
     route: "/forgot-password",
     user: null,
@@ -122,10 +123,7 @@ describe("PasswordRequest", () => {
 });
 
 describe("PasswordReset", () => {
-  const renderReset = (
-    route: string,
-    handlers: Record<string, any> = userHandlers()
-  ) =>
+  const renderReset = (route: string, handlers: GqlHandlers = userHandlers()) =>
     renderWithProviders(<PasswordReset />, {
       route,
       path: "/reset-password",

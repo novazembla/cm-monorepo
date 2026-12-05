@@ -28,7 +28,7 @@ export const AlertBox = ({
   const [isOpen, setIsOpen] = useState(true);
   const [tw] = useMediaQuery(["(min-width: 55em)"]);
 
-  if (!isOpen) return <></>;
+  if (!isOpen) return null;
 
   let icon = AiOutlineAlert;
 

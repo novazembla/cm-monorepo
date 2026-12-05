@@ -73,7 +73,7 @@ export const daoTokenFindByUserId = async (
 
 export const daoTokenGetUserIdByToken = async (
   token: string
-): Promise<number | void> => {
+): Promise<number | undefined> => {
   const foundToken = await prisma.token.findFirst({
     where: {
       token,
@@ -81,7 +81,7 @@ export const daoTokenGetUserIdByToken = async (
     },
   });
 
-  if (foundToken) return foundToken.userId;
+  return foundToken ? foundToken.userId : undefined;
 };
 
 export const daoTokenDeleteByUserId = async (

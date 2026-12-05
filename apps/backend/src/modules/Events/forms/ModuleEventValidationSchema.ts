@@ -5,6 +5,7 @@ import {
   number,
   mixed,
   boolean,
+  type AnyObjectSchema,
   type AnySchema,
 } from "yup";
 
@@ -105,43 +106,52 @@ export const ModuleEventCreateSchema = object().shape({
   ),
 });
 
-export const ModuleEventUpdateSchema = ModuleEventCreateSchema.concat(
-  object().shape(
-    activeLanguages.reduce(
-      (acc: any, lang: any) => ({
-        ...acc,
-        [`heroImage_alt_${lang}`]: EVENT_FORM_LANGUAGES.includes(lang)
-          ? mixed().when("heroImage", {
-              is: (value: any) => value && !isNaN(value) && value > 0,
-              then: () => string().required(),
-              otherwise: () => string(),
-            })
-          : string(),
-        [`heroImage_credits_${lang}`]: EVENT_FORM_LANGUAGES.includes(lang)
-          ? mixed().when("heroImage", {
-              is: (value: any) => value && !isNaN(value) && value > 0,
-              then: () => string().required(),
-              otherwise: () => string(),
-            })
-          : string(),
-      }),
-      {
-        // t("validation.owner.required", "Please choose an owner")
-        ownerId: requiredNumber({ required: "validation.owner.required" }),
-        // t("validation.image.required", "Please upload an image")
-        // heroImage: mixed().test(
-        //   'is-required-image',
-        //   'validation.image.required',
-        //   (value) => {
-        //     return (value && !isNaN(value) && value > 0)
-        //   },
-        // ),
-      } as any
-    )
-  )
-);
+// a stored image is any positive number; the alt text and credits are then required
+const isStoredImage = (value: unknown) =>
+  !!value && !Number.isNaN(Number(value)) && Number(value) > 0;
 
-export const ModuleDataExportCreateSchema = object().shape({
+// the language keys come from the active languages, so the schema cannot name its fields
+export const ModuleEventUpdateSchema: AnyObjectSchema =
+  ModuleEventCreateSchema.concat(
+    object().shape({
+      // t("validation.owner.required", "Please choose an owner")
+      ownerId: requiredNumber({ required: "validation.owner.required" }),
+      // t("validation.image.required", "Please upload an image")
+      // heroImage: mixed().test(
+      //   'is-required-image',
+      //   'validation.image.required',
+      //   (value) => {
+      //     return (value && !isNaN(value) && value > 0)
+      //   },
+      // ),
+      ...Object.fromEntries(
+        activeLanguages.flatMap((lang) => [
+          [
+            `heroImage_alt_${lang}`,
+            EVENT_FORM_LANGUAGES.includes(lang)
+              ? mixed().when("heroImage", {
+                  is: isStoredImage,
+                  then: () => string().required(),
+                  otherwise: () => string(),
+                })
+              : string(),
+          ],
+          [
+            `heroImage_credits_${lang}`,
+            EVENT_FORM_LANGUAGES.includes(lang)
+              ? mixed().when("heroImage", {
+                  is: isStoredImage,
+                  then: () => string().required(),
+                  otherwise: () => string(),
+                })
+              : string(),
+          ],
+        ])
+      ),
+    })
+  );
+
+export const ModuleDataExportCreateSchema: AnyObjectSchema = object().shape({
   title: string().required(),
 });
 
@@ -149,10 +159,11 @@ export const ModuleImportCreateSchema = object().shape({
   title: string().required(),
 });
 
-export const ModuleImportUpdateSchema = ModuleImportCreateSchema.concat(
-  object().shape({
-    status: number().required(),
-    // t("validation.file.required", "Please upload a CSV file")
-    file: requiredNumber({ required: "validation.file.required" }),
-  })
-);
+export const ModuleImportUpdateSchema: AnyObjectSchema =
+  ModuleImportCreateSchema.concat(
+    object().shape({
+      status: number().required(),
+      // t("validation.file.required", "Please upload a CSV file")
+      file: requiredNumber({ required: "validation.file.required" }),
+    })
+  );

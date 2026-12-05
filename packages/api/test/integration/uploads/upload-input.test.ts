@@ -33,7 +33,10 @@ const orphans = (files: string[], rows: { meta: unknown }[]) =>
   files.filter(
     (f) =>
       !rows.some((r) =>
-        String((r.meta as any)?.originalFilePath ?? "").endsWith(f)
+        String(
+          (r.meta as { originalFilePath?: string } | null)?.originalFilePath ??
+            ""
+        ).endsWith(f)
       )
   );
 const expectClientError = (status: number) => {
@@ -118,7 +121,7 @@ describe("size limits", () => {
       // line breaks keep the CSV parser linear; one 50 MB line without them blocks the API process for minutes
       file: {
         content: Buffer.from(
-          "Event ID;Title (EN)\n" + "x;y\n".repeat(FIFTY_MB / 4)
+          `Event ID;Title (EN)\n${"x;y\n".repeat(FIFTY_MB / 4)}`
         ),
         filename: "huge.csv",
         type: "text/csv",

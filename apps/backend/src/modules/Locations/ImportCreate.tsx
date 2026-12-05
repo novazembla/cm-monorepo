@@ -24,7 +24,7 @@ import { Separator } from "@chakra-ui/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, dataImportExportType } from "./moduleConfig";
@@ -43,7 +43,7 @@ export const LocationsImportCreate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<yup.InferType<typeof ModuleImportCreateSchema>>({
     mode: "onTouched",
     resolver: yupResolver(ModuleImportCreateSchema),
   });

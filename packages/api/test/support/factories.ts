@@ -37,7 +37,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PrismaClient } from "../../src/generated/prisma/client";
+import type { Prisma, PrismaClient } from "../../src/generated/prisma/client";
 import type { Baseline, Role } from "./baseline";
 import { addDays, berlin } from "./berlin-time";
 import { hashPassword } from "./passwords";
@@ -261,8 +261,10 @@ const TINY_JPEG = Buffer.from(
 );
 
 let nanoCounter = 0;
-const nano = (prefix: string) =>
-  `${prefix}${Date.now().toString(36)}${((nanoCounter += 1)).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const nano = (prefix: string) => {
+  nanoCounter += 1;
+  return `${prefix}${Date.now().toString(36)}${nanoCounter.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+};
 
 export function createFactories(
   db: PrismaClient,
@@ -341,7 +343,7 @@ export function createFactories(
         nanoid,
         status: o.status ?? ImageStatus.READY,
         type: o.type ?? "image",
-        meta: meta as any,
+        meta: meta as Prisma.InputJsonValue,
         ...(o.orderNumber !== undefined ? { orderNumber: o.orderNumber } : {}),
         ...(o.alt ? { alt_de: o.alt.de ?? "", alt_en: o.alt.en ?? "" } : {}),
         ...(o.credits
@@ -509,7 +511,9 @@ export function createFactories(
           ...(o.address ? { address: o.address } : {}),
           ...(o.contactInfo ? { contactInfo: o.contactInfo } : {}),
           ...(o.socialMedia ? { socialMedia: o.socialMedia } : {}),
-          ...(o.geoCodingInfo ? { geoCodingInfo: o.geoCodingInfo as any } : {}),
+          ...(o.geoCodingInfo
+            ? { geoCodingInfo: o.geoCodingInfo as Prisma.InputJsonValue }
+            : {}),
           ...(o.terms?.length
             ? { terms: { connect: o.terms.map((id) => ({ id })) } }
             : {}),
@@ -583,7 +587,7 @@ export function createFactories(
           isFree: o.isFree ?? false,
           isImported: o.isImported ?? false,
           importedEventHash: o.importedEventHash ?? null,
-          meta: (o.meta ?? {}) as any,
+          meta: (o.meta ?? {}) as Prisma.InputJsonValue,
           fullText,
           firstEventDate: sorted[0]?.date ?? null,
           lastEventDate: sorted[sorted.length - 1]?.date ?? null,
@@ -692,7 +696,7 @@ export function createFactories(
           ...(o.orderNumber !== undefined
             ? { orderNumber: o.orderNumber }
             : {}),
-          path: (o.path ?? {}) as any,
+          path: (o.path ?? {}) as Prisma.InputJsonValue,
           status: o.status ?? PublishStatus.PUBLISHED,
           fullText,
           owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
@@ -818,7 +822,7 @@ export function createFactories(
 
     /** Setting row as the admin forms store it (`value: { json }`); upsert by `key` (unique), default scope "settings". */
     async setting(o: { key: string; json: unknown; scope?: string }) {
-      const value = { json: o.json } as any;
+      const value = { json: o.json } as Prisma.InputJsonValue;
       const row = await db.setting.upsert({
         where: { key: o.key },
         create: { scope: o.scope ?? "settings", key: o.key, value },
@@ -870,7 +874,7 @@ export function createFactories(
           type: o.type ?? "event",
           lang: o.lang ?? "en",
           status: o.status,
-          mapping: (o.mapping ?? []) as any,
+          mapping: (o.mapping ?? []) as Prisma.InputJsonValue,
           owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
           ...(o.fileId ? { file: { connect: { id: o.fileId } } } : {}),
         },
@@ -893,7 +897,7 @@ export function createFactories(
           type: o.type ?? "event",
           lang: o.lang ?? "en",
           status: o.status,
-          meta: (o.meta ?? {}) as any,
+          meta: (o.meta ?? {}) as Prisma.InputJsonValue,
           owner: { connect: { id: o.ownerId ?? base.users.editor.id } },
         },
       });

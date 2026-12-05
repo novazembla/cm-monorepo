@@ -12,6 +12,8 @@ import { describe, expect, it } from "vitest";
 import {
   createAuthenticatedApiUser,
   createAuthenticatedAppUser,
+  type PermissionNames,
+  type RoleNames,
 } from "@culturemap/core";
 
 const apiUser = () =>
@@ -19,7 +21,7 @@ const apiUser = () =>
     4,
     "editor",
     ["editor", "contributor", "user"],
-    ["userRead", "eventRead"] as any,
+    ["userRead", "eventRead"] as PermissionNames[],
     "api"
   );
 
@@ -53,9 +55,13 @@ describe("createAuthenticatedApiUser", () => {
   it("`can` checks the permissions, with one name or with a list where any name matches (U-UN8)", () => {
     const user = apiUser();
     expect(user.can("userRead")).toBe(true);
-    expect(user.can("userDelete" as any)).toBe(false);
-    expect(user.can(["userDelete", "eventRead"] as any)).toBe(true);
-    expect(user.can(["userDelete", "userUpdate"] as any)).toBe(false);
+    expect(user.can("userDelete" as PermissionNames)).toBe(false);
+    expect(user.can(["userDelete", "eventRead"] as PermissionNames[])).toBe(
+      true
+    );
+    expect(user.can(["userDelete", "userUpdate"] as PermissionNames[])).toBe(
+      false
+    );
     expect(user.can([])).toBe(false);
   });
 });
@@ -64,8 +70,8 @@ describe("createAuthenticatedAppUser", () => {
   const data = {
     id: 9,
     role: "contributor" as const,
-    roles: ["contributor", "user"] as any,
-    permissions: ["eventRead"] as any,
+    roles: ["contributor", "user"] as RoleNames[],
+    permissions: ["eventRead"] as PermissionNames[],
     firstName: "Ada",
     lastName: "Lovelace",
     scope: "api" as const,
@@ -88,7 +94,7 @@ describe("createAuthenticatedAppUser", () => {
     expect(user.is("user")).toBe(false);
     expect(user.has(["administrator", "user"])).toBe(true);
     expect(user.has("administrator")).toBe(false);
-    expect(user.can(["userRead", "eventRead"] as any)).toBe(true);
+    expect(user.can(["userRead", "eventRead"] as PermissionNames[])).toBe(true);
     expect(user.can("userRead")).toBe(false);
   });
 });

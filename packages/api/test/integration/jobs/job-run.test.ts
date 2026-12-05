@@ -9,7 +9,7 @@ import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataImportDeleteMutationGQL } from "@culturemap/core";
-import { startTestApi } from "../../support/api";
+import { startTestApi, type Session } from "../../support/api";
 import {
   getBaseline,
   getFactories,
@@ -49,6 +49,7 @@ import {
   prepareImportFromText,
   settlesWithin,
 } from "../import-export-r2/helpers";
+import { expectFound } from "../../support/graphql-result";
 
 type Run = (argv?: string[]) => Promise<unknown>;
 
@@ -67,7 +68,7 @@ async function runInOneModule(
 ): Promise<void> {
   const watched = ["uncaughtException", "unhandledRejection", "exit"] as const;
   const before = new Map(
-    watched.map((e) => [e, new Set(process.listeners(e as any))])
+    watched.map((e) => [e, new Set(process.listeners(e as "exit"))])
   );
   const saved: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(opts.env ?? {})) {
@@ -78,15 +79,18 @@ async function runInOneModule(
     vi.resetModules();
     if (opts.config) {
       const config = await import("../../../src/config");
-      config.updateApiConfig(opts.config as any);
+      config.updateApiConfig(
+        opts.config as unknown as Parameters<typeof config.updateApiConfig>[0]
+      );
     }
     const mod = await loader();
     for (const argv of argvs) await mod.run(argv);
   } finally {
     vi.resetModules();
     for (const e of watched)
-      for (const l of process.listeners(e as any))
-        if (!before.get(e)!.has(l)) process.removeListener(e as any, l as any);
+      for (const l of process.listeners(e as "exit"))
+        if (!expectFound(before.get(e), "before.get(e)").has(l))
+          process.removeListener(e as "exit", l);
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
@@ -143,7 +147,10 @@ const LOG_ROWS: LogRow[] = [
       const a = await prepareImportFromText({ csv: csv("log-a"), as: editor });
       const b = await prepareImportFromText({ csv: csv("log-b"), as: editor });
       await runInOneModule(
-        () => import("../../../src/scripts/processEventDataImportFile") as any,
+        () =>
+          import(
+            "../../../src/scripts/processEventDataImportFile"
+          ) as unknown as Promise<{ run: Run }>,
         [[`--importId=${a.importId}`], [`--importId=${b.importId}`]]
       );
       return importLogs(a.importId, b.importId);
@@ -166,7 +173,9 @@ const LOG_ROWS: LogRow[] = [
       });
       await runInOneModule(
         () =>
-          import("../../../src/scripts/processLocationDataImportFile") as any,
+          import(
+            "../../../src/scripts/processLocationDataImportFile"
+          ) as unknown as Promise<{ run: Run }>,
         [[`--importId=${a.importId}`], [`--importId=${b.importId}`]],
         {
           config: {
@@ -194,7 +203,10 @@ const LOG_ROWS: LogRow[] = [
       const a = await mk();
       const b = await mk();
       await runInOneModule(
-        () => import("../../../src/scripts/processEventDataExportFile") as any,
+        () =>
+          import(
+            "../../../src/scripts/processEventDataExportFile"
+          ) as unknown as Promise<{ run: Run }>,
         [[`--exportId=${a.id}`], [`--exportId=${b.id}`]]
       );
       return exportLogs(a.id, b.id);
@@ -216,7 +228,9 @@ const LOG_ROWS: LogRow[] = [
       const b = await mk();
       await runInOneModule(
         () =>
-          import("../../../src/scripts/processLocationDataExportFile") as any,
+          import(
+            "../../../src/scripts/processLocationDataExportFile"
+          ) as unknown as Promise<{ run: Run }>,
         [[`--exportId=${a.id}`], [`--exportId=${b.id}`]]
       );
       return exportLogs(a.id, b.id);
@@ -237,7 +251,10 @@ const LOG_ROWS: LogRow[] = [
       const server = await startFixtureServer({ body: feed });
       try {
         await runInOneModule(
-          () => import("../../../src/scripts/import.berlin.de.calendar") as any,
+          () =>
+            import(
+              "../../../src/scripts/import.berlin.de.calendar"
+            ) as unknown as Promise<{ run: Run }>,
           [[], []],
           { config: { eventDataImportUrl: server.url } }
         );
@@ -577,7 +594,7 @@ interface MidRunRow {
   label: string;
   type: "event" | "location";
   /** Starts a run that is held inside row 2; `release` lets it go, `finish` ends the run. */
-  start: (editor: any) => Promise<{
+  start: (editor: Session) => Promise<{
     importId: number;
     release: () => Promise<void>;
     finish: () => Promise<void>;

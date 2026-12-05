@@ -16,7 +16,7 @@ export const SLUG_IN_USE = "This slug is already in use";
  * is true when the languages of the record itself collide.
  */
 export const daoSharedCheckSlugUnique = async (
-  findMany: Function,
+  findMany: (args: object) => Promise<Record<string, unknown>[] | null>,
   allSlugs: Record<string, string>,
   uniqueInObject: boolean = true,
   id?: number
@@ -37,16 +37,15 @@ export const daoSharedCheckSlugUnique = async (
   // first simply compare all slugs in the json
   // they can't be the same for the same id either
   if (uniqueInObject) {
-    errors = Object.keys(slug).reduce((acc, key: string) => {
-      if (
-        Object.keys(slug).find(
-          (testkey: string) => testkey !== key && slug[testkey] === slug[key]
+    errors = Object.fromEntries(
+      Object.keys(slug)
+        .filter((key) =>
+          Object.keys(slug).find(
+            (testkey: string) => testkey !== key && slug[testkey] === slug[key]
+          )
         )
-      ) {
-        return { ...acc, [key]: SLUG_SAME_IN_RECORD };
-      }
-      return acc;
-    }, errors);
+        .map((key) => [key, SLUG_SAME_IN_RECORD])
+    );
 
     // seems like the slugs are not unique for the object
     if (Object.keys(errors).length > 0)
@@ -74,10 +73,10 @@ export const daoSharedCheckSlugUnique = async (
           }
         : {}),
     },
-    select: columns.reduce((acc, column) => ({ ...acc, [column]: true }), {}),
+    select: Object.fromEntries(columns.map((column) => [column, true])),
   });
 
-  (others ?? []).forEach((item: any) => {
+  (others ?? []).forEach((item) => {
     Object.keys(slug).forEach((key) => {
       if (columns.some((column) => item[column] === slug[key]))
         errors[key] = SLUG_IN_USE;
@@ -88,7 +87,7 @@ export const daoSharedCheckSlugUnique = async (
 };
 
 export const daoSharedGenerateFullText = (
-  data: any,
+  data: Record<string, unknown>,
   keys: string[],
   translatedColumns?: string[]
 ) => {
@@ -105,14 +104,16 @@ export const daoSharedGenerateFullText = (
       }
     }
 
-    return `${fullText} ${Object.keys(data[key])
-      .map((oKey) => data[key][oKey])
+    const translations = data[key] as Record<string, unknown>;
+
+    return `${fullText} ${Object.keys(translations)
+      .map((oKey) => translations[oKey])
       .join("\n")}`;
   };
 
   return keys.reduce((fullText: string, key) => {
-    if (translatedColumns && translatedColumns.includes(key)) {
-      return config.activeLanguages.reduce((fT: string, lang: any) => {
+    if (translatedColumns?.includes(key)) {
+      return config.activeLanguages.reduce((fT: string, lang: string) => {
         if (`${key}_${lang}` in data && data[`${key}_${lang}`] !== null) {
           return `${fT} ${data[`${key}_${lang}`]}`;
         }
@@ -137,37 +138,31 @@ export const daoSharedGetTranslatedSelectColumns = (
   )
     return {};
 
-  return config.activeLanguages.reduce(
-    (accLang: any, lang: string) => ({
-      ...accLang,
-      ...(Array.isArray(columns) ? columns : [columns]).reduce(
-        (accColumns: any, column: string) => ({
-          ...accColumns,
-          [`${column}_${lang}`]: true,
-        }),
-        {}
-      ),
-    }),
-    {}
-  );
+  const names = Array.isArray(columns) ? columns : [columns];
+
+  return Object.fromEntries(
+    config.activeLanguages.flatMap((lang: string) =>
+      names.map((column) => [`${column}_${lang}`, true])
+    )
+  ) as Record<string, true>;
 };
 
-export const daoSharedMapTranslatedColumnsInRowToJson = (
-  p: any,
+export const daoSharedMapTranslatedColumnsInRowToJson = <V = unknown>(
+  p: object,
   column: string,
-  process?: (val: any) => any
-) => {
+  process?: (val: V) => unknown
+): Record<string, unknown> => {
   const config = getApiConfig();
+  const row = p as Record<string, unknown>;
 
-  return config.activeLanguages.reduce((j: any, lang: string) => {
-    return {
-      ...j,
-      [lang]:
-        (typeof process === "function"
-          ? process(p[`${column}_${lang}`])
-          : p[`${column}_${lang}`]) ?? null,
-    };
-  }, {});
+  return Object.fromEntries(
+    config.activeLanguages.map((lang: string) => [
+      lang,
+      (typeof process === "function"
+        ? process(row[`${column}_${lang}`] as V)
+        : row[`${column}_${lang}`]) ?? null,
+    ])
+  );
 };
 
 const defaults = {

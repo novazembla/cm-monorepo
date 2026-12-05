@@ -13,6 +13,7 @@ import type { AppAbility } from "@culturemap/core";
 
 import { getApiConfig } from "../config/index.js";
 import { getPrismaClient } from "../db/client.js";
+import type { ApiDbClient, ApiTransactionClient } from "../db/client.js";
 import httpStatus from "http-status";
 import { authorizationRejected } from "../errors/index.js";
 import { ApiError } from "../utils/index.js";
@@ -25,7 +26,7 @@ import { abilityWhere, readShape } from "./ability.js";
 import { ownerInclude } from "./owner.js";
 import { defineModelDao } from "./model.js";
 import { byIdOrder, eventDateOrderBy } from "./order.js";
-import type { ModelDeclaration } from "./model.js";
+import type { ModelDeclaration, ModelDelegate } from "./model.js";
 
 export const daoEventFullTextKeys = [
   "title",
@@ -48,7 +49,7 @@ export const daoEventTranslatedColumns = [
  */
 export const daoEventUpdateBeginAndEnd = async (
   id: number,
-  client: any = getPrismaClient()
+  client: ApiDbClient = getPrismaClient()
 ) => {
   const eventDates: EventDate[] = await client.eventDate.findMany({
     where: {
@@ -92,7 +93,7 @@ const sameDates = (a: EventDate[], b: EventDate[]) => {
  * the update when another save changed the dates since they were read.
  */
 export const daoEventExpectDates =
-  (id: number, expected: EventDate[]) => async (tx: any) => {
+  (id: number, expected: EventDate[]) => async (tx: ApiTransactionClient) => {
     const stored: EventDate[] = await tx.eventDate.findMany({
       where: { eventId: id },
     });
@@ -432,7 +433,7 @@ export type EventCopySource = Event & {
 export const daoEventLoadForCopy = async (
   ability: AppAbility,
   id: number,
-  tx: any
+  tx: ApiTransactionClient
 ): Promise<EventCopySource> => {
   await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${id} FOR UPDATE`;
 
@@ -465,7 +466,7 @@ export const daoEventLoadForCopy = async (
  * slug is the base as it is, whatever it ends with. An empty slug stays empty.
  */
 export const daoEventCopySlugs = async (
-  tx: any,
+  tx: ApiTransactionClient,
   source: Pick<Event, "slug_de" | "slug_en" | "title_de" | "title_en">
 ): Promise<{ de: string; en: string }> => {
   const isCopy =
@@ -509,7 +510,7 @@ const copySlug = (base: string, suffix: string, n: number) =>
  */
 export const daoEventLinkableForCopy = async (
   ability: AppAbility,
-  tx: any,
+  tx: ApiTransactionClient,
   source: EventCopySource
 ) => {
   const guest = defineAbilityFor(null);
@@ -522,7 +523,7 @@ export const daoEventLinkableForCopy = async (
   ): Promise<number[]> => {
     if (wanted.length === 0) return [];
 
-    const rows: Record<string, any>[] = await tx[delegate].findMany({
+    const rows = await (tx[delegate] as unknown as ModelDelegate).findMany({
       where: { id: { in: wanted } },
     });
     const allowed = new Set(
@@ -574,7 +575,7 @@ export const daoEventLinkableForCopy = async (
 
 /** Links images to the gallery of an event as the same image rows. */
 export const daoEventLinkGallery = async (
-  tx: any,
+  tx: ApiTransactionClient,
   eventId: number,
   imageIds: number[]
 ): Promise<void> => {
@@ -591,7 +592,7 @@ export const daoEventChangeOwner = async (
   ability: AppAbility,
   oldOwnerId: number,
   newOwnerId: number,
-  client: any = getPrismaClient()
+  client: ApiDbClient = getPrismaClient()
 ): Promise<number> => {
   const updateWhere = abilityWhere(ability, "update", "Event");
   if (updateWhere === null) throw authorizationRejected();

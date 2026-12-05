@@ -36,7 +36,7 @@ export const Login = () => {
 
   const { t } = useTranslation();
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<yup.InferType<typeof UserLoginValidationSchema>>({
     mode: "onTouched",
     resolver: yupResolver(UserLoginValidationSchema),
   });

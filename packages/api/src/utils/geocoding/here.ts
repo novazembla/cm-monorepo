@@ -4,6 +4,7 @@ import { cappedExponentialDelay, retryAfterDelay } from "../retryDelay.js";
 import { safeGuardVariable } from "@culturemap/core";
 
 import type { Address } from "../../types/index.js";
+import type { GeocodingFeature, GeocodingResult } from "./import.js";
 import logger from "../../services/serviceLogging.js";
 import { getApiConfig } from "../../config/index.js";
 
@@ -12,8 +13,22 @@ axiosRetry(axios, { retries: 3, retryDelay: cappedExponentialDelay });
 // Docs: https://developer.here.com/documentation/geocoding-search-api/dev_guide/topics/endpoint-geocode-brief.html
 // resultTypes: place, locality, street, houseNumber, administrativeArea, addressBlock, intersection, postalCodePoint, chainQuery, categoryQuery.
 
+/** The part of a Here geocode answer that is read. */
+interface HereResponse {
+  items?: {
+    position?: { lat?: number; lng?: number };
+    address?: Record<string, unknown>;
+    title?: string;
+    resultType?: string;
+    houseNumberType?: string;
+  }[];
+}
+
 export class GeoCoderHere {
-  async query(address: Address, type: string = "autocomplete") {
+  async query(
+    address: Address,
+    type: string = "autocomplete"
+  ): Promise<GeocodingResult> {
     const apiConfig = getApiConfig();
     const apiKey = safeGuardVariable(
       logger,
@@ -28,7 +43,7 @@ export class GeoCoderHere {
     });
     axiosRetry(client, { retries: 3, retryDelay: retryAfterDelay });
 
-    let result = { features: [], type: "FeatureCollection" } as any;
+    const result: GeocodingResult = { features: [], type: "FeatureCollection" };
 
     if (!address) return result;
 
@@ -86,28 +101,27 @@ export class GeoCoderHere {
               headers: { "User-Agent": "CultureMap 1.0" },
             }
           )
-          .then((response: AxiosResponse<any>) => {
-            if (
-              response.data &&
-              response?.data?.items &&
-              Array.isArray(response?.data?.items)
-            ) {
-              result.features = response.data.items.map((item: any) => ({
-                type: "Feature",
-                geometry: {
-                  coordinates: [
-                    item?.position?.lng ?? 0.0,
-                    item?.position?.lat ?? 0.0,
-                  ],
-                  type: "Point",
-                },
-                properties: {
-                  ...item.address,
-                  title: item.title,
-                  resultType: item.resultType,
-                  houseNumberType: item.houseNumberType,
-                },
-              }));
+          .then((response: AxiosResponse<HereResponse>) => {
+            if (response?.data?.items && Array.isArray(response?.data?.items)) {
+              result.features = response.data.items.map(
+                (item) =>
+                  ({
+                    type: "Feature",
+                    geometry: {
+                      coordinates: [
+                        item?.position?.lng ?? 0.0,
+                        item?.position?.lat ?? 0.0,
+                      ],
+                      type: "Point",
+                    },
+                    properties: {
+                      ...item.address,
+                      title: item.title,
+                      resultType: item.resultType,
+                      houseNumberType: item.houseNumberType,
+                    },
+                  }) as GeocodingFeature
+              );
               result.count = result.features.length;
             }
           })
@@ -116,9 +130,10 @@ export class GeoCoderHere {
           });
         return result;
       }
-    } catch (err: any) {
-      if (err.response) {
-        const status = parseInt(err.response.status);
+    } catch (err) {
+      const failure = err as { response?: { status?: unknown } };
+      if (failure.response) {
+        const status = parseInt(String(failure.response.status), 10);
 
         if (status >= 400) logger.error(err);
       }
@@ -126,6 +141,6 @@ export class GeoCoderHere {
       logger.debug(err);
     }
 
-    return { features: [], type: "FeatureCollection" } as any;
+    return { features: [], type: "FeatureCollection" };
   }
 }

@@ -1,4 +1,4 @@
-import { MouseEventHandler, useEffect, useState } from "react";
+import { type MouseEventHandler, useEffect, useState } from "react";
 import {
   HiMenu,
   HiOutlineHome,
@@ -8,6 +8,7 @@ import {
   HiOutlineMap,
   HiOutlineLocationMarker,
 } from "react-icons/hi";
+import type { IconType } from "react-icons";
 import { RiCalendarEventLine } from "react-icons/ri";
 import { IoSettingsOutline } from "react-icons/io5";
 import { MdClose } from "react-icons/md";
@@ -46,7 +47,7 @@ const NavItem = ({
   title: string;
   path: string;
   exact: boolean;
-  icon: any;
+  icon: IconType;
   onClick: MouseEventHandler;
 }) => {
   return (
@@ -91,7 +92,7 @@ export const Sidebar = () => {
 
   const [isMobile, setIsMobile] = useState(false);
 
-  const menuState = tw ? false : true;
+  const menuState = !tw;
 
   const { open: isOpen, onToggle, onClose } = useDisclosure();
 
@@ -109,7 +110,7 @@ export const Sidebar = () => {
     }
   }, [isMobile, tw, isOpen, onClose]);
 
-  if (!appUser) return <></>;
+  if (!appUser) return null;
 
   const mainNavLinks = [
     {

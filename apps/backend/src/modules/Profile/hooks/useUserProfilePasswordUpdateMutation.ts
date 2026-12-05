@@ -6,7 +6,7 @@ import { useConfig } from "~/hooks";
 
 export const useUserProfilePasswordUpdateMutation = () => {
   const config = useConfig();
-  const [mutation, mutationResults] = useMutation<any>(
+  const [mutation, mutationResults] = useMutation<unknown>(
     userProfilePasswordUpdateMutationGQL,
     {
       // onCompleted: (data) => {},

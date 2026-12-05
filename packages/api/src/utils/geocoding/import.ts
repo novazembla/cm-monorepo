@@ -47,11 +47,14 @@ type JsonValue =
  */
 export type GeocodingResult = {
   type: string;
-  features: {
-    type: string;
-    geometry?: { type: string; coordinates: number[] };
-    properties: { [key: string]: JsonValue };
-  }[];
+  features: GeocodingFeature[];
+  count?: number;
+};
+
+export type GeocodingFeature = {
+  type: string;
+  geometry?: { type: string; coordinates: number[] };
+  properties: { [key: string]: JsonValue };
 };
 
 /**
@@ -97,8 +100,8 @@ export const geocodingGetAddressCandidates = async (
 
     const centerOfGravity = await geocodingGetCenterOfGravity(prisma);
 
-    const features = result.features.reduce(
-      (agg: any, item: any) => {
+    const features = result.features.reduce<GeocodingFeature[]>(
+      (agg, item) => {
         if (
           item?.geometry?.coordinates &&
           item?.geometry?.type === "Point" &&
@@ -130,11 +133,13 @@ export const geocodingGetAddressCandidates = async (
     );
 
     if (features.length > 1) {
-      features.sort((item: any, item2: any) => {
-        if (item.properties.distance < item2.properties.distance) {
+      features.sort((item, item2) => {
+        const itemDistance = item.properties.distance as number;
+        const item2Distance = item2.properties.distance as number;
+        if (itemDistance < item2Distance) {
           return -1;
         }
-        if (item.properties.distance > item2.properties.distance) {
+        if (itemDistance > item2Distance) {
           return 1;
         }
         return 0;

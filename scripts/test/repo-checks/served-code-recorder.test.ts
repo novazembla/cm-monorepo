@@ -289,7 +289,14 @@ describe("served-code recorder: records", () => {
 
 describe("served-code recorder: the plugin", () => {
   function fakeResponse(type: string | null, statusCode = 200) {
-    const res: any = new EventEmitter();
+    const res = new EventEmitter() as EventEmitter & {
+      statusCode: number;
+      writableFinished: boolean;
+      getHeaders: () => Record<string, string>;
+      setHeader: (k: string, v: string) => void;
+      write: (chunk: string | Buffer) => boolean;
+      end: (chunk?: string | Buffer) => void;
+    };
     const headers: Record<string, string> = type
       ? { "content-type": type }
       : {};
@@ -315,10 +322,16 @@ describe("served-code recorder: the plugin", () => {
 
   function setup() {
     const reportDir = tmp();
-    const plugin: any = servedCodeRecorder({ reportDir });
-    let mw: any;
+    const plugin = servedCodeRecorder({ reportDir }) as unknown as {
+      configureServer(server: unknown): void;
+    };
+    let mw: (
+      req: { method: string; url: string },
+      res: unknown,
+      next: () => void
+    ) => void = () => undefined;
     plugin.configureServer({
-      middlewares: { use: (fn: unknown) => (mw = fn) },
+      middlewares: { use: (fn: typeof mw) => (mw = fn) },
       environments: {
         client: {
           moduleGraph: {

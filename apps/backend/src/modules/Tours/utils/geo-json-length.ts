@@ -1,4 +1,12 @@
-function calculateLength(lineString: any) {
+type LineStringCoordinates = number[][];
+
+/** The part of a GeoJSON geometry that is needed to measure a line. */
+export type GeoJsonLineGeometry = {
+  type: string;
+  coordinates: number[] | LineStringCoordinates | LineStringCoordinates[];
+};
+
+function calculateLength(lineString: LineStringCoordinates) {
   if (lineString.length < 2) return 0;
 
   let result = 0;
@@ -29,12 +37,15 @@ function distance(λ1: number, φ1: number, λ2: number, φ2: number) {
   return R * d;
 }
 
-export function geoJSONLineLength(geometry: any) {
+export function geoJSONLineLength(geometry: GeoJsonLineGeometry) {
   if (geometry.type === "LineString")
-    return calculateLength(geometry.coordinates);
+    return calculateLength(geometry.coordinates as LineStringCoordinates);
   else if (geometry.type === "MultiLineString")
-    return geometry.coordinates.reduce((acc: number, coordinates: any) => {
-      return acc + calculateLength(coordinates);
-    }, 0);
+    return (geometry.coordinates as LineStringCoordinates[]).reduce(
+      (acc, coordinates) => {
+        return acc + calculateLength(coordinates);
+      },
+      0
+    );
   else return null;
 }

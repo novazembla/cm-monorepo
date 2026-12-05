@@ -15,6 +15,7 @@ import { page, userEvent } from "vitest/browser";
 import { gql, ServerError } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
 import { useSelector } from "react-redux";
+import type { RootState } from "~/redux/store";
 import { authentication, user } from "~/services";
 import { retryAfterOf } from "~/services/apollo";
 import {
@@ -23,6 +24,7 @@ import {
   unauthenticated,
   useSessionMode,
 } from "../../support/session";
+import type { GqlHandlerResult } from "../../support/apollo";
 import { userHandlers, userListItem } from "../../support/data";
 import { BUG_ASSERT } from "../form-messages-other/helpers";
 
@@ -36,9 +38,11 @@ const MOUNTED = gql`
     mountedProbe
   }
 `;
+type AuthRefreshHandler = (v: Record<string, unknown>) => GqlHandlerResult;
+
 /** A query that stays mounted through the logout (outside the private routes) and shows when it is no longer loading. */
 const MountedQuery = () => {
-  const { loading, error, data } = useQuery<any>(MOUNTED);
+  const { loading, error, data } = useQuery<unknown>(MOUNTED);
   return (
     <p>
       {loading
@@ -61,8 +65,8 @@ const SECOND = gql`
 `;
 /** Two queries that start together, as the queries of one screen do. */
 const TwoQueries = () => {
-  const a = useQuery<any>(FIRST);
-  const b = useQuery<any>(SECOND);
+  const a = useQuery<{ firstProbe?: string }>(FIRST);
+  const b = useQuery<{ secondProbe?: string }>(SECOND);
   return (
     <p>
       {a.data?.firstProbe ?? "…"} {b.data?.secondProbe ?? "…"}
@@ -72,13 +76,15 @@ const TwoQueries = () => {
 
 /** The queries of one screen, shown only while the user is logged in (as the app's routes do): after the logout nothing refetches. */
 const TwoQueriesWhileLoggedIn = () => {
-  const authenticated = useSelector((state: any) => state.user.authenticated);
+  const authenticated = useSelector(
+    (state: RootState) => state.user.authenticated
+  );
   return authenticated ? <TwoQueries /> : <p>logged-out</p>;
 };
 
 /** One query that shows "query-failed" once the link chain has given up. */
 const OneQuery = () => {
-  const a = useQuery<any>(FIRST);
+  const a = useQuery<{ firstProbe?: string }>(FIRST);
   return <p>{a.error ? "query-failed" : (a.data?.firstProbe ?? "…")}</p>;
 };
 
@@ -199,8 +205,8 @@ describe("Apollo link chain", () => {
           besides: <MountedQuery />,
         });
         // a query and a mutation wait for the same refresh as the screen's own query
-        const waitingQuery = session.client.query<any>({ query: FIRST });
-        const waitingMutation = session.client.mutate<any>({
+        const waitingQuery = session.client.query<unknown>({ query: FIRST });
+        const waitingMutation = session.client.mutate<unknown>({
           mutation: PROBE_MUTATION,
         });
 
@@ -348,7 +354,10 @@ describe("Apollo link chain", () => {
       ],
       authRefresh: async () => {
         await gate;
-        return (userHandlers({ role: "administrator" }).authRefresh as any)({});
+        return (
+          userHandlers({ role: "administrator" })
+            .authRefresh as AuthRefreshHandler
+        )({});
       },
     });
     const first = await session.loginAs("administrator");
@@ -491,9 +500,10 @@ describe("Apollo link chain", () => {
         ],
         authRefresh: async () => {
           await gate;
-          return (userHandlers({ role: "administrator" }).authRefresh as any)(
-            {}
-          );
+          return (
+            userHandlers({ role: "administrator" })
+              .authRefresh as AuthRefreshHandler
+          )({});
         },
       });
       const first = await session.loginAs("administrator");

@@ -132,8 +132,9 @@ describe("dataExports / dataExportRead type location", () => {
     });
     return { contributors1, contributors2, editors, admins };
   };
-  const ids = (res: { data?: any }) =>
-    res.data?.dataExports?.dataExports?.map((e: { id: number }) => e.id).sort();
+  const ids = (res: {
+    data?: { dataExports?: { dataExports?: { id: number }[] } };
+  }) => res.data?.dataExports?.dataExports?.map((e) => e.id).sort();
 
   // totalCount is not asserted: it counts every export regardless of the filter (a known, separate bug)
   it("a contributor lists only own location exports, an editor those of all owners; no event or DELETED exports (L-IO15)", async () => {

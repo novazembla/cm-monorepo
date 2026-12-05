@@ -29,6 +29,7 @@
     "@tiptap/pm": "3.35.1",
     "@tiptap/react": "3.35.1",
     "deepmerge": "4.3.1",
+    "dompurify": "^3.5.1",
     "i18next": "27.2.11",
     "is-plain-object": "5.1.0",
     "jose": "6.3.0",

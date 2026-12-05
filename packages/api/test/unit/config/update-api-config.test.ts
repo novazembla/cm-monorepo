@@ -3,6 +3,7 @@
  * Each test loads a fresh config module, so no state leaks between tests.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ApiConfigOverwrite } from "../../../src/config";
 
 const freshConfig = async () => import("../../../src/config");
 
@@ -15,7 +16,7 @@ describe("updateApiConfig", () => {
     const config = await freshConfig();
     config.updateApiConfig({
       geoCodingProvider: { autocomplete: "here", import: "komoot" },
-    } as any);
+    } as ApiConfigOverwrite);
     expect(config.getApiConfig().geoCodingProvider).toEqual({
       autocomplete: "here",
       import: "komoot",
@@ -26,20 +27,22 @@ describe("updateApiConfig", () => {
     const config = await freshConfig();
     expect(config.getApiConfig().geoCodingRegions).toEqual(["DEU"]);
 
-    config.updateApiConfig({ geoCodingRegions: ["DEU", "GBR"] } as any);
+    config.updateApiConfig({
+      geoCodingRegions: ["DEU", "GBR"],
+    } as ApiConfigOverwrite);
     expect(config.getApiConfig().geoCodingRegions).toEqual(["DEU", "GBR"]);
   });
 
   it("the real site config yields geoCodingRegions without duplicates", async () => {
     const config = await freshConfig();
     const site = await import("../../fixtures/site-config/culturemap.js");
-    config.updateApiConfig(site.default as any);
+    config.updateApiConfig(site.default as ApiConfigOverwrite);
     expect(config.getApiConfig().geoCodingRegions).toEqual(["DEU", "GBR"]);
   });
 
   it("the top-level defaultPageSize of the site config sets the list page size", async () => {
     const config = await freshConfig();
-    config.updateApiConfig({ defaultPageSize: 20 } as any);
+    config.updateApiConfig({ defaultPageSize: 20 } as ApiConfigOverwrite);
     expect(config.getApiConfig().db.defaultPageSize).toBe(20);
   });
 
@@ -51,7 +54,7 @@ describe("updateApiConfig", () => {
         event: ["secretB"],
         user: ["secretC"],
       },
-    } as any);
+    } as ApiConfigOverwrite);
     const keys = config.getApiConfig().db.privateJSONDataKeys;
     expect(keys.all).toEqual(["password", "secretA"]);
     expect(keys.event).toEqual(["fullText", "secretB"]);
@@ -63,7 +66,7 @@ describe("updateApiConfig", () => {
     const config = await freshConfig();
     const site = {
       privateJSONDataKeys: { all: ["password", "test1"], event: ["test3"] },
-    } as any;
+    } as ApiConfigOverwrite;
     config.updateApiConfig(site);
     config.updateApiConfig(site);
     const keys = config.getApiConfig().db.privateJSONDataKeys;

@@ -3,9 +3,8 @@ import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
 } from "~/components/forms/helpers";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
@@ -35,12 +34,20 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, dataImportExportType } from "./moduleConfig";
 
-import { ModuleImportUpdateForm } from "./forms";
+import { ModuleImportUpdateForm, type ImportQueryResult } from "./forms";
+
+type ImportUploadResponse = {
+  file?: { id?: number };
+  initialParseResult?: {
+    errors?: unknown[];
+    mapping?: { header?: string; row?: string; match?: string }[];
+  };
+};
 
 export const EventsImportUpdate = () => {
   const router = useRouter();
@@ -51,19 +58,22 @@ export const EventsImportUpdate = () => {
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
   const [activeUploadCounter, setActiveUploadCounter] = useState<number>(0);
 
-  const { data, loading, error } = useQuery<any>(dataImportReadQueryGQL, {
-    variables: {
-      id: parseInt(router.query.id, 10),
-      type: dataImportExportType,
-    },
-  });
+  const { data, loading, error } = useQuery<ImportQueryResult>(
+    dataImportReadQueryGQL,
+    {
+      variables: {
+        id: parseInt(router.query.id, 10),
+        type: dataImportExportType,
+      },
+    }
+  );
 
   const [firstMutation, firstMutationResults] = useImportUpdateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModuleImportUpdateSchema),
   });
@@ -78,23 +88,22 @@ export const EventsImportUpdate = () => {
   } = formMethods;
 
   useEffect(() => {
-    if (!data || !data.dataImportRead) return;
+    if (!data?.dataImportRead) return;
 
     let mappedValues = {};
     if (Array.isArray(data.dataImportRead.mapping))
-      mappedValues = data.dataImportRead.mapping.reduce(
-        (agg: any, mapping: any, index: number) => ({
-          ...agg,
-          [`mapping-col-${index}`]: mapping.match,
-        }),
-        {}
+      mappedValues = Object.fromEntries(
+        data.dataImportRead.mapping.map((mapping, index) => [
+          `mapping-col-${index}`,
+          mapping.match,
+        ])
       );
 
     reset(
       {
         type: dataImportExportType,
         title: data.dataImportRead.title,
-        status: parseInt(data.dataImportRead.status),
+        status: parseInt(String(data.dataImportRead.status), 10),
         // the upload connects the file on the server (over REST) and the update mutation does not return it, so
         // the cached read keeps `file: null` after an upload: the id the upload put into the form wins (an unset field reads as an empty string, hence `||`)
         // (do not "fix" this by selecting `file` in the mutation: the server answers null there)
@@ -106,14 +115,11 @@ export const EventsImportUpdate = () => {
     );
   }, [reset, getValues, data]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleImportUpdateSchema> &
-      Record<string, any>
-  ) => {
-    let newMapping = {};
+  const onSubmit = async (newData: FieldValues) => {
+    let newMapping: unknown = {};
     if (Array.isArray(newData.mapping))
-      newMapping = (newData.mapping as any[]).map(
-        (mapping: any, index: number) => ({
+      newMapping = (newData.mapping as Record<string, unknown>[]).map(
+        (mapping, index) => ({
           ...mapping,
           match: getValues(`mapping-col-${index}`),
         })
@@ -158,6 +164,10 @@ export const EventsImportUpdate = () => {
     },
   ];
 
+  const importStatus = data?.dataImportRead?.status;
+  const statusIs = (...statuses: DataImportStatus[]) =>
+    importStatus !== undefined && statuses.includes(importStatus);
+
   const mapping = watch("mapping");
   let canProcess = false;
   const allRequiredErrors: string[] = [];
@@ -169,16 +179,14 @@ export const EventsImportUpdate = () => {
 
     const matchedKeys = mapping.map((m) => m.match);
 
-    const requiredHeadersCheck = Object.keys(
-      dataImportRequiredHeadersEvent
-    ).reduce((agg, rhKey) => {
-      return {
-        ...agg,
-        [rhKey]: !!dataImportRequiredHeadersEvent[rhKey].find((key) =>
+    const requiredHeadersCheck: Record<string, boolean> = Object.fromEntries(
+      Object.keys(dataImportRequiredHeadersEvent).map((rhKey) => [
+        rhKey,
+        !!dataImportRequiredHeadersEvent[rhKey].find((key) =>
           matchedKeys.includes(key)
         ),
-      };
-    }, {} as any);
+      ])
+    );
 
     Object.keys(requiredHeadersCheck).forEach((key) => {
       if (!requiredHeadersCheck[key]) {
@@ -206,15 +214,14 @@ export const EventsImportUpdate = () => {
       isDisabled:
         !!error ||
         activeUploadCounter > 0 ||
-        ![DataImportStatus.CREATED, DataImportStatus.ASSIGN].includes(
-          data?.dataImportRead?.status
-        ),
+        !statusIs(DataImportStatus.CREATED, DataImportStatus.ASSIGN),
     },
     {
       type: "button",
       onClick: () => {
         setValue("status", DataImportStatus.PROCESS);
-        handleSubmit(onSubmit)();
+        // the form handler reports its own errors: nothing to wait for here
+        void handleSubmit(onSubmit)();
       },
       isLoading: isSubmitting,
       label: t("module.button.import", "Schedule import"),
@@ -223,9 +230,7 @@ export const EventsImportUpdate = () => {
         activeUploadCounter > 0 ||
         !canProcess ||
         isDirty ||
-        ![DataImportStatus.CREATED, DataImportStatus.ASSIGN].includes(
-          data?.dataImportRead?.status
-        ),
+        !statusIs(DataImportStatus.CREATED, DataImportStatus.ASSIGN),
       userCan: "locationCreate",
     },
   ];
@@ -278,10 +283,10 @@ export const EventsImportUpdate = () => {
                       </Alert.Root>
                     )}
 
-                  {[
+                  {statusIs(
                     DataImportStatus.PROCESS,
-                    DataImportStatus.PROCESSING,
-                  ].includes(data?.dataImportRead?.status) && (
+                    DataImportStatus.PROCESSING
+                  ) && (
                     <Alert.Root borderRadius="lg">
                       <AlertIndicator />
                       {t(
@@ -299,7 +304,8 @@ export const EventsImportUpdate = () => {
                 isSubmitting={isSubmitting}
                 setActiveUploadCounter={setActiveUploadCounter}
                 validationSchema={ModuleImportUpdateSchema}
-                onUpload={(data: any, formFunctions: any) => {
+                onUpload={(response, formFunctions) => {
+                  const data = response as ImportUploadResponse;
                   if (data?.file?.id) {
                     formFunctions.clearErrors("file");
                     formFunctions.setValue("file", data?.file?.id, {
@@ -318,12 +324,11 @@ export const EventsImportUpdate = () => {
                       title: getValues("title"),
                       file: getValues("file"),
                       mapping: data?.initialParseResult?.mapping,
-                      ...data?.initialParseResult?.mapping.reduce(
-                        (agg: any, col: any, index: number) => ({
-                          ...agg,
-                          [`mapping-col-${index}`]: col.match,
-                        }),
-                        {} as any
+                      ...Object.fromEntries(
+                        data.initialParseResult.mapping.map((col, index) => [
+                          `mapping-col-${index}`,
+                          col.match,
+                        ])
                       ),
                     });
                   }

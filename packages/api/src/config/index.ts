@@ -11,7 +11,7 @@ import type {
   ApiImageFormatInfo,
   ApiImageSizeInfoType,
 } from "@culturemap/core";
-import { join, resolve, dirname } from "path";
+import { join, resolve, dirname } from "node:path";
 import type { GeoLocation } from "../types/index.js";
 
 import { logger } from "../services/serviceLogging.js";

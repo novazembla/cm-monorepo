@@ -73,12 +73,19 @@ const FIXTURE = `
 - **F19:** not a bug.
 `;
 
+/** An entry of a parsed known-bugs list, as far as these tests read it. */
+type BugEntry = {
+  id: string;
+  proven: { state: string; tests: { title: string }[] };
+  [k: string]: unknown;
+};
+
 describe("check-bugs parser", () => {
   const { entries } = parseKnownBugs(FIXTURE);
-  const byId = Object.fromEntries(entries.map((e: any) => [e.id, e]));
+  const byId = Object.fromEntries(entries.map((e: BugEntry) => [e.id, e]));
 
   it("reads both Proven-by forms, prose, pending and exempt", () => {
-    expect(entries.map((e: any) => e.id)).toEqual([
+    expect(entries.map((e: BugEntry) => e.id)).toEqual([
       "EV-1",
       "S1",
       "F18",
@@ -92,10 +99,9 @@ describe("check-bugs parser", () => {
         { file: "a/x.test.ts", title: "[BUG] EV-1 does a thing", id: "EV-1" },
       ],
     });
-    expect(byId.S1.proven.tests.map((t: any) => t.title)).toEqual([
-      "[BUG] S1 first",
-      "[BUG] S1 second",
-    ]);
+    expect(byId.S1.proven.tests.map((t: { title: string }) => t.title)).toEqual(
+      ["[BUG] S1 first", "[BUG] S1 second"]
+    );
     expect(byId.F18.proven).toMatchObject({ state: "none", tests: [] });
     expect(byId.D4.proven.state).toBe("none");
     expect(byId["KB-301"].proven).toMatchObject({
@@ -151,7 +157,7 @@ describe("check-bugs parser", () => {
     const sec = parseSecurity(
       "### SEC-3 X\n- **Test:** D20, D21 `[BUG] IO-5`; D12 `[BUG] IO-1`. README S1, S2.\n"
     );
-    expect(sec[0].bugRefs.map((r: any) => r.id)).toEqual([
+    expect(sec[0].bugRefs.map((r: { id: string }) => r.id)).toEqual([
       "IO-5",
       "IO-1",
       "S1",
@@ -245,7 +251,7 @@ describe("check-bugs with a report", () => {
   const vitestReport = (
     tests: { file: string; title: string; status: string; msg?: string }[]
   ) => {
-    const byFile = new Map<string, any[]>();
+    const byFile = new Map<string, Record<string, unknown>[]>();
     for (const t of tests) {
       const list = byFile.get(t.file) ?? [];
       list.push({
@@ -428,11 +434,12 @@ describe("check-bugs patterns", () => {
   // matches pattern messages only (not a run id or path that happens to contain "pattern")
   const isPatternMsg = (m: string) =>
     /\*\*Pattern:\*\*|pattern catalogue|--pattern/.test(m);
-  const patternErrors = (r: any) => r.errors.filter(isPatternMsg);
+  const patternErrors = (r: { errors: string[] }) =>
+    r.errors.filter(isPatternMsg);
 
   it("parses the **Pattern:** bullet without disturbing the other bullets", () => {
     const byId = Object.fromEntries(
-      parseKnownBugs(PATTERN_FIXTURE).entries.map((e: any) => [e.id, e])
+      parseKnownBugs(PATTERN_FIXTURE).entries.map((e: BugEntry) => [e.id, e])
     );
     expect(byId["KB-901"]).toMatchObject({
       hasPattern: true,
@@ -458,7 +465,7 @@ describe("check-bugs patterns", () => {
 
   it("parses the ## Patterns catalogue (escaped pipes, section ends at the next ## heading)", () => {
     const cat = parsePatternCatalogue(PATTERN_FIXTURE);
-    expect(cat.map((p: any) => p.slug)).toEqual([
+    expect(cat.map((p: { slug: string }) => p.slug)).toEqual([
       "raw-date-parse",
       "missing-owner-check",
       "never-used",
@@ -563,7 +570,8 @@ describe("check-bugs patterns", () => {
       "a",
       "b",
     ]);
-    const ids = (r: any) => r.scopedEntries.map((e: any) => e.id);
+    const ids = (r: { scopedEntries: BugEntry[] }) =>
+      r.scopedEntries.map((e: BugEntry) => e.id);
     expect(
       ids(check(PATTERN_FIXTURE, { patterns: ["missing-owner-check"] }))
     ).toEqual(["KB-901", "KB-902"]);
@@ -613,23 +621,29 @@ describe("check-bugs on the real lists (no reports)", () => {
   // No pinned counts: the list changes whenever a bug is proven, found or fixed (policy §3.7).
   it("parses docs/known-bugs/: unique heading IDs, F19 moved to 'Decided as intended', every Proven by parses", () => {
     const { files } = loadKnownBugs(repoPath("docs/known-bugs"));
-    const entries = files.flatMap((f: any) =>
-      parseKnownBugs(f.text).entries.map((e: any) => ({ ...e, file: f.name }))
+    const entries = files.flatMap((f: { text: string; name: string }) =>
+      parseKnownBugs(f.text).entries.map((e: BugEntry) => ({
+        ...e,
+        file: f.name,
+      }))
     );
-    const ids = entries.map((e: any) => e.id);
+    const ids = entries.map((e: BugEntry) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).not.toContain("F19");
-    expect(entries.filter((e: any) => e.proven.state === "invalid")).toEqual(
-      []
-    );
+    expect(
+      entries.filter((e: BugEntry) => e.proven.state === "invalid")
+    ).toEqual([]);
     // the real module files were read, so the checks above did not run on nothing; the lists themselves may be empty
     expect(files.length).toBeGreaterThan(0);
   });
 
   it("every entry sits in the file its **Module:** bullet names (one module → <module>.md, several → cross-cutting.md)", () => {
     const { files } = loadKnownBugs(repoPath("docs/known-bugs"));
-    const entries = files.flatMap((f: any) =>
-      parseKnownBugs(f.text).entries.map((e: any) => ({ ...e, file: f.name }))
+    const entries = files.flatMap((f: { text: string; name: string }) =>
+      parseKnownBugs(f.text).entries.map((e: BugEntry) => ({
+        ...e,
+        file: f.name,
+      }))
     );
     expect(placementProblems(entries)).toEqual([]);
     expect(

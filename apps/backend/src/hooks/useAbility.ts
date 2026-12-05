@@ -13,7 +13,7 @@ export const useAbility = (): AppAbility => {
   return useMemo(
     () =>
       defineAbilityFor(
-        appUserData && appUserData.id
+        appUserData?.id
           ? { id: appUserData.id, permissions: appUserData.permissions }
           : null
       ),

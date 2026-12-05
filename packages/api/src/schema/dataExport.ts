@@ -112,9 +112,9 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let dataExports;
-      let include: Prisma.DataExportInclude = {};
+      let totalCount: number | undefined;
+      let dataExports: DataExportShape[] | undefined;
+      const include: Prisma.DataExportInclude = {};
       const where: Prisma.DataExportWhereInput = {
         ...args.where,
         status: {

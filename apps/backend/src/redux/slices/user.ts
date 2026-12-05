@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 
 type EmailVerificationState = "unknown" | "yes" | "no";

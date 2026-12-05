@@ -74,10 +74,12 @@ const DENIED = "Access Denied / FORBIDDEN";
 const REFRESH = "Authentication failed (maybe refresh) / UNAUTHENTICATED";
 const NOT_AUTHORIZED = "Not authorized / UNAUTHENTICATED";
 
+type ResolverContext = Parameters<typeof authorizeApiUser>[0];
+
 // answers per kind, in the order of KINDS: anonymous, refreshOnly, badToken, user, contributor, editor, administrator
 const CHECKS: Record<
   string,
-  { scopes: any; answers: Record<number, string[]> }
+  { scopes: unknown; answers: Record<number, string[]> }
 > = {
   permission: {
     scopes: { permission: "taxCreate" },
@@ -104,7 +106,7 @@ const CHECKS: Record<
   },
   // the permission and the caller being the user with that id (the contexts' user has id 7)
   compound: {
-    scopes: (_p: unknown, args: { id: number }, ctx: any) => ({
+    scopes: (_p: unknown, args: { id: number }, ctx: ResolverContext) => ({
       rule: () =>
         authorizeApiUser(ctx, "profileRead") && isCurrentApiUser(ctx, args.id),
     }),
@@ -128,7 +130,7 @@ const CHECKS: Record<
     },
   },
   refreshFlow: {
-    scopes: (_p: unknown, _args: unknown, ctx: any) => ({
+    scopes: (_p: unknown, _args: unknown, ctx: ResolverContext) => ({
       rule: () => authorizeApiUser(ctx, "canRefreshAccessToken", false, true),
     }),
     answers: { 1: [DENIED, OK, DENIED, OK, OK, OK, OK] },
@@ -179,7 +181,8 @@ builder.mutationFields((t) =>
       field(name),
       t.int({
         args: { id: t.arg.int({ required: true }) },
-        authScopes: c.scopes,
+        // the table mixes the static and the function form of a scope definition
+        authScopes: c.scopes as never,
         resolve: () => 1,
       }),
     ])

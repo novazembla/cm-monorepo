@@ -33,6 +33,16 @@ const PS = `
   not a ps line
 `;
 
+/** A machine snapshot: the process list is missing when ps failed, the error when it worked. */
+type Snapshot = {
+  at: string;
+  load: number[];
+  cpus: number;
+  omitted?: number;
+  processes?: { pid: number }[];
+  error?: string;
+};
+
 describe("machine-load", () => {
   it("parses elapsed times", () => {
     expect(
@@ -130,7 +140,7 @@ describe("machine-load", () => {
   });
 
   it("snapshots load and heavy processes", () => {
-    const s: any = snapshotMachine({
+    const s: Snapshot = snapshotMachine({
       exec: (() => PS) as never,
       selfPid: 210,
       now: () => new Date("2026-11-29T10:00:00.000Z"),
@@ -148,7 +158,7 @@ describe("machine-load", () => {
   });
 
   it("survives a failing ps", () => {
-    const s: any = snapshotMachine({
+    const s: Snapshot = snapshotMachine({
       exec: (() => {
         throw new Error("spawn ps ENOENT\nmore");
       }) as never,
@@ -161,7 +171,7 @@ describe("machine-load", () => {
   });
 
   it("really runs ps here (smoke): no throw, the own process is left out", () => {
-    const s: any = snapshotMachine();
+    const s: Snapshot = snapshotMachine();
     expect(s.load).toHaveLength(3);
     for (const p of s.processes ?? []) expect(p.pid).not.toBe(process.pid);
   });

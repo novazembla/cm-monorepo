@@ -1,3 +1,6 @@
+import type { Dispatch, SetStateAction } from "react";
+import type { AnyObjectSchema } from "yup";
+import type { FieldErrors } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { Alert, chakra, Separator } from "@chakra-ui/react";
@@ -15,6 +18,37 @@ import {
 } from "~/components/forms";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 import { FieldMultiLangTextarea } from "~/components/forms/FieldMultiLangTextarea";
+import type { AdminImage, MultiLangText } from "~/types/gql";
+
+/** A stop of a tour as the update query returns it, with the coordinates of its location. */
+export type TourStopRow = {
+  id: number;
+  title: MultiLangText;
+  number: number;
+  location: { title?: MultiLangText; lat: number; lng: number };
+};
+
+/** What the tour update query returns: the tour and the users that can own it. */
+export type TourQueryResult = {
+  tour?: {
+    id: number;
+    title: MultiLangText;
+    slug: MultiLangText;
+    distance: MultiLangText;
+    duration: MultiLangText;
+    teaser: MultiLangText;
+    description: MultiLangText;
+    metaDesc: MultiLangText;
+    orderNumber: number;
+    ownerId: number;
+    status: number;
+    path?: Record<string, unknown> | null;
+    heroImage?: AdminImage | null;
+    tourStopCount?: number;
+    tourStops?: TourStopRow[];
+  } | null;
+  adminUsers?: { id: number; firstName: string; lastName: string }[];
+};
 
 export const TourForm = ({
   data,
@@ -23,26 +57,23 @@ export const TourForm = ({
   validationSchema,
   setActiveUploadCounter,
 }: {
-  data?: any;
-  errors?: any;
-  validationSchema: any;
+  data?: TourQueryResult;
+  errors?: FieldErrors;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
 }) => {
   const { t } = useTranslation();
   return (
     <>
       {action === "create" && (
-        <>
-          <Alert.Root borderRadius="lg">
-            <AlertIndicator />
-            {t(
-              "form.info.pleasesafedraft",
-              "Please save a draft to unlock further functionality"
-            )}
-          </Alert.Root>
-        </>
+        <Alert.Root borderRadius="lg">
+          <AlertIndicator />
+          {t(
+            "form.info.pleasesafedraft",
+            "Please save a draft to unlock further functionality"
+          )}
+        </Alert.Root>
       )}
       <FieldHidden id="path" name="path" defaultValue="{}" />
       <FieldMultiLangInput
@@ -94,9 +125,9 @@ export const TourForm = ({
           <TwoColFieldRow>
             <FieldRow>
               <FieldPublishStatusSelect
-                ownerId={data?.tour.ownerId}
+                ownerId={data?.tour?.ownerId as number}
                 module="tour"
-                status={data?.tour?.status}
+                status={data?.tour?.status as number}
               />
             </FieldRow>
             <FieldRow>

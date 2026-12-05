@@ -9,7 +9,7 @@ import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -24,8 +24,9 @@ import { listRows } from "~/utils";
 
 import {
   AdminTable,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
@@ -33,7 +34,7 @@ import {
   AdminTableDateCell,
   AdminTableWarningsCountCell,
   AdminTableErrorsCountCell,
-  AdminTableSortBy,
+  type AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
 
@@ -52,7 +53,11 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchPageIndex: number | undefined = undefined;
+let refetchPageIndex: number | undefined;
+
+type ImportsQueryResult = {
+  dataImports: { dataImports: AdminTableRow[]; totalCount: number };
+};
 
 export const LocationsImport = () => {
   const { t, i18n } = useTranslation();
@@ -75,9 +80,8 @@ export const LocationsImport = () => {
       setIsTableStateReset(true);
     }
   }, [previousRoute, setTableState, isTableStateReset]);
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    importsQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<ImportsQueryResult>(importsQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(
         tableState,
@@ -88,8 +92,7 @@ export const LocationsImport = () => {
           type: dataImportExportType,
         }
       ),
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -178,7 +181,7 @@ export const LocationsImport = () => {
         isCentered: true,
         appUser,
         showEdit: true,
-        canEdit: (cell, appUser) => appUser?.can("locationUpdate"),
+        canEdit: (_cell, appUser) => appUser?.can("locationUpdate"),
         editPath: `${moduleRootPath}/import/:id`,
         editButtonLabel: t(
           "module.locations.import.button.edit",
@@ -191,8 +194,8 @@ export const LocationsImport = () => {
           return (
             (appUser?.can("locationDelete") ||
               (appUser.can("locationDeleteOwn") &&
-                appUser.id === (cell?.row?.original as any)?.ownerId)) &&
-            (cell?.row?.original as any).status !== DataImportStatus.PROCESSING
+                appUser.id === cell?.row?.original?.ownerId)) &&
+            cell.row.original.status !== DataImportStatus.PROCESSING
           );
         },
         deleteButtonLabel: t(
@@ -248,13 +251,14 @@ export const LocationsImport = () => {
     return doRefetch;
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "dataImports",
-    "dataImports"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(
+      data,
+      previousData,
+      loading,
+      "dataImports",
+      "dataImports"
+    );
 
   const tablePageCount =
     tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;

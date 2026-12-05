@@ -1,12 +1,16 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { usersQueryGQL, userDeleteMutationGQL } from "@culturemap/core";
+import {
+  usersQueryGQL,
+  userDeleteMutationGQL,
+  type RoleNames,
+} from "@culturemap/core";
 import { useQuery } from "@apollo/client/react";
 import { Badge } from "@chakra-ui/react";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -21,12 +25,13 @@ import { listRows } from "~/utils";
 
 import {
   AdminTable,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
-  AdminTableSortBy,
+  type AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
 
@@ -45,7 +50,11 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchPageIndex: number | undefined = undefined;
+type UsersQueryResult = {
+  users: { users: AdminTableRow[]; totalCount: number };
+};
+
+let refetchPageIndex: number | undefined;
 
 export const UsersIndex = () => {
   const { t } = useTranslation();
@@ -71,13 +80,11 @@ export const UsersIndex = () => {
     }
   }, [previousRoute, setTableState, isTableStateReset]);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    usersQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<UsersQueryResult>(usersQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(tableState),
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -160,7 +167,7 @@ export const UsersIndex = () => {
       accessorKey: "role",
       cell: (cell) => {
         let color = "gray";
-        let value = cell.getValue();
+        let value = cell.getValue() as string;
         const variant = "subtle";
 
         switch (cell.getValue()) {
@@ -175,7 +182,10 @@ export const UsersIndex = () => {
             break;
         }
 
-        if ((cell.row.original as any).userBanned) {
+        if (
+          (cell.row.original as AdminTableRow & { userBanned?: boolean })
+            .userBanned
+        ) {
           color = "red";
           value = "Banned";
         }
@@ -202,7 +212,8 @@ export const UsersIndex = () => {
         isCentered: true,
         showEdit: true,
         canEdit: (cell, appUser) =>
-          appUser?.can("userUpdate") && appUser?.has(cell.row.original.role),
+          appUser?.can("userUpdate") &&
+          appUser?.has(cell.row.original.role as RoleNames),
         editPath: `${moduleRootPath}/update/:id`,
         editButtonLabel: t("module.users.button.edit", "Edit user"),
         // editButtonComponent: undefined,
@@ -211,7 +222,7 @@ export const UsersIndex = () => {
         canDelete: (cell, appUser) => {
           return (
             appUser?.can("userDelete") &&
-            appUser?.has(cell.row.original.role) &&
+            appUser?.has(cell.row.original.role as RoleNames) &&
             appUser.id !== cell.row.original.id
           );
         },
@@ -254,13 +265,8 @@ export const UsersIndex = () => {
     return doRefetch;
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "users",
-    "users"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(data, previousData, loading, "users", "users");
 
   const tablePageCount =
     tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;

@@ -41,13 +41,17 @@ export interface ApiSchemaTypes {
      */
     rule: () => boolean | Promise<boolean>;
   };
-  // inputs as loose as before (`any`), so resolver code stays
-  // unchanged; outputs accept what the resolvers return
+  // outputs accept what the resolvers return
   Scalars: {
+    // The JSON input is an `any` because the filter arguments (`where`,
+    // `orderBy`) of the list resolvers are JSON; they are handed on to the
+    // DAOs, which check them against the allowlist at runtime. `unknown` would
+    // need a cast in every one of those resolvers.
+    // biome-ignore lint/suspicious/noExplicitAny: JSON filter arguments are checked by the DAO allowlist, not by the type
     JSON: { Input: any; Output: unknown };
-    DateTime: { Input: any; Output: Date | string };
-    JWT: { Input: any; Output: string };
-    EmailAddress: { Input: any; Output: string };
+    DateTime: { Input: Date; Output: Date | string };
+    JWT: { Input: string; Output: string };
+    EmailAddress: { Input: string; Output: string };
   };
 }
 

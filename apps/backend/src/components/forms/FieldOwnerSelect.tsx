@@ -42,7 +42,7 @@ export const FieldOwnerSelect = ({
         })
       }
       settings={{
-        defaultValue: record?.ownerId,
+        defaultValue: record?.ownerId as number | undefined,
         placeholder: t(
           "module.forms.field.placeholder.author",
           "Please choose the owner"

@@ -1,14 +1,23 @@
 import { useTypedSelector } from ".";
-import { AppSettingsFieldKeys, AppSetting } from "~/config";
+import type { AppSettingsFieldKeys, AppSetting } from "~/config";
 
-export const useSettings = (): Record<AppSettingsFieldKeys, any> => {
+/**
+ * The stored value of every setting. The values are unknown until read; the ones the admin reads
+ * itself have their type.
+ */
+export type AppSettingValues = Record<AppSettingsFieldKeys, unknown> & {
+  contactInfo?: string;
+  taxMapping?: Record<string, unknown> | null;
+  centerOfGravity?: { lat: number; lng: number };
+};
+
+export const useSettings = (): AppSettingValues => {
   const { settings } = useTypedSelector(({ settings }) => settings);
 
-  return Object.keys(settings).reduce(
-    (acc, key) => ({
-      ...acc,
-      [key]: (settings[key as AppSettingsFieldKeys] as AppSetting).value,
-    }),
-    {} as Record<AppSettingsFieldKeys, any>
-  );
+  return Object.fromEntries(
+    Object.keys(settings).map((key) => [
+      key,
+      (settings[key as AppSettingsFieldKeys] as AppSetting).value,
+    ])
+  ) as AppSettingValues;
 };

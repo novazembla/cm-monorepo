@@ -119,8 +119,10 @@ const pidState = (pid: number): string => {
   try {
     process.kill(pid, 0);
     return "alive";
-  } catch (err: any) {
-    return err?.code === "EPERM" ? "alive" : "gone";
+  } catch (err) {
+    return (err as { code?: string } | null)?.code === "EPERM"
+      ? "alive"
+      : "gone";
   }
 };
 
@@ -138,8 +140,8 @@ export async function withTagLock<T>(
     try {
       await mkdir(dir);
       break;
-    } catch (err: any) {
-      if (err?.code !== "EEXIST") throw err;
+    } catch (err) {
+      if ((err as { code?: string } | null)?.code !== "EEXIST") throw err;
     }
     if (performance.now() > deadline) {
       const holder =
@@ -256,33 +258,41 @@ export function mailClient(httpUrl: string, tag: string): MailClient {
     return res;
   };
 
-  const sentTo = (m: any, to: string) =>
+  /** The parts of a Mailpit message summary that are read here. */
+  interface MailpitRow {
+    ID: string;
+    From?: { Address?: string };
+    To?: { Address?: string }[];
+    Subject?: string;
+    Tags?: string[];
+  }
+  const sentTo = (m: MailpitRow, to: string) =>
     (m.To ?? []).some(
-      (r: any) => String(r.Address).toLowerCase() === to.toLowerCase()
+      (r) => String(r.Address).toLowerCase() === to.toLowerCase()
     );
-  const isKeeper = (m: any) => sentTo(m, KEEPER_TO);
+  const isKeeper = (m: MailpitRow) => sentTo(m, KEEPER_TO);
 
   /** Summary rows of this tag, newest first, keeper included. */
-  const tagRows = async (): Promise<any[]> => {
-    const list: any = await (
+  const tagRows = async (): Promise<MailpitRow[]> => {
+    const list = (await (
       await api(`/api/v1/search?query=${query}&limit=500`)
-    ).json();
-    return (list.messages ?? []).filter((m: any) =>
-      (m.Tags ?? []).includes(tag)
-    );
+    ).json()) as { messages?: MailpitRow[] };
+    return (list.messages ?? []).filter((m) => (m.Tags ?? []).includes(tag));
   };
 
   const messages = async (to?: string): Promise<CapturedMail[]> => {
     const rows = (await tagRows()).filter(
-      (m: any) => !isKeeper(m) && (!to || sentTo(m, to))
+      (m) => !isKeeper(m) && (!to || sentTo(m, to))
     );
     const out: CapturedMail[] = [];
     for (const m of rows.reverse()) {
-      const full: any = await (await api(`/api/v1/message/${m.ID}`)).json();
+      const full = (await (await api(`/api/v1/message/${m.ID}`)).json()) as {
+        Text?: string;
+      };
       out.push({
         id: m.ID,
         from: m.From?.Address ?? "",
-        to: (m.To ?? []).map((r: any) => r.Address),
+        to: (m.To ?? []).map((r) => r.Address ?? ""),
         subject: m.Subject ?? "",
         text: full.Text ?? "",
       });
@@ -308,8 +318,8 @@ export function mailClient(httpUrl: string, tag: string): MailClient {
     clear: async () => {
       // by ID, keeper spared: the tag keeps a message and is never pruned
       const ids = (await tagRows())
-        .filter((m: any) => !isKeeper(m))
-        .map((m: any) => m.ID);
+        .filter((m) => !isKeeper(m))
+        .map((m) => m.ID);
       await deleteMessagesById(httpUrl, ids);
     },
     clearAll: async () => {
@@ -321,16 +331,16 @@ export function mailClient(httpUrl: string, tag: string): MailClient {
       const subject = `keeper ${tag}`; // unique: the keeper can be found even when it lost its tag
       /** Where the keeper ended up, for the error message. */
       const whereIsKeeper = async (): Promise<string> => {
-        const found: any = await (
+        const found = (await (
           await api(
             `/api/v1/search?query=${encodeURIComponent(`subject:"${subject}"`)}&limit=50`
           )
-        ).json();
+        ).json()) as { messages?: MailpitRow[] };
         const rows = (found.messages ?? []).filter(
-          (m: any) => m.Subject === subject
+          (m) => m.Subject === subject
         );
         if (rows.length === 0) return "not in Mailpit";
-        return `${rows.length} stored, tags ${rows.map((m: any) => JSON.stringify(m.Tags ?? [])).join(" ")}`;
+        return `${rows.length} stored, tags ${rows.map((m) => JSON.stringify(m.Tags ?? [])).join(" ")}`;
       };
       const transport = nodemailer.createTransport({
         host: smtp.host,

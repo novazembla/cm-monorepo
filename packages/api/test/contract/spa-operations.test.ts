@@ -61,7 +61,7 @@ describe("contract: operations used by the admin SPA exist in the schema (C7)", 
         isDocumentNode(doc),
         `${name} imported by ${files.join(", ")} is not a DocumentNode exported by @culturemap/core`
       ).toBe(true);
-      const fields = rootFieldsOf(doc as any);
+      const fields = rootFieldsOf(doc as Parameters<typeof rootFieldsOf>[0]);
       expect(fields.length).toBeGreaterThan(0);
       expect(missingRootFields(fields)).toEqual([]);
     }

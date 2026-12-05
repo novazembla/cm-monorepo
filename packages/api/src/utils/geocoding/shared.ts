@@ -2,7 +2,10 @@ import type { ApiPrismaClient } from "../../db/client.js";
 import { defineSystemAbility } from "@culturemap/core";
 import { getApiConfig } from "../../config/index.js";
 import { daoSettingGetByKey } from "../../dao/setting.js";
+import type { CenterOfGravity } from "@culturemap/core";
 import type { GeoLocation } from "../../types/index.js";
+import { settingJson } from "../settings.js";
+import type { GeocodingResult } from "./import.js";
 
 /** the client is for callers that work on one of their own; without it the shared client is used */
 export const geocodingGetCenterOfGravity = async (
@@ -32,13 +35,11 @@ export const geocodingGetCenterOfGravity = async (
     ],
   ];
 
-  if (
-    centerOfGravity &&
-    (centerOfGravity?.value as any)?.json?.lat &&
-    (centerOfGravity?.value as any)?.json?.lng
-  ) {
-    center.lat = (centerOfGravity?.value as any)?.json?.lat;
-    center.lng = (centerOfGravity?.value as any)?.json?.lng;
+  const stored = settingJson<CenterOfGravity>(centerOfGravity);
+
+  if (stored?.lat && stored?.lng) {
+    center.lat = stored.lat;
+    center.lng = stored.lng;
   } else {
     center.lat = (bounds[0][0] + bounds[1][0]) / 2;
     center.lng = (bounds[0][1] + bounds[1][1]) / 2;
@@ -48,7 +49,7 @@ export const geocodingGetCenterOfGravity = async (
 };
 
 export const geocodingGetBestMatchingLocation = (
-  result: any,
+  result: { count?: number; geojson?: GeocodingResult } | null | undefined,
   postCode: string | undefined
 ) => {
   let point: GeoLocation = {
@@ -57,7 +58,6 @@ export const geocodingGetBestMatchingLocation = (
   };
 
   if (
-    result &&
     result?.count &&
     Array.isArray(result?.geojson?.features) &&
     result?.geojson?.features.length > 0
@@ -68,7 +68,7 @@ export const geocodingGetBestMatchingLocation = (
       postCode &&
       `${postCode}`.trim() !== ""
     ) {
-      const firstPostCodeMatch = result.geojson.features.find((f: any) => {
+      const firstPostCodeMatch = result.geojson.features.find((f) => {
         return (
           f?.properties?.postalCode &&
           `${f?.properties?.postalCode}`.trim() === postCode

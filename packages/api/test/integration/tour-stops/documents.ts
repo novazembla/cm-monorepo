@@ -10,6 +10,7 @@
  *   `{ set, update: [{ where, data: { orderNumber, alt_*, credits_* } }] }` and `locationId`.
  * - `storedNumbers(tourId)` reads the stored numbers of a tour's stops, keyed by stop id.
  */
+import type { Prisma } from "../../../src/generated/prisma/client";
 import { testDb } from "../../support/db";
 
 export const READ_STOP = /* GraphQL */ `
@@ -151,8 +152,8 @@ export async function holdTourLock(tourId: number) {
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  let locked!: (tx: any) => void;
-  const ready = new Promise<any>((resolve) => {
+  let locked!: (tx: Prisma.TransactionClient) => void;
+  const ready = new Promise<Prisma.TransactionClient>((resolve) => {
     locked = resolve;
   });
   const done = testDb().$transaction(
@@ -165,7 +166,13 @@ export async function holdTourLock(tourId: number) {
   );
   const tx = await ready;
 
-  return { tx, release: () => (release(), done) };
+  return {
+    tx,
+    release: () => {
+      release();
+      return done;
+    },
+  };
 }
 
 /**

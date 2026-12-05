@@ -88,9 +88,9 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let dataImports;
-      let include: Prisma.DataImportInclude = {};
+      let totalCount: number | undefined;
+      let dataImports: DataImportShape[] | undefined;
+      const include: Prisma.DataImportInclude = {};
       const where: Prisma.DataImportWhereInput = {
         ...args.where,
         status: {

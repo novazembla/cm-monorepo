@@ -80,7 +80,7 @@ test.describe("Import of a CSV with too few columns @import-errors", () => {
       await (await chooserP).setFiles({
         name: "zu-wenige-spalten.csv",
         mimeType: "text/csv",
-        buffer: Buffer.from(m.csv.join("\n") + "\n", "utf8"),
+        buffer: Buffer.from(`${m.csv.join("\n")}\n`, "utf8"),
       });
 
       const response = await uploaded;

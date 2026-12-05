@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { backButtonAccessRules } from "~/config/moduleaccessrules";
-import type * as yup from "yup";
-import type { AnyObjectSchema } from "yup";
-import { object } from "yup";
+import { object, type AnyObjectSchema, type ObjectShape } from "yup";
 import { requiredChoiceShape } from "~/validation/rules";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 import { gql } from "@apollo/client";
@@ -33,12 +31,16 @@ import { Separator } from "@chakra-ui/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { ModuleForm, eventPlaceFromFormValues } from "./forms";
+import {
+  ModuleForm,
+  eventPlaceFromFormValues,
+  type EventQueryResult,
+} from "./forms";
 import { usePlaceTaxonomies } from "./hooks/usePlaceTaxonomies";
 import {
   multiLangRHFormDataToJson,
@@ -77,26 +79,27 @@ export const EventsCreate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const { data, loading, error } = useQuery<any>(eventGetTaxonomies, {
-    variables: {
-      id: parseInt(router.query.id, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<EventQueryResult>(
+    eventGetTaxonomies,
+    {
+      variables: {
+        id: parseInt(router.query.id, 10),
+      },
+    }
+  );
 
   useEffect(() => {
     if (!data || !Array.isArray(data.moduleTaxonomies)) return;
 
-    const requiredModules = data.moduleTaxonomies.reduce((acc: any, m: any) => {
+    const requiredModules: ObjectShape = {};
+    for (const m of data.moduleTaxonomies) {
       if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
-        return acc;
+        continue;
 
-      const keys = m.terms.map((t: any) => `tax_${m.id}_${t.id}`);
+      const keys = m.terms.map((t) => `tax_${m.id}_${t.id}`);
 
-      return {
-        ...acc,
-        ...requiredChoiceShape(`tax_${m.id}`, keys),
-      };
-    }, {});
+      Object.assign(requiredModules, requiredChoiceShape(`tax_${m.id}`, keys));
+    }
 
     if (Object.keys(requiredModules).length > 0) {
       setExtendedValidationSchema(
@@ -117,7 +120,7 @@ export const EventsCreate = () => {
     failed: placeFailed,
   } = usePlaceTaxonomies();
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(extendedValidationSchema),
     defaultValues: {
@@ -132,23 +135,19 @@ export const EventsCreate = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof extendedValidationSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
 
-    let terms = [];
+    const terms: { id: number }[] = [];
     if (Array.isArray(data?.moduleTaxonomies)) {
-      terms = data?.moduleTaxonomies.reduce((acc: any, module: any) => {
+      for (const module of data.moduleTaxonomies) {
         if (Array.isArray(module.terms) && module.terms.length > 0) {
-          return [
-            ...acc,
-            ...mapGroupOptionsToData(newData, module.terms, `tax_${module.id}`),
-          ];
+          terms.push(
+            ...mapGroupOptionsToData(newData, module.terms, `tax_${module.id}`)
+          );
         }
-        return acc;
-      }, []);
+      }
     }
 
     try {
@@ -182,7 +181,7 @@ export const EventsCreate = () => {
             connect: terms,
           },
           socialMedia: pick(newData, ["facebook", "instagram", "website"]),
-          ...filteredOutputByWhitelist(
+          ...(filteredOutputByWhitelist(
             multiLangRHFormDataToJson(
               newData,
               multiLangFields,
@@ -190,7 +189,7 @@ export const EventsCreate = () => {
             ),
             [],
             multiLangFields
-          ),
+          ) as { slug: Record<string, string> }),
         };
 
         postData.slug.en = `${postData.slug.de}-en`;

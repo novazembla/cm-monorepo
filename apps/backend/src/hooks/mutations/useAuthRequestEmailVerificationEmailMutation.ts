@@ -6,7 +6,7 @@ import { useConfig } from "~/hooks";
 
 export const useAuthRequestEmailVerificationEmail = () => {
   const config = useConfig();
-  const [mutation, mutationResults] = useMutation<any>(
+  const [mutation, mutationResults] = useMutation<unknown>(
     authRequestEmailVerificationEmailMutationGQL
   );
 

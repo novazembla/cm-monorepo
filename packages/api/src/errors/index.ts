@@ -99,11 +99,22 @@ export const authorizeRefusal = ({
 // `extensions` and `originalError` are re-typed loosely: the raised error may
 // carry fields (such as an `exception` object of an older server library) that
 // GraphQL's typings do not know.
+type RaisedExtensions = {
+  code?: string;
+  http?: unknown;
+  exception?: {
+    name?: string;
+    message?: string;
+    statusCode?: number;
+    stacktrace?: string[];
+  };
+};
+
 type RaisedError = Omit<GraphQLError, "extensions" | "originalError"> & {
-  extensions?: Record<string, any>;
+  extensions?: RaisedExtensions;
   originalError?: Error & {
     originalError?: Error;
-    extensions?: Record<string, any>;
+    extensions?: RaisedExtensions;
     code?: string;
     statusCode?: number;
   };

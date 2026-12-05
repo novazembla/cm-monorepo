@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { backButtonAccessRules } from "~/config/moduleaccessrules";
-import type * as yup from "yup";
-import type { AnyObjectSchema } from "yup";
-import { object } from "yup";
+import { object, type AnyObjectSchema, type ObjectShape } from "yup";
 import { requiredChoiceShape } from "~/validation/rules";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { filteredOutputByWhitelist, PublishStatus } from "@culturemap/core";
 import { gql } from "@apollo/client";
@@ -32,12 +30,12 @@ import { Separator } from "@chakra-ui/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { ModuleForm } from "./forms";
+import { ModuleForm, type LocationQueryResult } from "./forms";
 import {
   multiLangRHFormDataToJson,
   multiLangSlugUniqueError,
@@ -77,26 +75,27 @@ export const LocationsCreate = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const { data, loading, error } = useQuery<any>(locationGetTaxonomies, {
-    variables: {
-      id: parseInt(router.query.id, 10),
-    },
-  });
+  const { data, loading, error } = useQuery<LocationQueryResult>(
+    locationGetTaxonomies,
+    {
+      variables: {
+        id: parseInt(router.query.id, 10),
+      },
+    }
+  );
 
   useEffect(() => {
     if (!data || !Array.isArray(data.moduleTaxonomies)) return;
 
-    const requiredModules = data.moduleTaxonomies.reduce((acc: any, m: any) => {
+    const requiredModules: ObjectShape = {};
+    for (const m of data.moduleTaxonomies) {
       if (!m?.isRequired || !Array.isArray(m.terms) || m.terms.length === 0)
-        return acc;
+        continue;
 
-      const keys = m.terms.map((t: any) => `tax_${m.id}_${t.id}`);
+      const keys = m.terms.map((t) => `tax_${m.id}_${t.id}`);
 
-      return {
-        ...acc,
-        ...requiredChoiceShape(`tax_${m.id}`, keys),
-      };
-    }, {});
+      Object.assign(requiredModules, requiredChoiceShape(`tax_${m.id}`, keys));
+    }
 
     if (Object.keys(requiredModules).length > 0) {
       setExtendedValidationSchema(
@@ -110,7 +109,7 @@ export const LocationsCreate = () => {
     }
   }, [data]);
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     defaultValues: {
       city: config.defaultCity,
@@ -124,28 +123,24 @@ export const LocationsCreate = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof extendedValidationSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
       if (appUser) {
-        let terms = [];
+        const terms: { id: number }[] = [];
         if (Array.isArray(data?.moduleTaxonomies)) {
-          terms = data?.moduleTaxonomies.reduce((acc: any, module: any) => {
+          for (const module of data.moduleTaxonomies) {
             if (Array.isArray(module.terms) && module.terms.length > 0) {
-              return [
-                ...acc,
+              terms.push(
                 ...mapGroupOptionsToData(
                   newData,
                   module.terms,
                   `tax_${module.id}`
-                ),
-              ];
+                )
+              );
             }
-            return acc;
-          }, []);
+          }
         }
 
         const primaryTerms = mapPrimaryTermsToData(
@@ -155,16 +150,10 @@ export const LocationsCreate = () => {
         );
 
         if (primaryTerms?.primaryTerms?.connect) {
-          terms = primaryTerms?.primaryTerms?.connect.reduce(
-            (acc: any, term: any) => {
-              if (!acc.find((t: any) => t.id === term.id))
-                acc.push({
-                  id: term.id,
-                });
-              return acc;
-            },
-            terms
-          );
+          for (const term of primaryTerms.primaryTerms.connect) {
+            if (!terms.find((t) => t.id === term.id))
+              terms.push({ id: term.id });
+          }
         }
 
         const mutationResults = await firstMutation({
@@ -177,7 +166,7 @@ export const LocationsCreate = () => {
           lng: newData.lng,
           status: PublishStatus.DRAFT,
           eventLocationId: newData.eventLocationId
-            ? parseInt(newData.eventLocationId)
+            ? parseInt(newData.eventLocationId, 10)
             : undefined,
           agency: newData.agency,
           terms: {

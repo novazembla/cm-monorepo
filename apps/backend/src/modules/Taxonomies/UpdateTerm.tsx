@@ -3,9 +3,8 @@ import {
   keepSavedValuesAsDefaults,
   resetOnLoadOptions,
 } from "~/components/forms/helpers";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
 import {
@@ -31,14 +30,14 @@ import { useQuery } from "@apollo/client/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { MultiLangValue } from "~/components/ui";
 
 import { moduleRootPath, multiLangFields } from "./moduleConfig";
 
-import { TaxonomyForm } from "./forms";
+import { TaxonomyForm, type TermReadResult } from "./forms";
 import {
   multiLangJsonToRHFormData,
   multiLangRHFormDataToJson,
@@ -52,7 +51,7 @@ export const UpdateTerm = () => {
   const successToast = useSuccessfullySavedToast();
   const [isNavigatingAway, setIsNavigatingAway] = useState(false);
 
-  const { data, loading, error } = useQuery<any>(termQueryGQL, {
+  const { data, loading, error } = useQuery<TermReadResult>(termQueryGQL, {
     variables: {
       id: parseInt(router.query.id, 10),
     },
@@ -63,7 +62,7 @@ export const UpdateTerm = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModuleTermSchema),
   });
@@ -76,7 +75,7 @@ export const UpdateTerm = () => {
   } = formMethods;
 
   useEffect(() => {
-    if (!data || !data.term) return;
+    if (!data?.term) return;
 
     reset(
       {
@@ -99,9 +98,7 @@ export const UpdateTerm = () => {
     );
   }, [reset, data, config.activeLanguages]);
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleTermSchema> & Record<string, any>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
@@ -146,12 +143,11 @@ export const UpdateTerm = () => {
     },
     {
       path: `${moduleRootPath}/${router.query.taxId}/terms`,
-      title:
-        data && data?.term?.taxonomy ? (
-          <MultiLangValue json={data?.term?.taxonomy.name} />
-        ) : (
-          <Spinner size="xs" color="gray.600" />
-        ),
+      title: data?.term?.taxonomy ? (
+        <MultiLangValue json={data?.term?.taxonomy.name} />
+      ) : (
+        <Spinner size="xs" color="gray.600" />
+      ),
     },
     {
       title: t("module.taxonomies.page.title.updatetax", "Update term"),

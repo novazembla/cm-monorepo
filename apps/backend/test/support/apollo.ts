@@ -21,20 +21,27 @@ import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
 import { Observable } from "rxjs";
 import { print } from "graphql";
 
+/**
+ * The variables of an operation. The tests and handlers read nested variables of every operation
+ * (`variables.data.dates[0].start`), so they are not typed per operation.
+ */
+// biome-ignore lint/suspicious/noExplicitAny: a type per operation would copy the schema into the tests
+export type GqlVariables = Record<string, any>;
+
 export interface RecordedCall {
   operationName: string;
-  variables: Record<string, any>;
+  variables: GqlVariables;
   query: string;
 }
 
 export type GqlHandlerResult = {
-  data?: any;
+  data?: unknown;
   errors?: { message: string; extensions?: Record<string, unknown> }[];
 };
 export type GqlHandler =
   | GqlHandlerResult
   | ((
-      variables: Record<string, any>,
+      variables: GqlVariables,
       operation: ApolloLink.Operation
     ) => GqlHandlerResult | Promise<GqlHandlerResult>);
 export type GqlHandlers = Record<string, GqlHandler>;

@@ -19,12 +19,15 @@ export interface FieldNumberSettings {
   icon?: React.ReactNode;
   placeholder?: string;
   helpText?: string;
-  defaultValue?: any;
-  value?: any;
+  defaultValue?: string | number;
+  value?: string | number;
   valid?: boolean;
 }
 
-const format = (val: any, precision: number | undefined) => {
+const format = (
+  val: string | number | undefined,
+  precision: number | undefined
+): string | number | undefined => {
   let num = val;
 
   if (Number.isNaN(val)) return "0.00";
@@ -44,7 +47,10 @@ const format = (val: any, precision: number | undefined) => {
   return num;
 };
 
-const formatDefaultValue = (val: any, settings: number | undefined) => {
+const formatDefaultValue = (
+  val: string | number | undefined,
+  settings: number | undefined
+): string => {
   let defaultValue = format(val, settings);
 
   if (
@@ -94,7 +100,7 @@ export const FieldNumberInput = ({
   } = useFormContext();
 
   const onChangeHandler = (value: number) => {
-    settings?.onChange && settings?.onChange.call(null, value);
+    settings?.onChange?.call(null, value);
   };
 
   // browser auto fill and form initation might be at the wrong times
@@ -104,7 +110,7 @@ export const FieldNumberInput = ({
   // biome-ignore lint/correctness/useExhaustiveDependencies: the auto-fill poll starts once on mount
   useEffect(() => {
     const interval = setInterval(() => {
-      if (fieldRef.current && fieldRef.current.value) {
+      if (fieldRef.current?.value) {
         setValue(name, fieldRef.current.value);
         clearInterval(interval);
       }
@@ -138,7 +144,7 @@ export const FieldNumberInput = ({
               name={restField.name}
               value={
                 typeof settings?.value !== "undefined"
-                  ? format(fieldValue, settings?.precision)
+                  ? (format(fieldValue, settings?.precision) as string)
                   : undefined
               }
               defaultValue={fieldValue}
@@ -188,7 +194,8 @@ export const FieldNumberInput = ({
 
                   // and reset the value and retrigger the validation again.
                   setValue(restField.name, v);
-                  trigger(restField.name);
+                  // the validation runs in the background; the handler does not wait for it
+                  void trigger(restField.name);
 
                   onChangeHandler(v);
                 }}

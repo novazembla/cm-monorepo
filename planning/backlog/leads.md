@@ -54,6 +54,8 @@ Open leads from the handovers of closed rounds (the full handovers are under the
 - **Dropbox during test runs:** the Dropbox process used two to three cores while full runs wrote `test-results/`, `work/` and the build output (seen in the machine record of the flake history). Marking `test-results/` and `work/` as ignored for Dropbox on the owner's machine would take that load away.
 - **Tests that compare wall-clock time with a limit:** `integration/auth/login-rate.test.ts`, `integration/users-auth/mail-rate-limit.test.ts` (under 60 s) and `integration/smoke/child-api.test.ts` (under 5 s). Wide limits, never seen failing; the same kind of assertion as the network guard tests had.
 - **Admin app, list screens:** clicking the sidebar link of the screen that is already open sends no new list query, so a list does not refresh that way (seen in e2e: the events list kept the result from before the test's inserts). Whether it should refresh is an owner decision.
+- **Admin multi-language fields, shared default (round `lint-recommended`):** in `FieldMultiLangInput` and `FieldMultiLangTextarea`, `fieldProps.defaultValue` is shared across the loop over languages, so a language without its own default may show the previous language's default. Check with a field that has a default in one language only.
+- **Admin `FieldInput` auto-resize (round `lint-recommended`):** the clamp uses `Math.min(autoResize.min, …)` and never reads `autoResize.max`, so the textarea may not grow as meant. Check what the callers pass and what the field should do.
 
 ## Unchecked suspicions (from the retired cross-cutting register)
 Each is a suspicion, not a bug: check it first; once it is confirmed it gets a `[BUG]` test and an entry in `docs/known-bugs/` (policy §3.1).

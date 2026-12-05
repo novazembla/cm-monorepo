@@ -46,7 +46,7 @@ export type UserShape = UserRow;
 
 const UserBaseNode = builder.interfaceRef<UserShape>("UserBaseNode").implement({
   resolveType: (data) =>
-    typeof (data as any).role !== "undefined" ? "User" : "ProfileUser",
+    typeof data.role !== "undefined" ? "User" : "ProfileUser",
   fields: (t) => ({
     id: t.exposeInt("id", { nullable: false }),
     profileImageId: t.exposeInt("profileImageId"),

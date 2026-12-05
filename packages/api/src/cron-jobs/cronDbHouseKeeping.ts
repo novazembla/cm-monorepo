@@ -112,9 +112,9 @@ export async function cronDbHouseKeepingRun() {
             try {
               // the layer removes the files of the image with its row
               await daoImage.delete(system, image.id);
-            } catch (err: any) {
+            } catch (err) {
               logger.error(
-                `[CRON:dbHousekeeping]: image cleanup error - ${err.message}`
+                `[CRON:dbHousekeeping]: image cleanup error - ${(err as Error).message}`
               );
             }
           }
@@ -130,7 +130,7 @@ export async function cronDbHouseKeepingRun() {
       where: {
         type: "suggestion",
         updatedAt: {
-          lt: new Date(new Date().getTime() - 1000 * 60 * 60 * 24),
+          lt: new Date(Date.now() - 1000 * 60 * 60 * 24),
         },
       },
       pageSize: 10,
@@ -146,9 +146,9 @@ export async function cronDbHouseKeepingRun() {
           if (image?.meta) {
             try {
               await daoImage.delete(system, image.id);
-            } catch (err: any) {
+            } catch (err) {
               logger.error(
-                `[CRON:dbHousekeeping]: image cleanup error - ${err.message}`
+                `[CRON:dbHousekeeping]: image cleanup error - ${(err as Error).message}`
               );
             }
           }
@@ -177,9 +177,9 @@ export async function cronDbHouseKeepingRun() {
           if (file?.meta) {
             try {
               await daoFile.delete(system, file.id);
-            } catch (err: any) {
+            } catch (err) {
               logger.error(
-                `[CRON:dbHousekeeping]: file cleanup error - ${err.message}`
+                `[CRON:dbHousekeeping]: file cleanup error - ${(err as Error).message}`
               );
             }
           }
@@ -190,12 +190,12 @@ export async function cronDbHouseKeepingRun() {
 
     const importsToDelete = await daoDataImportQueryExpired(
       system,
-      new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 60)
+      new Date(Date.now() - 1000 * 60 * 60 * 24 * 60)
     );
 
-    if (importsToDelete && importsToDelete.length) {
+    if (importsToDelete?.length) {
       const fileIds: number[] = importsToDelete.reduce((acc, imp) => {
-        if (imp?.file && imp?.file?.id) {
+        if (imp?.file?.id) {
           acc.push(imp?.file?.id);
         }
         return acc;
@@ -210,7 +210,7 @@ export async function cronDbHouseKeepingRun() {
 
       const importCleanup = await daoDataImportDeleteExpired(
         system,
-        new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 60)
+        new Date(Date.now() - 1000 * 60 * 60 * 24 * 60)
       );
 
       logger.info(
@@ -226,7 +226,7 @@ export async function cronDbHouseKeepingRun() {
         const buildFolder =
           process.env.NODE_ENV !== "production" ? "dist" : "dist";
 
-        let script;
+        let script: string | undefined;
         if (scheduledDataImport.type === "location")
           script = "processLocationDataImportFile.js";
 
@@ -260,12 +260,12 @@ export async function cronDbHouseKeepingRun() {
 
     const dataExportsToDelete = await daoDataExportQueryExpired(
       system,
-      new Date(new Date().getTime() - 1000 * 60 * 60 * 24)
+      new Date(Date.now() - 1000 * 60 * 60 * 24)
     );
 
-    if (dataExportsToDelete && dataExportsToDelete.length) {
+    if (dataExportsToDelete?.length) {
       const fileIds: number[] = dataExportsToDelete.reduce((acc, imp) => {
-        if (imp?.file && imp?.file?.id) {
+        if (imp?.file?.id) {
           acc.push(imp?.file?.id);
         }
         return acc;
@@ -280,7 +280,7 @@ export async function cronDbHouseKeepingRun() {
 
       const dataExportCleanup = await daoDataExportDeleteExpired(
         system,
-        new Date(new Date().getTime() - 1000 * 60 * 60 * 24)
+        new Date(Date.now() - 1000 * 60 * 60 * 24)
       );
 
       logger.info(
@@ -321,7 +321,7 @@ export async function cronDbHouseKeepingRun() {
         const buildFolder =
           process.env.NODE_ENV !== "production" ? "dist" : "dist";
 
-        let script;
+        let script: string | undefined;
         if (scheduledDataExport.type === "location")
           script = "processLocationDataExportFile.js";
 
@@ -358,9 +358,9 @@ export async function cronDbHouseKeepingRun() {
       }
     }
     logger.info("[CRON:dbHousekeeping]: ran cron job");
-  } catch (Err: any) {
+  } catch (Err) {
     logger.error(
-      `[CRON:dbHousekeeping]: Failed to run cron job. ${Err.name} ${Err.message}`
+      `[CRON:dbHousekeeping]: Failed to run cron job. ${(Err as Error).name} ${(Err as Error).message}`
     );
   }
 }

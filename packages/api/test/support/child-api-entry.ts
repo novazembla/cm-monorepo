@@ -12,6 +12,7 @@
  */
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
+import type { ApiConfigOverwrite } from "../../src/config";
 import { assertTestDatabaseUrl } from "./env";
 import { REPO_ROOT } from "./paths";
 import { TEST_GRAPHQL_RATE_LIMIT } from "./rate-limits";
@@ -29,9 +30,9 @@ if (process.env.CM_CHILD_PROCESS_HANDLERS !== "0") {
   installProcessLifetime([]);
 }
 
-const config: any = await import("../../src/config");
+const config = await import("../../src/config");
 if (process.env.CM_CHILD_CULTUREMAP !== "0") {
-  const cm: any = await import(
+  const cm = await import(
     resolve(REPO_ROOT, "packages/api/test/fixtures/site-config/culturemap.js")
   );
   config.updateApiConfig(cm.default);
@@ -39,15 +40,15 @@ if (process.env.CM_CHILD_CULTUREMAP !== "0") {
 // the GraphQL rate limits are far above what a test sends (a child config may set its own)
 config.updateApiConfig({
   graphqlRateLimit: TEST_GRAPHQL_RATE_LIMIT,
-});
+} as ApiConfigOverwrite);
 if (process.env.CM_CHILD_CONFIG)
   config.updateApiConfig(JSON.parse(process.env.CM_CHILD_CONFIG));
 
-const appMod: any = await import("../../src/app");
-const serverMod: any = await import("../../src/server");
+const appMod = await import("../../src/app");
+const serverMod = await import("../../src/server");
 
 appMod.initializeExpressApp();
-appMod.app.get("/", (_req: any, res: any) => res.send("ok"));
+appMod.app.get("/", (_req, res) => res.send("ok"));
 await serverMod.mountGraphQL(appMod.app);
 appMod.addTerminatingErrorHandlingToApp();
 

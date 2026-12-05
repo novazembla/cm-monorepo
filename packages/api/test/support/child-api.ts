@@ -193,8 +193,16 @@ export async function startChildApi(
       ok(exited);
     })
   );
-  child.stdout!.on("data", (b) => (out += b.toString()));
-  child.stderr!.on("data", (b) => (err += b.toString()));
+  const { stdout, stderr } = child;
+  if (!stdout || !stderr || child.pid === undefined)
+    throw new Error("the child API did not start with piped output");
+  const { pid } = child;
+  stdout.on("data", (b) => {
+    out += b.toString();
+  });
+  stderr.on("data", (b) => {
+    err += b.toString();
+  });
 
   const stop = async () => {
     if (exited) return exited;
@@ -216,8 +224,9 @@ export async function startChildApi(
         const m = /CM_CHILD_API_READY (\S+)/.exec(out);
         if (m) ok(m[1]);
       };
-      child.stdout!.on("data", check);
-      exitP.then((e) =>
+      stdout.on("data", check);
+      // the readiness promise is the consumer: a rejection reaches the caller through fail()
+      void exitP.then((e) =>
         fail(
           new Error(
             `child API exited before ready (code ${e.code}, signal ${e.signal}):\n${err.slice(-2000)}`
@@ -243,7 +252,7 @@ export async function startChildApi(
 
   return {
     url: ready.value,
-    pid: child.pid!,
+    pid,
     cwd,
     stdout: () => out,
     stderr: () => err,

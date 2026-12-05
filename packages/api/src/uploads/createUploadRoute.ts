@@ -1,5 +1,5 @@
-import { rename, unlink } from "fs/promises";
-import { dirname, join } from "path";
+import { rename, unlink } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import httpStatus from "http-status";
 import multer from "multer";
@@ -25,6 +25,17 @@ export interface UploadCaller {
   apiUser: AuthenticatedApiUser | null;
   ability: AppAbility;
 }
+
+/**
+ * The user of a session upload. The route identifies the caller before it
+ * reads anything, so a session handler always has one; the check only keeps
+ * the type honest.
+ */
+export const sessionApiUser = (caller: UploadCaller): AuthenticatedApiUser => {
+  if (!caller.apiUser)
+    throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, "Upload failed");
+  return caller.apiUser;
+};
 
 /** a stored upload: every value comes from the server and from the content check */
 export interface StoredUpload {
@@ -96,8 +107,7 @@ const parseConnectWith = (
     const relation = rule.keys.includes(key)
       ? allowlist[rule.model].relations[key]
       : undefined;
-    if (!relation || !relation.schema.safeParse(value).success)
-      throw invalidConnectWith();
+    if (!relation?.schema.safeParse(value).success) throw invalidConnectWith();
     out[key] = value;
   }
   return out;
@@ -107,13 +117,13 @@ const removeQuietly = async (path: string | undefined) => {
   if (!path) return;
   try {
     await unlink(path);
-  } catch (err: any) {
-    if (err?.code !== "ENOENT") logger.error(err);
+  } catch (err) {
+    if ((err as { code?: string } | null)?.code !== "ENOENT") logger.error(err);
   }
 };
 
 /** the status the client gets for an error raised anywhere in the pipeline */
-const toApiError = (err: any): ApiError => {
+const toApiError = (err: unknown): ApiError => {
   if (err instanceof ApiError) return err;
 
   if (err instanceof multer.MulterError) {
@@ -127,13 +137,21 @@ const toApiError = (err: any): ApiError => {
     return new ApiError(httpStatus.BAD_REQUEST, "Invalid upload");
   }
 
-  switch (err?.extensions?.code) {
+  const raised = err as
+    | { extensions?: { code?: string }; message?: string }
+    | null
+    | undefined;
+
+  switch (raised?.extensions?.code) {
     case "FORBIDDEN":
       return new ApiError(httpStatus.FORBIDDEN, "Access Denied");
     case "UNAUTHENTICATED":
       return new ApiError(httpStatus.UNAUTHORIZED, "Authentication failed");
     case "BAD_USER_INPUT":
-      return new ApiError(httpStatus.UNPROCESSABLE_ENTITY, err.message);
+      return new ApiError(
+        httpStatus.UNPROCESSABLE_ENTITY,
+        raised?.message as string
+      );
     case "NOT_FOUND":
       return new ApiError(httpStatus.NOT_FOUND, "Not found");
     default:

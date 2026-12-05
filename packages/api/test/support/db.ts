@@ -46,7 +46,7 @@ export async function initTestDb(url: string): Promise<void> {
   const { rows } = await client.query(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations' ORDER BY tablename"
   );
-  const truncateSql = `TRUNCATE ${rows.map((r: any) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`;
+  const truncateSql = `TRUNCATE ${rows.map((r: { tablename: string }) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`;
   const prisma = new Prisma.PrismaClient({
     adapter: new PrismaPg({ connectionString: url, max: 5 }),
   });
@@ -104,10 +104,11 @@ export const getFactories = (): Factories => {
 };
 
 /** Raw SQL through the reset connection. */
+// biome-ignore lint/suspicious/noExplicitAny: raw SQL rows have no schema; the default is the untyped row tests read directly
 export async function sql<T = any>(
   text: string,
   params: unknown[] = []
 ): Promise<T[]> {
-  const { rows } = await state().pg.query(text, params as any[]);
+  const { rows } = await state().pg.query(text, params);
   return rows as T[];
 }

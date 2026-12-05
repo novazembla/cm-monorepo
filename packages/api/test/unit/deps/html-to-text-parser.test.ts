@@ -66,7 +66,7 @@ describe("htmlToString outside plain body markup", () => {
 
   it("reads deeply nested markup", () => {
     expect(
-      htmlToString("<div>".repeat(5000) + "very deep" + "</div>".repeat(5000))
+      htmlToString(`${"<div>".repeat(5000)}very deep${"</div>".repeat(5000)}`)
     ).toBe("very deep");
   });
 });

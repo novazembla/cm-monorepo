@@ -12,6 +12,13 @@ import * as locationExport from "../location-export/helpers";
 import * as eventExport from "../xlsx-export/helpers";
 
 const SAME = "Same";
+type DateUpdater = {
+  update: (args: {
+    where: { id: number };
+    data: { updatedAt: Date };
+  }) => Promise<unknown>;
+};
+
 const T = new Date("2030-01-01T12:00:00Z");
 const ROWS = 6;
 const PAGE = 3;
@@ -51,7 +58,7 @@ async function createRows(model: Model, count: number): Promise<number[]> {
   ids.sort((a, b) => a - b);
   // rewrite from the highest id to the lowest: the heap now holds the rows in reverse id order
   for (const id of [...ids].reverse()) {
-    await (testDb()[model] as any).update({
+    await (testDb()[model] as unknown as DateUpdater).update({
       where: { id },
       data: { updatedAt: T },
     });
@@ -76,7 +83,9 @@ async function listPages(
     );
     expect(res.errors).toBeUndefined();
     out.push(
-      ...res.data[QUERY[model].field][QUERY[model].list].map((r: any) => r.id)
+      ...res.data[QUERY[model].field][QUERY[model].list].map(
+        (r: { id: number }) => r.id
+      )
     );
   }
   return out;

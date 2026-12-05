@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { startTestApi } from "../../support/api";
 import { getFactories } from "../../support/db";
+import { expectFound } from "../../support/graphql-result";
 import { ImageStatus, PublishStatus } from "../../support/factories";
 
 const HOMEPAGE = "query { homepage { highlights } }";
@@ -25,6 +26,8 @@ type Stop = {
   location: { id: number } | null;
 };
 
+type Highlight = { id: number; tourStops: Stop[] };
+
 async function highlightTours(tourIds: number[]) {
   await getFactories().setting({
     scope: "homepage",
@@ -37,7 +40,7 @@ async function homepageHighlights() {
   const api = await startTestApi();
   const res = await api.gql(HOMEPAGE);
   expect(res.errors).toBeUndefined();
-  return res.data.homepage.highlights as any[];
+  return res.data.homepage.highlights as Highlight[];
 }
 
 /** A published tour with stops 1..n (in that row order unless `insertOrder` says otherwise), one location per stop. */
@@ -102,7 +105,10 @@ describe("homepage tour highlights", () => {
       title: { de: "Rundgang", en: "Walk" },
       slug: tour.slug,
       teaser: { de: "Kurz und gut", en: "Short and sweet" },
-      heroImage: { id: tour.heroImage!.id, status: ImageStatus.READY },
+      heroImage: {
+        id: expectFound(tour.heroImage, "tour hero image").id,
+        status: ImageStatus.READY,
+      },
     });
     const location = (k: number) => ({
       id: locations[k].id,

@@ -80,7 +80,7 @@ describe("eventSuggestion with a failing mail transport", () => {
     const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
 
     expect(sendMail).toHaveBeenCalledTimes(1);
-    expect((sendMail.mock.calls[0][0] as any).to).toBe(CONTACT);
+    expect((sendMail.mock.calls[0][0] as { to?: unknown }).to).toBe(CONTACT);
     await expect(sendMail.mock.results[0].value).rejects.toThrow();
 
     expect(res.errors).toBeUndefined();

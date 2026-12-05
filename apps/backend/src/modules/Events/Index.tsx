@@ -8,13 +8,12 @@ import {
 } from "@culturemap/core";
 import { gql } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import type * as yup from "yup";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -37,20 +36,22 @@ import { ModuleDataExportCreateSchema } from "./forms";
 import { FieldInput, FieldRow, TextErrorMessage } from "~/components/forms";
 import {
   AdminTable,
-  AdminTableCellProps,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableCellProps,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableMultiLangCell,
   AdminTablePublishStatusCell,
   AdminTableDateCell,
-  AdminTableSortBy,
+  type AdminTableSortBy,
   OwnerImageCell,
   ConfirmDialog,
 } from "~/components/ui";
 import { config } from "~/config";
+import type { TaxonomyQueryResult } from "~/types/gql";
 import type { AuthenticatedAppUser } from "@culturemap/core";
 import { AlertEmailVerification } from "~/components/housekeeping";
 import { chakra, Button, Box, Flex, Separator } from "@chakra-ui/react";
@@ -128,7 +129,7 @@ const AdminTableFirstDateCell = (cell: AdminTableCellProps) => {
   const { i18n } = useTranslation();
   const value = cell.getValue();
   if (!value) return null;
-  const date = new Date(value);
+  const date = new Date(value as string);
   if (Number.isNaN(date.getTime())) return null;
 
   return (
@@ -145,14 +146,18 @@ const AdminTableFirstDateCell = (cell: AdminTableCellProps) => {
 
 // Whoever may edit an event may also duplicate it.
 const canEditEvent = (
-  cell: { row: { original: Record<string, any> } },
+  cell: { row: { original: AdminTableRow } },
   appUser: AuthenticatedAppUser
 ) =>
   appUser?.can("eventUpdate") ||
   (appUser.can("eventUpdateOwn") &&
     appUser.id === cell?.row?.original?.ownerId);
 
-let refetchPageIndex: number | undefined = undefined;
+let refetchPageIndex: number | undefined;
+
+type EventsQueryResult = TaxonomyQueryResult & {
+  events: { events: AdminTableRow[]; totalCount: number };
+};
 
 const statusFilter = [
   PublishStatus.DRAFT,
@@ -186,21 +191,18 @@ export const EventsIndex = () => {
     ({ router }) => router.router.previous
   );
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     defaultValues: {
-      ...tableState.statusFilter.reduce((acc: any, s: PublishStatus) => {
-        return {
-          ...acc,
-          [`filter_status_${s}`]: true,
-        };
-      }, {}),
-      ...tableState.taxFilter.reduce((acc: any, t: number) => {
-        return {
-          ...acc,
-          [`tax_${t}`]: true,
-        };
-      }, {}),
+      ...Object.fromEntries(
+        tableState.statusFilter.map((s: PublishStatus) => [
+          `filter_status_${s}`,
+          true,
+        ])
+      ),
+      ...Object.fromEntries(
+        tableState.taxFilter.map((t: number) => [`tax_${t}`, true])
+      ),
       and: !!tableState.and,
     },
     resolver: yupResolver(ModuleDataExportCreateSchema),
@@ -210,18 +212,15 @@ export const EventsIndex = () => {
 
   const resetFilter = useCallback(() => {
     reset({
-      ...statusFilter.reduce((acc: any, s: PublishStatus) => {
-        return {
-          ...acc,
-          [`filter_status_${s}`]: intitalTableState.statusFilter.includes(s),
-        };
-      }, {}),
-      ...intitalTableState.taxFilter.reduce((acc: any, t: number) => {
-        return {
-          ...acc,
-          [`tax_${t}`]: true,
-        };
-      }, {}),
+      ...Object.fromEntries(
+        statusFilter.map((s) => [
+          `filter_status_${s}`,
+          intitalTableState.statusFilter.includes(s),
+        ])
+      ),
+      ...Object.fromEntries(
+        intitalTableState.taxFilter.map((t) => [`tax_${t}`, true])
+      ),
       and: !!intitalTableState.and,
     });
   }, [reset]);
@@ -236,9 +235,8 @@ export const EventsIndex = () => {
     }
   }, [previousRoute, setTableState, isTableStateReset, resetFilter]);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    eventsQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<EventsQueryResult>(eventsQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(
         tableState,
@@ -246,8 +244,7 @@ export const EventsIndex = () => {
         i18n.language,
         config.activeLanguages
       ),
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -277,7 +274,10 @@ export const EventsIndex = () => {
   const [isDuplicateError, setIsDuplicateError] = useState(false);
   // a second click on Yes must not start a second copy, also before the next render
   const isDuplicatingRef = useRef(false);
-  const [duplicateMutation] = useMutation<any>(eventDuplicateMutationGQL);
+  const [duplicateMutation] = useMutation<
+    { eventDuplicate: { id: number } },
+    { id: number }
+  >(eventDuplicateMutationGQL);
   const duplicatedToast = useAppToast(
     t("toast.title.success", "Success!"),
     t("toast.info.eventduplicated", "Event duplicated"),
@@ -389,7 +389,7 @@ export const EventsIndex = () => {
         canDelete: (cell, appUser) =>
           appUser?.can("eventDelete") ||
           (appUser.can("eventDeleteOwn") &&
-            appUser.id === (cell?.row?.original as any)?.ownerId),
+            appUser.id === cell?.row?.original?.ownerId),
         deleteButtonLabel: t("module.events.button.delete", "Delete event"),
         // deleteButtonComponent?: React.FC<any>;
 
@@ -455,9 +455,7 @@ export const EventsIndex = () => {
     return doRefetch;
   };
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleDataExportCreateSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
 
     try {
@@ -493,13 +491,8 @@ export const EventsIndex = () => {
     }
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "events",
-    "events"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(data, previousData, loading, "events", "events");
 
   const tablePageCount =
     tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;

@@ -182,7 +182,7 @@ describe("imports: answers", () => {
   it("dataImports answers every DataImport field of the page and uses the configured page size", async () => {
     const api = await startApi();
     const editor = await api.loginAs("editor");
-    const { importId, fileId } = await fullImport(editor.user.id);
+    const { importId } = await fullImport(editor.user.id);
     await getFactories().dataImport({
       status: DataImportStatus.CREATED,
       ownerId: editor.user.id,

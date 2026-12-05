@@ -132,8 +132,7 @@ async function candidates(category) {
     for (const page of data.query?.pages ?? []) {
       const info = page.imageinfo?.[0];
       if (EXCLUDE.has(page.title)) continue;
-      if (!info || info.mime !== "image/jpeg" || info.width < MIN_WIDTH)
-        continue;
+      if (info?.mime !== "image/jpeg" || info.width < MIN_WIDTH) continue;
       if (info.height > info.width * 1.6) continue; // very tall portraits crop badly as hero images
       const m = info.extmetadata ?? {};
       const license = stripHtml(m.LicenseShortName?.value);
@@ -170,7 +169,7 @@ async function main() {
   const seen = new Set();
   for (const category of CATEGORIES) {
     const list = (await candidates(category)).filter((c) => !seen.has(c.title));
-    list.forEach((c) => seen.add(c.title));
+    for (const c of list) seen.add(c.title);
     console.log(`${category.title}: ${list.length}`);
     picked.push(...list);
     if (picked.length >= TARGET) break;

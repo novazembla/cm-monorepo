@@ -1,4 +1,4 @@
-import { ChangeEventHandler } from "react";
+import type { ChangeEventHandler } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { VisuallyHidden, Field } from "@chakra-ui/react";
@@ -14,7 +14,7 @@ export interface FieldSelectSettings {
   name?: string;
   className?: string;
   placeholder?: string;
-  defaultValue?: any;
+  defaultValue?: string | number;
   valid?: boolean;
   hideLabel?: boolean;
 }

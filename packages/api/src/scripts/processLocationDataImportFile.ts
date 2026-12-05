@@ -31,7 +31,7 @@ import {
   runImportJob,
   termLookupByName,
 } from "./lib/importRun.js";
-import type { ImportRowContext } from "./lib/importRun.js";
+import type { ImportRow, ImportRowContext } from "./lib/importRun.js";
 import { loadMappedTaxonomies, runJobCli } from "./lib/jobRun.js";
 
 import {
@@ -62,7 +62,7 @@ const getTranslatedHeader = (key: string, language: string) => {
  */
 const getTermsOfRow = (
   c: ImportRowContext<LocationImportSetup>,
-  row: any,
+  row: ImportRow,
   rowIndex: number,
   logWarnings: boolean,
   primaryTermKey?: string
@@ -84,7 +84,7 @@ const getTermsOfRow = (
           : undefined;
 
       if (value) {
-        let term;
+        let term: { id: number; taxonomyId: number } | undefined;
 
         if (key.indexOf("tax-type") > -1) term = setup.termsType[value];
 
@@ -105,10 +105,10 @@ const getTermsOfRow = (
             state.warnings.push(
               state.t(
                 `Unbekannter Begriff: "${row[headerKey]}" in Zeile #${
-                  row["###" as any] ?? rowIndex
+                  row["###"] ?? rowIndex
                 } Spalte "${getTranslatedHeader(key, state.lang)}"`,
                 `Unknown term: "${row[headerKey]}" in row #${
-                  row["###" as any] ?? rowIndex
+                  row["###"] ?? rowIndex
                 } column "${getTranslatedHeader(key, state.lang)}"`
               )
             );
@@ -125,14 +125,14 @@ const getTermsOfRow = (
 
 const processDataImportedRow = async (
   c: ImportRowContext<LocationImportSetup>,
-  row: any,
+  row: ImportRow,
   rowIndex: number
 ) => {
   const { prisma, state, mapping, ownerId, ability } = c;
 
   try {
     const value = (key: string) => rowValue(state, mapping, row, key);
-    const rowRef = row["###" as any];
+    const rowRef = row["###"];
 
     let titleDe = value("title-de");
     let titleEn = value("title-en");
@@ -209,9 +209,9 @@ const processDataImportedRow = async (
 
     const getShareDataValue = (
       key: string,
-      valueInDb: any,
+      valueInDb: string | null | undefined,
       asHtml?: boolean
-    ) => {
+    ): string => {
       if (rowHasValue(state, mapping, row, key)) {
         logger.info(`key exitst, ${key}`);
         if (asHtml) {
@@ -227,13 +227,20 @@ const processDataImportedRow = async (
       }
     };
 
-    const stored = locationInDb as any;
+    // the JSON columns hold the strings the admin forms store
+    const stored = locationInDb as {
+      address?: Record<string, string | undefined> | null;
+      contactInfo?: Record<string, string | undefined> | null;
+      socialMedia?: Record<string, string | undefined> | null;
+    } | null;
 
     const content = {
       title_de: titleDe,
       title_en: titleEn,
       agency: getShareDataValue("agency", locationInDb?.agency),
-      eventLocationId: evntLocationId ? parseInt(evntLocationId) : undefined,
+      eventLocationId: evntLocationId
+        ? parseInt(evntLocationId, 10)
+        : undefined,
       address: {
         co: getShareDataValue("co", stored?.address?.co),
         street1: getShareDataValue("street1", stored?.address?.street1),
@@ -314,7 +321,7 @@ const processDataImportedRow = async (
       hasWarnings = true;
 
     socialMediaKeys.forEach((key) => {
-      const socialLinks = content.socialMedia as any;
+      const socialLinks = content.socialMedia as Record<string, string>;
 
       if (socialLinks[key] !== "" && !isUrl(socialLinks[key]))
         hasWarnings = true;
@@ -335,7 +342,7 @@ const processDataImportedRow = async (
       "accessibilityInformation",
     ];
 
-    if (locationInDb && locationInDb.id) {
+    if (locationInDb?.id) {
       // the terms of the taxonomies the row names replace the stored ones; every other term stays
       const rowTerms = new Map<number, number[]>();
       for (const term of terms)
@@ -343,7 +350,7 @@ const processDataImportedRow = async (
           ...new Set([...(rowTerms.get(term.taxonomyId) ?? []), term.id]),
         ]);
 
-      let data: any = {
+      let data: Prisma.Prisma.LocationUpdateInput = {
         ...content,
         terms: importTermsOnUpdate(storedTerms, rowTerms, "whenRowNamesOne"),
         ...(Array.isArray(primaryTerm) && primaryTerm.length > 0
@@ -365,10 +372,13 @@ const processDataImportedRow = async (
           fullTextFields
         ),
       };
-      const testAddress: any = locationInDb.address ?? {};
+      const testAddress = (locationInDb.address ?? {}) as Record<
+        string,
+        unknown
+      >;
       const addressChanged = (
         ["street1", "street2", "houseNumber", "postCode", "city"] as const
-      ).some((key) => testAddress[key] !== data.address[key]);
+      ).some((key) => testAddress[key] !== content.address[key]);
       if (addressChanged) {
         const geoCodeCandidates = await geocodingGetAddressCandidates(
           content.address,
@@ -467,7 +477,7 @@ const processDataImportedRow = async (
         geoCodingInfo: geoCodeCandidates,
       };
 
-      if (!point || !point.lat || !point.lng) hasWarnings = true;
+      if (!point?.lat || !point.lng) hasWarnings = true;
 
       locationInDb = await prisma.location.create({
         data: {
@@ -488,7 +498,7 @@ const processDataImportedRow = async (
             `Created new location with id ${locationInDb.id}`
           )
         );
-        if (!point || !point.lat || !point.lng) {
+        if (!point?.lat || !point.lng) {
           state.warnings.push(
             state.t(
               `Geocoding: Kartenpunkt ID: (${locationInDb?.id}) - Zeile #${
@@ -545,7 +555,7 @@ const processDataImportedRow = async (
       );
 
     socialMediaKeys.forEach((key) => {
-      const socialLinks = content.socialMedia as any;
+      const socialLinks = content.socialMedia as Record<string, string>;
 
       if (socialLinks[key] !== "" && !isUrl(socialLinks[key]))
         state.warnings.push(
@@ -559,8 +569,8 @@ const processDataImportedRow = async (
           )
         );
     });
-  } catch (err: any) {
-    state.errors.push(`${err.name} ${err.message}`);
+  } catch (err) {
+    state.errors.push(`${(err as Error).name} ${(err as Error).message}`);
   }
 };
 

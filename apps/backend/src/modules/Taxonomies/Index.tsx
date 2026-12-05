@@ -8,7 +8,7 @@ import { useQuery } from "@apollo/client/react";
 
 import {
   ModuleSubNav,
-  ButtonListElement,
+  type ButtonListElement,
   ModulePage,
 } from "~/components/modules";
 
@@ -23,13 +23,14 @@ import { listRows } from "~/utils";
 
 import {
   AdminTable,
-  AdminTableColumn,
-  AdminTableState,
+  type AdminTableColumn,
+  type AdminTableRow,
+  type AdminTableState,
   adminTableCreateQueryVariables,
   adminTableCreateNewTableState,
   AdminTableActionCell,
   AdminTableMultiLangCell,
-  AdminTableSortBy,
+  type AdminTableSortBy,
 } from "~/components/ui";
 import { config } from "~/config";
 
@@ -43,7 +44,11 @@ const intitalTableState: AdminTableState = {
   and: false,
 };
 
-let refetchPageIndex: number | undefined = undefined;
+type TaxonomiesQueryResult = {
+  taxonomies: { taxonomies: AdminTableRow[]; totalCount: number };
+};
+
+let refetchPageIndex: number | undefined;
 
 export const TaxonomiesIndex = () => {
   const { t, i18n } = useTranslation();
@@ -67,9 +72,8 @@ export const TaxonomiesIndex = () => {
     }
   }, [previousRoute, setTableState, isTableStateReset]);
 
-  const { loading, error, data, previousData, refetch } = useQuery<any>(
-    taxonomiesQueryGQL,
-    {
+  const { loading, error, data, previousData, refetch } =
+    useQuery<TaxonomiesQueryResult>(taxonomiesQueryGQL, {
       notifyOnNetworkStatusChange: true,
       variables: adminTableCreateQueryVariables(
         tableState,
@@ -77,8 +81,7 @@ export const TaxonomiesIndex = () => {
         i18n.language,
         config.activeLanguages
       ),
-    }
-  );
+    });
 
   // the refetch indicator ends when the list query settles, with rows or with an error
   useEffect(() => {
@@ -149,13 +152,13 @@ export const TaxonomiesIndex = () => {
         isCentered: true,
         appUser,
         showEdit: true,
-        canEdit: (cell, appUser) => appUser?.can("taxUpdate"),
+        canEdit: (_cell, appUser) => appUser?.can("taxUpdate"),
         editPath: `${moduleRootPath}/update/:id`,
         editButtonLabel: t("module.taxonomies.button.edit", "Edit taxonomy"),
         // editButtonComponent: undefined,
 
         showView: true,
-        canView: (cell, appUser) => appUser?.can("taxUpdate"),
+        canView: (_cell, appUser) => appUser?.can("taxUpdate"),
         viewPath: `${moduleRootPath}/:id/terms`,
         viewButtonLabel: t(
           "module.taxonomies.button.view",
@@ -167,7 +170,8 @@ export const TaxonomiesIndex = () => {
         canDelete: (cell, appUser) => {
           return (
             appUser?.can("taxDelete") &&
-            (cell as any).row.original.termCount === 0
+            (cell.row.original as AdminTableRow & { termCount?: number })
+              .termCount === 0
           );
         },
         deleteButtonLabel: t(
@@ -220,13 +224,14 @@ export const TaxonomiesIndex = () => {
     return doRefetch;
   };
 
-  const { rows: tableRows, totalCount: tableTotalCount } = listRows(
-    data,
-    previousData,
-    loading,
-    "taxonomies",
-    "taxonomies"
-  );
+  const { rows: tableRows, totalCount: tableTotalCount } =
+    listRows<AdminTableRow>(
+      data,
+      previousData,
+      loading,
+      "taxonomies",
+      "taxonomies"
+    );
 
   const tablePageCount =
     tableTotalCount > 0 ? Math.ceil(tableTotalCount / tableState.pageSize) : 0;

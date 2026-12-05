@@ -24,6 +24,7 @@ import {
   USERS_EMAILS,
 } from "../auth/documents";
 import { bodyOf } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 /** The exact bodies the admin app reacts to (HTTP 200). */
 const UNAUTHENTICATED_ERRORS = [
@@ -118,7 +119,9 @@ describe("formatError branch (a): Prisma errors", () => {
       { token }
     );
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe("Bad request");
+    expect(expectFound(res.errors, "res.errors")[0].message).toBe(
+      "Bad request"
+    );
     expect(JSON.stringify(res)).not.toMatch(/prisma/i);
     expect(res.data).toEqual({ users: null });
   });
@@ -172,7 +175,7 @@ describe("formatError branches (c), (d) and (e): errors that keep their message"
       { token }
     );
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe("Not found");
+    expect(expectFound(res.errors, "res.errors")[0].message).toBe("Not found");
     expect(res.data).toBeNull();
   });
 
@@ -194,10 +197,12 @@ describe("formatError branches (c), (d) and (e): errors that keep their message"
     const res = await api.gql(`query { noSuchField }`);
     expect(res.status).toBe(400);
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe(
+    expect(expectFound(res.errors, "res.errors")[0].message).toBe(
       'Cannot query field "noSuchField" on type "Query".'
     );
-    expect(res.errors![0].extensions?.code).toBe("GRAPHQL_VALIDATION_FAILED");
+    expect(expectFound(res.errors, "res.errors")[0].extensions?.code).toBe(
+      "GRAPHQL_VALIDATION_FAILED"
+    );
   });
 
   it("an invalid variable value is a user-input error that keeps its message and BAD_USER_INPUT (U-A51)", async () => {
@@ -209,8 +214,10 @@ describe("formatError branches (c), (d) and (e): errors that keep their message"
     });
     expect(res.status).toBe(400);
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].extensions?.code).toBe("BAD_USER_INPUT");
-    expect(res.errors![0].message).toContain(
+    expect(expectFound(res.errors, "res.errors")[0].extensions?.code).toBe(
+      "BAD_USER_INPUT"
+    );
+    expect(expectFound(res.errors, "res.errors")[0].message).toContain(
       "Value is not a valid email address: not-an-email"
     );
   });
@@ -224,7 +231,7 @@ describe("formatError branch (f): the fallback", () => {
       .mockImplementation(() => undefined);
     const res = await api.gql(`query { users( `);
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe(
+    expect(expectFound(res.errors, "res.errors")[0].message).toBe(
       "SyntaxError Syntax Error: Expected Name, found <EOF>."
     );
     expect(logged).toHaveBeenCalledTimes(1);
@@ -244,7 +251,7 @@ describe("formatError branch (f): the fallback", () => {
       `mutation { authLogin(scope: "backend", email: "${editor.email}", password: "${editor.password}") { tokens { refresh { token } } } }`
     );
     expect(res.errors).toHaveLength(1);
-    expect(res.errors![0].message).toBe(
+    expect(expectFound(res.errors, "res.errors")[0].message).toBe(
       "GraphQLError Value is not a valid JWT: content is hidden ;-P"
     );
     expect(logged).toHaveBeenCalledTimes(1);
@@ -260,7 +267,11 @@ describe("formatError without NODE_ENV development", () => {
     });
     expect(res.errors?.[0].extensions?.code).toBe("BAD_REQUEST");
     expect(
-      (res.errors![0].extensions as any)?.exception?.stacktrace
+      (
+        expectFound(res.errors, "res.errors")[0].extensions as
+          | { exception?: { stacktrace?: unknown } }
+          | undefined
+      )?.exception?.stacktrace
     ).toBeUndefined();
   });
 });

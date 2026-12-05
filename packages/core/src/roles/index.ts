@@ -169,12 +169,8 @@ export const roles: Roles = {
       return Array.from(
         // using Array.from(new Set(...)) to filter duplicates out
         new Set(
-          [roleName, ...(this.roles[roleName] as Role).extends].reduce(
-            (perms: PermissionNames[], rN: RoleNames) => [
-              ...perms,
-              ...this.getOwnPermissions(rN),
-            ],
-            []
+          [roleName, ...(this.roles[roleName] as Role).extends].flatMap(
+            (rN: RoleNames) => this.getOwnPermissions(rN)
           )
         )
       );

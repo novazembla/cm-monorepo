@@ -11,7 +11,11 @@ import { ProfileUpdate } from "~/modules/Profile/Update";
 import { present } from "../../support/narrow";
 import { renderWithProviders } from "../../support/render";
 import { renderAppRoutes } from "../../support/routes";
-import type { GqlHandler } from "../../support/apollo";
+import type {
+  GqlHandler,
+  GqlVariables,
+  GqlHandlerResult,
+} from "../../support/apollo";
 import { userHandlers, userProfileFixture } from "../../support/data";
 import { eventListHandlers } from "../events/fixtures";
 import {
@@ -91,9 +95,11 @@ describe("Profile Update", () => {
     const handlers = {
       ...eventListHandlers(),
       ...base,
-      userProfileUpdate: (v: any) => {
+      userProfileUpdate: (v: GqlVariables) => {
         changed = true;
-        return (base.userProfileUpdate as any)(v);
+        return (
+          base.userProfileUpdate as (v: GqlVariables) => GqlHandlerResult
+        )(v);
       },
       userProfileRead: () => ({
         data: {

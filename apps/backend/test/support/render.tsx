@@ -47,6 +47,7 @@ import { RouterProvider } from "react-router/dom";
 import type { AuthenticatedAppUserData } from "@culturemap/core";
 
 import * as slices from "~/redux/slices";
+import type { RootState } from "~/redux/store";
 import { ConfigContext } from "~/provider/ConfigContext";
 import { ConfigContextProvider } from "~/provider/ConfigContextProvider";
 import { config as appConfig, type AppConfig } from "~/config";
@@ -127,7 +128,7 @@ export function historyOf(router: DataRouter): TestHistory {
         entries.findIndex((e) => e.key === state.location.key)
       );
     }
-    listeners.forEach((fn) => fn(state.location));
+    for (const fn of listeners) fn(state.location);
   });
   return {
     get location() {
@@ -155,9 +156,12 @@ export function historyOf(router: DataRouter): TestHistory {
  * The routes around a screen under test: with a `path` the screen sits on that pattern (a prefix match, as the old
  * `<Route path>` was; "/" matches everything), without one it stays mounted across navigations.
  */
-function routesAround(ui: React.ReactElement, path?: string): RouteObject[] {
+function routesAround(
+  ui: React.ReactElement | null,
+  path?: string
+): RouteObject[] {
   if (!path) return [{ path: "*", element: ui }];
-  const prefix = path === "/" ? "*" : path.replace(/\/+$/, "") + "/*";
+  const prefix = path === "/" ? "*" : `${path.replace(/\/+$/, "")}/*`;
   return [
     { path: prefix, element: ui },
     { path: "*", element: null },
@@ -172,8 +176,8 @@ export type EmailVerifiedState = "yes" | "no" | "unknown";
  */
 export function createTestStore(preloaded: {
   user: AuthenticatedAppUserData | null;
-  modules: any;
-  settings: any;
+  modules: RootState["modules"]["modules"];
+  settings: RootState["settings"]["settings"];
   emailVerified?: EmailVerifiedState;
 }) {
   return configureStore({
@@ -201,7 +205,7 @@ export function createTestStore(preloaded: {
 }
 
 export function renderWithProviders(
-  ui: React.ReactElement,
+  ui: React.ReactElement | null,
   opts: RenderOptions = {}
 ): RenderWithProvidersResult {
   return renderRoutes(routesAround(ui, opts.path), opts);
@@ -272,7 +276,7 @@ export function mockWindowFetch(
 ) {
   if (!originalFetch) originalFetch = window.fetch;
   const spy = vi.fn(impl ?? (async () => new Response("", { status: 200 })));
-  window.fetch = spy as any;
+  window.fetch = spy as unknown as typeof fetch;
   return spy;
 }
 

@@ -25,7 +25,10 @@ describe("router harness", () => {
       .element(page.getByRole("heading", { name: "Login" }))
       .toBeVisible();
     expect(r.history.location.pathname).toBe("/login");
-    expect((r.history.location as any).state?.from?.pathname).toBe("/users");
+    expect(
+      (r.history.location as { state?: { from?: { pathname?: string } } }).state
+        ?.from?.pathname
+    ).toBe("/users");
   });
 
   it("an editor on /users sees Access denied", async () => {

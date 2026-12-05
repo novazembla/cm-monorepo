@@ -40,7 +40,13 @@
  */
 import { afterEach, vi } from "vitest";
 
-type AnyFn = (...args: any[]) => any;
+/** Any function, for matching a method's parameter list. */
+type AnyFn = (...args: never[]) => unknown;
+/** A method as it is called by the spy: any arguments, any result. */
+type Callable = (this: unknown, ...args: unknown[]) => unknown;
+type MethodArgs<T, K extends keyof T> = T[K] extends AnyFn
+  ? Parameters<T[K]>
+  : unknown[];
 
 export interface Hold<A extends unknown[] = unknown[]> {
   /** Resolves with the arguments once the held call has been reached. */
@@ -62,8 +68,7 @@ export interface Fail {
 const active: { release?: () => void; restore: () => void }[] = [];
 
 afterEach(() => {
-  while (active.length) {
-    const a = active.pop()!;
+  for (let a = active.pop(); a; a = active.pop()) {
     a.release?.();
     a.restore();
   }
@@ -74,31 +79,33 @@ export function holdCall<T extends object, K extends keyof T & string>(
   target: T,
   method: K,
   opts: { call?: number } = {}
-): Hold<T[K] extends AnyFn ? Parameters<T[K]> : unknown[]> {
+): Hold<MethodArgs<T, K>> {
   const n = opts.call ?? 1;
-  const original = (target as any)[method] as AnyFn;
+  const original = (target as unknown as Record<string, Callable>)[method];
   if (typeof original !== "function")
     throw new Error(`holdCall: ${method} is not a function`);
   let calls = 0;
-  let reachedResolve!: (a: any) => void;
+  let reachedResolve!: (a: MethodArgs<T, K>) => void;
   let releaseResolve!: () => void;
   let settledResolve!: () => void;
-  const reached = new Promise<any>((ok) => (reachedResolve = ok));
+  const reached = new Promise<MethodArgs<T, K>>((ok) => {
+    reachedResolve = ok;
+  });
   const gate = new Promise<void>((ok) => (releaseResolve = ok));
   const settled = new Promise<void>((ok) => (settledResolve = ok));
   const spy = vi
-    .spyOn(target as any, method as any)
-    .mockImplementation(async function (this: unknown, ...args: any[]) {
+    .spyOn(target as unknown as Record<string, Callable>, method)
+    .mockImplementation(async function (this: unknown, ...args: unknown[]) {
       calls += 1;
       if (calls !== n) return original.apply(this, args);
-      reachedResolve(args);
+      reachedResolve(args as MethodArgs<T, K>);
       await gate;
       try {
         return await original.apply(this, args);
       } finally {
         settledResolve();
       }
-    } as any);
+    });
   const restore = () => spy.mockRestore();
   active.push({ release: releaseResolve, restore });
   return {
@@ -119,13 +126,13 @@ export function failCall<T extends object, K extends keyof T & string>(
   opts: { call?: number; error?: unknown } = {}
 ): Fail {
   const n = opts.call ?? 1;
-  const original = (target as any)[method] as AnyFn;
+  const original = (target as unknown as Record<string, Callable>)[method];
   if (typeof original !== "function")
     throw new Error(`failCall: ${method} is not a function`);
   let calls = 0;
   const spy = vi
-    .spyOn(target as any, method as any)
-    .mockImplementation(async function (this: unknown, ...args: any[]) {
+    .spyOn(target as unknown as Record<string, Callable>, method)
+    .mockImplementation(async function (this: unknown, ...args: unknown[]) {
       calls += 1;
       if (calls === n)
         throw (
@@ -133,7 +140,7 @@ export function failCall<T extends object, K extends keyof T & string>(
           new Error(`failCall: injected failure of ${method} call ${n}`)
         );
       return original.apply(this, args);
-    } as any);
+    });
   const restore = () => spy.mockRestore();
   active.push({ restore });
   return {
@@ -144,21 +151,22 @@ export function failCall<T extends object, K extends keyof T & string>(
   };
 }
 
-const SRC_LOADERS: Record<string, () => Promise<any>> = import.meta.glob(
+const SRC_LOADERS: Record<string, () => Promise<unknown>> = import.meta.glob(
   "../../src/**/*.ts"
-) as any;
+);
 
 /**
  * Import a module of `packages/api/src` by its path below src (no extension), e.g.
  * `apiModule("dao/token")`, `apiModule("services/serviceUser")`, `apiModule("config")` (→ config/index.ts).
  * Same instance as the in-process API (until `vi.resetModules()`).
  */
+// biome-ignore lint/suspicious/noExplicitAny: the default is the untyped module most tests read directly; a test that wants types names them
 export async function apiModule<M = any>(path: string): Promise<M> {
   const base = `../../src/${path.replace(/\.ts$/, "").replace(/\/$/, "")}`;
   const load = SRC_LOADERS[`${base}.ts`] ?? SRC_LOADERS[`${base}/index.ts`];
   if (!load)
     throw new Error(`apiModule: no module packages/api/src/${path}.ts`);
-  return load();
+  return load() as Promise<M>;
 }
 
 /** The API's Prisma client singleton (db/client getPrismaClient()) – used by DAOs and cron jobs. */

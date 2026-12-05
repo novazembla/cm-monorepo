@@ -6,7 +6,15 @@ import { Text } from "@chakra-ui/react";
 
 import { FieldSelect, type FieldSelectOption } from "~/components/forms";
 import { getMultilangSortedList, getMultilangValue } from "~/utils";
-import { placeTaxonomiesQueryGQL } from "./placeTaxonomies";
+import {
+  placeTaxonomiesQueryGQL,
+  type PlaceTaxonomy,
+  type PlaceTaxonomyTerm,
+} from "./placeTaxonomies";
+
+type PlaceTaxonomiesResult = {
+  taxonomies?: { taxonomies?: (PlaceTaxonomy | null)[] };
+};
 
 /**
  * The setting for event locations: one term of the taxonomy that is mapped as the type of institution
@@ -19,7 +27,7 @@ export const EventPlaceTermPicker = ({ value }: { value?: string }) => {
   const { watch } = useFormContext();
   const typeOfInstitution = watch("typeOfInstitution");
   const picked = watch("eventPlaceTermId");
-  const { data } = useQuery<any>(placeTaxonomiesQueryGQL);
+  const { data } = useQuery<PlaceTaxonomiesResult>(placeTaxonomiesQueryGQL);
 
   const stored = value === undefined || value === null ? "" : String(value);
   // what the form holds now: a term picked before the mapping changed is not in the new taxonomy
@@ -34,10 +42,10 @@ export const EventPlaceTermPicker = ({ value }: { value?: string }) => {
   const options = useMemo(() => {
     const taxonomy = mapped
       ? (data?.taxonomies?.taxonomies ?? []).find(
-          (tax: any) => tax && String(tax.id) === mapped
+          (tax) => tax && String(tax.id) === mapped
         )
       : undefined;
-    const terms: { id: number; name: any }[] = Array.isArray(taxonomy?.terms)
+    const terms: PlaceTaxonomyTerm[] = Array.isArray(taxonomy?.terms)
       ? getMultilangSortedList(taxonomy.terms, "name")
       : [];
 

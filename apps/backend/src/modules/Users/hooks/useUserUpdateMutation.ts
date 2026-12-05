@@ -6,11 +6,14 @@ import { useConfig } from "~/hooks";
 
 export const useUserUpdateMutation = () => {
   const config = useConfig();
-  const [mutation, mutationResults] = useMutation<any>(userUpdateMutationGQL, {
-    // onCompleted: (data) => {},
-  });
+  const [mutation, mutationResults] = useMutation<unknown>(
+    userUpdateMutationGQL,
+    {
+      // onCompleted: (data) => {},
+    }
+  );
 
-  const execute = (id: number, data: any) => {
+  const execute = (id: number, data: Record<string, unknown>) => {
     return mutation({
       variables: {
         id,

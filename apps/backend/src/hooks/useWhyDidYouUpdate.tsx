@@ -18,8 +18,8 @@ export const useWhyDidYouUpdate = (
       // Iterate through keys
       allKeys.forEach((key) => {
         // If previous is different from current
-        const prevVal = (previousProps as any)?.current[key];
-        const newVal = (props as any)[key];
+        const prevVal = previousProps.current?.[key];
+        const newVal = props[key];
         if (prevVal !== newVal) {
           // Add to changesObj
           changesObj = {

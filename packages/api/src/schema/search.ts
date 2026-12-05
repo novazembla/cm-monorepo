@@ -18,6 +18,7 @@ import { locationMapPoint } from "../utils/geocoding/index.js";
 
 import { builder } from "./builder.js";
 import { Image } from "./image.js";
+import type { ImageShape } from "./image.js";
 import { EventDate } from "./event.js";
 import type { EventDateShape } from "./event.js";
 import { Location } from "./location.js";
@@ -26,10 +27,22 @@ import { GeoPoint } from "./shared.js";
 import { Term } from "./term.js";
 import type { TermShape } from "./term.js";
 import { byIdOrder } from "../dao/order.js";
+import type { Row } from "../dao/model.js";
 
 const descriptionMaxLength = 300;
 
-const asTrimmedText = (val: any) => {
+type MapPointRow = Row & {
+  id: number;
+  lat?: number | null;
+  lng?: number | null;
+};
+
+type SearchEventRow = MapPointRow & {
+  hasOwnPlace?: boolean | null;
+  locations: (MapPointRow & LocationShape)[];
+};
+
+const asTrimmedText = (val: unknown) => {
   return htmlToTrimmedString(val, descriptionMaxLength);
 };
 
@@ -46,7 +59,7 @@ interface SearchResultItemShape {
   terms?: TermShape[] | null;
   primaryTerms?: TermShape[] | null;
   geopoint?: { lat?: number | null; lng?: number | null } | null;
-  heroImage?: Record<string, unknown> | null;
+  heroImage?: ImageShape | null;
 }
 
 interface SearchResultShape {
@@ -151,79 +164,82 @@ builder.queryFields((t) => ({
           ? {
               fullText: {
                 contains: parsedQuery[0],
-                mode: "insensitive" as any,
+                mode: "insensitive" as const,
               },
             }
           : {
               OR: parsedQuery.map((contains) => ({
                 fullText: {
                   contains,
-                  mode: "insensitive" as any,
+                  mode: "insensitive" as const,
                 },
               })),
             };
       if (modules.includes("location")) {
-        const locations = await daoLocation.query(defineAbilityFor(null), {
-          where: {
-            status: PublishStatus.PUBLISHED,
-            ...withTerms,
-            ...query,
-          },
-          select: {
-            id: true,
-            ...daoSharedGetTranslatedSelectColumns([
-              "title",
-              "slug",
-              // "description",
-            ]),
-            lat: true,
-            lng: true,
-            // primaryTerms: {
-            //   select: {
-            //     id: true,
-            //     ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-            //     color: true,
-            //     colorDark: true,
-            //   },
-            //   take: 1,
-            //   where: {
-            //     taxonomyId: parseInt(
-            //       settings?.taxMapping?.typeOfInstitution ?? "0"
-            //     ),
-            //   },
-            // },
-            // terms: {
-            //   select: {
-            //     id: true,
-            //     ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
-            //     color: true,
-            //     colorDark: true,
-            //   },
-            //   take: 1,
-            //   where: {
-            //     taxonomyId: parseInt(
-            //       settings?.taxMapping?.typeOfInstitution ?? "0"
-            //     ),
-            //   },
-            // },
-            // heroImage: {
-            //   select: {
-            //     id: true,
-            //     status: true,
-            //     meta: true,
-            //     cropPosition: true,
-            //   },
-            // },
-          },
-          orderBy: {
-            [`title_${args.lang}`]: "asc",
-          },
-          pageIndex: 0,
-          pageSize: 25,
-        });
+        const locations = await daoLocation.query<MapPointRow>(
+          defineAbilityFor(null),
+          {
+            where: {
+              status: PublishStatus.PUBLISHED,
+              ...withTerms,
+              ...query,
+            },
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns([
+                "title",
+                "slug",
+                // "description",
+              ]),
+              lat: true,
+              lng: true,
+              // primaryTerms: {
+              //   select: {
+              //     id: true,
+              //     ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+              //     color: true,
+              //     colorDark: true,
+              //   },
+              //   take: 1,
+              //   where: {
+              //     taxonomyId: parseInt(
+              //       settings?.taxMapping?.typeOfInstitution ?? "0"
+              //     ),
+              //   },
+              // },
+              // terms: {
+              //   select: {
+              //     id: true,
+              //     ...daoSharedGetTranslatedSelectColumns(["name", "slug"]),
+              //     color: true,
+              //     colorDark: true,
+              //   },
+              //   take: 1,
+              //   where: {
+              //     taxonomyId: parseInt(
+              //       settings?.taxMapping?.typeOfInstitution ?? "0"
+              //     ),
+              //   },
+              // },
+              // heroImage: {
+              //   select: {
+              //     id: true,
+              //     status: true,
+              //     meta: true,
+              //     cropPosition: true,
+              //   },
+              // },
+            },
+            orderBy: {
+              [`title_${args.lang}`]: "asc",
+            },
+            pageIndex: 0,
+            pageSize: 25,
+          }
+        );
 
         if (locations && locations.length > 0) {
-          const items = locations.flatMap((loc: any) => {
+          const items = locations.flatMap((loc) => {
             // a location without coordinates is left out, as from the map data
             const point = locationMapPoint(loc);
             if (!point) return [];
@@ -260,69 +276,72 @@ builder.queryFields((t) => ({
         }
       }
       if (modules.includes("event")) {
-        const events = await daoEvent.query(defineAbilityFor(null), {
-          where: {
-            // an event stays until its last day is over in Berlin
-            ...daoEventCurrentWhere(),
-            ...withTerms,
-            ...query,
-          },
-          select: {
-            id: true,
-            ...daoSharedGetTranslatedSelectColumns([
-              "title",
-              "slug",
-              "description",
-            ]),
-            hasOwnPlace: true,
-            lat: true,
-            lng: true,
-            // heroImage: {
-            //   select: {
-            //     id: true,
-            //     status: true,
-            //     meta: true,
-            //     cropPosition: true,
-            //   },
-            // },
-            // dates: {
-            //   select: {
-            //     date: true,
-            //     begin: true,
-            //     end: true,
-            //   },
-            //   where: {
-            //     date: {
-            //       gt: new Date(new Date().setHours(0, 0, 0, 0)),
-            //     },
-            //   },
-            //   orderBy: {
-            //     date: "asc",
-            //   },
-            //   take: 1,
-            // },
-            locations: {
-              select: {
-                id: true,
-                ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
-                lng: true,
-                lat: true,
-              },
-              where: {
-                status: PublishStatus.PUBLISHED,
-              },
-              orderBy: byIdOrder,
+        const events = await daoEvent.query<SearchEventRow>(
+          defineAbilityFor(null),
+          {
+            where: {
+              // an event stays until its last day is over in Berlin
+              ...daoEventCurrentWhere(),
+              ...withTerms,
+              ...query,
             },
-          },
-          orderBy: {
-            [`title_${args.lang}`]: "asc",
-          },
-          pageIndex: 0,
-          pageSize: 25,
-        });
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns([
+                "title",
+                "slug",
+                "description",
+              ]),
+              hasOwnPlace: true,
+              lat: true,
+              lng: true,
+              // heroImage: {
+              //   select: {
+              //     id: true,
+              //     status: true,
+              //     meta: true,
+              //     cropPosition: true,
+              //   },
+              // },
+              // dates: {
+              //   select: {
+              //     date: true,
+              //     begin: true,
+              //     end: true,
+              //   },
+              //   where: {
+              //     date: {
+              //       gt: new Date(new Date().setHours(0, 0, 0, 0)),
+              //     },
+              //   },
+              //   orderBy: {
+              //     date: "asc",
+              //   },
+              //   take: 1,
+              // },
+              locations: {
+                select: {
+                  id: true,
+                  ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
+                  lng: true,
+                  lat: true,
+                },
+                where: {
+                  status: PublishStatus.PUBLISHED,
+                },
+                orderBy: byIdOrder,
+              },
+            },
+            orderBy: {
+              [`title_${args.lang}`]: "asc",
+            },
+            pageIndex: 0,
+            pageSize: 25,
+          }
+        );
 
         if (events && events.length > 0) {
-          const items = events.map((evnt: any) => ({
+          const items = events.map((evnt) => ({
             id: evnt.id,
             type: "event",
             title: daoSharedMapTranslatedColumnsInRowToJson(evnt, "title"),
@@ -342,7 +361,7 @@ builder.queryFields((t) => ({
             // an own place on the map wins over the venue
             geopoint:
               (evnt.hasOwnPlace ? locationMapPoint(evnt) : null) ??
-              (evnt?.locations?.length > 0
+              ((evnt?.locations?.length ?? 0) > 0
                 ? {
                     lat: evnt?.locations[0].lat,
                     lng: evnt?.locations[0].lng,
@@ -358,32 +377,35 @@ builder.queryFields((t) => ({
         }
       }
       if (modules.includes("page")) {
-        const pages = await daoPage.query(defineAbilityFor(null), {
-          where: {
-            status: PublishStatus.PUBLISHED,
-            ...query,
-          },
-          select: {
-            id: true,
-            ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
-            // heroImage: {
-            //   select: {
-            //     id: true,
-            //     status: true,
-            //     meta: true,
-            //     cropPosition: true,
-            //   },
-            // },
-          },
-          orderBy: {
-            [`title_${args.lang}`]: "asc",
-          },
-          pageIndex: 0,
-          pageSize: 25,
-        });
+        const pages = await daoPage.query<Row & { id: number }>(
+          defineAbilityFor(null),
+          {
+            where: {
+              status: PublishStatus.PUBLISHED,
+              ...query,
+            },
+            select: {
+              id: true,
+              ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
+              // heroImage: {
+              //   select: {
+              //     id: true,
+              //     status: true,
+              //     meta: true,
+              //     cropPosition: true,
+              //   },
+              // },
+            },
+            orderBy: {
+              [`title_${args.lang}`]: "asc",
+            },
+            pageIndex: 0,
+            pageSize: 25,
+          }
+        );
 
         if (pages && pages.length > 0) {
-          const items = pages.map((page: any) => ({
+          const items = pages.map((page) => ({
             id: page.id,
             type: "page",
             title: daoSharedMapTranslatedColumnsInRowToJson(page, "title"),
@@ -408,7 +430,9 @@ builder.queryFields((t) => ({
         }
       }
       if (modules.includes("tour")) {
-        const tours = await daoTour.query(defineAbilityFor(null), {
+        const tours = await daoTour.query<
+          Row & { id: number; _count?: { tourStops?: number } }
+        >(defineAbilityFor(null), {
           where: {
             status: PublishStatus.PUBLISHED,
             ...query,
@@ -437,7 +461,7 @@ builder.queryFields((t) => ({
         });
 
         if (tours && tours.length > 0) {
-          const items = tours.map((tour: any) => ({
+          const items = tours.map((tour) => ({
             id: tour.id,
             type: "tour",
             title: daoSharedMapTranslatedColumnsInRowToJson(tour, "title"),

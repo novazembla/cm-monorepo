@@ -6,7 +6,7 @@ import type { Request, Response } from "express";
 
 import { installProcessHandlers } from "./processHandlers.js";
 
-// @ts-ignore (the site config is a plain JS file outside the build and not in git)
+// @ts-expect-error (the site config is a plain JS file outside the build and not in git)
 import CMSettings from "../culturemap.js";
 
 const boot = async () => {
@@ -47,7 +47,7 @@ const boot = async () => {
   */
 
   // this is to make sure that the root domain is anwering something.
-  app.get("/", function (req: Request, res: Response) {
+  app.get("/", (_req: Request, res: Response) => {
     res.send("ok");
   });
 
@@ -67,4 +67,5 @@ const start = () =>
     process.exit(1);
   });
 
-start();
+// the start-up error is handled inside `start`: the process ends with it
+void start();

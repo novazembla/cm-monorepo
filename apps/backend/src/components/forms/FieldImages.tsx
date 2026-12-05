@@ -1,6 +1,11 @@
-import { imageDeleteMutationGQL } from "@culturemap/core";
+import {
+  imageDeleteMutationGQL,
+  type ApiImageMetaInformation,
+  type ImageStatus,
+} from "@culturemap/core";
 
-import { DocumentNode } from "@apollo/client";
+import type { Dispatch, SetStateAction } from "react";
+import type { DocumentNode } from "@apollo/client";
 import {
   Box,
   chakra,
@@ -44,6 +49,13 @@ export interface FieldImagesOption {
   disabled?: boolean;
 }
 
+/** What a row of the image list holds besides the field array's own key. */
+type ImageRow = {
+  id?: number;
+  status: ImageStatus;
+  meta?: ApiImageMetaInformation;
+};
+
 export const FieldImages = ({
   settings,
   id,
@@ -61,10 +73,9 @@ export const FieldImages = ({
   isDisabled?: boolean;
   label: string;
   name: string;
-  currentImages: any[] | undefined;
-  connectWith?: any;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  currentImages: unknown[] | null | undefined;
+  connectWith?: Record<string, unknown>;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
   /** the rules of the form: the stars of the image, its alt text and credits follow them */
   validationSchema?: AnyObjectSchema | null;
 }) => {
@@ -124,12 +135,10 @@ export const FieldImages = ({
         {fields && fields.length > 0 && (
           <Box borderTop="1px solid" borderColor="gray.300" pt="2">
             {isDeleteError && (
-              <>
-                <TextErrorMessage error="general.writeerror.desc" />
-              </>
+              <TextErrorMessage error="general.writeerror.desc" />
             )}
 
-            {fields.map((f: any, index) => {
+            {fields.map((f, index) => {
               return (
                 <Box
                   key={f.fieldId}
@@ -168,9 +177,9 @@ export const FieldImages = ({
                             aspectRatioPB: settings?.aspectRatio ?? 75, // % bottom padding
 
                             image: {
-                              status: f?.status,
-                              id: f?.id,
-                              meta: f?.meta,
+                              status: (f as unknown as ImageRow).status,
+                              id: (f as unknown as ImageRow).id,
+                              meta: (f as unknown as ImageRow).meta,
                               alt: label,
                               forceAspectRatioPB: settings?.aspectRatio ?? 75,
                               showPlaceholder: true,

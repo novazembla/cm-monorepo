@@ -18,6 +18,7 @@ import { upload } from "../../support/uploads";
 import { suggestionClaimKey } from "../../support/suggestion-claim";
 import { geocoderConfig, startGeocoderStub } from "../../support/geocoder";
 import { LOCATION_SUGGESTION } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 let api: TestApi;
 
@@ -56,7 +57,10 @@ describe("location suggestion hero image", () => {
     const { editor } = getBaseline().users;
     const image = await f.image({ ownerId: editor.id });
     const { id } = image;
-    const before = await testDb().image.findUnique({ where: { id } });
+    const before = expectFound(
+      await testDb().image.findUnique({ where: { id } }),
+      "before"
+    );
 
     await api.gql(LOCATION_SUGGESTION, {
       data: suggestion({
@@ -64,19 +68,19 @@ describe("location suggestion hero image", () => {
         update: {
           alt_de: "overwritten by a suggestion",
           status: ImageStatus.DELETED,
-          meta: { ...(before!.meta as object), originalFilePath: "/etc/hosts" },
+          meta: { ...(before.meta as object), originalFilePath: "/etc/hosts" },
         },
       }),
     });
 
     const after = await testDb().image.findUnique({ where: { id } });
     expect(after).toMatchObject({
-      alt_de: before!.alt_de,
-      status: before!.status,
-      ownerId: before!.ownerId,
-      type: before!.type,
+      alt_de: before.alt_de,
+      status: before.status,
+      ownerId: before.ownerId,
+      type: before.type,
     });
-    expect(after?.meta).toEqual(before!.meta);
+    expect(after?.meta).toEqual(before.meta);
   });
 
   it("an anonymous location suggestion is stored as SUGGESTION with its own suggestion image as hero image", async () => {

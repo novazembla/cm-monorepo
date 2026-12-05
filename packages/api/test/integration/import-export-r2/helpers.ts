@@ -129,7 +129,7 @@ export async function prepareImportFromText(o: {
   return {
     importId,
     mapping,
-    filePath: (fileRow?.meta as any)?.originalFilePath,
+    filePath: (fileRow?.meta as { originalFilePath: string })?.originalFilePath,
   };
 }
 

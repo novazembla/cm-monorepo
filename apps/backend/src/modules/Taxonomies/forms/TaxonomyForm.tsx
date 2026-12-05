@@ -1,27 +1,57 @@
 import { useTranslation } from "react-i18next";
+import type { AnyObjectSchema } from "yup";
+import type { MultiLangText } from "~/types/gql";
 import {
   FieldMultiLangInput,
   FieldInput,
   FieldRadioOrCheckboxGroup,
-  FieldRadioOrCheckboxGroupOption,
+  type FieldRadioOrCheckboxGroupOption,
   FieldRow,
   FieldSwitch,
 } from "~/components/forms";
 import { useModules } from "~/hooks";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
+/** A taxonomy as the taxonomy query returns it. */
+export type TaxonomyRecord = {
+  id: number;
+  name: MultiLangText;
+  slug?: MultiLangText;
+  hasIcons?: boolean;
+  hasReducedVisibility?: boolean;
+  hasColor?: boolean;
+  isRequired?: boolean;
+  collectPrimaryTerm?: boolean;
+  termCount?: number;
+  modules?: { id: number; key: string }[];
+};
+
+export type TaxonomyReadResult = { taxonomy?: TaxonomyRecord };
+
+/** A term as the term query returns it. */
+export type TermRecord = {
+  id: number;
+  name?: MultiLangText;
+  slug?: MultiLangText;
+  iconKey?: string | null;
+  berlinDeKey?: string | null;
+  hasReducedVisibility?: boolean;
+  color?: string | null;
+  colorDark?: string | null;
+  taxonomy: TaxonomyRecord;
+};
+
+export type TermReadResult = { term?: TermRecord };
+
 export const TaxonomyForm = ({
   taxonomy,
   term,
-  // errors,
-  // action,
   validationSchema,
   type,
 }: {
-  taxonomy?: any;
-  term?: any;
-  errors?: any;
-  validationSchema: any;
+  taxonomy?: TaxonomyRecord;
+  term?: TermRecord;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
   type: "taxonomy" | "term";
 }) => {
@@ -75,15 +105,17 @@ export const TaxonomyForm = ({
               type="checkbox"
               // no module is checked yet: the rule asks for at least one
               isRequired={yupIsFieldRequired("modules", validationSchema, {})}
-              options={Object.keys(modules).reduce((acc, key) => {
-                const module: any = modules[key];
+              options={Object.keys(modules).reduce<
+                FieldRadioOrCheckboxGroupOption[]
+              >((acc, key) => {
+                const module = modules[key];
                 if (!module.withTaxonomies) return acc;
                 acc.push({
                   label: module.name,
                   id: module.id,
                 });
                 return acc;
-              }, [] as FieldRadioOrCheckboxGroupOption[])}
+              }, [])}
             />
           </FieldRow>
           <FieldRow>
@@ -145,19 +177,17 @@ export const TaxonomyForm = ({
       )}
 
       {type === "term" && !!taxonomy?.hasReducedVisibility && (
-        <>
-          <FieldRow>
-            <FieldSwitch
-              name="hasReducedVisibility"
-              label={t(
-                "module.taxonomies.forms.field.hasReducedVisibility.label",
-                "Term has reduced visibility"
-              )}
-              defaultChecked={!!term?.hasReducedVisibility}
-              colorScheme="wine"
-            />
-          </FieldRow>
-        </>
+        <FieldRow>
+          <FieldSwitch
+            name="hasReducedVisibility"
+            label={t(
+              "module.taxonomies.forms.field.hasReducedVisibility.label",
+              "Term has reduced visibility"
+            )}
+            defaultChecked={!!term?.hasReducedVisibility}
+            colorScheme="wine"
+          />
+        </FieldRow>
       )}
 
       {type === "term" && !!taxonomy?.hasIcons && (

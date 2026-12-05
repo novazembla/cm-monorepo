@@ -16,11 +16,12 @@ import { daoPage } from "../dao/index.js";
 import { builder } from "./builder.js";
 import { listArgs, translatedField } from "./fields.js";
 import { Image } from "./image.js";
+import type { ImageShape } from "./image.js";
 import { BooleanResult } from "./shared.js";
 
 /** A page row as the data layer returns it, with what a query included. */
 export type PageShape = PageRow & {
-  heroImage?: Record<string, unknown> | null;
+  heroImage?: ImageShape | null;
   owner?: OwnerShape | null;
 };
 
@@ -82,8 +83,8 @@ builder.queryFields((t) => ({
     resolve: async (_root, args, ctx, info) => {
       const selected = selectedFields(info);
 
-      let totalCount;
-      let pages;
+      let totalCount: number | undefined;
+      let pages: PageShape[] | undefined;
 
       if (selected.has("totalCount")) {
         totalCount = await daoPage.count(ctx.ability, args.where ?? {});

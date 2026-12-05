@@ -67,7 +67,7 @@ export async function startE2eGeocoderStubs(): Promise<E2eGeocoderState> {
   };
 
   const readBody = (req: IncomingMessage) =>
-    new Promise<any>((ok, fail) => {
+    new Promise<unknown>((ok, fail) => {
       let raw = "";
       req.on("data", (d) => (raw += d));
       req.on("end", () => {
@@ -106,16 +106,18 @@ export async function startE2eGeocoderStubs(): Promise<E2eGeocoderState> {
             }))
           );
         if (action === "respondWith" && req.method === "POST") {
-          stub.respondWith(await readBody(req));
+          stub.respondWith((await readBody(req)) as StubResponse);
           return send(200, { ok: true });
         }
         if (action === "respondSequence" && req.method === "POST") {
-          stub.respondSequence(await readBody(req));
+          stub.respondSequence((await readBody(req)) as StubResponse[]);
           return send(200, { ok: true });
         }
         return send(404, { error: `unknown action ${req.method} ${req.url}` });
-      } catch (err: any) {
-        return send(500, { error: err?.message ?? String(err) });
+      } catch (err) {
+        return send(500, {
+          error: (err as { message?: string })?.message ?? String(err),
+        });
       }
     }
   );

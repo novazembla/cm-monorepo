@@ -9,11 +9,14 @@ import { useMutation } from "@apollo/client/react";
 import { withGraphQLErrors } from "~/utils/mutationResult";
 
 export const useEventCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(eventCreateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<
+    { eventCreate: { id: number } },
+    { data: Record<string, unknown> }
+  >(eventCreateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
-  const execute = (data: any) => {
+  const execute = (data: Record<string, unknown>) => {
     return mutation({
       variables: {
         data,
@@ -24,11 +27,14 @@ export const useEventCreateMutation = () => {
 };
 
 export const useEventUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(eventUpdateMutationGQL, {
+  const [mutation, mutationResults] = useMutation<
+    { eventUpdate: { id: number; status: number } },
+    { id: number; data: Record<string, unknown> }
+  >(eventUpdateMutationGQL, {
     // onCompleted: (data) => {},
   });
 
-  const execute = (id: number, data: any) => {
+  const execute = (id: number, data: Record<string, unknown>) => {
     return mutation({
       variables: {
         id,
@@ -40,14 +46,14 @@ export const useEventUpdateMutation = () => {
 };
 
 export const useImportCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
-    dataImportCreateMutationGQL,
-    {
-      // onCompleted: (data) => {},
-    }
-  );
+  const [mutation, mutationResults] = useMutation<
+    { dataImportCreate: { id: number } },
+    { data: Record<string, unknown> }
+  >(dataImportCreateMutationGQL, {
+    // onCompleted: (data) => {},
+  });
 
-  const execute = (data: any) => {
+  const execute = (data: Record<string, unknown>) => {
     return mutation({
       variables: {
         data,
@@ -58,14 +64,14 @@ export const useImportCreateMutation = () => {
 };
 
 export const useImportUpdateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
-    dataImportUpdateMutationGQL,
-    {
-      // onCompleted: (data) => {},
-    }
-  );
+  const [mutation, mutationResults] = useMutation<
+    unknown,
+    { id: number; data: Record<string, unknown> }
+  >(dataImportUpdateMutationGQL, {
+    // onCompleted: (data) => {},
+  });
 
-  const execute = (id: number, data: any) => {
+  const execute = (id: number, data: Record<string, unknown>) => {
     return mutation({
       variables: {
         id,
@@ -77,14 +83,14 @@ export const useImportUpdateMutation = () => {
 };
 
 export const useDataExportCreateMutation = () => {
-  const [mutation, mutationResults] = useMutation<any>(
-    dataExportCreateMutationGQL,
-    {
-      // onCompleted: (data) => {},
-    }
-  );
+  const [mutation, mutationResults] = useMutation<
+    unknown,
+    { data: Record<string, unknown> }
+  >(dataExportCreateMutationGQL, {
+    // onCompleted: (data) => {},
+  });
 
-  const execute = (data: any) => {
+  const execute = (data: Record<string, unknown>) => {
     return mutation({
       variables: {
         data,

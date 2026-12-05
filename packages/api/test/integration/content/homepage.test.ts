@@ -7,6 +7,7 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { PublishStatus } from "../../support/factories";
 import { connectLocationTerms, contentPage, contentSetting } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 const HOMEPAGE =
   "query { homepage { highlights missionStatementPage missionStatement } }";
@@ -143,7 +144,7 @@ describe("homepage", () => {
           lat: ownPoint.lat,
           lng: ownPoint.lng,
           location: expect.objectContaining({
-            id: venue!.id,
+            id: expectFound(venue, "venue").id,
             lat: venuePoint.lat,
             lng: venuePoint.lng,
           }),
@@ -167,7 +168,9 @@ describe("homepage", () => {
           hasOwnPlace: false,
           lat: venuePoint.lat,
           lng: venuePoint.lng,
-          location: expect.objectContaining({ id: venue!.id }),
+          location: expect.objectContaining({
+            id: expectFound(venue, "venue").id,
+          }),
         }),
       ]);
     });

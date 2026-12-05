@@ -14,6 +14,7 @@ import {
 
 import { dataImportParseInitialCsv } from "../../../services/serviceDataImport.js";
 import { OTHER_EVENTS_SHIFT_DAYS, berlin, day } from "./lib.js";
+import type { Prisma } from "../../../generated/prisma/client.js";
 import type { SeedContext } from "./index.js";
 
 const iso = (d: string, hm: string) => berlin(`${d} ${hm}`).toISOString();
@@ -22,7 +23,7 @@ const range = (d: string, b: string, e: string) =>
 
 /** Event CSV as the import wizard expects it (headers as in test/fixtures/csv/events-dates.csv). */
 const eventCsv = (rows: string[][]) =>
-  [
+  `${[
     [
       "Event ID",
       "Title (DE)",
@@ -34,7 +35,7 @@ const eventCsv = (rows: string[][]) =>
     ...rows,
   ]
     .map((r) => r.join(";"))
-    .join("\n") + "\n";
+    .join("\n")}\n`;
 
 // the CSV-imported events come after the feature events on the website
 const csvDay = (days: number) => day(days + OTHER_EVENTS_SHIFT_DAYS);
@@ -67,12 +68,11 @@ const EVENT_ROWS = () => [
 ];
 
 /** Location CSV (headers as in test/fixtures/csv-locations/locations-en-basic.csv). */
-const LOCATION_CSV =
-  [
-    "###;Title (DE);Title (EN);Name of Agency;Type of Agency (1);Type (primary);Type (2);Audience (1);Audience (2);Street (1);Street (2);House number;Post code;City;Telefone number (1);E-Mail (1);Description (DE);Description (EN);Website;Berlin.de Event Location Nummer",
-    "1;Projektraum Sonntagstraße;Sonntagstraße Project Space;Kunstverein Ost;Freier Träger;Kultureinrichtungen;Kulturinitiativen;Familien;Kinder/Jugendliche;Sonntagstraße;;12;10245;Berlin;+49 30 5550 7001;kontakt@projektraum.example.org;Ein kleiner Projektraum.;A small project space.;https://projektraum.example.org;",
-    "2;Atelier am Fennpfuhl;Studio at the Fennpfuhl;;Privatwirtschaftlich;Freischaffende Künstler*innen;;Senior*innen;;Paul-Junius-Straße;;40;10369;Berlin;+49 30 5550 7002;kontakt@atelier-fennpfuhl.example.org;Malerei und Grafik.;Painting and printmaking.;;",
-  ].join("\n") + "\n";
+const LOCATION_CSV = `${[
+  "###;Title (DE);Title (EN);Name of Agency;Type of Agency (1);Type (primary);Type (2);Audience (1);Audience (2);Street (1);Street (2);House number;Post code;City;Telefone number (1);E-Mail (1);Description (DE);Description (EN);Website;Berlin.de Event Location Nummer",
+  "1;Projektraum Sonntagstraße;Sonntagstraße Project Space;Kunstverein Ost;Freier Träger;Kultureinrichtungen;Kulturinitiativen;Familien;Kinder/Jugendliche;Sonntagstraße;;12;10245;Berlin;+49 30 5550 7001;kontakt@projektraum.example.org;Ein kleiner Projektraum.;A small project space.;https://projektraum.example.org;",
+  "2;Atelier am Fennpfuhl;Studio at the Fennpfuhl;;Privatwirtschaftlich;Freischaffende Künstler*innen;;Senior*innen;;Paul-Junius-Straße;;40;10369;Berlin;+49 30 5550 7002;kontakt@atelier-fennpfuhl.example.org;Malerei und Grafik.;Painting and printmaking.;;",
+].join("\n")}\n`;
 
 export async function seedImportsExports(ctx: SeedContext) {
   // the app's processing scripts, loaded only when this step runs
@@ -126,7 +126,12 @@ export async function seedImportsExports(ctx: SeedContext) {
     warnings?: string[];
   }) => {
     let fileId: number | undefined;
-    let parsed: any = { log: [], errors: [], warnings: [], mapping: [] };
+    let parsed: {
+      log: unknown;
+      errors: unknown;
+      warnings: unknown;
+      mapping: unknown;
+    } = { log: [], errors: [], warnings: [], mapping: [] };
     if (o.csv) {
       const f = await csvFile(o.csv.name, o.csv.content, o.ownerId);
       fileId = f.id;
@@ -138,12 +143,12 @@ export async function seedImportsExports(ctx: SeedContext) {
         type: o.type,
         lang: o.lang,
         status: o.status,
-        log: (o.log ?? parsed.log) as any,
-        errors: (o.errors ?? parsed.errors) as any,
-        warnings: (o.warnings ?? parsed.warnings) as any,
+        log: (o.log ?? parsed.log) as Prisma.InputJsonValue,
+        errors: (o.errors ?? parsed.errors) as Prisma.InputJsonValue,
+        warnings: (o.warnings ?? parsed.warnings) as Prisma.InputJsonValue,
         mapping: (o.status === DataImportStatus.CREATED
           ? []
-          : parsed.mapping) as any,
+          : parsed.mapping) as Prisma.InputJsonValue,
         owner: { connect: { id: o.ownerId } },
         ...(fileId && o.status !== DataImportStatus.CREATED
           ? { file: { connect: { id: fileId } } }
@@ -220,8 +225,8 @@ export async function seedImportsExports(ctx: SeedContext) {
           type: o.type,
           lang: o.lang,
           status: o.status,
-          meta: o.meta as any,
-          errors: (o.errors ?? []) as any,
+          meta: o.meta as Prisma.InputJsonValue,
+          errors: (o.errors ?? []) as Prisma.InputJsonValue,
           owner: { connect: { id: o.ownerId } },
         },
       })

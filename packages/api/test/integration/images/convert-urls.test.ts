@@ -15,17 +15,18 @@ import { runScript } from "../../support/scripts";
 const convertWithFolder = async (uploadFolder: string) => {
   const img = await fixtureImages();
   const { id } = await uploadedImageRow(img.jpeg, { imageType: "normal" });
-  const row: any = await testDb().image.findUniqueOrThrow({ where: { id } });
+  const row = await testDb().image.findUniqueOrThrow({ where: { id } });
   await testDb().image.update({
     where: { id },
-    data: { meta: { ...row.meta, uploadFolder } },
+    data: { meta: { ...(row.meta as object), uploadFolder } },
   });
   await runScript("dbConvertImages");
-  const converted: any = await testDb().image.findUniqueOrThrow({
+  const converted = await testDb().image.findUniqueOrThrow({
     where: { id },
   });
   return Object.entries(
-    converted.meta.availableSizes as Record<string, { url: string }>
+    (converted.meta as { availableSizes: Record<string, { url: string }> })
+      .availableSizes
   )
     .filter(([key]) => key !== "original")
     .map(([, size]) => new URL(size.url).pathname);
@@ -35,19 +36,22 @@ describe("generated image URLs", () => {
   it("the URL of every generated size has a single slash between the base URL and the upload folder, like the original's URL", async () => {
     const img = await fixtureImages();
     const { id } = await uploadedImageRow(img.jpeg, { imageType: "normal" });
-    const row: any = await testDb().image.findUniqueOrThrow({ where: { id } });
+    const row = await testDb().image.findUniqueOrThrow({ where: { id } });
     await testDb().image.update({
       where: { id },
-      data: { meta: { ...row.meta, uploadFolder: "/img/fixtures" } },
+      data: {
+        meta: { ...(row.meta as object), uploadFolder: "/img/fixtures" },
+      },
     });
 
     await runScript("dbConvertImages");
 
-    const converted: any = await testDb().image.findUniqueOrThrow({
+    const converted = await testDb().image.findUniqueOrThrow({
       where: { id },
     });
     const paths = Object.entries(
-      converted.meta.availableSizes as Record<string, { url: string }>
+      (converted.meta as { availableSizes: Record<string, { url: string }> })
+        .availableSizes
     )
       .filter(([key]) => key !== "original")
       .map(([, size]) => new URL(size.url).pathname);

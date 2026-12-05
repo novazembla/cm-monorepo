@@ -109,10 +109,10 @@ describe("admin smoke: Settings", () => {
     });
 
     await expect
-      .poll(() => (r.store.getState().settings.settings as any).contactEmail)
+      .poll(() => r.store.getState().settings.settings.contactEmail)
       .toEqual({ key: "contactEmail", value: "info@test.local" });
     expect(r.apollo.callsOf("settings")[0]?.variables).toEqual({});
-    expect((r.store.getState().modules.modules as any).location).toEqual({
+    expect(r.store.getState().modules.modules.location).toEqual({
       id: 1,
       key: "location",
       name: { de: "Kartenpunkte", en: "Locations" },
@@ -159,7 +159,7 @@ describe("admin smoke: DashBoard", () => {
     await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
     const sent = r.apollo.lastCall("settingsUpdate")?.variables.data as {
       key: string;
-      value: any;
+      value: unknown;
     }[];
     expect(sent.map((s) => s.key)).toEqual([
       "missionStatement",
@@ -167,7 +167,12 @@ describe("admin smoke: DashBoard", () => {
       "missionStatementPage",
       "highlights",
     ]);
-    expect(sent[3].value.map((h: any) => [h.type, h.id])).toEqual([
+    expect(
+      (sent[3].value as { type: unknown; id: unknown }[]).map((h) => [
+        h.type,
+        h.id,
+      ])
+    ).toEqual([
       ["event", 12],
       ["location", 21],
       ["tour", 31],

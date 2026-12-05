@@ -1,6 +1,6 @@
 import { isPlainObject } from "is-plain-object";
 
-export type FilterableObject<K extends keyof any, T> = {
+export type FilterableObject<K extends PropertyKey, T> = {
   [P in K]?: T;
 };
 
@@ -11,12 +11,12 @@ export type FilterableObject<K extends keyof any, T> = {
  * inside objects and objects inside arrays; any other value is copied as it
  * is.
  */
-const filterDeep = (
-  value: any,
+export const filterDeep = (
+  value: unknown,
   keep: (key: string) => boolean,
   skipArray: string[],
   top = true
-): any => {
+): unknown => {
   if (Array.isArray(value))
     return value.map((item) => filterDeep(item, keep, skipArray, false));
 
@@ -25,44 +25,58 @@ const filterDeep = (
   // below the top, dates, buffers and other class instances are values, not records
   if (!top && !isPlainObject(value)) return value;
 
-  return Object.keys(value)
-    .filter((key) => keep(key) || skipArray.includes(key))
-    .reduce((acc, key) => {
-      const child = value[key];
+  const record = value as Record<string, unknown>;
 
-      return {
-        ...acc,
-        [key]: skipArray.includes(key)
-          ? child
-          : filterDeep(child, keep, skipArray, false),
-      };
-    }, {});
+  return Object.fromEntries(
+    Object.keys(record)
+      .filter((key) => keep(key) || skipArray.includes(key))
+      .map((key) => [
+        key,
+        skipArray.includes(key)
+          ? record[key]
+          : filterDeep(record[key], keep, skipArray, false),
+      ])
+  );
 };
 
 const toSkipArray = (skipKeys?: string | string[]): string[] =>
   skipKeys ? (Array.isArray(skipKeys) ? skipKeys : [skipKeys]) : [];
 
-export const filteredOutputByBlacklist = (
-  obj: object | object[] | null | undefined,
+type FilterableInput = object | object[] | null | undefined;
+
+export const filteredOutputByBlacklist = <T extends FilterableInput>(
+  obj: T,
   keys?: string[] | undefined,
   skipKeys?: string | string[]
-): any => {
+): T => {
   if (!obj) return obj;
 
   if (!keys) return obj;
 
-  return filterDeep(obj, (key) => !keys.includes(key), toSkipArray(skipKeys));
+  return filterDeep(
+    obj,
+    (key) => !keys.includes(key),
+    toSkipArray(skipKeys)
+  ) as T;
 };
 
-export const filteredOutputByWhitelist = (
-  obj: object | object[] | null | undefined,
+/**
+ * The result keeps the type of the input: the fields that are not listed are
+ * missing at runtime, and the callers (GraphQL resolvers) are typed with the full row.
+ */
+export const filteredOutputByWhitelist = <T extends FilterableInput>(
+  obj: T,
   keys?: string[] | undefined,
   skipKeys?: string | string[]
-): any => {
+): T => {
   if (!obj) return obj;
 
   if (!Array.isArray(keys))
-    return Array.isArray(obj) ? obj.map(() => ({})) : {};
+    return (Array.isArray(obj) ? obj.map(() => ({})) : {}) as T;
 
-  return filterDeep(obj, (key) => keys.includes(key), toSkipArray(skipKeys));
+  return filterDeep(
+    obj,
+    (key) => keys.includes(key),
+    toSkipArray(skipKeys)
+  ) as T;
 };

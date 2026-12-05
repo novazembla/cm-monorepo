@@ -29,14 +29,26 @@ import { sandboxDir, sandboxPath } from "../../support/sandbox";
 import { ago, days } from "../../support/time";
 import { seedLocationTaxonomies } from "../location-import/helpers";
 
+type SpawnOptions = { stdio?: unknown; detached?: boolean } | undefined;
+type FakeChild = EventEmitter & {
+  unref: ReturnType<typeof vi.fn>;
+  pid: number;
+};
+
 const spawned = vi.hoisted(
-  () => [] as { cmd: string; args: string[]; options: any; child: any }[]
+  () =>
+    [] as {
+      cmd: string;
+      args: string[];
+      options: SpawnOptions;
+      child: FakeChild;
+    }[]
 );
 /** What the next fake child writes to its stderr while `spawn` runs (into the fd the cron handed over). */
 const childStderr = vi.hoisted(() => ({ text: "" }));
 
-const fakeSpawn = (cmd: string, args: string[], options: any) => {
-  const child: any = new EventEmitter();
+const fakeSpawn = (cmd: string, args: string[], options: SpawnOptions) => {
+  const child = new EventEmitter() as FakeChild;
   child.unref = vi.fn();
   child.pid = 0;
   const stderr = Array.isArray(options?.stdio) ? options.stdio[2] : undefined;
@@ -47,11 +59,11 @@ const fakeSpawn = (cmd: string, args: string[], options: any) => {
 };
 
 vi.mock("child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 vi.mock("node:child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 
@@ -97,7 +109,7 @@ describe("housekeeping: stale suggestion images", () => {
     }
     const info = vi.spyOn(logging.logger, "info");
     vi.spyOn(logging.logger, "error").mockImplementation(
-      (() => logging.logger) as any
+      (() => logging.logger) as unknown as typeof logging.logger.error
     ); // missing files are logged
 
     await housekeeping();
@@ -251,7 +263,9 @@ describe("housekeeping: export and import runs that end badly", () => {
     const logging = await apiModule<Logging>("services/serviceLogging");
     const error = vi
       .spyOn(logging.logger, "error")
-      .mockImplementation((() => logging.logger) as any);
+      .mockImplementation(
+        (() => logging.logger) as unknown as typeof logging.logger.error
+      );
     childStderr.text =
       "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n";
 
@@ -276,7 +290,7 @@ describe("housekeeping: export and import runs that end badly", () => {
       "stdio is set explicitly (the default is three pipes)"
     ).toBe(true);
     expect(stdio).not.toContain("pipe");
-    expect(spawned[0].options.detached).toBe(true);
+    expect(spawned[0].options?.detached).toBe(true);
     expect(spawned[0].child.unref).toHaveBeenCalled();
   });
 
@@ -445,7 +459,9 @@ describe("other crons that start scripts", () => {
       const logging = await apiModule<Logging>("services/serviceLogging");
       const error = vi
         .spyOn(logging.logger, "error")
-        .mockImplementation((() => logging.logger) as any);
+        .mockImplementation(
+          (() => logging.logger) as unknown as typeof logging.logger.error
+        );
 
       await run();
 

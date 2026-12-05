@@ -20,10 +20,30 @@ import {
   daoSharedMapTranslatedColumnsInRowToJson,
 } from "../dao/index.js";
 import { byIdOrder } from "../dao/order.js";
+import type { Where } from "../dao/ability.js";
+import type { Row } from "../dao/model.js";
 import { getApiConfig } from "../config/index.js";
 import { getSettings } from "../services/serviceSetting.js";
 import { settingId } from "../utils/settings.js";
 import { locationMapPoint } from "../utils/geocoding/index.js";
+
+type PinTerm = { id: number; color: string };
+
+type LocationPinRow = Row & {
+  id: number;
+  lat?: number | null;
+  lng?: number | null;
+  primaryTerms: PinTerm[];
+  terms: PinTerm[];
+};
+
+type EventPinRow = Row & {
+  id: number;
+  lat?: number | null;
+  lng?: number | null;
+  firstEventDate?: Date | null;
+  lastEventDate?: Date | null;
+};
 
 // as the creation of the GEOJSON containing all for 10 minutes
 const GEOJSON_CACHE_KEY = "geojson-cache";
@@ -43,7 +63,7 @@ export const getGeoJson = async (
   try {
     try {
       let isDrillDown = false;
-      const and = req?.query?.and === "1" ? true : false;
+      const and = req?.query?.and === "1";
       const s = req?.query?.s ?? "";
       const termTexts =
         typeof req?.query?.terms === "string"
@@ -59,11 +79,11 @@ export const getGeoJson = async (
 
       // the same filter for both kinds: the text, the terms, and how they combine
       const buildWhere = (
-        base: any[],
-        anyTerms: (ids: number[]) => any,
-        oneTerm: (id: number) => any
+        base: Where[],
+        anyTerms: (ids: number[]) => Where,
+        oneTerm: (id: number) => Where
       ) => {
-        const subWhere: any[] = [];
+        const subWhere: Where[] = [];
 
         if (typeof s === "string" && s.trim() !== "") {
           subWhere.push({
@@ -98,46 +118,49 @@ export const getGeoJson = async (
         res.json(geoJSONCache.get(GEOJSON_CACHE_KEY));
       } else {
         // the map shows what any visitor may see
-        const locations = await daoLocation.query(defineAbilityFor(null), {
-          unbounded: true,
-          where: {
-            AND: buildWhere(
-              [{ status: PublishStatus.PUBLISHED }],
-              (ids) => ({ terms: { some: { id: { in: ids } } } }),
-              (id) => ({ terms: { some: { id } } })
-            ),
-          },
-          select: {
-            id: true,
-            lat: true,
-            lng: true,
-            ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
-            terms: {
-              orderBy: byIdOrder,
-              select: {
-                id: true,
-                hasReducedVisibility: true,
-                color: true,
-                colorDark: true,
+        const locations = await daoLocation.query<LocationPinRow>(
+          defineAbilityFor(null),
+          {
+            unbounded: true,
+            where: {
+              AND: buildWhere(
+                [{ status: PublishStatus.PUBLISHED }],
+                (ids) => ({ terms: { some: { id: { in: ids } } } }),
+                (id) => ({ terms: { some: { id } } })
+              ),
+            },
+            select: {
+              id: true,
+              lat: true,
+              lng: true,
+              ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
+              terms: {
+                orderBy: byIdOrder,
+                select: {
+                  id: true,
+                  hasReducedVisibility: true,
+                  color: true,
+                  colorDark: true,
+                },
+                take: 1,
               },
-              take: 1,
-            },
-            primaryTerms: {
-              orderBy: byIdOrder,
-              select: {
-                id: true,
-                color: true,
-                colorDark: true,
+              primaryTerms: {
+                orderBy: byIdOrder,
+                select: {
+                  id: true,
+                  color: true,
+                  colorDark: true,
+                },
+                take: 1,
               },
-              take: 1,
             },
-          },
-          orderBy: [
-            {
-              id: "asc",
-            },
-          ],
-        });
+            orderBy: [
+              {
+                id: "asc",
+              },
+            ],
+          }
+        );
 
         // the term that names a place of an event: its colour is the events' pin colour
         const settings = await getSettings("settings");
@@ -149,12 +172,15 @@ export const getGeoJson = async (
           placeTermId === null
             ? null
             : ((
-                await daoTerm.query(defineAbilityFor(null), {
-                  where: { id: placeTermId },
-                  select: { id: true, color: true },
-                  pageIndex: 0,
-                  pageSize: 1,
-                })
+                await daoTerm.query<Row & { id: number; color: unknown }>(
+                  defineAbilityFor(null),
+                  {
+                    where: { id: placeTermId },
+                    select: { id: true, color: true },
+                    pageIndex: 0,
+                    pageSize: 1,
+                  }
+                )
               )?.[0] ?? null);
         const eventColor =
           typeof placeTerm?.color === "string" && placeTerm.color.trim()
@@ -185,31 +211,34 @@ export const getGeoJson = async (
         // The filter on the own place and its terms is not one a visitor may send, so the
         // server asks as itself; what it asks for is only what any visitor may see
         // (published, current, an own place) and it selects public columns only.
-        const events = await daoEvent.query(defineSystemAbility(), {
-          unbounded: true,
-          where: {
-            AND: buildWhere(
-              [daoEventCurrentWhere(), { hasOwnPlace: true }],
-              (ids) => ({ OR: ids.map(eventHasTerm) }),
-              eventHasTerm
-            ),
-          },
-          select: {
-            id: true,
-            lat: true,
-            lng: true,
-            firstEventDate: true,
-            lastEventDate: true,
-            ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
-          },
-          orderBy: [
-            {
-              id: "asc",
+        const events = await daoEvent.query<EventPinRow>(
+          defineSystemAbility(),
+          {
+            unbounded: true,
+            where: {
+              AND: buildWhere(
+                [daoEventCurrentWhere(), { hasOwnPlace: true }],
+                (ids) => ({ OR: ids.map(eventHasTerm) }),
+                eventHasTerm
+              ),
             },
-          ],
-        });
+            select: {
+              id: true,
+              lat: true,
+              lng: true,
+              firstEventDate: true,
+              lastEventDate: true,
+              ...daoSharedGetTranslatedSelectColumns(["title", "slug"]),
+            },
+            orderBy: [
+              {
+                id: "asc",
+              },
+            ],
+          }
+        );
 
-        const eventFeatures = (events ?? []).flatMap((evt: any) => {
+        const eventFeatures = (events ?? []).flatMap((evt) => {
           // an own place without a point is left off the map
           const point = locationMapPoint(evt);
           if (!point) return [];
@@ -238,7 +267,7 @@ export const getGeoJson = async (
         const geoJson = {
           type: "FeatureCollection",
           features: (locations?.length > 0
-            ? locations.flatMap((loc: any) => {
+            ? locations.flatMap((loc) => {
                 // a location without coordinates is left off the map
                 const point = locationMapPoint(loc);
                 if (!point) return [];
@@ -247,12 +276,12 @@ export const getGeoJson = async (
                 let termId = null;
 
                 // TODO: this should also take multiple primary terms into account ...
-                if (loc?.primaryTerms?.length > 0) {
+                if ((loc?.primaryTerms?.length ?? 0) > 0) {
                   termId = loc?.primaryTerms[0].id;
                   color = loc?.primaryTerms[0].color.trim()
                     ? loc?.primaryTerms[0].color.trim()
                     : config.defaultPinColor;
-                } else if (loc?.terms?.length > 0) {
+                } else if ((loc?.terms?.length ?? 0) > 0) {
                   termId = loc?.terms[0].id;
                   color = loc?.terms[0].color.trim()
                     ? loc?.terms[0].color.trim()
@@ -300,7 +329,7 @@ export const getGeoJson = async (
         "Failed to generate GeoJson"
       );
     }
-  } catch (err: any) {
+  } catch (err) {
     next(err);
   }
 };

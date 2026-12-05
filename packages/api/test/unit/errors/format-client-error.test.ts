@@ -17,17 +17,36 @@ import {
 } from "../../../src/errors";
 import { ApiError } from "../../../src/utils/ApiError";
 
+/** An error with the fields the API adds to it (a GraphQL code in `extensions`, a Prisma `code`). */
+type RaisedError = Error & {
+  extensions?: { code?: string; [key: string]: unknown };
+  code?: string;
+};
+
+/** The answer of formatClientError as the tests read it. */
+interface ClientAnswer {
+  message: string;
+  path?: unknown[];
+  extensions: {
+    code: string;
+    exception?: { stacktrace?: unknown };
+  };
+}
+
+const answer = (...args: Parameters<typeof formatClientError>) =>
+  formatClientError(...args) as unknown as ClientAnswer;
+
 /** A GraphQLError as graphql-js and Apollo hand it to formatError: the raised error is the original. */
 const located = (original: Error, path: (string | number)[] = ["field"]) => {
   const err = new GraphQLError(original.message, {
     path,
     originalError: original,
-    extensions: (original as any).extensions,
+    extensions: (original as RaisedError).extensions,
   });
-  (err as any).extensions = {
-    ...(original as any).extensions,
-    code: (original as any).extensions?.code ?? "INTERNAL_SERVER_ERROR",
-    exception: { ...(original as any) },
+  (err as RaisedError).extensions = {
+    ...(original as RaisedError).extensions,
+    code: (original as RaisedError).extensions?.code ?? "INTERNAL_SERVER_ERROR",
+    exception: { ...original },
   };
   return err;
 };
@@ -80,10 +99,9 @@ describe("formatClientError", () => {
   });
 
   it("answers an ApiError with the code of its status and keeps message and path", () => {
-    const out: any = formatClientError(
-      located(new ApiError(404, "Not found"), ["userRead"]),
-      { development: false }
-    );
+    const out = answer(located(new ApiError(404, "Not found"), ["userRead"]), {
+      development: false,
+    });
     expect(out.message).toBe("Not found");
     expect(out.path).toEqual(["userRead"]);
     expect(out.extensions.code).toBe("NOT_FOUND");
@@ -91,19 +109,18 @@ describe("formatClientError", () => {
   });
 
   it("answers an ApiError 422 as BAD_USER_INPUT", () => {
-    const out: any = formatClientError(
-      located(new ApiError(422, "Please accept")),
-      { development: false }
-    );
+    const out = answer(located(new ApiError(422, "Please accept")), {
+      development: false,
+    });
     expect(out.extensions.code).toBe("BAD_USER_INPUT");
   });
 
   it("answers a Prisma record-not-found as NOT_FOUND without Prisma text", () => {
-    const prisma: any = new Error(
+    const prisma: RaisedError = new Error(
       "Invalid `prisma.user.delete()` invocation: record not found"
     );
     prisma.code = "P2025";
-    const out: any = formatClientError(located(prisma, ["userDelete"]), {
+    const out = answer(located(prisma, ["userDelete"]), {
       development: false,
     });
     expect(out).toMatchObject({
@@ -114,9 +131,11 @@ describe("formatClientError", () => {
   });
 
   it("answers any other Prisma error as Bad request", () => {
-    const prisma: any = new Error("Invalid `prisma.user.create()` invocation");
+    const prisma: RaisedError = new Error(
+      "Invalid `prisma.user.create()` invocation"
+    );
     prisma.code = "P2002";
-    const out: any = formatClientError(located(prisma), { development: false });
+    const out = answer(located(prisma), { development: false });
     expect(out.message).toBe("Bad request");
     expect(JSON.stringify(out)).not.toContain("prisma");
   });
@@ -265,14 +284,16 @@ describe("formatClientError: errors of the request itself", () => {
       path: ["userRead"],
       extensions: { code: "NOT_FOUND" },
     });
-    const dev: any = formatClientError(raised, { development: true });
-    expect(Array.isArray(dev.extensions.exception.stacktrace)).toBe(true);
+    const dev = answer(raised, { development: true });
+    expect(Array.isArray(dev.extensions.exception?.stacktrace)).toBe(true);
   });
 });
 
 describe("authorizeRefusal", () => {
   const ctx = (access: boolean) =>
-    ({ tokenInfo: { validAccessTokenProvided: access } }) as any;
+    ({
+      tokenInfo: { validAccessTokenProvided: access },
+    }) as unknown as Parameters<typeof authorizeRefusal>[0]["ctx"];
 
   it("turns a false of a logged-in caller into Access Denied", () => {
     const err = authorizeRefusal({
@@ -280,7 +301,7 @@ describe("authorizeRefusal", () => {
       ctx: ctx(true),
     });
     expect(err.message).toBe("GQL authorization rejected");
-    expect((err as any).extensions.code).toBe("FORBIDDEN");
+    expect((err as RaisedError).extensions?.code).toBe("FORBIDDEN");
   });
 
   it("keeps a false of a caller without an access token as UNAUTHENTICATED Not authorized", () => {
@@ -289,7 +310,7 @@ describe("authorizeRefusal", () => {
       ctx: ctx(false),
     });
     expect(err.message).toBe("Not authorized");
-    expect((err as any).extensions.code).toBe("UNAUTHENTICATED");
+    expect((err as RaisedError).extensions?.code).toBe("UNAUTHENTICATED");
   });
 
   it("maps a thrown helper error to its code", () => {
@@ -298,16 +319,16 @@ describe("authorizeRefusal", () => {
         authorizeRefusal({
           error: new Error("GQL authorization rejected"),
           ctx: ctx(false),
-        }) as any
-      ).extensions.code
+        }) as RaisedError
+      ).extensions?.code
     ).toBe("FORBIDDEN");
     expect(
       (
         authorizeRefusal({
           error: new Error("Authentication failed (maybe refresh)"),
           ctx: ctx(false),
-        }) as any
-      ).extensions.code
+        }) as RaisedError
+      ).extensions?.code
     ).toBe("UNAUTHENTICATED");
   });
 
@@ -317,7 +338,9 @@ describe("authorizeRefusal", () => {
       ctx: ctx(true),
     });
     expect(other.message).not.toContain("db-host-17");
-    expect((other as any).extensions.code).toBe("INTERNAL_SERVER_ERROR");
+    expect((other as RaisedError).extensions?.code).toBe(
+      "INTERNAL_SERVER_ERROR"
+    );
   });
 });
 

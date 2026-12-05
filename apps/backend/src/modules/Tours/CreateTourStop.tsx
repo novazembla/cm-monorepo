@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { backButtonAccessRules } from "~/config/moduleaccessrules";
-import type * as yup from "yup";
 import { useTranslation } from "react-i18next";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type FieldValues } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useQuery } from "@apollo/client/react";
 import { filteredOutputByWhitelist, tourQueryGQL } from "@culturemap/core";
@@ -27,14 +26,14 @@ import { Separator, Spinner } from "@chakra-ui/react";
 import {
   ModuleSubNav,
   ModulePage,
-  ButtonListElement,
+  type ButtonListElement,
 } from "~/components/modules";
 
 import { MultiLangValue } from "~/components/ui";
 
 import { moduleRootPath, multiLangFieldsTourStop } from "./moduleConfig";
 
-import { TourStopForm } from "./forms";
+import { TourStopForm, type TourQueryResult } from "./forms";
 import { multiLangRHFormDataToJson, multiLangSlugUniqueError } from "~/utils";
 
 export const CreateTourStop = () => {
@@ -48,7 +47,7 @@ export const CreateTourStop = () => {
   const [firstMutation, firstMutationResults] = useTourStopCreateMutation();
   const [hasFormError, setHasFormError] = useState(false);
 
-  const { data, loading, error } = useQuery<any>(tourQueryGQL, {
+  const { data, loading, error } = useQuery<TourQueryResult>(tourQueryGQL, {
     variables: {
       id: parseInt(router.query.tourId, 10),
     },
@@ -56,7 +55,7 @@ export const CreateTourStop = () => {
 
   const disableForm = firstMutationResults.loading;
 
-  const formMethods = useForm<any>({
+  const formMethods = useForm<FieldValues>({
     mode: "onTouched",
     resolver: yupResolver(ModuleTourStopCreateSchema),
   });
@@ -67,9 +66,7 @@ export const CreateTourStop = () => {
     formState: { isSubmitting, isDirty },
   } = formMethods;
 
-  const onSubmit = async (
-    newData: yup.InferType<typeof ModuleTourStopCreateSchema>
-  ) => {
+  const onSubmit = async (newData: FieldValues) => {
     setHasFormError(false);
     setIsNavigatingAway(false);
     try {
@@ -114,12 +111,11 @@ export const CreateTourStop = () => {
     },
     {
       path: `${moduleRootPath}/update/${router.query.tourId}/`,
-      title:
-        data && data.tour ? (
-          <MultiLangValue json={data.tour.title} />
-        ) : (
-          <Spinner size="xs" color="gray.600" />
-        ),
+      title: data?.tour ? (
+        <MultiLangValue json={data.tour.title} />
+      ) : (
+        <Spinner size="xs" color="gray.600" />
+      ),
     },
     {
       title: t("module.tours.page.title.createtourStop", "New Tour Stop"),
@@ -160,7 +156,6 @@ export const CreateTourStop = () => {
               )}
               <TourStopForm
                 action="create"
-                data={data?.tour}
                 validationSchema={ModuleTourStopCreateSchema}
               />
             </ModulePage>

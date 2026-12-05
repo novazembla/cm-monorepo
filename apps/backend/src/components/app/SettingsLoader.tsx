@@ -4,8 +4,13 @@ import { useTranslation } from "react-i18next";
 import { AlertBox } from "~/components/ui";
 import { gql } from "@apollo/client";
 import { useApolloClient, useQuery } from "@apollo/client/react";
-import { getSettingsDefaultSettings, AppSetting, AppSettings } from "~/config";
+import {
+  getSettingsDefaultSettings,
+  type AppSetting,
+  type AppSettings,
+} from "~/config";
 import { useTypedDispatch } from "~/hooks";
+import type { AppModule } from "~/types";
 
 import { settingsSet } from "~/redux/slices/settings";
 import { modulesSet } from "~/redux/slices/modules";
@@ -26,12 +31,18 @@ const QUERY_SETTINGS = gql`
   }
 `;
 
-export const SettingsLoader = ({ type = "full" }: { type?: string }) => {
+type SettingsQueryResult = {
+  settings?: AppSetting[];
+  modules?: AppModule[];
+};
+
+export const SettingsLoader = () => {
   const dispatch = useTypedDispatch();
   const { t } = useTranslation();
 
   const client = useApolloClient();
-  const { data, error, refetch } = useQuery<any>(QUERY_SETTINGS);
+  const { data, error, refetch } =
+    useQuery<SettingsQueryResult>(QUERY_SETTINGS);
 
   // A logout clears the cache and cancels running queries without sending them again. The settings
   // are public and this loader stays mounted for the whole app, so it asks again after every clear.
@@ -49,37 +60,38 @@ export const SettingsLoader = ({ type = "full" }: { type?: string }) => {
     const defaultSettings: AppSettings = getSettingsDefaultSettings();
 
     if (Array.isArray(data?.settings)) {
-      const settings = (data.settings as AppSetting[]).reduce(
-        (acc, setting) => ({
-          ...acc,
-          [setting.key]: {
-            key: setting.key,
-            value: setting.value.json,
-          },
-        }),
-        defaultSettings
-      );
+      const settings: AppSettings = {
+        ...defaultSettings,
+        ...Object.fromEntries(
+          data.settings.map((setting) => [
+            setting.key,
+            {
+              key: setting.key,
+              value: (setting.value as { json: unknown }).json,
+            },
+          ])
+        ),
+      };
       dispatch(settingsSet(settings));
     }
     if (Array.isArray(data?.modules)) {
-      const modules = data.modules.reduce(
-        (acc: any, mod: any) => ({
-          ...acc,
-          [mod.key]: {
+      const modules: Record<string, AppModule> = Object.fromEntries(
+        data.modules.map((mod) => [
+          mod.key,
+          {
             id: mod.id,
             key: mod.key,
             name: mod.name,
             withTaxonomies: !!mod.withTaxonomies,
           },
-        }),
-        {}
+        ])
       );
       dispatch(modulesSet(modules));
     }
   }, [data, error, dispatch]);
 
   // a failed load keeps the last known settings (or the defaults) and tells the user
-  if (!error) return <></>;
+  if (!error) return null;
 
   return (
     <Box

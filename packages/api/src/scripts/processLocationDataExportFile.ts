@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
-import fs from "fs";
-import { once } from "events";
+import fs from "node:fs";
+import { once } from "node:events";
 
 // !!!! ALWAY REMEMBER TO CLOSE YOU DB CONNECTION !!!
 import type * as Prisma from "../generated/prisma/client.js";
@@ -48,13 +48,42 @@ interface LocationTermIds {
   institutionType: Set<number>;
 }
 
+/** A term of an exported row: its id and the name columns per language. */
+type ExportTerm = { id: number } & Record<string, unknown>;
+
+/** The columns of a location row that the export reads; the JSON columns are read as the admin stores them. */
+interface ExportLocation {
+  id: number;
+  status: number;
+  updatedAt: Date;
+  lng: number | null;
+  lat: number | null;
+  title_de: string;
+  title_en: string;
+  agency: string | null;
+  description_de: string;
+  description_en: string;
+  offers_de: string;
+  offers_en: string;
+  accessibilityInformation_de: string;
+  accessibilityInformation_en: string;
+  eventLocationId: number | null;
+  address?: Record<string, string | undefined> | null;
+  contactInfo?: Record<string, string | undefined> | null;
+  socialMedia?: Record<string, string | undefined> | null;
+  terms?: ExportTerm[];
+  primaryTerms?: ExportTerm[];
+  heroImage?: { meta?: { originalFileUrl?: string } | null } | null;
+  images?: { meta?: { originalFileUrl?: string } | null }[];
+}
+
 const getTermName = (
   taxonomy: keyof LocationTermIds,
   termIds: LocationTermIds,
-  terms: any[],
+  terms: ExportTerm[] | undefined,
   index: number,
   lang: string,
-  primaryTerms?: any[]
+  primaryTerms?: ExportTerm[]
 ) => {
   if (!Array.isArray(terms) || terms.length === 0) return "";
 
@@ -65,13 +94,14 @@ const getTermName = (
         !primaryTerms.find((pt) => pt.id === term.id))
   );
 
-  if (index < termsInTax.length) return termsInTax[index][`name_${lang}`] ?? "";
+  if (index < termsInTax.length)
+    return (termsInTax[index][`name_${lang}`] as string | undefined) ?? "";
 
   return "";
 };
 
 const locationToArray = (
-  location: any,
+  location: ExportLocation,
   lang: string,
   termIds: LocationTermIds
 ) => {
@@ -222,7 +252,7 @@ const doChores = async (argv: string[]) => {
       },
     });
 
-    if (exportInDb && exportInDb?.owner?.id) {
+    if (exportInDb?.owner?.id) {
       if (!exportMayRun(exportInDb.status, !!args.claimed))
         throw new ExportRunRefused(
           `Export id: ${exportInDb.id} is not waiting to be processed (status ${exportInDb.status}), run refused`
@@ -230,14 +260,9 @@ const doChores = async (argv: string[]) => {
 
       logger.info(`Export id: ${exportInDb.id} found to be valid for export`);
 
-      let apiUser;
-      try {
-        apiUser = createApiUserFromUser(exportInDb?.owner);
-      } catch (err: any) {
-        throw err;
-      }
+      const apiUser = createApiUserFromUser(exportInDb?.owner);
 
-      if (!apiUser || !apiUser.permissions.includes("locationReadOwn"))
+      if (!apiUser?.permissions.includes("locationReadOwn"))
         throw Error("Access denied");
 
       // an export stored earlier, or by a caller whose rights changed, runs
@@ -280,238 +305,237 @@ const doChores = async (argv: string[]) => {
           id: exportInDb.id,
         },
       });
+      const meta = (exportInDb?.meta ?? {}) as {
+        where?: Prisma.Prisma.LocationWhereInput;
+        orderBy?: unknown;
+      };
 
-      try {
-        const meta: any = exportInDb?.meta ?? {};
-
-        if (!meta)
-          throw Error(
-            exportInDb.lang === "de"
-              ? `Die Metadaten konnten nicht im Export gefunden werden`
-              : `Meta data not found in Export`
-          );
-
-        let totalCount;
-        let include: Prisma.Prisma.LocationInclude = {};
-        let where: Prisma.Prisma.LocationWhereInput = meta?.where ?? {};
-
-        if (!apiUser.permissions.includes("locationRead")) {
-          where = {
-            ...where,
-            owner: {
-              id: apiUser?.id ?? 0,
-            },
-          };
-        }
-
-        totalCount = await prisma.location.count({
-          where,
-        });
-
-        log.push(
+      if (!meta)
+        throw Error(
           exportInDb.lang === "de"
-            ? `Beginne den Export von ${totalCount} Kartenpunkten`
-            : `Attempting to export query with ${totalCount} items`
+            ? `Die Metadaten konnten nicht im Export gefunden werden`
+            : `Meta data not found in Export`
         );
-        logger.info(
-          `Export id: ${exportInDb.id} attempting to export query with ${totalCount} item`
-        );
-        await saveExportProgress(prisma, exportInDb.id, log, errors);
-        include = {
-          ...include,
-          terms: {
-            orderBy: byIdOrder,
-            select: {
-              id: true,
-              ...daoSharedGetTranslatedSelectColumns(["name"]),
-            },
+      let include: Prisma.Prisma.LocationInclude = {};
+      let where: Prisma.Prisma.LocationWhereInput = meta?.where ?? {};
+
+      if (!apiUser.permissions.includes("locationRead")) {
+        where = {
+          ...where,
+          owner: {
+            id: apiUser?.id ?? 0,
           },
-          primaryTerms: {
-            orderBy: byIdOrder,
-            select: {
-              id: true,
-              ...daoSharedGetTranslatedSelectColumns(["name"]),
-            },
-          },
-          heroImage: true,
-          images: { orderBy: galleryOrderBy },
         };
+      }
 
-        if (totalCount > 0) {
-          // the ids in export order first, then the rows with their relations batch by
-          // batch: memory does not grow with the size of the export
-          const ids = (
-            await prisma.location.findMany({
-              where,
-              orderBy: exportOrderBy(meta?.orderBy) as any,
-              select: { id: true },
+      const totalCount = await prisma.location.count({
+        where,
+      });
+
+      log.push(
+        exportInDb.lang === "de"
+          ? `Beginne den Export von ${totalCount} Kartenpunkten`
+          : `Attempting to export query with ${totalCount} items`
+      );
+      logger.info(
+        `Export id: ${exportInDb.id} attempting to export query with ${totalCount} item`
+      );
+      await saveExportProgress(prisma, exportInDb.id, log, errors);
+      include = {
+        ...include,
+        terms: {
+          orderBy: byIdOrder,
+          select: {
+            id: true,
+            ...daoSharedGetTranslatedSelectColumns(["name"]),
+          },
+        },
+        primaryTerms: {
+          orderBy: byIdOrder,
+          select: {
+            id: true,
+            ...daoSharedGetTranslatedSelectColumns(["name"]),
+          },
+        },
+        heroImage: true,
+        images: { orderBy: galleryOrderBy },
+      };
+
+      if (totalCount > 0) {
+        // the ids in export order first, then the rows with their relations batch by
+        // batch: memory does not grow with the size of the export
+        const ids = (
+          await prisma.location.findMany({
+            where,
+            orderBy: exportOrderBy(
+              meta?.orderBy
+            ) as Prisma.Prisma.LocationOrderByWithRelationInput[],
+            select: { id: true },
+          })
+        ).map((row) => row.id);
+
+        if (ids.length > 0) {
+          log.push(exportLoadingMessage(exportInDb.lang, ids.length));
+          await saveExportProgress(prisma, exportInDb.id, log, errors);
+
+          const filePath = `${apiConfig.baseDir}/${apiConfig.publicDir}/exports`;
+          const nanoId = exportFileNanoId();
+
+          const fileName = `export-${nanoId}.xlsx`;
+
+          ensureDir(filePath);
+
+          const writeStream = fs.createWriteStream(`${filePath}/${fileName}`);
+
+          // plain values only: no shared strings table and no styles kept in memory
+          const workbook = new Excel.stream.xlsx.WorkbookWriter({
+            stream: writeStream,
+            useSharedStrings: false,
+            useStyles: false,
+          });
+          const worksheet = workbook.addWorksheet("Export");
+
+          worksheet.addRow([
+            "ID",
+            exportInDb.lang === "de" ? "Publikations Status" : "Publish state",
+            exportInDb.lang === "de" ? "Letzte Aktualisierung" : "Last update",
+            exportInDb.lang === "de" ? "Längengrad" : "Longitude",
+            exportInDb.lang === "de" ? "Breitengrad" : "Latitude",
+            getTranslatedHeader("title-de", exportInDb.lang),
+            getTranslatedHeader("title-en", exportInDb.lang),
+            getTranslatedHeader("agency", exportInDb.lang),
+            getTranslatedHeader("tax-agency-type-1", exportInDb.lang),
+            getTranslatedHeader("tax-agency-type-2", exportInDb.lang),
+            getTranslatedHeader("tax-type-1", exportInDb.lang),
+            getTranslatedHeader("tax-type-2", exportInDb.lang),
+            getTranslatedHeader("tax-type-3", exportInDb.lang),
+            getTranslatedHeader("tax-type-4", exportInDb.lang),
+            getTranslatedHeader("tax-type-5", exportInDb.lang),
+            getTranslatedHeader("tax-audience-1", exportInDb.lang),
+            getTranslatedHeader("tax-audience-2", exportInDb.lang),
+            getTranslatedHeader("tax-audience-3", exportInDb.lang),
+            getTranslatedHeader("tax-audience-4", exportInDb.lang),
+            getTranslatedHeader("tax-audience-5", exportInDb.lang),
+            getTranslatedHeader("tax-audience-6", exportInDb.lang),
+            getTranslatedHeader("tax-audience-7", exportInDb.lang),
+            getTranslatedHeader("tax-audience-8", exportInDb.lang),
+            getTranslatedHeader("co", exportInDb.lang),
+            getTranslatedHeader("street1", exportInDb.lang),
+            getTranslatedHeader("street2", exportInDb.lang),
+            getTranslatedHeader("houseNumber", exportInDb.lang),
+            getTranslatedHeader("postCode", exportInDb.lang),
+            getTranslatedHeader("city", exportInDb.lang),
+            getTranslatedHeader("phone1", exportInDb.lang),
+            getTranslatedHeader("phone2", exportInDb.lang),
+            getTranslatedHeader("email1", exportInDb.lang),
+            getTranslatedHeader("email2", exportInDb.lang),
+            getTranslatedHeader("description-de", exportInDb.lang),
+            getTranslatedHeader("description-en", exportInDb.lang),
+            getTranslatedHeader("offers-de", exportInDb.lang),
+            getTranslatedHeader("offers-en", exportInDb.lang),
+            getTranslatedHeader("accessibility-de", exportInDb.lang),
+            getTranslatedHeader("accessibility-en", exportInDb.lang),
+            getTranslatedHeader("website", exportInDb.lang),
+            getTranslatedHeader("facebook", exportInDb.lang),
+            getTranslatedHeader("instagram", exportInDb.lang),
+            getTranslatedHeader("bluesky", exportInDb.lang),
+            getTranslatedHeader("youtube", exportInDb.lang),
+            getTranslatedHeader("eventLocationId", exportInDb.lang),
+            exportInDb.lang === "de" ? "Poster Bild" : "Featured image",
+            exportInDb.lang === "de" ? "Bilder (1)" : "Further images (1)",
+            exportInDb.lang === "de" ? "Bilder (2)" : "Further images (2)",
+            exportInDb.lang === "de" ? "Bilder (3)" : "Further images (3)",
+            exportInDb.lang === "de" ? "Bilder (4)" : "Further images (4)",
+            exportInDb.lang === "de" ? "Bilder (5)" : "Further images (5)",
+            exportInDb.lang === "de" ? "Bilder (6)" : "Further images (6)",
+            exportInDb.lang === "de" ? "Bilder (7)" : "Further images (7)",
+            exportInDb.lang === "de" ? "Bilder (8)" : "Further images (8)",
+            exportInDb.lang === "de" ? "Bilder (9)" : "Further images (9)",
+            exportInDb.lang === "de" ? "Bilder (10)" : "Further images (10)",
+          ]);
+
+          let done = 0;
+          for await (const batch of exportBatches(ids, (batchIds) =>
+            prisma.location.findMany({
+              // still matching the export's filter (and owner scope) when the batch is read
+              where: { AND: [where, { id: { in: batchIds } }] },
+              include,
             })
-          ).map((row) => row.id);
-
-          if (ids.length > 0) {
-            log.push(exportLoadingMessage(exportInDb.lang, ids.length));
+          )) {
+            batch.forEach((row) => {
+              worksheet
+                .addRow(
+                  locationToArray(
+                    row as unknown as ExportLocation,
+                    exportInDb.lang,
+                    termIds
+                  )
+                )
+                .commit();
+            });
+            done += batch.length;
+            log.push(exportRowsMessage(exportInDb.lang, done, ids.length));
             await saveExportProgress(prisma, exportInDb.id, log, errors);
-
-            const filePath = `${apiConfig.baseDir}/${apiConfig.publicDir}/exports`;
-            const nanoId = exportFileNanoId();
-
-            const fileName = `export-${nanoId}.xlsx`;
-
-            ensureDir(filePath);
-
-            const writeStream = fs.createWriteStream(`${filePath}/${fileName}`);
-
-            // plain values only: no shared strings table and no styles kept in memory
-            const workbook = new Excel.stream.xlsx.WorkbookWriter({
-              stream: writeStream,
-              useSharedStrings: false,
-              useStyles: false,
-            });
-            const worksheet = workbook.addWorksheet("Export");
-
-            worksheet.addRow([
-              "ID",
-              exportInDb.lang === "de"
-                ? "Publikations Status"
-                : "Publish state",
-              exportInDb.lang === "de"
-                ? "Letzte Aktualisierung"
-                : "Last update",
-              exportInDb.lang === "de" ? "Längengrad" : "Longitude",
-              exportInDb.lang === "de" ? "Breitengrad" : "Latitude",
-              getTranslatedHeader("title-de", exportInDb.lang),
-              getTranslatedHeader("title-en", exportInDb.lang),
-              getTranslatedHeader("agency", exportInDb.lang),
-              getTranslatedHeader("tax-agency-type-1", exportInDb.lang),
-              getTranslatedHeader("tax-agency-type-2", exportInDb.lang),
-              getTranslatedHeader("tax-type-1", exportInDb.lang),
-              getTranslatedHeader("tax-type-2", exportInDb.lang),
-              getTranslatedHeader("tax-type-3", exportInDb.lang),
-              getTranslatedHeader("tax-type-4", exportInDb.lang),
-              getTranslatedHeader("tax-type-5", exportInDb.lang),
-              getTranslatedHeader("tax-audience-1", exportInDb.lang),
-              getTranslatedHeader("tax-audience-2", exportInDb.lang),
-              getTranslatedHeader("tax-audience-3", exportInDb.lang),
-              getTranslatedHeader("tax-audience-4", exportInDb.lang),
-              getTranslatedHeader("tax-audience-5", exportInDb.lang),
-              getTranslatedHeader("tax-audience-6", exportInDb.lang),
-              getTranslatedHeader("tax-audience-7", exportInDb.lang),
-              getTranslatedHeader("tax-audience-8", exportInDb.lang),
-              getTranslatedHeader("co", exportInDb.lang),
-              getTranslatedHeader("street1", exportInDb.lang),
-              getTranslatedHeader("street2", exportInDb.lang),
-              getTranslatedHeader("houseNumber", exportInDb.lang),
-              getTranslatedHeader("postCode", exportInDb.lang),
-              getTranslatedHeader("city", exportInDb.lang),
-              getTranslatedHeader("phone1", exportInDb.lang),
-              getTranslatedHeader("phone2", exportInDb.lang),
-              getTranslatedHeader("email1", exportInDb.lang),
-              getTranslatedHeader("email2", exportInDb.lang),
-              getTranslatedHeader("description-de", exportInDb.lang),
-              getTranslatedHeader("description-en", exportInDb.lang),
-              getTranslatedHeader("offers-de", exportInDb.lang),
-              getTranslatedHeader("offers-en", exportInDb.lang),
-              getTranslatedHeader("accessibility-de", exportInDb.lang),
-              getTranslatedHeader("accessibility-en", exportInDb.lang),
-              getTranslatedHeader("website", exportInDb.lang),
-              getTranslatedHeader("facebook", exportInDb.lang),
-              getTranslatedHeader("instagram", exportInDb.lang),
-              getTranslatedHeader("bluesky", exportInDb.lang),
-              getTranslatedHeader("youtube", exportInDb.lang),
-              getTranslatedHeader("eventLocationId", exportInDb.lang),
-              exportInDb.lang === "de" ? "Poster Bild" : "Featured image",
-              exportInDb.lang === "de" ? "Bilder (1)" : "Further images (1)",
-              exportInDb.lang === "de" ? "Bilder (2)" : "Further images (2)",
-              exportInDb.lang === "de" ? "Bilder (3)" : "Further images (3)",
-              exportInDb.lang === "de" ? "Bilder (4)" : "Further images (4)",
-              exportInDb.lang === "de" ? "Bilder (5)" : "Further images (5)",
-              exportInDb.lang === "de" ? "Bilder (6)" : "Further images (6)",
-              exportInDb.lang === "de" ? "Bilder (7)" : "Further images (7)",
-              exportInDb.lang === "de" ? "Bilder (8)" : "Further images (8)",
-              exportInDb.lang === "de" ? "Bilder (9)" : "Further images (9)",
-              exportInDb.lang === "de" ? "Bilder (10)" : "Further images (10)",
-            ]);
-
-            let done = 0;
-            for await (const batch of exportBatches(ids, (batchIds) =>
-              prisma.location.findMany({
-                // still matching the export's filter (and owner scope) when the batch is read
-                where: { AND: [where, { id: { in: batchIds } }] },
-                include,
-              })
-            )) {
-              batch.forEach((row) => {
-                worksheet
-                  .addRow(locationToArray(row, exportInDb.lang, termIds))
-                  .commit();
-              });
-              done += batch.length;
-              log.push(exportRowsMessage(exportInDb.lang, done, ids.length));
-              await saveExportProgress(prisma, exportInDb.id, log, errors);
-              // the xlsx writer does not wait for the file: give it time to catch up
-              if (writeStream.writableNeedDrain)
-                await once(writeStream, "drain");
-            }
-            worksheet.commit();
-            await workbook.commit();
-
-            log.push(
-              exportInDb.lang === "de" ? "Datei erstellt" : "File created"
-            );
-            logger.info(`Export id: ${exportInDb.id} file created`);
-            const stats = fs.statSync(`${filePath}/${fileName}`);
-
-            const file = await prisma.file.create({
-              data: {
-                nanoid: nanoId,
-                owner: {
-                  connect: {
-                    id: exportInDb.owner.id,
-                  },
-                },
-                meta: {
-                  uploadFolder: "exports/",
-                  originalFileName: fileName,
-                  originalFileUrl: signExportUrlForNewFile(fileName),
-                  originalFilePath: `${filePath}/${fileName}`,
-                  mimeType:
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                  size: stats.size,
-                },
-              },
-            });
-            log.push(
-              exportInDb.lang === "de"
-                ? "Datei in Datenbank registriert"
-                : "File registered in database"
-            );
-            await prisma.dataExport.update({
-              data: {
-                status:
-                  errors.length > 0
-                    ? DataExportStatus.ERROR
-                    : DataExportStatus.PROCESSED,
-                log,
-                errors,
-                file: {
-                  connect: {
-                    id: file.id,
-                  },
-                },
-              },
-              where: {
-                id: exportInDb.id,
-              },
-            });
-
-            log.push(
-              exportInDb.lang === "de" ? "Export beendet" : "Export finished"
-            );
-            logger.info(`Export id: ${exportInDb.id} done`);
+            // the xlsx writer does not wait for the file: give it time to catch up
+            if (writeStream.writableNeedDrain) await once(writeStream, "drain");
           }
+          worksheet.commit();
+          await workbook.commit();
+
+          log.push(
+            exportInDb.lang === "de" ? "Datei erstellt" : "File created"
+          );
+          logger.info(`Export id: ${exportInDb.id} file created`);
+          const stats = fs.statSync(`${filePath}/${fileName}`);
+
+          const file = await prisma.file.create({
+            data: {
+              nanoid: nanoId,
+              owner: {
+                connect: {
+                  id: exportInDb.owner.id,
+                },
+              },
+              meta: {
+                uploadFolder: "exports/",
+                originalFileName: fileName,
+                originalFileUrl: signExportUrlForNewFile(fileName),
+                originalFilePath: `${filePath}/${fileName}`,
+                mimeType:
+                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                size: stats.size,
+              },
+            },
+          });
+          log.push(
+            exportInDb.lang === "de"
+              ? "Datei in Datenbank registriert"
+              : "File registered in database"
+          );
+          await prisma.dataExport.update({
+            data: {
+              status:
+                errors.length > 0
+                  ? DataExportStatus.ERROR
+                  : DataExportStatus.PROCESSED,
+              log,
+              errors,
+              file: {
+                connect: {
+                  id: file.id,
+                },
+              },
+            },
+            where: {
+              id: exportInDb.id,
+            },
+          });
+
+          log.push(
+            exportInDb.lang === "de" ? "Export beendet" : "Export finished"
+          );
+          logger.info(`Export id: ${exportInDb.id} done`);
         }
-      } catch (err) {
-        throw err;
       }
 
       await prisma.dataExport.update({
@@ -534,7 +558,7 @@ const doChores = async (argv: string[]) => {
           : `No owner for export id ${args.exportId}`
       );
     }
-  } catch (err: any) {
+  } catch (err) {
     // a refused run leaves the export as it is: it may belong to another run
     if (err instanceof ExportRunRefused) {
       logger.error(err.message);
@@ -551,7 +575,7 @@ const doChores = async (argv: string[]) => {
         errors.push(
           err instanceof JobSetupError
             ? err.message
-            : `${err.name} - ${err.message}`
+            : `${(err as Error).name} - ${(err as Error).message}`
         );
         await prisma.dataExport.update({
           data: {

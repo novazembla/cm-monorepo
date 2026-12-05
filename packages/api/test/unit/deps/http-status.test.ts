@@ -4,12 +4,18 @@
  * `http-status`. The message is the library's status text and reaches clients in the
  * JSON error body, so a changed text after an upgrade shows here.
  */
+import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 import { errorProcessErrors } from "../../../src/middlewares/error";
 
 const messageFor = (statusCode: number) => {
   const next = vi.fn();
-  errorProcessErrors({ statusCode }, {} as any, { locals: {} } as any, next);
+  errorProcessErrors(
+    { statusCode },
+    {} as Request,
+    { locals: {} } as Response,
+    next
+  );
   return next.mock.calls[0][0].message;
 };
 

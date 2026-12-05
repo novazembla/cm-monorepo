@@ -10,13 +10,17 @@ import { startTestApi } from "../../support/api";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { ImageStatus } from "../../support/factories";
 import { IMAGE_DELETE, IMAGE_UPDATE } from "./documents";
+import { expectFound } from "../../support/graphql-result";
 
 describe("a contributor and another user's image", () => {
   it("imageUpdate by a contributor on an editor's image is rejected; meta and owner stay unchanged", async () => {
     const api = await startTestApi();
     const { editor } = getBaseline().users;
     const { id } = await getFactories().image({ ownerId: editor.id });
-    const before = await testDb().image.findUnique({ where: { id } });
+    const before = expectFound(
+      await testDb().image.findUnique({ where: { id } }),
+      "before"
+    );
     const contributor = await api.loginAs("contributor");
 
     const res = await api.gql(
@@ -25,7 +29,7 @@ describe("a contributor and another user's image", () => {
         id,
         data: {
           ownerId: contributor.user.id,
-          meta: { ...(before!.meta as object), originalFilePath: "/etc/hosts" },
+          meta: { ...(before.meta as object), originalFilePath: "/etc/hosts" },
         },
       },
       { as: contributor }
@@ -34,7 +38,7 @@ describe("a contributor and another user's image", () => {
     expect(res.errors?.length ?? 0).toBeGreaterThan(0);
     const after = await testDb().image.findUnique({ where: { id } });
     expect(after?.ownerId).toBe(editor.id);
-    expect(after?.meta).toEqual(before!.meta);
+    expect(after?.meta).toEqual(before.meta);
   });
 
   it("imageDelete by a contributor on the hero image of an editor's event is rejected; the image stays READY and connected", async () => {
@@ -44,9 +48,14 @@ describe("a contributor and another user's image", () => {
       ownerId: editor.id,
       heroImage: true,
     });
-    const heroImageId = (await testDb().event.findUnique({
-      where: { id: ev.id },
-    }))!.heroImageId!;
+    const heroImageId = expectFound(
+      (
+        await testDb().event.findUniqueOrThrow({
+          where: { id: ev.id },
+        })
+      ).heroImageId,
+      "heroImageId"
+    );
     const contributor = await api.loginAs("contributor");
 
     const res = await api.gql(
@@ -70,11 +79,14 @@ describe("a contributor and their own image (correct today)", () => {
     const api = await startTestApi();
     const contributor = await api.loginAs("contributor");
     const { id } = await getFactories().image({ ownerId: contributor.user.id });
-    const before = await testDb().image.findUnique({ where: { id } });
+    const before = expectFound(
+      await testDb().image.findUnique({ where: { id } }),
+      "before"
+    );
 
     const res = await api.gql(
       IMAGE_UPDATE,
-      { id, data: { ownerId: contributor.user.id, meta: before!.meta } },
+      { id, data: { ownerId: contributor.user.id, meta: before.meta } },
       { as: contributor }
     );
 

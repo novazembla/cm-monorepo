@@ -31,7 +31,7 @@ async function trashedContent(age: number) {
   const event = await f.event({
     status: PublishStatus.TRASHED,
     dates: [{ day: "2099-05-01" }],
-  } as any);
+  });
   const location = await f.location({ status: PublishStatus.TRASHED });
   const page = await testDb().page.create({
     data: {
@@ -98,7 +98,7 @@ describe("trash purge", () => {
       title: "Expired",
       status: PublishStatus.TRASHED,
       dates: [{ day }],
-    } as any);
+    });
     const row = await testDb().event.findUnique({ where: { id: ev.id } });
     if (row?.lastEventDate?.getTime() !== berlin(day).getTime())
       throw new Error("setup: lastEventDate not set by the factory");
@@ -126,7 +126,7 @@ describe("trash purge", () => {
     const ev = await f.event({
       status: PublishStatus.PUBLISHED,
       dates: [{ day: "2099-05-01" }],
-    } as any);
+    });
     const loc = await f.location({ status: PublishStatus.DRAFT });
     await setUpdatedAt("Event", ev.id, ago(days(400)));
     await setUpdatedAt("Location", loc.id, ago(days(400)));
@@ -150,11 +150,11 @@ describe("expired events are trashed", () => {
     const yesterday = await f.event({
       title: "Yesterday",
       dates: [{ day: toBerlinDay(ago(days(1))) }],
-    } as any);
+    });
     const today = await f.event({
       title: "Today",
       dates: [{ day: toBerlinDay(now) }],
-    } as any);
+    });
 
     await clearItems();
 

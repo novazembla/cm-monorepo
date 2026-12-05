@@ -22,6 +22,7 @@ import { Signup } from "~/pages/Signup/Signup";
 import { PasswordReset } from "~/pages/ChangePassword/PasswordReset";
 import { UsersCreate } from "~/modules/Users/Create";
 import { ProfilePassword } from "~/modules/Profile/Password";
+import type { GqlHandler } from "../../support/apollo";
 import { mockWindowFetch, renderWithProviders } from "../../support/render";
 import { ADMIN_USERS } from "../events/fixtures";
 import { settingsFixture } from "../../support/data";
@@ -306,7 +307,7 @@ export const renderDashBoard = (
 
 export const renderSignup = (
   language: "en" | "de" = "en",
-  userSignup: any = never
+  userSignup: GqlHandler = never
 ) =>
   renderWithProviders(<Signup />, {
     route: "/signup",
@@ -326,7 +327,7 @@ export const renderReset = (language: "en" | "de" = "en") =>
   });
 
 export const renderUsersCreate = (
-  opts: { language?: "en" | "de"; userCreate?: any } = {}
+  opts: { language?: "en" | "de"; userCreate?: GqlHandler } = {}
 ) =>
   renderWithProviders(<UsersCreate />, {
     route: "/users/create",

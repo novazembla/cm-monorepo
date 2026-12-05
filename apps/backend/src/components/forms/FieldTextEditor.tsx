@@ -1,11 +1,12 @@
 import { useFormContext } from "react-hook-form";
 
-import { Flex, Box, Field } from "@chakra-ui/react";
+import { Flex, Field } from "@chakra-ui/react";
 
+import { SanitizedHtml } from "~/components/ui/SanitizedHtml";
 import {
   TextEditor,
   FieldErrorMessage,
-  TextEditorTypes,
+  type TextEditorTypes,
   flattenErrors,
 } from ".";
 
@@ -13,7 +14,7 @@ export interface FieldTextEditorSettings {
   required?: boolean;
   className?: string;
   placeholder?: string;
-  defaultValue?: any;
+  defaultValue?: string;
   maxLength?: number;
 }
 
@@ -72,12 +73,7 @@ export const FieldTextEditor = ({
         </Field.Label>
 
         {isDisabled && (
-          <Box
-            opacity={0.4}
-            dangerouslySetInnerHTML={{
-              __html: settings?.defaultValue,
-            }}
-          ></Box>
+          <SanitizedHtml opacity={0.4} html={settings?.defaultValue ?? ""} />
         )}
 
         {!isDisabled && (
@@ -90,7 +86,7 @@ export const FieldTextEditor = ({
             onChange={(content) => {
               setValue(name, content, { shouldDirty: true });
             }}
-            isInvalid={flattenedErrors[name]?.message}
+            isInvalid={!!flattenedErrors[name]?.message}
             maxLength={settings?.maxLength}
             inlineOnly={inlineOnly}
             ariaDescribedBy={descriptionId}

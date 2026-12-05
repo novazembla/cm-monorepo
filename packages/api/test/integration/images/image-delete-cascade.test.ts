@@ -12,19 +12,23 @@ import { EventEmitter } from "node:events";
 import { getBaseline, getFactories, testDb } from "../../support/db";
 import { ImageStatus, PublishStatus } from "../../support/factories";
 import { apiModule } from "../../support/interleave";
+import { expectFound } from "../../support/graphql-result";
 
 const fakeSpawn = () => {
-  const child: any = new EventEmitter();
+  const child = new EventEmitter() as EventEmitter & {
+    unref: () => void;
+    pid: number;
+  };
   child.unref = () => undefined;
   child.pid = 0;
   return child;
 };
 vi.mock("child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 vi.mock("node:child_process", async (orig) => ({
-  ...(await orig<any>()),
+  ...(await orig<Record<string, unknown>>()),
   spawn: vi.fn(fakeSpawn),
 }));
 
@@ -36,8 +40,10 @@ async function contentWithHeroImages() {
   const hero = async () => (await f.image({ ownerId: editor.id })).id;
 
   const event = await f.event({ ownerId: editor.id, heroImage: true });
-  const eventImage = (await db.event.findUnique({ where: { id: event.id } }))!
-    .heroImageId!;
+  const eventImage = expectFound(
+    (await db.event.findUniqueOrThrow({ where: { id: event.id } })).heroImageId,
+    "eventImage"
+  );
 
   const location = await f.location({ ownerId: editor.id });
   const locationImage = await hero();
@@ -153,9 +159,14 @@ describe("deleting a connected Image row", () => {
       ownerId: editor.id,
       heroImage: true,
     });
-    const heroImageId = (await testDb().event.findUnique({
-      where: { id: ev.id },
-    }))!.heroImageId!;
+    const heroImageId = expectFound(
+      (
+        await testDb().event.findUniqueOrThrow({
+          where: { id: ev.id },
+        })
+      ).heroImageId,
+      "heroImageId"
+    );
     // DELETED without disconnecting, as a direct status write (e.g. through a suggestion's heroImage.update) leaves it
     await testDb().image.update({
       where: { id: heroImageId },

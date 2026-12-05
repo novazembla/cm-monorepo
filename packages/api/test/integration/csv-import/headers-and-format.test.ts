@@ -17,6 +17,7 @@ import {
   runImport,
   seedImport,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 /** Shared expectations of the EN and the DE fixture (same three events). */
 async function expectBasicThreeEvents(ownerId: number) {
@@ -30,7 +31,10 @@ async function expectBasicThreeEvents(ownerId: number) {
     expect(e.ownerId).toBe(ownerId);
   }
 
-  const jazz = events.find((e) => e.title_de === "Jazzabend")!;
+  const jazz = expectFound(
+    events.find((e) => e.title_de === "Jazzabend"),
+    "Jazzabend"
+  );
   expect(jazz).toBeTruthy();
   expect(jazz.title_en).toBe("Jazz Night");
   expect(jazz.meta).toMatchObject({ eventId: "csv-e1" });
@@ -48,12 +52,18 @@ async function expectBasicThreeEvents(ownerId: number) {
   expect(iso(jazz.firstEventDate)).toBe("2030-06-01T16:00:00.000Z");
   expect(iso(jazz.lastEventDate)).toBe("2030-06-01T16:00:00.000Z");
 
-  const probe = events.find((e) => e.title_de === "Theaterprobe")!;
+  const probe = expectFound(
+    events.find((e) => e.title_de === "Theaterprobe"),
+    "Theaterprobe"
+  );
   expect(probe.isFree).toBe(false);
   expect(probe.terms.map((t) => t.id)).toEqual([theater, ausstellung]);
   expect(probe.description_de).toBe("<p>Absatz eins</p><p>Absatz zwei</p>");
 
-  const licht = events.find((e) => e.title_de === "Lichtausstellung")!;
+  const licht = expectFound(
+    events.find((e) => e.title_de === "Lichtausstellung"),
+    "Lichtausstellung"
+  );
   // missing EN title is filled from DE
   expect(licht.title_en).toBe("Lichtausstellung");
   expect(licht.isFree).toBe(false);
@@ -87,7 +97,9 @@ describe("CSV import: headers and format", () => {
     );
     expect(res.errors).toBeUndefined();
     expect(res.data.events.totalCount).toBe(3);
-    expect(res.data.events.events.map((e: any) => e.status)).toEqual([7, 7, 7]);
+    expect(
+      res.data.events.events.map((e: { status: number }) => e.status)
+    ).toEqual([7, 7, 7]);
   });
 
   it("CSV-c2 DE headers in mixed case with surrounding spaces and a UTF-8 BOM give the same result", async () => {
@@ -171,11 +183,11 @@ describe("CSV import: headers and format", () => {
     });
 
     expect(result.status).toBe(DataImportStatus.PROCESSED);
-    const ev = await eventByTitle("Remapped");
+    const ev = expectFound(await eventByTitle("Remapped"), "ev");
     expect(ev).not.toBeNull();
-    expect(ev!.address).toBe("<p>COLUMN-ORGANISER</p>");
-    expect(ev!.organiser).toBe("<p>COLUMN-ADDRESS</p>");
-    expect(ev!.description_en).toBe("<p>COLUMN-SHORT-EN</p>");
+    expect(ev.address).toBe("<p>COLUMN-ORGANISER</p>");
+    expect(ev.organiser).toBe("<p>COLUMN-ADDRESS</p>");
+    expect(ev.description_en).toBe("<p>COLUMN-SHORT-EN</p>");
   });
 
   it("CSV-c5 a file with fewer than 6 columns ends the import in ERROR with an error message", async () => {

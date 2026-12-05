@@ -1,4 +1,4 @@
-import { PublishStatus } from "@culturemap/core";
+import type { PublishStatus } from "@culturemap/core";
 
 import type { SortingState } from "@tanstack/react-table";
 
@@ -18,15 +18,18 @@ export type AdminTableQueryVariables = {
   pageSize?: number | undefined;
   pageIndex?: number | undefined;
   orderBy?: Record<string, "asc" | "desc"> | undefined;
-  where?: any;
+  where?: AdminTableWhere;
 };
+
+/** A filter in the shape of the list queries' `where` argument. */
+export type AdminTableWhere = Record<string, unknown>;
 
 export const adminTableCreateQueryVariables = (
   tState: AdminTableState,
   multilangColumns?: string[],
   activeLanguage?: string,
-  activeLanguages?: string[],
-  additionalWhere?: any
+  _activeLanguages?: string[],
+  additionalWhere?: AdminTableWhere
 ) => {
   let variables: AdminTableQueryVariables = {
     pageIndex: tState.pageIndex,
@@ -46,7 +49,7 @@ export const adminTableCreateQueryVariables = (
       },
     };
   }
-  let where: any[] = [];
+  let where: AdminTableWhere[] = [];
   if (tState.filterKeyword && tState.filterKeyword.length > 2) {
     where.push({
       fullText: {
@@ -111,7 +114,7 @@ export const adminTableCreateNewTableState = (
   pageSize: number,
   sortBy: AdminTableSortBy,
   filterKeyword: string,
-  values?: any
+  values?: Record<string, unknown>
 ): [AdminTableState, boolean, number] => {
   let newTableState = {
     ...tableState,
@@ -127,7 +130,7 @@ export const adminTableCreateNewTableState = (
       ? Object.keys(values).reduce((status: PublishStatus[], key: string) => {
           if (values[key] && key.indexOf("filter_status") > -1) {
             const parts = key.split("_");
-            if (parts.length === 3) status.push(parseInt(parts[2]));
+            if (parts.length === 3) status.push(parseInt(parts[2], 10));
           }
           return status;
         }, [])
@@ -138,7 +141,7 @@ export const adminTableCreateNewTableState = (
       ? Object.keys(values).reduce((terms: number[], key: string) => {
           if (values[key] && key.indexOf("tax_") > -1) {
             const parts = key.split("_");
-            if (parts.length === 2) terms.push(parseInt(parts[1]));
+            if (parts.length === 2) terms.push(parseInt(parts[1], 10));
           }
           return terms;
         }, [])

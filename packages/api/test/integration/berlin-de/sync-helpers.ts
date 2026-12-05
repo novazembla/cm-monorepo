@@ -27,6 +27,28 @@ import { berlin, freezeDate, toBerlinDay } from "../../support/time";
 import { sandboxPath } from "../../support/sandbox";
 import type { BerlinFeed } from "../../fixtures/berlin-de/variants";
 
+/** One termin of a feed event, as the berlin.de feed names its fields. */
+export interface FeedTermin {
+  tag_von: string;
+  uhrzeit_von: string;
+  [field: string]: unknown;
+}
+
+/** The parts of a feed event the sync tests read. */
+export interface FeedEvent {
+  event_id: number;
+  event_veranstaltungsort_id: number;
+  termine: Record<string, FeedTermin>;
+}
+
+/** The berlin.de event id the sync stored in an imported event's meta. */
+export const feedEventId = (e: { meta: unknown }): number =>
+  (e.meta as { event: { event_id: number } }).event.event_id;
+
+/** The `lastUpdate` the sync stored in an imported event's meta. */
+export const lastUpdateOf = (e: { meta: unknown }): string | undefined =>
+  (e.meta as { lastUpdate?: string }).lastUpdate;
+
 export const META = loadBerlinMeta();
 /** Recorded day in Berlin, "YYYY-MM-DD". */
 export const DAY: string = toBerlinDay(new Date(META.recordedAt));
@@ -83,7 +105,7 @@ export async function syncSettled(
   env: Record<string, string | undefined> = {}
 ): Promise<SyncResult> {
   let url: string;
-  let close = async () => {};
+  let close = async (): Promise<void> => undefined;
   let requests: SyncResult["requests"] = [];
   if ("url" in input && typeof input.url === "string") {
     url = input.url;
@@ -145,7 +167,10 @@ export async function eventFor(
 ): Promise<DbEvent | undefined> {
   const all = await events();
   const hits = all.filter(
-    (e) => String((e.meta as any)?.event?.event_id) === String(id)
+    (e) =>
+      String(
+        (e.meta as { event?: { event_id?: number } } | null)?.event?.event_id
+      ) === String(id)
   );
   if (hits.length > 1)
     throw new Error(

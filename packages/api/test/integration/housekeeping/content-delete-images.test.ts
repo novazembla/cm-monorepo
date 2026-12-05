@@ -546,7 +546,9 @@ describe("berlin.de sync: an imported event that left the feed", () => {
         berlinBase(),
         pick([feedId]),
         patchEvent(feedId, (event) => {
-          for (const t of Object.values<any>(event.termine)) {
+          for (const t of Object.values(
+            event.termine as Record<string, Record<string, string>>
+          )) {
             t.tag_von = "2000-01-01";
             t.tag_bis = "2000-01-01";
           }

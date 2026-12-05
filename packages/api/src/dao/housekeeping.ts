@@ -4,20 +4,21 @@ import type { AppAbility, AppSubjectName } from "@culturemap/core";
 import { authorizationRejected } from "../errors/index.js";
 import { getPrismaClient } from "../db/client.js";
 import type { ApiPrismaClient } from "../db/client.js";
+import type { Prisma } from "../generated/prisma/client.js";
 import { abilityWhere, andWhere } from "./ability.js";
+import type { Where } from "./ability.js";
 import { markContentImagesDeleted } from "./model.js";
+import type { ModelDelegate } from "./model.js";
 
 /**
  * The cron jobs act as the system; any other caller only touches the rows its
  * rules allow: the rules' `where` is added to the job's own filter.
  */
-type Where = Record<string, any>;
-
 const limitedTo = (
   ability: AppAbility,
   action: "update" | "delete",
   model: AppSubjectName,
-  where: Record<string, any>
+  where: Where
 ) => {
   const policy = abilityWhere(ability, action, model);
   if (policy === null) throw authorizationRejected();
@@ -109,7 +110,7 @@ export const daoEventTrashExpired = async (
       },
       lastEventDate: {
         // delete all events that had their last event yesterday
-        lt: new Date(new Date().getTime() - DAY_MS),
+        lt: new Date(Date.now() - DAY_MS),
       },
     }),
   });
@@ -138,10 +139,12 @@ const purgeTrashed = async (
   gallery: boolean
 ): Promise<number> =>
   getPrismaClient().$transaction(
-    async (tx: any) => {
+    async (tx) => {
+      const delegateOf = (name: string) =>
+        (tx as unknown as Record<string, ModelDelegate>)[name];
       const selected: number[] = (
-        await tx[key].findMany({ where, select: { id: true } })
-      ).map((row: { id: number }) => row.id);
+        await delegateOf(key).findMany({ where, select: { id: true } })
+      ).map((row) => row.id as number);
       if (selected.length === 0) return 0;
 
       await tx.$queryRawUnsafe(
@@ -149,21 +152,21 @@ const purgeTrashed = async (
         selected
       );
       const ids: number[] = (
-        await tx[key].findMany({
+        await delegateOf(key).findMany({
           where: { AND: [where, { id: { in: selected } }] },
           select: { id: true },
         })
-      ).map((row: { id: number }) => row.id);
+      ).map((row) => row.id as number);
       if (ids.length === 0) return 0;
 
       const stopIds: number[] =
         key === "tour"
           ? (
-              await tx.tourStop.findMany({
+              await delegateOf("tourStop").findMany({
                 where: { tourId: { in: ids } },
                 select: { id: true },
               })
-            ).map((row: { id: number }) => row.id)
+            ).map((row) => row.id as number)
           : [];
 
       await markContentImagesDeleted(tx, {
@@ -175,7 +178,9 @@ const purgeTrashed = async (
       if (stopIds.length > 0)
         await tx.tourStop.deleteMany({ where: { id: { in: stopIds } } });
 
-      const result = await tx[key].deleteMany({ where: { id: { in: ids } } });
+      const result = await delegateOf(key).deleteMany({
+        where: { id: { in: ids } },
+      });
 
       return result.count;
     },
@@ -187,7 +192,7 @@ export const daoEventsDeleteForGood = async (
   prisma: ApiPrismaClient,
   ids: number[]
 ): Promise<number> =>
-  prisma.$transaction(async (tx: any) => {
+  prisma.$transaction(async (tx) => {
     await markContentImagesDeleted(tx, { event: { ids, gallery: true } });
 
     return (await tx.event.deleteMany({ where: { id: { in: ids } } })).count;
@@ -197,7 +202,7 @@ export const daoEventsDeleteForGood = async (
 export const daoEventPurgeTrashed = async (
   ability: AppAbility
 ): Promise<number> => {
-  const limit = new Date(new Date().getTime() - TRASH_KEEP_DAYS * DAY_MS);
+  const limit = new Date(Date.now() - TRASH_KEEP_DAYS * DAY_MS);
 
   return purgeTrashed(
     "event",
@@ -223,7 +228,7 @@ export const daoTrashedPurge = async (
     limitedTo(ability, "delete", model, {
       status: PublishStatus.TRASHED,
       updatedAt: {
-        lt: new Date(new Date().getTime() - TRASH_KEEP_DAYS * DAY_MS),
+        lt: new Date(Date.now() - TRASH_KEEP_DAYS * DAY_MS),
       },
       // a location that a tour stop uses stays
       ...(model === "Location" ? { tourStops: { none: {} } } : {}),
@@ -244,6 +249,14 @@ interface HighlightRemoval {
   /** the English title of an expired event, for the log */
   title?: string;
 }
+
+/** What the clean-up reads of an event, location or tour a highlight points at. */
+type HighlightRow = {
+  id: number;
+  status: number;
+  title_en?: string;
+  lastEventDate?: Date | null;
+};
 
 const HIGHLIGHT_KINDS = {
   event: "event",
@@ -267,9 +280,9 @@ export const daoHighlightsClean = async (
   const highlights = (setting?.value as { json?: unknown } | null)?.json;
   if (!setting || !Array.isArray(highlights)) return [];
 
-  const client = prisma as any;
+  const client = prisma as unknown as Record<string, ModelDelegate>;
   const firstDay = startOfBerlinDay(now);
-  const found: Record<string, Map<number, any>> = {};
+  const found: Record<string, Map<number, HighlightRow>> = {};
 
   for (const [type, delegate] of Object.entries(HIGHLIGHT_KINDS)) {
     const ids = [
@@ -280,9 +293,9 @@ export const daoHighlightsClean = async (
           .filter((id): id is number => Number.isInteger(id))
       ),
     ];
-    const rows: any[] =
+    const rows =
       ids.length > 0
-        ? await client[delegate].findMany({
+        ? ((await client[delegate].findMany({
             where: { id: { in: ids } },
             select: {
               id: true,
@@ -291,7 +304,7 @@ export const daoHighlightsClean = async (
                 ? { title_en: true, lastEventDate: true }
                 : {}),
             },
-          })
+          })) as HighlightRow[])
         : [];
     found[type] = new Map(rows.map((row) => [row.id, row]));
   }
@@ -323,7 +336,7 @@ export const daoHighlightsClean = async (
 
   if (removed.length > 0)
     await prisma.setting.update({
-      data: { value: { json: kept as any } },
+      data: { value: { json: kept as Prisma.InputJsonValue } },
       where: { id: setting.id },
     });
 

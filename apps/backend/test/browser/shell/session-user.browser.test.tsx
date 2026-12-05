@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { authentication, user } from "~/services";
+import type { Token } from "~/services/authentication";
 import { httpAnswer, useSessionMode } from "../../support/session";
 import { fakeAuthTokens } from "../../support/tokens";
 import {
@@ -227,7 +228,7 @@ describe("isLocalSessionValid", () => {
   });
 
   it("is true after the app stored a refresh cookie from fresh tokens (U-UN13)", () => {
-    authentication.setRefreshCookie(fakeAuthTokens("editor").refresh as any);
+    authentication.setRefreshCookie(fakeAuthTokens("editor").refresh as Token);
 
     expect(user.isLocalSessionValid()).toBe(true);
   });

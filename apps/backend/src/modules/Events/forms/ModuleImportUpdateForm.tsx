@@ -23,12 +23,52 @@ import {
   FieldFileUploader,
   FieldSelect,
 } from "~/components/forms";
+import type {
+  FieldFileFormFunctions,
+  FileUploadResponse,
+} from "~/components/forms/FieldFileUpload";
+import type { ApiFileProps } from "~/components/ui";
+import type { FieldSelectOption } from "~/components/forms/FieldSelect";
 import { MdContentCopy } from "react-icons/md";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { useFormContext } from "react-hook-form";
+import type { AnyObjectSchema } from "yup";
 import { getMultilangValue } from "~/utils";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 import { dataImportExportType } from "../moduleConfig";
+
+type ImportMappingColumn = { header?: string; row?: string; match?: string };
+
+/** What the import read query returns. */
+export type ImportQueryResult = {
+  dataImportRead: {
+    id: number;
+    title: string;
+    status: DataImportStatus;
+    file?: ApiFileProps | null;
+    mapping?: ImportMappingColumn[] | null;
+    errors: string[];
+    warnings: string[];
+    log: string[];
+  };
+};
+
+/** What the API answers to the upload of a CSV file: the parsed first rows next to the stored file. */
+type ImportParseResult = {
+  errors?: string[];
+  warnings?: string[];
+  log?: string[];
+  mapping?: ImportMappingColumn[];
+};
+
+// the lines of an error list, a warning list or a log have no id: each list is replaced as a whole
+// and never reordered
+const lineItems = (prefix: string, lines: string[]) =>
+  lines.map((line, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: log lines have no id and the list is never reordered
+    <List.Item key={`${prefix}-${index}`}>{line}</List.Item>
+  ));
 
 export const ModuleImportUpdateForm = ({
   data,
@@ -39,68 +79,65 @@ export const ModuleImportUpdateForm = ({
   setActiveUploadCounter,
   onUpload,
 }: {
-  data?: any;
-  errors?: any;
+  data?: ImportQueryResult;
+  errors?: unknown;
   isSubmitting: boolean;
-  validationSchema: any;
+  validationSchema: AnyObjectSchema;
   action: "create" | "update";
-  onUpload: any;
-  // biome-ignore lint/complexity/noBannedTypes: the callback is passed on and called with the arguments of whoever sets it
-  setActiveUploadCounter?: Function;
+  onUpload?: (
+    data: FileUploadResponse,
+    formFunctions: FieldFileFormFunctions
+  ) => void;
+  setActiveUploadCounter?: Dispatch<SetStateAction<number>>;
 }) => {
   const [showMappingTable, setShowMappingTable] = useState(true);
   const [justDeleted, setJustDeleted] = useState(false);
-  const [file, setFile] = useState(null);
-  const [parseResult, setParseResult] = useState<any>();
+  const [file, setFile] = useState<ApiFileProps | null | undefined>(null);
+  const [parseResult, setParseResult] = useState<
+    ImportParseResult | undefined
+  >();
 
   const { t } = useTranslation();
 
-  const { dataImportRead } = data;
+  // the page renders this form only once the query has answered
+  const { dataImportRead } = data as ImportQueryResult;
 
   const { setValue, getValues } = useFormContext();
 
   useEffect(() => {
-    if (dataImportRead && dataImportRead?.file) {
+    if (dataImportRead?.file) {
       setFile(dataImportRead?.file);
     }
 
-    if (dataImportRead && dataImportRead?.mapping) {
+    if (dataImportRead?.mapping) {
       setFile(dataImportRead?.file);
     }
   }, [dataImportRead]);
 
-  let errorList = undefined;
+  let errorList: ReactNode[] | undefined;
   let errorValue = "";
-  if (parseResult && parseResult?.errors?.length > 0) {
-    errorList = parseResult.errors.map((err: any, index: number) => (
-      <List.Item key={`error-${index}`}>{err}</List.Item>
-    ));
+  if (parseResult?.errors && parseResult.errors.length > 0) {
+    errorList = lineItems("error", parseResult.errors);
     errorValue = parseResult.errors
       .map((e: string, index: number) => `${index + 1}. ${e}`)
       .join("\n");
   } else if (dataImportRead.errors.length > 0) {
-    errorList = dataImportRead.errors.map((err: any, index: number) => (
-      <List.Item key={`error-${index}`}>{err}</List.Item>
-    ));
+    errorList = lineItems("error", dataImportRead.errors);
     errorValue = dataImportRead.errors
       .map((e: string, index: number) => `${index + 1}. ${e}`)
       .join("\n");
   }
   const clipboardErrors = useClipboard({ value: errorValue, timeout: 1500 });
 
-  let warningList = undefined;
+  let warningList: ReactNode[] | undefined;
   let warningValue = "";
-  if (parseResult && parseResult?.warnings?.length > 0) {
-    warningList = parseResult.warnings.map((err: any, index: number) => (
-      <List.Item key={`warning-${index}`}>{err}</List.Item>
-    ));
+  if (parseResult?.warnings && parseResult.warnings.length > 0) {
+    warningList = lineItems("warning", parseResult.warnings);
     warningValue = parseResult.warnings
       .map((w: string, index: number) => `${index + 1}. ${w}`)
       .join("\n");
   } else if (dataImportRead.warnings.length > 0) {
-    warningList = dataImportRead.warnings.map((err: any, index: number) => (
-      <List.Item key={`warning-${index}`}>{err}</List.Item>
-    ));
+    warningList = lineItems("warning", dataImportRead.warnings);
     warningValue = dataImportRead.warnings
       .map((w: string, index: number) => `${index + 1}. ${w}`)
       .join("\n");
@@ -111,23 +148,21 @@ export const ModuleImportUpdateForm = ({
     timeout: 1500,
   });
 
-  let logList = undefined;
+  let logList: ReactNode[] | undefined;
   let logValue = "";
-  if (parseResult && parseResult?.log?.length > 0) {
-    logList = parseResult.log.map((err: any, index: number) => (
-      <List.Item key={`log-${index}`}>{err}</List.Item>
-    ));
+  if (parseResult?.log && parseResult.log.length > 0) {
+    logList = lineItems("log", parseResult.log);
     logValue = parseResult.log.join("\n");
   } else if (dataImportRead.log.length > 0) {
-    logList = dataImportRead.log.map((err: any, index: number) => (
-      <List.Item key={`log-${index}`}>{err}</List.Item>
-    ));
+    logList = lineItems("log", dataImportRead.log);
     logValue = dataImportRead.log.join("\n");
   }
   const clipboardLog = useClipboard({ value: logValue, timeout: 1500 });
 
-  const options = Object.keys(dataImportHeadersEvent).reduce(
-    (agg: any, key: string) => {
+  const options: FieldSelectOption[] = Object.keys(
+    dataImportHeadersEvent
+  ).reduce(
+    (agg: FieldSelectOption[], key: string) => {
       agg.push({
         value: key,
         label: getMultilangValue(dataImportHeadersEvent[key]),
@@ -142,7 +177,7 @@ export const ModuleImportUpdateForm = ({
           "Select target column"
         ),
       },
-    ] as any
+    ]
   );
 
   const mapping = parseResult?.mapping ?? dataImportRead?.mapping ?? undefined;
@@ -154,15 +189,13 @@ export const ModuleImportUpdateForm = ({
   return (
     <>
       {action === "create" && (
-        <>
-          <Alert.Root borderRadius="lg">
-            <AlertIndicator />
-            {t(
-              "form.info.pleasesafedraft",
-              "Please save a draft to unlock further functionality"
-            )}
-          </Alert.Root>
-        </>
+        <Alert.Root borderRadius="lg">
+          <AlertIndicator />
+          {t(
+            "form.info.pleasesafedraft",
+            "Please save a draft to unlock further functionality"
+          )}
+        </Alert.Root>
       )}
       <FieldRow>
         <FieldInput
@@ -214,8 +247,10 @@ export const ModuleImportUpdateForm = ({
             )}
             isRequired={yupIsFieldRequired("file", validationSchema)}
             onUpload={(data, formFunctions) => {
-              setFile(data?.file);
-              setParseResult(data?.initialParseResult);
+              setFile(data?.file as ApiFileProps | undefined);
+              setParseResult(
+                data?.initialParseResult as ImportParseResult | undefined
+              );
               setJustDeleted(false);
 
               if (typeof onUpload === "function")
@@ -233,7 +268,7 @@ export const ModuleImportUpdateForm = ({
 
               const mapping = getValues("mapping");
               if (Array.isArray(mapping)) {
-                mapping.forEach((map, index) => {
+                mapping.forEach((_map, index) => {
                   setValue(`mapping-col-${index}`, undefined);
                 });
               }
@@ -330,12 +365,13 @@ export const ModuleImportUpdateForm = ({
                     </Table.Row>
                   </Table.Header>
                   <Table.Body>
-                    {mapping.map((col: any, index: number) => {
+                    {mapping.map((col, index) => {
                       const isUndefined =
                         typeof getValues(`mapping-col-${index}`) ===
                         "undefined";
 
                       return (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: a column's position in the CSV is its identity and the list is never reordered
                         <Table.Row key={`col-${index}`}>
                           <Table.Cell
                             pl="0"
@@ -368,7 +404,7 @@ export const ModuleImportUpdateForm = ({
                                     ![
                                       DataImportStatus.CREATED,
                                       DataImportStatus.ASSIGN,
-                                    ].includes(data?.dataImportRead?.status)
+                                    ].includes(dataImportRead.status)
                                   }
                                   settings={{
                                     defaultValue: getValues(
@@ -392,7 +428,7 @@ export const ModuleImportUpdateForm = ({
                                   ![
                                     DataImportStatus.CREATED,
                                     DataImportStatus.ASSIGN,
-                                  ].includes(data?.dataImportRead?.status)
+                                  ].includes(dataImportRead.status)
                                 }
                                 settings={{
                                   defaultValue: getValues(

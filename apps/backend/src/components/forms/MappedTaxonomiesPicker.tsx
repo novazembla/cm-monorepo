@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Box, Flex, chakra } from "@chakra-ui/react";
 import type { AnyObjectSchema } from "yup";
 
-import { FieldSelectOption, FieldSelect } from "~/components/forms";
+import { type FieldSelectOption, FieldSelect } from "~/components/forms";
 import { getMultilangValue } from "~/utils";
+import type { MultiLangText } from "~/types/gql";
 import { yupIsFieldRequired } from "~/validation/yupIsFieldRequired";
 
 // t("settings.taxMapping.options.label.typeOfInstitution", "Type of Institution")
@@ -21,16 +22,20 @@ const options = [
   "accessibility",
 ];
 
+type TaxonomiesResult = {
+  taxonomies?: { taxonomies?: { id: number; name: MultiLangText }[] };
+};
+
 export const MappedTaxonomiesPicker = ({
   validationSchema,
   ...props
 }: {
   validationSchema?: AnyObjectSchema;
-  [key: string]: any;
+  [key: string]: unknown;
 }) => {
   const { t, i18n } = useTranslation();
 
-  const { data } = useQuery<any>(taxonomiesQueryGQL, {
+  const { data } = useQuery<TaxonomiesResult>(taxonomiesQueryGQL, {
     variables: {
       orderBy: {
         [`name_${i18n.language}`]: "asc",
@@ -39,11 +44,11 @@ export const MappedTaxonomiesPicker = ({
   });
 
   if (!data?.taxonomies?.taxonomies) {
-    return <></>;
+    return null;
   }
 
   const taxOptions: FieldSelectOption[] = data?.taxonomies?.taxonomies.map(
-    (t: any) => ({
+    (t) => ({
       value: `${t.id}`,
       label: getMultilangValue(t.name),
     })
@@ -87,7 +92,7 @@ export const MappedTaxonomiesPicker = ({
                   ...taxOptions,
                 ]}
                 settings={{
-                  defaultValue: (props as any)[o],
+                  defaultValue: props[o] as string | undefined,
                   hideLabel: true,
                   placeholder: t(
                     "settings.taxMapping.taxonmies.pleaseChoose",

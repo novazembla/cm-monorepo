@@ -15,6 +15,7 @@ import {
   text,
   texts,
 } from "./helpers";
+import { expectFound } from "../../support/graphql-result";
 
 // a configured install: `taxMapping` names the location taxonomies the export reads
 let tax: Awaited<ReturnType<typeof locationTaxonomies>>;
@@ -208,7 +209,7 @@ describe("location XLSX export: content columns", () => {
     const f = getFactories();
     const loc = await f.location({ heroImage: true, images: 11 });
     const without = await f.location();
-    const heroUrl = await imageUrl(loc.heroImage!.id);
+    const heroUrl = await imageUrl(expectFound(loc.heroImage, "hero image").id);
     const galleryUrls = [];
     for (const img of loc.images) galleryUrls.push(await imageUrl(img.id));
     expect(heroUrl).toMatch(/^http/);

@@ -6,17 +6,20 @@
  * the table never blinks empty between two requests. Without an answer and
  * without a request (an error) the list is empty.
  */
-export function listRows<T = any>(
-  data: Record<string, any> | undefined,
-  previousData: Record<string, any> | undefined,
+export function listRows<T = Record<string, unknown>>(
+  data: Record<string, unknown> | undefined,
+  previousData: Record<string, unknown> | undefined,
   loading: boolean,
   listKey: string,
   rowsKey: string
 ): { rows: T[]; totalCount: number } {
-  const list = (data ?? (loading ? previousData : undefined))?.[listKey];
+  const list = (data ?? (loading ? previousData : undefined))?.[listKey] as
+    | Record<string, unknown>
+    | null
+    | undefined;
 
   return {
-    rows: list?.[rowsKey] ?? [],
-    totalCount: list?.totalCount ?? 0,
+    rows: (list?.[rowsKey] as T[] | null | undefined) ?? [],
+    totalCount: (list?.totalCount as number | null | undefined) ?? 0,
   };
 }
