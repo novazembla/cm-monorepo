@@ -9,8 +9,8 @@ const settings = {
     user: ["password", "test5"],
   },
   geoCodingProvider: {
-    autocomplete: "komoot",
-    import: "komoot",
+    autocomplete: "nominatim",
+    import: "nominatim",
   },
   // https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3 country codes
   geoCodingRegions: ["DEU"],
