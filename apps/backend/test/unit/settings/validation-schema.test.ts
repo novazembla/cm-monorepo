@@ -79,6 +79,33 @@ describe("Settings validation schemas: text settings", () => {
     ).toEqual(expectedOutcome("email", "contactEmail"));
   });
 
+  it("contactEmail: accepts several addresses separated by commas, each a valid address", async () => {
+    for (const value of [
+      "kultur@lichtenberg.example.org",
+      "a@example.org,b@example.org",
+      "a@example.org, b@example.org , c@example.org",
+    ])
+      expect(
+        await outcomeAt(schemaOf("contactEmail"), "contactEmail", {
+          contactEmail: value,
+        }),
+        value
+      ).toBe("valid");
+    for (const value of [
+      "a@example.org, nobody",
+      "a@example.org,",
+      "a@example.org,,b@example.org",
+      "a@example.org; b@example.org",
+      "a@example.org b@example.org",
+    ])
+      expect(
+        await outcomeAt(schemaOf("contactEmail"), "contactEmail", {
+          contactEmail: value,
+        }),
+        value
+      ).toEqual(expectedOutcome("email", "contactEmail"));
+  });
+
   it("contactInfo: required HTML with visible text", async () => {
     expect(Object.keys(schemaOf("contactInfo").fields)).toEqual([
       "contactInfo",

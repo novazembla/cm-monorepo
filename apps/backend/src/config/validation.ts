@@ -16,6 +16,9 @@ declare module "yup" {
       max?: number;
       wordCount?: number;
     }): StringSchema<TType, TContext, TDefault, TFlags>;
+    emailList(
+      message?: string
+    ): StringSchema<TType, TContext, TDefault, TFlags>;
     nonEmptyHtml(options?: {
       errorMessage?: string;
       min?: number;
@@ -157,6 +160,20 @@ addMethod(
     });
   }
 );
+
+// One or more e-mail addresses separated by commas, each checked like a single address; spaces around
+// the commas are allowed. An empty value is left to `required`.
+addMethod(string, "emailList", function (message?: string) {
+  return this.test({
+    name: "email",
+    message: message ?? defaultLocale.string?.email,
+    test: (value) =>
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      value.split(",").every((part) => strictEmailPattern.test(part.trim())),
+  });
+});
 
 // yup 1 gives a null in a non-nullable field its own message without the name of the type, but the form
 // message names the type the field must have, so the type is added to the message parameters.

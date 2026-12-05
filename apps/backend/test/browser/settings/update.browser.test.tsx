@@ -225,6 +225,35 @@ describe("Settings Update: what a save sends", () => {
     expect(savedToastsAddedSince(before)()).toBe(0);
   });
 
+  it("a contact email of several comma-separated addresses is accepted and saved as typed", async () => {
+    const r = renderUpdate();
+    await formLoaded();
+
+    await userEvent.fill(
+      contactEmail(),
+      "office@test.local, events@test.local"
+    );
+    await save().click();
+
+    await expect.poll(() => r.apollo.callsOf("settingsUpdate").length).toBe(1);
+    expect(sentSettings(r).find((s) => s.key === "contactEmail")?.value).toBe(
+      "office@test.local, events@test.local"
+    );
+  });
+
+  it("a contact email list with an invalid part is refused and not saved", async () => {
+    const r = renderUpdate();
+    await formLoaded();
+
+    await userEvent.fill(contactEmail(), "office@test.local, nobody");
+    await save().click();
+
+    await expect
+      .element(contactEmail())
+      .toHaveAttribute("aria-invalid", "true");
+    expect(r.apollo.callsOf("settingsUpdate")).toHaveLength(0);
+  });
+
   it("a map centre with latitude 0 is accepted and saved AG-ST11", async () => {
     const r = renderUpdate({ centerOfGravity: { lat: 0, lng: 13.4 } });
     await formLoaded();

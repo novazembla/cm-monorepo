@@ -83,7 +83,7 @@ export const settingFields: AppSettingsFieldDefinitions = {
     // t("settings.contactEmail.label", "Contact email address (receives location suggestion notifications)")
     label: "settings.contactEmail.label",
     validationSchema: object().shape({
-      contactEmail: string().email().required(),
+      contactEmail: string().emailList().required(),
     }) as ObjectSchema<any>,
     required: true,
   },

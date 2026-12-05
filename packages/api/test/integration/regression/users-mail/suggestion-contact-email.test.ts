@@ -93,4 +93,22 @@ describe("eventSuggestion notification mail and the contactEmail setting", () =>
     const [msg] = await mail.waitFor(CONTACT);
     expect(msg.text).toContain(`/events/update/${res.data.eventSuggestion.id}`);
   });
+
+  it("with several comma-separated addresses in contactEmail, one notification mail goes to all of them", async () => {
+    const api = await startTestApi();
+    await testDb().setting.create({
+      data: {
+        scope: "settings",
+        key: "contactEmail",
+        value: { json: "first@test.local, second@test.local" },
+      },
+    });
+
+    const res = await api.gql(EVENT_SUGGESTION, { data: suggestion() });
+
+    expect(res.errors).toBeUndefined();
+    const [msg] = await mail.waitFor("second@test.local");
+    expect(msg.to.sort()).toEqual(["first@test.local", "second@test.local"]);
+    expect(await mail.messages()).toHaveLength(1);
+  });
 });
