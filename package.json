@@ -80,26 +80,26 @@
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "@culturemap/core": "0.0.1",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@prisma/adapter-pg": "7.10.1",
-    "@testcontainers/postgresql": "12.2.1",
+    "@testcontainers/postgresql": "12.2.2",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
-    "@vitejs/plugin-react": "6.3.0",
-    "@vitest/browser-playwright": "5.1.1",
-    "@vitest/coverage-v8": "5.1.1",
-    "concurrently": "10.0.7",
-    "fallow": "3.48.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "concurrently": "10.1.0",
+    "fallow": "3.53.0",
     "graphql": "17.1.0",
     "pg": "8.23.1",
-    "playwright": "1.65.1",
-    "testcontainers": "12.2.1",
+    "playwright": "1.65.2",
+    "testcontainers": "12.2.2",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
-    "vite": "8.3.8",
-    "vitest": "5.1.1"
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   },
   "workspaces": [
     "packages/*",
@@ -107,14 +107,15 @@
   ],
   "dependencies": {
     "@prisma/client": "7.10.1",
-    "@types/lodash.debounce": "4.0.6",
-    "axios": "1.21.1",
+    "@types/lodash.debounce": "4.0.9",
+    "axios": "1.22.0",
     "dotenv": "18.0.10",
     "lodash.debounce": "4.0.8",
     "prisma": "7.10.1"
   },
   "overrides": {
-    "archiver-utils": { "glob": "^14.0.2" }
+    "glob": "^14.0.7",
+    "i18next-cli": { "minimatch": "^11.0.10" }
   },
   "engines": {
     "node": ">=26.0.0"
