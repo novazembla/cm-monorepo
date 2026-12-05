@@ -6,7 +6,10 @@ import {
   geocodingGetCenterOfGravity,
 } from "./index.js";
 import type { Address, GeoLocation } from "../../types/index.js";
-import { getApiConfig } from "../../config/index.js";
+import {
+  getApiConfig,
+  type CulturemapGeoCodingScopes,
+} from "../../config/index.js";
 
 const distance = (p1: GeoLocation, p2: GeoLocation) => {
   const R = 6371; // Radius of the Earth in km
@@ -30,19 +33,55 @@ const distance = (p1: GeoLocation, p2: GeoLocation) => {
   return d;
 };
 
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
+/**
+ * The answer of every geocoder client: GeoJSON points, each with a `title` property.
+ * Plain JSON, because the import stores the candidates in a JSON column.
+ */
+export type GeocodingResult = {
+  type: string;
+  features: {
+    type: string;
+    geometry?: { type: string; coordinates: number[] };
+    properties: { [key: string]: JsonValue };
+  }[];
+};
+
+/**
+ * Asks the geocoder the site config names for this use (`geoCodingProvider.autocomplete`
+ * for the admin address search, `geoCodingProvider.import` for imports and suggestions).
+ * An unknown provider name answers no features.
+ */
+export const geocodingQueryConfiguredProvider = async (
+  use: CulturemapGeoCodingScopes,
+  address: Address,
+  prisma?: ApiPrismaClient
+): Promise<GeocodingResult> => {
+  const provider = getApiConfig().geoCodingProvider[use];
+  if (provider === "here") return new GeoCoderHere().query(address, use);
+  if (provider === "komoot") return new GeoCoderKomoot().query(address, prisma);
+  if (provider === "nominatim")
+    return new GeoCoderNominatim().query(address, use);
+  return { features: [], type: "FeatureCollection" };
+};
+
 export const geocodingGetAddressCandidates = async (
   address: Address,
   prisma?: ApiPrismaClient
 ) => {
   const apiConfig = getApiConfig();
-  let result = { features: [], type: "FeatureCollection" };
-  if (apiConfig.geoCodingProvider.import === "here") {
-    result = await new GeoCoderHere().query(address, "import");
-  } else if (apiConfig.geoCodingProvider.import === "komoot") {
-    result = await new GeoCoderKomoot().query(address, prisma);
-  } else if (apiConfig.geoCodingProvider.import === "nominatim") {
-    result = await new GeoCoderNominatim().query(address, "import");
-  }
+  let result = await geocodingQueryConfiguredProvider(
+    "import",
+    address,
+    prisma
+  );
 
   if (Array.isArray(result?.features) && result.features.length > 0) {
     const bounds = [

@@ -1,10 +1,10 @@
 /**
- * Public location `suggestion` (geocoded through HERE) and the public `geocode` query
- * (always Nominatim).
+ * Public location `suggestion` (geocoded through HERE, `geoCodingProvider.import`) and the
+ * public `geocode` query (Nominatim, `geoCodingProvider.autocomplete`).
  *
  * `packages/api/test/fixtures/site-config/culturemap.js` points the geocoders at the real providers, so the file's first
- * (and only) API instance points HERE and Nominatim at loopback stubs and sets both
- * `geoCodingProvider` keys to the stubbed provider (the suggestion reads the autocomplete key).
+ * (and only) API instance points HERE and Nominatim at loopback stubs and names them in the
+ * `geoCodingProvider` keys.
  *
  * Nested Prisma writes through the suggestion's JSON inputs: intended behaviour is that a
  * public suggestion can only connect existing terms by id and set the alt text, credits and
@@ -35,7 +35,7 @@ beforeAll(async () => {
   api = await startTestApi({
     config: {
       ...geocoderConfig(here, nominatim),
-      geoCodingProvider: { autocomplete: "here", import: "here" },
+      geoCodingProvider: { autocomplete: "nominatim", import: "here" },
     },
   });
 });

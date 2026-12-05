@@ -1,6 +1,6 @@
 /**
  * Geocoder stubs for e2e (Nominatim + HERE on loopback). stack.ts starts them before the API,
- * points `geoCodingBaseUrls` and BOTH `geoCodingProvider` keys at them (komoot at the refused
+ * points `geoCodingBaseUrls` and both `geoCodingProvider` keys at them (komoot at the refused
  * black-hole URL) and writes their URLs into e2e/.state.json (`geocoder`). The location job
  * scripts (support/jobs.ts) get the same wiring. No geocoding request ever leaves loopback.
  *
@@ -12,9 +12,9 @@
  *   await e2eGeocoder("here").respondSequence([{ status: 503 }, { body: hereItems([...]) }]);
  *   const reqs = await e2eGeocoder("nominatim").requests();          // [{ method, path, query: { q: "…" } }]
  *
- * Which client uses which stub: the admin address search (`geocode` query) always uses
- * Nominatim; the location suggestion and the location import use HERE (both provider keys are
- * "here", as packages/api/test/fixtures/site-config/culturemap.js sets them). Default answers: one Berlin point.
+ * Which client uses which stub: the admin address search (`geocode` query) uses Nominatim
+ * (`autocomplete: "nominatim"`); the location suggestion and the location import use HERE
+ * (`import: "here"`), as packages/api/test/fixtures/site-config/culturemap.js sets them. Default answers: one Berlin point.
  * Stubs live as long as the e2e API (one per `test:e2e` run); there is no hold() in e2e.
  */
 import {
@@ -49,14 +49,14 @@ export interface E2eGeocoderState {
 /** HERE needs a key; the stub does not check it. */
 export const E2E_HERE_API_KEY = "e2e-stub-key";
 
-/** Config overwrite pointing the API (or a job) at the stubs; both provider keys are set. */
+/** Config overwrite pointing the API (or a job) at the stubs; both provider keys are set (as in the test site config). */
 export const e2eGeocoderApiConfig = (s: E2eGeocoderState) => ({
   geoCodingBaseUrls: {
     nominatim: s.nominatim,
     here: s.here,
     komoot: `${BLACKHOLE}/`,
   },
-  geoCodingProvider: { autocomplete: "here", import: "here" },
+  geoCodingProvider: { autocomplete: "nominatim", import: "here" },
 });
 
 /** stack.ts only: start both stubs and the control server (loopback, ephemeral ports). */

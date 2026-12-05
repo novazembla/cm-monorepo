@@ -15,7 +15,7 @@ import { geocoderConfig, startGeocoderStub } from "../../support/geocoder";
 const GEOCODE = "query ($q: String!) { geocode(q: $q) { geojson count } }";
 
 describe("geocode and the configured provider", () => {
-  it("[BUG] KB-21721 the address search asks the provider named in geoCodingProvider.autocomplete", async () => {
+  it("the address search asks the provider named in geoCodingProvider.autocomplete", async () => {
     const nominatim = await startGeocoderStub("nominatim");
     const komoot = await startGeocoderStub("komoot");
     const api = await startTestApi({

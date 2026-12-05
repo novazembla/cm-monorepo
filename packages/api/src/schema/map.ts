@@ -1,4 +1,4 @@
-import { GeoCoderNominatim } from "../utils/geocoding/index.js";
+import { geocodingQueryConfiguredProvider } from "../utils/geocoding/index.js";
 
 import { builder } from "./builder.js";
 
@@ -22,7 +22,7 @@ builder.queryFields((t) => ({
       q: t.arg.string({ required: true }),
     },
     resolve: async (_root, args) => {
-      const result = await new GeoCoderNominatim().query({
+      const result = await geocodingQueryConfiguredProvider("autocomplete", {
         street1: args.q,
       });
       return {

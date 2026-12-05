@@ -1,6 +1,7 @@
 // Site config for the tests and the e2e stack (the counterpart of the
 // git-ignored apps/api/culturemap.js of a real installation). Tests rely on
-// these values: the private test keys, the "here" geocoders, the regions.
+// these values: the private test keys, the geocoders (Nominatim for the admin
+// address search, HERE for imports and suggestions), the regions.
 const settings = {
   enablePublicRegistration: false,
   defaultPageSize: 50,
@@ -12,7 +13,7 @@ const settings = {
     user: ["password", "test5"],
   },
   geoCodingProvider: {
-    autocomplete: "here",
+    autocomplete: "nominatim",
     import: "here",
   },
   // https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3 country codes
